@@ -89,7 +89,7 @@ export function format(namespace, key, params) {
   return found === undefined ? `${namespace}.${key}` : filled(found, params)
 }
 
-export function formatParts(namespace, key, params) {
+function formatParts(namespace, key, params) {
   const found = template(namespace, key, params)
   return found === undefined ? [`${namespace}.${key}`] : filledParts(found, params)
 }

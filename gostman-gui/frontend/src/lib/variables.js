@@ -14,8 +14,8 @@ const WORD_BEFORE_CARET = /[\p{L}\p{N}_.$]*$/u
 export const CLOSING_REFERENCE = /^\s*\}\}/
 export const SECRET_TINT = "--gm-secret"
 
-export const MASKED_VALUE = "••••••••"
-export const MAX_SUGGESTIONS = 50
+const MASKED_VALUE = "••••••••"
+const MAX_SUGGESTIONS = 50
 
 export const looksSecret = isSensitiveName
 
@@ -109,7 +109,7 @@ export function referenceLook(name, variables) {
 
 const wordBefore = (text, caret) => WORD_BEFORE_CARET.exec(text.slice(0, caret))[0]
 
-export function openReference(text, caret) {
+function openReference(text, caret) {
   const match = OPEN_REFERENCE.exec(text.slice(0, caret))
   if (match) return { start: caret - match[0].length, query: match[1] }
   const word = wordBefore(text, caret)

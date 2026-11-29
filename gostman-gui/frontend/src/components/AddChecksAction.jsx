@@ -1,11 +1,12 @@
-import { Suspense, lazy, useState } from "react"
+import { Suspense, useState } from "react"
 import { ListPlus } from "lucide-react"
 import { Button } from "./ui/button"
 import { RESPONSE_CHECKS_TEXT } from "../lib/checksText"
 import { canProposeChecks } from "../lib/responseChecks"
 import { selectActiveTab, useAppStore } from "../store/appStore"
+import { lazyNamed } from "../lib/lazyNamed"
 
-const AddChecksDialog = lazy(() => import("./AddChecksDialog").then((module) => ({ default: module.AddChecksDialog })))
+const AddChecksDialog = lazyNamed(() => import("./AddChecksDialog"), "AddChecksDialog")
 
 export function AddChecksAction() {
   const response = useAppStore((s) => selectActiveTab(s)?.response)

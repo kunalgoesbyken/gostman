@@ -14,7 +14,7 @@ const FORMULA_GUARD = "'"
 
 const pad = (number) => String(number).padStart(2, '0')
 
-export function isoWithOffset(time) {
+function isoWithOffset(time) {
   const offset = -new Date(time).getTimezoneOffset()
   const local = new Date(time + offset * MINUTE_MS).toISOString().slice(0, -1)
   const distance = Math.abs(offset)
@@ -28,7 +28,7 @@ function field(value) {
   return SPECIAL_CHARACTERS.some((character) => text.includes(character)) ? `${QUOTE}${text.replaceAll(QUOTE, QUOTE + QUOTE)}${QUOTE}` : text
 }
 
-export const csvLine = (values) => values.map(field).join(SEPARATOR)
+const csvLine = (values) => values.map(field).join(SEPARATOR)
 
 const statusOf = (call) => (call.statusCode > 0 ? call.statusCode : statusClassOf(call))
 

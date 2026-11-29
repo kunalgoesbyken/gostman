@@ -84,7 +84,7 @@ function requestMenuItems(request, context) {
   ]
 }
 
-export function moveTargetItems(source, subject, context) {
+function moveTargetItems(source, subject, context) {
   const { tree, actions, state } = context
   const currentParent = (source.kind === ROW_FOLDER ? subject.parentId : subject.folderId) || ROOT_ID
   const isAllowed = (folderId) => source.kind !== ROW_FOLDER || canDropFolder(state.folders, source.id, folderId)

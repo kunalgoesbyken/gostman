@@ -1,4 +1,4 @@
-import { memo, lazy, Suspense, useEffect, useMemo, useRef } from "react"
+import { memo, Suspense, useEffect, useMemo, useRef } from "react"
 import { Bookmark, CornerLeftUp } from "lucide-react"
 import { Button } from "./ui/button"
 import { Panel, Toolbar } from "./ui/panel"
@@ -35,19 +35,20 @@ import { SOCKET_IDLE, SOCKET_OPEN, SOCKET_PANEL, isSocketAddress, selectSession,
 import { useAppStore } from "../store/appStore"
 
 import { GraphQLFiles, countGraphQLFiles } from "./GraphQLFiles"
+import { lazyNamed } from "../lib/lazyNamed"
 
-const GraphQLPanel = lazy(() => import("./GraphQLPanel").then((module) => ({ default: module.GraphQLPanel })))
-const GrpcPanel = lazy(() => import("./GrpcPanel").then((module) => ({ default: module.GrpcPanel })))
-const McpPanel = lazy(() => import("./McpPanel").then((module) => ({ default: module.McpPanel })))
-const WebSocketPanel = lazy(() => import("./WebSocketPanel").then((module) => ({ default: module.WebSocketPanel })))
+const GraphQLPanel = lazyNamed(() => import("./GraphQLPanel"), "GraphQLPanel")
+const GrpcPanel = lazyNamed(() => import("./GrpcPanel"), "GrpcPanel")
+const McpPanel = lazyNamed(() => import("./McpPanel"), "McpPanel")
+const WebSocketPanel = lazyNamed(() => import("./WebSocketPanel"), "WebSocketPanel")
 
 const loadRequestPanels = () => import("./requestPanels")
-const AuthPanel = lazy(() => loadRequestPanels().then((module) => ({ default: module.AuthPanel })))
-const VariablesPanel = lazy(() => loadRequestPanels().then((module) => ({ default: module.VariablesPanel })))
-const ExtractPanel = lazy(() => loadRequestPanels().then((module) => ({ default: module.ExtractPanel })))
-const TestsPanel = lazy(() => loadRequestPanels().then((module) => ({ default: module.TestsPanel })))
-const NotesPanel = lazy(() => loadRequestPanels().then((module) => ({ default: module.NotesPanel })))
-const SettingsPanel = lazy(() => loadRequestPanels().then((module) => ({ default: module.SettingsPanel })))
+const AuthPanel = lazyNamed(loadRequestPanels, "AuthPanel")
+const VariablesPanel = lazyNamed(loadRequestPanels, "VariablesPanel")
+const ExtractPanel = lazyNamed(loadRequestPanels, "ExtractPanel")
+const TestsPanel = lazyNamed(loadRequestPanels, "TestsPanel")
+const NotesPanel = lazyNamed(loadRequestPanels, "NotesPanel")
+const SettingsPanel = lazyNamed(loadRequestPanels, "SettingsPanel")
 
 const ROW_BODY_TYPES = [BODY_FORM, BODY_MULTIPART]
 const PANEL_CLASS = "h-full min-h-0"

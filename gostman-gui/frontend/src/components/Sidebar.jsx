@@ -1,4 +1,4 @@
-import { Suspense, lazy, memo, useEffect, useRef, useState } from "react"
+import { Suspense, memo, useEffect, useRef, useState } from "react"
 import { Check, FileCode, FolderPlus, Import, Plus, RotateCcw } from "lucide-react"
 import { IconButton } from "./ui/button"
 import { ContextMenu } from "./ui/ContextMenu"
@@ -19,11 +19,12 @@ import { EDGE_END } from "../hooks/usePaneResize"
 import { hintWithShortcut } from "../lib/shortcuts"
 import { whenIdle } from "../lib/idle"
 import { useAppStore } from "../store/appStore"
+import { lazyNamed } from "../lib/lazyNamed"
 
 const loadSidebarLists = () => import("./sidebarLists")
-const FlowList = lazy(() => loadSidebarLists().then((module) => ({ default: module.FlowList })))
-const SpecList = lazy(() => loadSidebarLists().then((module) => ({ default: module.SpecList })))
-const HistoryList = lazy(() => loadSidebarLists().then((module) => ({ default: module.HistoryList })))
+const FlowList = lazyNamed(loadSidebarLists, "FlowList")
+const SpecList = lazyNamed(loadSidebarLists, "SpecList")
+const HistoryList = lazyNamed(loadSidebarLists, "HistoryList")
 
 const LIST_OWNS_ADD = [VIEW_FLOWS, VIEW_SPECS]
 const VIEW_CLASS = "flex min-h-0 flex-1 flex-col"

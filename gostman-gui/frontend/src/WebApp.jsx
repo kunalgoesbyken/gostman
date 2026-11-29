@@ -7,8 +7,9 @@ import { revealApp } from "./lib/firstVisit"
 import { onIdle } from "./lib/idle"
 import { registerServiceWorker } from "./lib/pwa"
 import { preventInputZoom } from "./lib/viewport"
+import { lazyNamed } from "./lib/lazyNamed"
 
-const LandingPage = lazy(() => import("./components/LandingPage").then((module) => ({ default: module.LandingPage })))
+const LandingPage = lazyNamed(() => import("./components/LandingPage"), "LandingPage")
 
 const WebWorkspace = lazy(async () => {
   await bootLanguage()

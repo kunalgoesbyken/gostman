@@ -10,13 +10,13 @@ import { matchesTags } from './tags'
 import { folderChain } from './variableScopes'
 import { RUNNER_TEXT } from './runnerText'
 import { environmentFor, useAppStore, variableTextFor } from '../store/appStore'
+import { pause } from './dataUtils'
 
 const BODY_LIMIT = 64 * 1024
 const BASE64 = 'base64'
 const FOLDER_SEPARATOR = '/'
 
 const store = () => useAppStore.getState()
-const pause = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds))
 
 const folderPath = (folderId) => folderChain(store().folders, folderId).map((folder) => folder.name).join(FOLDER_SEPARATOR)
 

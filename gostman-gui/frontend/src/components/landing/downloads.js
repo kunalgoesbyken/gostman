@@ -1,4 +1,4 @@
-export const RELEASE_URL = "https://github.com/kunalgoesbyken/gostman/releases/latest/download"
+const RELEASE_URL = "https://github.com/kunalgoesbyken/gostman/releases/latest/download"
 
 export const DOWNLOADS = [
   { os: "macos", name: "macOS", note: "Intel and Apple Silicon", kind: ".dmg", file: "Gostman-darwin-universal.dmg" },

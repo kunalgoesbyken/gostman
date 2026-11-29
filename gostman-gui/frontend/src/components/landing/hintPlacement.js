@@ -1,9 +1,9 @@
+import { clamp } from "../../lib/layout"
+
 const HINT_WIDTH = 256
 const HINT_HEIGHT = 120
 const GAP = 10
 const MARGIN = 8
-
-const clamp = (value, min, max) => Math.min(Math.max(value, min), Math.max(min, max))
 
 function opensAbove(tile, wrapper, viewportHeight) {
   const needed = HINT_HEIGHT + GAP

@@ -166,10 +166,6 @@ export function planStep(state, source, direction) {
   return planMove(state, source, { ...neighbour, place: direction === STEP_UP ? PLACE_BEFORE : PLACE_AFTER })
 }
 
-export function canStep(state, source, direction) {
-  return planStep(state, source, direction) !== null
-}
-
 function uniqueName(name, taken) {
   if (!taken.has(name)) return name
   const base = `${name} ${COPY_SUFFIX}`

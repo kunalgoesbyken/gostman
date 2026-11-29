@@ -10,12 +10,12 @@ import { AUTH_INHERIT, inheritedAuthSource, lineageOf } from '../inheritance'
 import { isDefined, looksSecret } from '../variables'
 import { variableTextFor } from '../../store/appStore'
 
-export const RECORD_VERSION = 1
+const RECORD_VERSION = 1
 export const KIND_FOLDER = 'folder'
 export const KIND_FLOW = 'flow'
 export const EVENT_FAILED = 'run.failed'
 export const EVENT_PASSED = 'run.passed'
-export const EVENT_RECOVERED = 'run.recovered'
+const EVENT_RECOVERED = 'run.recovered'
 
 const RESOLVED_SECRET = 'secret'
 const MAX_TEXT_LENGTH = 300

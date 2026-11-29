@@ -114,7 +114,7 @@ const HEADER_VALUES = {
 
 const lower = (text) => text.toLocaleLowerCase()
 
-export function rankedMatches(candidates, typed) {
+function rankedMatches(candidates, typed) {
   const needle = lower(typed.trim())
   if (needle === '') return candidates
   const prefixed = candidates.filter((candidate) => lower(candidate).startsWith(needle))
@@ -124,8 +124,8 @@ export function rankedMatches(candidates, typed) {
   return isSettled ? [] : ranked
 }
 
-export const suggestHeaderNames = (typed) => rankedMatches(REQUEST_HEADER_NAMES, typed)
+const suggestHeaderNames = (typed) => rankedMatches(REQUEST_HEADER_NAMES, typed)
 
-export const suggestHeaderValues = (name, typed) => rankedMatches(HEADER_VALUES[lower(name.trim())] ?? [], typed)
+const suggestHeaderValues = (name, typed) => rankedMatches(HEADER_VALUES[lower(name.trim())] ?? [], typed)
 
 export const HEADER_SUGGESTIONS = { names: suggestHeaderNames, values: suggestHeaderValues }

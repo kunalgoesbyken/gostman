@@ -1,6 +1,6 @@
 import { isPlainObject, parseJSON } from './dataUtils'
 
-export const NOTE_LIMIT = 200
+const NOTE_LIMIT = 200
 export const NOTE_TEXT_LIMIT = 4000
 export const AUTHOR_LIMIT = 80
 

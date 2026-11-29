@@ -12,7 +12,7 @@ import {
   asText, evaluateConditions, evaluateUntil, fillTemplate, itemValues, listItems, readResponse, subjectOf, withoutNames,
 } from './values'
 
-export const ACTION_SEND = 'send'
+const ACTION_SEND = 'send'
 export const ACTION_WAIT = 'wait'
 export const ACTION_DONE = 'done'
 export const ACTION_FLOW = 'flow'

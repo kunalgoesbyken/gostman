@@ -2,7 +2,7 @@ import { Fragment } from "react"
 
 const wordStep = (index) => ({ "--word-step": index })
 
-export function SplitWords({ text, className }) {
+function SplitWords({ text, className }) {
   const words = text.split(" ")
 
   return (

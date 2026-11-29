@@ -5,7 +5,7 @@ export const KIND_FOLDER = 'folder'
 export const KIND_ENVIRONMENT = 'environment'
 
 export const TRASH_DAYS = 30
-export const TRASH_LIMIT = 500
+const TRASH_LIMIT = 500
 
 const KINDS = [KIND_REQUEST, KIND_FOLDER, KIND_ENVIRONMENT]
 const DAY_MS = 24 * 60 * 60 * 1000

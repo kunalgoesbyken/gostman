@@ -2,7 +2,7 @@ export const ROW_PX = 28
 export const NODE_WIDTH_PX = 240
 export const GAP_PX = 96
 export const PADDING_PX = 12
-export const LABEL_CHARS = 30
+const LABEL_CHARS = 30
 
 const columnX = (column) => PADDING_PX + column * (NODE_WIDTH_PX + GAP_PX)
 

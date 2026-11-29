@@ -3,7 +3,7 @@ import { normalizeAssertions } from '../scripting/assertions'
 import { MATCHES, MATCH_ALL, hasActiveCondition, normalizeConditions } from './conditions'
 import { normalizeDeclared } from './declared'
 
-export { MATCHES, MATCH_ALL, MATCH_ANY } from './conditions'
+export { MATCH_ALL } from './conditions'
 
 export const STEP_REQUEST = 'request'
 export const STEP_SET = 'set'
@@ -24,7 +24,7 @@ export const innerSteps = (step) => (CONTAINER_KINDS.includes(step.kind) ? step.
 export const END_TARGET = 'end'
 export const OUTCOME_PASSED = 'passed'
 export const OUTCOME_FAILED = 'failed'
-export const OUTCOMES = [OUTCOME_PASSED, OUTCOME_FAILED]
+const OUTCOMES = [OUTCOME_PASSED, OUTCOME_FAILED]
 
 export const SOURCE_BODY = 'body'
 export const SOURCE_HEADER = 'header'
@@ -33,7 +33,7 @@ export const VALUE_SOURCES = [SOURCE_BODY, SOURCE_HEADER, SOURCE_STATUS]
 
 export const CONDITION_RESPONSE = 'response'
 export const CONDITION_VARIABLES = 'variables'
-export const CONDITION_SOURCES = [CONDITION_RESPONSE, CONDITION_VARIABLES]
+const CONDITION_SOURCES = [CONDITION_RESPONSE, CONDITION_VARIABLES]
 
 export const BRANCH_RUNNING = 'running'
 export const BRANCH_PASSED = 'passed'
@@ -42,7 +42,7 @@ export const BRANCH_CANCELLED = 'cancelled'
 export const BRANCH_STATES = [BRANCH_PASSED, BRANCH_FAILED, BRANCH_CANCELLED, BRANCH_RUNNING]
 export const ELAPSED_FACT = 'elapsedMs'
 
-export const TARGET_FIELDS = ['next', 'onFailure', 'then', 'else']
+const TARGET_FIELDS = ['next', 'onFailure', 'then', 'else']
 
 export const DEFAULT_MAX_SENDS = 1000
 export const MAX_SENDS_CAP = 10000
@@ -292,8 +292,6 @@ export function retargeted(step, change) {
 const VALUE_LISTS = ['values', 'inputs']
 
 export const isBranch = (index, id) => index.get(index.get(id)?.parent)?.step.kind === STEP_PARALLEL
-
-export const branchesOf = (step) => (step.kind === STEP_PARALLEL ? step.steps : [])
 
 const rewiredSource = (source, change) => (source.step ? { ...source, step: change(source.step) } : source)
 

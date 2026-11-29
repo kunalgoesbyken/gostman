@@ -9,6 +9,7 @@ import { isStreamRequest } from './sse'
 import { selectActiveTab, selectActiveVariables, useAppStore } from '../store/appStore'
 import { MODELESS_WINDOWS } from './dialogWindows'
 import { showWindow } from './windowLayers'
+import { messageOf } from './responseError'
 
 const MS_PER_SECOND = 1000
 
@@ -32,9 +33,8 @@ export const useLoadTestStore = create(() => INITIAL_STATE)
 
 const state = () => useLoadTestStore.getState()
 const patch = (changes) => useLoadTestStore.setState(changes)
-const messageOf = (error) => error?.message || String(error)
 
-export const toBoundedCount = (text, highest) => {
+const toBoundedCount = (text, highest) => {
   const count = Math.trunc(Number(text))
   if (!Number.isFinite(count) || count < 0) return 0
   return Math.min(count, highest)

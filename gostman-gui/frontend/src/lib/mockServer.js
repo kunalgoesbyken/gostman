@@ -9,6 +9,7 @@ import { isWebAddress } from './webAddress'
 import { MODELESS_WINDOWS } from './dialogWindows'
 import { showWindow } from './windowLayers'
 import { isAnotherWorkspace } from './workspacePath'
+import { messageOf } from './responseError'
 
 export const ROUTE_SERVED = 'served'
 export const ROUTE_NO_EXAMPLE = 'no-example'
@@ -51,7 +52,7 @@ export const emptyBehavior = () => ({
   fault: { percent: 0, kind: FAULT_STATUS, status: 0 },
 })
 
-export const emptyRule = () => ({
+const emptyRule = () => ({
   id: crypto.randomUUID(),
   name: '',
   disabled: false,
@@ -79,7 +80,7 @@ const normalizeBehavior = (raw) => ({
   fault: { ...emptyBehavior().fault, ...raw?.fault },
 })
 
-export const normalizeRule = (raw) => ({
+const normalizeRule = (raw) => ({
   ...emptyRule(),
   ...raw,
   conditions: raw.conditions || [],
@@ -87,7 +88,7 @@ export const normalizeRule = (raw) => ({
   behavior: normalizeBehavior(raw.behavior),
 })
 
-export const normalizeConfig = (raw) => ({
+const normalizeConfig = (raw) => ({
   settings: {
     port: raw?.settings?.port || DEFAULT_PORT,
     cors: Boolean(raw?.settings?.cors),
@@ -118,7 +119,6 @@ export const useMockStore = create(() => INITIAL_STATE)
 const mock = () => useMockStore.getState()
 const patch = (changes) => useMockStore.setState(changes)
 const app = () => useAppStore.getState()
-const messageOf = (error) => error?.message || String(error)
 
 const wholeNumber = (text, highest) => Math.min(highest, Math.max(0, Math.trunc(Number(text)) || 0))
 

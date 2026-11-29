@@ -11,7 +11,7 @@ const SURVIVE = 'survive'
 const GARBAGE_CREDENTIAL = 'gostman-invalid-credential'
 const AUTH_HEADERS = ['authorization', 'proxy-authorization']
 
-export const INJECTIONS = [
+const INJECTIONS = [
   { id: 'sql', payload: "' OR '1'='1' --" },
   { id: 'xss', payload: '<script>alert(1)</script>' },
   { id: 'traversal', payload: '../../../../etc/passwd' },
@@ -60,7 +60,7 @@ const withRows = (request, rows) => ({ ...request, headers: JSON.stringify(rows)
 
 const isAuthRow = (row) => AUTH_HEADERS.includes(String(row.key).toLowerCase())
 
-export const definesAuth = (request, inherited) => {
+const definesAuth = (request, inherited) => {
   const type = request.auth?.type || ''
   return (type !== '' && type !== AUTH_NONE) || inherited || parseRows(request.headers).some((row) => row.enabled !== false && isAuthRow(row))
 }

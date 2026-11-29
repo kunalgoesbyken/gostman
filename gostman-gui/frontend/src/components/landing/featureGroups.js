@@ -22,7 +22,7 @@ const rowsOf = (groupId) => FEATURES
   .sort((first, second) => first.landing.order - second.landing.order)
   .map(rowOf)
 
-export const FEATURE_INDEX = GROUP_TITLES.map((group) => ({ ...group, rows: rowsOf(group.id) }))
+const FEATURE_INDEX = GROUP_TITLES.map((group) => ({ ...group, rows: rowsOf(group.id) }))
 
 const AI_ROW = { term: AI_FEATURE.title, short: AI_FEATURE.short, icon: Sparkles, href: docPath("ai"), text: AI_FEATURE.description, brands: AI_FEATURE.brands }
 

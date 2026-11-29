@@ -75,7 +75,7 @@ const COMPLETION = {
   [STEP_EXPLORE]: (state) => state.onboardingSteps.includes(STEP_EXPLORE),
 }
 
-export const STEP_IDS = Object.keys(COMPLETION)
+const STEP_IDS = Object.keys(COMPLETION)
 
 export function onboardingProgress(state) {
   const steps = STEP_IDS.map((id) => ({ id, isDone: COMPLETION[id](state) }))

@@ -25,7 +25,7 @@ const BUNDLED = {
   chai: () => ({ expect, assert }),
 }
 
-export const MODULE_NAMES = Object.keys(BUNDLED)
+const MODULE_NAMES = Object.keys(BUNDLED)
 
 const missing = (specifier) => new Error(`Cannot find module "${specifier}". Available modules: ${MODULE_NAMES.join(', ')}. Local files and the packages folder need a trusted workspace folder.`)
 

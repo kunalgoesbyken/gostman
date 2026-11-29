@@ -10,7 +10,7 @@ export const BODY_MODE_TEXT = 'text'
 export const BODY_MODE_REGEX = 'regex'
 export const BODY_MODE_JSON = 'json'
 
-export const emptyEdit = () => ({ setHeaders: [], removeHeaders: [], body: [] })
+const emptyEdit = () => ({ setHeaders: [], removeHeaders: [], body: [] })
 
 export const emptyBodyEdit = () => ({ find: '', replace: '', regex: false, path: '', value: '' })
 
@@ -73,7 +73,7 @@ export const namesToText = (names) => names.join(', ')
 
 export const textToNames = (text) => text.split(',').map((name) => name.trim()).filter(Boolean)
 
-export const pathWithoutQuery = (path) => path.split(QUERY_MARK)[0]
+const pathWithoutQuery = (path) => path.split(QUERY_MARK)[0]
 
 export function answerRuleFrom(exchange) {
   const { body, bodyEncoding, contentType, headers } = exchange.response

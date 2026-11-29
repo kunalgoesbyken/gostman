@@ -10,7 +10,7 @@ const MARKUP_START = '<'
 const HTML_SNIFF_LENGTH = 2048
 const WHITESPACE = /\s/
 
-export const withScheme = (address) => {
+const withScheme = (address) => {
   const trimmed = address.trim()
   return trimmed.includes(SCHEME_SEPARATOR) ? trimmed : `https://${trimmed}`
 }

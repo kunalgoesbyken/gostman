@@ -1,7 +1,7 @@
 import { hslTriplet, isHexColor } from './color.js'
 import { lookup } from './dataUtils.js'
 
-export const SWATCHES = {
+const SWATCHES = {
   red: '#ef4444',
   orange: '#f97316',
   green: '#22c55e',

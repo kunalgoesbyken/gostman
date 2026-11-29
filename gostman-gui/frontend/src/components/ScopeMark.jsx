@@ -2,7 +2,7 @@ import { Clock, FolderTree, Globe, Layers, Repeat, Send, Variable, Workflow } fr
 import { VARIABLE_TEXT } from "../lib/variablesText"
 import { cn } from "../lib/utils"
 
-export const SCOPE_MARKS = {
+const SCOPE_MARKS = {
   environment: { icon: Layers, tone: "text-info" },
   session: { icon: Clock, tone: "text-primary" },
   collection: { icon: FolderTree, tone: "text-success" },

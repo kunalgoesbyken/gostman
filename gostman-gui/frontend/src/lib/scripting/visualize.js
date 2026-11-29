@@ -18,7 +18,7 @@ const TABLE_TEMPLATE = [
   '<tbody>{{#each rows}}<tr>{{#each cells}}<td>{{this}}</td>{{/each}}</tr>{{/each}}</tbody></table>',
 ].join('')
 
-export const escapeHtml = (text) => (
+const escapeHtml = (text) => (
   Array.from(text, (character) => ESCAPES[character] ?? (BIDI_CONTROLS.has(character.codePointAt(0)) ? '' : character)).join('')
 )
 
@@ -111,7 +111,7 @@ function render(nodes, frames, output) {
   }
 }
 
-export function renderTemplate(template, data) {
+function renderTemplate(template, data) {
   const output = { parts: [], size: 0 }
   render(parse(tokenize(String(template))), [{ value: data }], output)
   return output.parts.join('')

@@ -3,7 +3,7 @@ import { formatTime as formatMoment } from './i18n/format'
 const CLOCK_OPTIONS = { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' }
 const MILLISECOND_DIGITS = 3
 
-export const MAX_CONSOLE_GROUPS = 100
+const MAX_CONSOLE_GROUPS = 100
 export const ALL_LEVELS = 'all'
 
 export const LEVELS = ['log', 'info', 'warn', 'error', 'debug']

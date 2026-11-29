@@ -7,6 +7,7 @@ import {
 import { TRASH_TEXT as TEXT } from './trashText'
 import { foldersWithoutSecrets, withoutSecretValues } from './variableScopes'
 import { useAppStore } from '../store/appStore'
+import { messageOf } from './responseError'
 
 const INITIAL_STATE = { isOpen: false, entries: [], storage: null }
 
@@ -15,7 +16,6 @@ export const useTrashStore = create(() => INITIAL_STATE)
 const trash = () => useTrashStore.getState()
 const patch = (changes) => useTrashStore.setState(changes)
 const app = () => useAppStore.getState()
-const messageOf = (error) => error?.message || String(error)
 
 const warn = (message) => app().showAlert(TEXT.title, message, DIALOG_TEXT.ok, 'warning')
 

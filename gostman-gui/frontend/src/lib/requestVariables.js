@@ -47,7 +47,7 @@ const isBlank = (text) => text.trim() === ''
 
 const isTextType = (type) => type === TYPE_NONE || type === TYPE_STRING
 
-export const isTyped = (row) => !isTextType(typeOf(row))
+const isTyped = (row) => !isTextType(typeOf(row))
 
 const significant = (digits) => digits.replace(/\D/gu, '').replace(/^0+/u, '').replace(/0+$/u, '')
 

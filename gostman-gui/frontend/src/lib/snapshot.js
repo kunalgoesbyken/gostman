@@ -98,7 +98,7 @@ export function snapshotMismatches(actual, document) {
   return lines.join('\n')
 }
 
-export function snapshotValue(expected, { ignore = [], ignoreOrder = false } = {}) {
+function snapshotValue(expected, { ignore = [], ignoreOrder = false } = {}) {
   return JSON.stringify({ expected, ignore, ignoreOrder })
 }
 

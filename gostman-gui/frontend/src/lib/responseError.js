@@ -20,11 +20,11 @@ const UNAVAILABLE_CODES = new Set([
   'engineMessages.mcp.commandsOff',
 ])
 
-export const isBlockedMessage = (localized) => typeof localized?.code === 'string' && localized.code.startsWith(BLOCKED_NAMESPACE)
+const isBlockedMessage = (localized) => typeof localized?.code === 'string' && localized.code.startsWith(BLOCKED_NAMESPACE)
 
 export const isBlocked = (failure) => failure?.error === BLOCKED_ERROR || isBlockedMessage(failure?.localized)
 
-export const isUnavailable = (failure) => failure?.error === UNAVAILABLE_ERROR || UNAVAILABLE_CODES.has(failure?.localized?.code)
+const isUnavailable = (failure) => failure?.error === UNAVAILABLE_ERROR || UNAVAILABLE_CODES.has(failure?.localized?.code)
 
 export const failureKindOf = (failure) => {
   if (isBlocked(failure)) return BLOCKED_ERROR
@@ -33,7 +33,9 @@ export const failureKindOf = (failure) => {
 
 export const errorBodyOf = (response) => localizedText(response.localized, response.body)
 
-export const errorMessageOf = (error) => localizedText(error?.localized, error?.message || String(error))
+export const messageOf = (error) => error?.message || String(error)
+
+export const errorMessageOf = (error) => localizedText(error?.localized, messageOf(error))
 
 export const failureText = (error) => asSentence(errorMessageOf(error))
 

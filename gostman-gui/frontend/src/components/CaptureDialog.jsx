@@ -1,4 +1,4 @@
-import { Suspense, lazy, memo, useCallback, useMemo, useState } from "react"
+import { Suspense, memo, useCallback, useMemo, useState } from "react"
 import { useShallow } from "zustand/react/shallow"
 import { AlertTriangle, Download, FileDigit, GitCompare, FileText, Info, List, Play, Radio, Square, X } from "lucide-react"
 import { Badge } from "./ui/badge"
@@ -32,8 +32,9 @@ import { parseJsonBody, statusVariant } from "../lib/response"
 import { RESPONSE_TEXT } from "../lib/responseText"
 import { TREE_TEXT } from "../lib/treeText"
 import { cn } from "../lib/utils"
+import { lazyNamed } from "../lib/lazyNamed"
 
-const ResponseCompareDialog = lazy(() => import("./ResponseCompareDialog").then((module) => ({ default: module.ResponseCompareDialog })))
+const ResponseCompareDialog = lazyNamed(() => import("./ResponseCompareDialog"), "ResponseCompareDialog")
 
 const PATH_SEPARATOR = " / "
 const ENCODING_BASE64 = "base64"

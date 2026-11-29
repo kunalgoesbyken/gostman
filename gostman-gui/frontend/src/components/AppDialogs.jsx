@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect } from "react"
+import { Suspense, useEffect } from "react"
 import { AlertDialog } from "./ui/AlertDialog"
 import { ConfirmDialog } from "./ui/ConfirmDialog"
 import { PromptDialog } from "./ui/PromptDialog"
@@ -9,17 +9,18 @@ import { useTrashStore } from "../lib/trashSession"
 import { useAppStore } from "../store/appStore"
 import { useEnvironmentChoice } from "../hooks/useEnvironmentChoice"
 import { holdsCollections } from "../lib/environmentScope"
+import { lazyNamed } from "../lib/lazyNamed"
 
 const loadCommandPalette = () => import("./ui/CommandPalette")
-const CommandPalette = lazy(() => loadCommandPalette().then((module) => ({ default: module.CommandPalette })))
-const AboutDialog = lazy(() => import("./AboutDialog").then((module) => ({ default: module.AboutDialog })))
-const ExploreDialog = lazy(() => import("./ExploreDialog").then((module) => ({ default: module.ExploreDialog })))
-const WhatsNewDialog = lazy(() => import("./WhatsNewDialog").then((module) => ({ default: module.WhatsNewDialog })))
-const PreferencesDialog = lazy(() => import("./PreferencesDialog").then((module) => ({ default: module.PreferencesDialog })))
-const ShortcutsDialog = lazy(() => import("./ShortcutsDialog").then((module) => ({ default: module.ShortcutsDialog })))
-const EnvironmentDialog = lazy(() => import("./EnvironmentDialog").then((module) => ({ default: module.EnvironmentDialog })))
-const DeleteDataDialog = lazy(() => import("./DeleteDataDialog").then((module) => ({ default: module.DeleteDataDialog })))
-const TrashDialog = lazy(() => import("./TrashDialog").then((module) => ({ default: module.TrashDialog })))
+const CommandPalette = lazyNamed(loadCommandPalette, "CommandPalette")
+const AboutDialog = lazyNamed(() => import("./AboutDialog"), "AboutDialog")
+const ExploreDialog = lazyNamed(() => import("./ExploreDialog"), "ExploreDialog")
+const WhatsNewDialog = lazyNamed(() => import("./WhatsNewDialog"), "WhatsNewDialog")
+const PreferencesDialog = lazyNamed(() => import("./PreferencesDialog"), "PreferencesDialog")
+const ShortcutsDialog = lazyNamed(() => import("./ShortcutsDialog"), "ShortcutsDialog")
+const EnvironmentDialog = lazyNamed(() => import("./EnvironmentDialog"), "EnvironmentDialog")
+const DeleteDataDialog = lazyNamed(() => import("./DeleteDataDialog"), "DeleteDataDialog")
+const TrashDialog = lazyNamed(() => import("./TrashDialog"), "TrashDialog")
 
 export function AppDialogs({ onCommand, secrets, listFonts, windowFrame, hasWorkspaces, isAiOn, ai, trash, backups, relay, updates }) {
   const isTrashOpen = useTrashStore((s) => s.isOpen)

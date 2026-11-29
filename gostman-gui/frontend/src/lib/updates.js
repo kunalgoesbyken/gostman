@@ -10,13 +10,13 @@ const STORAGE_KEY = 'gostman.updates'
 const CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000
 const RECHECK_EVERY_MS = 60 * 60 * 1000
 
-export const PHASE_IDLE = ''
+const PHASE_IDLE = ''
 export const PHASE_DOWNLOADING = 'downloading'
 export const PHASE_VERIFYING = 'verifying'
 export const PHASE_READY = 'ready'
 const PHASE_INSTALLING = 'installing'
 export const PHASE_FAILED = 'failed'
-export const METHOD_MANUAL = 'manual'
+const METHOD_MANUAL = 'manual'
 
 const BUSY_PHASES = [PHASE_DOWNLOADING, PHASE_VERIFYING, PHASE_INSTALLING]
 

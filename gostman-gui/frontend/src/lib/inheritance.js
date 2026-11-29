@@ -11,7 +11,7 @@ import { collectionIdOf, holdsCollections, isCollectionRoot } from './environmen
 export const AUTH_INHERIT = 'inherit'
 export const AUTH_NONE = 'none'
 export const ROOT_SETTINGS_ID = ''
-export const EMPTY_ROWS = '{}'
+const EMPTY_ROWS = '{}'
 
 const textOf = (value) => (typeof value === 'string' ? value : '')
 

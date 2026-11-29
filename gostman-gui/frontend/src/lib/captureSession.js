@@ -11,6 +11,7 @@ import { useAppStore } from '../store/appStore'
 import { MODELESS_WINDOWS } from './dialogWindows'
 import { showWindow } from './windowLayers'
 import { isAnotherWorkspace } from './workspacePath'
+import { messageOf } from './responseError'
 
 export const NEW_FOLDER = 'capture:new-folder'
 
@@ -45,7 +46,6 @@ export const useCaptureStore = create(() => INITIAL_STATE)
 const capture = () => useCaptureStore.getState()
 const patch = (changes) => useCaptureStore.setState(changes)
 const app = () => useAppStore.getState()
-const messageOf = (error) => error?.message || String(error)
 const newestFirst = (first, second) => second.id - first.id
 const portOf = (address) => toPort(new URL(address).port)
 

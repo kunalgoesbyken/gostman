@@ -1,5 +1,5 @@
-export const RUN_STREAM_SECONDS = 10
-export const RUN_STREAM_EVENTS = 100
+const RUN_STREAM_SECONDS = 10
+const RUN_STREAM_EVENTS = 100
 
 export function withRunStreamBudget(request) {
   if (!request.options?.stream) return request

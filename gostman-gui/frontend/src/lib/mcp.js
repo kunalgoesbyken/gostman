@@ -2,7 +2,7 @@ export const MCP_METHOD = 'MCP'
 export const MCP_PANEL = 'mcp'
 export const MCP_PROTOCOL = 'mcp'
 export const MCP_OK = 'OK'
-export const MCP_COMMAND_PREFIX = 'stdio:'
+const MCP_COMMAND_PREFIX = 'stdio:'
 
 export const isMcpRequest = (request) => request.method === MCP_METHOD
 

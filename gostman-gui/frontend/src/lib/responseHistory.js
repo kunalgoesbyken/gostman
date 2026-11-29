@@ -4,7 +4,7 @@ import { compareText, formatTime as formatMoment } from './i18n/format'
 import { ERROR_TITLES, textBody } from './response'
 import { RESPONSE_TEXT } from './responseText'
 
-export const RESPONSE_HISTORY_LIMIT = 10
+const RESPONSE_HISTORY_LIMIT = 10
 const MAX_KEPT_BODY = 2 * 1024 * 1024
 const TIME_OPTIONS = { hour: '2-digit', minute: '2-digit', second: '2-digit' }
 

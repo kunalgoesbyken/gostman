@@ -5,7 +5,7 @@ import { ACCESS_TOKEN, exchangeOf } from './describe'
 import { html } from './markup'
 import { REDACTED, UNPARSED_BODY } from './redaction'
 
-export const PLAYGROUND_TEXT = {
+const PLAYGROUND_TEXT = {
   title: 'Try it',
   method: 'Method',
   url: 'URL',
@@ -58,7 +58,7 @@ function variablesOf(url, headers, body) {
   return Array.from(new Set(placeholderSources(text))).filter(Boolean).sort()
 }
 
-export function playgroundOf(request) {
+function playgroundOf(request) {
   const exchange = exchangeOf(request)
   if (!exchange) return null
   const kind = exchange.body?.kind

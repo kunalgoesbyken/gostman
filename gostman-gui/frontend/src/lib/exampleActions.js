@@ -6,13 +6,13 @@ import { DIALOG_TEXT } from './dialogText'
 import { EXAMPLE_ACTIONS_TEXT as TEXT } from './exampleActionsText'
 import { normalizeRequest } from './request'
 import { selectActiveTab, useAppStore } from '../store/appStore'
+import { messageOf } from './responseError'
 
 const DESTRUCTIVE = 'destructive'
 
 const store = () => useAppStore.getState()
 const activeTab = () => selectActiveTab(store())
 const tabById = (tabId) => store().tabs.find((candidate) => candidate.id === tabId)
-const messageOf = (error) => error?.message || String(error)
 
 export const isAsking = () => store().promptDialog.isOpen || store().confirmDialog.isOpen || store().alertDialog.isOpen
 

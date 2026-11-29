@@ -3,7 +3,7 @@ import { schemaMismatches } from './jsonSchema'
 import { MCP_PROTOCOL } from './mcp'
 import { MCP_OUTPUT_TEXT } from './mcpText'
 
-export const MCP_OUTPUT_KIND = 'mcp-output'
+const MCP_OUTPUT_KIND = 'mcp-output'
 
 const STRUCTURED_FIELD = 'structuredContent'
 

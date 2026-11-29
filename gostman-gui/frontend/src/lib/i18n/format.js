@@ -25,7 +25,7 @@ function cached(name, options) {
   return cache.get(key)
 }
 
-export function formattingLocale() {
+function formattingLocale() {
   const language = activeLanguage()
   if (language !== ENGLISH) return intlLocale(language)
   const preferred = typeof navigator !== 'undefined' && Array.isArray(navigator.languages) ? navigator.languages.find((tag) => /^en(-|$)/i.test(tag)) : undefined

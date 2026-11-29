@@ -5,8 +5,8 @@ const EXPORT_FILE = 'gostman-export.json'
 const ASCII_DELETE = 127
 const FIRST_PRINTABLE = 32
 
-export const SHELL_POSIX = 'posix'
-export const SHELL_POWERSHELL = 'powershell'
+const SHELL_POSIX = 'posix'
+const SHELL_POWERSHELL = 'powershell'
 
 const QUOTES = { [SHELL_POSIX]: shellQuote, [SHELL_POWERSHELL]: powershellQuote }
 

@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react"
+import { Suspense, useEffect, useMemo, useRef, useState } from "react"
 import { Eye, EyeOff, KeyRound, Lock, LockOpen, Maximize2, X } from "lucide-react"
 import { Button, IconButton } from "./ui/button"
 import { Checkbox } from "./ui/checkbox"
@@ -14,8 +14,9 @@ import { ENVIRONMENT_TEXT as TEXT } from "../lib/environmentText"
 import { REFERENCE_TEXT } from "../lib/secretsText"
 import { asText } from "../lib/variableScopes"
 import { cn } from "../lib/utils"
+import { lazyNamed } from "../lib/lazyNamed"
 
-const VariableValueDialog = lazy(() => import("./VariableValueDialog").then((module) => ({ default: module.VariableValueDialog })))
+const VariableValueDialog = lazyNamed(() => import("./VariableValueDialog"), "VariableValueDialog")
 
 const COLUMNS = "grid grid-cols-[1.5rem_minmax(0,1fr)_minmax(0,1.5fr)_1.5rem_1.5rem_1.5rem] items-center gap-x-2 px-4"
 const REFERENCE_COLUMNS = "grid grid-cols-[1.5rem_minmax(0,1fr)_minmax(0,1.5fr)_1.5rem_1.5rem_1.5rem_1.5rem] items-center gap-x-2 px-4"

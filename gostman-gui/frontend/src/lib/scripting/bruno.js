@@ -1,4 +1,5 @@
 import { PROCESS_PREFIX, SCOPE_COLLECTION, SCOPE_ENVIRONMENT, SCOPE_GLOBAL, SCOPE_SESSION } from './scopes'
+import { pause } from '../dataUtils'
 
 const VARIABLE_FAMILIES = { Var: SCOPE_SESSION, EnvVar: SCOPE_ENVIRONMENT, GlobalEnvVar: SCOPE_GLOBAL, CollectionVar: SCOPE_COLLECTION }
 const PATH_SEPARATOR = '/'
@@ -21,8 +22,6 @@ const unsavedFirst = (scopes, read) => (name) => {
   const session = scopes[SCOPE_SESSION]
   return session.has(name) ? session[read](name) : scopes[SCOPE_ENVIRONMENT][read](name)
 }
-
-const pause = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds))
 
 const variableCalls = (scopes) => Object.fromEntries(Object.entries(VARIABLE_FAMILIES).flatMap(([family, scope]) => [
   [`get${family}`, scopes[scope].get],

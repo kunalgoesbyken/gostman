@@ -1,8 +1,7 @@
 import { PLACE_AFTER, PLACE_BEFORE } from './dropPlace.js'
 
-export const CLOSE_OTHERS = 'others'
-export const CLOSE_RIGHT = 'right'
-export const CLOSE_SAVED = 'saved'
+const CLOSE_RIGHT = 'right'
+const CLOSE_SAVED = 'saved'
 
 export function reorderTabs(tabs, tabId, targetId, place) {
   const moving = tabs.find((tab) => tab.id === tabId)

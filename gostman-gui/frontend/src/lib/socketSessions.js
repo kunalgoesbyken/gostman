@@ -6,6 +6,7 @@ import { toHttpURL, toSocketURL } from './socketUrl'
 import { SOCKET_SESSIONS_TEXT as TEXT } from './socketSessionsText'
 import { UNRESOLVED_TEXT } from './unresolvedText'
 import { selectActiveVariables, useAppStore } from '../store/appStore'
+import { messageOf } from './responseError'
 
 export { isSocketAddress } from './socketUrl'
 
@@ -45,7 +46,6 @@ const outgoing = new Map()
 let flushTimer = null
 let entrySequence = 0
 
-const messageOf = (error) => error?.message || String(error)
 const sessionOf = (tabId) => selectSession(tabId)(useSocketStore.getState())
 
 function patchSession(tabId, update) {

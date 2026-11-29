@@ -3,9 +3,9 @@ import { DIALOG_TEXT } from './dialogText'
 import { formatDateTime } from './i18n/format'
 import { isDesktopApp } from './platform'
 import { useAppStore } from '../store/appStore'
+import { messageOf } from './responseError'
 
 const store = () => useAppStore.getState()
-const messageOf = (error) => error?.message || String(error)
 
 const BACKUP_DATE = { dateStyle: 'medium', timeStyle: 'short' }
 

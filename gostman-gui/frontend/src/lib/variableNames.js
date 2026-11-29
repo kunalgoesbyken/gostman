@@ -4,7 +4,7 @@ import { argumentOf, isEncodedName, isEncoderBase, splitCall } from './callNames
 export { PROCESS_PREFIX } from './scripting/scopes'
 export const PROMPT_PREFIX = '?'
 export const DYNAMIC_PREFIX = '$'
-export const FAKER_PREFIX = 'faker.'
+const FAKER_PREFIX = 'faker.'
 
 const DESCRIPTIONS = new Map(catalogue.variables.map(({ name, description }) => [name, description]))
 const FAKER_TARGETS = new Map(Object.entries(catalogue.fakerAliases))

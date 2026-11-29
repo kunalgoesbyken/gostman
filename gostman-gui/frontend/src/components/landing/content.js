@@ -7,6 +7,6 @@ export const AI_FEATURE = {
   brands: ["anthropic", "openai", "gemini", "openrouter", "ollama"],
 }
 
-export const SITE_LANGUAGE = "en"
+const SITE_LANGUAGE = "en"
 
 export const formatList = (items) => new Intl.ListFormat(SITE_LANGUAGE, { type: "conjunction" }).format(items)

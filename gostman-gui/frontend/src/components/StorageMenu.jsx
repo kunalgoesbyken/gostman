@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useRef } from "react"
+import { Suspense, useCallback, useEffect, useRef } from "react"
 import { AlertTriangle, ChevronDown, Folder, HardDrive, ShieldAlert } from "lucide-react"
 import { Button, ICON_ONLY_BELOW_MD } from "./ui/button"
 import { DialogPending } from "./ui/dialog"
@@ -11,8 +11,9 @@ import { WORKSPACE_TEXT as TEXT } from "../lib/workspaceText"
 import { useAppStore } from "../store/appStore"
 import { useGitStore } from "../lib/gitSession"
 import { cn } from "../lib/utils"
+import { lazyNamed } from "../lib/lazyNamed"
 
-const GitPanel = lazy(() => import("./GitPanel").then((module) => ({ default: module.GitPanel })))
+const GitPanel = lazyNamed(() => import("./GitPanel"), "GitPanel")
 
 const BUTTON_CLASS = "min-w-0 max-w-[14rem] shrink"
 

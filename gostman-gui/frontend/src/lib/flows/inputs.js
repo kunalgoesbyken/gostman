@@ -6,10 +6,10 @@ import { parseExact, stringifyExact } from '../exactJson'
 import { asText } from './values'
 
 export const INPUT_HEADER = 'header'
-export const INPUT_QUERY = 'query'
+const INPUT_QUERY = 'query'
 export const INPUT_BODY = 'body'
 export const INPUT_FORM = 'form'
-export const INPUT_VARIABLE = 'variable'
+const INPUT_VARIABLE = 'variable'
 export const INPUT_TARGETS = [INPUT_HEADER, INPUT_QUERY, INPUT_BODY, INPUT_FORM, INPUT_VARIABLE]
 
 const BODY_JSON = 'json'

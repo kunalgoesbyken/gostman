@@ -4,7 +4,7 @@ import { normalizeRequest } from './request'
 import { TYPE_STRING } from './flows/declared'
 import { OUTCOME_FAILED, OUTCOME_PASSED, STEP_END, STEP_PARALLEL, STEP_REPEAT, STEP_REQUEST, STEP_SET, STEP_SWITCH, normalizeFlow } from './flows/model'
 
-export const SAMPLE_HOST = 'sample.gostman.test'
+const SAMPLE_HOST = 'sample.gostman.test'
 export const SAMPLE_FOLDER_ID = 'folder-sample-collection'
 
 const SAMPLE_ORIGIN = `https://${SAMPLE_HOST}`

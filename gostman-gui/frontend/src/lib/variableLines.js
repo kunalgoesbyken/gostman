@@ -5,7 +5,7 @@ const ASSIGN = '='
 
 const isMultiline = (text) => /[\r\n]/.test(text)
 
-export const isLinePlain = (row) => (
+const isLinePlain = (row) => (
   row.enabled !== false
   && !row.secret
   && !row.ref

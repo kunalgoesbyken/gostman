@@ -14,6 +14,7 @@ import {
 } from './settings'
 import { SECTION_AI, selectPreferencesSection } from '../preferencesSection'
 import { SCRIPT_POST, taskById } from './tasks'
+import { messageOf } from '../responseError'
 
 export const STAGE_INPUT = 'input'
 export const STAGE_PREVIEW = 'preview'
@@ -52,7 +53,6 @@ const state = () => useAiStore.getState()
 const patch = (changes) => useAiStore.setState(changes)
 const patchDialog = (changes) => useAiStore.setState((current) => (current.dialog ? { dialog: { ...current.dialog, ...changes } } : current))
 const app = () => useAppStore.getState()
-const messageOf = (error) => error?.message || String(error)
 const newId = () => crypto.randomUUID()
 
 const estimateTokens = (prompt) => Math.ceil((prompt.system.length + prompt.user.length) / CHARACTERS_PER_TOKEN)

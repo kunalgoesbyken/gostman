@@ -21,7 +21,7 @@ export function normalizeConditions(raw) {
 
 export const groupDepth = (items) => items.reduce((deepest, item) => (isGroup(item) ? Math.max(deepest, 1 + groupDepth(item.conditions)) : deepest), 0)
 
-export const conditionLeaves = (items) => items.flatMap((item) => (isGroup(item) ? conditionLeaves(item.conditions) : [item]))
+const conditionLeaves = (items) => items.flatMap((item) => (isGroup(item) ? conditionLeaves(item.conditions) : [item]))
 
 export const activeLeaves = (items) => conditionLeaves(items).filter(isActiveAssertion)
 

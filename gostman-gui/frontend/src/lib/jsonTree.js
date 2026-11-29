@@ -1,5 +1,5 @@
-export const MAX_TREE_CHILDREN = 200
-export const MAX_TREE_NODES = 5000
+const MAX_TREE_CHILDREN = 200
+const MAX_TREE_NODES = 5000
 
 const isContainer = (value) => value !== null && typeof value === 'object'
 

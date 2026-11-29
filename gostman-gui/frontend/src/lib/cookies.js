@@ -1,5 +1,5 @@
-export const MAX_STORED_COOKIES = 3000
-export const MAX_COOKIES_PER_DOMAIN = 150
+const MAX_STORED_COOKIES = 3000
+const MAX_COOKIES_PER_DOMAIN = 150
 
 const identityOf =(cookie) => [cookie.domain, cookie.path, cookie.name].join('\n')
 

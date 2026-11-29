@@ -4,11 +4,6 @@ const KEY_SEPARATOR = ':'
 
 export const keyOf = ({ kind, id }) => `${kind}${KEY_SEPARATOR}${id}`
 
-export function entryOfKey(key) {
-  const at = key.indexOf(KEY_SEPARATOR)
-  return { kind: key.slice(0, at), id: key.slice(at + 1) }
-}
-
 export const isSelectable = (row) => row.kind !== ROW_EMPTY
 
 export function toggled(selection, key) {
@@ -31,7 +26,7 @@ export function existingKeys(selection, folders, requests) {
   return new Set([...selection].filter((key) => live.has(key)))
 }
 
-export function treeOrder(tree, folderId = ROOT_ID) {
+function treeOrder(tree, folderId = ROOT_ID) {
   return siblingsIn(tree, folderId).flatMap(({ kind, item }) => [{ kind, id: item.id }, ...(kind === ROW_FOLDER ? treeOrder(tree, item.id) : [])])
 }
 

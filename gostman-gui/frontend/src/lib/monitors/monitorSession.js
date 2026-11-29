@@ -24,7 +24,7 @@ import {
 
 export const MIN_INTERVAL_MINUTES = 1
 export const MAX_INTERVAL_MINUTES = 1440
-export const DEFAULT_INTERVAL_MINUTES = 15
+const DEFAULT_INTERVAL_MINUTES = 15
 export const INTERVALS = [
   { minutes: 1, key: 'm1' },
   { minutes: 5, key: 'm5' },
@@ -35,7 +35,7 @@ export const INTERVALS = [
   { minutes: 720, key: 'h12' },
   { minutes: 1440, key: 'h24' },
 ]
-export const RETENTION = 200
+const RETENTION = 200
 
 const MS_PER_MINUTE = 60000
 const STORAGE_PREFIX = 'gostman.monitors:'
@@ -63,7 +63,7 @@ const keyOf = () => `${STORAGE_PREFIX}${scopeOf()}`
 const withKey = (table, id, value) => ({ ...table, [id]: value })
 const without = (table, id) => Object.fromEntries(Object.entries(table).filter(([key]) => key !== id))
 
-export const blankMonitor = (targetKind = KIND_FOLDER, targetId = ROOT_ID) => ({
+const blankMonitor = (targetKind = KIND_FOLDER, targetId = ROOT_ID) => ({
   id: '',
   name: '',
   kind: targetKind,

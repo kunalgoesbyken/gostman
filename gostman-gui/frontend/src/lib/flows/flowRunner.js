@@ -20,7 +20,7 @@ import { BRANCH_CANCELLED, BRANCH_FAILED, BRANCH_PASSED, OUTCOME_FAILED, OUTCOME
 import { withoutNames } from './values'
 
 export const RUN_RUNNING = 'running'
-export const RUN_STOPPED = 'stopped'
+const RUN_STOPPED = 'stopped'
 export const NODE_RUNNING = 'running'
 
 const ROOT_SCOPE = { folderId: '', vars: '' }

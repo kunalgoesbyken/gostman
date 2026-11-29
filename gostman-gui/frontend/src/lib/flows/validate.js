@@ -51,7 +51,7 @@ export function stepTitle(step, requests = [], flows = []) {
   return step.request ? lastSegment(step.request) : kindText(step.kind).label
 }
 
-export function fieldText(step, field) {
+function fieldText(step, field) {
   if (isCaseField(field)) return FLOW_FIELD_TEXT.case(caseLabel(step.cases[casePosition(field)], casePosition(field)))
   if (step.kind === STEP_SWITCH && field === 'else') return FLOW_FIELD_TEXT.otherwise
   return FLOW_FIELD_TEXT[field]

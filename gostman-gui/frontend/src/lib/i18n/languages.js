@@ -6,7 +6,7 @@ export const RTL_LANGUAGES = ['ar', 'fa', 'he', 'ur', 'ps', 'sd', 'ug', 'yi', 'c
 
 const PSEUDO_NAMES = { 'en-XA': 'Pseudo, accented (en-XA)', 'ar-XB': 'Pseudo, right to left (ar-XB)' }
 
-export const baseLanguage = (language) => language.split('-')[0].toLowerCase()
+const baseLanguage = (language) => language.split('-')[0].toLowerCase()
 
 export const directionOf = (language) => (RTL_LANGUAGES.includes(baseLanguage(language)) ? 'rtl' : 'ltr')
 

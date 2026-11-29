@@ -1,8 +1,8 @@
 import { OPEN_LINK_TEXT } from './openLinkText'
 
-export const MAX_URL_LENGTH = 2048
-export const OPEN_SCHEME = 'gostman'
-export const OPEN_BADGE_PATH = '/open-in-gostman.svg'
+const MAX_URL_LENGTH = 2048
+const OPEN_SCHEME = 'gostman'
+const OPEN_BADGE_PATH = '/open-in-gostman.svg'
 const OPEN_ACTION = 'open'
 const OPEN_QUERY = 'url'
 const OPEN_FRAGMENT = 'open'
@@ -10,7 +10,7 @@ const SECURE = 'https:'
 const CONTROL_OR_SPACE = /[\p{Cc}\s]/u
 const MARKDOWN_RESERVED = /[!'()*]/g
 
-export class OpenSourceError extends Error {}
+class OpenSourceError extends Error {}
 
 const refuse = (message) => new OpenSourceError(message)
 
@@ -33,7 +33,7 @@ function authorityOf(raw, parsed) {
   return authority
 }
 
-export function parseOpenSource(raw) {
+function parseOpenSource(raw) {
   if (typeof raw !== 'string' || raw === '') throw refuse(OPEN_LINK_TEXT.notAddress)
   if (raw.length > MAX_URL_LENGTH) throw refuse(OPEN_LINK_TEXT.tooLong)
   if (CONTROL_OR_SPACE.test(raw)) throw refuse(OPEN_LINK_TEXT.notAddress)

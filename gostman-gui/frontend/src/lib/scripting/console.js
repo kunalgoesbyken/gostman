@@ -24,7 +24,7 @@ const capped = (text) => (
   text.length > MAX_LOG_CHARS ? `${text.slice(0, MAX_LOG_CHARS)}\n... ${text.length - MAX_LOG_CHARS} more characters` : text
 )
 
-export const logLine = (level, text) => ({ level, text: capped(text), at: Date.now() })
+const logLine = (level, text) => ({ level, text: capped(text), at: Date.now() })
 
 const cellText = (value) => (typeof value === 'string' ? value : JSON.stringify(value) ?? String(value))
 

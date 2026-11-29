@@ -77,7 +77,7 @@ function checkedRows(rows) {
   return rows
 }
 
-export function parseDataFile(name, content) {
+function parseDataFile(name, content) {
   const text = content.startsWith(BYTE_ORDER_MARK) ? content.slice(1) : content
   return checkedRows(JSON_EXTENSION.test(name) ? parseJsonRows(text) : parseCsv(text))
 }

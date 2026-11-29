@@ -7,6 +7,7 @@ import { CREDENTIAL_PASSPHRASE, credentialNeeded, openShare, readShareReference 
 import { describeShared, readShared } from "../lib/shareContent"
 import { FILE_READS_TEXT, IMPORT_TEXT, collectionCounts } from "../lib/importText"
 import { SHARE_OPEN_TEXT } from "../lib/shareText"
+import { messageOf } from "../lib/responseError"
 
 const IDLE = { status: "idle" }
 const OPENING = { status: "opening" }
@@ -14,8 +15,6 @@ const READY = "ready"
 const FAILED = "failed"
 
 const credentialField = (kind) => ({ ...SHARE_OPEN_TEXT.credentials[kind], type: kind === "key" ? "text" : "password" })
-
-const messageOf = (error) => error?.message || String(error)
 
 function readReference(reference) {
   try {

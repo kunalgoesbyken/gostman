@@ -3,11 +3,11 @@ import { createGitActions } from './gitSession'
 import { STORAGE_ACTIONS_TEXT, WORKSPACE_TEXT as TEXT } from './workspaceText'
 import { TREE_TEXT } from './treeText'
 import { useAppStore } from '../store/appStore'
+import { messageOf } from './responseError'
 
 const CLONE_PLACEHOLDER = 'https://github.com/owner/repository.git'
 
 const store = () => useAppStore.getState()
-const messageOf = (error) => error?.message || String(error)
 
 function showProblems(problems) {
   if (problems.length === 0) return

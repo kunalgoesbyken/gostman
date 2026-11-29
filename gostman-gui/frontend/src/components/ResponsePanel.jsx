@@ -1,4 +1,4 @@
-import { Suspense, lazy, memo, useState, useMemo, useEffect, useRef, useCallback } from 'react'
+import { Suspense, memo, useState, useMemo, useEffect, useRef, useCallback } from 'react'
 import { JsonView, darkStyles } from 'react-json-view-lite'
 import 'react-json-view-lite/dist/index.css'
 import {
@@ -62,12 +62,13 @@ import { WORKSPACE_TEXT } from "../lib/workspaceText"
 import { historyIdentityOf } from "../lib/historyIdentity"
 import { selectTabHistoryEntry, useAppStore } from "../store/appStore"
 import {
-  BLOCK_AXIS, DEFAULT_RESPONSE_SHARE, INLINE_AXIS, MIN_RESPONSE_HEIGHT_PX, rememberResponseShare, rememberedResponseShare,
+  BLOCK_AXIS, clamp, DEFAULT_RESPONSE_SHARE, INLINE_AXIS, MIN_RESPONSE_HEIGHT_PX, rememberResponseShare, rememberedResponseShare,
 } from "../lib/layout"
 import { isRtl } from "../hooks/direction"
 import {
   BODY_KINDS, ERROR_TITLES, bodyBytes, bodyKind, dataUrl, isScriptableImage, looksLikeJson, mimeType, parseJsonBody, statusVariant, textBody,
 } from "../lib/response"
+import { lazyNamed } from '../lib/lazyNamed'
 
 const TAB_HEADERS = 'headers'
 const TAB_COOKIES = 'cookies'
@@ -86,11 +87,11 @@ const LINK_BUTTON = 'font-medium text-primary underline-offset-2 hover:underline
 const TOOLBAR_ROW = 'h-[calc(2.5rem-1px)]'
 const TIMING_VISIBILITY = 'max-md:hidden [html[data-response-layout=right]_&]:max-2xl:hidden'
 
-const ResponseCompareDialog = lazy(() => import("./ResponseCompareDialog").then((module) => ({ default: module.ResponseCompareDialog })))
-const AddChecksDialog = lazy(() => import("./AddChecksDialog").then((module) => ({ default: module.AddChecksDialog })))
-const CallsExplorer = lazy(() => import("./CallsExplorer").then((module) => ({ default: module.CallsExplorer })))
-const RequestBodyTab = lazy(() => import("./RequestBodyTab").then((module) => ({ default: module.RequestBodyTab })))
-const TimelineTab = lazy(() => import("./TimelineTab").then((module) => ({ default: module.TimelineTab })))
+const ResponseCompareDialog = lazyNamed(() => import("./ResponseCompareDialog"), 'ResponseCompareDialog')
+const AddChecksDialog = lazyNamed(() => import("./AddChecksDialog"), 'AddChecksDialog')
+const CallsExplorer = lazyNamed(() => import("./CallsExplorer"), 'CallsExplorer')
+const RequestBodyTab = lazyNamed(() => import("./RequestBodyTab"), 'RequestBodyTab')
+const TimelineTab = lazyNamed(() => import("./TimelineTab"), 'TimelineTab')
 
 const HISTORY_TEXT = RESPONSE_TEXT.history
 
@@ -390,8 +391,6 @@ function responseTabs({ hasResult, hasTimeline, hasSent, showsTests, headers, co
     tabItem(TAB_CALLS, callsBadge(calls.length), calls.length > 0),
   ].filter(Boolean)
 }
-
-const clamp = (value, lowest, highest) => Math.max(lowest, Math.min(highest, value))
 
 const KEY_SHARE_STEP = 5
 

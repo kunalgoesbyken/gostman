@@ -7,7 +7,7 @@ const browserTraits = () => ({
   maxTouchPoints: navigator.maxTouchPoints,
 })
 
-export const isAppleTouch = ({ userAgent = "", platform = "", maxTouchPoints = 0 } = {}) =>
+const isAppleTouch = ({ userAgent = "", platform = "", maxTouchPoints = 0 } = {}) =>
   APPLE_TOUCH_AGENT.test(userAgent.toLowerCase()) || (platform.toLowerCase().includes("mac") && maxTouchPoints > DESKTOP_TOUCH_POINTS)
 
 export const detectOs = (traits = {}) => {

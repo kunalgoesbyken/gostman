@@ -3,8 +3,8 @@ import { bodyBytes } from '../lib/response'
 import { DECODE_TIMEOUT_MS, MAX_DECODE_BYTES } from '../lib/binary/limits'
 import { isFormat } from '../lib/binary/formats'
 
-export const BINARY_IDLE = 'idle'
-export const BINARY_WORKING = 'working'
+const BINARY_IDLE = 'idle'
+const BINARY_WORKING = 'working'
 export const BINARY_DONE = 'done'
 export const BINARY_FAILED = 'failed'
 export const BINARY_TOO_LARGE = 'tooLarge'
@@ -13,7 +13,7 @@ export const BINARY_TIMED_OUT = 'timedOut'
 const IDLE = { status: BINARY_IDLE }
 const WORKING = { status: BINARY_WORKING }
 
-export const needsBytes = (view) => view === 'hex' || isFormat(view)
+const needsBytes = (view) => view === 'hex' || isFormat(view)
 
 async function read(response, view) {
   const bytes = bodyBytes(response)

@@ -69,7 +69,7 @@ const tabShortcut = (position) => ({
   listed: position === 1,
 })
 
-export const SHORTCUTS = [
+const SHORTCUTS = [
   labelled('commandPalette', { group: 'General', mod: true, key: 'k' }),
   labelled('findRequest', { group: 'General', mod: true, key: 'p' }),
   labelled('shortcutsHelp', { group: 'General', mod: true, key: '/' }),
@@ -108,7 +108,7 @@ const defaultBinding = (shortcut, isDesktop) => {
   return { id: shortcut.id, ...shortcut.web }
 }
 
-export function bindingFor(shortcut, isDesktop = isDesktopApp(), overrides = getPreferences().shortcuts) {
+function bindingFor(shortcut, isDesktop = isDesktopApp(), overrides = getPreferences().shortcuts) {
   const override = overrides[ownerOf(shortcut).id]
   if (override === undefined) return defaultBinding(shortcut, isDesktop)
   if (override === null) return null

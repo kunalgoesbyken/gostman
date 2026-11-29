@@ -7,20 +7,20 @@ import { inheritedTags } from './collectionTree'
 const DAY_MS = 24 * 60 * 60 * 1000
 
 export const RANGE_ANY = 'any'
-export const RANGE_TODAY = 'today'
-export const RANGE_WEEK = 'week'
-export const RANGE_MONTH = 'month'
+const RANGE_TODAY = 'today'
+const RANGE_WEEK = 'week'
+const RANGE_MONTH = 'month'
 export const RANGES = [RANGE_ANY, RANGE_TODAY, RANGE_WEEK, RANGE_MONTH]
 
 export const ALL_FOLDERS = ''
 export const ALL_TAGS = ''
 export const ALL_STATUSES = ''
 
-export const BUCKET_TODAY = 'today'
-export const BUCKET_YESTERDAY = 'yesterday'
-export const BUCKET_WEEK = 'week'
-export const BUCKET_MONTH = 'month'
-export const BUCKET_OLDER = 'older'
+const BUCKET_TODAY = 'today'
+const BUCKET_YESTERDAY = 'yesterday'
+const BUCKET_WEEK = 'week'
+const BUCKET_MONTH = 'month'
+const BUCKET_OLDER = 'older'
 
 const RANGE_DAYS = { [RANGE_TODAY]: 1, [RANGE_WEEK]: 7, [RANGE_MONTH]: 30 }
 const RELATIVE_DAYS = { 0: BUCKET_TODAY, 1: BUCKET_YESTERDAY }
@@ -37,7 +37,7 @@ const startOfNextDay = (day) => {
 
 const daysAgo = (timestamp, now) => Math.round((startOfDay(now) - startOfDay(timestamp)) / DAY_MS)
 
-export function bucketOf(timestamp, now) {
+function bucketOf(timestamp, now) {
   const days = daysAgo(new Date(timestamp).getTime(), now)
   if (days < 1) return BUCKET_TODAY
   if (days < 2) return BUCKET_YESTERDAY
@@ -86,9 +86,7 @@ export function journalView(entries, filters, folders, now) {
   }
 }
 
-export const journalOf = (entries, filters, folders, now) => journalView(entries, filters, folders, now).rows(Infinity)
-
-export function groupByDay(rows, now) {
+function groupByDay(rows, now) {
   const groups = []
   for (const row of rows) {
     const time = new Date(row.timestamp).getTime()

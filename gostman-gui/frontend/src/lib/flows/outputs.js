@@ -7,7 +7,7 @@ import { stepTitle } from './validate'
 export const SOURCE_LOOP = 'flowLoop'
 export const SOURCE_SEND = 'flowSend'
 export const SOURCE_CALL = 'flowCall'
-export const SOURCE_RUN = 'flowRun'
+const SOURCE_RUN = 'flowRun'
 
 const GIVEN_SOURCES = { [STEP_REQUEST]: SOURCE_SEND, [STEP_FLOW]: SOURCE_CALL }
 

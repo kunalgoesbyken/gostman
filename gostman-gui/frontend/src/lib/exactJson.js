@@ -3,7 +3,7 @@ const NUMBER_CHARACTERS = '+-0123456789.eE'
 const JSON_NUMBER = /^-?(0|[1-9]\d*)(\.\d+)?([eE][+-]?\d+)?$/u
 const LITERALS = { t: ['true', true], f: ['false', false], n: ['null', null] }
 
-export class ExactNumber {
+class ExactNumber {
   constructor(text) {
     this.text = text
   }

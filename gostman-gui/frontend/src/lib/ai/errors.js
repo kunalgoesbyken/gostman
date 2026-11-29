@@ -1,10 +1,10 @@
 import { AI_TEXT } from '../aiText'
 import { PROVIDER_ANTHROPIC, PROVIDER_CUSTOM, PROVIDER_LM_STUDIO, PROVIDER_OLLAMA } from './providers'
 
-export const KIND_AUTH = 'auth'
-export const KIND_RATE_LIMIT = 'rate_limit'
+const KIND_AUTH = 'auth'
+const KIND_RATE_LIMIT = 'rate_limit'
 export const KIND_REQUEST = 'request'
-export const KIND_SERVER = 'server'
+const KIND_SERVER = 'server'
 export const KIND_NETWORK = 'network'
 export const KIND_TIMEOUT = 'timeout'
 export const KIND_CANCELED = 'canceled'

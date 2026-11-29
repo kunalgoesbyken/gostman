@@ -7,7 +7,7 @@ import { PROCESS_PREFIX } from '../scripting/scopes'
 import { isDynamicName, isPromptName } from '../variableNames'
 import { CALL_READ, CALL_WRITE, scriptCalls } from './scriptCalls'
 
-export const STATUS_PRODUCED = 'produced'
+const STATUS_PRODUCED = 'produced'
 export const STATUS_DEFINED = 'defined'
 export const STATUS_MISSING = 'missing'
 

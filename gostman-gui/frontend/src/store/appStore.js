@@ -36,7 +36,7 @@ import { rememberSteps, rememberedSteps } from '../lib/onboarding'
 import { NO_WORKSPACE, enterWorkspace, leaveWorkspace, persistableSessions, restoreSessions } from './workspaceSessions'
 
 const IMPORT_TAB = 'import'
-export const DEFAULT_REQUEST_PANEL = 'params'
+const DEFAULT_REQUEST_PANEL = 'params'
 const EMPTY_VARIABLES = '{}'
 const TAB_ID_PREFIX = 'tab-'
 

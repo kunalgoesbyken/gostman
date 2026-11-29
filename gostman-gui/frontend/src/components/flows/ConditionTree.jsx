@@ -8,7 +8,7 @@ import { conditionFormula } from "../../lib/flows/describe"
 import { blankCondition } from "../../lib/flows/edit"
 import { parseAssertions, serializeAssertions } from "../../lib/scripting/assertions"
 
-export function MatchControl({ value, onChange }) {
+function MatchControl({ value, onChange }) {
   const matches = MATCHES.map((match) => ({ value: match, label: TEXT.matches[match] }))
   return <SegmentedControl label={TEXT.match} options={matches} value={value} onChange={onChange} />
 }

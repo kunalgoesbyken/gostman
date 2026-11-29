@@ -12,12 +12,12 @@ import { Select } from "./ui/select"
 import { DesktopOnly } from "./DesktopOnly"
 import { BLANK_CERTIFICATE, IP_FAMILIES, PROXY_CUSTOM, PROXY_MODES, PROXY_NONE, hasCollectionNetwork } from "../lib/network"
 import { NETWORK_TEXT as TEXT } from "../lib/networkText"
+import { messageOf } from "../lib/responseError"
 
 const CERTIFICATE_COLUMNS = "grid grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)_minmax(0,1.25fr)_minmax(0,1fr)_1.75rem] items-center gap-2"
 const COLLECTION_COLUMNS = "grid grid-cols-[minmax(0,1fr)_minmax(0,2.5fr)_minmax(0,1fr)_auto] items-center gap-2"
 
 const LINE_BREAK = "\n"
-const messageOf = (error) => error?.message || String(error)
 
 function PathField({ label, path, onPick, onClear }) {
   return (

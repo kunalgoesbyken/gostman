@@ -1,12 +1,12 @@
 import { BLOCKED_ERROR } from './responseError'
 export const REASON_UNKNOWN = 'unknown'
-export const REASON_TIMEOUT = 'timeout'
-export const REASON_CONNECTION = 'connection'
-export const REASON_DNS = 'dns'
-export const REASON_TLS = 'tls'
-export const REASON_CANCELLED = 'cancelled'
-export const REASON_BLOCKED = 'blocked'
-export const REASON_OTHER = 'other'
+const REASON_TIMEOUT = 'timeout'
+const REASON_CONNECTION = 'connection'
+const REASON_DNS = 'dns'
+const REASON_TLS = 'tls'
+const REASON_CANCELLED = 'cancelled'
+const REASON_BLOCKED = 'blocked'
+const REASON_OTHER = 'other'
 export const REASONS = [REASON_TIMEOUT, REASON_CONNECTION, REASON_DNS, REASON_TLS, REASON_CANCELLED, REASON_BLOCKED, REASON_OTHER]
 export const REASON_NAMES = [...REASONS, REASON_UNKNOWN]
 export const ALL_REASONS = new Set(REASON_NAMES)

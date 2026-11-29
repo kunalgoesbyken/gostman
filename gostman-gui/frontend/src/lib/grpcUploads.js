@@ -26,7 +26,7 @@ export const scopedProtos = (layers, requestProtos) => {
   })
 }
 
-export const relativeProtoPath = (file) => {
+const relativeProtoPath = (file) => {
   const pieces = String(file.webkitRelativePath || file.name || '').replaceAll('\\', '/').split('/')
   const name = (pieces.length > 1 ? pieces.slice(1) : pieces).join('/')
   if (!name || name.startsWith('/') || name.split('/').some((part) => part === '.' || part === '..' || part === '') || !name.endsWith('.proto')) return ''

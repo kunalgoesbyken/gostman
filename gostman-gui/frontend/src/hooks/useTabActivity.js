@@ -14,7 +14,7 @@ export const KIND_FLOW = "flow"
 
 export const PHASE_CONNECTING = "connecting"
 export const PHASE_OPEN = "open"
-export const PHASE_RUNNING = "running"
+const PHASE_RUNNING = "running"
 
 const PHASES = {
   [KIND_SOCKET]: { [SOCKET_CONNECTING]: PHASE_CONNECTING, [SOCKET_OPEN]: PHASE_OPEN, [SOCKET_WAITING]: PHASE_CONNECTING },

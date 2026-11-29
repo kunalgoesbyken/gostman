@@ -1,4 +1,4 @@
-import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useState, useSyncExternalStore, lazy, Suspense } from "react"
+import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useState, useSyncExternalStore, Suspense } from "react"
 import { AlertTriangle } from "lucide-react"
 import { installFeatureAccess, releaseFeatureAccess } from "../lib/featureAccess"
 import { Sidebar } from "./Sidebar"
@@ -54,31 +54,33 @@ import { WORKSPACE_TEXT } from "../lib/workspaceText"
 import { takeDataDeleted } from "../lib/storage"
 import { isWebSocketURL } from "../lib/socketUrl"
 import { isSocketAddress, selectSession, useSocketStore } from "../lib/socketSessions"
+import { messageOf } from "../lib/responseError"
+import { lazyNamed } from "../lib/lazyNamed"
 
-const CodeSnippetDialog = lazy(() => import("./CodeSnippetDialog").then((module) => ({ default: module.CodeSnippetDialog })))
-const ImportExportDialog = lazy(() => import("./ImportExportDialog").then((module) => ({ default: module.ImportExportDialog })))
-const IncomingShareDialog = lazy(() => import("./IncomingShareDialog").then((module) => ({ default: module.IncomingShareDialog })))
-const ScanDialog = lazy(() => import("./ScanDialog").then((module) => ({ default: module.ScanDialog })))
-const NegativeDialog = lazy(() => import("./NegativeDialog").then((module) => ({ default: module.NegativeDialog })))
-const OpenLinkDialog = lazy(() => import("./OpenLinkDialog").then((module) => ({ default: module.OpenLinkDialog })))
-const CookiesDialog = lazy(() => import("./CookiesDialog").then((module) => ({ default: module.CookiesDialog })))
-const NetworkDialog = lazy(() => import("./NetworkDialog").then((module) => ({ default: module.NetworkDialog })))
-const ExamplesDialog = lazy(() => import("./ExamplesDialog").then((module) => ({ default: module.ExamplesDialog })))
-const MockServerDialog = lazy(() => import("./MockServerDialog").then((module) => ({ default: module.MockServerDialog })))
-const CaptureDialog = lazy(() => import("./CaptureDialog").then((module) => ({ default: module.CaptureDialog })))
-const MonitorsDialog = lazy(() => import("./MonitorsDialog").then((module) => ({ default: module.MonitorsDialog })))
-const LoadTestDialog = lazy(() => import("./LoadTestDialog").then((module) => ({ default: module.LoadTestDialog })))
-const SpecViewer = lazy(() => import("./SpecViewer").then((module) => ({ default: module.SpecViewer })))
-const SpecDiffDialog = lazy(() => import("./SpecDiffDialog").then((module) => ({ default: module.SpecDiffDialog })))
-const SpecSyncDialog = lazy(() => import("./SpecSyncDialog").then((module) => ({ default: module.SpecSyncDialog })))
-const FolderSettings = lazy(() => import("./FolderSettings").then((module) => ({ default: module.FolderSettings })))
-const DependencyGraphDialog = lazy(() => import("./DependencyGraphDialog").then((module) => ({ default: module.DependencyGraphDialog })))
-const RunnerDialog = lazy(() => import("./RunnerDialog").then((module) => ({ default: module.RunnerDialog })))
-const AiDialog = lazy(() => import("./AiDialog").then((module) => ({ default: module.AiDialog })))
-const FlowView = lazy(() => import("./flows/FlowView").then((module) => ({ default: module.FlowView })))
-const SpecView = lazy(() => import("./specs/SpecView").then((module) => ({ default: module.SpecView })))
+const CodeSnippetDialog = lazyNamed(() => import("./CodeSnippetDialog"), "CodeSnippetDialog")
+const ImportExportDialog = lazyNamed(() => import("./ImportExportDialog"), "ImportExportDialog")
+const IncomingShareDialog = lazyNamed(() => import("./IncomingShareDialog"), "IncomingShareDialog")
+const ScanDialog = lazyNamed(() => import("./ScanDialog"), "ScanDialog")
+const NegativeDialog = lazyNamed(() => import("./NegativeDialog"), "NegativeDialog")
+const OpenLinkDialog = lazyNamed(() => import("./OpenLinkDialog"), "OpenLinkDialog")
+const CookiesDialog = lazyNamed(() => import("./CookiesDialog"), "CookiesDialog")
+const NetworkDialog = lazyNamed(() => import("./NetworkDialog"), "NetworkDialog")
+const ExamplesDialog = lazyNamed(() => import("./ExamplesDialog"), "ExamplesDialog")
+const MockServerDialog = lazyNamed(() => import("./MockServerDialog"), "MockServerDialog")
+const CaptureDialog = lazyNamed(() => import("./CaptureDialog"), "CaptureDialog")
+const MonitorsDialog = lazyNamed(() => import("./MonitorsDialog"), "MonitorsDialog")
+const LoadTestDialog = lazyNamed(() => import("./LoadTestDialog"), "LoadTestDialog")
+const SpecViewer = lazyNamed(() => import("./SpecViewer"), "SpecViewer")
+const SpecDiffDialog = lazyNamed(() => import("./SpecDiffDialog"), "SpecDiffDialog")
+const SpecSyncDialog = lazyNamed(() => import("./SpecSyncDialog"), "SpecSyncDialog")
+const FolderSettings = lazyNamed(() => import("./FolderSettings"), "FolderSettings")
+const DependencyGraphDialog = lazyNamed(() => import("./DependencyGraphDialog"), "DependencyGraphDialog")
+const RunnerDialog = lazyNamed(() => import("./RunnerDialog"), "RunnerDialog")
+const AiDialog = lazyNamed(() => import("./AiDialog"), "AiDialog")
+const FlowView = lazyNamed(() => import("./flows/FlowView"), "FlowView")
+const SpecView = lazyNamed(() => import("./specs/SpecView"), "SpecView")
 const loadCodeEditor = () => import("./CodeEditor")
-const CodeEditor = lazy(() => loadCodeEditor().then((module) => ({ default: module.CodeEditor })))
+const CodeEditor = lazyNamed(loadCodeEditor, "CodeEditor")
 
 const DATA_SAVE_DELAY_MS = 400
 
@@ -156,8 +158,6 @@ const createShortcutHandlers = (actions, isAiOn) => {
   for (let position = 1; position <= 9; position += 1) handlers[`tab${position}`] = () => store().activateTabAt(position)
   return handlers
 }
-
-const messageOf = (error) => error?.message || String(error)
 
 const isSocketOnly = (tab) => isWebSocketURL(tab.request.url) && !tab.response
 

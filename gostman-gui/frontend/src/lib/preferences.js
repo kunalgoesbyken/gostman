@@ -33,7 +33,7 @@ export const DENSITIES = ['comfortable', 'compact']
 export const RESPONSE_LAYOUTS = ['below', 'right']
 export const TAB_PLACEMENTS = ['bar', 'sidebar']
 export const HISTORY_VIEW_JOURNAL = 'journal'
-export const HISTORY_VIEW_REQUESTS = 'requests'
+const HISTORY_VIEW_REQUESTS = 'requests'
 export const HISTORY_VIEWS = [HISTORY_VIEW_JOURNAL, HISTORY_VIEW_REQUESTS]
 export const EDITOR_FONT_SIZES = { min: 10, max: 24 }
 export const REQUEST_TIMEOUT_SECONDS = { min: 0, max: 3600 }
@@ -41,7 +41,7 @@ export const BUILT_IN_TIMEOUT_SECONDS = 30
 export const HISTORY_ENTRIES = { min: 10, max: 1000 }
 export const HISTORY_CALLS = { min: 1, max: 10000 }
 
-export const DEFAULT_PREFERENCES = {
+const DEFAULT_PREFERENCES = {
   theme: 'system',
   contrast: 'system',
   accent: 'cyan',
@@ -107,7 +107,7 @@ const withUsableAccent = (preferences) => (
   preferences.accent === CUSTOM_ACCENT && preferences.accentColor === '' ? { ...preferences, accent: DEFAULT_PREFERENCES.accent } : preferences
 )
 
-export function normalizePreferences(raw) {
+function normalizePreferences(raw) {
   const source = isPlainObject(raw) ? raw : {}
   const checked = Object.entries(VALIDATORS).map(([name, isValid]) => [name, isValid(source[name]) ? source[name] : DEFAULT_PREFERENCES[name]])
   return withUsableAccent({
@@ -134,7 +134,7 @@ export function themeFromText(text) {
   return accent === undefined ? colors : { ...colors, ...preferredAccent(accent) }
 }
 
-export const resolveTheme = (theme, systemIsDark) => {
+const resolveTheme = (theme, systemIsDark) => {
   if (theme === 'system') return systemIsDark ? 'dark' : 'light'
   return theme
 }

@@ -8,7 +8,7 @@ export const BODY_FORM = 'form'
 export const BODY_MULTIPART = 'multipart'
 export const BODY_BINARY = 'binary'
 export const BODY_SOAP = 'soap'
-export const BODY_HEX = 'hex'
+const BODY_HEX = 'hex'
 
 export const FORMATTED_TYPE_NAMES = { [BODY_JSON]: 'JSON', [BODY_XML]: 'XML' }
 

@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { DIALOG_TEXT } from './dialogText'
 import { GIT_SESSION_TEXT, GIT_TEXT } from './gitText'
 import { useAppStore } from '../store/appStore'
+import { messageOf } from './responseError'
 
 export const TAB_CHANGES = 'changes'
 export const TAB_BRANCHES = 'branches'
@@ -33,7 +34,6 @@ export const useGitStore = create(() => INITIAL_STATE)
 const git = () => useGitStore.getState()
 const patch = (changes) => useGitStore.setState(changes)
 const app = () => useAppStore.getState()
-const messageOf = (error) => error?.message || String(error)
 const alertFailure = (error) => app().showAlert(GIT_TEXT.title, messageOf(error), DIALOG_TEXT.ok, 'warning')
 
 export const openGit = () => patch({ isOpen: true })

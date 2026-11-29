@@ -2,7 +2,7 @@ import { GRAPHQL_METHOD } from './exportFields'
 import { MCP_METHOD } from './mcp'
 import { RESPONSE_TEXT } from './responseText'
 
-export const DEPTH_ALL = 'all'
+const DEPTH_ALL = 'all'
 
 const JSON_EXPANDED_DEPTH = 2
 const ENVELOPE_EXPANDED_DEPTH = 3

@@ -20,6 +20,7 @@ import {
   createShare, fitsInLink, fragmentLength, shareFileText, shareKey, shareLink,
 } from "../lib/share"
 import { buildSharedExport, countLiteralCredentials, sharedCollectionVariableNames, sharedVariableNames } from "../lib/shareContent"
+import { messageOf } from "../lib/responseError"
 
 const CREATE_DELAY_MS = 300
 const PATH_SEPARATOR = " / "
@@ -42,8 +43,6 @@ const deliveries = () => [
   { value: SEND_LINK, label: SHARE_TEXT.deliveries.link },
   { value: SEND_FILE, label: SHARE_TEXT.deliveries.file },
 ]
-
-const messageOf = (error) => error?.message || String(error)
 
 function useCreatedShare(text, passphrase, isReady) {
   const [state, setState] = useState(NOTHING)
