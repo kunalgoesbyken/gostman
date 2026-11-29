@@ -76,6 +76,8 @@ Interface text lives in `locales/en/` and is translated in `locales/<language>/`
 | `api/` | Vercel serverless functions. `proxy.go` exposes the engine to the web app. |
 | `cmd/local/` | The same proxy as a local server for development. |
 
+`git blame` shows the commit that moved the frontend files into folders for every moved line. Run `git config blame.ignoreRevsFile .git-blame-ignore-revs` once per clone to skip the commits listed in that file; GitHub already does.
+
 ## Releasing
 
 Releases are automatic. Change `info.productVersion` in `gostman-gui/wails.json` and push to `main`. If no release exists for that version, the workflow builds the installers on Windows, macOS and Linux and publishes them as `v<version>`.
