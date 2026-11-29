@@ -136,14 +136,23 @@ async function stuck(page) {
 
 const call = (page, fn, ...params) => evaluate(page, `(${fn})(${params.map((param) => JSON.stringify(param)).join(',')})`)
 
-const OBSERVER = `
+const observer = (expectsTree) => `
 window.__bench = { treeReady: null, longTasks: [] }
 new PerformanceObserver((list) => list.getEntries().forEach((entry) => window.__bench.longTasks.push([entry.startTime, entry.duration])))
   .observe({ type: 'longtask', buffered: true })
+window.__bench.isReady = () => ${expectsTree}
+  ? document.querySelector('[role=treeitem]')
+  : !document.getElementById('first-visit') && !document.querySelector('[data-app-skeleton]') && document.querySelector('input[aria-label="Request URL"]')
 new MutationObserver(() => {
-  if (window.__bench.treeReady === null && document.querySelector('[role=treeitem]')) window.__bench.treeReady = performance.now()
+  if (window.__bench.treeReady === null && window.__bench.isReady()) window.__bench.treeReady = performance.now()
 }).observe(document, { childList: true, subtree: true })
 `
+
+async function watchLoads(browser, expectsTree) {
+  if (browser.observerId) await browser.page('Page.removeScriptToEvaluateOnNewDocument', { identifier: browser.observerId })
+  const { identifier } = await browser.page('Page.addScriptToEvaluateOnNewDocument', { source: observer(expectsTree) })
+  browser.observerId = identifier
+}
 
 async function load({ cdp, sessionId, page }, method, params = {}) {
   const loaded = cdp.once('Page.loadEventFired', sessionId)
@@ -274,7 +283,7 @@ function stopFrames() {
 function sendAndRender(waitMs) {
   return (async () => {
     const request = [...document.querySelectorAll('[role=treeitem]')].find((row) => !row.hasAttribute('aria-expanded'))
-    request.querySelector('[data-row-main]').click()
+    ;(request.hasAttribute('data-row-main') ? request : request.querySelector('[data-row-main]')).click()
     await new Promise((resolve) => setTimeout(resolve, 500))
     const send = [...document.querySelectorAll('button')].find((button) => button.textContent.trim() === 'Send')
     const started = performance.now()
@@ -351,11 +360,14 @@ async function run(executable, data, payload) {
     await browser.page('Page.enable')
     await browser.page('Runtime.enable')
     await browser.page('Performance.enable')
-    await browser.page('Page.addScriptToEvaluateOnNewDocument', { source: OBSERVER })
     step('opening the app')
+    await watchLoads(browser, false)
     const idle = await loadApp(browser, (target) => load(target, 'Page.navigate', { url: `${args.url}/web` }))
     await call(browser.page, (text) => localStorage.setItem('gostman-data', text), data)
-    step('loading the large workspace')
+    await watchLoads(browser, true)
+    step('loading the large workspace, which moves it into IndexedDB')
+    const move = await loadApp(browser, (target) => load(target, 'Page.reload'))
+    step('reloading the large workspace as a returning user')
     const large = await loadApp(browser, (target) => load(target, 'Page.reload'))
     step('scrolling the tree')
     await browser.page('Page.bringToFront')
@@ -365,7 +377,7 @@ async function run(executable, data, payload) {
     for (const query of TREE_QUERIES) searches.push(await call(browser.page, searchTree, SEARCH_PLACEHOLDER, query))
     const response = await measureResponse(browser, payload, args['format-labels'].split(','))
     return {
-      idle, large,
+      idle, move, large,
       scroll: {
         scrollHeightPx: scroll.scrollHeightPx,
         frames: scroll.frames.length,

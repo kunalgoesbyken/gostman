@@ -68,9 +68,13 @@ export function runResult(request, { response, tests, resolvedUrl, operation = '
 
 export const NO_TAG_FILTER = { include: [], exclude: [] }
 
+const filtersTags = ({ include = [], exclude = [] }) => include.length > 0 || exclude.length > 0
+
 export function requestsInScope({ folders, requests, sharedOrder }, folderId, tagFilter) {
+  const scoped = collectRequests(buildCollectionTree(folders, requests, sharedOrder), folderId)
+  if (!filtersTags(tagFilter)) return scoped
   const tagsOf = inheritedTags(folders)
-  return collectRequests(buildCollectionTree(folders, requests, sharedOrder), folderId).filter((request) => matchesTags(tagsOf(request), tagFilter))
+  return scoped.filter((request) => matchesTags(tagsOf(request), tagFilter))
 }
 
 export function requestsToRun(state, folderId, tagFilter) {

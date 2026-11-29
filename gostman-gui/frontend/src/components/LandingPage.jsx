@@ -27,7 +27,7 @@ import { StackSection } from "./landing/StackSection"
 import { GlyphWordmark } from "./landing/GlyphWordmark"
 import { revealStep } from "./landing/revealStep"
 import { whenLoadedAndIdle } from "../lib/idle"
-import { prefetchRoutesWhenIdle } from "../lib/routePrefetch"
+import { ROUTE_INTENT, prefetchRoutes } from "../lib/routePrefetch"
 
 const loadMotionFeatures = () => import("../lib/motionFeatures").then((module) => module.default)
 
@@ -104,6 +104,7 @@ function TryWebButton({ onClick, isPrimary }) {
       variant={isPrimary ? "default" : "outline"}
       className={cn("gap-2 px-6 py-5.5 text-base", !isPrimary && "border-border/60 hover:bg-muted/50")}
       onClick={onClick}
+      {...ROUTE_INTENT}
     >
       <Globe className="h-4 w-4" />
       Try the web version
@@ -128,7 +129,7 @@ export function LandingPage({ onGetStarted }) {
   const stars = useGitHubStars()
 
   useSmoothScroll()
-  useEffect(() => prefetchRoutesWhenIdle(), [])
+  useEffect(() => prefetchRoutes(), [])
 
   return (
     <LazyMotion features={loadMotionFeatures} strict>
@@ -147,7 +148,7 @@ export function LandingPage({ onGetStarted }) {
             <a href={docPath("")} className={NAV_LINK}>
               Docs
             </a>
-            <button type="button" onClick={onGetStarted} className={cn(NAV_LINK, "hidden sm:inline-flex")}>
+            <button type="button" onClick={onGetStarted} className={cn(NAV_LINK, "hidden sm:inline-flex")} {...ROUTE_INTENT}>
               Web app
             </button>
             <GitHubStarLink stars={stars} />

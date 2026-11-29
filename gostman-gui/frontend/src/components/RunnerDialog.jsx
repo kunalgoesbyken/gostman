@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useRef, useState } from "react"
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { CalendarClock, Check, ChevronDown, ChevronRight, Download, ListChecks, Minus, Play, RotateCw, Square, Upload, X } from "lucide-react"
 import { Badge } from "./ui/badge"
 import { Button } from "./ui/button"
@@ -16,6 +16,7 @@ import { Select } from "./ui/select"
 import { MethodTag } from "./MethodTag"
 import { TestRow, countPassed } from "./TestResults"
 import { TagsInput } from "./ui/tagsInput"
+import { VirtualList, scrollIndexIntoView } from "./ui/VirtualList"
 import { UnresolvedNames, hasUnresolved } from "./UnresolvedNotice"
 import { ROOT_ID, buildCollectionTree, listFolders } from "../lib/collectionTree"
 import { DATA_ACCEPT, DATA_FILE_ERROR, dataColumns, iterationCount, MAX_ITERATIONS, readDataFile } from "../lib/runData"
@@ -34,6 +35,7 @@ import { cn } from "../lib/utils"
 import { useAppStore } from "../store/appStore"
 
 const PATH_SEPARATOR = " / "
+const CHOICE_HEIGHT_PX = 36
 
 const toCount = (text) => Math.max(0, Math.trunc(Number(text)) || 0)
 
@@ -166,39 +168,64 @@ function describeRun(results, { selected, scoped }, isRunning, iterations) {
   return RUNNER_TEXT.progress({ isRunning, done: passed + failed, total, passed, failed, skipped })
 }
 
-function RequestChoice({ request, folders, isChecked, onToggle }) {
-  const path = folderChain(folders, request.folderId).map((folder) => folder.name).join(PATH_SEPARATOR)
+function RequestChoice({ request, index, path, isChecked, onToggle }) {
   return (
-    <li className="border-b border-border">
-      <label className="flex h-9 cursor-pointer items-center gap-2 px-4 hover:bg-accent">
-        <input type="checkbox" checked={isChecked} aria-label={RUNNER_TEXT.includeRequest(request.name)} onChange={onToggle} className="h-3.5 w-3.5 shrink-0 accent-primary" />
+    <div role="listitem" className="border-b border-border" style={{ height: CHOICE_HEIGHT_PX }}>
+      <label className="flex h-full cursor-pointer items-center gap-2 px-4 hover:bg-accent">
+        <input type="checkbox" checked={isChecked} aria-label={RUNNER_TEXT.includeRequest(request.name)} onChange={onToggle} data-choice={index} className="h-3.5 w-3.5 shrink-0 accent-primary" />
         <MethodTag method={shownMethod(request)} className="w-12" />
         <span title={`${request.name}
 ${request.url}`} className="min-w-0 truncate text-xs text-foreground">{request.name}</span>
         {path && <span className="min-w-0 flex-1 truncate text-2xs text-muted-foreground max-sm:hidden">{path}</span>}
       </label>
-    </li>
+    </div>
   )
 }
 
-function RequestChoices({ scoped, folders, excluded, onChange }) {
-  const scopedIds = scoped.map((request) => request.id)
-  const selected = scoped.filter((request) => !excluded.has(request.id)).length
+function useFolderPaths(folders) {
+  return useMemo(() => {
+    const paths = new Map()
+    return (folderId) => {
+      if (!paths.has(folderId)) paths.set(folderId, folderChain(folders, folderId).map((folder) => folder.name).join(PATH_SEPARATOR))
+      return paths.get(folderId)
+    }
+  }, [folders])
+}
+
+function RequestChoices({ scoped, folders, excluded, selected, onChange }) {
+  const scopedIds = useMemo(() => new Set(scoped.map((request) => request.id)), [scoped])
+  const indexById = useMemo(() => new Map(scoped.map((request, index) => [request.id, index])), [scoped])
+  const pathOf = useFolderPaths(folders)
+  const listRef = useRef(null)
+  const [focusTarget, setFocusTarget] = useState(null)
   const toggle = (id) => onChange(excluded.has(id) ? [...excluded].filter((other) => other !== id) : [...excluded, id])
+  const renderRow = (request) => (
+    <RequestChoice key={request.id} request={request} index={indexById.get(request.id)} path={pathOf(request.folderId)} isChecked={!excluded.has(request.id)} onToggle={() => toggle(request.id)} />
+  )
+
+  useLayoutEffect(() => {
+    if (focusTarget === null) return
+    listRef.current?.querySelector(`[data-choice="${focusTarget.index}"]`)?.focus()
+  }, [focusTarget])
+
+  function moveFocus(event) {
+    if (event.key !== "Tab" || !event.target.hasAttribute("data-choice")) return
+    const next = Number(event.target.dataset.choice) + (event.shiftKey ? -1 : 1)
+    if (next < 0 || next >= scoped.length) return
+    event.preventDefault()
+    scrollIndexIntoView(listRef.current, next, CHOICE_HEIGHT_PX)
+    setFocusTarget({ index: next })
+  }
 
   return (
-    <>
-      <div className="sticky top-0 z-10 flex h-8 items-center gap-1 border-b border-border bg-background ps-4 pe-2">
+    <div className="flex min-h-0 flex-1 flex-col [overflow-wrap:anywhere]">
+      <div className="flex h-8 shrink-0 items-center gap-1 border-b border-border bg-background ps-4 pe-2">
         <p role="status" className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{RUNNER_TEXT.selected(selected, scoped.length)}</p>
-        <Button variant="ghost" size="sm" disabled={selected === scoped.length} onClick={() => onChange([...excluded].filter((id) => !scopedIds.includes(id)))}>{RUNNER_TEXT.selectAll}</Button>
+        <Button variant="ghost" size="sm" disabled={selected === scoped.length} onClick={() => onChange([...excluded].filter((id) => !scopedIds.has(id)))}>{RUNNER_TEXT.selectAll}</Button>
         <Button variant="ghost" size="sm" disabled={selected === 0} onClick={() => onChange([...new Set([...excluded, ...scopedIds])])}>{RUNNER_TEXT.selectNone}</Button>
       </div>
-      <ul aria-label={RUNNER_TEXT.selection}>
-        {scoped.map((request) => (
-          <RequestChoice key={request.id} request={request} folders={folders} isChecked={!excluded.has(request.id)} onToggle={() => toggle(request.id)} />
-        ))}
-      </ul>
-    </>
+      <VirtualList role="list" aria-label={RUNNER_TEXT.selection} items={scoped} rowHeight={CHOICE_HEIGHT_PX} renderRow={renderRow} scrollRef={listRef} onKeyDown={moveFocus} className="min-h-0 flex-1" />
+    </div>
   )
 }
 
@@ -374,25 +401,27 @@ export function RunnerDialog({ folders, requests, actions }) {
       )}
       {dataError && <p role="alert" className="shrink-0 px-4 py-1 text-xs text-destructive">{dataError}</p>}
       {!dataError && columns.length > 0 && <p className="shrink-0 px-4 py-1 text-xs text-muted-foreground">{RUNNER_TEXT.dataOverrides(columns)}</p>}
-      <div className="min-h-0 flex-1 overflow-y-auto [overflow-wrap:anywhere]">
-        {isChoosing ? (
-          <RequestChoices scoped={scoped} folders={folders} excluded={excluded} onChange={(ids) => setRunExclusions(folderId, ids)} />
-        ) : results.length === 0 ? (
-          <FeatureEmpty
-            surface={total === 0 && !isRunning ? "runner" : undefined}
-            icon={ListChecks}
-            title={idleTitle(isRunning, total)}
-            description={total === 0 && !isRunning ? RUNNER_TEXT.nothingToRunHint : RUNNER_TEXT.idle}
-          />
-        ) : (
-          <>
-            {coverage && <CoverageSection coverage={coverage} />}
-            <ul aria-label={RUNNER_TEXT.results}>
-              {results.map((result, index) => <ResultRow key={index} result={result} />)}
-            </ul>
-          </>
-        )}
-      </div>
+      {isChoosing ? (
+        <RequestChoices scoped={scoped} folders={folders} excluded={excluded} selected={requestCount} onChange={(ids) => setRunExclusions(folderId, ids)} />
+      ) : (
+        <div className="min-h-0 flex-1 overflow-y-auto [overflow-wrap:anywhere]">
+          {results.length === 0 ? (
+            <FeatureEmpty
+              surface={total === 0 && !isRunning ? "runner" : undefined}
+              icon={ListChecks}
+              title={idleTitle(isRunning, total)}
+              description={total === 0 && !isRunning ? RUNNER_TEXT.nothingToRunHint : RUNNER_TEXT.idle}
+            />
+          ) : (
+            <>
+              {coverage && <CoverageSection coverage={coverage} />}
+              <ul aria-label={RUNNER_TEXT.results}>
+                {results.map((result, index) => <ResultRow key={index} result={result} />)}
+              </ul>
+            </>
+          )}
+        </div>
+      )}
       <div className="flex shrink-0 flex-wrap items-center justify-end gap-x-2 gap-y-1 border-t border-border py-1 ps-4 pe-2">
         <p role="status" className="min-w-0 flex-1 basis-56 text-xs text-muted-foreground">
           {describeRun(results, { selected: requestCount, scoped: scoped.length }, isRunning, iterations)}

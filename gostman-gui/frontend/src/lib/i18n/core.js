@@ -4,8 +4,11 @@ export const LANGUAGE_MESSAGE = 'language'
 const PLURAL_SUFFIXES = new Set(['zero', 'one', 'two', 'few', 'many', 'other'])
 const PLACEHOLDER = /\{\{([A-Za-z][A-Za-z0-9]*)\}\}/g
 const PSEUDO_BASES = { 'en-XA': 'en', 'ar-XB': 'ar' }
+const PLAIN_COUNT_LANGUAGES = new Set(['en', 'fr', 'de', 'es', 'pt', 'it', 'ro', 'pl', 'ja', 'zh', 'ko', 'ru', 'nl', 'sv', 'da', 'nb', 'no', 'fi', 'cs', 'sk', 'sl', 'hr', 'bg', 'el', 'hu', 'tr', 'uk', 'id', 'vi', 'he', 'th', 'ca', 'et', 'lt', 'lv'])
+const FIRST_GROUPED_COUNT = 1000
+const GROUP_TRAPS = ['get', 'set', 'has', 'deleteProperty', 'ownKeys', 'getOwnPropertyDescriptor', 'defineProperty', 'getPrototypeOf', 'setPrototypeOf', 'isExtensible', 'preventExtensions']
 
-const state = { language: ENGLISH, catalogue: {}, english: {}, cache: new Map(), plural: null, number: null }
+const state = { language: ENGLISH, catalogue: {}, english: {}, cache: new Map(), formatters: new Map(), plainCounts: true }
 
 const hasIntl = (name) => typeof Intl !== 'undefined' && typeof Intl[name] === 'function'
 const isPlainObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -14,25 +17,38 @@ const englishCategory = (count) => (count === 1 ? 'one' : 'other')
 
 export const intlLocale = (language) => PSEUDO_BASES[language] ?? language
 
-function intlInstance(name, options) {
+function intlInstance(name, locale) {
   if (!hasIntl(name)) return null
   try {
-    return new Intl[name](intlLocale(state.language), options)
+    return new Intl[name](locale)
   } catch {
     return null
   }
 }
 
+function formatter(name, fallback) {
+  const locale = intlLocale(state.language)
+  const key = `${name}:${locale}`
+  if (!state.formatters.has(key)) state.formatters.set(key, intlInstance(name, locale) ?? fallback)
+  return state.formatters.get(key)
+}
+
+const usesPlainCounts = (language) => {
+  const parts = intlLocale(language).split('-')
+  return PLAIN_COUNT_LANGUAGES.has(parts[0].toLowerCase()) && parts.every((part) => part.length > 1)
+}
+
+const isSmallCount = (count) => Number.isInteger(count) && count >= 0 && count < FIRST_GROUPED_COUNT && !Object.is(count, -0)
+
 function pluralCategory(count) {
   if (state.language === ENGLISH) return englishCategory(count)
-  if (state.plural === null) state.plural = intlInstance('PluralRules') ?? { select: englishCategory }
-  return state.plural.select(count)
+  return formatter('PluralRules', { select: englishCategory }).select(count)
 }
 
 function formatCount(count) {
   if (typeof count !== 'number') return String(count)
-  if (state.number === null) state.number = intlInstance('NumberFormat') ?? { format: String }
-  return state.number.format(count)
+  if (state.plainCounts && isSmallCount(count)) return String(count)
+  return formatter('NumberFormat', { format: String }).format(count)
 }
 
 const lookup = (tree, path) => path.reduce((node, part) => (isPlainObject(node) ? node[part] : undefined), tree)
@@ -91,8 +107,7 @@ export function installCatalogue(language, catalogue) {
   state.language = language
   state.catalogue = catalogue || {}
   state.cache.clear()
-  state.plural = null
-  state.number = null
+  state.plainCounts = usesPlainCounts(language)
 }
 
 export const activeLanguage = () => state.language
@@ -128,14 +143,10 @@ function groupKeys(tree) {
 }
 
 function leafShape(tree, keys) {
-  const shape = { plural: false, names: new Set(), child: null }
+  const shape = { plural: false, names: new Set() }
   keys.forEach((key) => {
-    const value = tree[key]
-    if (isPlainObject(value)) shape.child = value
-    else {
-      shape.plural = shape.plural || pluralBase(key) !== key
-      placeholdersOf(value).forEach((placeholder) => shape.names.add(placeholder))
-    }
+    shape.plural = shape.plural || pluralBase(key) !== key
+    placeholdersOf(tree[key]).forEach((placeholder) => shape.names.add(placeholder))
   })
   return shape
 }
@@ -163,9 +174,12 @@ function memoisedText(namespace, key) {
   }
 }
 
+const hasOwn = (object, name) => Object.prototype.hasOwnProperty.call(object, name)
+
+const childOf = (tree, keys) => keys.reduce((found, key) => (isPlainObject(tree[key]) ? tree[key] : found), null)
+
 function describeLeaf(namespace, tree, keys, key) {
   const shape = leafShape(tree, keys)
-  if (shape.child) return { value: shapeOf(namespace, shape.child, key) }
   if (shape.plural || shape.names.size > 0) return { value: (argument) => format(namespace, key, bindArgument(shape, argument)) }
   return { get: memoisedText(namespace, key) }
 }
@@ -178,28 +192,57 @@ function defineLazy(target, name, describe) {
   })
 }
 
-function shapeOf(namespace, tree, prefix) {
-  const target = {}
+function defineExtra(target, name, descriptor) {
+  Object.defineProperty(target, name, { ...descriptor, enumerable: true, configurable: true })
+}
+
+function fillShape(target, namespace, tree, prefix, extra, defineGroup) {
+  const extras = extra ? Object.getOwnPropertyDescriptors(extra) : {}
   groupKeys(tree).forEach((keys, name) => {
     const key = prefix ? `${prefix}.${name}` : name
-    defineLazy(target, name, () => describeLeaf(namespace, tree, keys, key))
+    const child = childOf(tree, keys)
+    const descriptor = hasOwn(extras, name) ? extras[name] : null
+    delete extras[name]
+    if (descriptor && !(child && isPlainObject(descriptor.value))) defineExtra(target, name, descriptor)
+    else if (child) defineGroup(target, name, child, key, descriptor && descriptor.value)
+    else defineLazy(target, name, () => describeLeaf(namespace, tree, keys, key))
   })
+  Object.keys(extras).forEach((name) => defineExtra(target, name, extras[name]))
   return target
 }
 
-function overlay(target, extra) {
-  Object.entries(Object.getOwnPropertyDescriptors(extra)).forEach(([name, descriptor]) => {
-    const current = isPlainObject(descriptor.value) ? target[name] : undefined
-    if (isPlainObject(current)) overlay(current, descriptor.value)
-    else Object.defineProperty(target, name, { ...descriptor, enumerable: true, configurable: true })
-  })
-  return target
+function defineShapedGroup(namespace) {
+  return (target, name, child, key, extra) => defineLazy(target, name, () => ({ value: shapeOf(namespace, child, key, extra) }))
+}
+
+function shapeOf(namespace, tree, prefix, extra) {
+  return fillShape({}, namespace, tree, prefix, extra, defineShapedGroup(namespace))
+}
+
+const SETTLED_TRAPS = Object.fromEntries(GROUP_TRAPS.map((name) => [name, undefined]))
+
+const GROUP_HANDLER = GROUP_TRAPS.reduce((handler, name) => {
+  handler[name] = function (target, ...rest) {
+    Object.assign(this, SETTLED_TRAPS)
+    this.fill(target)
+    return Reflect[name](target, ...rest)
+  }
+  return handler
+}, {})
+
+function lazyGroup(fill) {
+  const handler = Object.create(GROUP_HANDLER)
+  handler.fill = fill
+  return new Proxy({}, handler)
+}
+
+function defineLazyGroup(namespace) {
+  return (target, name, child, key, extra) => defineValue(target, name, lazyGroup((group) => fillShape(group, namespace, child, key, extra, defineShapedGroup(namespace))))
 }
 
 export function messages(namespace, english, adapt) {
   registerEnglish(namespace, english)
   const translate = (key, params) => format(namespace, key, params)
   translate.parts = (key, params) => formatParts(namespace, key, params)
-  const shaped = shapeOf(namespace, english, '')
-  return adapt ? overlay(shaped, adapt(translate)) : shaped
+  return fillShape({}, namespace, english, '', adapt ? adapt(translate) : undefined, defineLazyGroup(namespace))
 }

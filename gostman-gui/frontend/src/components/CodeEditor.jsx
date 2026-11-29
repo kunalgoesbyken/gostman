@@ -19,6 +19,15 @@ const isUserChange = (update) => update.docChanged && !update.transactions.some(
 
 const keepPlainText = () => {}
 
+const noop = () => {}
+
+function afterNextPaint(task) {
+  let frame = requestAnimationFrame(() => {
+    frame = requestAnimationFrame(task)
+  })
+  return () => cancelAnimationFrame(frame)
+}
+
 function useLanguageExtension(language) {
   const eager = useMemo(() => languageExtension(language), [language])
   const [loaded, setLoaded] = useState(null)
@@ -84,6 +93,9 @@ export const CodeEditor = forwardRef(function CodeEditor(
   const viewRef = useRef(null)
   const onChangeRef = useRef(onChange)
   const emittedRef = useRef(value)
+  const valueRef = useRef(value)
+  const configRef = useRef(null)
+  const hasMountedRef = useRef(false)
   const compartment = useMemo(() => new Compartment(), [])
   const { editorFontSize } = usePreferences()
   const formatting = useFormatting(language, onFormat)
@@ -109,26 +121,40 @@ export const CodeEditor = forwardRef(function CodeEditor(
   }, [diagnostics])
 
   useEffect(() => {
-    const view = new EditorView({
-      parent: hostRef.current,
-      state: EditorState.create({
-        doc: value,
-        extensions: [
-          baseExtensions,
-          phraseExtension(),
-          compartment.of(config),
-          EditorView.updateListener.of((update) => {
-            if (!isUserChange(update)) return
-            emittedRef.current = update.state.doc.toString()
-            onChangeRef.current?.({ target: { value: emittedRef.current } })
-          }),
-        ],
-      }),
-    })
-    viewRef.current = view
+    valueRef.current = value
+    configRef.current = config
+  })
+
+  useEffect(() => {
+    let view = null
+    const create = () => {
+      emittedRef.current = valueRef.current
+      view = new EditorView({
+        parent: hostRef.current,
+        state: EditorState.create({
+          doc: valueRef.current,
+          extensions: [
+            baseExtensions,
+            phraseExtension(),
+            compartment.of(configRef.current),
+            EditorView.updateListener.of((update) => {
+              if (!isUserChange(update)) return
+              emittedRef.current = update.state.doc.toString()
+              onChangeRef.current?.({ target: { value: emittedRef.current } })
+            }),
+          ],
+        }),
+      })
+      viewRef.current = view
+    }
+    let cancel = noop
+    if (hasMountedRef.current) create()
+    else cancel = afterNextPaint(create)
+    hasMountedRef.current = true
     return () => {
+      cancel()
       viewRef.current = null
-      view.destroy()
+      view?.destroy()
     }
   }, [path, compartment])
 

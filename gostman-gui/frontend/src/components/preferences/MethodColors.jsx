@@ -1,4 +1,5 @@
 import { ColorModeTable } from "./ColorModeTable"
+import { accentProperties } from "../../lib/accent"
 import { tripletToHex } from "../../lib/color"
 import { STYLED_METHODS, defaultMethodToken } from "../../lib/methodColors"
 import { PREFERENCES_TEXT } from "../../lib/preferencesText"
@@ -18,15 +19,26 @@ function MethodSample({ method, foreground, background, page }) {
   )
 }
 
-const defaultTextColor = (styles, mode, method) => tripletToHex(styles.getPropertyValue(`--${mode}-${defaultMethodToken(method)}`))
+const rootTokens = new Map()
+
+function rootToken(accent, name) {
+  const key = `${accent} ${name}`
+  if (!rootTokens.has(key)) rootTokens.set(key, getComputedStyle(document.documentElement).getPropertyValue(name))
+  return rootTokens.get(key)
+}
+
+function defaultTextColor(preferences, accentTokens, mode, method) {
+  const name = `--${mode}-${defaultMethodToken(method)}`
+  return tripletToHex(accentTokens[name] ?? rootToken(preferences.accent, name))
+}
 
 function methodRows(preferences, mode) {
-  const styles = getComputedStyle(document.documentElement)
+  const accentTokens = accentProperties(preferences)
   const windowColors = effectiveColors(preferences, mode, "window")
   const page = windowColors.background
   return STYLED_METHODS.map((method) => {
     const custom = preferences.methodColors[mode][method]
-    const foreground = custom?.foreground || defaultTextColor(styles, mode, method) || windowColors.foreground
+    const foreground = custom?.foreground || defaultTextColor(preferences, accentTokens, mode, method) || windowColors.foreground
     const background = custom?.background
     return {
       id: method,

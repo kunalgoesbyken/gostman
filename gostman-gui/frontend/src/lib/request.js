@@ -48,11 +48,9 @@ const DEFAULT_OPTIONS = {
   rpcTransport: '',
 }
 
-const DEFAULT_REQUEST = {
+const DEFAULT_FIELDS = {
   id: '',
-  get name() {
-    return TAB_BAR_TEXT.newRequest
-  },
+  name: '',
   description: '',
   tags: [],
   method: 'GET',
@@ -88,14 +86,27 @@ const DEFAULT_REQUEST = {
   sortOrder: 0,
 }
 
+const DEFAULT_ENTRIES = Object.entries(DEFAULT_FIELDS)
+
+const defaultName = () => TAB_BAR_TEXT.newRequest
+
+let namedDefaults = DEFAULT_FIELDS
+
+function defaultRequest() {
+  const name = defaultName()
+  if (namedDefaults.name !== name) namedDefaults = { ...DEFAULT_FIELDS, name }
+  return namedDefaults
+}
+
 export const normalizeAuth = (raw) => ({ ...DEFAULT_AUTH, ...raw, oauth2: { ...DEFAULT_OAUTH2, ...raw?.oauth2 } })
 
 export function normalizeRequest(raw) {
   const source = raw || {}
   const request = {}
-  for (const [field, fallback] of Object.entries(DEFAULT_REQUEST)) {
+  for (const [field, fallback] of DEFAULT_ENTRIES) {
     request[field] = source[field] || fallback
   }
+  request.name = source.name || defaultName()
   request.tags = normalizeTags(source.tags)
   request.auth = normalizeAuth(source.auth)
   request.options = { ...DEFAULT_OPTIONS, ...source.options }
@@ -111,7 +122,7 @@ export function compactRequest(request) {
   const { auth, options, ...fields } = request
   const { oauth2, ...credentials } = auth || {}
   return {
-    ...withoutDefaultValues(fields, DEFAULT_REQUEST),
+    ...withoutDefaultValues(fields, defaultRequest()),
     auth: { ...withoutDefaultValues(credentials, DEFAULT_AUTH), oauth2: withoutDefaultValues(oauth2, DEFAULT_OAUTH2) },
     options: withoutDefaultValues(options, DEFAULT_OPTIONS),
   }

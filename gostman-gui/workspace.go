@@ -82,10 +82,17 @@ func toFileCollection(data SavedData) workspace.Collection {
 	}
 }
 
+func withoutBlankAuth(request Request) Request {
+	if workspace.IsBlankAuth(request.Auth) {
+		request.Auth = engine.Auth{}
+	}
+	return request
+}
+
 func fromFileRequests(loaded []workspace.Request, memory workspaceMemory) []Request {
 	requests := make([]Request, len(loaded))
 	for i, request := range loaded {
-		requests[i] = memory.withTokens(Request(request))
+		requests[i] = withoutBlankAuth(memory.withTokens(Request(request)))
 	}
 	return requests
 }

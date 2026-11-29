@@ -19,6 +19,10 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 
 ### Changed
 
+- The runner opens at once on a big collection: 45 ms instead of about 0.9 s for 5,000 requests. Its list scrolls the same way the sidebar does, and Select all and Select none still cover every request.
+- Large folders load faster: a 5,000-request folder is ready in 1.8 s instead of 2.2 s on a slow CPU, and the desktop app moves 4.1 MB instead of 10.3 MB to show it.
+- Runs with scripts use about 40% less CPU and memory: 400 scripted requests went from 22 s to 13 s of CPU and from 4.2 GB to 2.5 GB allocated.
+- The landing page loads the web app ahead of time only on a fast connection. On a slow or data-saving one it waits until you point at **Try the web version**.
 - On Linux, the desktop app is installed as `gostman-desktop` and `gostman` is the command line, in the same `.deb` and `.tar.gz`. Before, the app took the name `gostman` and shadowed the command line. The download menu offers the AppImage first on Linux.
 - On macOS, the install steps now lead with `brew install --cask kunalgoesbyken/tap/gostman`, and the first launch steps use System Settings, Privacy & Security, Open Anyway, because the right-click Open trick no longer works on recent macOS.
 - Uninstalling on Windows keeps your window settings and open tabs along with your data, unless you choose to delete your data.

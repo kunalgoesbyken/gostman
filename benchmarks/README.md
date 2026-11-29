@@ -58,7 +58,7 @@ go run ./benchmarks/workspacegen -out /tmp/ws5000 -json /tmp/ws5000.json -reques
 
 | Metric | How |
 |---|---|
-| Start to first tree row | `performance.now()` when the first `[role=treeitem]` appears: on the first visit to `/web` (sample data), and again after the generated workspace is put in local storage and the page reloads. |
+| Start to ready | `performance.now()` when the app is ready. `idle`: the first visit to `/web`, which has no sample collection and so no tree row; ready is the real Request URL field with the prerendered first-visit screen and the skeleton gone. Then the generated workspace is put in local storage and the page reloads twice. `move`: the first reload, which also moves the data into IndexedDB once. `large`: the second reload, a returning user with the data already in IndexedDB; ready is the first `[role=treeitem]` row. Quote `large` for a returning user and `move` only for the one-time cost. |
 | Memory | JS heap after a forced garbage collection, the DOM node count and the number of tree rows in the DOM. |
 | Tree scroll | The tree is scrolled from top to bottom in 300 steps, one per animation frame. Median, 95th percentile and longest frame. |
 | Tree search | Time from typing into the sidebar search to the second animation frame after it. |
