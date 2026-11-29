@@ -1,6 +1,6 @@
 import { RESIZE_CLOSING, RESIZE_IDLE, usePaneResize } from "../../hooks/usePaneResize"
-import { BLOCK_AXIS } from "../../lib/layout"
-import { DIALOG_TEXT } from "../../lib/dialogText"
+import { BLOCK_AXIS } from "../../lib/shell/layout"
+import { DIALOG_TEXT } from "../../lib/shell/dialogText"
 import { cn } from "../../lib/utils"
 
 const NOTICE_TONES = {

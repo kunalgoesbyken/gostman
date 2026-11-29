@@ -1,4 +1,4 @@
-import { FLOW_ENGINE_TEXT as TEXT } from '../flowsText'
+import { FLOW_ENGINE_TEXT as TEXT } from './flowsText'
 import { hasActiveCondition } from './conditions'
 import { TYPE_STRING, coerce, declarationOrder, declaredTypes, namedDeclared } from './declared'
 import {

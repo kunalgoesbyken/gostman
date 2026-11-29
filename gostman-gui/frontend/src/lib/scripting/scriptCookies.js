@@ -1,4 +1,4 @@
-import { mergeCookies } from '../cookies'
+import { mergeCookies } from '../auth/cookies'
 import { addressParts, isLoopbackHost, isPermittedHost } from './destinations'
 import { createPropertyList } from './propertyList'
 

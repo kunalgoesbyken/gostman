@@ -1,5 +1,5 @@
-import { SCHEMA_TEXT } from '../checksText'
-import { schemaMismatches } from '../jsonSchema'
+import { SCHEMA_TEXT } from '../request/checksText'
+import { schemaMismatches } from '../json/jsonSchema'
 
 export function schemaAssertions({ Assertion }) {
   function matchesSchema(schema) {

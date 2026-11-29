@@ -1,85 +1,85 @@
 import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useState, useSyncExternalStore, Suspense } from "react"
 import { AlertTriangle } from "lucide-react"
-import { installFeatureAccess, releaseFeatureAccess } from "../lib/featureAccess"
-import { Sidebar } from "./Sidebar"
-import { RequestBar } from "./RequestBar"
-import { DiskChangeNotice } from "./DiskChangeNotice"
-import { BesideResponse } from "./BesideResponse"
-import { ResponsePanel } from "./ResponsePanel"
-import { AppDialogs } from "./AppDialogs"
-import { AppHeader } from "./AppHeader"
-import { NoticeToast } from "./NoticeToast"
-import { TourCard } from "./TourCard"
-import { StatusBar } from "./StatusBar"
-import { WindowEdges, useAdjustableWindow, useFramelessWindow } from "./WindowResize"
-import { TabBar } from "./TabBar"
-import { RequestTabs } from "./RequestTabs"
-import { VariablesView } from "./VariablesView"
-import { AppSkeleton } from "./AppSkeleton"
+import { installFeatureAccess, releaseFeatureAccess } from "../lib/features/featureAccess"
+import { Sidebar } from "./sidebar/Sidebar"
+import { RequestBar } from "./request/RequestBar"
+import { DiskChangeNotice } from "./git/DiskChangeNotice"
+import { BesideResponse } from "./response/BesideResponse"
+import { ResponsePanel } from "./response/ResponsePanel"
+import { AppDialogs } from "./shell/AppDialogs"
+import { AppHeader } from "./shell/AppHeader"
+import { NoticeToast } from "./shell/NoticeToast"
+import { TourCard } from "./shell/TourCard"
+import { StatusBar } from "./shell/StatusBar"
+import { WindowEdges, useAdjustableWindow, useFramelessWindow } from "./shell/WindowResize"
+import { TabBar } from "./tabs/TabBar"
+import { RequestTabs } from "./request/RequestTabs"
+import { VariablesView } from "./variables/VariablesView"
+import { AppSkeleton } from "./shell/AppSkeleton"
 import { Button } from "./ui/button"
 import { DialogPending, DialogSuspense } from "./ui/dialog"
 import { EmptyState } from "./ui/emptyState"
-import { WelcomePanel } from "./WelcomePanel"
-import { GettingStartedButton, useOnboardingCompletion } from "./GettingStarted"
+import { WelcomePanel } from "./shell/WelcomePanel"
+import { GettingStartedButton, useOnboardingCompletion } from "./shell/GettingStarted"
 import { isDocumentTab, isFlowTab, isSpecTab, resolvedVariablesFor, restoreTabDrafts, selectActiveVariables, selectIsDialogOpen, selectResolvedVariables, useActiveTab, useAppStore } from "../store/appStore"
 import { useAutoSave } from "../hooks/useAutoSave"
 import { useDocumentLanguage } from "../hooks/useDocumentLanguage"
 import { useRequestFieldHandlers } from "../hooks/useRequestFieldHandlers"
 import { useShortcuts } from "../hooks/useShortcuts"
 import { useSharedSecretConnections } from "../hooks/useSecretConnections"
-import { useCaptureStore } from "../lib/captureSession"
-import { usePreferences } from "../lib/preferences"
-import { isLoadTestable, useLoadTestStore } from "../lib/loadTestSession"
-import { useNegativeStore } from "../lib/negativeSession"
+import { useCaptureStore } from "../lib/capture/captureSession"
+import { usePreferences } from "../lib/appearance/preferences"
+import { isLoadTestable, useLoadTestStore } from "../lib/run/loadTestSession"
+import { useNegativeStore } from "../lib/run/negativeSession"
 import { useMonitorStore } from "../lib/monitors/monitorSession"
 import { useAiEnabled, useAiStore } from "../lib/ai/session"
 import { TASK_EXPLAIN, TASK_REQUEST } from "../lib/ai/tasks"
-import { isNarrowViewport } from "../lib/layout"
-import { isBlankRequest } from "../lib/requestChanges"
-import { VIEW_FULL, VIEW_VARIABLES, viewOf } from "../lib/requestView"
-import { VARS_PANEL } from "../lib/requestSections"
-import { formValueEntry } from "../lib/variablesForm"
-import { forgetSharedLink, pendingSharedLink, subscribeToSharedLink } from "../lib/sharedLink"
-import { currentOpenLink, dismissOpenLink, subscribeToOpenLink } from "../lib/openLink"
-import { exportableVariables, foldersWithoutSecrets, listWithoutSecrets, withoutSecretValues } from "../lib/variableScopes"
-import { startSpecWatch } from "../lib/specWatch"
+import { isNarrowViewport } from "../lib/shell/layout"
+import { isBlankRequest } from "../lib/request/requestChanges"
+import { VIEW_FULL, VIEW_VARIABLES, viewOf } from "../lib/request/requestView"
+import { VARS_PANEL } from "../lib/request/requestSections"
+import { formValueEntry } from "../lib/variables/variablesForm"
+import { forgetSharedLink, pendingSharedLink, subscribeToSharedLink } from "../lib/data/sharedLink"
+import { currentOpenLink, dismissOpenLink, subscribeToOpenLink } from "../lib/data/openLink"
+import { exportableVariables, foldersWithoutSecrets, listWithoutSecrets, withoutSecretValues } from "../lib/variables/variableScopes"
+import { startSpecWatch } from "../lib/specs/specWatch"
 import { createWorkspaceActions } from "../lib/workspaceActions"
 import { requestCatalog, withReferenceNames } from "../lib/flows/catalog"
 import { prefetchEditorWhenIdle } from "../lib/routePrefetch"
-import { PANE_ADDRESS, PANE_SIDEBAR, cyclePane, focusAddress, focusPane, watchPaneFocus } from "../lib/panes"
-import { SIDEBAR_TEXT } from "../lib/sidebarText"
+import { PANE_ADDRESS, PANE_SIDEBAR, cyclePane, focusAddress, focusPane, watchPaneFocus } from "../lib/shell/panes"
+import { SIDEBAR_TEXT } from "../lib/tree/sidebarText"
 import { DATA_TEXT } from "../lib/dataText"
 import { APP_TEXT } from "../lib/appText"
-import { WORKSPACE_TEXT } from "../lib/workspaceText"
-import { takeDataDeleted } from "../lib/storage"
-import { isWebSocketURL } from "../lib/socketUrl"
-import { isSocketAddress, selectSession, useSocketStore } from "../lib/socketSessions"
-import { messageOf } from "../lib/responseError"
-import { lazyNamed } from "../lib/lazyNamed"
+import { WORKSPACE_TEXT } from "../lib/storage/workspaceText"
+import { takeDataDeleted } from "../lib/storage/storage"
+import { isWebSocketURL } from "../lib/realtime/socketUrl"
+import { isSocketAddress, selectSession, useSocketStore } from "../lib/realtime/socketSessions"
+import { messageOf } from "../lib/response/responseError"
+import { lazyNamed } from "../lib/shell/lazyNamed"
 
-const CodeSnippetDialog = lazyNamed(() => import("./CodeSnippetDialog"), "CodeSnippetDialog")
-const ImportExportDialog = lazyNamed(() => import("./ImportExportDialog"), "ImportExportDialog")
-const IncomingShareDialog = lazyNamed(() => import("./IncomingShareDialog"), "IncomingShareDialog")
-const ScanDialog = lazyNamed(() => import("./ScanDialog"), "ScanDialog")
-const NegativeDialog = lazyNamed(() => import("./NegativeDialog"), "NegativeDialog")
-const OpenLinkDialog = lazyNamed(() => import("./OpenLinkDialog"), "OpenLinkDialog")
-const CookiesDialog = lazyNamed(() => import("./CookiesDialog"), "CookiesDialog")
-const NetworkDialog = lazyNamed(() => import("./NetworkDialog"), "NetworkDialog")
-const ExamplesDialog = lazyNamed(() => import("./ExamplesDialog"), "ExamplesDialog")
-const MockServerDialog = lazyNamed(() => import("./MockServerDialog"), "MockServerDialog")
-const CaptureDialog = lazyNamed(() => import("./CaptureDialog"), "CaptureDialog")
-const MonitorsDialog = lazyNamed(() => import("./MonitorsDialog"), "MonitorsDialog")
-const LoadTestDialog = lazyNamed(() => import("./LoadTestDialog"), "LoadTestDialog")
-const SpecViewer = lazyNamed(() => import("./SpecViewer"), "SpecViewer")
-const SpecDiffDialog = lazyNamed(() => import("./SpecDiffDialog"), "SpecDiffDialog")
-const SpecSyncDialog = lazyNamed(() => import("./SpecSyncDialog"), "SpecSyncDialog")
-const FolderSettings = lazyNamed(() => import("./FolderSettings"), "FolderSettings")
-const DependencyGraphDialog = lazyNamed(() => import("./DependencyGraphDialog"), "DependencyGraphDialog")
-const RunnerDialog = lazyNamed(() => import("./RunnerDialog"), "RunnerDialog")
-const AiDialog = lazyNamed(() => import("./AiDialog"), "AiDialog")
+const CodeSnippetDialog = lazyNamed(() => import("./request/CodeSnippetDialog"), "CodeSnippetDialog")
+const ImportExportDialog = lazyNamed(() => import("./data/ImportExportDialog"), "ImportExportDialog")
+const IncomingShareDialog = lazyNamed(() => import("./data/IncomingShareDialog"), "IncomingShareDialog")
+const ScanDialog = lazyNamed(() => import("./tools/ScanDialog"), "ScanDialog")
+const NegativeDialog = lazyNamed(() => import("./tools/NegativeDialog"), "NegativeDialog")
+const OpenLinkDialog = lazyNamed(() => import("./data/OpenLinkDialog"), "OpenLinkDialog")
+const CookiesDialog = lazyNamed(() => import("./auth/CookiesDialog"), "CookiesDialog")
+const NetworkDialog = lazyNamed(() => import("./auth/NetworkDialog"), "NetworkDialog")
+const ExamplesDialog = lazyNamed(() => import("./request/ExamplesDialog"), "ExamplesDialog")
+const MockServerDialog = lazyNamed(() => import("./mock/MockServerDialog"), "MockServerDialog")
+const CaptureDialog = lazyNamed(() => import("./capture/CaptureDialog"), "CaptureDialog")
+const MonitorsDialog = lazyNamed(() => import("./tools/MonitorsDialog"), "MonitorsDialog")
+const LoadTestDialog = lazyNamed(() => import("./tools/LoadTestDialog"), "LoadTestDialog")
+const SpecViewer = lazyNamed(() => import("./specs/SpecViewer"), "SpecViewer")
+const SpecDiffDialog = lazyNamed(() => import("./specs/SpecDiffDialog"), "SpecDiffDialog")
+const SpecSyncDialog = lazyNamed(() => import("./specs/SpecSyncDialog"), "SpecSyncDialog")
+const FolderSettings = lazyNamed(() => import("./variables/FolderSettings"), "FolderSettings")
+const DependencyGraphDialog = lazyNamed(() => import("./tools/DependencyGraphDialog"), "DependencyGraphDialog")
+const RunnerDialog = lazyNamed(() => import("./tools/RunnerDialog"), "RunnerDialog")
+const AiDialog = lazyNamed(() => import("./ai/AiDialog"), "AiDialog")
 const FlowView = lazyNamed(() => import("./flows/FlowView"), "FlowView")
 const SpecView = lazyNamed(() => import("./specs/SpecView"), "SpecView")
-const loadCodeEditor = () => import("./CodeEditor")
+const loadCodeEditor = () => import("./request/CodeEditor")
 const CodeEditor = lazyNamed(loadCodeEditor, "CodeEditor")
 
 const DATA_SAVE_DELAY_MS = 400

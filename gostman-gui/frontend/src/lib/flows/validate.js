@@ -1,4 +1,4 @@
-import { FLOW_ENGINE_TEXT as TEXT, FLOW_FIELD_TEXT, FLOW_KIND_TEXT } from '../flowsText'
+import { FLOW_ENGINE_TEXT as TEXT, FLOW_FIELD_TEXT, FLOW_KIND_TEXT } from './flowsText'
 import { MAX_GROUP_DEPTH, groupDepth, hasActiveCondition } from './conditions'
 import { coerce, declarationOrder, namedDeclared } from './declared'
 import { INPUT_BODY, INPUT_FORM, INPUT_TARGETS, acceptsBody, acceptsForm, bodyPath } from './inputs'

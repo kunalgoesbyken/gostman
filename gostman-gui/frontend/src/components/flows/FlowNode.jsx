@@ -2,9 +2,9 @@ import { memo } from "react"
 import {
   AlertTriangle, Check, Columns3, Flag, GitBranch, LoaderCircle, NotebookText, Repeat, Repeat2, RotateCw, Send, Split, Timer, Variable, Workflow, X,
 } from "lucide-react"
-import { MethodTag } from "../MethodTag"
-import { ScopeMark } from "../ScopeMark"
-import { FLOW_CANVAS_TEXT as TEXT } from "../../lib/flowsText"
+import { MethodTag } from "../request/MethodTag"
+import { ScopeMark } from "../variables/ScopeMark"
+import { FLOW_CANVAS_TEXT as TEXT } from "../../lib/flows/flowsText"
 import { jumpLabel, stepLines } from "../../lib/flows/describe"
 import { EVENT_FAILED, EVENT_HANDLED, EVENT_PASSED } from "../../lib/flows/engine"
 import { NODE_RUNNING } from "../../lib/flows/flowRunner"
@@ -12,7 +12,7 @@ import {
   OUTCOME_FAILED, STEP_DELAY, STEP_END, STEP_FLOW, STEP_FOR_EACH, STEP_IF, STEP_PARALLEL, STEP_REPEAT, STEP_REQUEST, STEP_SET, STEP_SWITCH,
 } from "../../lib/flows/model"
 import { kindText, stepTitle } from "../../lib/flows/validate"
-import { formatMs } from "../../lib/timeline"
+import { formatMs } from "../../lib/response/timeline"
 import { cn } from "../../lib/utils"
 
 const KIND_LOOKS = {

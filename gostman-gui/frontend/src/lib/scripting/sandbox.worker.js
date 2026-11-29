@@ -1,6 +1,6 @@
-import { evaluateExtractors } from '../chaining'
+import { evaluateExtractors } from '../request/chaining'
 import { installFromMessage } from '../i18n/core'
-import { contractChecks } from '../contract'
+import { contractChecks } from '../specs/contract'
 import { flowTurn } from '../flows/engine'
 import { runJob } from './job'
 import { MESSAGE_REPLY, MESSAGE_RESULT, MESSAGE_SEND } from './messages'

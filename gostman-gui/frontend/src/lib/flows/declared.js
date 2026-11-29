@@ -1,7 +1,7 @@
 import { isPlainObject, parseJSON } from '../dataUtils'
-import { placeholderSources } from '../placeholders'
-import { isJsonNumber, parseExact, stringifyExact } from '../exactJson'
-import { TYPE_BOOLEAN, TYPE_JSON, TYPE_NUMBER, TYPE_STRING } from '../requestVariables'
+import { placeholderSources } from '../variables/placeholders'
+import { isJsonNumber, parseExact, stringifyExact } from '../json/exactJson'
+import { TYPE_BOOLEAN, TYPE_JSON, TYPE_NUMBER, TYPE_STRING } from '../variables/requestVariables'
 
 export { TYPE_STRING }
 export const VARIABLE_TYPES = [TYPE_STRING, TYPE_NUMBER, TYPE_BOOLEAN, TYPE_JSON]

@@ -1,7 +1,7 @@
 import { isPlainObject } from '../dataUtils'
 import { jsonOrText, parseJSON, pretty } from './format'
-import { REALTIME_TEXT } from '../realtimeText'
-import { SOCKET_TEXT } from '../socketText'
+import { REALTIME_TEXT } from './realtimeText'
+import { SOCKET_TEXT } from './socketText'
 
 const TEXT = REALTIME_TEXT.socketIo
 const ENGINE_PATH = '/socket.io/'

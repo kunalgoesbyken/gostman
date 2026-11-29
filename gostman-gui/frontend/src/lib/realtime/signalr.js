@@ -1,7 +1,7 @@
 import { isPlainObject } from '../dataUtils'
 import { jsonOrText, parseJSON, pretty } from './format'
-import { REALTIME_TEXT } from '../realtimeText'
-import { toHttpURL } from '../socketUrl'
+import { REALTIME_TEXT } from './realtimeText'
+import { toHttpURL } from './socketUrl'
 
 const TEXT = REALTIME_TEXT.signalR
 const RECORD_SEPARATOR = '\u001e'

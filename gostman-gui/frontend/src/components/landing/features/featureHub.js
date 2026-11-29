@@ -1,6 +1,6 @@
-import { GROUPS } from "../../../lib/featureCatalog"
-import { featureBlurb, featureById, featureTitle, groupTitle, platformLabel, shownFeatures } from "../../../lib/featureIndex"
-import { featureIcon } from "../../../lib/featureIcons"
+import { GROUPS } from "../../../lib/features/featureCatalog"
+import { featureBlurb, featureById, featureTitle, groupTitle, platformLabel, shownFeatures } from "../../../lib/features/featureIndex"
+import { featureIcon } from "../../../lib/features/featureIcons"
 import { docPath } from "../../../docs/manifest"
 
 const HIGHLIGHTS = [

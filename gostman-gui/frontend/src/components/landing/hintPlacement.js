@@ -1,4 +1,4 @@
-import { clamp } from "../../lib/layout"
+import { clamp } from "../../lib/shell/layout"
 
 const HINT_WIDTH = 256
 const HINT_HEIGHT = 120

@@ -2,10 +2,10 @@ import { ChevronDown } from "lucide-react"
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { SectionLabel } from "./panel"
-import { focusOrigin, returnFocusTo } from "../../lib/panes"
+import { focusOrigin, returnFocusTo } from "../../lib/shell/panes"
 import { alignInline } from "../../hooks/direction"
-import { isOpenMenuOpener } from "../../lib/menuOpener"
-import { isFocusLost } from "../../lib/rovingFocus"
+import { isOpenMenuOpener } from "../../lib/tree/menuOpener"
+import { isFocusLost } from "../../lib/tree/rovingFocus"
 import { cn } from "../../lib/utils"
 
 const VIEWPORT_MARGIN = 8

@@ -1,7 +1,7 @@
-import { looksLikeCredential } from './credentialLook'
-import { redactText } from './redact'
-import { isSensitiveName } from './sensitiveNames'
-import { ENGINE_PLACEHOLDER } from './variables'
+import { looksLikeCredential } from './secrets/credentialLook'
+import { redactText } from './secrets/redact'
+import { isSensitiveName } from './secrets/sensitiveNames'
+import { ENGINE_PLACEHOLDER } from './variables/variables'
 
 const TOKEN_LABEL = 'oauth.accessToken'
 const REFRESH_LABEL = 'oauth.refreshToken'

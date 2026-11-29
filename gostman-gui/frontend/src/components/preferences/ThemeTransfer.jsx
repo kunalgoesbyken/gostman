@@ -3,8 +3,8 @@ import { Copy, Import } from "lucide-react"
 import { PreferenceGroup } from "./PreferenceRows"
 import { Button } from "../ui/button"
 import { Textarea } from "../ui/textarea"
-import { themeFromText, themeText, updatePreferences } from "../../lib/preferences"
-import { PREFERENCES_TEXT } from "../../lib/preferencesText"
+import { themeFromText, themeText, updatePreferences } from "../../lib/appearance/preferences"
+import { PREFERENCES_TEXT } from "../../lib/appearance/preferencesText"
 import { cn } from "../../lib/utils"
 
 const TEXT = PREFERENCES_TEXT.theme

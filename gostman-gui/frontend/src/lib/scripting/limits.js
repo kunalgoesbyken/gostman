@@ -1,5 +1,5 @@
-import { CHECK_RUN_TEXT, CONTRACT_TEXT, JSON_PATH_TEXT } from '../checksText'
-import { FLOW_ENGINE_TEXT } from '../flowsText'
+import { CHECK_RUN_TEXT, CONTRACT_TEXT, JSON_PATH_TEXT } from '../request/checksText'
+import { FLOW_ENGINE_TEXT } from '../flows/flowsText'
 
 export const TIMEOUT_MS = 10_000
 export const MIN_TIMEOUT_MS = 1_000

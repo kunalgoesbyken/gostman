@@ -6,8 +6,8 @@ import { RELEASES_URL, openExternal } from "../../lib/about"
 import {
   PHASE_DOWNLOADING, PHASE_FAILED, PHASE_READY, PHASE_VERIFYING,
   canInstall, checkNow, confirmRestart, downloadUpdate, restartMessage, setAutoInstall, setUpdateChecks, useUpdateProgress, useUpdateStore,
-} from "../../lib/updates"
-import { UPDATES_TEXT as TEXT } from "../../lib/updatesText"
+} from "../../lib/storage/updates"
+import { UPDATES_TEXT as TEXT } from "../../lib/storage/updatesText"
 import { cn } from "../../lib/utils"
 
 function checkStatus(state) {

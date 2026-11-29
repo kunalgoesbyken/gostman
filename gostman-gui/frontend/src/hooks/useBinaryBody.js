@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { bodyBytes } from '../lib/response'
+import { bodyBytes } from '../lib/response/response'
 import { DECODE_TIMEOUT_MS, MAX_DECODE_BYTES } from '../lib/binary/limits'
 import { isFormat } from '../lib/binary/formats'
 

@@ -1,4 +1,4 @@
-import { OAUTH_TEXT } from '../oauthText.js'
+import { OAUTH_TEXT } from '../auth/oauthText.js'
 
 export const OAUTH_CALLBACK_PATH = '/oauth-callback'
 

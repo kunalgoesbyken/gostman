@@ -1,6 +1,6 @@
 import { ColorModeTable } from "./ColorModeTable"
-import { PREFERENCES_TEXT } from "../../lib/preferencesText"
-import { ROLES, SURFACES, effectiveColors } from "../../lib/themes"
+import { PREFERENCES_TEXT } from "../../lib/appearance/preferencesText"
+import { ROLES, SURFACES, effectiveColors } from "../../lib/appearance/themes"
 
 const TEXT = PREFERENCES_TEXT.theme
 

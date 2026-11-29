@@ -3,7 +3,7 @@ import { Button } from "../ui/button"
 import { BackupsGroup } from "./BackupsGroup"
 import { PreferenceRow } from "./PreferenceRows"
 import { DATA_TEXT as TEXT } from "../../lib/dataText"
-import { isDesktopShell } from "../../lib/windowControls"
+import { isDesktopShell } from "../../lib/shell/windowControls"
 import { useAppStore } from "../../store/appStore"
 
 function locationOf(folderPath) {

@@ -1,0 +1,848 @@
+import { Suspense, memo, useState, useMemo, useEffect, useRef, useCallback } from 'react'
+import { JsonView, darkStyles } from 'react-json-view-lite'
+import 'react-json-view-lite/dist/index.css'
+import {
+  AlertTriangle, BarChart3, BookmarkPlus, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, ChevronsDownUp, ChevronsUpDown, Cookie, Copy, Download, FileDigit, FileText, FileX, History, List, ListPlus,
+  Maximize2, MessageCircleQuestion, Minimize2, Pin, Scissors, Search, ShieldCheck,
+} from "lucide-react"
+import { ConsolePanel } from "./ConsolePanel"
+import { AiButton } from "../ai/AiButton"
+import { FilterBar, SearchBar } from "./ResponseSearchBar"
+import { BinaryViews } from "./BinaryViews"
+import { TextBody } from "../request/TextBody"
+import { BINARY_DONE, useBinaryBody } from "../../hooks/useBinaryBody"
+import { FORMAT_NAMES, formatForContentType, isFormat } from "../../lib/binary/formats"
+import { useResponseJump } from "../../hooks/useResponseJump"
+import { useDebouncedValue } from "../../hooks/useDebouncedValue"
+import { FORMAT_DONE, FORMAT_FAILED, FORMAT_WORKING, useOffThreadFilter, useOffThreadFormat } from "../../hooks/useOffThreadJson"
+import { MAX_MATCHES, findMatches, stepIndex } from "../../lib/response/responseSearch"
+import { Badge } from "../ui/badge"
+import { ContextMenu } from "../ui/ContextMenu"
+import { Button, IconButton } from "../ui/button"
+import { DataTable } from "../ui/dataTable"
+import { EmptyState } from "../ui/emptyState"
+import { FeatureEmpty } from "../features/FeatureEmpty"
+import { Notice, SectionLabel, Toolbar } from "../ui/panel"
+import { ProtocolBody } from "../request/ProtocolBody"
+import { SegmentedControl } from "../ui/segmented"
+import { Select } from "../ui/select"
+import { OverflowTabsList, TabCount, Tabs } from "../ui/tabs"
+import { SkeletonLines } from "../ui/skeleton"
+import { TestResults, countPassed, hasTestOutput } from "./TestResults"
+import { VisualizeTab } from "./VisualizeTab"
+import { UnresolvedNotice } from "../variables/UnresolvedNotice"
+import { useClipboardCopy } from "../../hooks/useClipboardCopy"
+import { asSentence, lookup } from "../../lib/dataUtils"
+import { RELAY_ERROR, TIMEOUT_ERROR, UNAVAILABLE_ERROR, errorBodyOf, errorHint, isBlocked, isCappedTimeout, unavailableBody } from "../../lib/response/responseError"
+import { maxAttachmentBytes } from "../../lib/request/attachments"
+import { isDesktopApp } from "../../lib/shell/platform"
+import { RELAY_LOCAL, useRelayStore } from "../../lib/storage/relay"
+import { BlockedActions, DesktopAppLink, RelayActions, SettingsAction } from "./ErrorActions"
+import { formatBytes } from "../../lib/byteSize"
+import { isFailedResponse } from "../../lib/ai/tasks"
+import { shortcutLabel } from "../../lib/shell/platform"
+import { AI_TEXT } from "../../lib/ai/aiText"
+import { RESPONSE_CHECKS_TEXT } from "../../lib/request/checksText"
+import { callsOf } from "../../lib/response/callHistory"
+import { TAB_BODY, TAB_CALLS } from "../../lib/response/responseTabs"
+import { canSaveAsExample } from "../../lib/request/examples"
+import { deepestLevel, trimmedTree } from "../../lib/json/jsonTree"
+import { DEPTH_SETTINGS, depthLabel, depthOfSetting, requestDepth, responseDefaultDepth, settingOfDepth } from "../../lib/json/jsonDepth"
+import { adoptSetting, chooseDepth, collapseTarget, expandAll, hasUnopenedNodes, isExpandedIn, noteToggle, opensBeyondLevel, setFilterPath, useTreeEpoch, useTreeView } from "../../lib/json/jsonTreeView"
+import { AUTO_DECODE_BYTES } from "../../lib/binary/limits"
+import { LARGE_BODY_CHARS } from "../../lib/response/largeText"
+import { PREVIEW_TEXT, RESPONSE_TEXT } from "../../lib/response/responseText"
+import { previewDocument } from "../../lib/response/visualizeFrame"
+import { breakdownTitle } from "../../lib/response/timeline"
+import { canProposeChecks } from "../../lib/response/responseChecks"
+import { describeResponse, formatTime } from "../../lib/response/responseHistory"
+import { cn } from "../../lib/utils"
+import { RESTRICTED_ERROR } from "../../lib/run/execution"
+import { WORKSPACE_TEXT } from "../../lib/storage/workspaceText"
+import { historyIdentityOf } from "../../lib/tree/historyIdentity"
+import { selectTabHistoryEntry, useAppStore } from "../../store/appStore"
+import {
+  BLOCK_AXIS, clamp, DEFAULT_RESPONSE_SHARE, INLINE_AXIS, MIN_RESPONSE_HEIGHT_PX, rememberResponseShare, rememberedResponseShare,
+} from "../../lib/shell/layout"
+import { isRtl } from "../../hooks/direction"
+import {
+  BODY_KINDS, ERROR_TITLES, bodyBytes, bodyKind, dataUrl, isScriptableImage, looksLikeJson, mimeType, parseJsonBody, statusVariant, textBody,
+} from "../../lib/response/response"
+import { lazyNamed } from '../../lib/shell/lazyNamed'
+
+const TAB_HEADERS = 'headers'
+const TAB_COOKIES = 'cookies'
+const TAB_TESTS = 'tests'
+const TAB_CONSOLE = 'console'
+const TAB_VISUALIZE = 'visualize'
+const TAB_TIMELINE = 'timeline'
+const TAB_REQUEST = 'request'
+const NO_VALUE = '—'
+const CALLS_BADGE_MAX = 99
+const SEARCH_DEBOUNCE_MS = 200
+
+const NO_HISTORY = []
+const MENU_GAP_PX = 4
+const LINK_BUTTON = 'font-medium text-primary underline-offset-2 hover:underline'
+const TOOLBAR_ROW = 'h-[calc(2.5rem-1px)]'
+const TIMING_VISIBILITY = 'max-md:hidden [html[data-response-layout=right]_&]:max-2xl:hidden'
+
+const ResponseCompareDialog = lazyNamed(() => import("./ResponseCompareDialog"), 'ResponseCompareDialog')
+const AddChecksDialog = lazyNamed(() => import("../request/AddChecksDialog"), 'AddChecksDialog')
+const CallsExplorer = lazyNamed(() => import("./CallsExplorer"), 'CallsExplorer')
+const RequestBodyTab = lazyNamed(() => import("../request/RequestBodyTab"), 'RequestBodyTab')
+const TimelineTab = lazyNamed(() => import("./TimelineTab"), 'TimelineTab')
+
+const HISTORY_TEXT = RESPONSE_TEXT.history
+
+const MEDIA_KINDS = [BODY_KINDS.IMAGE, BODY_KINDS.PDF, BODY_KINDS.AUDIO, BODY_KINDS.VIDEO]
+
+const JSON_STYLE = {
+  ...darkStyles,
+  container: 'font-mono text-xs leading-relaxed whitespace-pre-wrap',
+  label: 'me-1.5 text-syntax-key',
+  clickableLabel: 'me-1.5 cursor-pointer text-syntax-key',
+  stringValue: 'text-syntax-string',
+  numberValue: 'text-syntax-number',
+  booleanValue: 'text-syntax-boolean',
+  nullValue: 'text-syntax-null',
+  undefinedValue: 'text-syntax-null',
+  otherValue: 'text-foreground',
+  collapseIcon: `${darkStyles.collapseIcon} !text-foreground`,
+  expandIcon: `${darkStyles.expandIcon} !text-foreground`,
+  collapsedContent: `${darkStyles.collapsedContent} !text-foreground`,
+  punctuation: `${darkStyles.punctuation} !font-normal !text-muted-foreground`,
+}
+
+const flagText = (isSet) => (isSet ? RESPONSE_TEXT.yes : NO_VALUE)
+
+const testTone = (tests) => (tests.error || countPassed(tests.results) < tests.results.length ? 'destructive' : 'success')
+
+const COLUMN_TEXT = RESPONSE_TEXT.columns
+
+const headerColumns = () => [
+  { header: COLUMN_TEXT.name, key: 'key', width: 'w-1/3', cellClassName: 'text-foreground' },
+  { header: COLUMN_TEXT.value, key: 'value' },
+]
+
+const cookieColumns = () => [
+  { header: COLUMN_TEXT.name, key: 'name', cellClassName: 'text-foreground' },
+  { header: COLUMN_TEXT.value, text: (cookie) => cookie.value || NO_VALUE },
+  { header: COLUMN_TEXT.domain, text: (cookie) => cookie.domain || NO_VALUE },
+  { header: COLUMN_TEXT.path, width: 'w-24', text: (cookie) => cookie.path || '/' },
+  { header: COLUMN_TEXT.expires, text: (cookie) => cookie.expires || RESPONSE_TEXT.sessionCookie },
+  { header: COLUMN_TEXT.secure, width: 'w-20', text: (cookie) => flagText(cookie.secure) },
+  { header: COLUMN_TEXT.httpOnly, width: 'w-24', text: (cookie) => flagText(cookie.httpOnly) },
+]
+
+function binaryViews(response) {
+  const named = formatForContentType(response.contentType)
+  const preferred = response.size <= AUTO_DECODE_BYTES ? named : null
+  const others = FORMAT_NAMES.filter((name) => name !== preferred)
+  return preferred ? [preferred, 'info', 'hex', ...others] : ['info', 'hex', ...others]
+}
+
+function textViews(kind, isText, isJson) {
+  if (isJson) return ['pretty', 'raw']
+  if (kind === BODY_KINDS.HTML) return ['raw', 'preview']
+  if (kind === BODY_KINDS.TEXT) return ['raw']
+  if (!MEDIA_KINDS.includes(kind)) return []
+  return isText ? ['preview', 'raw'] : ['preview']
+}
+
+function viewsFor(kind, isText, isJson, response) {
+  if (kind === BODY_KINDS.EMPTY) return []
+  if (kind === BODY_KINDS.BINARY) return binaryViews(response)
+  return [...textViews(kind, isText, isJson), 'hex']
+}
+
+const isTextView = (view) => view === 'pretty' || view === 'raw' || isFormat(view)
+
+function useObjectUrl(response) {
+  const [url, setUrl] = useState(null)
+
+  useEffect(() => {
+    if (isScriptableImage(response)) {
+      setUrl(dataUrl(response))
+      return undefined
+    }
+    const objectUrl = URL.createObjectURL(new Blob([bodyBytes(response)], { type: mimeType(response) }))
+    setUrl(objectUrl)
+    return () => URL.revokeObjectURL(objectUrl)
+  }, [response])
+
+  return url
+}
+
+function CopyButton({ text }) {
+  const { copied, copy } = useClipboardCopy(text)
+  return <IconButton label={copied ? RESPONSE_TEXT.copied : RESPONSE_TEXT.copyBody} icon={copied ? Check : Copy} onClick={copy} />
+}
+
+function BinaryBody({ response, onSave }) {
+  return (
+    <EmptyState
+      icon={FileDigit}
+      title={RESPONSE_TEXT.binaryTitle(formatBytes(response.size))}
+      description={RESPONSE_TEXT.binaryDescription(mimeType(response))}
+      action={onSave && <Button size="sm" variant="outline" onClick={onSave}><Download />{RESPONSE_TEXT.saveToFile}</Button>}
+    />
+  )
+}
+
+function LargeBodyNotice({ size, canFormat, formatted, onFormat }) {
+  const isWorking = formatted.status === FORMAT_WORKING
+  return (
+    <Notice tone={formatted.status === FORMAT_FAILED ? 'warning' : undefined} icon={FileText}>
+      {formatted.error || RESPONSE_TEXT.largeBody(size)}{' '}
+      {canFormat && (
+        <button type="button" className={LINK_BUTTON} disabled={isWorking} onClick={onFormat}>
+          {isWorking ? RESPONSE_TEXT.formatting : RESPONSE_TEXT.formatAnyway}
+        </button>
+      )}
+    </Notice>
+  )
+}
+
+function MediaElement({ kind, url, onError }) {
+  if (kind === BODY_KINDS.IMAGE) {
+    return <img src={url} alt={RESPONSE_TEXT.bodyLabel} onError={onError} className="max-h-full max-w-full rounded border border-border object-contain" />
+  }
+  if (kind === BODY_KINDS.AUDIO) {
+    return <audio src={url} controls onError={onError} className="w-full max-w-xl" />
+  }
+  if (kind === BODY_KINDS.VIDEO) {
+    return <video src={url} controls onError={onError} className="max-h-full max-w-full rounded" />
+  }
+  return <embed src={url} type="application/pdf" className="h-full w-full" />
+}
+
+function MediaPreview({ response, kind }) {
+  const url = useObjectUrl(response)
+  const [failed, setFailed] = useState(false)
+  const handleError = useCallback(() => setFailed(true), [])
+
+  if (failed) return <BinaryBody response={response} />
+  if (!url) return null
+
+  return (
+    <div className={kind === BODY_KINDS.PDF ? "h-full" : "flex h-full items-center justify-center p-3"}>
+      <MediaElement kind={kind} url={url} onError={handleError} />
+    </div>
+  )
+}
+
+function PrettyBody({ json, formatted, filtered, highlight, epoch }) {
+  if (formatted !== null) return <TextBody text={filtered ? filtered.text : formatted} highlight={highlight} />
+  const data = filtered ? filtered.value : json
+  if (highlight) return <TextBody text={JSON.stringify(data, null, 2)} highlight={highlight} />
+  if (data === null || typeof data !== 'object' || !epoch) return <TextBody text={JSON.stringify(data, null, 2)} />
+  return <JsonTree data={data} epoch={epoch} />
+}
+
+function TreeControls({ depth, isRemembered, isOpenedBeyond, canExpandMore, collapseTo, onChoose, onExpandAll, onRemember }) {
+  const current = settingOfDepth(depth)
+  return (
+    <div className="ms-auto flex items-center gap-1">
+      <IconButton
+        label={isOpenedBeyond ? RESPONSE_TEXT.tree.collapseTo(collapseTo) : RESPONSE_TEXT.tree.expandAll}
+        icon={isOpenedBeyond ? ChevronsDownUp : ChevronsUpDown}
+        disabled={!isOpenedBeyond && !canExpandMore}
+        onClick={isOpenedBeyond ? () => onChoose(collapseTo) : onExpandAll}
+      />
+      <Select aria-label={RESPONSE_TEXT.tree.depth} value={current} notifyReselect onChange={(event) => onChoose(depthOfSetting(event.target.value))} className="w-28">
+        {DEPTH_SETTINGS.map((setting) => <option key={setting} value={setting}>{depthLabel(setting)}</option>)}
+      </Select>
+      {onRemember && (
+        <IconButton
+          label={isRemembered ? RESPONSE_TEXT.tree.remembered : RESPONSE_TEXT.tree.remember}
+          icon={Pin}
+          disabled={isRemembered}
+          onClick={onRemember}
+        />
+      )}
+    </div>
+  )
+}
+
+const JsonTree = memo(function JsonTree({ data, epoch }) {
+  const { value, omitted, paths } = trimmedTree(data)
+  const shouldExpandNode = useCallback((level, node) => isExpandedIn(epoch, paths.get(node), level), [epoch, paths])
+  const beforeExpandChange = useCallback(({ level, value: node, newExpandValue }) => {
+    noteToggle(epoch, paths.get(node), level, newExpandValue)
+    return true
+  }, [epoch, paths])
+  return (
+    <>
+      {omitted > 0 && (
+        <Notice tone="warning" icon={Scissors}>
+          {RESPONSE_TEXT.treeTrimmed(omitted)}
+        </Notice>
+      )}
+      <div dir="ltr" className="p-3">
+        <JsonView key={epoch.id} data={value} shouldExpandNode={shouldExpandNode} beforeExpandChange={beforeExpandChange} style={JSON_STYLE} />
+      </div>
+    </>
+  )
+})
+
+function HtmlPreview({ response }) {
+  const [loadedFor, setLoadedFor] = useState(null)
+  const remote = loadedFor === response
+  const srcDoc = useMemo(() => previewDocument(response.body, { remote, url: response.url }), [response, remote])
+  return (
+    <div className="flex h-full min-h-0 flex-col">
+      <Notice icon={ShieldCheck}>
+        {remote ? PREVIEW_TEXT.loaded : PREVIEW_TEXT.blocked}
+        <button type="button" onClick={() => setLoadedFor(remote ? null : response)} className="ms-2 font-medium underline">
+          {remote ? PREVIEW_TEXT.block : PREVIEW_TEXT.load}
+        </button>
+      </Notice>
+      <iframe srcDoc={srcDoc} title={RESPONSE_TEXT.previewTitle} sandbox="" referrerPolicy="no-referrer" className="block min-h-0 w-full flex-1 border-none bg-white" />
+    </div>
+  )
+}
+
+function ResponseBody({ response, kind, view, json, formatted, filtered, highlight, binary, epoch, onSave }) {
+  if (kind === BODY_KINDS.EMPTY) {
+    return (
+      <EmptyState
+        icon={FileX}
+        title={RESPONSE_TEXT.emptyTitle}
+        description={RESPONSE_TEXT.emptyDescription(response.status)}
+      />
+    )
+  }
+  if (view === 'hex' || isFormat(view)) return <BinaryViews response={response} view={view} binary={binary} highlight={highlight} />
+  if (kind === BODY_KINDS.BINARY) return <BinaryBody response={response} onSave={onSave} />
+  if (view === 'pretty') return <PrettyBody json={json} formatted={formatted} filtered={filtered} highlight={highlight} epoch={epoch} />
+  if (view === 'raw') return <TextBody text={filtered ? filtered.text : response.body} highlight={highlight} />
+  if (kind === BODY_KINDS.HTML) return <HtmlPreview response={response} />
+  return <MediaPreview response={response} kind={kind} />
+}
+
+function ErrorAction({ response, onExplain, onTrust, onRetry }) {
+  if (response.error === RESTRICTED_ERROR && onTrust) return <Button size="sm" variant="outline" onClick={onTrust}>{WORKSPACE_TEXT.trust}</Button>
+  if (isBlocked(response) || isCappedTimeout(response)) return <BlockedActions />
+  if (response.error === TIMEOUT_ERROR) return <SettingsAction />
+  if (response.error === UNAVAILABLE_ERROR) return <DesktopAppLink />
+  if (response.error === RELAY_ERROR) return <RelayActions onRetry={onRetry} />
+  return onExplain && <AiButton label={AI_TEXT.buttons.explainError} onClick={onExplain}>{AI_TEXT.buttons.explain}</AiButton>
+}
+
+const errorDescription = (response) => {
+  const body = asSentence(unavailableBody(response, formatBytes(maxAttachmentBytes())) || errorBodyOf(response))
+  const hint = errorHint(response)
+  return hint ? `${body}\n\n${hint}` : body
+}
+
+function ErrorBody({ response, onExplain, onTrust, onRetry }) {
+  const title = lookup(ERROR_TITLES, response.error) || RESPONSE_TEXT.requestFailed
+  return <EmptyState icon={AlertTriangle} title={title} description={errorDescription(response)} className="whitespace-pre-line" action={<ErrorAction response={response} onExplain={onExplain} onTrust={onTrust} onRetry={onRetry} />} />
+}
+
+function StatusSummary({ response }) {
+  if (response.error) {
+    const label = response.error === RESTRICTED_ERROR ? RESPONSE_TEXT.error : lookup(ERROR_TITLES, response.error) || RESPONSE_TEXT.error
+    return <Badge variant="serverError">{label}</Badge>
+  }
+  const timing = `${RESPONSE_TEXT.milliseconds(response.durationMs)} · ${formatBytes(response.size)}`
+  const detail = [timing, breakdownTitle(response.timeline)].filter(Boolean).join('\n\n')
+  return (
+    <>
+      <Badge variant={statusVariant(response)} title={response.status} className="min-w-0 shrink font-mono">
+        <span className="truncate">{response.status}</span>
+      </Badge>
+      <span title={detail} className={cn('min-w-0 truncate font-mono text-2xs text-muted-foreground', TIMING_VISIBILITY)}>{timing}</span>
+    </>
+  )
+}
+
+const tabItem = (value, badge = null, marked = false) => ({
+  value,
+  label: RESPONSE_TEXT.tabs[value],
+  marked,
+  detail: badge,
+  content: <>{RESPONSE_TEXT.tabs[value]}{badge}</>,
+})
+
+const callsBadge = (count) => (count === 0 ? null : <>{' '}<TabCount>{count > CALLS_BADGE_MAX ? RESPONSE_TEXT.cappedCount(CALLS_BADGE_MAX) : count}</TabCount></>)
+
+function CallsTab({ calls, entry, loading, onExport }) {
+  if (calls.length === 0 && loading) return <SkeletonLines label={RESPONSE_TEXT.sending} lines={6} />
+  if (calls.length === 0) return <EmptyState icon={BarChart3} title={RESPONSE_TEXT.noCallsTitle} description={RESPONSE_TEXT.noCallsDescription} />
+  return (
+    <Suspense fallback={null}>
+      <CallsExplorer key={historyIdentityOf(entry)} calls={calls} entry={entry} onExport={onExport} />
+    </Suspense>
+  )
+}
+
+function responseTabs({ hasResult, hasTimeline, hasSent, showsTests, headers, cookies, calls, tests }) {
+  return [
+    tabItem(TAB_BODY),
+    hasResult && tabItem(TAB_HEADERS, <TabCount>{headers.length}</TabCount>, headers.length > 0),
+    hasResult && tabItem(TAB_COOKIES, <TabCount>{cookies.length}</TabCount>, cookies.length > 0),
+    hasSent && tabItem(TAB_REQUEST),
+    hasTimeline && tabItem(TAB_TIMELINE),
+    showsTests && tabItem(TAB_TESTS, <TabCount tone={testTone(tests)}>{countPassed(tests.results)}/{tests.results.length}</TabCount>, true),
+    tabItem(TAB_CONSOLE),
+    tests?.visualization && tabItem(TAB_VISUALIZE),
+    tabItem(TAB_CALLS, callsBadge(calls.length), calls.length > 0),
+  ].filter(Boolean)
+}
+
+const KEY_SHARE_STEP = 5
+
+const KEY_SHARE_SIGNS = { [BLOCK_AXIS]: { ArrowUp: 1, ArrowDown: -1 }, [INLINE_AXIS]: { ArrowLeft: 1, ArrowRight: -1 } }
+
+const PRIMARY_BUTTON = 0
+
+const isInline = (axis) => axis === INLINE_AXIS
+
+const growthSign = (axis) => (isInline(axis) && isRtl() ? -1 : 1)
+
+const sizeOf = (axis, element) => element.getBoundingClientRect()[isInline(axis) ? 'width' : 'height']
+
+const pointerOffset = (axis, event) => (isInline(axis) ? event.clientX : event.clientY)
+
+const minimumOf = (axis, element) => parseFloat(getComputedStyle(element)[isInline(axis) ? 'minWidth' : 'minHeight']) || 0
+
+const requestFloor = (axis, split) => minimumOf(axis, split.firstElementChild)
+
+function sizeLimits(axis, panel) {
+  const split = panel.parentElement
+  const available = sizeOf(axis, split)
+  const lowest = minimumOf(axis, panel)
+  const handle = sizeOf(axis, panel.previousElementSibling)
+  return { available, lowest, highest: Math.max(lowest, available - handle - requestFloor(axis, split)) }
+}
+
+const rememberedShares = () => ({ [BLOCK_AXIS]: rememberedResponseShare(BLOCK_AXIS), [INLINE_AXIS]: rememberedResponseShare(INLINE_AXIS) })
+
+const isSideBySide = (panel) => getComputedStyle(panel.parentElement).flexDirection.startsWith('row')
+
+function useSplitAxis(panelRef, docked) {
+  const [axis, setAxis] = useState(BLOCK_AXIS)
+
+  useEffect(() => {
+    const panel = panelRef.current
+    if (docked || !panel) return undefined
+    const update = () => setAxis(isSideBySide(panel) ? INLINE_AXIS : BLOCK_AXIS)
+    const observer = new ResizeObserver(update)
+    observer.observe(panel)
+    update()
+    return () => observer.disconnect()
+  }, [panelRef, docked])
+
+  return axis
+}
+
+function usePanelResize(docked) {
+  const [shares, setShares] = useState(rememberedShares)
+  const [isDragging, setIsDragging] = useState(false)
+  const containerRef = useRef(null)
+  const axis = useSplitAxis(containerRef, docked)
+  const panelShare = shares[axis]
+
+  const showShare = useCallback((share) => setShares((current) => ({ ...current, [axis]: share })), [axis])
+
+  const keepShare = useCallback((share) => {
+    showShare(share)
+    rememberResponseShare(axis, share)
+  }, [axis, showShare])
+
+  const startDrag = useCallback((event) => {
+    if (event.button !== PRIMARY_BUTTON) return
+    event.preventDefault()
+    const handle = event.currentTarget
+    handle.setPointerCapture(event.pointerId)
+    const { available, lowest, highest } = sizeLimits(axis, containerRef.current)
+    const start = pointerOffset(axis, event)
+    const startSize = sizeOf(axis, containerRef.current)
+    const sign = growthSign(axis)
+    let share = (startSize / available) * 100
+    setIsDragging(true)
+
+    const handleMove = (moveEvent) => {
+      const size = clamp(startSize + sign * (start - pointerOffset(axis, moveEvent)), lowest, highest)
+      share = (size / available) * 100
+      showShare(share)
+    }
+
+    const handleEnd = () => {
+      setIsDragging(false)
+      rememberResponseShare(axis, share)
+      handle.removeEventListener('pointermove', handleMove)
+      handle.removeEventListener('lostpointercapture', handleEnd)
+    }
+
+    handle.addEventListener('pointermove', handleMove)
+    handle.addEventListener('lostpointercapture', handleEnd)
+  }, [axis, showShare])
+
+  const resetSize = useCallback(() => keepShare(DEFAULT_RESPONSE_SHARE), [keepShare])
+
+  const nudgeSize = (event) => {
+    const sign = KEY_SHARE_SIGNS[axis][event.key]
+    if (!sign) return
+    event.preventDefault()
+    const { available, lowest, highest } = sizeLimits(axis, containerRef.current)
+    keepShare(clamp(panelShare + sign * growthSign(axis) * KEY_SHARE_STEP, (lowest / available) * 100, (highest / available) * 100))
+  }
+
+  return { containerRef, axis, panelShare, isDragging, startDrag, resetSize, nudgeSize }
+}
+
+function collapseIcon(isBeside, isCollapsed) {
+  if (isBeside) return isCollapsed ? ChevronLeft : ChevronRight
+  return isCollapsed ? ChevronUp : ChevronDown
+}
+
+function panelStyleFor(isFullscreen, isCollapsed, panelShare, docked) {
+  if (isFullscreen) return { position: 'fixed', inset: 0, zIndex: 40 }
+  if (docked) return { flex: '1 1 auto', minHeight: 0 }
+  if (isCollapsed) return { flex: '0 0 auto' }
+  return { flex: `0 1 ${panelShare}%`, minHeight: MIN_RESPONSE_HEIGHT_PX }
+}
+
+function historyMenuItems(earlier, past, select, exportHar) {
+  const latest = past ? [{ id: 'latest', label: HISTORY_TEXT.latest, onSelect: () => select(null) }] : []
+  const entries = earlier.map((entry) => ({ id: String(entry.at), label: describeResponse(entry), onSelect: () => select(entry.at) }))
+  const har = exportHar ? [{ id: 'har', label: HISTORY_TEXT.exportHar, onSelect: exportHar }] : []
+  return [...latest, ...entries, ...har]
+}
+
+function PastResponseNotice({ past, canCompare, onCompare, onBack }) {
+  return (
+    <Notice icon={History}>
+      {HISTORY_TEXT.showing(formatTime(past.at))}{' '}
+      {canCompare && (
+        <>
+          <button type="button" className={LINK_BUTTON} onClick={onCompare}>{HISTORY_TEXT.compare}</button>
+          {' · '}
+        </>
+      )}
+      <button type="button" className={LINK_BUTTON} onClick={onBack}>{HISTORY_TEXT.back}</button>
+    </Notice>
+  )
+}
+
+export const ResponsePanel = memo(function ResponsePanel({ tabId, response, history = NO_HISTORY, tests, loading, docked = false, jsonDepth = '', method = '', onJsonDepthChange, onDownload, onSaveSent, onExportHar, onExportCalls, onSaveExample, onExplain, onTrust, onRetry }) {
+  const relayMode = useRelayStore((state) => state.mode)
+  const usesHostedRelay = !isDesktopApp() && relayMode !== RELAY_LOCAL
+  const [isFullscreen, setIsFullscreen] = useState(false)
+  const [isCollapsed, setIsCollapsed] = useState(false)
+  const [chosenTab, setActiveTab] = useState(TAB_BODY)
+  const [selectedView, setSelectedView] = useState(null)
+  const [pastAt, setPastAt] = useState(null)
+  const [historyMenu, setHistoryMenu] = useState(null)
+  const [isComparing, setIsComparing] = useState(false)
+  const [isAddingChecks, setIsAddingChecks] = useState(false)
+  const historyEntry = useAppStore((state) => selectTabHistoryEntry(state, tabId))
+  const calls = useMemo(() => callsOf(historyEntry), [historyEntry])
+  const { containerRef, axis, panelShare, isDragging, startDrag, resetSize, nudgeSize } = usePanelResize(docked)
+  const isBeside = isInline(axis)
+
+  const earlier = useMemo(() => history.filter((entry) => entry.response !== response), [history, response])
+  const latestEntry = history.find((entry) => entry.response === response)
+  const past = earlier.find((entry) => entry.at === pastAt)
+  const shown = loading ? null : past?.response ?? response
+  const hasResult = Boolean(shown && !shown.error)
+  const text = textBody(shown)
+  const kind = hasResult ? bodyKind(shown) : BODY_KINDS.EMPTY
+  const isLarge = kind === BODY_KINDS.TEXT && text.length > LARGE_BODY_CHARS
+  const canFormat = isLarge && looksLikeJson(text)
+  const json = useMemo(() => (kind === BODY_KINDS.TEXT && !isLarge ? parseJsonBody(text) : null), [kind, isLarge, text])
+  const { formatted, format } = useOffThreadFormat(text)
+  const views = viewsFor(kind, text !== '', json !== null || formatted.text !== null, shown)
+  const view = views.includes(selectedView) ? selectedView : views[0]
+  const binary = useBinaryBody(hasResult ? shown : null, view)
+  const headers = shown?.headers || []
+  const cookies = shown?.cookies || []
+  const showsTests = hasTestOutput(tests)
+  const hasBody = hasResult && kind !== BODY_KINDS.EMPTY
+  const isOpen = isFullscreen || !isCollapsed
+  const hasTimeline = Boolean(shown?.timeline)
+  const hasSent = Boolean(shown?.sent)
+  const tabItems = responseTabs({ hasResult, hasTimeline, hasSent, showsTests, headers, cookies, calls, tests })
+  const activeTab = tabItems.some((item) => item.value === chosenTab) ? chosenTab : TAB_BODY
+  const showsBody = isOpen && activeTab === TAB_BODY
+  const showsTabs = isOpen && (hasResult || hasTimeline || hasSent || calls.length > 0)
+
+  const [searchOpen, setSearchOpen] = useState(false)
+  const [query, setQuery] = useState('')
+  const [matchIndex, setMatchIndex] = useState(0)
+  const defaultDepth = useMemo(() => responseDefaultDepth(method, json), [method, json])
+  const baseDepth = requestDepth(jsonDepth, defaultDepth)
+  const treeView = useTreeView(shown, tabId, jsonDepth, baseDepth)
+  const filterPath = treeView?.view.filterPath ?? ''
+  const debouncedQuery = useDebouncedValue(query, SEARCH_DEBOUNCE_MS)
+  const debouncedPath = useDebouncedValue(filterPath, SEARCH_DEBOUNCE_MS, shown)
+
+  const filter = useOffThreadFilter(text, json !== null || canFormat, debouncedPath, json !== null)
+  const filtered = filter.active && !filter.error ? filter : null
+  const canSearch = showsBody && hasBody && isTextView(view) && (!isFormat(view) || binary.status === BINARY_DONE)
+  const searching = searchOpen && canSearch && debouncedQuery !== ''
+  const searchText = useMemo(() => {
+    if (!searching) return ''
+    if (filtered) return filtered.text
+    if (isFormat(view)) return binary.text ?? ''
+    if (view === 'pretty') return formatted.text ?? JSON.stringify(json, null, 2)
+    return text
+  }, [searching, view, filtered, json, text, formatted.text, binary.text])
+  const matches = useMemo(() => findMatches(searchText, debouncedQuery), [searchText, debouncedQuery])
+  const activeMatch = Math.min(matchIndex, Math.max(matches.length - 1, 0))
+  const highlight = searching ? { matches, length: debouncedQuery.length, index: activeMatch } : null
+  const copyText = isFormat(view) ? binary.text ?? '' : filtered ? filtered.text : text
+  const treeValue = view === 'pretty' && formatted.text === null && !highlight ? (filtered ? filtered.value : json) : null
+  const hasTree = treeValue !== null && typeof treeValue === 'object'
+  const nesting = useMemo(() => (hasTree ? deepestLevel(trimmedTree(treeValue).value) : 0), [hasTree, treeValue])
+  const epoch = useTreeEpoch(treeView, filtered ? debouncedPath : '', hasTree, nesting)
+  const rememberDepth = onJsonDepthChange && !past && !docked ? () => {
+    const setting = settingOfDepth(epoch.depth)
+    adoptSetting(epoch, setting)
+    onJsonDepthChange(setting)
+  } : null
+
+  useEffect(() => setActiveTab(TAB_BODY), [tabId])
+
+  useEffect(() => {
+    setSelectedView(null)
+    setSearchOpen(false)
+    setQuery('')
+    setPastAt(null)
+  }, [response])
+
+  const revealJump = useCallback(({ tab, query: text }) => {
+    setActiveTab(tab)
+    if (tab !== TAB_BODY) return
+    setSearchOpen(true)
+    setQuery(text)
+  }, [])
+  useResponseJump(tabId, revealJump)
+
+  useEffect(() => setMatchIndex(0), [debouncedQuery, view, filtered])
+
+  const stepMatch = useCallback((direction) => setMatchIndex(stepIndex(activeMatch, matches.length, direction)), [activeMatch, matches.length])
+  const closeSearch = useCallback(() => {
+    setSearchOpen(false)
+    setQuery('')
+    containerRef.current?.focus()
+  }, [containerRef])
+  const handleKeyDown = (event) => {
+    if (!canSearch || !(event.ctrlKey || event.metaKey) || event.altKey || event.key.toLowerCase() !== 'f') return
+    event.preventDefault()
+    setSearchOpen(true)
+  }
+
+  const openHistory = (event) => {
+    const { left, bottom } = event.currentTarget.getBoundingClientRect()
+    setHistoryMenu(historyMenu ? null : { x: left, y: bottom + MENU_GAP_PX })
+  }
+
+  const toggleFullscreen = useCallback(() => setIsFullscreen((current) => !current), [])
+  const toggleCollapse = useCallback(() => setIsCollapsed((current) => !current), [])
+
+  const renderContent = () => {
+    if (activeTab === TAB_CALLS) return <CallsTab calls={calls} entry={historyEntry} loading={loading} onExport={onExportCalls} />
+    if (loading) return <SkeletonLines label={RESPONSE_TEXT.sending} lines={6} />
+    if (!shown) return <FeatureEmpty surface="response" icon={FileText} title={RESPONSE_TEXT.noResponseTitle} description={RESPONSE_TEXT.noResponseDescription} />
+    if (activeTab === TAB_REQUEST && hasSent) return <Suspense fallback={null}><RequestBodyTab sent={shown.sent} onSave={past ? undefined : onSaveSent} /></Suspense>
+    if (activeTab === TAB_TIMELINE && hasTimeline) return <Suspense fallback={null}><TimelineTab timeline={shown.timeline} /></Suspense>
+    if (shown.error) return <ErrorBody response={shown} onExplain={onExplain} onTrust={onTrust} onRetry={onRetry} />
+    if (activeTab === TAB_TESTS && showsTests) return <TestResults tests={tests} />
+    if (activeTab === TAB_CONSOLE) return <ConsolePanel />
+    if (activeTab === TAB_VISUALIZE && tests?.visualization) return <VisualizeTab html={tests.visualization} />
+    if (activeTab === TAB_HEADERS) {
+      if (headers.length === 0) return <EmptyState icon={List} title={RESPONSE_TEXT.noHeadersTitle} description={RESPONSE_TEXT.noHeadersDescription} />
+      return <div dir="ltr"><DataTable columns={headerColumns()} rows={headers} /></div>
+    }
+    if (activeTab === TAB_COOKIES) {
+      if (cookies.length === 0) return <EmptyState icon={Cookie} title={RESPONSE_TEXT.noCookiesTitle} description={RESPONSE_TEXT.noCookiesDescription} />
+      return <div dir="ltr"><DataTable columns={cookieColumns()} rows={cookies} /></div>
+    }
+    return (
+      <ResponseBody
+        response={shown}
+        kind={kind}
+        view={view}
+        json={json}
+        formatted={formatted.text}
+        filtered={filtered}
+        highlight={highlight}
+        binary={binary}
+        epoch={epoch}
+        onSave={past ? undefined : onDownload}
+      />
+    )
+  }
+
+  return (
+    <>
+      {isOpen && !isFullscreen && !docked && (
+        <div
+          role="separator"
+          tabIndex={0}
+          aria-orientation={isBeside ? 'vertical' : 'horizontal'}
+          aria-label={RESPONSE_TEXT.resize}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(panelShare)}
+          title={isBeside ? RESPONSE_TEXT.resizeHintBeside : RESPONSE_TEXT.resizeHint}
+          onPointerDown={startDrag}
+          onKeyDown={nudgeSize}
+          onDoubleClick={resetSize}
+          className={cn(
+            'relative shrink-0 touch-none border-border',
+            isBeside ? 'z-10 w-1 cursor-col-resize border-s after:absolute after:inset-y-0 after:-inset-x-1' : 'h-1 cursor-row-resize border-t max-sm:after:absolute max-sm:after:inset-x-0 max-sm:after:-inset-y-2.5',
+            isDragging ? 'bg-border' : 'hover:bg-border',
+          )}
+        />
+      )}
+
+      <section
+        ref={containerRef}
+        aria-label={RESPONSE_TEXT.panel}
+        data-pane="response"
+        data-collapsed={isCollapsed && !isFullscreen ? '' : undefined}
+        tabIndex={-1}
+        onKeyDown={handleKeyDown}
+        className={cn('flex min-h-0 flex-col bg-background outline-none', (isFullscreen || (isCollapsed && !isBeside)) && 'border-t border-border')}
+        style={panelStyleFor(isFullscreen, isCollapsed, panelShare, docked)}
+      >
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="flex min-h-0 flex-1 flex-col">
+          <Toolbar className={cn("h-auto min-h-10 flex-wrap gap-y-0 ps-1.5 pe-1.5", !isOpen && "border-b-0")}>
+            <div className={cn(TOOLBAR_ROW, "flex min-w-40 flex-1 items-center gap-2")}>
+              {!isFullscreen && !docked && (
+                <IconButton
+                  label={isCollapsed ? RESPONSE_TEXT.expand : RESPONSE_TEXT.collapse}
+                  icon={collapseIcon(isBeside, isCollapsed)}
+                  mirrored={isBeside}
+                  onClick={toggleCollapse}
+                />
+              )}
+              {showsTabs ? (
+                <OverflowTabsList
+                  label={RESPONSE_TEXT.sections}
+                  items={tabItems}
+                  moreLabel={RESPONSE_TEXT.more}
+                  moreHint={RESPONSE_TEXT.moreHint}
+                  className="ps-1.5"
+                />
+              ) : (
+                <SectionLabel className="ps-1.5">{RESPONSE_TEXT.panel}</SectionLabel>
+              )}
+            </div>
+
+            <div className="ms-auto flex min-w-0 max-w-full items-center gap-2">
+              <div role="status" className={cn(TOOLBAR_ROW, "flex min-w-0 items-center gap-2")}>
+                {shown && <StatusSummary response={shown} />}
+                {showsTests && !past && tests.results.length > 0 && (
+                  <span className="sr-only">{RESPONSE_TEXT.checksPassed(countPassed(tests.results), tests.results.length)}</span>
+                )}
+              </div>
+
+              <div className={cn(TOOLBAR_ROW, "flex shrink-0 items-center gap-1")}>
+                {earlier.length > 0 && <IconButton label={HISTORY_TEXT.menu} icon={History} aria-haspopup="menu" aria-expanded={Boolean(historyMenu)} onClick={openHistory} />}
+                {canSearch && (
+                  <IconButton
+                    label={searchOpen ? RESPONSE_TEXT.closeSearch : RESPONSE_TEXT.searchBody(shortcutLabel("F"))}
+                    icon={Search}
+                    onClick={() => (searchOpen ? closeSearch() : setSearchOpen(true))}
+                  />
+                )}
+                {showsBody && copyText && <CopyButton text={copyText} />}
+                {hasBody && !past && onDownload && <IconButton label={RESPONSE_TEXT.downloadBody} icon={Download} onClick={onDownload} />}
+                {onExplain && isFailedResponse(shown) && !shown.error && <IconButton label={AI_TEXT.buttons.explain} icon={MessageCircleQuestion} onClick={onExplain} />}
+                {canSaveAsExample(shown) && !past && onSaveExample && <IconButton label={RESPONSE_TEXT.saveExample} icon={BookmarkPlus} onClick={onSaveExample} />}
+                {canProposeChecks(shown) && !past && !docked && <IconButton label={RESPONSE_CHECKS_TEXT.button} icon={ListPlus} onClick={() => setIsAddingChecks(true)} />}
+                <IconButton
+                  label={isFullscreen ? RESPONSE_TEXT.exitFullscreen : RESPONSE_TEXT.fullscreen}
+                  icon={isFullscreen ? Minimize2 : Maximize2}
+                  onClick={toggleFullscreen}
+                />
+              </div>
+            </div>
+          </Toolbar>
+
+          {isOpen && past && (
+            <PastResponseNotice past={past} canCompare={Boolean(latestEntry)} onCompare={() => setIsComparing(true)} onBack={() => setPastAt(null)} />
+          )}
+
+          {isOpen && hasResult && shown.truncated && (
+            <Notice tone="warning" icon={Scissors} action={usesHostedRelay && <BlockedActions />}>
+              {usesHostedRelay ? `${RESPONSE_TEXT.truncated(formatBytes(shown.size))} ${RESPONSE_TEXT.truncatedRelayed}` : RESPONSE_TEXT.truncated(formatBytes(shown.size))}
+            </Notice>
+          )}
+
+          {isOpen && <UnresolvedNotice response={shown} tabId={tabId} />}
+
+          {showsBody && isLarge && formatted.status !== FORMAT_DONE && (
+            <LargeBodyNotice size={formatBytes(shown.size)} canFormat={canFormat} formatted={formatted} onFormat={format} />
+          )}
+
+          {showsBody && views.length > 1 && (
+            <Toolbar>
+              <SegmentedControl
+                label={RESPONSE_TEXT.bodyView}
+                options={views.map((option) => ({ value: option, label: RESPONSE_TEXT.views[option] }))}
+                value={view}
+                onChange={setSelectedView}
+              />
+              {epoch && nesting >= 1 && (
+                <TreeControls
+                  depth={epoch.depth}
+                  isRemembered={epoch.depth === baseDepth}
+                  isOpenedBeyond={opensBeyondLevel(epoch, defaultDepth)}
+                  canExpandMore={hasUnopenedNodes(epoch)}
+                  collapseTo={collapseTarget(epoch, defaultDepth)}
+                  onChoose={(next) => chooseDepth(epoch, next)}
+                  onExpandAll={() => expandAll(epoch)}
+                  onRemember={rememberDepth}
+                />
+              )}
+            </Toolbar>
+          )}
+
+          {showsBody && hasBody && (json !== null || canFormat) && (
+            <FilterBar path={filterPath} onPathChange={(path) => setFilterPath(treeView, path)} error={filter.error} />
+          )}
+
+          {searchOpen && canSearch && (
+            <SearchBar
+              query={query}
+              onQueryChange={setQuery}
+              index={activeMatch}
+              count={matches.length}
+              capped={matches.length >= MAX_MATCHES}
+              onStep={stepMatch}
+              onClose={closeSearch}
+            />
+          )}
+
+          {isOpen && (
+            <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden [overflow-wrap:anywhere]">
+              <ProtocolBody response={shown} isLoading={loading} isBodyShown={activeTab === TAB_BODY}>
+                {renderContent()}
+              </ProtocolBody>
+            </div>
+          )}
+        </Tabs>
+      </section>
+      {historyMenu && (
+        <ContextMenu position={historyMenu} title={HISTORY_TEXT.menu} items={historyMenuItems(earlier, past, setPastAt, onExportHar && (() => onExportHar(history)))} onClose={() => setHistoryMenu(null)} />
+      )}
+      {isComparing && past && latestEntry && (
+        <Suspense fallback={null}>
+          <ResponseCompareDialog earlier={past} latest={latestEntry} onClose={() => setIsComparing(false)} />
+        </Suspense>
+      )}
+      {isAddingChecks && shown && (
+        <Suspense fallback={null}>
+          <AddChecksDialog response={shown} onClose={() => setIsAddingChecks(false)} />
+        </Suspense>
+      )}
+    </>
+  )
+})

@@ -1,4 +1,4 @@
-import { schemaErrors } from '../../jsonSchema'
+import { schemaErrors } from '../../json/jsonSchema'
 
 const FIELD_KEYWORDS = ['required', 'additionalProperties']
 

@@ -1,8 +1,8 @@
 import { useEffect } from "react"
-import { isApplePlatform, isDesktopApp } from "../lib/platform"
-import { usePreferences } from "../lib/preferences"
-import { activeShortcuts, matchesBinding, shortcutLabelFor } from "../lib/shortcuts"
-import { hasModal, isInWindow } from "../lib/windowLayers"
+import { isApplePlatform, isDesktopApp } from "../lib/shell/platform"
+import { usePreferences } from "../lib/appearance/preferences"
+import { activeShortcuts, matchesBinding, shortcutLabelFor } from "../lib/shell/shortcuts"
+import { hasModal, isInWindow } from "../lib/shell/windowLayers"
 
 export function useShortcutLabel(id) {
   return shortcutLabelFor(id, usePreferences().shortcuts)

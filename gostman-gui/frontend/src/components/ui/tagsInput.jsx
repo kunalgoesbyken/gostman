@@ -1,9 +1,9 @@
 import { useId, useState } from "react"
 import { X } from "lucide-react"
 import { CONTROL_BASE } from "./input"
-import { TagBadge } from "../TagBadge"
-import { normalizeTags, splitTags } from "../../lib/tags"
-import { LABEL_TEXT } from "../../lib/treeText"
+import { TagBadge } from "../request/TagBadge"
+import { normalizeTags, splitTags } from "../../lib/request/tags"
+import { LABEL_TEXT } from "../../lib/tree/treeText"
 import { cn } from "../../lib/utils"
 
 const PICKED_SUGGESTION = "insertReplacementText"

@@ -1,9 +1,9 @@
 import { ColorModeTable } from "./ColorModeTable"
-import { accentProperties } from "../../lib/accent"
-import { tripletToHex } from "../../lib/color"
-import { STYLED_METHODS, defaultMethodToken } from "../../lib/methodColors"
-import { PREFERENCES_TEXT } from "../../lib/preferencesText"
-import { effectiveColors } from "../../lib/themes"
+import { accentProperties } from "../../lib/appearance/accent"
+import { tripletToHex } from "../../lib/appearance/color"
+import { STYLED_METHODS, defaultMethodToken } from "../../lib/request/methodColors"
+import { PREFERENCES_TEXT } from "../../lib/appearance/preferencesText"
+import { effectiveColors } from "../../lib/appearance/themes"
 import { cn } from "../../lib/utils"
 
 const TEXT = PREFERENCES_TEXT.methods

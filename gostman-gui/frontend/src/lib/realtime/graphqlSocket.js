@@ -1,5 +1,5 @@
 import { lookup } from '../dataUtils'
-import { REALTIME_TEXT as TEXT } from '../realtimeText'
+import { REALTIME_TEXT as TEXT } from './realtimeText'
 import { parseJSON, pretty } from './format'
 
 const SUBPROTOCOL = 'graphql-transport-ws'

@@ -1,4 +1,4 @@
-import { AI_TEXT } from '../aiText'
+import { AI_TEXT } from './aiText'
 import { PROVIDER_ANTHROPIC, PROVIDER_CUSTOM, PROVIDER_LM_STUDIO, PROVIDER_OLLAMA } from './providers'
 
 const KIND_AUTH = 'auth'

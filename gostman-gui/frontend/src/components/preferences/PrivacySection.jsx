@@ -7,7 +7,7 @@ import { PreferenceRow, optionsOf } from "./PreferenceRows"
 import { openExternal } from "../../lib/about"
 import { WEB_APP_URL } from "../../lib/constants"
 import { PRIVACY_TEXT as TEXT } from "../../lib/privacyText"
-import { RELAY_LOCAL, RELAY_MODES, RelayUnreachableError, relayOrigin, updateRelay, useRelayStore } from "../../lib/relay"
+import { RELAY_LOCAL, RELAY_MODES, RelayUnreachableError, relayOrigin, updateRelay, useRelayStore } from "../../lib/storage/relay"
 import { cn } from "../../lib/utils"
 
 const PRIVACY_DOCS_URL = `${WEB_APP_URL}/docs/getting-started#what-gostman-connects-to`

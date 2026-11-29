@@ -1,5 +1,5 @@
 import { DATA_TEXT } from '../dataText'
-import { isStorageFull, localRecords, storageFullError, storageRoom } from '../storage'
+import { isStorageFull, localRecords, storageFullError, storageRoom } from '../storage/storage'
 import { READ_ONLY, READ_WRITE, indexedStore, settled } from './indexedStore'
 import { DATA_LOCATION_KEY } from '../firstVisit'
 

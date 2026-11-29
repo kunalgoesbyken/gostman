@@ -1,6 +1,6 @@
 import { TakeOpenLinks } from '../../../wailsjs/go/main/App'
 import { EventsOn } from '../../../wailsjs/runtime/runtime'
-import { receiveOpenAddress, receiveOpenLink } from '../openLink'
+import { receiveOpenAddress, receiveOpenLink } from '../data/openLink'
 
 const RECEIVED_EVENT = 'openlink:received'
 

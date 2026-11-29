@@ -1,7 +1,7 @@
 import { RunLoadTest, StopLoadTest } from '../../../wailsjs/go/main/App'
 import { EventsOn } from '../../../wailsjs/runtime/runtime'
-import { withPreferredTimeout } from '../preferences'
-import { toEngineRequest } from '../request'
+import { withPreferredTimeout } from '../appearance/preferences'
+import { toEngineRequest } from '../request/request'
 
 const PROGRESS_EVENT = 'loadtest:progress'
 

@@ -1,7 +1,7 @@
 import { useRef, useState, useSyncExternalStore } from "react"
 import { parseJSON } from "../lib/dataUtils"
-import { readStored, removeStored, writeStored } from "../lib/storage"
-import { openWindows } from "../lib/windowLayers"
+import { readStored, removeStored, writeStored } from "../lib/storage/storage"
+import { openWindows } from "../lib/shell/windowLayers"
 
 const STORAGE_PREFIX = "gostman.window."
 const MARGIN_PX = 8

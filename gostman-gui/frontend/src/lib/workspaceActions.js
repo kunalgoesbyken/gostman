@@ -3,83 +3,83 @@ import { createAiActions } from './ai/session'
 import {
   TASK_COMMIT, TASK_DOCS, TASK_EXPLAIN, TASK_MOCK, TASK_REQUEST, TASK_SCHEMA, TASK_SCRIPT, TASK_SEARCH, TASK_TESTS,
 } from './ai/tasks'
-import { createCaptureActions } from './captureSession'
-import { createLoadTestActions } from './loadTestSession'
-import { createNegativeActions } from './negativeSession'
+import { createCaptureActions } from './capture/captureSession'
+import { createLoadTestActions } from './run/loadTestSession'
+import { createNegativeActions } from './run/negativeSession'
 import { createMonitorActions } from './monitors/monitorSession'
-import { UNAVAILABLE_ERROR, errorMessageOf as messageOf, failureState, failureText as failureOf } from './responseError'
-import { createExampleActions } from './exampleActions'
-import { createImporterClient } from './importerClient'
-import { createScanClient } from './scanClient'
-import { RESTRICTED_ERROR, applyExtractors, createExecutor } from './execution'
-import { introspectionRequest, readSchema } from './graphqlSchema'
-import { cancelSignIn, clearToken, discoverIssuer, obtainToken } from './oauth'
-import { OAUTH_TEXT } from './oauthText'
-import { EXECUTION_TEXT } from './executionText'
-import { DIALOG_TEXT } from './dialogText'
+import { UNAVAILABLE_ERROR, errorMessageOf as messageOf, failureState, failureText as failureOf } from './response/responseError'
+import { createExampleActions } from './request/exampleActions'
+import { createImporterClient } from './data/importerClient'
+import { createScanClient } from './data/scanClient'
+import { RESTRICTED_ERROR, applyExtractors, createExecutor } from './run/execution'
+import { introspectionRequest, readSchema } from './graphql/graphqlSchema'
+import { cancelSignIn, clearToken, discoverIssuer, obtainToken } from './auth/oauth'
+import { OAUTH_TEXT } from './auth/oauthText'
+import { EXECUTION_TEXT } from './run/executionText'
+import { DIALOG_TEXT } from './shell/dialogText'
 import { WORKSPACE_ACTIONS_TEXT as TEXT } from './workspaceActionsText'
-import { isGrpcRequest, serializeProtoFiles } from './grpc'
-import { collectionSettingsTarget, withInheritance } from './inheritance'
-import { askToRun, needsApproval } from './localCommands'
-import { isLocalCommand, isMcpRequest } from './mcp'
-import { retryStep, signInToMcp } from './mcpAuth'
-import { compareTools, rememberTools } from './mcpChecks'
-import { HAR_FILE_NAME, HAR_MEDIA_TYPE, historyToHar } from './harExport'
-import { createMockActions } from './mockServer'
-import { withoutPassphrases } from './network'
-import { EXAMPLE_VARIABLE_NAME } from './variableExample'
-import { STEP_CHECK, STEP_EXPLORE, STEP_RUN, STEP_SAVE, STEP_SEND, STEP_VARIABLE } from './onboarding'
-import { forgetLastResponses } from './lastResponses'
-import { getPreferences } from './preferences'
-import { AUTH_OAUTH2, isUntouchedRequest, normalizeRequest } from './request'
+import { isGrpcRequest, serializeProtoFiles } from './grpc/grpc'
+import { collectionSettingsTarget, withInheritance } from './request/inheritance'
+import { askToRun, needsApproval } from './secrets/localCommands'
+import { isLocalCommand, isMcpRequest } from './mcp/mcp'
+import { retryStep, signInToMcp } from './mcp/mcpAuth'
+import { compareTools, rememberTools } from './mcp/mcpChecks'
+import { HAR_FILE_NAME, HAR_MEDIA_TYPE, historyToHar } from './data/harExport'
+import { createMockActions } from './mock/mockServer'
+import { withoutPassphrases } from './auth/network'
+import { EXAMPLE_VARIABLE_NAME } from './variables/variableExample'
+import { STEP_CHECK, STEP_EXPLORE, STEP_RUN, STEP_SAVE, STEP_SEND, STEP_VARIABLE } from './features/onboarding'
+import { forgetLastResponses } from './response/lastResponses'
+import { getPreferences } from './appearance/preferences'
+import { AUTH_OAUTH2, isUntouchedRequest, normalizeRequest } from './request/request'
 import { promptInstall } from './pwa'
-import { SAMPLE_REQUEST } from './welcome'
-import { isRequestDirty } from './requestChanges'
-import { bodyBase64, downloadName, httpStatusOf, mimeType, sentFileName } from './response'
-import { clientUrl } from './sharedLink'
-import { createRunner } from './runner'
-import { environmentsUsed } from './runReport'
-import { REPORT_FORMATS } from './runReportFormats'
-import { coverageOfRun } from './runCoverage'
-import { createSocketActions, isSocketAddress } from './socketSessions'
-import { TESTS_PANEL } from './requestSections'
-import { VIEW_VARIABLES, viewOf } from './requestView'
-import { filledForm, withoutFormGiven } from './variablesForm'
-import { createSpecActions } from './specActions'
-import { createStorageActions } from './storageActions'
-import { createBackupActions } from './backupActions'
-import { createTabActions } from './tabActions'
-import { createTreeActions } from './treeActions'
-import { createFlowActions } from './flowActions'
-import { createSpecEditorActions } from './specEditorActions'
-import { createFeatureActions } from './featureActions'
-import { MODELESS_WINDOWS } from './dialogWindows'
-import { showWindow } from './windowLayers'
-import { placedAfterRoot } from './treeMoves'
-import { focusAddressSoon } from './panes'
-import { ROW_FOLDER, ROW_REQUEST, folderDepth } from './collectionTree'
-import { countKinds } from './treeSelection'
-import { TREE_TEXT } from './treeText'
-import { describeCounts } from './importCounts'
+import { SAMPLE_REQUEST } from './features/welcome'
+import { isRequestDirty } from './request/requestChanges'
+import { bodyBase64, downloadName, httpStatusOf, mimeType, sentFileName } from './response/response'
+import { clientUrl } from './data/sharedLink'
+import { createRunner } from './run/runner'
+import { environmentsUsed } from './run/runReport'
+import { REPORT_FORMATS } from './run/runReportFormats'
+import { coverageOfRun } from './run/runCoverage'
+import { createSocketActions, isSocketAddress } from './realtime/socketSessions'
+import { TESTS_PANEL } from './request/requestSections'
+import { VIEW_VARIABLES, viewOf } from './request/requestView'
+import { filledForm, withoutFormGiven } from './variables/variablesForm'
+import { createSpecActions } from './specs/specActions'
+import { createStorageActions } from './storage/storageActions'
+import { createBackupActions } from './storage/backupActions'
+import { createTabActions } from './tabs/tabActions'
+import { createTreeActions } from './tree/treeActions'
+import { createFlowActions } from './flows/flowActions'
+import { createSpecEditorActions } from './specs/specEditorActions'
+import { createFeatureActions } from './features/featureActions'
+import { MODELESS_WINDOWS } from './shell/dialogWindows'
+import { showWindow } from './shell/windowLayers'
+import { placedAfterRoot } from './tree/treeMoves'
+import { focusAddressSoon } from './shell/panes'
+import { ROW_FOLDER, ROW_REQUEST, folderDepth } from './tree/collectionTree'
+import { countKinds } from './tree/treeSelection'
+import { TREE_TEXT } from './tree/treeText'
+import { describeCounts } from './data/importCounts'
 import { DATA_TEXT } from './dataText'
-import { markDataDeleted } from './storage'
-import { ACTIVE_IMPORT_TEXT, IMPORT_RESULT_TEXT, fileReadsParts } from './importText'
-import { withImportedSettings } from './importedSettings'
-import { notesIn, remark, warningsIn, withoutRemarksOn } from './importRemarks'
-import { filePathsIn, withoutActiveContent } from './activeContent'
-import { CURL_FILES_TEXT } from './requestBarText'
-import { countImported } from './importSummary'
-import { SCOPE_GLOBAL } from './variableScopes'
-import { createTrashActions, keepFolder, keepRequest } from './trashSession'
-import { csvHeaders } from './callDisplay'
-import { callFromResponse, callsOf, compactCall, totalCallsOf } from './callHistory'
-import { TAB_CALLS } from './responseTabs'
-import { HISTORY_TEXT } from './sidebarText'
-import { CALLS_FILE_NAME, CSV_MEDIA_TYPE, callsCsv } from './callsCsv'
+import { markDataDeleted } from './storage/storage'
+import { ACTIVE_IMPORT_TEXT, IMPORT_RESULT_TEXT, fileReadsParts } from './data/importText'
+import { withImportedSettings } from './data/importedSettings'
+import { notesIn, remark, warningsIn, withoutRemarksOn } from './data/importRemarks'
+import { filePathsIn, withoutActiveContent } from './secrets/activeContent'
+import { CURL_FILES_TEXT } from './request/requestBarText'
+import { countImported } from './data/importSummary'
+import { SCOPE_GLOBAL } from './variables/variableScopes'
+import { createTrashActions, keepFolder, keepRequest } from './tree/trashSession'
+import { csvHeaders } from './response/callDisplay'
+import { callFromResponse, callsOf, compactCall, totalCallsOf } from './response/callHistory'
+import { TAB_CALLS } from './response/responseTabs'
+import { HISTORY_TEXT } from './tree/sidebarText'
+import { CALLS_FILE_NAME, CSV_MEDIA_TYPE, callsCsv } from './response/callsCsv'
 import { shownUrl } from './shownUrl'
 import { environmentForFolder, findActiveEnvironment, isFlowTab, isSpecTab, selectActiveTab, selectActiveVariables, selectResolvedVariables, useAppStore } from '../store/appStore'
-import { ownedVariableCount, scopedFolderNames, scopedImport } from './environmentScope'
-import { curlCommands } from './curlPaste'
+import { ownedVariableCount, scopedFolderNames, scopedImport } from './variables/environmentScope'
+import { curlCommands } from './request/curlPaste'
 
 const UNRECORDED_ERRORS = ['config', 'script', 'cancelled', RESTRICTED_ERROR, UNAVAILABLE_ERROR]
 const EXPORT_TAB = 'export'
@@ -87,7 +87,7 @@ const SHARE_TAB = 'share'
 const DESTRUCTIVE = 'destructive'
 
 const store = () => useAppStore.getState()
-const loadImportExport = () => import('./importExport')
+const loadImportExport = () => import('./data/importExport')
 const activeTab = () => selectActiveTab(store())
 const tabById = (tabId) => store().tabs.find((candidate) => candidate.id === tabId)
 const activeVariables = () => selectActiveVariables(store())
@@ -131,7 +131,7 @@ export function createWorkspaceActions(backend) {
   const runner = createRunner(backend, execute)
   let negativeRunner = null
   const runNegative = async (plan, options) => {
-    if (!negativeRunner) negativeRunner = (await import('./negativeRun')).createNegativeRunner(execute)
+    if (!negativeRunner) negativeRunner = (await import('./run/negativeRun')).createNegativeRunner(execute)
     return negativeRunner(plan, options)
   }
   const examples = createExampleActions(backend)
@@ -376,7 +376,7 @@ export function createWorkspaceActions(backend) {
     if (isGrpcRequest(activeTab().request)) throw new Error(TEXT.noGrpcCode)
     if (isMcpRequest(activeTab().request)) throw new Error(TEXT.noMcpCode)
     const prepared = await backend.prepare(withInheritance(store(), activeTab().request), activeVariables())
-    const { generateAllSnippets } = await import('./codeGenerator')
+    const { generateAllSnippets } = await import('./codegen/codeGenerator')
     store().openCodeDialog(generateAllSnippets(prepared))
   })
 
@@ -488,7 +488,7 @@ export function createWorkspaceActions(backend) {
   })
 
   const importShared = async (imported) => {
-    const { keepingOwnVariables } = await import('./shareContent')
+    const { keepingOwnVariables } = await import('./data/shareContent')
     return importData(keepingOwnVariables(imported, store().environments, store().folders))
   }
 

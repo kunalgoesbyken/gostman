@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react"
-import { detectBrowserOs } from "../lib/detectOs"
+import { detectBrowserOs } from "../lib/shell/detectOs"
 
 const unchanging = () => () => {}
 

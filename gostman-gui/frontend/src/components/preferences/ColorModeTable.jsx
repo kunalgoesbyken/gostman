@@ -4,11 +4,11 @@ import { ColorField } from "./ColorField"
 import { PreferenceGroup, optionsOf } from "./PreferenceRows"
 import { Button, IconButton } from "../ui/button"
 import { SegmentedControl } from "../ui/segmented"
-import { MIN_TEXT_CONTRAST, contrastRatio } from "../../lib/color"
+import { MIN_TEXT_CONTRAST, contrastRatio } from "../../lib/appearance/color"
 import { formatNumber } from "../../lib/i18n/format"
-import { updatePreferences, useResolvedTheme } from "../../lib/preferences"
-import { PREFERENCES_TEXT } from "../../lib/preferencesText"
-import { MODES, withSurfaceColor, withoutMode, withoutSurface } from "../../lib/themes"
+import { updatePreferences, useResolvedTheme } from "../../lib/appearance/preferences"
+import { PREFERENCES_TEXT } from "../../lib/appearance/preferencesText"
+import { MODES, withSurfaceColor, withoutMode, withoutSurface } from "../../lib/appearance/themes"
 
 const TEXT = PREFERENCES_TEXT.theme
 const modeOptions = () => optionsOf(MODES, PREFERENCES_TEXT.themes)

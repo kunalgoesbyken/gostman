@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import { filterJsonText, formatJsonText } from '../lib/jsonTasks'
-import { RESPONSE_TEXT } from '../lib/responseText'
+import { filterJsonText, formatJsonText } from '../lib/json/jsonTasks'
+import { RESPONSE_TEXT } from '../lib/response/responseText'
 
 const FORMAT_IDLE = 'idle'
 export const FORMAT_WORKING = 'working'

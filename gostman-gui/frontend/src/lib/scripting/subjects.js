@@ -1,8 +1,8 @@
-import { BODY_JSON, BODY_NONE } from '../body'
+import { BODY_JSON, BODY_NONE } from '../request/body'
 import { isPlainObject, parseJSON } from '../dataUtils'
-import { normalizeRequest } from '../request'
-import { parseJsonBody, textBody } from '../response'
-import { isSentRow, parseRows, serializeRows } from '../rows'
+import { normalizeRequest } from '../request/request'
+import { parseJsonBody, textBody } from '../response/response'
+import { isSentRow, parseRows, serializeRows } from '../request/rows'
 import { bodyText } from './exchange'
 import { SEND_TIMEOUT_MS } from './limits'
 

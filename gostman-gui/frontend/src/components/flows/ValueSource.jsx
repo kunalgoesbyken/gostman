@@ -1,7 +1,7 @@
 import { Input } from "../ui/input"
 import { Select } from "../ui/select"
-import { VariableInput } from "../VariableInput"
-import { FLOW_EDITOR_TEXT as TEXT } from "../../lib/flowsText"
+import { VariableInput } from "../variables/VariableInput"
+import { FLOW_EDITOR_TEXT as TEXT } from "../../lib/flows/flowsText"
 import { SOURCE_BODY, SOURCE_HEADER, SOURCE_STATUS, STEP_REQUEST } from "../../lib/flows/model"
 import { stepTitle } from "../../lib/flows/validate"
 

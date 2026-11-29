@@ -1,4 +1,4 @@
-import { FLOW_SCRIPT_TEXT } from '../flowsText'
+import { FLOW_SCRIPT_TEXT } from '../flows/flowsText'
 
 export const FLOW_NEXT = 'next'
 const FLOW_SKIP = 'skip'

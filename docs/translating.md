@@ -140,7 +140,7 @@ Set `GOSTMAN_PSEUDO_LOCALES=1` to get them in a production build too.
 
 This part is for developers.
 
-**Where English lives.** Each text module in `gostman-gui/frontend/src/lib/` (`runnerText.js`) has a file `locales/en/<namespace>.json` (`runner.json`). The namespace is the module name without `Text`. The top level of the file has one object for each exported `*_TEXT` constant, named in camelCase: `RUNNER_TEXT` is `runner`.
+**Where English lives.** Each text module, a `*Text.js` file anywhere under `gostman-gui/frontend/src/lib/` (`run/runnerText.js`), has a file `locales/en/<namespace>.json` (`runner.json`). The namespace is the module name without `Text`. The top level of the file has one object for each exported `*_TEXT` constant, named in camelCase: `RUNNER_TEXT` is `runner`.
 
 A module reads its English with `messages(namespace, english, adapt)` from `src/lib/i18n/core.js`:
 
@@ -170,7 +170,7 @@ A module reads its English with `messages(namespace, english, adapt)` from `src/
 
 Go builds some texts shown to people: network failures, import remarks, scan findings, OpenAPI lint results and mock reasons. They live in `locales/en/*Messages.json` (`engineMessages`, `importerMessages`, `scanMessages`, `lintMessages`, `mockMessages`), and the Go package `locales` renders the English from the same files. The command line prints that English.
 
-A struct that carries such a text also carries a `localized` field with the message code and its parameters. The interface translates it by code and shows the English text if no translation exists. `src/lib/localized.js` does this.
+A struct that carries such a text also carries a `localized` field with the message code and its parameters. The interface translates it by code and shows the English text if no translation exists. `src/lib/data/localized.js` does this.
 
 Codes are Go constants generated from the JSON:
 

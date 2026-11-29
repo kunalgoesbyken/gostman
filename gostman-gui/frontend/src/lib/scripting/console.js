@@ -1,7 +1,7 @@
-import { LEVELS } from '../consoleLog'
+import { LEVELS } from '../response/consoleLog'
 import { isPlainObject } from '../dataUtils'
 import { MAX_LOG_CHARS, MAX_LOG_ENTRIES } from './limits'
-import { SCRIPT_RUNTIME_TEXT } from '../scriptRuntimeText'
+import { SCRIPT_RUNTIME_TEXT } from './scriptRuntimeText'
 
 const LEVEL_DEFAULT = 'log'
 const LEVEL_WARN = 'warn'

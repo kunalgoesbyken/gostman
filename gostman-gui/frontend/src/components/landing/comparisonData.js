@@ -1,4 +1,4 @@
-import { FEATURES } from "../../lib/featureCatalog"
+import { FEATURES } from "../../lib/features/featureCatalog"
 import siteFeatures from "./siteFeatures.json"
 
 export const PRODUCTS = [

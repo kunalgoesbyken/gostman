@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import { Input } from "../ui/input"
-import { parseHexInput } from "../../lib/color"
+import { parseHexInput } from "../../lib/appearance/color"
 import { cn } from "../../lib/utils"
 
 export function ColorField({ label, hexLabel, value, isCustom, onChange }) {

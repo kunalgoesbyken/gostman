@@ -1,6 +1,6 @@
 import { expect } from 'chai'
 import { isPlainObject } from '../dataUtils'
-import { readParamRows, writeParamRows } from '../queryString'
+import { readParamRows, writeParamRows } from '../request/queryString'
 import { markResponse } from './postmanAssertions'
 import { createPropertyList } from './propertyList'
 import { SCOPE_COLLECTION, SCOPE_ENVIRONMENT, SCOPE_GLOBAL, SCOPE_SESSION } from './scopes'

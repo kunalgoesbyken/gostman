@@ -8,7 +8,7 @@ import { ACTION_CONTROL, ACTION_FIELD, ACTION_FIELD_COLUMNS, Field } from "../ui
 import { Input } from "../ui/input"
 import { Select } from "../ui/select"
 import { Skeleton } from "../ui/skeleton"
-import { AI_TEXT } from "../../lib/aiText"
+import { AI_TEXT } from "../../lib/ai/aiText"
 import { PROVIDERS, hostOf, providerById } from "../../lib/ai/providers"
 import { STATUS_ERROR, STATUS_OK, STATUS_RUNNING, useAiStore } from "../../lib/ai/session"
 import { isAiEnabled, isConfigured } from "../../lib/ai/settings"

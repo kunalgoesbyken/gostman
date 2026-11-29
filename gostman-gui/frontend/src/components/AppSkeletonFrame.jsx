@@ -1,7 +1,7 @@
 import { PanelLeft } from "lucide-react"
 import { Skeleton, SkeletonLines } from "./ui/skeleton"
 import { Logo } from "./ui/logo"
-import { SIDEBAR_PANE, sidebarWidthStyle } from "../lib/layout"
+import { SIDEBAR_PANE, sidebarWidthStyle } from "../lib/shell/layout"
 import { APP_TEXT } from "../lib/appText"
 
 const DEFAULT_SIDEBAR_STYLE = sidebarWidthStyle(SIDEBAR_PANE.fallback)

@@ -1,5 +1,5 @@
 import { isPlainObject } from '../dataUtils'
-import { readStoredJSON, removeStored, writeStored } from '../storage'
+import { readStoredJSON, removeStored, writeStored } from '../storage/storage'
 import { PROVIDER_ANTHROPIC } from './providers'
 
 const STORAGE_KEY = 'gostman-ai'

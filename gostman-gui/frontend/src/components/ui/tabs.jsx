@@ -2,9 +2,9 @@ import * as React from "react"
 import { inlineStart } from "../../hooks/direction"
 import { ChevronDown } from "lucide-react"
 import { ContextMenu } from "./ContextMenu"
-import { ORIENTATION, moveFocus } from "../../lib/rovingFocus"
-import { scrollIntoStrip } from "../../lib/scrollIntoStrip"
-import { visibleIndexes } from "../../lib/tabOverflow"
+import { ORIENTATION, moveFocus } from "../../lib/tree/rovingFocus"
+import { scrollIntoStrip } from "../../lib/tabs/scrollIntoStrip"
+import { visibleIndexes } from "../../lib/tabs/tabOverflow"
 import { cn } from "../../lib/utils"
 
 export const TAB_KEYS = { selector: "[role=tab]", orientation: ORIENTATION.horizontal, activate: true }

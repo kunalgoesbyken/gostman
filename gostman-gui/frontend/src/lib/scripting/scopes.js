@@ -1,4 +1,4 @@
-import { substitutePlaceholders, variableMap } from '../placeholders'
+import { substitutePlaceholders, variableMap } from '../variables/placeholders'
 
 export const SCOPE_ENVIRONMENT = 'environment'
 export const SCOPE_SESSION = 'session'

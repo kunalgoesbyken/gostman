@@ -1,10 +1,10 @@
-import { failureResponse } from '../response'
-import { WEB_BACKEND_TEXT } from '../webBackendText'
-import { NETWORK_ERROR } from '../responseError'
+import { failureResponse } from '../response/response'
+import { WEB_BACKEND_TEXT } from './webBackendText'
+import { NETWORK_ERROR } from '../response/responseError'
 import { failureKind, isTooLarge, reach, statusError } from './relayFetch'
 import {
   END_CANCELLED, END_FAILED, MESSAGE_END, MESSAGE_OPEN, MESSAGE_RESPONSE, SSE_PROTOCOL,
-} from '../sse'
+} from '../realtime/sse'
 
 export const STREAM_CAP_SECONDS = 60
 

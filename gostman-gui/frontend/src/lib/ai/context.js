@@ -1,8 +1,8 @@
-import { SCHEMES, isSecretField } from '../authSchemes'
+import { SCHEMES, isSecretField } from '../auth/authSchemes'
 import { isPlainObject, parseJSON } from '../dataUtils'
-import { isFileRow, parseRows } from '../rows'
-import { textBody } from '../response'
-import { isSensitiveName } from '../sensitiveNames'
+import { isFileRow, parseRows } from '../request/rows'
+import { textBody } from '../response/response'
+import { isSensitiveName } from '../secrets/sensitiveNames'
 
 const MASK = '{{redacted}}'
 

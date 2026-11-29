@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react"
 import { Maximize, Minus, Plus } from "lucide-react"
 import { MarkdownView } from "../MarkdownView"
-import { FLOW_CANVAS_TEXT as TEXT } from "../../lib/flowsText"
+import { FLOW_CANVAS_TEXT as TEXT } from "../../lib/flows/flowsText"
 import { formatPercent } from "../../lib/i18n/format"
 import { cn } from "../../lib/utils"
 

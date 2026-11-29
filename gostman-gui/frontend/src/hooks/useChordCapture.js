@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { chordFromEvent, eventModifiers } from "../lib/chords"
+import { chordFromEvent, eventModifiers } from "../lib/shell/chords"
 
 const NO_MODIFIERS = {}
 

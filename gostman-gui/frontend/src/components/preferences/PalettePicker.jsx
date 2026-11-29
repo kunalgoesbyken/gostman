@@ -1,10 +1,10 @@
 import { Check } from "lucide-react"
 import { PreferenceGroup } from "./PreferenceRows"
 import { RADIO_KEYS } from "../ui/segmented"
-import { updatePreferences } from "../../lib/preferences"
-import { PREFERENCES_TEXT } from "../../lib/preferencesText"
-import { moveFocus, tabStopOf } from "../../lib/rovingFocus"
-import { EMPTY_CUSTOM_COLORS, MODES, PALETTE_IDS, effectiveColors } from "../../lib/themes"
+import { updatePreferences } from "../../lib/appearance/preferences"
+import { PREFERENCES_TEXT } from "../../lib/appearance/preferencesText"
+import { moveFocus, tabStopOf } from "../../lib/tree/rovingFocus"
+import { EMPTY_CUSTOM_COLORS, MODES, PALETTE_IDS, effectiveColors } from "../../lib/appearance/themes"
 import { cn } from "../../lib/utils"
 
 const TEXT = PREFERENCES_TEXT.theme

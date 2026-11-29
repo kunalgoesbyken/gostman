@@ -1,5 +1,5 @@
 import { isPlainObject } from '../dataUtils'
-import { AI_TEXT } from '../aiText'
+import { AI_TEXT } from './aiText'
 
 export class ReplyError extends Error {}
 

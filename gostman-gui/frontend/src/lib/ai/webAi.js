@@ -1,4 +1,4 @@
-import { AI_TEXT } from '../aiText'
+import { AI_TEXT } from './aiText'
 import {
   KIND_CANCELED, KIND_CONFIG, KIND_CUT_OFF, KIND_NETWORK, KIND_REPLY, KIND_TIMEOUT, KIND_TOO_LARGE,
   aiError, cleanDetail, rejectsSchema, statusError, unreachableMessage,
@@ -6,7 +6,7 @@ import {
 import {
   PROVIDER_ANTHROPIC, PROVIDER_GEMINI, PROVIDER_OPENAI, providerById,
 } from './providers'
-import { scrubPrompt, scrubText } from '../redact'
+import { scrubPrompt, scrubText } from '../secrets/redact'
 
 const KEY_PREFIX = 'gostman-ai-key:'
 const BASE_SUFFIX = ':base'

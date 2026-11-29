@@ -2,10 +2,10 @@ import { ChevronDown, ChevronUp } from "lucide-react"
 import { IconButton } from "../ui/button"
 import { Checkbox } from "../ui/checkbox"
 import { PreferenceGroup } from "./PreferenceRows"
-import { updatePreferences } from "../../lib/preferences"
-import { PREFERENCES_TEXT } from "../../lib/preferencesText"
-import { sidebarViewName } from "../../lib/sidebarText"
-import { canHideView, withViewMoved, withViewVisible } from "../../lib/sidebarViews"
+import { updatePreferences } from "../../lib/appearance/preferences"
+import { PREFERENCES_TEXT } from "../../lib/appearance/preferencesText"
+import { sidebarViewName } from "../../lib/tree/sidebarText"
+import { canHideView, withViewMoved, withViewVisible } from "../../lib/tree/sidebarViews"
 
 const saveViews = (sidebarViews) => updatePreferences({ sidebarViews })
 

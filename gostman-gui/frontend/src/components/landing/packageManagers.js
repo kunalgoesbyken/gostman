@@ -1,4 +1,4 @@
-import { GO_INSTALL_COMMAND, HOMEBREW_CLI_COMMAND, SCOOP_BUCKET_COMMAND, SCOOP_CLI_COMMAND } from "../../lib/cliInstall"
+import { GO_INSTALL_COMMAND, HOMEBREW_CLI_COMMAND, SCOOP_BUCKET_COMMAND, SCOOP_CLI_COMMAND } from "../../lib/storage/cliInstall"
 import { HOMEBREW_TAP } from "../../lib/siteLinks"
 import { BLANK, command, muted } from "./terminalLines"
 

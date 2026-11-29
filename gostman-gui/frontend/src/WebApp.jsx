@@ -6,8 +6,8 @@ import { bootLanguage } from "./lib/i18n/boot"
 import { revealApp } from "./lib/firstVisit"
 import { onIdle } from "./lib/idle"
 import { registerServiceWorker } from "./lib/pwa"
-import { preventInputZoom } from "./lib/viewport"
-import { lazyNamed } from "./lib/lazyNamed"
+import { preventInputZoom } from "./lib/shell/viewport"
+import { lazyNamed } from "./lib/shell/lazyNamed"
 
 const LandingPage = lazyNamed(() => import("./components/LandingPage"), "LandingPage")
 

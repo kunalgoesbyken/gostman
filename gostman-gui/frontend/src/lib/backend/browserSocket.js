@@ -1,4 +1,4 @@
-import { REALTIME_TEXT } from '../realtimeText'
+import { REALTIME_TEXT } from '../realtime/realtimeText'
 
 const PROTOCOL_HEADER = 'sec-websocket-protocol'
 const PROTOCOL_SEPARATOR = ','

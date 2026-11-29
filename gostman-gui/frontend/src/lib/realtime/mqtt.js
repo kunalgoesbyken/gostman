@@ -1,4 +1,4 @@
-import { REALTIME_TEXT } from '../realtimeText'
+import { REALTIME_TEXT } from './realtimeText'
 
 const SUBPROTOCOL = 'mqtt'
 const TEXT = REALTIME_TEXT.mqtt

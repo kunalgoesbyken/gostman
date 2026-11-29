@@ -1,5 +1,5 @@
 import { createContext, useContext, useMemo } from "react"
-import { variableMap } from "../lib/variableScopes"
+import { variableMap } from "../lib/variables/variableScopes"
 import { selectResolvedVariables, useAppStore } from "../store/appStore"
 
 const ExtraVariables = createContext(null)

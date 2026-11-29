@@ -1,5 +1,5 @@
 import { lookup } from '../dataUtils'
-import { placeholderSources } from '../placeholders'
+import { placeholderSources } from '../variables/placeholders'
 import { CURL_FORM, CURL_RAW } from './curl'
 import { ACCESS_TOKEN, exchangeOf } from './describe'
 import { html } from './markup'

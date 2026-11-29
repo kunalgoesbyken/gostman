@@ -1,10 +1,10 @@
 import { base64ByteLength } from './base64'
-import { BODY_BINARY, BODY_FORM, BODY_JSON, BODY_MULTIPART, BODY_NONE } from './body'
-import { buildCollectionTree, foldersIn, requestsIn, ROOT_ID } from './collectionTree'
+import { BODY_BINARY, BODY_FORM, BODY_JSON, BODY_MULTIPART, BODY_NONE } from './request/body'
+import { buildCollectionTree, foldersIn, requestsIn, ROOT_ID } from './tree/collectionTree'
 import { formatSize, isPlainObject, lookup, pluralize } from './dataUtils'
-import { isBinaryExample, parseExamples } from './examples'
-import { parseProtoFiles } from './grpc'
-import { AUTH_OAUTH2 } from './request'
+import { isBinaryExample, parseExamples } from './request/examples'
+import { parseProtoFiles } from './grpc/grpc'
+import { AUTH_OAUTH2 } from './request/request'
 import {
   AUTH_API_KEY, AUTH_BASIC, AUTH_BEARER, PROTOCOL_GRAPHQL, PROTOCOL_GRPC, PROTOCOL_HTTP, PROTOCOL_SOCKET,
   curlExample, fieldValue, fileNameOf, graphqlPayload, protocolOf, readRequest, sentFields, sentHeaders, sentParams,

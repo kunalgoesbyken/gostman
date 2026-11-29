@@ -1,4 +1,4 @@
-import { folderChain } from '../variableScopes'
+import { folderChain } from '../variables/variableScopes'
 import { STEP_FLOW, STEP_REQUEST, mapSteps } from './model'
 import { resolveFlow, resolveRequest } from './validate'
 

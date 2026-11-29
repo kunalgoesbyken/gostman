@@ -1,9 +1,9 @@
-import { ATTACHMENT_TEXT } from '../attachmentText'
+import { ATTACHMENT_TEXT } from '../request/attachmentText'
 import { PRIVACY_TEXT } from '../privacyText'
-import { NETWORK_ERROR, RELAY_ERROR } from '../responseError'
-import { RelayError, RelayUnreachableError, currentRelay } from '../relay'
+import { NETWORK_ERROR, RELAY_ERROR } from '../response/responseError'
+import { RelayError, RelayUnreachableError, currentRelay } from '../storage/relay'
 import { isHostedSite } from '../siteLinks'
-import { WEB_BACKEND_TEXT } from '../webBackendText'
+import { WEB_BACKEND_TEXT } from './webBackendText'
 
 const HTTP_PAYLOAD_TOO_LARGE = 413
 

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { evaluateExtractor, isUsableResponse, readsBodyPath } from '../lib/chaining'
+import { evaluateExtractor, isUsableResponse, readsBodyPath } from '../lib/request/chaining'
 import { pathAllowance } from '../lib/scripting/limits'
 import { extractInSandbox } from '../lib/scripting/sandbox'
 import { useDebouncedValue } from './useDebouncedValue'

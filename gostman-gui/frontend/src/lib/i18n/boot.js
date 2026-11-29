@@ -1,4 +1,4 @@
-import { getPreferences } from '../preferences'
+import { getPreferences } from '../appearance/preferences'
 import { ENGLISH, installCatalogue } from './core'
 import { loadCatalogue, resolveLanguage } from './languages'
 

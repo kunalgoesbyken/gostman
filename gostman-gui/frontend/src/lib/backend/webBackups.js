@@ -1,4 +1,4 @@
-import { KIND_AUTOMATIC } from '../backupKinds'
+import { KIND_AUTOMATIC } from '../storage/backupKinds'
 import { READ_ONLY, READ_WRITE, indexedStore, settled } from './indexedStore'
 
 const KEPT_SNAPSHOTS = 10

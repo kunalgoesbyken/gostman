@@ -3,7 +3,7 @@ import { IconButton } from "../ui/button"
 import { Input } from "../ui/input"
 import { Select } from "../ui/select"
 import { SourceSelect, SourceValue } from "./ValueSource"
-import { FLOW_EDITOR_TEXT as TEXT } from "../../lib/flowsText"
+import { FLOW_EDITOR_TEXT as TEXT } from "../../lib/flows/flowsText"
 import { INPUT_HEADER, INPUT_TARGETS, editedSendRows, sendRows } from "../../lib/flows/inputs"
 import { cn } from "../../lib/utils"
 

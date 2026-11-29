@@ -1,4 +1,4 @@
-import { parseVariableMap, substitutePlaceholders } from '../placeholders'
+import { parseVariableMap, substitutePlaceholders } from '../variables/placeholders'
 
 const SCHEME_SEPARATOR = '://'
 const AUTHORITY_END = ['/', '?', '#']

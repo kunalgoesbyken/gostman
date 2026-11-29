@@ -1,11 +1,11 @@
 import { useId } from "react"
 import { CustomColorSwatch } from "../ui/colorPicker"
 import { RADIO_KEYS, SegmentedControl } from "../ui/segmented"
-import { CUSTOM_ACCENT, accentShade } from "../../lib/accent"
-import { ACCENTS, updatePreferences } from "../../lib/preferences"
-import { PREFERENCES_TEXT } from "../../lib/preferencesText"
-import { moveFocus, tabStopOf } from "../../lib/rovingFocus"
-import { MODES } from "../../lib/themes"
+import { CUSTOM_ACCENT, accentShade } from "../../lib/appearance/accent"
+import { ACCENTS, updatePreferences } from "../../lib/appearance/preferences"
+import { PREFERENCES_TEXT } from "../../lib/appearance/preferencesText"
+import { moveFocus, tabStopOf } from "../../lib/tree/rovingFocus"
+import { MODES } from "../../lib/appearance/themes"
 import { cn } from "../../lib/utils"
 
 export const optionsOf = (values, labels) => values.map((value) => ({ value, label: labels[value] }))

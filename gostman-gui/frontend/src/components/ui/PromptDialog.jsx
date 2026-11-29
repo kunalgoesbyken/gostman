@@ -2,7 +2,7 @@ import { useState } from "react"
 import { Button } from "./button"
 import { Dialog, DialogBody, DialogFooter, DialogHeader, DialogTitle } from "./dialog"
 import { Input } from "./input"
-import { DIALOG_TEXT } from "../../lib/dialogText"
+import { DIALOG_TEXT } from "../../lib/shell/dialogText"
 
 function OpenPromptDialog({ title, message, placeholder, defaultValue, confirmText, onConfirm, onCancel }) {
   const [value, setValue] = useState(defaultValue)

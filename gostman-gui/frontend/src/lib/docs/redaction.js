@@ -1,5 +1,5 @@
 import { lookup } from '../dataUtils'
-import { isSensitiveName } from '../sensitiveNames'
+import { isSensitiveName } from '../secrets/sensitiveNames'
 
 export const REDACTED = '<redacted>'
 

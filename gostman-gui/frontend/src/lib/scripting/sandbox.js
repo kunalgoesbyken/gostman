@@ -2,7 +2,7 @@ import SandboxWorker from './sandbox.worker.js?worker'
 import { catalogueMessage } from '../i18n/core'
 import { errorLine } from './console'
 import { scriptAllowance } from './limits'
-import { SCRIPT_RUNTIME_TEXT } from '../scriptRuntimeText'
+import { SCRIPT_RUNTIME_TEXT } from './scriptRuntimeText'
 import { MESSAGE_REPLY, MESSAGE_RESULT, MESSAGE_SEND, MESSAGE_START } from './messages'
 
 export { applyRequestEdits, requestSubject, responseSubject } from './subjects'

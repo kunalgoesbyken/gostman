@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
-import { focusableWithin } from "../lib/focusable"
-import { focusOrigin, returnFocusTo } from "../lib/panes"
+import { focusableWithin } from "../lib/shell/focusable"
+import { focusOrigin, returnFocusTo } from "../lib/shell/panes"
 
 export function wrapTab(event, container) {
   const items = focusableWithin(container)

@@ -125,9 +125,9 @@ const SHARED_RUNTIME_MODULE = '/node_modules/react-dom/cjs/'
 const FIRST_SCREEN_MODULES = [
   'src/components/Workspace.jsx',
   'src/lib/backend/web.js',
-  'src/components/sidebarLists.js',
+  'src/components/sidebar/sidebarLists.js',
   'src/components/ui/CommandPalette.jsx',
-  'src/components/CodeEditor.jsx',
+  'src/components/request/CodeEditor.jsx',
 ]
 
 const chunkFileName = (chunk) =>
@@ -209,7 +209,7 @@ export default defineConfig({
     serveWebEntryInDev('index-web.html'),
     renameHtmlEntry('index-web.html', 'index.html'),
     preloadedRoutePage(CLIENT_ROUTE, 'src/components/Workspace.jsx'),
-    prefetchedOnRoute(CLIENT_ROUTE, 'src/components/Workspace.jsx', 'src/components/CodeEditor.jsx'),
+    prefetchedOnRoute(CLIENT_ROUTE, 'src/components/Workspace.jsx', 'src/components/request/CodeEditor.jsx'),
     preloadedOnLanding('src/components/LandingPage.jsx'),
     stampServiceWorker(),
     installScripts(),

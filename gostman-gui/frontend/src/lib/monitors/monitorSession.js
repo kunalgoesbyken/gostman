@@ -1,15 +1,15 @@
 import { create } from 'zustand'
-import { ROOT_ID } from '../collectionTree'
+import { ROOT_ID } from '../tree/collectionTree'
 import { createFlowRunner, runResults, useFlowRunStore } from '../flows/flowRunner'
 import { normalizeFlow } from '../flows/model'
-import { MONITORS_TEXT } from '../monitorsText'
-import { createRunner, requestsToRun } from '../runner'
-import { iterationCount } from '../runData'
-import { readStored } from '../storage'
+import { MONITORS_TEXT } from './monitorsText'
+import { createRunner, requestsToRun } from '../run/runner'
+import { iterationCount } from '../run/runData'
+import { readStored } from '../storage/storage'
 import { useAppStore } from '../../store/appStore'
-import { MODELESS_WINDOWS } from '../dialogWindows'
-import { showWindow } from '../windowLayers'
-import { workspacePathOf } from '../workspacePath'
+import { MODELESS_WINDOWS } from '../shell/dialogWindows'
+import { showWindow } from '../shell/windowLayers'
+import { workspacePathOf } from '../storage/workspacePath'
 import {
   EVENT_FAILED,
   EVENT_PASSED,

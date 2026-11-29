@@ -2,9 +2,9 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parse } from '@babel/parser'
-import { ACTIONS, FEATURES, GROUPS, PLATFORMS, SURFACES, TOOL_GROUPS } from '../src/lib/featureCatalog.js'
-import { RELEASES } from '../src/lib/releaseNotes.js'
-import { isValidVersion } from '../src/lib/versions.js'
+import { ACTIONS, FEATURES, GROUPS, PLATFORMS, SURFACES, TOOL_GROUPS } from '../src/lib/features/featureCatalog.js'
+import { RELEASES } from '../src/lib/features/releaseNotes.js'
+import { isValidVersion } from '../src/lib/features/versions.js'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const repository = path.resolve(here, '../../..')
@@ -12,7 +12,7 @@ const docsRoot = path.join(repository, 'docs')
 const words = JSON.parse(fs.readFileSync(path.join(repository, 'locales/en/features.json'), 'utf8'))
 const siteFeatures = JSON.parse(fs.readFileSync(path.join(here, '../src/components/landing/siteFeatures.json'), 'utf8'))
 
-const HANDLER_FILE = path.join(here, '../src/lib/featureActions.js')
+const HANDLER_FILE = path.join(here, '../src/lib/features/featureActions.js')
 const HANDLER_TABLE = 'handlers'
 
 const keyName = (property) => property.key.name ?? property.key.value

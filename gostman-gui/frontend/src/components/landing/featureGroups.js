@@ -1,7 +1,7 @@
 import { docPath } from "../../docs/manifest"
 import { Sparkles } from "lucide-react"
-import { FEATURES } from "../../lib/featureCatalog"
-import { featureIcon } from "../../lib/featureIcons"
+import { FEATURES } from "../../lib/features/featureCatalog"
+import { featureIcon } from "../../lib/features/featureIcons"
 import { AI_AVAILABLE, AI_FEATURE } from "./content"
 import siteFeatures from "./siteFeatures.json"
 

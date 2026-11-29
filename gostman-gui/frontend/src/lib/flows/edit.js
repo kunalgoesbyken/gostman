@@ -1,4 +1,4 @@
-import { FLOW_TEMPLATE_TEXT } from '../flowsText'
+import { FLOW_TEMPLATE_TEXT } from './flowsText'
 import { BLANK_ASSERTION } from '../scripting/assertions'
 import {
   CONDITION_RESPONSE, CONTAINER_KINDS, DEFAULT_DELAY_MS, DEFAULT_INDEX_NAME, DEFAULT_ITEM_NAME, DEFAULT_MAX_SENDS, DEFAULT_PASSES, END_TARGET,

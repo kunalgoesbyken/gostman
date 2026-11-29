@@ -1,7 +1,7 @@
-import { CopyTextButton } from "./CopyTextButton"
+import { CopyTextButton } from "./request/CopyTextButton"
 import { useBrowserOs } from "../hooks/useBrowserOs"
 import { openExternal } from "../lib/about"
-import { CLI_DOWNLOADS_URL, cliInstallCommand } from "../lib/cliInstall"
+import { CLI_DOWNLOADS_URL, cliInstallCommand } from "../lib/storage/cliInstall"
 import { PRIVACY_TEXT as TEXT } from "../lib/privacyText"
 
 export function CliInstallHint({ lead = TEXT.relayInstallLead }) {

@@ -1,4 +1,4 @@
-import { isDesktopApp } from './platform'
+import { isDesktopApp } from './shell/platform'
 import { WEB_APP_URL } from './constants'
 
 export const RELEASES_URL = 'https://github.com/kunalgoesbyken/gostman/releases'

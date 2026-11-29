@@ -1,5 +1,5 @@
 import { lookup } from '../dataUtils'
-import { FLOW_CANVAS_TEXT as TEXT } from '../flowsText'
+import { FLOW_CANVAS_TEXT as TEXT } from './flowsText'
 import { isActiveAssertion, titleOf } from '../scripting/assertions'
 import { activeLeaves, hasActiveCondition, hasGroups, isGroup } from './conditions'
 import {

@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react"
-import { ORIENTATION, moveFocus, tabStopOf } from "../../lib/rovingFocus"
+import { ORIENTATION, moveFocus, tabStopOf } from "../../lib/tree/rovingFocus"
 import { cn } from "../../lib/utils"
 import { BrandIcon } from "./brandIcon"
 import { Select } from "./select"

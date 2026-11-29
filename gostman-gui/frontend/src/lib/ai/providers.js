@@ -1,4 +1,4 @@
-import { AI_TEXT } from '../aiText'
+import { AI_TEXT } from './aiText'
 
 export const PROVIDER_ANTHROPIC = 'anthropic'
 export const PROVIDER_OPENAI = 'openai'

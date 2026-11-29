@@ -4,7 +4,7 @@ import { Check, ChevronDown } from "lucide-react"
 import { cn } from "../../lib/utils"
 import { CONTROL_BASE, CONTROL_SIZES } from "./input"
 import { SectionLabel } from "./panel"
-import { findByPrefix, isTypedCharacter } from "../../lib/typeahead"
+import { findByPrefix, isTypedCharacter } from "../../lib/tree/typeahead"
 import { useTypeahead } from "../../hooks/useTypeahead"
 
 const VIEWPORT_MARGIN = 8

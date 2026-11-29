@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react"
-import { windowControls } from "../lib/windowControls"
+import { windowControls } from "../lib/shell/windowControls"
 
 export function useIsMaximised() {
   const [isMaximised, setIsMaximised] = useState(false)

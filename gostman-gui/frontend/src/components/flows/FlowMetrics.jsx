@@ -1,9 +1,9 @@
 import { DataTable } from "../ui/dataTable"
 import { DisclosureSummary } from "../ui/disclosure"
-import { FLOW_METRICS_TEXT as TEXT } from "../../lib/flowsText"
+import { FLOW_METRICS_TEXT as TEXT } from "../../lib/flows/flowsText"
 import { formatBytes } from "../../lib/byteSize"
 import { formatNumber } from "../../lib/i18n/format"
-import { formatMs } from "../../lib/timeline"
+import { formatMs } from "../../lib/response/timeline"
 
 const SLOWEST_SHOWN = 5
 

@@ -1,6 +1,6 @@
 import { Button } from "./button"
 import { Dialog, DialogBody, DialogFooter, DialogHeader, DialogTitle } from "./dialog"
-import { DIALOG_TEXT } from "../../lib/dialogText"
+import { DIALOG_TEXT } from "../../lib/shell/dialogText"
 
 const CONFIRM_VARIANTS = { destructive: "destructive", outline: "outline" }
 const TEXT_CLASS = "whitespace-pre-wrap text-xs leading-relaxed text-muted-foreground"

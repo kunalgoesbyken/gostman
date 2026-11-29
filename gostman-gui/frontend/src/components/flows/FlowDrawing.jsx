@@ -1,6 +1,6 @@
 import { Plus } from "lucide-react"
 import { frameLabelOf } from "./FlowNode"
-import { FLOW_CANVAS_TEXT as TEXT, FLOW_VIEW_TEXT } from "../../lib/flowsText"
+import { FLOW_CANVAS_TEXT as TEXT, FLOW_VIEW_TEXT } from "../../lib/flows/flowsText"
 import { TONE_FAILURE, TONE_MUTED, TONE_SUCCESS, jumpLabel, jumpTone } from "../../lib/flows/describe"
 import { END_NODE, START_NODE, pairKey, roundedPath } from "../../lib/flows/layout"
 import { stepTitle } from "../../lib/flows/validate"

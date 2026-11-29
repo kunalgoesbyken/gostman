@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { offeredEnvironments } from '../lib/environmentScope'
+import { offeredEnvironments } from '../lib/variables/environmentScope'
 import { findActiveEnvironment, selectActiveTab, useAppStore } from '../store/appStore'
 
 export function useEnvironmentChoice() {

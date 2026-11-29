@@ -2,7 +2,7 @@ import { useId, useState } from "react"
 import { ChevronDown } from "lucide-react"
 import { SectionLabel } from "../ui/panel"
 import { parseJSON } from "../../lib/dataUtils"
-import { readStored, writeStored } from "../../lib/storage"
+import { readStored, writeStored } from "../../lib/storage/storage"
 import { cn } from "../../lib/utils"
 
 const COLLAPSED_KEY = "gostman.flowSections"
