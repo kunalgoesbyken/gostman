@@ -2,6 +2,8 @@ import { getIntrospectionQuery } from 'graphql'
 import { isPlainObject } from './dataUtils'
 import { GRAPHQL_TEXT } from './graphqlText'
 import { compareText } from './i18n/format'
+import { asSentence } from './dataUtils'
+import { errorBodyOf, failureKindOf } from './responseError'
 import { parseJsonBody, textBody } from './response'
 
 export const GRAPHQL_METHOD = 'GRAPHQL'
@@ -77,7 +79,7 @@ function unreadableBody(response) {
 }
 
 export function readSchema(response) {
-  if (response.error) return { error: response.body }
+  if (response.error) return { error: asSentence(errorBodyOf(response)), kind: failureKindOf(response) }
   const payload = parseJsonBody(textBody(response))
   if (!isPlainObject(payload)) return { error: unreadableBody(response) }
   const schema = payload.data?.__schema

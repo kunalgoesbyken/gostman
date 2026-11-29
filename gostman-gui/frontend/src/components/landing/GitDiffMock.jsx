@@ -5,8 +5,8 @@ import { MockFrame, lineStyle } from "./MockFrame"
 const CHANGES = [
   { kind: "same", text: "name: Current user" },
   { kind: "same", text: "method: GET" },
-  { kind: "remove", text: "url: '{{base_url}}/me'" },
-  { kind: "add", text: "url: '{{base_url}}/v2/me'" },
+  { kind: "remove", text: "url: '{{baseUrl}}/me'" },
+  { kind: "add", text: "url: '{{baseUrl}}/v2/me'" },
   { kind: "same", text: "assertions:" },
   { kind: "same", text: "  - expression: res.status" },
   { kind: "same", text: "    operator: eq" },

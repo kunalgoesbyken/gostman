@@ -50,7 +50,7 @@ func invoke(ctx context.Context, call Call, policy engine.Policy) engine.Respons
 }
 
 func invokeWith(ctx context.Context, call Call, expansion *engine.Expansion, policy engine.Policy) engine.Response {
-	ctx, cancel := context.WithTimeout(ctx, policy.Timeout(call.Target.Options))
+	ctx, cancel := policy.WithTimeout(ctx, call.Target.Options)
 	defer cancel()
 
 	session, err := openWith(call.Target, expansion, policy)

@@ -124,12 +124,18 @@ func buildURL(r Request, expansion *substitution) (*url.URL, error) {
 		return nil, locales.Errorf(locales.EngineRequestUrlRequired, nil)
 	}
 	if !strings.Contains(raw, "://") {
+		if typed, fixed, found := missingColon(raw); found {
+			return nil, locales.Errorf(locales.EngineRequestUrlSchemeTypo, locales.Params{"typed": typed, "fixed": fixed})
+		}
 		raw = defaultScheme(raw) + "://" + raw
 	}
 
 	target, err := url.Parse(strings.ReplaceAll(raw, " ", "%20"))
 	if err != nil || target.Host == "" {
 		return nil, invalidURL(raw, expansion.missing)
+	}
+	if target.Scheme == schemeMQTT || target.Scheme == schemeMQTTS {
+		return nil, locales.Errorf(locales.EngineRequestUrlSchemeMqtt, nil)
 	}
 	if target.Scheme != "http" && target.Scheme != "https" {
 		return nil, locales.Errorf(locales.EngineRequestUrlScheme, locales.Params{"scheme": target.Scheme})
@@ -146,10 +152,44 @@ func buildURL(r Request, expansion *substitution) (*url.URL, error) {
 }
 
 func invalidURL(raw string, missing []string) error {
-	if len(missing) == 0 {
-		return locales.Errorf(locales.EngineRequestUrlInvalid, locales.Params{"url": raw})
+	switch {
+	case len(missing) > 0:
+		return locales.Errorf(locales.EngineRequestUrlInvalidMissing, locales.Params{"url": raw, "reason": notDefinedMessage(missing)})
+	case hostHasSpace(raw):
+		return locales.Errorf(locales.EngineRequestUrlInvalidSpace, locales.Params{"url": raw})
 	}
-	return locales.Errorf(locales.EngineRequestUrlInvalidMissing, locales.Params{"url": raw, "reason": notDefinedMessage(missing)})
+	return locales.Errorf(locales.EngineRequestUrlInvalid, locales.Params{"url": raw})
+}
+
+const (
+	schemeMQTT  = "mqtt"
+	schemeMQTTS = "mqtts"
+)
+
+var (
+	webSchemes       = []string{"http", "https"}
+	schemeSeparators = []string{"//", ":/"}
+)
+
+func missingColon(raw string) (typed, fixed string, found bool) {
+	lowered := strings.ToLower(raw)
+	for _, scheme := range webSchemes {
+		for _, separator := range schemeSeparators {
+			prefix := scheme + separator
+			if strings.HasPrefix(lowered, prefix) && len(raw) > len(prefix) {
+				return raw[:len(prefix)], scheme + "://" + raw[len(prefix):], true
+			}
+		}
+	}
+	return "", "", false
+}
+
+func hostHasSpace(raw string) bool {
+	_, authority, _ := strings.Cut(raw, "://")
+	if end := strings.IndexAny(authority, "/?#"); end >= 0 {
+		authority = authority[:end]
+	}
+	return strings.Contains(authority, " ")
 }
 
 func escapeNonASCII(raw string) string {

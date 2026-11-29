@@ -37,18 +37,19 @@ Gostman reads the content after a short pause and shows a summary before anythin
 | Hurl | `.hurl` files: one folder per file, `[Asserts]` become assertion rows and `[Captures]` become extract rules |
 | RAML | RAML 1.0 files, built from the resources and their methods |
 | API Blueprint | `.apib` files and Markdown with `FORMAT: 1A`, built from the actions |
+| curl | One or more curl commands, pasted or in a `.sh`, `.curl` or `.txt` file. Each command becomes a request; a `# comment` line right above a command names it, so the curl script Gostman exports imports back with its names. Commands can run over several lines with `\`, `^` or a backtick. `;`, `&&`, `||` and `|` end a command, so `curl https://api.example.com/x; echo done` and `curl ... | jq .` each give one request; a single `&` stays part of the address. A `.sh` file, or pasted text that starts with `#!`, may hold other lines such as `set -e`, which are skipped. Pasted text that does not start with `#!` must begin with the curl command and an address (`curl is great` is not a request), and a `.md` file is never read as curl. A leading `NAME=value`, `sudo`, `env`, `time`, `command`, `exec` or `nohup` is ignored. A command inside another shell command (`X=$(curl ...)`, a `for` or `if` block, `xargs curl`) is listed as not imported, because it may run several times or not at all; put it on a line of its own. `$NAME` and `${NAME}` outside single quotes become `{{NAME}}`, so the script Gostman exports round-trips; `$(...)`, `$1`, `$$` and `${NAME:-x}` are kept as written. A here-document (`<<EOF`) is skipped, and when the command has `-d @-` or `--data-binary @-` its text becomes the body. An unclosed quote loses only its own command; the commands before it are imported and it is listed as not imported. Up to 20 commands that could not be imported are listed, then one line with the count of the rest. `-k` is not imported, and files sent with `-F name=@path` are reported |
 | Gostman | Gostman exports and share links |
 
 Request tags are carried over from Bruno (`tags` in a `.bru` file's `meta` block, or `info.tags` in OpenCollection YAML) and from the `tags` of an OpenAPI operation, which also still pick the folder. Postman, Insomnia, HAR and WSDL files have no request tags.
 
-The **Format** list defaults to **Detect automatically**. Choose a format yourself when detection picks the wrong one. A curl command pasted into the address bar of a request fills that request; when it reads files, the paths are listed and you are asked first, see [Pasting curl commands](requests-and-responses.md#pasting-curl-commands).
+The **Format** list defaults to **Detect automatically**. Choose a format yourself when detection picks the wrong one. When pasted text is none of these, Gostman names what it looks like when it can, with the next step: a wget, HTTPie or PowerShell command, JavaScript `fetch()` or axios code, or Python `requests` code (copy the request as cURL instead), a Postman API key (Gostman does not read from the Postman API: export the collection as v2.1 and import the file), or JSON that is not valid, with the line. The JSON a Postman API call returns for one collection or environment (`{"collection": {...}}` or `{"environment": {...}}`) imports as it is; a Postman v1 collection asks you to export it again as Collection v2.1. A curl command pasted into the address bar of a request fills that request; when it reads files, the paths are listed and you are asked first, see [Pasting curl commands](requests-and-responses.md#pasting-curl-commands).
 
 When you pick HAR, or the files you read include a HAR capture, a **Leave out images, fonts, styles and scripts** checkbox appears. Chosen entries are listed under **Left out** in the summary.
 
 ### Files and folders
 
 - The file picker accepts `.zip`, `.json`, `.yaml`, `.yml`, `.xml`, `.wsdl`, `.xsd`, `.har`, `.bru`, `.http`, `.rest`, `.hurl`, `.raml`, `.apib`, `.md` and Gostman share files.
-- A folder or archive is searched for importable files with those extensions. Hidden paths (any segment starting with a dot) and `node_modules` are ignored.
+- A folder or archive is searched for importable files with those extensions. Hidden paths (any segment starting with a dot) and `node_modules` are ignored. `gostman import` also reads `.sh` and `.curl` files in a folder; a `.sh` file with no curl command in it is left out without a message.
 - Up to 5,000 files are read. Each file and the files together are limited to 10 MB, and the dialog reports the limit when you go over it.
 - Files must be text. A binary file is refused with a message naming it.
 - With several files, the summary lists each file with its detected format and a total line.
@@ -73,7 +74,7 @@ Not read, and what to do instead:
 
 ### .http files
 
-Files ending in `.http` or `.rest` are always read as request files. Pasted text, or a file with another extension, is read as one only when its first request starts with a method and an address, such as `GET https://api.example.com/users`.
+Files ending in `.http` or `.rest` are always read as request files. Pasted text, or a file with another extension, is read as one only when its first request starts with a method and an address, such as `GET https://api.example.com/users`, or with a method and a path, such as `GET /users HTTP/1.1`, followed by a `Host` header (the raw request text of Postman's **HTTP** code snippet). The address of a path request is `https://` plus the `Host` value; it is `http://` when the host is `localhost`, a loopback address or has port 80, and a port 80 or 443 is dropped. The `Host` header is removed, since the address now carries it, and the summary says the scheme was assumed.
 
 - Each file becomes a folder named after the file. Files in subfolders keep that layout, so `users/admin.http` becomes the folder `admin` inside `users`.
 - Requests are separated by `###`. The name is the text after `###` or a `# @name` (or `// @name`) line; a request without one is named after its method and address. Other `#` and `//` lines before the request line become its description.

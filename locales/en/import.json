@@ -1,7 +1,8 @@
 {
   "importFormats": {
     "auto": "Detect automatically",
-    "http": ".http files"
+    "http": ".http files",
+    "httpie": "HTTPie collection"
   },
   "formatLabels": {
     "insomnia": "Insomnia export",
@@ -15,6 +16,8 @@
     "hoppscotch": "Hoppscotch collection",
     "thunder": "Thunder Client collection",
     "httpie": "HTTPie collection",
+    "firecamp": "Firecamp collection",
+    "curl": "curl commands",
     "hurl": "Hurl file",
     "raml": "RAML spec",
     "blueprint": "API Blueprint"
@@ -23,11 +26,11 @@
     "chooseFiles": "Choose files",
     "importButton": "Import",
     "chooseFolder": "Choose folder",
-    "dropHint": "Drop files, a folder or a .zip here, or paste content below. Insomnia, HAR, WSDL, Bruno, Postman, Hoppscotch, Thunder Client, HTTPie, OpenAPI and Swagger, RAML, API Blueprint, .http files (REST Client, JetBrains HTTP Client), Hurl files, Gostman exports and share links.",
+    "dropHint": "Drop files, a folder or a .zip here, or paste content below. Insomnia, HAR, WSDL, Bruno, Postman, Hoppscotch, Thunder Client, Firecamp, HTTPie collections, OpenAPI and Swagger, RAML, API Blueprint, .http files (REST Client, JetBrains HTTP Client), Hurl files, curl commands, Gostman exports and share links. You can also paste the address of a file published online.",
     "formatLabel": "Format",
-    "pastePlaceholder": "Paste a collection, a spec, a capture or a share link",
+    "pastePlaceholder": "Paste a collection, a spec, a capture, curl commands, a share link or a web address",
     "pasteLabel": "Content to import",
-    "pastedName": "pasted",
+    "pastedName": "Pasted text",
     "reading": "Reading the content",
     "skipStatic": "Leave out images, fonts, styles and scripts",
     "skippedHeading": "Left out",
@@ -35,6 +38,10 @@
     "tooMany": "There are more than {{limit}} files.",
     "tooLarge": "{{name}} is {{size}}. Files are limited to {{limit}}.",
     "totalTooLarge": "The files together are larger than {{limit}}.",
+    "tooLargeForWeb": "This is {{size}}, but the web version imports up to {{limit}}. For anything larger, use the desktop app or the gostman import command.",
+    "emptyFile": "That file is empty.",
+    "addressWebPage": "That address returned a web page, not a file Gostman imports. Swagger UI pages usually publish the spec at /openapi.json, /swagger.json or /v3/api-docs.",
+    "openAsRequest": "Open as a new request",
     "noFiles": "No importable files were found.",
     "filesSelected_one": "{{count}} file selected",
     "filesSelected_other": "{{count}} files selected",

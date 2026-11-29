@@ -17,10 +17,7 @@ import { hintWithShortcut } from "../lib/shortcuts"
 import { SOCKET_IDLE } from "../lib/socketSessions"
 import { VIEW_FULL, VIEW_VARIABLES } from "../lib/requestView"
 import { VARIABLES_VIEW_TEXT } from "../lib/variablesPanelText"
-
-const CURL_PREFIX = "curl "
-
-const isCurlCommand = (text) => text.trimStart().toLowerCase().startsWith(CURL_PREFIX)
+import { isCurlPaste } from "../lib/curlPaste"
 
 const asOption = (method) => ({ value: method, label: method })
 
@@ -116,7 +113,7 @@ export const RequestBar = memo(function RequestBar({
 
   const handlePaste = (event) => {
     const pastedText = event.clipboardData.getData("text")
-    if (!isCurlCommand(pastedText)) return
+    if (!isCurlPaste(pastedText)) return
     event.preventDefault()
     onPasteCurl(pastedText)
   }

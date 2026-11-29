@@ -1,5 +1,6 @@
 import { useState } from "react"
 import { Button } from "../ui/button"
+import { CliInstallHint } from "../CliInstallHint"
 import { Input } from "../ui/input"
 import { SegmentedControl } from "../ui/segmented"
 import { PreferenceRow, optionsOf } from "./PreferenceRows"
@@ -65,6 +66,7 @@ function RelayRows({ relay }) {
           {check.message && (
             <p role="status" className={cn("text-2xs", check.state === FAILED ? "text-destructive" : "text-muted-foreground")}>{check.message}</p>
           )}
+          <CliInstallHint />
         </div>
       )}
     </>

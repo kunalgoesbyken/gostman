@@ -17,6 +17,7 @@
   "socket.truncated": "{{shown}} and {{total}} are numbers of characters.",
   "socket.dropped": "{{dropped}} and {{limit}} are numbers of log entries.",
   "socket.unsentHeaders": "{{names}} is a list of header names. Sec-WebSocket-Protocol is an HTTP header name.",
+  "socket.unsentTypedHeaders": "{{names}} is a list of header names. Sec-WebSocket-Protocol is an HTTP header name.",
   "socket.composer": "Placeholder of the message box. {{shortcut}} is a keyboard shortcut such as Ctrl+Enter.",
   "socket.message": "Accessible label of the message box.",
   "socket.send": "Button that sends the message. Short.",

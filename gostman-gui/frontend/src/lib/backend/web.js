@@ -1,6 +1,5 @@
 import { webMonitors } from './webMonitors'
 import { webAi } from '../ai/webAi'
-import { ATTACHMENT_TEXT } from '../attachmentText'
 import { base64ToBytes } from '../base64'
 import { openBrowserSocket, unsentBrowserHeaders } from './browserSocket'
 import { isPlainObject } from '../dataUtils'
@@ -14,7 +13,8 @@ import { compactRequest, toEngineRequest } from '../request'
 import { failureResponse } from '../response'
 import { DATA_TEXT } from '../dataText'
 import { PRIVACY_TEXT } from '../privacyText'
-import { RelayUnreachableError, currentRelay } from '../relay'
+import { RelayError, currentRelay } from '../relay'
+import { failureKind, reach, statusError } from './relayFetch'
 import { createStorageGate } from './storageGate'
 import { TAB_DRAFTS_KEY, isStorageFull } from '../storage'
 import { WEB_BACKEND_TEXT } from '../webBackendText'
@@ -28,7 +28,6 @@ const MCP_INVOKE = 'mcp=invoke'
 const STREAM = 'sse=1'
 const EXPAND = 'expand=1'
 const OPENAPI_PAGE_SIZE = 200
-const HTTP_PAYLOAD_TOO_LARGE = 413
 const DATA_KEY = 'gostman-data'
 const TRASH_KEY = 'gostman-trash'
 const DAMAGED_DATA_PREFIX = 'gostman-data-damaged-'
@@ -160,18 +159,8 @@ const mutateData = (mutate) => serially(async () => {
 
 function proxyUrl(query) {
   const relay = currentRelay()
-  if (relay.isLocal && !relay.origin) throw new Error(PRIVACY_TEXT.relayMissing)
+  if (relay.isLocal && !relay.origin) throw new RelayError(PRIVACY_TEXT.relayMissing)
   return `${relay.origin}${PROXY_PATH}${query ? `?${query}` : ''}`
-}
-
-async function reach(url, init) {
-  try {
-    return await fetch(url, init)
-  } catch (error) {
-    const relay = currentRelay()
-    if (relay.isLocal && !init.signal?.aborted) throw new RelayUnreachableError(relay.origin, PRIVACY_TEXT.relayUnreachable(relay.origin))
-    throw error
-  }
 }
 
 async function postJSON(query, payload, signal) {
@@ -182,10 +171,7 @@ async function postJSON(query, payload, signal) {
     signal,
   })
   const contentType = response.headers.get('content-type') || ''
-  if (response.status === HTTP_PAYLOAD_TOO_LARGE) throw new Error(ATTACHMENT_TEXT.proxyTooLarge)
-  if (!response.ok || !contentType.includes('application/json')) {
-    throw new Error(WEB_BACKEND_TEXT.proxyAnswered(response.status))
-  }
+  if (!response.ok || !contentType.includes('application/json')) throw statusError(response.status)
   return response.json()
 }
 
@@ -202,7 +188,7 @@ async function exchange(query, id, payload) {
     return await postJSON(query, payload, controller.signal)
   } catch (error) {
     if (controller.signal.aborted) return failureResponse('cancelled', WEB_BACKEND_TEXT.cancelled)
-    return failureResponse('network', error.message)
+    return failureResponse(failureKind(error), error.message)
   } finally {
     inFlight.delete(id)
   }
@@ -220,7 +206,7 @@ async function openStream(id, request, onMessages) {
   try {
     return await readStream(proxyUrl(STREAM), request, onMessages, controller.signal)
   } catch (error) {
-    return failureResponse('network', error.message)
+    return failureResponse(failureKind(error), error.message)
   } finally {
     inFlight.delete(id)
   }

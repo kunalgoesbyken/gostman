@@ -5,6 +5,7 @@ import { EmptyState } from "./ui/emptyState"
 import { InfoTip } from "./ui/infoTip"
 import { Input } from "./ui/input"
 import { Notice, PanelBody, ResizablePane, SIDE_PANE, SectionLabel, Toolbar } from "./ui/panel"
+import { FailureNotice } from "./BlockedNotice"
 import { EDGE_START } from "../hooks/usePaneResize"
 import { GRAPHQL_BUILDER_PANE } from "../lib/layout"
 import { SegmentedControl } from "./ui/segmented"
@@ -153,7 +154,7 @@ function BuilderContent({ schema, query, variables, onChange }) {
   const index = useMemo(() => (schema?.introspection ? buildIndex(schema.introspection) : null), [schema])
   if (index) return <GraphQLBuilderTree index={index} query={query} variables={variables} onChange={onChange} />
   if (schema?.loading) return <SkeletonLines label={BUILDER_TEXT.loading} lines={6} />
-  if (schema?.error) return <Notice tone="destructive">{schema.error}</Notice>
+  if (schema?.error) return <FailureNotice failure={schema} />
   return (
     <PanelBody>
       <EmptyState icon={Network} title={BUILDER_TEXT.noSchemaTitle} description={BUILDER_TEXT.noSchemaDescription} />

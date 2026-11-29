@@ -32,7 +32,7 @@ const HIGH_SURROGATE_END = 0xdbff
 const SUBPROTOCOL_HEADER = 'Sec-WebSocket-Protocol'
 const DYNAMIC_PREFIX = '$'
 
-const IDLE_SESSION = { status: SOCKET_IDLE, entries: [], dropped: 0, autoReconnect: false, draft: '', draftTarget: '', filter: '' }
+const IDLE_SESSION = { status: SOCKET_IDLE, entries: [], dropped: 0, autoReconnect: false, draft: '', draftTarget: '', filter: '', unsentHeaders: null }
 
 export const useSocketStore = create(() => ({ sessions: {} }))
 
@@ -236,7 +236,10 @@ export function createSocketActions(backend) {
     links.set(tabId, link)
     try {
       const setup = await prepareSession(request, target)
-      warnUnresolved(tabId, unresolvedInSent(setup, backend.unsentSocketHeaders(setup.headers)))
+      const unsent = backend.unsentSocketHeaders(setup.headers)
+      patchSession(tabId, () => ({ unsentHeaders: unsent }))
+      if (unsent.length > 0) log(tabId, { kind: ENTRY_WARNING, text: TEXT.headersNotSent(unsent) })
+      warnUnresolved(tabId, unresolvedInSent(setup, unsent))
       link.session = setup.protocol.createSession(createChannel(tabId, link, isCurrent), setup.context)
       const transport = await backend.openSocket(setup.url, setup.headers, handlers)
       if (!isCurrent()) {
@@ -261,7 +264,7 @@ export function createSocketActions(backend) {
       log(tabId, { kind: ENTRY_ERROR, text: target.error })
       return
     }
-    setStatus(tabId, SOCKET_CONNECTING)
+    patchSession(tabId, () => ({ status: SOCKET_CONNECTING, unsentHeaders: null }))
     log(tabId, { kind: ENTRY_INFO, text: TEXT.connecting(target.url) })
     await dial(tabId, target, tab.request)
   }

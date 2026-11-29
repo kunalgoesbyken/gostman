@@ -17,6 +17,9 @@
     "relayReachable": "The local relay answered.",
     "relayMissing": "Enter the address of the local relay under Preferences, Privacy, or switch back to the hosted relay.",
     "relayUnreachable": "The local relay at {{address}} did not answer. Start it with gostman relay, or switch back to the hosted relay under Preferences, Privacy.",
-    "relayCheckUnreachable": "The local relay at {{address}} did not answer. Check that gostman relay is running and that the address matches the one it printed."
+    "relayCheckUnreachable": "The local relay at {{address}} did not answer. Check that gostman relay is running and that the address matches the one it printed.",
+    "relayInstallLead": "No gostman command on this computer yet? Install it, then run gostman relay in a terminal:",
+    "relayDownloads": "Other ways to install it",
+    "relayRefusedHint": "If it is running, it may refuse this page's address. Restart it with --origin {{origin}}."
   }
 }

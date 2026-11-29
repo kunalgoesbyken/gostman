@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Requests whose YAML keys are quoted, such as `"method": POST` or `'url': ...`, show in the sidebar and get the Send action, as the Gostman loader already read them (#55, thanks @xiangwen-ctrl).
+- When the CLI is not on the PATH, the extension also looks in the `cli` folder of the Gostman installers on Windows (`%LOCALAPPDATA%\Programs\Gostman\cli` and `%ProgramFiles%\Gostman\Gostman\cli`).
+
 ## 0.3.0
 
 - Every collection in the workspace is found: each folder with `gostman.yaml` at the root of a workspace folder or up to four folders below it, in every folder of a multi-root workspace. Hidden folders, `node_modules`, `bower_components`, `vendor` and `__pycache__` are skipped. This includes the `gostman` folder that `gostman init` and Create a collection make in a folder that already holds files, which 0.2.0 did not find. Collections created, moved or deleted while VS Code is open are picked up.

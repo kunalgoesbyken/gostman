@@ -3,7 +3,7 @@ name: Create a todo
 description: Sends a JSON body built from the title and completed variables. Run it with --data todos.csv to send one todo per row.
 order: 3
 method: POST
-url: "{{base_url}}/todos"
+url: "{{baseUrl}}/todos"
 bodyType: json
 body: |
   {

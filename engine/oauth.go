@@ -11,6 +11,8 @@ import (
 	"net/url"
 	"strings"
 	"time"
+
+	"github.com/kunalgoesbyken/gostman/locales"
 )
 
 const (
@@ -58,6 +60,8 @@ type Token struct {
 	Error        string `json:"error"`
 	Pending      bool   `json:"pending,omitempty"`
 	SlowDown     bool   `json:"slowDown,omitempty"`
+
+	Localized *locales.Message `json:"localized,omitempty"`
 }
 
 type tokenPayload struct {
@@ -125,7 +129,7 @@ func FetchToken(ctx context.Context, exchange TokenExchange, policy Policy) Toke
 	}
 	response := Send(ctx, tokenRequest(exchange, fields), policy)
 	if response.Error != "" {
-		return Token{Error: response.Body}
+		return Token{Error: response.Body, Localized: response.blockedMessage()}
 	}
 	token := readToken(response, time.Now())
 	if token.RefreshToken == "" {

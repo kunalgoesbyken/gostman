@@ -31,7 +31,7 @@ import {
   BUILT_IN_TIMEOUT_SECONDS, DENSITIES, EDITOR_FONT_SIZES, FONT_NAME_LENGTH, HISTORY_CALLS, HISTORY_ENTRIES, REQUEST_TIMEOUT_SECONDS,
   RESPONSE_LAYOUTS, TAB_PLACEMENTS, TEXT_SCALES, resetPreferences, updatePreferences, usePreferences,
 } from "../lib/preferences"
-import { SECTION_AI, SECTION_UPDATES, selectPreferencesSection, usePreferencesSection } from "../lib/preferencesSection"
+import { SECTION_AI, SECTION_PRIVACY, SECTION_UPDATES, selectPreferencesSection, usePreferencesSection } from "../lib/preferencesSection"
 import { AUTHOR_LIMIT } from "../lib/notes"
 import { PREFERENCES_TEXT } from "../lib/preferencesText"
 import { TRANSLATE_URL, TRANSLATIONS_ISSUE_URL } from "../lib/siteLinks"
@@ -318,7 +318,7 @@ const SECTIONS = [
   section("requests", (context) => <RequestsSection {...context} />),
   section("language", (context) => <LanguageSection {...context} />),
   section(SECTION_AI, (context) => <AiSection actions={context.ai} />),
-  section("privacy", (context) => <PrivacySection {...context} />),
+  section(SECTION_PRIVACY, (context) => <PrivacySection {...context} />),
   section(SECTION_UPDATES, (context) => <UpdatesSection updates={context.updates} />, (context) => Boolean(context.updates)),
   section("data", (context) => <DataSection {...context} />),
 ]

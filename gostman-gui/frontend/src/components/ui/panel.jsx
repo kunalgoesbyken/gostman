@@ -41,14 +41,17 @@ export function SectionLabel({ className, ...props }) {
   return <span className={cn("shrink-0 text-2xs font-medium uppercase tracking-wide text-muted-foreground", className)} {...props} />
 }
 
-export function Notice({ tone = "muted", icon: Icon, edge = "border-b", className, children, ...props }) {
+export function Notice({ tone = "muted", icon: Icon, edge = "border-b", className, action, children, ...props }) {
   return (
     <div
       className={cn("flex shrink-0 items-start gap-2 border-border py-2 text-xs [overflow-wrap:anywhere]", ROW_INSET, edge, NOTICE_TONES[tone], className)}
       {...props}
     >
       {Icon && <Icon className="mt-0.5 h-3.5 w-3.5 shrink-0" />}
-      <p className="min-w-0 flex-1">{children}</p>
+      <div className="min-w-0 flex-1 space-y-2">
+        <p>{children}</p>
+        {action && <div className="flex flex-wrap items-center gap-2">{action}</div>}
+      </div>
     </div>
   )
 }

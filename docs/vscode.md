@@ -36,7 +36,7 @@ The panel is laid out like the response panel of the app, with its colours taken
 - a **Body** tab with the body as the CLI returned it, up to 256 KB, with JSON formatted and coloured; a larger body is cut and the panel says how much of it is shown. When the request got no response, the tab says **Request failed** and why;
 - a **Headers** tab with the response headers, a **Checks** tab with each check passed or failed and its message, and a **Console** tab with the logs of the request's scripts, when there are any.
 
-When something in the request had no value, the panel says so above the tabs. **Placeholders with no value** lists each `{{name}}` that nothing defined, so a literal `{{base_url}}` or `{{token}}` in a result is explained: the wrong environment, or none, is selected, or a variable is missing. **Secrets not filled in** lists secrets Gostman left out, and the CLI's own warnings follow.
+When something in the request had no value, the panel says so above the tabs. **Placeholders with no value** lists each `{{name}}` that nothing defined, so a literal `{{baseUrl}}` or `{{token}}` in a result is explained: the wrong environment, or none, is selected, or a variable is missing. **Secrets not filled in** lists secrets Gostman left out, and the CLI's own warnings follow.
 
 The panel is plain HTML with no scripts, no remote content and a strict content security policy, and it escapes everything it shows. Its fonts and the Gostman mark ship with the extension. Secret values appear as `{{name}}`, as in `gostman send`; the extension never passes `--reveal`, so it cannot print a secret.
 
@@ -126,7 +126,7 @@ Open the Command Palette (`Ctrl+Shift+P`) and type `Gostman`. Commands that do n
 - **`Could not start "gostman"`.** The CLI is neither on the PATH of VS Code nor in the folders listed in [Requirements and install](#requirements-and-install). Install it, restart VS Code after changing the PATH, or set `gostman.path` to the full path of the executable.
 - **The Send lens does not appear.** The file must be inside the collection folder, outside hidden folders such as `.git`, and have a `method` or a `url` key. Files of `environments`, `flows` and `specs`, and `folder.yaml`, are not requests.
 - **The Testing view is empty.** No collection was found: a `gostman.yaml` must be in a workspace folder or up to four folders below it, outside hidden folders, `node_modules`, `bower_components`, `vendor` and `__pycache__`. See [Collections in a workspace](#collections-in-a-workspace).
-- **A literal `{{token}}` or `{{base_url}}` in a result.** The selected environment does not define it. Check the status bar, then the Placeholders section of the panel.
+- **A literal `{{token}}` or `{{baseUrl}}` in a result.** The selected environment does not define it. Check the status bar, then the Placeholders section of the panel.
 - **An error about an unknown environment.** The selected name, or the one in `gostman.environment`, is not among the environments of the collection; the CLI lists the ones that exist. Select one from the status bar item.
 - **Exit codes.** In the terminal, `gostman run` and `gostman send` exit with 0 when everything passed, 1 when a check or a script failed, 2 when the command or its input is wrong and 3 when a request got no response. The Send panel shows results for 0, 1 and 3; with 2 it shows an error notification with what the CLI printed. In the Testing view a run with no report marks the requests as errored with that same text. See [Exit codes](cli.md#exit-codes).
 

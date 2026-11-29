@@ -1,3 +1,4 @@
+import { BLOCKED_ERROR } from './responseError'
 export const REASON_UNKNOWN = 'unknown'
 export const REASON_TIMEOUT = 'timeout'
 export const REASON_CONNECTION = 'connection'
@@ -15,16 +16,20 @@ const NETWORK_NAMESPACE = 'engineMessages.network.'
 const BY_ERROR = new Map([
   ['timeout', REASON_TIMEOUT],
   ['cancelled', REASON_CANCELLED],
-  ['blocked', REASON_BLOCKED],
+  [BLOCKED_ERROR, REASON_BLOCKED],
 ])
 
 const BY_NETWORK_MESSAGE = new Map([
   ['hostNotFound', REASON_DNS],
+  ['hostNotFoundRelayed', REASON_DNS],
   ['untrustedAuthority', REASON_TLS],
+  ['untrustedAuthorityRelayed', REASON_TLS],
   ['handshakeCertificate', REASON_TLS],
   ['handshake', REASON_TLS],
   ['hostMismatch', REASON_TLS],
   ['certificateExpired', REASON_TLS],
+  ['certificateExpiredRelayed', REASON_TLS],
+  ['plainHttp', REASON_TLS],
   ['proxyConnect', REASON_CONNECTION],
   ['proxyConnectSettings', REASON_CONNECTION],
   ['dial', REASON_CONNECTION],

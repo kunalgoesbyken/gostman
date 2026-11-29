@@ -28,6 +28,7 @@ import { OAUTH_TEXT } from "../lib/oauthText"
 import { parseRows, serializeRows } from "../lib/rows"
 import { EXECUTION_TEXT } from "../lib/executionText"
 import { isDesktopShell } from "../lib/windowControls"
+import { failureState } from "../lib/responseError"
 import { MAX_TIMEOUT_MS, MIN_TIMEOUT_MS, TIMEOUT_MS } from "../lib/scripting/limits"
 import { environmentEntries, withEntries } from "../lib/variableScopes"
 import { environmentForFolder, useAppStore, variableTextFor } from "../store/appStore"
@@ -230,7 +231,7 @@ function useFolderAuthActions(backend, scopeId, auth, onChange) {
       onChange({ auth: { ...auth, oauth2 } })
       setTokenRequest(null)
     } catch (error) {
-      setTokenRequest({ isPending: false, error: error.message })
+      setTokenRequest({ isPending: false, ...failureState(error) })
     }
   }
 
@@ -241,7 +242,7 @@ function useFolderAuthActions(backend, scopeId, auth, onChange) {
       onChange({ auth: { ...auth, oauth2 } })
       setTokenRequest({ isPending: false, error: "", notice: OAUTH_TEXT.discovered(oauth2.issuer) })
     } catch (error) {
-      setTokenRequest({ isPending: false, error: error.message })
+      setTokenRequest({ isPending: false, ...failureState(error) })
     }
   }
 

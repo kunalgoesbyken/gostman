@@ -3,10 +3,13 @@ package engine
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/url"
 	"strings"
+
+	"github.com/kunalgoesbyken/gostman/locales"
 )
 
 const (
@@ -26,6 +29,8 @@ type Discovery struct {
 	TokenURL  string `json:"tokenUrl"`
 	DeviceURL string `json:"deviceUrl"`
 	Error     string `json:"error"`
+
+	Localized *locales.Message `json:"localized,omitempty"`
 }
 
 type providerMetadata struct {
@@ -40,16 +45,29 @@ func Discover(ctx context.Context, query DiscoveryQuery, policy Policy) Discover
 	if err != nil {
 		return Discovery{Error: err.Error()}
 	}
-	failure := ""
+	failure := Discovery{}
 	for _, candidate := range metadataAddresses(issuer) {
 		found, err := fetchMetadata(ctx, candidate, query, policy)
 		if err != nil {
-			failure = err.Error()
+			var refused *refusedMetadata
+			failure = Discovery{Error: err.Error()}
+			if errors.As(err, &refused) {
+				failure.Localized = refused.said
+			}
 			continue
 		}
 		return checkedDiscovery(issuer, found)
 	}
-	return Discovery{Error: failure}
+	return failure
+}
+
+type refusedMetadata struct {
+	message string
+	said    *locales.Message
+}
+
+func (e *refusedMetadata) Error() string {
+	return e.message
 }
 
 func expandedIssuer(query DiscoveryQuery) (*url.URL, error) {
@@ -83,7 +101,7 @@ func fetchMetadata(ctx context.Context, address string, query DiscoveryQuery, po
 		Options: Options{TimeoutMs: query.Options.TimeoutMs, InsecureTLS: query.Options.InsecureTLS},
 	}, policy)
 	if response.Error != "" {
-		return providerMetadata{}, fmt.Errorf("%s: %s", address, response.Body)
+		return providerMetadata{}, &refusedMetadata{message: fmt.Sprintf("%s: %s", address, response.Body), said: response.blockedMessage()}
 	}
 	var metadata providerMetadata
 	if response.StatusCode != http.StatusOK || json.Unmarshal([]byte(response.Body), &metadata) != nil {

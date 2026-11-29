@@ -24,6 +24,8 @@ export const CAPYLAUNCH_BADGE_DARK_URL = "https://capylaunch.com/badge.svg?site=
 
 const DEFAULT_SITE_URL = "https://gostman.com"
 
+export const isHostedSite = () => window.location.origin === new URL(docsUrl()).origin
+
 export function docsUrl(path = "") {
   const site = typeof __SITE_URL__ === "string" ? __SITE_URL__ : DEFAULT_SITE_URL
   return path ? `${site}/docs/${path}` : `${site}/docs`

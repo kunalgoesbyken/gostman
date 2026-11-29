@@ -2,6 +2,7 @@
   "network": {
     "hostNotFound": "The host {{host}} could not be found. Check the address for typos and that this computer is online.",
     "untrustedAuthority": "The server's certificate is not signed by an authority this computer trusts. {{advice}}",
+    "untrustedAuthorityRelayed": "The server's certificate is not signed by an authority the relay trusts. {{advice}}",
     "handshakeCertificate": "The server ended the TLS handshake. Check that it accepts the client certificate set for this host.",
     "handshake": "The server ended the TLS handshake. {{advice}}",
     "hostMismatch": "The server's certificate is not valid for {{host}}. Check that the address is the one the certificate was issued for.",
@@ -9,15 +10,22 @@
     "proxyConnect": "Could not connect to the proxy server. Check the proxy address in {{source}}.",
     "proxyConnectSettings": "Could not connect to the proxy server. Check the proxy address in the network settings.",
     "dial": "Could not connect to {{host}}. Check that the server is running and that the host and port are right.",
-    "dialServer": "Could not connect to the server. Check that the server is running and that the host and port are right."
+    "dialServer": "Could not connect to the server. Check that the server is running and that the host and port are right.",
+    "plainHttp": "The server at {{host}} answers in plain HTTP, not TLS. Try http:// instead of https://.",
+    "hostNotFoundRelayed": "The host {{host}} could not be found. Check the address for typos. The relay looks names up from its own network, so a name that only your network knows will not resolve.",
+    "certificateExpiredRelayed": "The server's certificate has expired or is not valid yet. Renew the certificate, or turn off Verify TLS certificates for this request."
   },
   "advice": {
     "untrustedAuthority": "Trust its certificate authority, or turn off certificate verification for this request.",
-    "clientCertificate": "If the server requires a client certificate, add one for this host in the desktop app's network settings."
+    "clientCertificate": "If the server requires a client certificate, add one for this host in the desktop app's network settings.",
+    "relayUntrustedAuthority": "Turn off Verify TLS certificates in Settings for this request, or use the desktop app, which can trust its certificate authority.",
+    "relayClientCertificate": "Client certificates are not sent through the relay. Use the desktop app, which can send one."
   },
   "failure": {
     "timeout": "the request timed out",
-    "cancelled": "the request was cancelled"
+    "cancelled": "the request was cancelled",
+    "timeoutAfter": "no answer within {{seconds}} s",
+    "timeoutCapped": "no answer within {{seconds}} s, the longest this server waits for one request"
   },
   "blocked": {
     "address": "private and local addresses are blocked",
@@ -38,10 +46,14 @@
     "bodyTooLarge": "request body is larger than 10 MB",
     "tooLargeExpanded": "the request is larger than 10 MB once variables are filled in",
     "variablesTooDeep": "the variables refer to each other too many times to fill in; simplify the variables that contain {{example}}",
-    "redirects": "stopped after {{count}} redirects",
+    "redirects": "stopped after {{count}} redirects. To see the redirect itself, turn off Follow redirects in the request settings",
     "trailingJson": "unexpected text after the JSON value",
     "expectedObject": "expected a JSON object",
-    "expectedRows": "expected a JSON object or a list of rows"
+    "expectedRows": "expected a JSON object or a list of rows",
+    "urlSchemeMqtt": "Gostman sends MQTT over WebSocket. Use ws:// or wss:// and the broker's WebSocket port",
+    "urlSchemeTypo": "the address starts with \"{{typed}}\", which is missing a colon; write {{fixed}}",
+    "urlInvalidSpace": "\"{{url}}\" is not a valid URL because the host has a space in it",
+    "rawSocketsUnavailable": "raw TCP, UDP and NATS requests are only sent by the desktop app"
   },
   "files": {
     "unavailable": "{{example}} reads files only in the desktop app, or in gostman run, send and load with --allow-files",
@@ -72,6 +84,7 @@
   "curl": {
     "notCurl": "the text does not start with curl",
     "unclosedQuote": "the curl command has an unclosed quote",
+    "nested": "the curl command is inside another shell command; put it on a line of its own",
     "needsValue": "{{option}} needs a value",
     "noUrl": "the curl command has no URL",
     "noUrlAfterOption": "the curl command has no URL. {{option}} is not a curl option Gostman knows, so {{value}} after it was not read as the URL; put the URL after --url"
@@ -88,6 +101,10 @@
     "importMissing": "Add the file it imports to the request, list the folder that holds it under Import roots in the folder settings (on the web, upload that folder there), or use server reflection.",
     "importRootsUnavailable": "Import roots were not read because reading local files is off here. In the CLI, add --allow-files; in the desktop app, trust the folder; on the web, add the .proto files or use server reflection.",
     "uploadedFileUnsafe": "Uploaded Protobuf file {{path}} has an unsafe path.",
-    "uploadedFilesLimit": "The selected and uploaded Protobuf files are too many or too large together."
+    "uploadedFilesLimit": "The selected and uploaded Protobuf files are too many or too large together.",
+    "notGrpc": "this address answered with {{type}}, not gRPC. Check the address and port, or change the gRPC transport in Settings if the server speaks gRPC-Web or Connect"
+  },
+  "mcp": {
+    "commandsOff": "local MCP servers run only in the desktop app"
   }
 }

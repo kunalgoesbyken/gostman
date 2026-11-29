@@ -1,4 +1,6 @@
 import { isAiEnabledNow } from './ai/session'
+import { openLink } from './about'
+import { CLI_DOWNLOADS_URL } from './cliInstall'
 import { featureById, isMissingHere } from './featureIndex'
 import { FEATURES_TEXT } from './featuresText'
 import { openGit, useGitStore } from './gitSession'
@@ -38,7 +40,7 @@ export function createFeatureActions({ backend, commands, monitors, mock, captur
   async function copyCommand(command) {
     try {
       await navigator.clipboard.writeText(command)
-      store().showNotice(FEATURES_TEXT.copied(command))
+      store().showNotice(FEATURES_TEXT.copied(command), null, { label: FEATURES_TEXT.installCli, run: () => openLink(CLI_DOWNLOADS_URL) })
     } catch {
       store().showNotice(FEATURES_TEXT.copyFailed(command))
     }

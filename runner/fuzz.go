@@ -9,7 +9,6 @@ import (
 
 	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/fuzz"
-	"github.com/kunalgoesbyken/gostman/locales"
 	"github.com/kunalgoesbyken/gostman/openapi"
 )
 
@@ -101,7 +100,7 @@ func (s *Session) Fuzz(ctx context.Context, cases []fuzz.Case, options FuzzOptio
 }
 
 func timedOut(response engine.Response) bool {
-	return response.Localized != nil && response.Localized.Code == locales.EngineFailureTimeout
+	return response.Error == engine.ErrorTimeout
 }
 
 func judgeFuzz(c fuzz.Case, sent Outcome) []FuzzFinding {

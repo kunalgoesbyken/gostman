@@ -3,7 +3,7 @@ name: Missing token
 description: Sends no auth on purpose and checks that the API refuses it.
 order: 3
 method: GET
-url: "{{base_url}}/bearer"
+url: "{{baseUrl}}/bearer"
 auth:
   type: none
 assertions:

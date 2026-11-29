@@ -4,6 +4,7 @@ import { Button } from "./ui/button"
 import { InfoTip } from "./ui/infoTip"
 import { Input } from "./ui/input"
 import { Notice, Panel, STACKED_TOOLBAR, SectionLabel, Toolbar, ToolbarSummary } from "./ui/panel"
+import { FailureNotice } from "./BlockedNotice"
 import { Select } from "./ui/select"
 import { EditorSkeleton } from "./ui/skeleton"
 import { maxAttachmentBytes } from "../lib/attachments"
@@ -102,7 +103,7 @@ function MethodField({ services, method, isListed, onChange }) {
 
 function SchemaNotice({ schema, fileError }) {
   if (fileError) return <Notice tone="destructive" role="alert">{fileError}</Notice>
-  if (schema?.error) return <Notice tone="destructive" role="alert">{schema.error}</Notice>
+  if (schema?.error) return <FailureNotice failure={schema} />
   if (schema?.services?.length === 0) return <Notice tone="warning">{TEXT.noServices}</Notice>
   if (!schema) return <Notice>{TEXT.schemaHint}</Notice>
   return null

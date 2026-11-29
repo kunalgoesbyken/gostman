@@ -4,6 +4,8 @@ import { Badge } from "./ui/badge"
 import { Button } from "./ui/button"
 import { Checkbox } from "./ui/checkbox"
 import { CopyTextButton } from "./CopyTextButton"
+import { CliInstallHint } from "./CliInstallHint"
+import { FEATURES_TEXT } from "../lib/featuresText"
 import { MODELESS_WINDOWS } from "../lib/dialogWindows"
 import { Dialog } from "./ui/dialog"
 import { ToolDialogHeader } from "./ToolDialogHeader"
@@ -426,6 +428,7 @@ export function RunnerDialog({ folders, requests, actions }) {
               <CopyTextButton text={command} />
             </div>
           ))}
+          <CliInstallHint lead={FEATURES_TEXT.cliInstallLead} />
         </div>
       )}
     </Dialog>

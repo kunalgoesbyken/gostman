@@ -5,6 +5,8 @@ import { Combobox } from "./ui/combobox"
 import { InfoTip } from "./ui/infoTip"
 import { Input } from "./ui/input"
 import { Notice, Panel, ResizablePane, SIDE_PANE, STACKED_TOOLBAR, SectionLabel, Toolbar, ToolbarSummary } from "./ui/panel"
+import { FailureNotice } from "./BlockedNotice"
+import { BlockedActions } from "./ErrorActions"
 import { EDGE_START } from "../hooks/usePaneResize"
 import { MCP_SCHEMA_PANE } from "../lib/layout"
 import { Select } from "./ui/select"
@@ -16,6 +18,7 @@ import {
 import { STEP_FAILED, STEP_RUNNING } from "../lib/mcpAuth"
 import { checkCatalog, describeFinding } from "../lib/mcpChecks"
 import { MCP_TEXT } from "../lib/mcpText"
+import { blockedHint } from "../lib/responseError"
 import { cn } from "../lib/utils"
 import { useAppStore } from "../store/appStore"
 
@@ -24,6 +27,7 @@ const SECTION_CLASS = "border-b border-border px-3 py-2 text-xs"
 const OUTCOME_ICONS = { ok: Check, warning: AlertTriangle, failed: X, stopped: Info, [STEP_RUNNING]: Loader2 }
 const OUTCOME_TONES = { ok: "text-success", warning: "text-warning", failed: "text-destructive", stopped: "text-muted-foreground", [STEP_RUNNING]: "text-muted-foreground" }
 const OPEN_OUTCOMES = new Set(["warning", "failed", "stopped"])
+const PROBLEM_BLOCKED = "blocked"
 
 const itemsFor = (catalog, operation) => {
   if (operation === MCP_CALL_TOOL) return catalog?.tools
@@ -66,7 +70,7 @@ function ItemField({ operation, items, catalog, value, onChange }) {
 }
 
 function CatalogNotice({ catalog, isLocal }) {
-  if (catalog?.error) return <Notice tone="destructive" role="alert">{catalog.error}</Notice>
+  if (catalog?.error) return <FailureNotice failure={catalog} />
   if (!catalog?.tools) return <Notice>{isLocal ? MCP_TEXT.catalogHints.local : MCP_TEXT.catalogHints.remote}</Notice>
   if (isEmptyCatalog(catalog)) return <Notice tone="warning">{MCP_TEXT.empty}</Notice>
   return null
@@ -153,6 +157,12 @@ function StepDetails({ step }) {
   return (
     <div className="space-y-1 pb-1 ps-5 pt-1">
       {step.problem && text.explanations[step.problem] && <p className="text-foreground">{text.explanations[step.problem]}</p>}
+      {step.problem === PROBLEM_BLOCKED && (
+        <>
+          <p className="text-muted-foreground">{blockedHint()}</p>
+          <div className="flex flex-wrap gap-2"><BlockedActions /></div>
+        </>
+      )}
       {step.detail && <p className={DETAIL_CLASS}>{step.detail}</p>}
       {step.attempts?.length > 0 && (
         <ul className={DETAIL_CLASS} aria-label={text.attempts}>

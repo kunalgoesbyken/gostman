@@ -28,6 +28,7 @@ const (
 	kindPostmanCollection     = "postman-collection"
 	kindPostmanEnvironment    = "postman-environment"
 	kindPostmanDump           = "postman-dump"
+	kindPostmanLegacy         = "postman-legacy"
 	kindOpenAPI               = "openapi"
 	kindBruno                 = "bruno"
 	kindBrunoConfig           = "bruno-config"
@@ -45,10 +46,13 @@ const (
 	kindFirecamp              = "firecamp"
 	kindHTTPie                = "httpie"
 	kindHurl                  = "hurl"
+	kindCurl                  = "curl"
 	kindRAML                  = "raml"
 	kindBlueprint             = "blueprint"
 	kindUnknown               = ""
 	postmanSchemaMarker       = "getpostman.com/json/collection"
+	postmanReplyCollection    = "collection"
+	postmanReplyEnvironment   = "environment"
 	insomniaExportType        = "export"
 	wsdlNamespace             = "http://schemas.xmlsoap.org/wsdl/"
 	wsdl2Namespace            = "http://www.w3.org/ns/wsdl"
@@ -59,7 +63,7 @@ const (
 	brunoExtension            = ".bru"
 )
 
-var importableExtensions = map[string]bool{hurlExtension: true, ".raml": true, ".apib": true, ".md": true, ".json": true, ".yml": true, ".yaml": true, ".xml": true, ".wsdl": true, ".xsd": true, ".har": true, ".txt": true, httpExtension: true, restExtension: true}
+var importableExtensions = map[string]bool{hurlExtension: true, ".raml": true, ".apib": true, ".md": true, ".json": true, ".yml": true, ".yaml": true, ".xml": true, ".wsdl": true, ".xsd": true, ".har": true, ".txt": true, shellExtension: true, curlExtension: true, httpExtension: true, restExtension: true}
 
 var kindFormats = map[string]string{
 	kindInsomnia:              FormatInsomnia,
@@ -69,6 +73,7 @@ var kindFormats = map[string]string{
 	kindPostmanCollection:     FormatPostman,
 	kindPostmanEnvironment:    FormatPostman,
 	kindPostmanDump:           FormatPostman,
+	kindPostmanLegacy:         FormatPostman,
 	kindOpenAPI:               FormatOpenAPI,
 	kindBruno:                 FormatBruno,
 	kindBrunoConfig:           FormatBruno,
@@ -86,6 +91,7 @@ var kindFormats = map[string]string{
 	kindFirecamp:              FormatFirecamp,
 	kindHTTPie:                FormatHTTPie,
 	kindHurl:                  FormatHurl,
+	kindCurl:                  FormatCurl,
 	kindRAML:                  FormatRAML,
 	kindBlueprint:             FormatBlueprint,
 }
@@ -118,7 +124,7 @@ func decodeStructured(source string) (any, error) {
 	return value, nil
 }
 
-func classify(file File) document {
+func classify(file File, format string) document {
 	doc := document{file: file}
 	trimmed := strings.TrimSpace(file.Text)
 	foreignTextKind := classifyForeignText(file.Name, trimmed)
@@ -131,6 +137,8 @@ func classify(file File) document {
 		doc.kind = kindHTTP
 	case foreignTextKind != kindUnknown:
 		doc.kind = foreignTextKind
+	case looksLikeCurl(file.Name, trimmed, format == FormatCurl):
+		doc.kind = kindCurl
 	case strings.HasPrefix(trimmed, "<"):
 		doc.kind = classifyXML(trimmed)
 	case path.Ext(strings.ToLower(file.Name)) == brunoExtension || looksLikeBru(trimmed):
@@ -140,10 +148,18 @@ func classify(file File) document {
 	default:
 		doc.data, doc.err = decodeNamed(file.Name, trimmed)
 		if doc.err == nil {
+			doc.data = unwrapPostmanReply(doc.data)
 			doc.kind = classifyNamed(file.Name, doc.data)
+		}
+		if (doc.err != nil || doc.kind == kindUnknown) && !hasStructuredName(file.Name) {
+			doc.kind, doc.err = kindUnknown, describeText(file.Text, trimmed, doc.err)
 		}
 	}
 	return doc
+}
+
+func Recognize(name, text string) string {
+	return kindFormats[classify(File{Name: name, Text: text}, FormatAuto).kind]
 }
 
 func importableName(name string) bool {
@@ -217,8 +233,29 @@ func classifyStructured(data any) string {
 		return kindOpenItem
 	case isOpenEnvironment(root):
 		return kindOpenEnvironment
+	case isPostmanLegacy(root):
+		return kindPostmanLegacy
 	}
 	return kindUnknown
+}
+
+func isPostmanLegacy(root map[string]any) bool {
+	requests := objects(root["requests"])
+	return root["info"] == nil && root["item"] == nil && len(requests) > 0 && text(requests[0]["method"]) != "" && text(requests[0]["url"]) != ""
+}
+
+func unwrapPostmanReply(data any) any {
+	root := object(data)
+	if len(root) != 1 {
+		return data
+	}
+	for _, key := range []string{postmanReplyCollection, postmanReplyEnvironment} {
+		inner := object(root[key])
+		if kind := classifyStructured(inner); inner != nil && (kind == kindPostmanCollection || kind == kindPostmanEnvironment) {
+			return inner
+		}
+	}
+	return data
 }
 
 func isOpenEnvironment(root map[string]any) bool {

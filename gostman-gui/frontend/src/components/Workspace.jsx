@@ -502,6 +502,7 @@ export function LoadedWorkspace({ backend, onBack }) {
                     tests={activeTab.tests}
                     loading={isLoading}
                     jsonDepth={activeRequest.jsonDepth}
+                    method={activeRequest.method}
                     onJsonDepthChange={setJsonDepth}
                     onDownload={actions.download}
                     onSaveSent={actions.saveSentBody}
@@ -510,6 +511,7 @@ export function LoadedWorkspace({ backend, onBack }) {
                     onSaveExample={actions.examples.saveResponse}
                     onExplain={isAiOn ? () => actions.ai.start(TASK_EXPLAIN) : null}
                     onTrust={actions.storage?.confirmTrust}
+                    onRetry={actions.send}
                   />}
                 </div>
                 </div>
@@ -585,7 +587,7 @@ export function LoadedWorkspace({ backend, onBack }) {
 
       <div className={CORNER_STACK}>
         <NoticeToast />
-        <TourCard />
+        <TourCard isHidden={isDialogOpen} />
       </div>
 
       <AppDialogs onCommand={actions.runCommand} secrets={actions.secrets} listFonts={backend.listInstalledFonts} windowFrame={backend.windowFrame} hasWorkspaces={Boolean(actions.storage)} isAiOn={isAiOn} ai={actions.ai} trash={actions.trash} backups={actions.backups} relay={backend.relay} updates={backend.updates} />

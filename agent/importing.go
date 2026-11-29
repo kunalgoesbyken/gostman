@@ -2,11 +2,9 @@ package agent
 
 import (
 	"context"
-	"crypto/rand"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"net/url"
 	"slices"
 	"strings"
 
@@ -19,12 +17,10 @@ import (
 )
 
 const (
-	formatCurl     = "curl"
 	authOAuth2     = "oauth2"
 	importedName   = "import"
 	shownImported  = 50
 	shownRefusals  = 5
-	curlCommand    = "curl"
 	leftOutScripts = "scripts"
 	leftOutOAuth   = "OAuth 2.0 settings"
 	keptSettings   = "collection settings, because the collection already has its own"
@@ -80,47 +76,7 @@ func (d *Desk) importText(ctx context.Context, arguments importArguments) (strin
 	return importer.DecodeText(data)
 }
 
-func isCurl(text, format string) bool {
-	if format == formatCurl {
-		return true
-	}
-	first, _, _ := strings.Cut(strings.TrimSpace(text), " ")
-	return format == importer.FormatAuto && strings.EqualFold(first, curlCommand)
-}
-
-func curlName(request engine.Request) string {
-	parsed, err := url.Parse(request.URL)
-	if err != nil || parsed.Path == "" {
-		return request.Method + " " + request.URL
-	}
-	return request.Method + " " + parsed.Path
-}
-
-func fromCurl(text string) (importer.Result, error) {
-	parsed, err := engine.ParseCurl(strings.TrimSpace(text))
-	if err != nil {
-		return importer.Result{}, fmt.Errorf("The curl command cannot be read: %w", err)
-	}
-	request := workspace.BlankRequest(rand.Text())
-	request.Name = curlName(parsed)
-	request.Method = methodOrDefault(parsed.Method)
-	request.URL = parsed.URL
-	request.Headers = parsed.Headers
-	request.QueryParams = parsed.QueryParams
-	request.Body = parsed.Body
-	request.BodyType = parsed.BodyType
-	if parsed.Auth.Type != "" {
-		request.Auth = parsed.Auth
-	}
-	request.Options = parsed.Options
-	source := importer.Source{Name: request.Name, Format: formatCurl, Requests: 1}
-	return importer.Result{Sources: []importer.Source{source}, Requests: []workspace.Request{request}}, nil
-}
-
 func (d *Desk) parseImport(ctx context.Context, text, format string) (importer.Result, error) {
-	if isCurl(text, format) {
-		return fromCurl(text)
-	}
 	files := []importer.File{{Name: importedName, Text: text}}
 	config := importer.Config{OpenAPI: openapi.Options{Policy: d.client.policy}, MaxBytes: importer.DefaultMaxBytes}
 	return importer.Import(ctx, files, format, importer.Options{}, config)

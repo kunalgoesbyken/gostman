@@ -1,6 +1,8 @@
 import { useCallback } from "react"
 import { KeyRound, Search, X } from "lucide-react"
 import { Button } from "./ui/button"
+import { BlockedNotice } from "./BlockedNotice"
+import { BLOCKED_ERROR } from "../lib/responseError"
 import { Checkbox } from "./ui/checkbox"
 import { FIELD_COLUMNS, Field } from "./ui/field"
 import { Select } from "./ui/select"
@@ -89,9 +91,11 @@ function TokenControls({ config, environmentId, tokenRequest, actions, onClear }
           </Button>
         </div>
         {tokenRequest?.device && <DeviceCode device={tokenRequest.device} />}
-        <p role={error ? "alert" : undefined} className={cn("text-xs", error ? "text-destructive" : "text-muted-foreground")}>
-          {error || tokenSummary(config, tokenRequest, environmentId)}
-        </p>
+        {tokenRequest?.kind === BLOCKED_ERROR && error ? <BlockedNotice message={error} edge="border-0" className="px-0" /> : (
+          <p role={error ? "alert" : undefined} className={cn("text-xs", error ? "text-destructive" : "text-muted-foreground")}>
+            {error || tokenSummary(config, tokenRequest, environmentId)}
+          </p>
+        )}
       </div>
     </div>
   )

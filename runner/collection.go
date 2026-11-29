@@ -5,8 +5,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"path/filepath"
+	"strconv"
+	"strings"
 
 	"github.com/kunalgoesbyken/gostman/engine"
+	"github.com/kunalgoesbyken/gostman/importer"
 	"github.com/kunalgoesbyken/gostman/workspace"
 )
 
@@ -106,10 +110,10 @@ func Load(path string) (Collection, error) {
 	}
 	var file exportFile
 	if err := json.Unmarshal(content, &file); err != nil {
-		return Collection{}, fmt.Errorf("%s is not a Gostman export: %w", path, err)
+		return Collection{}, notAnExport(path, content, err)
 	}
 	if file.Gostman == nil {
-		return Collection{}, fmt.Errorf("%s is not a Gostman export: it has no \"gostman\" object", path)
+		return Collection{}, notAnExport(path, content, errors.New("it has no \"gostman\" object"))
 	}
 	collection := file.Gostman.Collection
 	collection.Variables, err = exportedVariables(file.Gostman.Variables)
@@ -117,6 +121,20 @@ func Load(path string) (Collection, error) {
 		return Collection{}, fmt.Errorf("%s is not a Gostman export: %w", path, err)
 	}
 	return collection, nil
+}
+
+func notAnExport(path string, content []byte, reason error) error {
+	if format := importer.Recognize(filepath.Base(path), string(content)); format != "" && format != importer.FormatGostman {
+		return fmt.Errorf("%s is in the %s format, not a Gostman export. Run gostman import %s --out <folder> first, then use that folder", path, format, quotedPath(path))
+	}
+	return fmt.Errorf("%s is not a Gostman export: %w", path, reason)
+}
+
+func quotedPath(path string) string {
+	if strings.ContainsAny(path, " \t") {
+		return strconv.Quote(path)
+	}
+	return path
 }
 
 func exportedVariables(raw json.RawMessage) (string, error) {

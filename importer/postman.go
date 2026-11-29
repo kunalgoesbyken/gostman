@@ -57,6 +57,10 @@ func (c *collector) readPostmanDump(doc document) {
 	}
 }
 
+func (c *collector) readPostmanLegacy(doc document) {
+	c.skipLegacyCollection(doc.file.Name, doc.data, 0)
+}
+
 func (c *collector) skipLegacyCollection(file string, entry any, index int) {
 	if name := text(object(entry)["name"]); name != "" {
 		c.skip(locales.ImporterPostmanLegacyNamed, locales.Params{"file": file, "collection": strconv.Quote(name)})

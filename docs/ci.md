@@ -27,7 +27,7 @@ Keep secrets out of the collection. Map them to variables from the job environme
 gostman run api --env CI --var-from-env API_TOKEN --redact
 ```
 
-`--redact` replaces the secret values in the report with `{{name}}`: variables marked secret or with a sensitive name (such as `token`, `password` or `api_key`), values from a secret manager, `--var-from-env` and `--env-file`, OAuth 2 tokens, credentials and cookies. Ordinary values such as `base_url` stay readable, so the URL each request was sent to shows in every report. A value passed with `--var` is not treated as secret. HTML reports include each request and response body, and so does a JSON report written in the same run as an HTML one, so redact before sharing them, and remember that a body can hold other private data that is not a variable.
+`--redact` replaces the secret values in the report with `{{name}}`: variables marked secret or with a sensitive name (such as `token`, `password` or `api_key`), values from a secret manager, `--var-from-env` and `--env-file`, OAuth 2 tokens, credentials and cookies. Ordinary values such as `baseUrl` stay readable, so the URL each request was sent to shows in every report. A value passed with `--var` is not treated as secret. HTML reports include each request and response body, and so does a JSON report written in the same run as an HTML one, so redact before sharing them, and remember that a body can hold other private data that is not a variable.
 
 ### Passing a value between commands
 
@@ -164,7 +164,7 @@ Without the action:
 
 ## Run against the mock server
 
-To run the collection without reaching the real API, serve its saved examples with `gostman mock` and point an environment at it. [`examples/todo-api`](../examples/todo-api) has an example for every request and a `Mock` environment whose `base_url` is `http://127.0.0.1:4010`:
+To run the collection without reaching the real API, serve its saved examples with `gostman mock` and point an environment at it. [`examples/todo-api`](../examples/todo-api) has an example for every request and a `Mock` environment whose `baseUrl` is `http://127.0.0.1:4010`:
 
 ```yaml
       - run: |

@@ -21,7 +21,7 @@ import { FOLDER_SETTINGS_TEXT as INHERIT_TEXT } from "../lib/folderSettingsText"
 import { GRAPHQL_METHOD } from "../lib/graphqlSchema"
 import { GRPC_PANEL, isBlankMessage } from "../lib/grpc"
 import { AUTH_INHERIT, countInheritedHeaders, inheritedAuthLayer } from "../lib/inheritance"
-import { MCP_PANEL, isMcpRequest } from "../lib/mcp"
+import { MCP_PANEL } from "../lib/mcp"
 import { appDefaultDepth } from "../lib/jsonDepth"
 import { readParamRows } from "../lib/queryString"
 import {
@@ -368,7 +368,7 @@ export const RequestTabs = memo(function RequestTabs({
               tags={activeRequest.tags}
               defaultView={activeRequest.defaultView}
               jsonDepth={activeRequest.jsonDepth}
-              defaultDepth={appDefaultDepth(isMcpRequest(activeRequest))}
+              defaultDepth={appDefaultDepth(activeRequest.method)}
               showsViews={!isSocket}
               onChange={(next) => onUpdateRequest({ options: next })}
               onDefaultViewChange={(defaultView) => onUpdateRequest({ defaultView })}

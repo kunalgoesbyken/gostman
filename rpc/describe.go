@@ -19,7 +19,7 @@ const (
 )
 
 func Describe(ctx context.Context, target Target, policy engine.Policy) (Schema, error) {
-	ctx, cancel := context.WithTimeout(ctx, policy.Timeout(target.Options))
+	ctx, cancel := policy.WithTimeout(ctx, target.Options)
 	defer cancel()
 
 	schema, err := describe(ctx, target, policy)

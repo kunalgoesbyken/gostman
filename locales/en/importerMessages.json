@@ -28,7 +28,16 @@
   "tooManyItems": "Only the first {{count}} items were read; the rest were left out.",
   "empty": "There is nothing to import: no requests, folders or environments were found.",
   "notFormat": "{{file}} is not in the {{format}} format.",
-  "notRecognized": "{{file}}: not a format Gostman imports (OpenAPI or Swagger, Postman, Insomnia, Bruno, Hoppscotch, Thunder Client, Firecamp, HTTPie, HAR, .http, Hurl, RAML, API Blueprint, WSDL or a Gostman export)",
+  "notRecognized": "{{file}}: not a format Gostman imports (OpenAPI or Swagger, Postman, Insomnia, Bruno, Hoppscotch, Thunder Client, Firecamp, HTTPie, HAR, .http, Hurl, RAML, API Blueprint, WSDL, curl commands or a Gostman export)",
+  "pastedTool": {
+    "wget": "This looks like a wget command. Gostman imports curl commands: copy the request as cURL, or paste its address into the request bar.",
+    "httpie": "This looks like an HTTPie command. Gostman imports curl commands: copy the request as cURL, or paste its address into the request bar.",
+    "powershell": "This looks like a PowerShell command. Gostman imports curl commands: copy the request as cURL, or paste its address into the request bar.",
+    "javascript": "This looks like JavaScript fetch() or axios code. Gostman imports curl commands: copy the request as cURL, or paste its address into the request bar.",
+    "python": "This looks like Python requests code. Gostman imports curl commands: copy the request as cURL, or paste its address into the request bar.",
+    "postmanKey": "Gostman does not read from the Postman API. In Postman, export the collection as v2.1 and import the file.",
+    "invalidJson": "This looks like JSON, but it is not valid JSON (line {{line}}). Fix it, or export the file again."
+  },
   "unresolved": "The WSDL refers to schema files that were not included: {{files}}",
   "unsafePath": "\"{{path}}\" is not a safe path inside the collection",
   "depth": "Folders nested deeper than {{count}} levels were skipped.",
@@ -59,6 +68,8 @@
   "blueprintScope": "{{name}}: API Blueprint responses, data structures and attributes are not imported. Requests were built from the actions.",
   "httpBodyFile": "Bodies in {{names}} include files with < path, which were not read. Paste the content again.",
   "httpHandlerFile": "Response handlers in {{names}} are separate .js files, which were not read. Copy them into the post-response script.",
+  "httpSchemeAssumed_one": "{{names}} gives no scheme, so https was assumed (http for localhost and port 80). Change the address if the server uses the other.",
+  "httpSchemeAssumed_other": "{{names}} give no scheme, so https was assumed (http for localhost and port 80). Change the addresses if the servers use the other.",
   "httpRedirect": "Responses saved to files with >> in {{names}} are not saved by Gostman.",
   "httpStream": "{{name}}: {{method}} requests in .http files are not imported.",
   "httpEnvironmentValue": "{{file}}: the value of \"{{key}}\" in environment \"{{environment}}\" is not plain text and was left out.",
@@ -145,6 +156,9 @@
     "staticAssets_other": "{{count}} static assets were left out",
     "badAddress": "\"{{address}}\" is not an address that can be requested",
     "unsupportedItems": "{{count}} {{kind}} items are not supported",
-    "soapOnly": "{{name}}: only SOAP bindings are imported"
+    "soapOnly": "{{name}}: only SOAP bindings are imported",
+    "curlCommand": "{{file}}: curl command {{number}} was not imported: {{detail}}",
+    "curlMore_one": "{{file}}: {{count}} more curl command was not imported.",
+    "curlMore_other": "{{file}}: {{count}} more curl commands were not imported."
   }
 }

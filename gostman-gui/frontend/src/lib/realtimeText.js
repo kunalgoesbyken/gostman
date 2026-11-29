@@ -9,10 +9,15 @@ const REFUSALS = {
   5: 'refusedUnauthorized',
 }
 
+const ABNORMAL_CLOSE = 1006
+
 const text = messages('realtime', english, (t) => ({
   realtime: {
     browser: {
-      describeClose: (code, reason, wasOpen) => t(`realtime.browser.${wasOpen ? 'closed' : 'notConnected'}${reason ? 'WithReason' : ''}`, { code, reason }),
+      describeClose: (code, reason, wasOpen) => {
+        const said = t(`realtime.browser.${wasOpen ? 'closed' : 'notConnected'}${reason ? 'WithReason' : ''}`, { code, reason })
+        return !wasOpen && code === ABNORMAL_CLOSE ? `${said}. ${t('realtime.browser.notConnectedHint')}` : said
+      },
     },
     mqtt: {
       refused: (code) => t(`realtime.mqtt.${REFUSALS[code] ?? 'refusedOther'}`, { code }),

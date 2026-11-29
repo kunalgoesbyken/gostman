@@ -25,6 +25,12 @@ export function buildDiagnostics({ version, requests, folders, environments, the
   }, null, 2)
 }
 
+export function openLink(url) {
+  const open = window.runtime?.BrowserOpenURL
+  if (open) open(url)
+  else window.open(url, '_blank', 'noopener')
+}
+
 export function openExternal(event, url) {
   const open = window.runtime?.BrowserOpenURL
   if (!open) return

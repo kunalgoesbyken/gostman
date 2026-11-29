@@ -3,7 +3,7 @@ name: Check the token
 description: Inherits the bearer token from the Protected folder.
 order: 1
 method: GET
-url: "{{base_url}}/bearer"
+url: "{{baseUrl}}/bearer"
 auth:
   type: inherit
 assertions:

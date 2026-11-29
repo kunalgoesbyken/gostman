@@ -1,9 +1,7 @@
 import english from '../../../../locales/en/onboarding.json'
 import { messages } from './i18n/core'
 import { STEP_VARIABLE } from './onboarding'
-
-const VARIABLE_EXAMPLE = '{{baseUrl}}'
-const MISSING_EXAMPLE = '{{token}}'
+import { EXAMPLE_MISSING_VARIABLE, EXAMPLE_VARIABLE } from './variableExample'
 
 const text = messages('onboarding', english, (t) => {
   const variable = `onboarding.steps.${STEP_VARIABLE}`
@@ -14,12 +12,12 @@ const text = messages('onboarding', english, (t) => {
       steps: {
         [STEP_VARIABLE]: {
           get hint() {
-            return t(`${variable}.hint`, { example: VARIABLE_EXAMPLE })
+            return t(`${variable}.hint`, { example: EXAMPLE_VARIABLE })
           },
           get legend() {
             return [
-              { name: VARIABLE_EXAMPLE, look: 'defined', label: t(`${variable}.defined`) },
-              { name: MISSING_EXAMPLE, look: 'missing', label: t(`${variable}.missing`) },
+              { name: EXAMPLE_VARIABLE, look: 'defined', label: t(`${variable}.defined`) },
+              { name: EXAMPLE_MISSING_VARIABLE, look: 'missing', label: t(`${variable}.missing`) },
             ]
           },
         },

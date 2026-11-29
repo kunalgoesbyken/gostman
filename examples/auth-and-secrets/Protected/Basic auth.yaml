@@ -3,7 +3,7 @@ name: Basic auth
 description: Sets its own auth, so it does not inherit the folder's token. The password comes from the PASSWORD environment variable.
 order: 2
 method: GET
-url: "{{base_url}}/basic-auth/{{username}}/{{PASSWORD}}"
+url: "{{baseUrl}}/basic-auth/{{username}}/{{PASSWORD}}"
 auth:
   type: basic
   username: "{{username}}"

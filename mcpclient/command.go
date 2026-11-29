@@ -16,6 +16,7 @@ import (
 
 	"github.com/kunalgoesbyken/gostman/childproc"
 	"github.com/kunalgoesbyken/gostman/engine"
+	"github.com/kunalgoesbyken/gostman/locales"
 )
 
 const (
@@ -30,8 +31,7 @@ const (
 )
 
 const (
-	messageCommandsOff = "local MCP servers run only in the desktop app"
-	messageNoCommand   = "write the command after stdio:, for example stdio:npx -y @modelcontextprotocol/server-everything"
+	messageNoCommand = "write the command after stdio:, for example stdio:npx -y @modelcontextprotocol/server-everything"
 )
 
 type commandLink struct {
@@ -123,7 +123,7 @@ func commandEnvironment(expansion *engine.Expansion, rows string) ([]string, err
 
 func openCommand(ctx context.Context, command string, target Target, expansion *engine.Expansion, policy engine.Policy) (*session, error) {
 	if !policy.RunCommands {
-		return nil, configError(messageCommandsOff)
+		return nil, localizedFailure(engine.ErrorUnavailable, locales.New(locales.EngineMcpCommandsOff, nil))
 	}
 	line := strings.TrimSpace(expansion.Text(command))
 	args, err := splitCommand(line)

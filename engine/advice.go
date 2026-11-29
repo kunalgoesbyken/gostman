@@ -12,11 +12,25 @@ const opRemoteError = "remote error"
 type Advice struct {
 	UntrustedAuthority string
 	ClientCertificate  string
+	Relayed            bool
 }
 
 var AppAdvice = Advice{
 	UntrustedAuthority: locales.New(locales.EngineAdviceUntrustedAuthority, nil).English(),
 	ClientCertificate:  locales.New(locales.EngineAdviceClientCertificate, nil).English(),
+}
+
+var RelayAdvice = Advice{
+	UntrustedAuthority: locales.New(locales.EngineAdviceRelayUntrustedAuthority, nil).English(),
+	ClientCertificate:  locales.New(locales.EngineAdviceRelayClientCertificate, nil).English(),
+	Relayed:            true,
+}
+
+var knownAdvice = map[string]locales.Code{
+	AppAdvice.UntrustedAuthority:   locales.EngineAdviceUntrustedAuthority,
+	AppAdvice.ClientCertificate:    locales.EngineAdviceClientCertificate,
+	RelayAdvice.UntrustedAuthority: locales.EngineAdviceRelayUntrustedAuthority,
+	RelayAdvice.ClientCertificate:  locales.EngineAdviceRelayClientCertificate,
 }
 
 func (a Advice) orDefault() Advice {

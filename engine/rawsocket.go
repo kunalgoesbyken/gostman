@@ -3,12 +3,13 @@ package engine
 import (
 	"context"
 	"encoding/hex"
-	"errors"
 	"fmt"
 	"io"
 	"net"
 	"strings"
 	"unicode"
+
+	"github.com/kunalgoesbyken/gostman/locales"
 )
 
 const (
@@ -20,8 +21,6 @@ const (
 	rawReadChunk      = 32 << 10
 	rawOKStatus       = 200
 )
-
-var errRawSocketsRefused = errors.New("raw TCP, UDP and NATS requests are only sent by the desktop app, in a folder you trust")
 
 func IsRawMethod(method string) bool {
 	method = strings.ToUpper(strings.TrimSpace(method))
@@ -36,9 +35,9 @@ type rawTarget struct {
 
 func sendRaw(ctx context.Context, r Request, policy Policy) Response {
 	if !policy.RawSockets {
-		return Failure(ErrorConfig, errRawSocketsRefused.Error())
+		return Failed(ErrorUnavailable, locales.New(locales.EngineRequestRawSocketsUnavailable, nil))
 	}
-	ctx, cancel := context.WithTimeout(ctx, policy.Timeout(r.Options))
+	ctx, cancel := policy.WithTimeout(ctx, r.Options)
 	defer cancel()
 	if strings.EqualFold(strings.TrimSpace(r.Method), MethodNATS) {
 		return sendNATS(ctx, r, policy)

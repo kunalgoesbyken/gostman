@@ -114,11 +114,18 @@ func (c *collector) httpRequest(section httpSection, label string, variables map
 	}
 	expand := func(text string) string { return c.httpPlaceholders(text, label, section.prompts) }
 	request := parts{name: name, method: section.method, url: expand(section.url), description: strings.Join(section.description, "\n"), options: section.options}
+	hosted := false
+	if host, found := hostHeaderValue(section.headers); found && isOriginForm(request.url) {
+		request.url, hosted = addressFromHost(expand(host), request.url), true
+		c.flag(locales.ImporterHttpSchemeAssumed, name)
+	}
 	graphQL := section.method == methodGraphQL
 	contentType := ""
 	for _, header := range section.headers {
 		header.Key, header.Value = expand(header.Key), expand(header.Value)
 		switch {
+		case hosted && strings.EqualFold(header.Key, hostHeader):
+			continue
 		case strings.EqualFold(header.Key, requestTypeHeader):
 			graphQL = graphQL || strings.EqualFold(header.Value, graphQLRequest)
 			continue

@@ -16,7 +16,7 @@ Problems people run into most often, with the reason and the fix. If yours is no
 
 **"The local relay at ... did not answer."** The web app is set to send through a relay on your computer and nothing answered at its address. Start `gostman relay` with the port you entered, check the address under **Preferences**, **Privacy** and press **Test**, or switch back to **Hosted relay**. If the browser asked whether the page may reach apps on this device, allow it.
 
-**A `{{name}}` is sent as written.** No variable with that name is defined in a scope the request sees. In the editor the name is orange when it is missing and green when it is defined. Check that the right environment is picked in the header and that the name matches exactly; names are case-sensitive. See [Variables](variables.md).
+**A `{{name}}` is sent as written.** No variable with that name is defined in a scope the request sees. In the editor a missing name is underlined in orange; a defined one is underlined in the colour of its scope, blue for the active environment. Check that the right environment is picked in the header and that the name matches exactly; names are case-sensitive. See [Variables](variables.md).
 
 **Could not connect, or the host could not be found.** The response panel says which: nothing answered at that host and port, or the name did not resolve. Check that the server is running, the port is right and the address has no typo. On the desktop app a `localhost` address reaches your own machine; a request that goes through a proxy needs the proxy address under **Network**.
 

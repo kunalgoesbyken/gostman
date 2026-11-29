@@ -8,21 +8,24 @@ import { Select } from "./ui/select"
 import { Textarea } from "./ui/textarea"
 import { ShareOpener } from "./ShareOpener"
 import { parseImport } from "../lib/importExport"
+import { bareAddress, readAddress } from "../lib/importAddress"
 import { droppedEntries, pickedEntries, readImportFiles } from "../lib/importerClient"
 import { FORMAT_LABELS, IMPORT_FORMATS, IMPORT_TEXT } from "../lib/importText"
 import { mayBeSpec } from "../lib/openapiSpec"
 import { SHARE_FILE_EXTENSION, findShareReference } from "../lib/share"
 import { SPEC_TEXT } from "../lib/specText"
 import { cn } from "../lib/utils"
+import { useAppStore } from "../store/appStore"
 import { describeCounts } from "../lib/importCounts"
 import { notesIn, remarksOf, skippedOf, warningsIn } from "../lib/importRemarks"
 import { countImported } from "../lib/importSummary"
 
 const PARSE_DELAY_MS = 300
+const ADDRESS_DELAY_MS = 800
 const AUTO_FORMAT = "auto"
 const SPEC_FORMAT = "openapi"
 const HAR_FORMAT = "har"
-const ACCEPTED_FILES = `.zip,.json,.yaml,.yml,.xml,.wsdl,.xsd,.har,.bru,.http,.rest,.hurl,.raml,.apib,.md,.${SHARE_FILE_EXTENSION}`
+const ACCEPTED_FILES = `.zip,.json,.yaml,.yml,.xml,.wsdl,.xsd,.har,.bru,.http,.rest,.hurl,.raml,.apib,.md,.sh,.curl,.txt,.${SHARE_FILE_EXTENSION}`
 
 function useParsedImport(source, readSource, options) {
   const [state, setState] = useState({ result: null, isParsing: false })
@@ -37,7 +40,7 @@ function useParsedImport(source, readSource, options) {
     const timer = setTimeout(async () => {
       const result = await readSource(source, options)
       if (isCurrent) setState({ result, isParsing: false })
-    }, PARSE_DELAY_MS)
+    }, source.delay ?? PARSE_DELAY_MS)
     return () => {
       isCurrent = false
       clearTimeout(timer)
@@ -96,11 +99,14 @@ function ImportSummary({ result, grow, onImport, onBrowse }) {
   )
 }
 
-function ImportFailure({ error }) {
+function ImportFailure({ error, openUrl, onOpenRequest }) {
   return (
-    <p role="alert" className="max-h-32 shrink-0 overflow-y-auto whitespace-pre-wrap rounded-md border border-border p-3 text-xs text-destructive [overflow-wrap:anywhere]">
-      {error}
-    </p>
+    <div className="flex shrink-0 items-start gap-3 rounded-md border border-border p-3">
+      <p role="alert" className="max-h-32 min-w-0 flex-1 overflow-y-auto whitespace-pre-wrap text-xs text-destructive [overflow-wrap:anywhere]">
+        {error}
+      </p>
+      {openUrl && <Button size="sm" variant="outline" onClick={() => onOpenRequest(openUrl)}>{IMPORT_TEXT.openAsRequest}</Button>}
+    </div>
   )
 }
 
@@ -112,12 +118,13 @@ function AddressRow({ address, onChange, onLoad, onPickFile }) {
   return (
     <form onSubmit={submit} className="flex shrink-0 items-center gap-2">
       <Input
-        type="url"
+        type="text"
+        inputMode="url"
         dir="ltr"
         value={address}
         onChange={(event) => onChange(event.target.value)}
-        placeholder={SPEC_TEXT.addressPlaceholder}
-        aria-label={SPEC_TEXT.addressLabel}
+        placeholder={SPEC_TEXT.importAddressPlaceholder}
+        aria-label={SPEC_TEXT.importAddressLabel}
         spellCheck={false}
       />
       <Button type="submit" variant="outline" size="sm" disabled={address.trim() === ""}>{SPEC_TEXT.load}</Button>
@@ -166,16 +173,19 @@ export function ImportTab({ openapi, importer, onPickSpecFile, onImport, onImpor
   const source = useMemo(() => {
     if (remote) return { remote }
     if (files.length > 0) return { files }
-    if (sharedReference === null && text.trim() !== "") return { text, name: fileName || IMPORT_TEXT.pastedName }
+    if (sharedReference === null && text.trim() !== "") return { text, name: fileName || IMPORT_TEXT.pastedName, delay: bareAddress(text, format) ? ADDRESS_DELAY_MS : undefined }
     return null
-  }, [remote, files, sharedReference, text, fileName])
+  }, [remote, files, sharedReference, text, fileName, format])
 
   const options = useMemo(() => ({ format, skipStatic }), [format, skipStatic])
 
   const readSource = useCallback(async (input, chosen) => {
     const importOptions = { skipStatic: chosen.skipStatic }
+    if (input.remote?.url) return readAddress({ openapi, importer }, input.remote.url, chosen.format, importOptions)
     if (input.remote) return openapi.read(input.remote)
     if (input.files) return importer.read(input.files, chosen.format, importOptions)
+    const address = bareAddress(input.text, chosen.format)
+    if (address) return readAddress({ openapi, importer }, address, chosen.format, importOptions)
     const mayUseSpec = chosen.format === AUTO_FORMAT || chosen.format === SPEC_FORMAT
     if (mayUseSpec && mayBeSpec(input.text)) return openapi.read({ text: input.text })
     const local = chosen.format === AUTO_FORMAT ? await parseImport(input.text) : { success: false }
@@ -220,6 +230,10 @@ export function ImportTab({ openapi, importer, onPickSpecFile, onImport, onImpor
       setFileFailure({ success: false, error: read.error })
       return
     }
+    if (read.files.length === 1 && read.files[0].text.trim() === "") {
+      setFileFailure({ success: false, error: IMPORT_TEXT.emptyFile })
+      return
+    }
     if (read.files.length === 1) {
       setText(read.files[0].text)
       setFileName(read.files[0].name)
@@ -243,6 +257,11 @@ export function ImportTab({ openapi, importer, onPickSpecFile, onImport, onImpor
   const handleDragOver = (event) => {
     event.preventDefault()
     setIsDragOver(true)
+  }
+
+  const openAsRequest = (url) => {
+    useAppStore.getState().openRequestTab({ url })
+    onClose()
   }
 
   const confirmImport = async () => {
@@ -308,9 +327,9 @@ export function ImportTab({ openapi, importer, onPickSpecFile, onImport, onImpor
         </div>
       )}
       {isParsing && <p role="status" className="shrink-0 text-xs text-muted-foreground">{IMPORT_TEXT.reading}</p>}
-      {!isParsing && shown && !shown.success && <ImportFailure error={shown.error} />}
+      {!isParsing && shown && !shown.success && <ImportFailure error={shown.error} openUrl={shown.openUrl} onOpenRequest={openAsRequest} />}
       {!isParsing && shown?.success && (
-        <ImportSummary result={shown} grow={fromFiles} onImport={confirmImport} onBrowse={() => openapi.browse(remote || { text })} />
+        <ImportSummary result={shown} grow={fromFiles} onImport={confirmImport} onBrowse={() => openapi.browse(shown.spec?.source || remote || { text })} />
       )}
     </>
   )

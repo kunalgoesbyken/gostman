@@ -16,7 +16,7 @@
       "term": "Bodies and transport",
       "short": "Multipart, files, cookies, proxies, client certificates",
       "page": "requests-and-responses",
-      "text": "JSON, XML, form, multipart and file bodies, a cookie jar, proxy and client certificates, and curl commands pasted straight into a request."
+      "text": "JSON, XML, form, multipart and file bodies, a cookie jar, proxy and client certificates (desktop app and CLI), and curl commands pasted straight into a request."
     },
     "response-viewer": {
       "term": "Responses",
@@ -28,7 +28,7 @@
       "term": "Variables done properly",
       "short": "Five scopes, secrets in your keychain",
       "page": "variables",
-      "text": "Secret variables in your OS keychain, plus global, collection, folder and request scopes, dynamic variables and prompts."
+      "text": "Secret variables in your OS keychain (browser storage in the web version), plus global, collection, folder and request scopes, dynamic variables and prompts."
     },
     "secret-managers": {
       "term": "Secret managers",
@@ -55,7 +55,7 @@
       "term": "Mock server",
       "short": "Serve examples or an OpenAPI spec locally",
       "page": "workspaces-and-mock",
-      "text": "Serve saved examples or an OpenAPI spec locally, with rules and a live request log."
+      "text": "Serve saved examples or an OpenAPI spec locally from the desktop app or the CLI, with rules and a live request log."
     },
     "git-panel": {
       "term": "A real Git panel",
@@ -73,7 +73,7 @@
       "term": "Import and export",
       "short": "Postman, Bruno, Insomnia, OpenAPI and 11 more",
       "page": "import-export-and-specs",
-      "text": "Import Postman, OpenAPI, Insomnia, HAR, WSDL, Bruno, Hoppscotch, Thunder Client, HTTPie, Hurl, Firecamp, RAML, API Blueprint, .http files and curl commands. Export to Postman, OpenAPI, Markdown, .http files or a backup.",
+      "text": "Import Postman, OpenAPI, Insomnia, HAR, WSDL, Bruno, Hoppscotch, Thunder Client, HTTPie for Web, Hurl, Firecamp, RAML, API Blueprint, .http files and curl commands. Export to Postman, Bruno, OpenAPI, HAR, .http files, Hurl, a curl script, Markdown, an HTML docs page or a Gostman backup.",
       "brands": [
         "postman",
         "openapi",
@@ -161,7 +161,7 @@
       "feature": "Load testing",
       "gostman": {
         "state": "included",
-        "text": "Built in."
+        "text": "Built in, in the desktop app and the CLI."
       },
       "postman": {
         "state": "included",

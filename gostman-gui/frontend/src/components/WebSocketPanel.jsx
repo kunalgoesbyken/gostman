@@ -12,6 +12,7 @@ import { shortcutLabel } from "../lib/platform"
 import { protocolOf } from "../lib/realtime/protocols"
 import { readSavedMessages, removeMessage, saveMessage } from "../lib/realtime/savedMessages"
 import { SOCKET_TEXT } from "../lib/socketText"
+import { DesktopAppLink } from "./ErrorActions"
 import { DIALOG_TEXT } from "../lib/dialogText"
 import { useAppStore } from "../store/appStore"
 import {
@@ -202,10 +203,13 @@ export function WebSocketPanel({ tabId, request, variables, sockets, onUpdateReq
   const session = useSocketStore(selectSession(tabId))
   const { url, headers } = request
   const target = useMemo(() => resolveSocketTarget({ url, headers }, variables), [url, headers, variables])
-  const unsentHeaders = target.error ? [] : sockets.unsentHeaders(target.headers)
+  const typedUnsent = target.error ? [] : sockets.unsentHeaders(target.headers)
   const protocol = protocolOf(request)
   const status = STATUS_VIEWS[session.status]
   const isIdle = session.status === SOCKET_IDLE
+  const isChecked = !isIdle && session.unsentHeaders != null
+  const unsentHeaders = isChecked ? session.unsentHeaders : typedUnsent
+  const unsentText = isChecked ? SOCKET_TEXT.unsentHeaders : SOCKET_TEXT.unsentTypedHeaders
   const isOpen = session.status === SOCKET_OPEN
   const canSend = isOpen && (session.draft !== "" || (Boolean(protocol.targetLabel) && session.draftTarget.trim() !== ""))
 
@@ -234,7 +238,7 @@ export function WebSocketPanel({ tabId, request, variables, sockets, onUpdateReq
       </Toolbar>
 
       {unsentHeaders.length > 0 && (
-        <Notice>{SOCKET_TEXT.unsentHeaders(unsentHeaders)}</Notice>
+        <Notice>{unsentText(unsentHeaders)} <DesktopAppLink inline /></Notice>
       )}
 
       {protocol.hasHandshake && <HandshakeBar request={request} disabled={!isIdle} onUpdateRequest={onUpdateRequest} />}

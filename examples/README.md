@@ -38,7 +38,7 @@ The [tutorial](../docs/tutorial-first-collection.md) builds `todo-api` from scra
 todo-api/
   gostman.yaml              marks the folder as a workspace
   environments/Public.yaml  variables for the Public environment
-  environments/Mock.yaml    the same variables, with base_url on the mock server
+  environments/Mock.yaml    the same variables, with baseUrl on the mock server
   Todos/folder.yaml         folder settings: headers, auth, variables
   Todos/List todos.yaml     one file per request
   todos.csv                 a data file for gostman run --data

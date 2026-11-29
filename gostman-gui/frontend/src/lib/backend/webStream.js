@@ -1,5 +1,7 @@
 import { failureResponse } from '../response'
 import { WEB_BACKEND_TEXT } from '../webBackendText'
+import { NETWORK_ERROR } from '../responseError'
+import { failureKind, isTooLarge, reach, statusError } from './relayFetch'
 import {
   END_CANCELLED, END_FAILED, MESSAGE_END, MESSAGE_OPEN, MESSAGE_RESPONSE, SSE_PROTOCOL,
 } from '../sse'
@@ -8,7 +10,6 @@ export const STREAM_CAP_SECONDS = 60
 
 const LINE_BREAK = '\n'
 const JSON_TYPE = 'application/json'
-const NETWORK_ERROR = 'network'
 
 function splitLines(text, pending) {
   const parts = (pending.text + text).split(LINE_BREAK)
@@ -30,12 +31,12 @@ async function readMessages(body, onMessages, track) {
   }
 }
 
-function endOutcome(state, aborted, detail) {
+function endOutcome(state, aborted, detail, kind = NETWORK_ERROR) {
   const ended = { kind: MESSAGE_END, reason: aborted ? END_CANCELLED : END_FAILED, detail }
   if (state.opened) {
     return { ended, response: { ...state.opened, protocol: SSE_PROTOCOL, durationMs: Date.now() - state.started } }
   }
-  return { ended, response: aborted ? failureResponse(END_CANCELLED, WEB_BACKEND_TEXT.cancelled) : failureResponse(NETWORK_ERROR, detail) }
+  return { ended, response: aborted ? failureResponse(END_CANCELLED, WEB_BACKEND_TEXT.cancelled) : failureResponse(kind, detail) }
 }
 
 export async function readStream(url, payload, onMessages, signal) {
@@ -45,17 +46,18 @@ export async function readStream(url, payload, onMessages, signal) {
     if (message.kind === MESSAGE_RESPONSE) state.final = message.response
   })
   try {
-    const answer = await fetch(url, {
+    const answer = await reach(url, {
       method: 'POST',
       headers: { 'Content-Type': JSON_TYPE },
       body: JSON.stringify(payload),
       signal,
     })
+    if (isTooLarge(answer)) throw statusError(answer.status)
     if ((answer.headers.get('content-type') || '').includes(JSON_TYPE)) return await answer.json()
-    if (!answer.ok) throw new Error(WEB_BACKEND_TEXT.proxyAnswered(answer.status))
+    if (!answer.ok) throw statusError(answer.status)
     await readMessages(answer.body, onMessages, track)
   } catch (error) {
-    const outcome = endOutcome(state, signal.aborted, error.message)
+    const outcome = endOutcome(state, signal.aborted, error.message, failureKind(error))
     onMessages([outcome.ended])
     return outcome.response
   }

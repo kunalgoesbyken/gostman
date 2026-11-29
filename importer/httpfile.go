@@ -79,7 +79,8 @@ func looksLikeHTTP(source string) bool {
 		}
 		method, target, explicit := cutSpace(section.requestLine)
 		target = strings.TrimSpace(target)
-		hasAddress := strings.HasPrefix(target, "http://") || strings.HasPrefix(target, "https://") || strings.HasPrefix(target, variableOpen)
+		_, hasHost := hostHeaderValue(section.headers)
+		hasAddress := strings.HasPrefix(target, "http://") || strings.HasPrefix(target, "https://") || strings.HasPrefix(target, variableOpen) || isOriginForm(target) && hasHost
 		return explicit && standardMethods[method] && hasAddress
 	}
 	return false

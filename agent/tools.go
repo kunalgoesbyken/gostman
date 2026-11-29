@@ -31,7 +31,7 @@ var adHocMethods = []string{
 
 var importFormats = []string{
 	importer.FormatAuto, importer.FormatOpenAPI, importer.FormatPostman, importer.FormatInsomnia, importer.FormatBruno,
-	importer.FormatHAR, importer.FormatHTTP, importer.FormatWSDL, formatCurl,
+	importer.FormatHAR, importer.FormatHTTP, importer.FormatWSDL, importer.FormatCurl,
 }
 
 var (

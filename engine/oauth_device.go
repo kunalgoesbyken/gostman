@@ -8,6 +8,8 @@ import (
 	"net/url"
 	"strings"
 	"time"
+
+	"github.com/kunalgoesbyken/gostman/locales"
 )
 
 const defaultDeviceInterval = 5
@@ -20,6 +22,8 @@ type DeviceAuthorization struct {
 	ExpiresAt               int64  `json:"expiresAt"`
 	Interval                int    `json:"interval"`
 	Error                   string `json:"error"`
+
+	Localized *locales.Message `json:"localized,omitempty"`
 }
 
 type devicePayload struct {
@@ -48,7 +52,7 @@ func StartDeviceAuthorization(ctx context.Context, exchange TokenExchange, polic
 	}
 	response := Send(ctx, clientRequest(exchange, config.DeviceURL, fields), policy)
 	if response.Error != "" {
-		return DeviceAuthorization{Error: response.Body}
+		return DeviceAuthorization{Error: response.Body, Localized: response.blockedMessage()}
 	}
 	return readDeviceAuthorization(response, time.Now())
 }

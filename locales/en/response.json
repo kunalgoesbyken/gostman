@@ -25,7 +25,9 @@
     "timeout": "Request timed out",
     "cancelled": "Request cancelled",
     "blocked": "Address blocked",
-    "restricted": "Folder not trusted"
+    "restricted": "Folder not trusted",
+    "unavailable": "Not available in the web app",
+    "relay": "Relay problem"
   },
   "response": {
     "copyBaseUrl": "Copy base URL",
@@ -153,6 +155,21 @@
     "error": "Error",
     "milliseconds": "{{value}} ms",
     "invalidJsonPath": "Invalid JSONPath: {{reason}}",
-    "noPathMatch": "Nothing in the body matches this path"
+    "noPathMatch": "Nothing in the body matches this path",
+    "blockedHint": "The web version sends requests through the hosted relay at gostman.com, which cannot reach localhost or private addresses. To call them, run a local relay on this computer or use the desktop app, which sends requests directly.",
+    "useLocalRelay": "Use a local relay",
+    "getDesktopApp": "Get the desktop app",
+    "blockedHintSelfHosted": "This server blocks localhost and private addresses. Start gostman serve with --allow-private to allow them, or use the desktop app, which sends requests directly.",
+    "openSettings": "Open Settings",
+    "retry": "Try again",
+    "openRelaySettings": "Open relay settings",
+    "switchToHostedRelay": "Switch to hosted relay",
+    "timeoutHint": "Check that the server is up, or raise Timeout in the request Settings.",
+    "timeoutCappedHint": "Timeout in Settings cannot go past it. For slower servers, use a local relay or the desktop app.",
+    "truncatedRelayed": "The relay behind this page cuts responses at this size. Use a local relay or the desktop app to get the full body.",
+    "unavailable": {
+      "files": "{{example}} reads files only in the desktop app. In the web app, choose a file under Body, File instead (up to {{limit}}), or get the desktop app.",
+      "attachments": "Files attached from disk are sent only by the desktop app. In the web app, choose the file again under Body, File (up to {{limit}}), or get the desktop app."
+    }
   }
 }

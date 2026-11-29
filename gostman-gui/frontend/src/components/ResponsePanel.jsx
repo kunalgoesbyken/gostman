@@ -33,10 +33,13 @@ import { VisualizeTab } from "./VisualizeTab"
 import { UnresolvedNotice } from "./UnresolvedNotice"
 import { useClipboardCopy } from "../hooks/useClipboardCopy"
 import { asSentence, lookup } from "../lib/dataUtils"
-import { errorBodyOf } from "../lib/responseError"
+import { RELAY_ERROR, TIMEOUT_ERROR, UNAVAILABLE_ERROR, errorBodyOf, errorHint, isBlocked, isCappedTimeout, unavailableBody } from "../lib/responseError"
+import { maxAttachmentBytes } from "../lib/attachments"
+import { isDesktopApp } from "../lib/platform"
+import { RELAY_LOCAL, useRelayStore } from "../lib/relay"
+import { BlockedActions, DesktopAppLink, RelayActions, SettingsAction } from "./ErrorActions"
 import { formatBytes } from "../lib/byteSize"
 import { isFailedResponse } from "../lib/ai/tasks"
-import { MCP_PROTOCOL } from "../lib/mcp"
 import { shortcutLabel } from "../lib/platform"
 import { AI_TEXT } from "../lib/aiText"
 import { RESPONSE_CHECKS_TEXT } from "../lib/checksText"
@@ -44,7 +47,7 @@ import { callsOf } from "../lib/callHistory"
 import { TAB_BODY, TAB_CALLS } from "../lib/responseTabs"
 import { canSaveAsExample } from "../lib/examples"
 import { deepestLevel, trimmedTree } from "../lib/jsonTree"
-import { DEPTH_SETTINGS, appDefaultDepth, depthLabel, depthOfSetting, requestDepth, settingOfDepth } from "../lib/jsonDepth"
+import { DEPTH_SETTINGS, depthLabel, depthOfSetting, requestDepth, responseDefaultDepth, settingOfDepth } from "../lib/jsonDepth"
 import { adoptSetting, chooseDepth, collapseTarget, expandAll, hasUnopenedNodes, isExpandedIn, noteToggle, opensBeyondLevel, setFilterPath, useTreeEpoch, useTreeView } from "../lib/jsonTreeView"
 import { AUTO_DECODE_BYTES } from "../lib/binary/limits"
 import { LARGE_BODY_CHARS } from "../lib/largeText"
@@ -317,14 +320,24 @@ function ResponseBody({ response, kind, view, json, formatted, filtered, highlig
   return <MediaPreview response={response} kind={kind} />
 }
 
-function ErrorAction({ response, onExplain, onTrust }) {
+function ErrorAction({ response, onExplain, onTrust, onRetry }) {
   if (response.error === RESTRICTED_ERROR && onTrust) return <Button size="sm" variant="outline" onClick={onTrust}>{WORKSPACE_TEXT.trust}</Button>
+  if (isBlocked(response) || isCappedTimeout(response)) return <BlockedActions />
+  if (response.error === TIMEOUT_ERROR) return <SettingsAction />
+  if (response.error === UNAVAILABLE_ERROR) return <DesktopAppLink />
+  if (response.error === RELAY_ERROR) return <RelayActions onRetry={onRetry} />
   return onExplain && <AiButton label={AI_TEXT.buttons.explainError} onClick={onExplain}>{AI_TEXT.buttons.explain}</AiButton>
 }
 
-function ErrorBody({ response, onExplain, onTrust }) {
+const errorDescription = (response) => {
+  const body = asSentence(unavailableBody(response, formatBytes(maxAttachmentBytes())) || errorBodyOf(response))
+  const hint = errorHint(response)
+  return hint ? `${body}\n\n${hint}` : body
+}
+
+function ErrorBody({ response, onExplain, onTrust, onRetry }) {
   const title = lookup(ERROR_TITLES, response.error) || RESPONSE_TEXT.requestFailed
-  return <EmptyState icon={AlertTriangle} title={title} description={asSentence(errorBodyOf(response))} className="whitespace-pre-line" action={<ErrorAction response={response} onExplain={onExplain} onTrust={onTrust} />} />
+  return <EmptyState icon={AlertTriangle} title={title} description={errorDescription(response)} className="whitespace-pre-line" action={<ErrorAction response={response} onExplain={onExplain} onTrust={onTrust} onRetry={onRetry} />} />
 }
 
 function StatusSummary({ response }) {
@@ -516,7 +529,9 @@ function PastResponseNotice({ past, canCompare, onCompare, onBack }) {
   )
 }
 
-export const ResponsePanel = memo(function ResponsePanel({ tabId, response, history = NO_HISTORY, tests, loading, docked = false, jsonDepth = '', onJsonDepthChange, onDownload, onSaveSent, onExportHar, onExportCalls, onSaveExample, onExplain, onTrust }) {
+export const ResponsePanel = memo(function ResponsePanel({ tabId, response, history = NO_HISTORY, tests, loading, docked = false, jsonDepth = '', method = '', onJsonDepthChange, onDownload, onSaveSent, onExportHar, onExportCalls, onSaveExample, onExplain, onTrust, onRetry }) {
+  const relayMode = useRelayStore((state) => state.mode)
+  const usesHostedRelay = !isDesktopApp() && relayMode !== RELAY_LOCAL
   const [isFullscreen, setIsFullscreen] = useState(false)
   const [isCollapsed, setIsCollapsed] = useState(false)
   const [chosenTab, setActiveTab] = useState(TAB_BODY)
@@ -559,8 +574,8 @@ export const ResponsePanel = memo(function ResponsePanel({ tabId, response, hist
   const [searchOpen, setSearchOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [matchIndex, setMatchIndex] = useState(0)
-  const isMcp = shown?.protocol === MCP_PROTOCOL
-  const baseDepth = requestDepth(jsonDepth, isMcp)
+  const defaultDepth = useMemo(() => responseDefaultDepth(method, json), [method, json])
+  const baseDepth = requestDepth(jsonDepth, defaultDepth)
   const treeView = useTreeView(shown, tabId, jsonDepth, baseDepth)
   const filterPath = treeView?.view.filterPath ?? ''
   const debouncedQuery = useDebouncedValue(query, SEARCH_DEBOUNCE_MS)
@@ -636,7 +651,7 @@ export const ResponsePanel = memo(function ResponsePanel({ tabId, response, hist
     if (!shown) return <FeatureEmpty surface="response" icon={FileText} title={RESPONSE_TEXT.noResponseTitle} description={RESPONSE_TEXT.noResponseDescription} />
     if (activeTab === TAB_REQUEST && hasSent) return <Suspense fallback={null}><RequestBodyTab sent={shown.sent} onSave={past ? undefined : onSaveSent} /></Suspense>
     if (activeTab === TAB_TIMELINE && hasTimeline) return <Suspense fallback={null}><TimelineTab timeline={shown.timeline} /></Suspense>
-    if (shown.error) return <ErrorBody response={shown} onExplain={onExplain} onTrust={onTrust} />
+    if (shown.error) return <ErrorBody response={shown} onExplain={onExplain} onTrust={onTrust} onRetry={onRetry} />
     if (activeTab === TAB_TESTS && showsTests) return <TestResults tests={tests} />
     if (activeTab === TAB_CONSOLE) return <ConsolePanel />
     if (activeTab === TAB_VISUALIZE && tests?.visualization) return <VisualizeTab html={tests.visualization} />
@@ -757,7 +772,9 @@ export const ResponsePanel = memo(function ResponsePanel({ tabId, response, hist
           )}
 
           {isOpen && hasResult && shown.truncated && (
-            <Notice tone="warning" icon={Scissors}>{RESPONSE_TEXT.truncated(formatBytes(shown.size))}</Notice>
+            <Notice tone="warning" icon={Scissors} action={usesHostedRelay && <BlockedActions />}>
+              {usesHostedRelay ? `${RESPONSE_TEXT.truncated(formatBytes(shown.size))} ${RESPONSE_TEXT.truncatedRelayed}` : RESPONSE_TEXT.truncated(formatBytes(shown.size))}
+            </Notice>
           )}
 
           {isOpen && <UnresolvedNotice response={shown} tabId={tabId} />}
@@ -778,9 +795,9 @@ export const ResponsePanel = memo(function ResponsePanel({ tabId, response, hist
                 <TreeControls
                   depth={epoch.depth}
                   isRemembered={epoch.depth === baseDepth}
-                  isOpenedBeyond={opensBeyondLevel(epoch, appDefaultDepth(isMcp))}
+                  isOpenedBeyond={opensBeyondLevel(epoch, defaultDepth)}
                   canExpandMore={hasUnopenedNodes(epoch)}
-                  collapseTo={collapseTarget(epoch, appDefaultDepth(isMcp))}
+                  collapseTo={collapseTarget(epoch, defaultDepth)}
                   onChoose={(next) => chooseDepth(epoch, next)}
                   onExpandAll={() => expandAll(epoch)}
                   onRemember={rememberDepth}

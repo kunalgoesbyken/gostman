@@ -1,4 +1,5 @@
 import { AUTH_OAUTH2, GRANT_CLIENT_CREDENTIALS } from './request'
+import { resultFailure } from './responseError'
 import { OAUTH_TEXT } from './oauthText'
 import { findReferences } from './variables'
 
@@ -39,7 +40,7 @@ export const isTokenFresh = (config, now = Date.now()) => (
 export const clearToken = (config) => ({ ...config, accessToken: '', refreshToken: '', idToken: '', expiresAt: 0, tokenEnvironment: '' })
 
 export function withToken(config, token, environmentId) {
-  if (token.error) throw new Error(token.error)
+  if (token.error) throw resultFailure(token)
   const { accessToken, refreshToken, idToken, expiresAt } = token
   return { ...config, accessToken, refreshToken, idToken, expiresAt, tokenEnvironment: environmentId || '' }
 }
@@ -78,7 +79,7 @@ async function deviceToken(backend, payload, onDevice) {
   deviceSignIn = controller
   try {
     const started = await backend.startDeviceAuthorization(payload)
-    if (started.error) throw new Error(started.error)
+    if (started.error) throw resultFailure(started)
     if (controller.signal.aborted) throw new Error(OAUTH_TEXT.cancelled)
     onDevice?.({ userCode: started.userCode, verificationUri: started.verificationUriComplete || started.verificationUri })
     return await pollDevice(backend, payload, started, controller.signal)
@@ -134,7 +135,7 @@ function addressesUnder(typedIssuer, foundIssuer) {
 
 export async function discoverIssuer(backend, config, variables, options) {
   const found = await backend.discoverIssuer({ issuer: config.issuer, variables, options })
-  if (found.error) throw new Error(found.error)
+  if (found.error) throw resultFailure(found)
   const { issuer, address } = addressesUnder(config.issuer, found.issuer)
   return {
     ...config,

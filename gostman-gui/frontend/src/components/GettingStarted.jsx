@@ -9,6 +9,7 @@ import { onboardingProgress } from "../lib/onboarding"
 import { APP_TEXT } from "../lib/appText"
 import { ONBOARDING_TEXT as TEXT } from "../lib/onboardingText"
 import { cn } from "../lib/utils"
+import { SCOPE_ENVIRONMENT } from "../lib/scripting/scopes"
 import { docPath, docSlug } from "../docs/manifest"
 import { useAppStore } from "../store/appStore"
 import { isRtl } from "../hooks/direction"
@@ -19,9 +20,14 @@ import "./variables.css"
 const TUTORIAL_URL = `${WEB_APP_URL}${docPath(docSlug("tutorial-first-collection.md"))}`
 const VIEWPORT_MARGIN = 8
 const POPOVER_WIDTH = 320
-const VARIABLE_LOOKS = { defined: "gm-var-ok", missing: "gm-var-missing" }
+const VARIABLE_LOOKS = {
+  defined: { className: "gm-var-ok", "data-scope": SCOPE_ENVIRONMENT },
+  missing: { className: "gm-var-missing" },
+}
 
-export function useOnboardingProgress() {
+const IDLE_PROGRESS = { steps: [], doneCount: 0, nextId: '', isComplete: false }
+
+export function useOnboardingProgress(enabled = true) {
   const requestHistory = useAppStore((s) => s.requestHistory)
   const requests = useAppStore((s) => s.requests)
   const collectionVariables = useAppStore((s) => s.collectionVariables)
@@ -29,8 +35,8 @@ export function useOnboardingProgress() {
   const globalEnvironments = useAppStore((s) => s.globalEnvironments)
   const onboardingSteps = useAppStore((s) => s.onboardingSteps)
   return useMemo(
-    () => onboardingProgress({ requestHistory, requests, collectionVariables, environments, globalEnvironments, onboardingSteps }),
-    [requestHistory, requests, collectionVariables, environments, globalEnvironments, onboardingSteps]
+    () => (enabled ? onboardingProgress({ requestHistory, requests, collectionVariables, environments, globalEnvironments, onboardingSteps }) : IDLE_PROGRESS),
+    [enabled, requestHistory, requests, collectionVariables, environments, globalEnvironments, onboardingSteps]
   )
 }
 
@@ -39,7 +45,9 @@ export function useOnboardingCompletion() {
   const isDismissed = useAppStore((s) => s.welcomeDismissed)
   const showNotice = useAppStore((s) => s.showNotice)
   const isRunnerOpen = useAppStore((s) => s.runner.isOpen)
-  const { isComplete } = useOnboardingProgress()
+  const [isFinished, setIsFinished] = useState(false)
+  const progress = useOnboardingProgress(hydrated && !isDismissed && !isFinished)
+  const isComplete = isFinished || progress.isComplete
   const wasComplete = useRef(null)
   const isNoticeDue = useRef(false)
 
@@ -50,7 +58,10 @@ export function useOnboardingCompletion() {
     }
     if (wasComplete.current === false && isComplete && !isDismissed) isNoticeDue.current = true
     wasComplete.current = isComplete
-    if (isComplete) rememberWelcomeDismissed()
+    if (isComplete) {
+      rememberWelcomeDismissed()
+      setIsFinished(true)
+    }
     if (isNoticeDue.current && !isRunnerOpen) {
       isNoticeDue.current = false
       showNotice(TEXT.completeNotice)
@@ -82,16 +93,19 @@ function StepMarker({ number, isDone, isNext }) {
   )
 }
 
-function VariableLegend({ entries }) {
+function VariableLegend({ lead, entries }) {
   return (
-    <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-      {entries.map((entry) => (
-        <li key={entry.name} className="flex items-center gap-1.5">
-          <code className={cn("px-1 font-mono text-foreground", VARIABLE_LOOKS[entry.look])}>{entry.name}</code>
-          {entry.label}
-        </li>
-      ))}
-    </ul>
+    <div className="mt-2 text-xs text-muted-foreground">
+      <p>{lead}</p>
+      <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
+        {entries.map((entry) => (
+          <li key={entry.name} className="flex items-center gap-1.5">
+            <code {...VARIABLE_LOOKS[entry.look]} className={cn("px-1 font-mono text-foreground", VARIABLE_LOOKS[entry.look].className)}>{entry.name}</code>
+            {entry.label}
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }
 
@@ -108,7 +122,7 @@ function Step({ id, number, isDone, isNext, onBegin }) {
         {isNext && (
           <>
             <p className="mt-0.5 text-xs text-muted-foreground">{text.hint}</p>
-            {text.legend && <VariableLegend entries={text.legend} />}
+            {text.legend && <VariableLegend lead={text.legendLead} entries={text.legend} />}
             <Button size="sm" className="mt-2" onClick={() => onBegin(id)}>{text.action}</Button>
           </>
         )}
@@ -204,7 +218,7 @@ export function GettingStartedButton({ onBegin }) {
   const hydrated = useAppStore((s) => s.hydrated)
   const isDismissed = useAppStore((s) => s.welcomeDismissed)
   const hideWelcome = useAppStore((s) => s.hideWelcome)
-  const progress = useOnboardingProgress()
+  const progress = useOnboardingProgress(hydrated && !isDismissed)
   const [anchor, setAnchor] = useState(null)
   const buttonRef = useRef(null)
   const close = useCallback(() => setAnchor(null), [])

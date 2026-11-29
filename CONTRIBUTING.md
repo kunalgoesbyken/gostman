@@ -42,6 +42,12 @@ cd gostman-gui/frontend && npm run i18n:check && npm run build && npm run build:
 go generate ./locales && git diff --exit-code -- locales     # repository root
 ```
 
+## Tests and pull requests
+
+The repository keeps no test files, tracked or not. Write the tests you run in a scratch folder or module outside the checkout (a Go module with `replace github.com/kunalgoesbyken/gostman => <path to your checkout>` works), and describe in the pull request what you ran and what it showed. A test file added to a pull request is dropped when it is merged.
+
+A pull request from a fork gets a comment from the Vercel bot asking for authorization to deploy a preview. You can ignore it; the maintainer checks previews separately.
+
 ## Contributor License Agreement
 
 Every contributor signs the [CLA](CLA.md) once. When you open your first pull request, a bot comments with the sentence to post as a new comment; the check passes after you do. You keep the copyright in your work.

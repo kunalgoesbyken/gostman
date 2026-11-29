@@ -51,6 +51,7 @@
     "exploreHint_one": "Search the {{count}} feature in Gostman, try it with a sample and read how it works.",
     "exploreHint_other": "Search the {{count}} features in Gostman, try them with a sample and read how they work.",
     "copied": "Copied {{command}}",
+    "installCli": "Install the command line",
     "copyFailed": "Could not copy {{command}}",
     "toolsMenu": "Tools",
     "toolsMenuHint": "Everything Gostman can do with your requests, by job",
@@ -61,7 +62,8 @@
       "mockCapture": "Mock and capture",
       "shareGit": "Share and Git"
     },
-    "cliLine": "In a terminal"
+    "cliLine": "In a terminal",
+    "cliInstallLead": "No gostman command on this computer yet? Install it first:"
   },
   "featureWords": {
     "rest": {
@@ -280,6 +282,11 @@
       "blurb": "Bring in Postman, Bruno, Insomnia, OpenAPI, HAR, WSDL, .http files and curl commands.",
       "synonyms": "import postman bruno insomnia openapi swagger har wsdl http curl migrate"
     },
+    "curlImport": {
+      "title": "curl scripts in Import",
+      "blurb": "Import a file or a paste with many curl commands. Each one becomes a saved request, named by the comment above it.",
+      "synonyms": "curl sh bash script commands import paste"
+    },
     "firecampImport": {
       "title": "Firecamp import",
       "blurb": "Import Firecamp collection exports: folders, REST requests, headers and scripts.",
@@ -287,13 +294,13 @@
     },
     "specImporters": {
       "title": "More import formats",
-      "blurb": "Import Hoppscotch, Thunder Client, HTTPie, Hurl, RAML and API Blueprint files. Hurl is also an export format. Paw files are not read.",
+      "blurb": "Import Hoppscotch, Thunder Client, HTTPie for Web, Hurl, RAML and API Blueprint files, and Restfox exports, which are read as Insomnia or Postman. Hurl is also an export format. Paw files are not read.",
       "synonyms": "hoppscotch thunder client hurl raml blueprint httpie restfox import migrate"
     },
     "export": {
       "title": "Export",
-      "blurb": "Write a collection to Postman, OpenAPI, Markdown, .http files or a backup.",
-      "synonyms": "export postman openapi markdown backup http"
+      "blurb": "Write a collection to Postman, Bruno, OpenAPI, HAR, .http files, Hurl, a curl script, Markdown, an HTML docs page or a Gostman backup.",
+      "synonyms": "export postman bruno openapi har hurl curl markdown html docs backup http"
     },
     "share": {
       "title": "Share links",

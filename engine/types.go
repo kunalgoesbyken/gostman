@@ -126,11 +126,12 @@ const (
 )
 
 const (
-	ErrorConfig    = "config"
-	ErrorNetwork   = "network"
-	ErrorTimeout   = "timeout"
-	ErrorCancelled = "cancelled"
-	ErrorBlocked   = "blocked"
+	ErrorConfig      = "config"
+	ErrorNetwork     = "network"
+	ErrorTimeout     = "timeout"
+	ErrorCancelled   = "cancelled"
+	ErrorBlocked     = "blocked"
+	ErrorUnavailable = "unavailable"
 )
 
 type Response struct {

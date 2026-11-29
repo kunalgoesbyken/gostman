@@ -3,11 +3,18 @@ import { createStoredState } from './storage'
 const STORAGE_KEY = 'gostman.relay'
 const WEB_PROTOCOLS = ['http:', 'https:']
 
-const RELAY_HOSTED = 'hosted'
+export const RELAY_HOSTED = 'hosted'
 export const RELAY_LOCAL = 'local'
 export const RELAY_MODES = [RELAY_HOSTED, RELAY_LOCAL]
 
-export class RelayUnreachableError extends Error {
+export class RelayError extends Error {
+  constructor(message) {
+    super(message)
+    this.name = 'RelayError'
+  }
+}
+
+export class RelayUnreachableError extends RelayError {
   constructor(origin, message) {
     super(message)
     this.name = 'RelayUnreachableError'

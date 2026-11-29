@@ -23,6 +23,7 @@ import { applyRequestEdits, extractInSandbox, requestSubject, responseSubject, r
 import { acceptedCookies, scriptCookies } from './scripting/scriptCookies'
 import { scriptedRequest } from './scripting/subjects'
 import { rememberResolved } from './resolvedSecrets'
+import { UNAVAILABLE_ERROR } from './responseError'
 import { placeholderNames } from './placeholders'
 import { blockedMessage, generatedTexts, generationsFor, sentVariables } from './requestVariables'
 import { parseRows } from './rows'
@@ -209,7 +210,7 @@ async function checkedVariables(backend, request, referenced) {
 async function resolveReferences(backend, request, lineage, trace) {
   const targets = referenceTargets(store(), request, namesInUse(lineage, request))
   if (Object.keys(targets).length === 0) return {}
-  if (!backend.secrets) throw new Error(SECRETS_TEXT.desktopOnly)
+  if (!backend.secrets) throw Object.assign(new Error(SECRETS_TEXT.desktopOnly), { kind: UNAVAILABLE_ERROR })
   const resolved = await trace.timed(secretsEntry(targets), () => backend.secrets.resolve(targets))
   rememberResolved(resolved)
   return resolved
@@ -294,7 +295,7 @@ export function createExecutor(backend) {
     try {
       referenced = await resolveReferences(backend, request, lineage, trace)
     } catch (error) {
-      return stop(request, error.message)
+      return stop(request, error.message, error.kind)
     }
     const early = await withAskedValues(request, referenced, prompts)
     if (early === null) return stop(request, EXECUTION_TEXT.promptDeclined, CANCELLED_ERROR)

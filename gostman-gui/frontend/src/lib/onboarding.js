@@ -1,6 +1,9 @@
-import { isPlainObject, parseJSON } from './dataUtils'
-import { parseAssertions } from './scripting/assertions'
+import { callsOf } from './callHistory'
+import { isSampleRequest } from './samples'
+import { isActiveAssertion, parseAssertions } from './scripting/assertions'
 import { readStoredJSON, writeStored } from './storage'
+import { findReferences } from './variables'
+import { asText, environmentEntries } from './variableScopes'
 
 const STORAGE_KEY = 'gostman.onboarding'
 
@@ -12,24 +15,62 @@ export const STEP_RUN = 'run'
 export const STEP_EXPLORE = 'explore'
 
 const RETIRED_SAMPLE_REQUEST_ID = '1'
+const PLACEHOLDER_OPEN = '{{'
 
-const definesVariables = (text) => {
-  const variables = parseJSON(text, {})
-  return isPlainObject(variables) && Object.keys(variables).length > 0
+const isOwnRequest = (request) => request.id !== RETIRED_SAMPLE_REQUEST_ID && !isSampleRequest(request)
+
+const gotResponse = (entry) => callsOf(entry).some((call) => !call.noResponse)
+
+const isSet = ({ value, secret, ref, enabled }) => enabled && (secret || Boolean(ref) || asText(value).trim() !== '')
+
+const activeOf = (environments, id) => environments.find((environment) => environment.id === id)
+
+function setVariableNames(state) {
+  const holders = [
+    { variables: state.collectionVariables },
+    activeOf(state.environments, state.activeEnvironmentId),
+    activeOf(state.globalEnvironments, state.activeGlobalEnvironmentId),
+  ].filter(Boolean)
+  return new Set(holders.flatMap((holder) => environmentEntries(holder).filter(isSet).map((entry) => entry.name)))
 }
 
-const isOwnRequest = (request) => request.id !== RETIRED_SAMPLE_REQUEST_ID
+const collectNames = (value, found) => {
+  if (typeof value === 'string') {
+    if (value.includes(PLACEHOLDER_OPEN)) findReferences(value).forEach((reference) => found.add(reference.name))
+  } else if (value !== null && typeof value === 'object') {
+    Object.values(value).forEach((inner) => collectNames(inner, found))
+  }
+  return found
+}
 
-const hasCheck = (request) => parseAssertions(request.assertions).length > 0 || request.postScript.trim() !== ''
+const namesByRequest = new WeakMap()
+
+const namesIn = (request) => {
+  if (!namesByRequest.has(request)) namesByRequest.set(request, collectNames(request, new Set()))
+  return namesByRequest.get(request)
+}
+
+function usesSetVariable(state) {
+  const names = setVariableNames(state)
+  if (names.size === 0) return false
+  const wanted = [...names]
+  return state.requests.some((request) => isOwnRequest(request) && wanted.some((name) => namesIn(request).has(name)))
+}
+
+const checkByRequest = new WeakMap()
+
+const hasCheck = (request) => {
+  if (!checkByRequest.has(request)) {
+    checkByRequest.set(request, parseAssertions(request.assertions).some(isActiveAssertion) || request.postScript.trim() !== '')
+  }
+  return checkByRequest.get(request)
+}
 
 const COMPLETION = {
-  [STEP_SEND]: (state) => state.requestHistory.length > 0,
+  [STEP_SEND]: (state) => state.requestHistory.some(gotResponse),
   [STEP_SAVE]: (state) => state.requests.some(isOwnRequest),
-  [STEP_VARIABLE]: (state) => (
-    definesVariables(state.collectionVariables)
-    || [...state.environments, ...state.globalEnvironments].some((environment) => definesVariables(environment.variables))
-  ),
-  [STEP_CHECK]: (state) => state.requests.some(hasCheck),
+  [STEP_VARIABLE]: usesSetVariable,
+  [STEP_CHECK]: (state) => state.requests.some((request) => isOwnRequest(request) && hasCheck(request)),
   [STEP_RUN]: (state) => state.onboardingSteps.includes(STEP_RUN),
   [STEP_EXPLORE]: (state) => state.onboardingSteps.includes(STEP_EXPLORE),
 }

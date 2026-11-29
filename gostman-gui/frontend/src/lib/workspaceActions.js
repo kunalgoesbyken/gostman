@@ -7,8 +7,7 @@ import { createCaptureActions } from './captureSession'
 import { createLoadTestActions } from './loadTestSession'
 import { createNegativeActions } from './negativeSession'
 import { createMonitorActions } from './monitors/monitorSession'
-import { asSentence } from './dataUtils'
-import { localizedText } from './localized'
+import { UNAVAILABLE_ERROR, errorMessageOf as messageOf, failureState, failureText as failureOf } from './responseError'
 import { createExampleActions } from './exampleActions'
 import { createImporterClient } from './importerClient'
 import { createScanClient } from './scanClient'
@@ -28,6 +27,7 @@ import { compareTools, rememberTools } from './mcpChecks'
 import { HAR_FILE_NAME, HAR_MEDIA_TYPE, historyToHar } from './harExport'
 import { createMockActions } from './mockServer'
 import { withoutPassphrases } from './network'
+import { EXAMPLE_VARIABLE_NAME } from './variableExample'
 import { STEP_CHECK, STEP_EXPLORE, STEP_RUN, STEP_SAVE, STEP_SEND, STEP_VARIABLE } from './onboarding'
 import { forgetLastResponses } from './lastResponses'
 import { getPreferences } from './preferences'
@@ -79,8 +79,9 @@ import { CALLS_FILE_NAME, CSV_MEDIA_TYPE, callsCsv } from './callsCsv'
 import { shownUrl } from './shownUrl'
 import { environmentForFolder, findActiveEnvironment, isFlowTab, isSpecTab, selectActiveTab, selectActiveVariables, selectResolvedVariables, useAppStore } from '../store/appStore'
 import { ownedVariableCount, scopedFolderNames, scopedImport } from './environmentScope'
+import { curlCommands } from './curlPaste'
 
-const UNRECORDED_ERRORS = ['config', 'script', 'cancelled', RESTRICTED_ERROR]
+const UNRECORDED_ERRORS = ['config', 'script', 'cancelled', RESTRICTED_ERROR, UNAVAILABLE_ERROR]
 const EXPORT_TAB = 'export'
 const SHARE_TAB = 'share'
 const DESTRUCTIVE = 'destructive'
@@ -91,8 +92,6 @@ const activeTab = () => selectActiveTab(store())
 const tabById = (tabId) => store().tabs.find((candidate) => candidate.id === tabId)
 const activeVariables = () => selectActiveVariables(store())
 const activeEnvironmentId = () => findActiveEnvironment(store())?.id || ''
-const messageOf = (error) => localizedText(error?.localized, error?.message || String(error))
-const failureOf = (error) => asSentence(messageOf(error))
 const warn = (title, error) => store().showAlert(title, failureOf(error), DIALOG_TEXT.ok, 'warning')
 const idsOf = (items) => items.map((item) => item.id)
 
@@ -168,7 +167,7 @@ export function createWorkspaceActions(backend) {
       setToken(tab.id, await obtainToken(backend, auth.oauth2, activeVariables(), options, { environmentId: activeEnvironmentId(), onDevice }))
       store().patchTab(tab.id, { tokenRequest: null })
     } catch (error) {
-      store().patchTab(tab.id, { tokenRequest: { isPending: false, error: failureOf(error) } })
+      store().patchTab(tab.id, { tokenRequest: { isPending: false, ...failureState(error) } })
     }
   }
 
@@ -181,7 +180,7 @@ export function createWorkspaceActions(backend) {
       setToken(tab.id, oauth2)
       store().patchTab(tab.id, { tokenRequest: { isPending: false, error: '', notice: OAUTH_TEXT.discovered(oauth2.issuer) } })
     } catch (error) {
-      store().patchTab(tab.id, { tokenRequest: { isPending: false, error: failureOf(error) } })
+      store().patchTab(tab.id, { tokenRequest: { isPending: false, ...failureState(error) } })
     }
   }
 
@@ -204,7 +203,7 @@ export function createWorkspaceActions(backend) {
     try {
       store().patchTab(tab.id, { grpcSchema: await backend.describeGrpc(withInheritance(store(), tab.request), activeVariables()) })
     } catch (error) {
-      store().patchTab(tab.id, { grpcSchema: { error: failureOf(error) } })
+      store().patchTab(tab.id, { grpcSchema: failureState(error) })
     }
   }
 
@@ -221,7 +220,7 @@ export function createWorkspaceActions(backend) {
       if (!changes || changes.firstSeen) rememberTools(catalog)
       return { ...catalog, changes }
     } catch (error) {
-      return { error: failureOf(error) }
+      return failureState(error)
     }
   }
 
@@ -398,12 +397,14 @@ export function createWorkspaceActions(backend) {
     { text: CURL_FILES_TEXT.withoutThem, run: () => fillFromCurl(tabId, withoutActiveContent(parsed)) },
   )
 
-  const pasteCurl = attempt(TEXT.curlFailed, async (command) => {
+  const pasteCurl = attempt(TEXT.curlFailed, async (text) => {
     const tabId = activeTab().id
-    const parsed = normalizeRequest(await backend.parseCurl(command))
+    const [command, ...others] = curlCommands(text)
+    const parsed = normalizeRequest(await backend.parseCurl(command ?? text))
     const paths = filePathsIn([parsed])
     if (paths.length > 0) askAboutCurlFiles(tabId, parsed, paths)
     else fillFromCurl(tabId, parsed)
+    if (others.length > 0) store().showNotice(TEXT.curlMore(others.length), null, { label: TEXT.curlImportAll, run: () => store().openImportDialog() })
   })
 
   const scopedNote = (data) => {
@@ -748,7 +749,7 @@ export function createWorkspaceActions(backend) {
   const onboardingSteps = {
     [STEP_SEND]: sendSample,
     [STEP_SAVE]: saveLatestRequest,
-    [STEP_VARIABLE]: () => store().openEnvironmentDialog(),
+    [STEP_VARIABLE]: () => store().defineVariable(EXAMPLE_VARIABLE_NAME),
     [STEP_CHECK]: openTests,
     [STEP_RUN]: () => openRunner(),
     [STEP_EXPLORE]: () => {

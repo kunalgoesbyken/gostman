@@ -144,6 +144,8 @@ func parseSending(arguments []string) (sending, error) {
 		return parsed, err
 	case len(positional) != 1 && len(positional) != 2:
 		return parsed, errors.New("name a saved request, or give a method and a url")
+	case len(positional) == 2 && givesCurlCommand(positional):
+		return parsed, errCurlCommand
 	case namesSavedRequest(positional) && parsed.describesRequest():
 		return parsed, errors.New("--header and --data belong to a request given as a method and a url")
 	case parsed.view.MaxBodyBytes < 1 || parsed.view.MaxBodyBytes > agent.HighestBodyBytes:
@@ -153,6 +155,14 @@ func parseSending(arguments []string) (sending, error) {
 	parsed.view.IncludeBinary = parsed.asJSON
 	parsed.view.Revealable = true
 	return parsed, parsed.finish()
+}
+
+var errCurlCommand = errors.New("send does not read curl commands: it takes a saved request, or a method and a url, such as gostman send GET https://example.com. To send a curl command, save it in a file, run gostman import <file> --out <folder>, then gostman send --workspace <folder> <request name>")
+
+func givesCurlCommand(positional []string) bool {
+	first, _, hasWords := strings.Cut(strings.TrimSpace(positional[0]), " ")
+	name := strings.ToLower(first)
+	return (name == "curl" || name == "curl.exe") && (hasWords || len(positional) == 2)
 }
 
 func namesSavedRequest(positional []string) bool {
@@ -167,6 +177,9 @@ func (s sending) collection() (runner.Collection, error) {
 		return runner.Load(currentFolder)
 	}
 	if namesSavedRequest(s.positional) {
+		if givesCurlCommand(s.positional) {
+			return runner.Collection{}, errCurlCommand
+		}
 		return runner.Collection{}, unsavedReferenceError(s.positional[0])
 	}
 	return runner.Collection{}, nil
@@ -188,7 +201,11 @@ func (s sending) fileRoot() string {
 
 func (s sending) target(client *agent.Client, stored runner.Collection) (runner.Listed, error) {
 	if namesSavedRequest(s.positional) {
-		return client.Find(stored, s.positional[0])
+		found, err := client.Find(stored, s.positional[0])
+		if err != nil && givesCurlCommand(s.positional) {
+			return runner.Listed{}, fmt.Errorf("%w (%s)", errCurlCommand, err)
+		}
+		return found, err
 	}
 	return s.compose(client, s.positional[0], s.positional[1])
 }

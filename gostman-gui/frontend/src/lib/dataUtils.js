@@ -18,7 +18,9 @@ export const lookup = (table, key) => (Object.hasOwn(table, key) ? table[key] : 
 
 export const pluralize = (count, noun) => `${count} ${noun}${count === 1 ? '' : 's'}`
 
-export const asSentence = (text) => text.charAt(0).toUpperCase() + text.slice(1)
+const startsWithAddress = (text) => text.split(' ', 1)[0].includes('://')
+
+export const asSentence = (text) => (startsWithAddress(text) ? text : text.charAt(0).toUpperCase() + text.slice(1))
 
 export function formatSize(bytes) {
   if (bytes < KILOBYTE) return `${bytes} B`

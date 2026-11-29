@@ -4,6 +4,7 @@ import { DialogBody } from "./ui/dialog"
 import { EmptyState } from "./ui/emptyState"
 import { CopyTextButton } from "./CopyTextButton"
 import { LearnMore } from "./LearnMore"
+import { CliInstallHint } from "./CliInstallHint"
 import { featureBlurb, featureById, featureToolLabel, webAlternative } from "../lib/featureIndex"
 import { FEATURES_TEXT as TEXT } from "../lib/featuresText"
 import { downloadFor, downloadUrl } from "./landing/downloads"
@@ -43,6 +44,7 @@ export function DesktopOnlyDetails({ featureId, showsPurpose = false, isStart = 
       {showsPurpose && <p className="max-w-prose text-xs text-muted-foreground">{featureBlurb(feature)}</p>}
       <p className="max-w-prose text-xs text-muted-foreground">{webAlternative(feature) ?? TEXT.desktopOnlyBody}</p>
       {feature.command && <TerminalLine command={feature.command} isStart={isStart} />}
+      {feature.command && <div className="w-full max-w-sm text-start"><CliInstallHint lead={TEXT.cliInstallLead} /></div>}
       <div className={cn("flex flex-wrap gap-2", !isStart && "justify-center")}>
         <DownloadLink />
         <LearnMore feature={feature} />

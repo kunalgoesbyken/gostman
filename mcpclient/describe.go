@@ -88,7 +88,7 @@ func listAll[T any](ctx context.Context, l *lister, method string) ([]T, answer,
 }
 
 func Describe(ctx context.Context, target Target, policy engine.Policy) (Catalog, error) {
-	ctx, cancel := context.WithTimeout(ctx, policy.Timeout(target.Options))
+	ctx, cancel := policy.WithTimeout(ctx, target.Options)
 	defer cancel()
 
 	catalog, err := describe(ctx, target, policy)

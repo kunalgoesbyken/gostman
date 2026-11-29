@@ -144,6 +144,11 @@ func ParseCurl(command string) (Request, error) {
 	if err != nil {
 		return Request{}, err
 	}
+	return parseCurlTokens(tokens)
+}
+
+func parseCurlTokens(tokens []string) (Request, error) {
+	tokens = withoutPrompt(tokens)
 	if len(tokens) == 0 || !isCurlProgram(tokens[0]) {
 		return Request{}, locales.Errorf(locales.EngineCurlNotCurl, nil)
 	}
@@ -152,6 +157,7 @@ func ParseCurl(command string) (Request, error) {
 	var words []curlWord
 	unknown := ""
 	optionsEnded := false
+	var err error
 	for i := 1; i < len(tokens); i++ {
 		token := tokens[i]
 		switch {
@@ -530,6 +536,10 @@ func isCmdCommand(command string) bool {
 }
 
 func cmdUnescape(command string) string {
+	return cmdUnescapeQuotes(command, false)
+}
+
+func cmdUnescapeQuotes(command string, backslashEscapes bool) string {
 	var out strings.Builder
 	quoted := false
 	runes := []rune(command)
@@ -537,7 +547,9 @@ func cmdUnescape(command string) string {
 		char := runes[i]
 		switch {
 		case char == '"':
-			quoted = !quoted
+			if !backslashEscapes || !escapedQuote(runes, i) {
+				quoted = !quoted
+			}
 			out.WriteRune(char)
 		case char == '^' && !quoted:
 			i++
@@ -549,6 +561,14 @@ func cmdUnescape(command string) string {
 		}
 	}
 	return out.String()
+}
+
+func escapedQuote(runes []rune, at int) bool {
+	count := 0
+	for index := at - 1; index >= 0 && runes[index] == '\\'; index-- {
+		count++
+	}
+	return count%2 == 1
 }
 
 func crtSplit(command string) []string {
@@ -601,74 +621,6 @@ func crtSplit(command string) []string {
 		tokens = append(tokens, current.String())
 	}
 	return tokens
-}
-
-func shellSplit(command string) ([]string, error) {
-	var (
-		tokens  []string
-		current strings.Builder
-		inToken bool
-		quote   rune
-		ansi    bool
-	)
-	runes := []rune(command)
-	flush := func() {
-		if inToken {
-			tokens = append(tokens, current.String())
-			current.Reset()
-			inToken = false
-		}
-	}
-
-	for i := 0; i < len(runes); i++ {
-		char := runes[i]
-		switch {
-		case quote == '\'':
-			if char == '\'' {
-				quote, ansi = 0, false
-			} else if ansi && char == '\\' && i+1 < len(runes) {
-				var text string
-				text, i = ansiEscape(runes, i+1)
-				current.WriteString(text)
-			} else {
-				current.WriteRune(char)
-			}
-		case quote == '"':
-			if char == '"' {
-				quote = 0
-			} else if char == '\\' && i+1 < len(runes) && strings.ContainsRune("\"\\$`\n", runes[i+1]) {
-				i++
-				if runes[i] != '\n' {
-					current.WriteRune(runes[i])
-				}
-			} else {
-				current.WriteRune(char)
-			}
-		case char == '\'' || char == '"':
-			quote, inToken = char, true
-		case char == '$' && i+1 < len(runes) && runes[i+1] == '\'':
-			i++
-			quote, ansi, inToken = '\'', true, true
-		case char == '\\' && i+1 < len(runes):
-			i++
-			if runes[i] != '\n' {
-				current.WriteRune(runes[i])
-				inToken = true
-			}
-		case char == '`' && i+1 < len(runes) && runes[i+1] == '\n':
-			i++
-		case char == ' ' || char == '\t' || char == '\n':
-			flush()
-		default:
-			current.WriteRune(char)
-			inToken = true
-		}
-	}
-	if quote != 0 {
-		return nil, locales.Errorf(locales.EngineCurlUnclosedQuote, nil)
-	}
-	flush()
-	return tokens, nil
 }
 
 var ansiCharacters = map[rune]string{

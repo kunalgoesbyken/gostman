@@ -508,15 +508,15 @@ init
 
 import
   Create a workspace from an Insomnia, HAR, WSDL, Bruno, Postman, OpenAPI,
-  Hoppscotch, Thunder Client, Firecamp, HTTPie, Hurl, RAML, API Blueprint,
-  Gostman
-  export or .http file or folder. Imports add data only; scripts and
-  OAuth settings are kept and reported, tokens and cookie values are never
-  carried over.
+  Hoppscotch, Thunder Client, Firecamp, HTTPie, Hurl, RAML, API Blueprint
+  or Gostman export, a .http file, curl commands or a folder. Imports add
+  data only; scripts and OAuth settings are kept and reported, tokens and
+  cookie values are never carried over.
 
   --format <name>       auto, insomnia, har, wsdl, bruno, postman, openapi,
-                        gostman, http, hoppscotch, thunder, firecamp, httpie, hurl, raml
-                        or blueprint (default auto: detected from the content)
+                        gostman, http, hoppscotch, thunder, firecamp, httpie,
+                        hurl, raml, blueprint or curl (default auto: detected
+                        from the content)
   --out <folder>        workspace folder to create (required)
   --skip-static         HAR: leave out images, fonts, styles and scripts
 

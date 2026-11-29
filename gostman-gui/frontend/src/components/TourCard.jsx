@@ -5,8 +5,9 @@ import { TOUR_TEXT as TEXT } from "../lib/tourText"
 import { updatePreferences, usePreferences } from "../lib/preferences"
 import { useShortcutLabel } from "../hooks/useShortcuts"
 import { useAppStore } from "../store/appStore"
+import { EXAMPLE_VARIABLE } from "../lib/variableExample"
 
-const VARIABLE_EXAMPLE = "{{base_url}}"
+const SEND_STEP = TOUR_STEP_IDS.indexOf("send")
 
 function useTourTrigger() {
   const hasHistory = useAppStore((s) => s.requestHistory.length > 0)
@@ -16,14 +17,15 @@ function useTourTrigger() {
   return hydrated && !isWelcomeDismissed && (hasHistory || hasRequests)
 }
 
-export const TourCard = memo(function TourCard() {
+export const TourCard = memo(function TourCard({ isHidden = false }) {
   const { tourStep } = usePreferences()
   const isReplaying = useTourStore((s) => s.isReplaying)
   const isTriggered = useTourTrigger()
+  const hasSent = useAppStore((s) => s.requestHistory.length > 0)
   const paletteShortcut = useShortcutLabel("commandPalette")
   const [replayStep, setReplayStep] = useState(0)
-  const step = isReplaying ? replayStep : tourStep
-  const isShown = isReplaying || (isTriggered && tourStep < TOUR_FINISHED)
+  const step = isReplaying ? replayStep : Math.max(tourStep, hasSent ? SEND_STEP + 1 : SEND_STEP)
+  const isShown = !isHidden && (isReplaying || (isTriggered && step < TOUR_FINISHED))
 
   const finish = () => {
     updatePreferences({ tourStep: TOUR_FINISHED })
@@ -48,7 +50,7 @@ export const TourCard = memo(function TourCard() {
 
   if (!isShown) return null
   const id = TOUR_STEP_IDS[step]
-  const body = id === "variables" ? TEXT.steps.variables.body({ example: VARIABLE_EXAMPLE }) : id === "explore" ? TEXT.steps.explore.body({ shortcut: paletteShortcut }) : TEXT.steps[id].body
+  const body = id === "variables" ? TEXT.steps.variables.body({ example: EXAMPLE_VARIABLE }) : id === "explore" ? TEXT.steps.explore.body({ shortcut: paletteShortcut }) : TEXT.steps[id].body
 
   return (
     <section aria-label={TEXT.label} className="flex flex-col gap-2 rounded-md border border-border bg-background p-3 text-xs max-sm:flex-row max-sm:flex-wrap max-sm:items-center max-sm:gap-y-0 max-sm:rounded-none max-sm:border-x-0 max-sm:border-b-0 max-sm:px-3 max-sm:py-1 max-sm:shrink-0 sm:w-80">

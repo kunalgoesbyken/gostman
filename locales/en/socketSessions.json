@@ -9,6 +9,7 @@
     "connected": "Connected",
     "couldNotConnect": "Could not connect: {{message}}",
     "connecting": "Connecting to {{url}}",
-    "disconnected": "Disconnected"
+    "disconnected": "Disconnected",
+    "headersNotSent": "Not sent, because a browser allows only Sec-WebSocket-Protocol on a WebSocket: {{names}}"
   }
 }

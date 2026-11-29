@@ -25,6 +25,8 @@ var documentReaders = map[string]func(*collector, document){
 	kindHTTPie:                (*collector).readHTTPie,
 	kindRAML:                  (*collector).readRAML,
 	kindBlueprint:             (*collector).readBlueprint,
+	kindCurl:                  (*collector).readCurl,
+	kindPostmanLegacy:         (*collector).readPostmanLegacy,
 }
 
 func classifyForeign(data any) string {

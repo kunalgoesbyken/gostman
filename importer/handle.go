@@ -100,8 +100,9 @@ func emptyError(files []File, result Result) error {
 func (c *collector) accept(files []File, format string) []document {
 	var accepted []document
 	for _, file := range files {
-		doc := classify(file)
+		doc := classify(file, format)
 		switch {
+		case len(files) > 1 && doc.kind != kindCurl && isShellScript(file.Name):
 		case doc.err != nil:
 			c.skip(locales.ImporterSkipFileError, locales.Params{"file": file.Name, "detail": doc.err.Error()})
 		case doc.kind == kindUnknown:

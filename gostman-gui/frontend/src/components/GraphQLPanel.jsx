@@ -5,6 +5,7 @@ import { Button } from "./ui/button"
 import { EmptyState } from "./ui/emptyState"
 import { Input } from "./ui/input"
 import { Notice, Panel, PanelBody, ResizablePane, SIDE_PANE, SectionLabel, Toolbar } from "./ui/panel"
+import { FailureNotice } from "./BlockedNotice"
 import { EDGE_START } from "../hooks/usePaneResize"
 import { GRAPHQL_SCHEMA_PANE } from "../lib/layout"
 import { Textarea } from "./ui/textarea"
@@ -138,7 +139,7 @@ function SchemaTypes({ types }) {
 function SchemaContent({ schema }) {
   if (schema?.types) return <SchemaTypes types={schema.types} />
   if (schema?.loading) return <SkeletonLines label={BUILDER_TEXT.loading} lines={6} />
-  if (schema?.error) return <Notice tone="destructive">{schema.error}</Notice>
+  if (schema?.error) return <FailureNotice failure={schema} />
   return (
     <PanelBody>
       <EmptyState icon={Network} title={BUILDER_TEXT.noSchemaTitle} description={TEXT.schemaDescription} />

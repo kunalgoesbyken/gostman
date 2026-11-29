@@ -9,7 +9,9 @@
       "closed": "Connection closed (code {{code}})",
       "closedWithReason": "Connection closed (code {{code}}: {{reason}})",
       "notConnected": "Could not connect (code {{code}})",
-      "notConnectedWithReason": "Could not connect (code {{code}}: {{reason}})"
+      "notConnectedWithReason": "Could not connect (code {{code}}: {{reason}})",
+      "notConnectedHint": "The browser does not say why. Check that the server is running and the address is right, that it accepts connections from this page's address (Origin), and use wss:// if it is not on this computer. If it needs headers other than Sec-WebSocket-Protocol, use the desktop app.",
+      "insecure": "Browsers refuse ws:// from an https page. Use wss://, or use the desktop app."
     },
     "graphql": {
       "subscribing": "Connection acknowledged. Subscribing.",

@@ -9,7 +9,7 @@ export const FAQ = [
   },
   {
     question: "What happens to my collections if Gostman stops being developed?",
-    answer: "They keep working. A folder workspace is plain YAML in your own repository, the desktop app and the command line need no Gostman server, and collections export to Postman, Bruno, OpenAPI, HAR and .http files. The code is open source, so anyone can fork it and carry it on.",
+    answer: "They keep working. A folder workspace is plain YAML in your own repository, the desktop app and the command line need no Gostman server, and collections export to Postman, Bruno, OpenAPI, HAR, .http files, Hurl and curl scripts. The code is open source, so anyone can fork it and carry it on.",
   },
   {
     question: "Where do my secrets and tokens go?",

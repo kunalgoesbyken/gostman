@@ -3,7 +3,7 @@ name: Get one todo
 description: Uses the todo_id variable that List todos extracted from its response.
 order: 2
 method: GET
-url: "{{base_url}}/todos/{{todo_id}}"
+url: "{{baseUrl}}/todos/{{todo_id}}"
 assertions:
   - expression: res.status
     operator: eq

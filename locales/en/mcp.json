@@ -140,7 +140,8 @@
         "issuerMissing": "The authorization server metadata sets authorization_response_iss_parameter_supported, but the answer had no iss parameter, so it was rejected to prevent a mix-up attack. Add iss to the redirect back to Gostman, or stop advertising support for it.",
         "issuerWrong": "The iss parameter of the answer is not the issuer of the authorization server Gostman signed in with, so the answer was discarded to prevent a mix-up attack. Send the issuer exactly as it appears in the authorization server metadata.",
         "tokenFailed": "The token endpoint did not return an access token. Check that the client ID, the redirect address and the resource parameter are accepted.",
-        "stillRejected": "The server still refuses the token. It may expect a different audience or scope: compare the resource and scope below with what the server checks."
+        "stillRejected": "The server still refuses the token. It may expect a different audience or scope: compare the resource and scope below with what the server checks.",
+        "blocked": "This server is on localhost or a private address."
       },
       "attempts": "Requests"
     },

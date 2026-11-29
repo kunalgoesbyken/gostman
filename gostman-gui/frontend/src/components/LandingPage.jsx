@@ -50,6 +50,8 @@ const PLATFORMS = [...groupByOs(DOWNLOADS).map((group) => group.name), "the web"
 
 const AVAILABILITY = `Open source · ${formatList(PLATFORMS)}`
 
+const WEB_REACH = "The web version calls public APIs. For localhost and private networks, use the desktop app or run gostman relay."
+
 const introStep = (step) => ({ "--intro-step": step })
 
 const NAV_LINK = cn(buttonVariants({ variant: "ghost", size: "sm" }), "gap-2 text-sm hover:bg-muted/50", PHONE_TOUCH_TARGET)
@@ -172,6 +174,7 @@ export function LandingPage({ onGetStarted }) {
                 <CallToActions onGetStarted={onGetStarted} className="intro pt-4" style={introStep(1)} />
 
                 <p className="intro text-sm text-muted-foreground [text-wrap:balance]" style={introStep(1)}>{AVAILABILITY}</p>
+                <p className="intro text-xs text-muted-foreground [text-wrap:balance]" style={introStep(1)}>{WEB_REACH}</p>
               </div>
             </div>
           </section>
@@ -209,6 +212,7 @@ export function LandingPage({ onGetStarted }) {
               </p>
               <CallToActions onGetStarted={onGetStarted} className="mt-8" />
               <p className="mt-6 text-sm text-muted-foreground">{AVAILABILITY}</p>
+              <p className="mt-2 text-xs text-muted-foreground [text-wrap:balance]">{WEB_REACH}</p>
               <InstallCommands className="relative mx-auto mt-10 max-w-2xl text-left" />
               <AgentStart className="mt-6" />
             </div>

@@ -6,6 +6,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"io"
+	"math"
 	"mime"
 	"net/http"
 	"strings"
@@ -82,7 +83,7 @@ func exchange(ctx context.Context, r Request, policy Policy, timeline *recorder)
 	if IsRawMethod(r.Method) {
 		return sendRaw(ctx, r, policy)
 	}
-	ctx, cancel := context.WithTimeout(ctx, policy.Timeout(r.Options))
+	ctx, cancel := policy.WithTimeout(ctx, r.Options)
 	defer cancel()
 
 	setup, err := newExchange(ctx, r, policy, timeline)
@@ -105,7 +106,11 @@ func (s *exchangeSetup) perform(ctx context.Context, limit int64) Response {
 }
 
 func setupFailure(err error) Response {
-	failure := withLocalized(Failure(ErrorConfig, err.Error()), locales.Whole(err))
+	kind := ErrorConfig
+	if errors.Is(err, errFilesUnavailable) || errors.Is(err, errAttachmentsUnavailable) {
+		kind = ErrorUnavailable
+	}
+	failure := withLocalized(Failure(kind, err.Error()), locales.Whole(err))
 	failure.Unresolved = UnresolvedIn(err)
 	return failure
 }
@@ -234,11 +239,17 @@ func describe(incoming *http.Response, cookies *cookieLog) Response {
 	}
 }
 
-func (p Policy) Timeout(options Options) time.Duration {
-	timeout := defaultTimeout
+const maxTimeoutMs int64 = math.MaxInt64 / int64(time.Millisecond)
+
+func requestedTimeout(options Options) time.Duration {
 	if options.TimeoutMs > 0 {
-		timeout = time.Duration(options.TimeoutMs) * time.Millisecond
+		return time.Duration(min(int64(options.TimeoutMs), maxTimeoutMs)) * time.Millisecond
 	}
+	return defaultTimeout
+}
+
+func (p Policy) Timeout(options Options) time.Duration {
+	timeout := requestedTimeout(options)
 	if p.MaxTimeout > 0 && timeout > p.MaxTimeout {
 		return p.MaxTimeout
 	}
@@ -274,7 +285,7 @@ func classify(ctx context.Context, err error) Response {
 	case errors.Is(err, errBlockedAddress), errors.Is(err, errHostNotPermitted):
 		return withLocalized(Failure(ErrorBlocked, err.Error()), locales.Find(err))
 	case errors.Is(ctx.Err(), context.DeadlineExceeded):
-		return Failed(ErrorTimeout, locales.New(locales.EngineFailureTimeout, nil))
+		return Failed(ErrorTimeout, TimeoutMessage(ctx))
 	case errors.Is(ctx.Err(), context.Canceled):
 		return Failed(ErrorCancelled, locales.New(locales.EngineFailureCancelled, nil))
 	default:

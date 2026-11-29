@@ -5,6 +5,7 @@ import { formatList } from './i18n/format'
 const text = messages('socketSessions', english, (t) => ({
   socketSessions: {
     undefinedVariables: (names) => t('socketSessions.undefinedVariables', { names: formatList(names, 'unit') }),
+    headersNotSent: (names) => t('socketSessions.headersNotSent', { names: formatList(names, 'unit') }),
   },
 }))
 

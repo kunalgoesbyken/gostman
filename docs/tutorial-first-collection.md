@@ -16,14 +16,14 @@ The request is now in the sidebar. Everything you save stays on your device.
 
 Typing the same host into every request makes it hard to point the collection at another server later. Put it in an environment instead.
 
-1. Open **Environments** with the sliders icon next to the environment picker in the header.
-2. Choose **New environment**, name it **Public** and add a row with the variable `base_url` and the value `https://jsonplaceholder.typicode.com`. Changes are saved as you type.
+1. Open **Environments** with the layers icon next to the environment picker in the header.
+2. Choose **New environment**, name it **Public** and add a row with the variable `baseUrl` and the value `https://jsonplaceholder.typicode.com`. Changes are saved as you type.
 3. Close the dialog. A new environment becomes the active one, so the environment picker shows **Public**.
-4. Change the URL of **List todos** to `{{base_url}}/todos?userId=1`. The name turns green because the active environment defines it; an orange name means it is not defined.
+4. Change the URL of **List todos** to `{{baseUrl}}/todos?userId=1`. The name is underlined in blue because the active environment defines it; an orange underline means it is not defined.
 
 Send it again to confirm nothing changed, then press **Save**. See [Variables](variables.md) for every scope and how they override each other.
 
-![List todos with the URL written as {{base_url}}/todos?userId=1, the Mock environment chosen in the header and the 200 OK response with its three checks passing](../screenshots/first-request.webp)
+![List todos with the URL written as {{baseUrl}}/todos?userId=1, the Mock environment chosen in the header and the 200 OK response with its three checks passing](../screenshots/first-request.webp)
 
 ## 3. Group requests in a folder
 
@@ -58,14 +58,14 @@ Real flows chain requests: log in, then use the token; create a record, then fet
 
 1. On **List todos**, open the **Extract** tab and add a rule: set **Variable** to `todo_id`, **From** to **JSON body** and **Path or name** to `$[0].id`, and leave **Keep in** on **Environment**.
 2. Press **Save** and send **List todos**. The rule copies the first todo's id into `todo_id` in the active environment.
-3. Right-click **Todos** in the sidebar, or use the menu button beside it, and choose **New request**. Name it **Get one todo**, enter the URL `{{base_url}}/todos/{{todo_id}}` and send it. Hovering `todo_id` shows the value it will use.
+3. Right-click **Todos** in the sidebar, or use the menu button beside it, and choose **New request**. Name it **Get one todo**, enter the URL `{{baseUrl}}/todos/{{todo_id}}` and send it. Hovering `todo_id` shows the value it will use.
 4. On its **Checks** tab, add `res.status` equals `200` and `res.body.id` equals `{{todo_id}}`, then press **Save**. Expected values can use variables, so the check follows whatever **List todos** returned.
 
 For checks that do not fit in one row, such as validating against a JSON Schema or comparing two fields, write a post-response script. [Scripts and checks](scripting-and-settings.md#examples) has examples.
 
 ## 6. Send a body
 
-1. Choose **New request** in the **Todos** menu again, name it **Create a todo**, pick the method **POST** and enter the URL `{{base_url}}/todos`.
+1. Choose **New request** in the **Todos** menu again, name it **Create a todo**, pick the method **POST** and enter the URL `{{baseUrl}}/todos`.
 2. On the **Body** tab choose **JSON** and enter:
 
    ```json

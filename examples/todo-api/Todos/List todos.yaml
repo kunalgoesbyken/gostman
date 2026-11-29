@@ -3,7 +3,7 @@ name: List todos
 description: Lists todos for one user and keeps the id of the first one for the next request.
 order: 1
 method: GET
-url: "{{base_url}}/todos?userId=1"
+url: "{{baseUrl}}/todos?userId=1"
 extractors:
   - name: todo_id
     source: body

@@ -1,5 +1,5 @@
 id: env-public
 name: Public
 variables:
-  base_url: https://httpbin.org
+  baseUrl: https://httpbin.org
   username: demo

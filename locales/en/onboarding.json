@@ -13,7 +13,7 @@
     "steps": {
       "send": {
         "title": "Send a request",
-        "hint": "Send a sample request to a public echo service and read the response.",
+        "hint": "Send a sample request to a public echo service and read the response. The step is done once a request gets a response.",
         "action": "Send sample request"
       },
       "save": {
@@ -23,10 +23,11 @@
       },
       "variable": {
         "title": "Add a variable",
-        "hint": "Define baseUrl once in an environment, then write {{example}} wherever you need it.",
+        "hint": "Add baseUrl with the value https://httpbin.org to the active environment, then change a saved request's address to {{example}}/anything and save it.",
         "action": "Open environments",
-        "defined": "defined",
-        "missing": "not defined yet"
+        "legendLead": "How a request marks variables:",
+        "defined": "set in the active environment",
+        "missing": "not set yet"
       },
       "check": {
         "title": "Add a check",
@@ -35,7 +36,7 @@
       },
       "run": {
         "title": "Run your requests together",
-        "hint": "The runner sends every saved request in order and reports which checks passed.",
+        "hint": "Open the runner and press Run. It sends every saved request in order and reports which checks passed.",
         "action": "Open the runner"
       },
       "explore": {

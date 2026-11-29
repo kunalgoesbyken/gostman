@@ -19,8 +19,18 @@ export const unsentBrowserHeaders = (headers) => headers
   .filter((header) => !isProtocolHeader(header))
   .map(([name]) => name)
 
+const SECURITY_ERROR = 'SecurityError'
+
+function openWebSocket(url, protocols) {
+  try {
+    return new WebSocket(url, protocols)
+  } catch (error) {
+    throw error?.name === SECURITY_ERROR ? new Error(REALTIME_TEXT.browser.insecure) : error
+  }
+}
+
 export async function openBrowserSocket(url, headers, handlers) {
-  const socket = new WebSocket(url, subprotocols(headers))
+  const socket = openWebSocket(url, subprotocols(headers))
   let wasOpen = false
   socket.binaryType = 'arraybuffer'
   socket.onopen = () => {

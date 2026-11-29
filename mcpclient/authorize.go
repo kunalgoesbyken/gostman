@@ -30,6 +30,7 @@ const (
 
 	ProblemLocalCommand      = "localCommand"
 	ProblemUnreachable       = "unreachable"
+	ProblemBlocked           = "blocked"
 	ProblemNoChallenge       = "noResourceMetadata"
 	ProblemNotProtected      = "notProtected"
 	ProblemAnswered          = "answered"
@@ -157,7 +158,7 @@ type discovery struct {
 }
 
 func DiscoverAuthorization(ctx context.Context, query AuthQuery, policy engine.Policy) AuthPlan {
-	ctx, cancel := context.WithTimeout(ctx, policy.Timeout(query.Target.Options))
+	ctx, cancel := policy.WithTimeout(ctx, query.Target.Options)
 	defer cancel()
 	d := &discovery{
 		ctx:     ctx,
@@ -200,7 +201,7 @@ func (d *discovery) probe() bool {
 	answered, err := d.post(prepared)
 	step := AuthStep{Step: StepProbe, Outcome: OutcomeOK, Attempts: []AuthAttempt{answered.attempt}}
 	if err != nil {
-		step.Outcome, step.Problem, step.Detail = OutcomeFailed, ProblemUnreachable, err.Error()
+		step.Outcome, step.Problem, step.Detail = OutcomeFailed, probeProblem(err), err.Error()
 		return d.record(step)
 	}
 	status := answered.attempt.Status
@@ -210,6 +211,13 @@ func (d *discovery) probe() bool {
 	}
 	d.record(step)
 	return d.readChallenge(status, answered.header.Values(headerAuthenticate))
+}
+
+func probeProblem(err error) string {
+	if engine.IsBlockedAddress(err) {
+		return ProblemBlocked
+	}
+	return ProblemUnreachable
 }
 
 func (d *discovery) post(prepared engine.Prepared) (fetched, error) {

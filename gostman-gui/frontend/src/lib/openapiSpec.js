@@ -1,12 +1,38 @@
+import { isPlainObject } from './dataUtils'
+import { webLimitMessageFor } from './importLimits'
 import { SPEC_TEXT } from './specText'
 
 const SNIFF_LENGTH = 65536
-const SPEC_MARKERS = ['"openapi"', '"swagger"', 'openapi:', 'swagger:']
+const SPEC_KEYS = ['openapi', 'swagger']
 const KEYS_PER_REQUEST = 200
 
+const parsedObject = (text) => {
+  try {
+    return { root: JSON.parse(text) }
+  } catch {
+    return null
+  }
+}
+
+const withoutQuotes = (key) => key.replaceAll('"', '').replaceAll("'", '')
+
+const INDENTS = [' ', '\t']
+
+const rootKeyOf = (line) => {
+  const colon = line.indexOf(':')
+  if (colon <= 0 || INDENTS.includes(line[0])) return ''
+  return withoutQuotes(line.slice(0, colon).trim())
+}
+
+const hasSpecKey = (root) => isPlainObject(root) && SPEC_KEYS.some((key) => Object.hasOwn(root, key))
+
+const namesSpecKey = (head) => SPEC_KEYS.some((key) => head.includes(`"${key}"`))
+
 export const mayBeSpec = (text) => {
-  const head = text.slice(0, SNIFF_LENGTH)
-  return SPEC_MARKERS.some((marker) => head.includes(marker))
+  const trimmed = text.trimStart()
+  if (!trimmed.startsWith('{')) return text.split('\n').some((line) => SPEC_KEYS.includes(rootKeyOf(line)))
+  const parsed = parsedObject(trimmed)
+  return parsed ? hasSpecKey(parsed.root) : namesSpecKey(trimmed.slice(0, SNIFF_LENGTH))
 }
 
 const sourceOf = (input) => {
@@ -41,6 +67,8 @@ export function createSpecClient(backend) {
   }
 
   async function read(source) {
+    const oversized = webLimitMessageFor(source)
+    if (oversized) return { success: false, error: oversized }
     try {
       const pages = await readPages(source)
       const [first] = pages

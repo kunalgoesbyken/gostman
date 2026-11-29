@@ -1,6 +1,7 @@
 import { compareVersions } from './versions.js'
 
 export const RELEASES = [
+  { version: '1.25.0', ids: ['curl-import'] },
   { version: '1.23.0', ids: ['tool-tray'] },
   { version: '1.22.0', ids: ['tool-windows'] },
   { version: '1.20.0', ids: ['grpc-import-paths'] },

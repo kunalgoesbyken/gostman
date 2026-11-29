@@ -7,6 +7,7 @@ const COUNT_SEPARATOR = '; '
 const HTML_EXAMPLE = '{{name}}'
 const SECRET_EXAMPLE = '{{NAME}}'
 const ACTIVE_KINDS = ['scripts', 'oauth', 'commands', 'sockets', 'files']
+const WEB_LIMIT = '4.5 MB'
 
 const text = messages('import', english, (t) => {
   const quoted = (names) => names.map((name) => t('importResult.quoted', { name }))
@@ -24,6 +25,7 @@ const text = messages('import', english, (t) => {
   return {
     import: {
       tooLarge: (name, size, limit) => t('import.tooLarge', { name, size, limit }),
+      tooLargeForWeb: (size) => t('import.tooLargeForWeb', { size, limit: WEB_LIMIT }),
       sourceLine: (source, label, counts) => t('import.sourceLine', { source, label, counts }),
     },
     export: {
@@ -89,8 +91,9 @@ export const IMPORT_FORMATS = [
   { value: 'hoppscotch', label: 'Hoppscotch' },
   { value: 'thunder', label: 'Thunder Client' },
   { value: 'firecamp', label: 'Firecamp' },
-  { value: 'httpie', label: 'HTTPie' },
+  { value: 'httpie', get label() { return text.importFormats.httpie } },
   { value: 'hurl', label: 'Hurl' },
+  { value: 'curl', label: 'curl' },
   { value: 'raml', label: 'RAML' },
   { value: 'blueprint', label: 'API Blueprint' },
   { value: 'wsdl', label: 'WSDL' },

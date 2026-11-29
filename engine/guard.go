@@ -1,9 +1,9 @@
 package engine
 
 import (
-	"fmt"
 	"context"
 	"errors"
+	"fmt"
 	"net"
 	"time"
 
@@ -64,6 +64,20 @@ func isBlockedIP(ip net.IP) bool {
 		}
 	}
 	return false
+}
+
+func BlockedMessage(err error) *locales.Message {
+	if !IsBlockedAddress(err) {
+		return nil
+	}
+	return locales.Find(err)
+}
+
+func (r Response) blockedMessage() *locales.Message {
+	if r.Error != ErrorBlocked {
+		return nil
+	}
+	return r.Localized
 }
 
 func IsBlockedAddress(err error) bool {

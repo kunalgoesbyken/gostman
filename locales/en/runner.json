@@ -19,7 +19,7 @@
       "json": "JSON"
     },
     "schedule": "Schedule this run",
-    "cliLine": "The same run in a terminal",
+    "cliLine": "The same run in a terminal, after you export the collection as gostman-export.json:",
     "shells": {
       "posix": "macOS and Linux",
       "powershell": "PowerShell"

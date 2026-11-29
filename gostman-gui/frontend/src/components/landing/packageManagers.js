@@ -1,4 +1,5 @@
-import { GO_MODULE, HOMEBREW_TAP, SCOOP_BUCKET_URL } from "../../lib/siteLinks"
+import { GO_INSTALL_COMMAND, HOMEBREW_CLI_COMMAND, SCOOP_BUCKET_COMMAND, SCOOP_CLI_COMMAND } from "../../lib/cliInstall"
+import { HOMEBREW_TAP } from "../../lib/siteLinks"
 import { BLANK, command, muted } from "./terminalLines"
 
 const APP = muted("Desktop app")
@@ -9,13 +10,13 @@ export const PACKAGE_MANAGERS = [
     id: "homebrew",
     label: "Homebrew",
     os: "macos",
-    lines: [APP, command(`brew install --cask ${HOMEBREW_TAP}/gostman`), BLANK, CLI, command(`brew install ${HOMEBREW_TAP}/gostman-cli`)],
+    lines: [APP, command(`brew install --cask ${HOMEBREW_TAP}/gostman`), BLANK, CLI, command(HOMEBREW_CLI_COMMAND)],
   },
   {
     id: "scoop",
     label: "Scoop",
     os: "windows",
-    lines: [command(`scoop bucket add gostman ${SCOOP_BUCKET_URL}`), BLANK, APP, command("scoop install gostman"), BLANK, CLI, command("scoop install gostman-cli")],
+    lines: [command(SCOOP_BUCKET_COMMAND), BLANK, APP, command("scoop install gostman"), BLANK, CLI, command(SCOOP_CLI_COMMAND)],
   },
   {
     id: "aur",
@@ -26,7 +27,7 @@ export const PACKAGE_MANAGERS = [
   {
     id: "go",
     label: "Go",
-    lines: [CLI, command(`go install ${GO_MODULE}/cmd/gostman@latest`)],
+    lines: [CLI, command(GO_INSTALL_COMMAND)],
   },
 ]
 

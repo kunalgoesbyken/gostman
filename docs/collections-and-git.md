@@ -153,7 +153,7 @@ A new, blank tab with no response shows the **Welcome to Gostman** panel. Its **
 
 Steps are worked out from your data, so after an import the steps it covers are already ticked. While steps remain, a button in the header names the next one and shows your progress, for example **Next: Add a variable 2/6**; it opens the same list. **Hide** in that list, or the close button on the panel, puts both away. When every step is done the button disappears and the panel no longer opens by itself. The **Show welcome** command in the command palette brings the panel back at any time.
 
-The **Add a variable** step also shows how variables look: a name in double braces is green when the active environment defines it and orange when it is missing. **Read the tutorial**, under the list, opens the [tutorial](tutorial-first-collection.md), which goes through the same steps in more depth.
+The **Add a variable** step also shows how variables look: a name in double braces is underlined in blue when the active environment defines it and in orange when it is missing. **Read the tutorial**, under the list, opens the [tutorial](tutorial-first-collection.md), which goes through the same steps in more depth.
 
 Below the list, **Other ways to start** offers:
 

@@ -33,12 +33,19 @@ const (
 	actionDescribe = "describe"
 	actionInvoke   = "invoke"
 	actionAuth     = "auth"
-
-	hostedBlockedHint = "The hosted web app cannot reach localhost or private network addresses. Use the desktop app, or run gostman relay and choose it under Preferences, Privacy."
 )
+
+func relayNetwork() *engine.Network {
+	network, err := engine.NewNetwork(engine.NetworkConfig{ProxyMode: engine.ProxySystem, Advice: engine.RelayAdvice})
+	if err != nil {
+		return nil
+	}
+	return network
+}
 
 var Policy = engine.Policy{
 	BlockPrivate:      true,
+	Network:           relayNetwork(),
 	RecordBody:        true,
 	MaxResponseBytes:  3 << 20,
 	MaxTimeout:        30 * time.Second,
@@ -82,13 +89,15 @@ type curlResult struct {
 }
 
 type describeResult struct {
-	Schema *rpc.Schema `json:"schema,omitempty"`
-	Error  string      `json:"error,omitempty"`
+	Schema    *rpc.Schema      `json:"schema,omitempty"`
+	Error     string           `json:"error,omitempty"`
+	Localized *locales.Message `json:"localized,omitempty"`
 }
 
 type catalogResult struct {
-	Catalog *mcpclient.Catalog `json:"catalog,omitempty"`
-	Error   string             `json:"error,omitempty"`
+	Catalog   *mcpclient.Catalog `json:"catalog,omitempty"`
+	Error     string             `json:"error,omitempty"`
+	Localized *locales.Message   `json:"localized,omitempty"`
 }
 
 func Handler(w http.ResponseWriter, r *http.Request) {
@@ -170,19 +179,12 @@ func publicHost(r *http.Request) string {
 	return r.Host
 }
 
-func explainBlocked(response engine.Response) engine.Response {
-	if response.Error == engine.ErrorBlocked {
-		response.Body = hostedBlockedHint + "\n\n" + response.Body
-	}
-	return response
-}
-
 func send(r *http.Request) engine.Response {
 	var request engine.Request
 	if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
 		return engine.Failure(engine.ErrorConfig, "the request could not be read: "+err.Error())
 	}
-	return explainBlocked(engine.MarkProxied(engine.Send(r.Context(), request, Policy)))
+	return engine.MarkProxied(engine.Send(r.Context(), request, Policy))
 }
 
 func streamEvents(w http.ResponseWriter, r *http.Request) {
@@ -205,7 +207,7 @@ func streamEvents(w http.ResponseWriter, r *http.Request) {
 		}
 		controller.Flush()
 	}
-	response := explainBlocked(engine.Stream(r.Context(), request, Policy, write))
+	response := engine.Stream(r.Context(), request, Policy, write)
 	write([]engine.StreamMessage{{Kind: engine.StreamResponse, Response: &response}})
 }
 
@@ -366,7 +368,7 @@ func describeGrpc(r *http.Request) describeResult {
 	}
 	schema, err := rpc.Describe(r.Context(), target, Policy)
 	if err != nil {
-		return describeResult{Error: err.Error()}
+		return describeResult{Error: err.Error(), Localized: locales.Whole(err)}
 	}
 	return describeResult{Schema: &schema}
 }
@@ -376,7 +378,7 @@ func invokeGrpc(r *http.Request) engine.Response {
 	if err := json.NewDecoder(r.Body).Decode(&call); err != nil {
 		return engine.Failure(engine.ErrorConfig, "the request could not be read: "+err.Error())
 	}
-	return explainBlocked(rpc.Invoke(r.Context(), call, Policy))
+	return rpc.Invoke(r.Context(), call, Policy)
 }
 
 func describeMcp(r *http.Request) catalogResult {
@@ -386,7 +388,7 @@ func describeMcp(r *http.Request) catalogResult {
 	}
 	catalog, err := mcpclient.Describe(r.Context(), target, Policy)
 	if err != nil {
-		return catalogResult{Error: err.Error()}
+		return catalogResult{Error: err.Error(), Localized: locales.Whole(err)}
 	}
 	return catalogResult{Catalog: &catalog}
 }
@@ -396,7 +398,7 @@ func invokeMcp(r *http.Request) engine.Response {
 	if err := json.NewDecoder(r.Body).Decode(&call); err != nil {
 		return engine.Failure(engine.ErrorConfig, "the request could not be read: "+err.Error())
 	}
-	return explainBlocked(mcpclient.Invoke(r.Context(), call, Policy))
+	return mcpclient.Invoke(r.Context(), call, Policy)
 }
 
 func discoverMcpAuthorization(r *http.Request) mcpclient.AuthPlan {

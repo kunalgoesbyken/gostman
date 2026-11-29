@@ -9,6 +9,7 @@ const text = messages('socket', english, (t) => ({
     truncated: (shown, total) => t('socket.truncated', { shown: formatNumber(shown), total: formatNumber(total) }),
     dropped: (dropped, limit) => t('socket.dropped', { dropped: formatNumber(dropped), limit: formatNumber(limit) }),
     unsentHeaders: (names) => t('socket.unsentHeaders', { names: formatList(names, 'unit') }),
+    unsentTypedHeaders: (names) => t('socket.unsentTypedHeaders', { names: formatList(names, 'unit') }),
     composer: (shortcut) => t('socket.composer', { shortcut }),
   },
 }))
