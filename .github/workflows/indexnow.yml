@@ -1,0 +1,25 @@
+name: IndexNow
+
+on:
+  deployment_status:
+
+permissions: {}
+
+jobs:
+  ping:
+    if: github.event.deployment_status.state == 'success' && github.event.deployment.environment == 'Production'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send the sitemap to IndexNow
+        env:
+          SITE: https://gostman.com
+        run: |
+          key="$(curl -fsS "$SITE/indexnow.txt")"
+          urls="$(curl -fsS "$SITE/sitemap.xml" | grep -o '<loc>[^<]*</loc>' | sed -e 's/<loc>//' -e 's#</loc>##' | jq -R . | jq -s .)"
+          jq -n --arg host "${SITE#https://}" --arg key "$key" --arg location "$SITE/indexnow.txt" --argjson urls "$urls" \
+            '{host: $host, key: $key, keyLocation: $location, urlList: $urls}' > body.json
+          status="$(curl -sS -o response.txt -w '%{http_code}' -X POST https://api.indexnow.org/indexnow \
+            -H 'Content-Type: application/json; charset=utf-8' --data @body.json)"
+          echo "IndexNow answered $status for $(jq '.urlList | length' body.json) URLs"
+          cat response.txt
+          case "$status" in 200|202) ;; *) exit 1 ;; esac
