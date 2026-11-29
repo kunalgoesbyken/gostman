@@ -4,6 +4,8 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 
 ## [Unreleased]
 
+## [1.25.0] - 2026-11-30
+
 ### Added
 
 - `install.sh` and `install.ps1`, a one-line install of the command line that checks the download against `SHA256SUMS`: `curl -fsSL https://gostman.com/install.sh | sh` on macOS and Linux (to `~/.local/bin`, or `/usr/local/bin` as root) and `irm https://gostman.com/install.ps1 | iex` on Windows (to the `cli` folder of the Windows installers, added to your user PATH).
