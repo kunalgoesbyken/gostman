@@ -37,6 +37,8 @@ SetCompressor /SOLID lzma
 !include "Sections.nsh"
 !include "gostman_path.nsh"
 
+Var PurgeData
+
 !ifndef ARG_CLI_BINARY
     !define ARG_CLI_BINARY "..\..\..\..\cli-staging\windows-amd64\gostman.exe"
 !endif
@@ -70,8 +72,12 @@ ManifestDPIAware true
 !insertmacro MUI_PAGE_WELCOME # Welcome to the installer page.
 # !insertmacro MUI_PAGE_LICENSE "resources\eula.txt" # Adds a EULA page to the installer
 !insertmacro MUI_PAGE_COMPONENTS # Which parts to install.
+!define MUI_PAGE_CUSTOMFUNCTION_LEAVE gostmanDirectoryLeave
 !insertmacro MUI_PAGE_DIRECTORY # In which folder install page.
 !insertmacro MUI_PAGE_INSTFILES # Installing page.
+!define MUI_FINISHPAGE_RUN
+!define MUI_FINISHPAGE_RUN_TEXT "Launch Gostman"
+!define MUI_FINISHPAGE_RUN_FUNCTION gostmanLaunch
 !insertmacro MUI_PAGE_FINISH # Finished installation page.
 
 !insertmacro MUI_UNPAGE_INSTFILES # Uinstalling page
@@ -107,6 +113,82 @@ ShowInstDetails show # This will always show the installation details.
 !insertmacro gostman.pathFunctions "" ${ENV_ROOT} "${ENV_KEY}"
 !insertmacro gostman.pathFunctions "un." ${ENV_ROOT} "${ENV_KEY}"
 
+!define WEBVIEW2_CLIENT_KEY "Software\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
+!define WEBVIEW2_DOWNLOAD_URL "https://developer.microsoft.com/microsoft-edge/webview2/"
+
+!macro gostman.waitForClose PREFIX
+    Function ${PREFIX}gostmanWaitForClose
+        loop:
+        StrCpy $R0 "free"
+        ${IfNot} ${FileExists} "$INSTDIR\${PRODUCT_EXECUTABLE}"
+            Return
+        ${EndIf}
+        ClearErrors
+        FileOpen $0 "$INSTDIR\${PRODUCT_EXECUTABLE}" a
+        ${IfNot} ${Errors}
+            FileClose $0
+            Return
+        ${EndIf}
+        MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "Gostman is running from $INSTDIR.$\r$\n$\r$\nClose Gostman, then choose Retry." /SD IDCANCEL IDRETRY loop
+        SetErrorLevel 5
+        StrCpy $R0 "busy"
+    FunctionEnd
+!macroend
+
+!insertmacro gostman.waitForClose ""
+!insertmacro gostman.waitForClose "un."
+
+Function gostmanDirectoryLeave
+    Call gostmanWaitForClose
+    ${If} $R0 == "busy"
+        Abort
+    ${EndIf}
+FunctionEnd
+
+Function gostmanLaunch
+    Exec '"$WINDIR\explorer.exe" "$INSTDIR\${PRODUCT_EXECUTABLE}"'
+FunctionEnd
+
+Function gostmanWebView2Version
+    SetRegView 64
+    ReadRegStr $0 HKLM "SOFTWARE\WOW6432Node\${WEBVIEW2_CLIENT_KEY}" "pv"
+    ${If} $0 == "0.0.0.0"
+        StrCpy $0 ""
+    ${EndIf}
+    ${If} $0 != ""
+        Return
+    ${EndIf}
+    ReadRegStr $0 HKCU "${WEBVIEW2_CLIENT_KEY}" "pv"
+    ${If} $0 == "0.0.0.0"
+        StrCpy $0 ""
+    ${EndIf}
+FunctionEnd
+
+Function gostmanInstallWebView2
+    Call gostmanWebView2Version
+    ${If} $0 != ""
+        Return
+    ${EndIf}
+
+    SetDetailsPrint both
+    DetailPrint "Installing: WebView2 Runtime"
+    SetDetailsPrint listonly
+
+    InitPluginsDir
+    CreateDirectory "$pluginsdir\webview2bootstrapper"
+    SetOutPath "$pluginsdir\webview2bootstrapper"
+    File "tmp\MicrosoftEdgeWebview2Setup.exe"
+    ExecWait '"$pluginsdir\webview2bootstrapper\MicrosoftEdgeWebview2Setup.exe" /silent /install' $1
+
+    SetDetailsPrint both
+    Call gostmanWebView2Version
+    ${If} $0 == ""
+        DetailPrint "The WebView2 Runtime was not installed (installer code $1)."
+        SetErrorLevel 66
+        MessageBox MB_OK|MB_ICONEXCLAMATION "Gostman needs the Microsoft Edge WebView2 Runtime, and it could not be installed (installer code $1).$\r$\n$\r$\nCheck your internet connection, or install the Runtime from ${WEBVIEW2_DOWNLOAD_URL} and then start Gostman." /SD IDOK
+    ${EndIf}
+FunctionEnd
+
 !macro gostman.writeUninstaller
     WriteUninstaller "$INSTDIR\uninstall.exe"
 
@@ -139,7 +221,12 @@ Section "Gostman" SecApp
     SectionIn RO
     !insertmacro wails.setShellContext
 
-    !insertmacro wails.webview2runtime
+    Call gostmanWaitForClose
+    ${If} $R0 == "busy"
+        Abort
+    ${EndIf}
+
+    Call gostmanInstallWebView2
 
     SetOutPath $INSTDIR
 
@@ -269,10 +356,38 @@ Function .onSelChange
     ${EndIf}
 FunctionEnd
 
+Function un.onInit
+    Call un.gostmanWaitForClose
+    ${If} $R0 == "busy"
+        Abort
+    ${EndIf}
+
+    StrCpy $PurgeData 0
+    ${un.GetParameters} $R0
+    StrCpy $R1 ""
+    ${un.GetOptions} $R0 "/PURGE=" $R1
+    ${If} $R1 == "1"
+        StrCpy $PurgeData 1
+    ${ElseIf} $R1 == ""
+        MessageBox MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON2 "Also delete your Gostman data (requests, history, saved tokens)?" /SD IDNO IDNO keepData
+        StrCpy $PurgeData 1
+        keepData:
+    ${EndIf}
+FunctionEnd
+
 Section "uninstall"
     !insertmacro wails.setShellContext
 
-    RMDir /r "$AppData\${PRODUCT_EXECUTABLE}" # Remove the WebView2 DataPath
+    ${If} $PurgeData == 1
+        DetailPrint "Deleting your Gostman data"
+        ExecWait '"$INSTDIR\${PRODUCT_EXECUTABLE}" --purge-data' $0
+        ${If} $0 != 0
+            DetailPrint "Gostman could not delete all of its data (code $0). Start Gostman and use Delete all data in Preferences."
+        ${EndIf}
+        SetShellVarContext current
+        RMDir /r "$APPDATA\${PRODUCT_EXECUTABLE}"
+        !insertmacro wails.setShellContext
+    ${EndIf}
 
     StrCpy $R8 "remove"
     StrCpy $R9 "$INSTDIR\cli"

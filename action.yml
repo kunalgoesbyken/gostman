@@ -100,6 +100,28 @@ runs:
         dest="$RUNNER_TEMP/gostman-bin"
         mkdir -p "$dest"
         curl --fail --silent --show-error --location --output "$dest/$asset" "$url"
+        sums_status=$(curl --silent --show-error --location --output "$dest/SHA256SUMS" --write-out '%{http_code}' "${url%/*}/SHA256SUMS")
+        if [ "$sums_status" = 200 ]; then
+          if command -v sha256sum > /dev/null; then
+            actual=$(sha256sum "$dest/$asset" | cut -d' ' -f1)
+          else
+            actual=$(shasum -a 256 "$dest/$asset" | cut -d' ' -f1)
+          fi
+          expected=$(awk -v name="$asset" '{ file = $2; sub(/^\*/, "", file) } file == name { print $1; exit }' "$dest/SHA256SUMS")
+          if [ -z "$expected" ]; then
+            echo "::error::SHA256SUMS of this release has no entry for $asset."
+            exit 1
+          fi
+          if [ "$actual" != "$expected" ]; then
+            echo "::error::$asset does not match SHA256SUMS (expected $expected, got $actual)."
+            exit 1
+          fi
+        elif [ "$GOSTMAN_VERSION" = latest ]; then
+          echo "::error::Could not download SHA256SUMS of the latest release (HTTP $sums_status)."
+          exit 1
+        else
+          echo "::warning::This release has no SHA256SUMS (HTTP $sums_status), so $asset was not verified."
+        fi
         if [ "$ext" = zip ]; then
           unzip -q -o "$dest/$asset" -d "$dest"
         else

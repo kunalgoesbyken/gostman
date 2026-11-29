@@ -5,6 +5,7 @@ import (
 	"embed"
 	"log"
 	"net/http"
+	"os"
 	"runtime"
 	"strings"
 
@@ -53,6 +54,9 @@ func (a *App) closeDown(ctx context.Context) {
 }
 
 func main() {
+	if purgeRequested(os.Args[1:]) {
+		os.Exit(runPurge())
+	}
 	frameless := opensFrameless()
 	app := NewApp(frameless)
 	theme := savedWindowTheme()

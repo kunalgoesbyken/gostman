@@ -4,6 +4,47 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 
 ## [Unreleased]
 
+### Added
+
+- `install.sh` and `install.ps1`, a one-line install of the command line that checks the download against `SHA256SUMS`: `curl -fsSL https://gostman.com/install.sh | sh` on macOS and Linux (to `~/.local/bin`, or `/usr/local/bin` as root) and `irm https://gostman.com/install.ps1 | iex` on Windows (to the `cli` folder of the Windows installers, added to your user PATH).
+- The command line for Linux on ARM and Windows on ARM: `gostman-cli-linux-arm64.tar.gz` and `gostman-cli-windows-arm64.zip`. The GitHub Action now works on ARM runners, and checks the archive against `SHA256SUMS` before it runs it.
+- The Windows uninstaller asks whether to also delete your Gostman data (requests, history, saved tokens), and the answer is No unless you say so. `/PURGE=1` does it in a silent uninstall (`/PURGE=0` keeps it). The data, the saved tokens in the Windows Credential Manager and the window settings are removed together.
+- The Windows installer has a **Launch Gostman** box on its last page.
+- After an update to a version with no new features to list, Gostman shows "Updated to vX.Y.Z" once, with a link to the release notes.
+- The getting started page has an Uninstall section for Windows, macOS and Linux and a Check your download section.
+- Import curl commands: paste one or more into Import, pick curl in the Format list, or open a `.sh`, `.curl` or `.txt` file. Each command becomes a request, and a `# comment` right above a command names it, so the curl script Gostman exports imports back with its names. `;`, `&&` and `|` end a command, a leading `sudo` or `NAME=value` is ignored, `$NAME` becomes `{{NAME}}`, and a command that could not be read is listed with the reason while the others still import. `gostman import` and the MCP import tool read them the same way. Before, pasting a curl into Import, which its description offered, failed with a YAML error.
+- A raw HTTP request (`GET /path HTTP/1.1` with a `Host` header) pasted into Import becomes a request.
+- When the web version cannot reach an address because it is local or private, the error explains why and offers **Use a local relay**, which switches to the local relay and opens Preferences, Privacy, and **Get the desktop app**. The landing page says the same under **Try the web version**.
+- Preferences, Privacy shows how to install the `gostman` command for your system, with a copy button, once you pick the local relay. The same hint appears under every `gostman` command the web version shows, such as in the runner and on desktop-only tools, and the getting started docs list the Homebrew and Scoop installs.
+
+### Changed
+
+- On Linux, the desktop app is installed as `gostman-desktop` and `gostman` is the command line, in the same `.deb` and `.tar.gz`. Before, the app took the name `gostman` and shadowed the command line. The download menu offers the AppImage first on Linux.
+- On macOS, the install steps now lead with `brew install --cask kunalgoesbyken/tap/gostman`, and the first launch steps use System Settings, Privacy & Security, Open Anyway, because the right-click Open trick no longer works on recent macOS.
+- Uninstalling on Windows keeps your window settings and open tabs along with your data, unless you choose to delete your data.
+- If Gostman is running, the Windows installer and uninstaller stop with a message and a Retry button, instead of leaving files behind.
+- If the Windows installer cannot install the WebView2 runtime, it says so and where to get it, instead of finishing silently.
+- Pasting several curl commands into the address bar fills the request from the first one and offers **Import all**; `curl.exe`, a full path to curl and a copied `$ ` prompt are recognised too.
+- A web address pasted into Import, or typed into its address field without `https://`, is fetched and read whatever it holds: a collection, a spec or a HAR file. A web page or an address that is not importable offers **Open as a new request** instead of failing.
+- Pasted text Import cannot read names what it looks like when it can: wget, HTTPie or PowerShell commands, `fetch()`, axios or Python `requests` code, a Postman API key, or JSON with a syntax error and its line. The JSON the Postman API returns for a collection or environment imports as it is.
+- The web version says when a file is over its 4.5 MB import limit before sending it, and an empty file says it is empty.
+- JSON responses open far enough to show their content: GraphQL ones three levels deep like MCP ones, and any response wrapped in single-key objects, such as `{"data": {"country": {...}}}`, one level deeper per wrapper (up to level 4). Before, a GraphQL result opened as `data > country > {...}`. A depth you chose for a request still wins.
+- Get started checks what you did, not only that you tried: **Send a request** needs a response, **Save it** needs a request of your own (not the sample collection), and **Add a variable** needs a variable with a value that a saved request uses. The step opens the environment with `baseUrl` ready to fill, its legend uses the same colours as the address bar, and the tour skips its first step once you have sent a request and stays out of the way while a dialog is open.
+- The tutorial and the example collections use `baseUrl`, like the app.
+- Errors in the web version say what to do next and offer the button for it. A blocked address shows **Use a local relay** and **Get the desktop app** wherever it happens: OAuth Get token and Discover, gRPC and MCP Load, MCP Sign in and the GraphQL schema. A timeout shows the seconds and **Open Settings**, or says when it hit the server's own limit. A relay that is offline, busy or answers with an error gets **Try again**, and a local relay that cannot be reached gets **Open relay settings** and **Switch to hosted relay**. Requests only the desktop app can send (raw TCP, UDP and NATS, `{{$file}}`, files from disk, local MCP servers) say so under **Not available in the web app** and are not added to history.
+- Network errors name the cause: a host that could not be found, an expired or untrusted certificate, a plain HTTP server on an `https://` address, a gRPC address that answered with a web page, a redirect loop (turn off Follow redirects), `mqtt://` (use `ws://`), `http//` without the colon, and a space in the host. A WebSocket that closes without a reason gets a hint, `ws://` from an https page says to use `wss://`, and headers a browser cannot send on a WebSocket, including those from Auth and folders, are named.
+- A self-hosted `gostman serve` explains blocked addresses with `--allow-private` instead of pointing at the hosted relay, and a script that runs out of time says where to raise the limit.
+
+### Fixed
+
+- Uninstalling the all-users Windows installer looked for the window settings in `C:\ProgramData` instead of your own profile.
+- An Insomnia export with an API spec inside, or a Postman collection that mentions Swagger in its description, is no longer read as an OpenAPI document.
+- Import labels the curl and Firecamp formats, calls HTTPie's format HTTPie collections, and its drop hint lists every format it reads.
+- The landing page and the feature list name every export format, and say which features need the desktop app or the command line.
+- `gostman run` on a file of another format names the format and suggests `gostman import`, and `gostman send curl ...` explains that `send` takes a saved request or a method and an address, and how to import the command first, instead of sending a request to `curl`.
+- A very large timeout no longer fails a request at once with a negative number of seconds.
+- The size-limit notice offers a local relay or the desktop app only on the hosted relay, and the attachment limit no longer blames the hosted proxy when another relay is in use.
+
 ## [1.24.0] - 2026-11-27
 
 ### Added

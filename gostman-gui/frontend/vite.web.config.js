@@ -7,6 +7,7 @@ import { readFileSync, writeFileSync } from 'fs'
 import { LOCALE_CHUNK_PREFIX, localesPlugin } from './i18n/plugin.js'
 import { EDITOR_PREFETCH_ID, ROUTE_PREFETCH_ID } from './src/lib/routePrefetch.js'
 import { CLIENT_ROUTE, DOCS_ENTRY, PAGE_ENTRIES, SITE_ENTRY, chunkClosure, siteDefine, siteMeta, workerOptions } from './site.config.js'
+import { installScripts } from './install-scripts.js'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 
@@ -211,6 +212,7 @@ export default defineConfig({
     prefetchedOnRoute(CLIENT_ROUTE, 'src/components/Workspace.jsx', 'src/components/CodeEditor.jsx'),
     preloadedOnLanding('src/components/LandingPage.jsx'),
     stampServiceWorker(),
+    installScripts(),
     siteMeta(),
   ],
   build: {

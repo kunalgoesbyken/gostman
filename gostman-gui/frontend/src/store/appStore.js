@@ -8,6 +8,7 @@ import { APP_STORE_TEXT } from '../lib/appStoreText'
 import { DIALOG_TEXT } from '../lib/dialogText'
 import { TAB_DRAFTS_KEY, isStorageFull, readSeenVersion, writeSeenVersion } from '../lib/storage'
 import { APP_VERSION } from '../lib/appVersion'
+import { updatedNotice } from '../lib/updatedNotice'
 import { ENVIRONMENT_TEXT } from '../lib/environmentText'
 import { DEFAULT_SETTINGS, normalizeSettings } from '../lib/network'
 import { ROOT_SETTINGS_ID, isBlankScope, normalizeFolder, normalizeScopeSettings, updatedScope } from '../lib/inheritance'
@@ -432,7 +433,7 @@ export const useAppStore = create(
         consoleGroups: [],
         persistenceFailureReported: false,
         treeClipboard: null,
-        notice: null,
+        notice: updatedNotice(readSeenVersion()),
         revealTarget: null,
         alertDialog: CLOSED_ALERT,
         confirmDialog: CLOSED_CONFIRM,

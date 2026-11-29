@@ -1,15 +1,11 @@
 # Packaging
 
-Manifests for installing Gostman through package managers. They track the
-latest release; after each release, bump `version` and the hashes (the release
-page lists SHA-256 digests).
-
-| Manager | Files | Where it is published |
+| Manager | Where the live files are | How they stay current |
 | --- | --- | --- |
-| Scoop | `scoop/gostman.json`, `scoop/gostman-cli.json` | A bucket repo named `scoop-gostman`. Users: `scoop bucket add gostman https://github.com/kunalgoesbyken/scoop-gostman` then `scoop install gostman` |
-| Homebrew | `homebrew/Casks/gostman.rb`, `homebrew/Formula/gostman-cli.rb` | A tap repo named `homebrew-tap`. Users: `brew install --cask kunalgoesbyken/tap/gostman` and `brew install kunalgoesbyken/tap/gostman-cli` |
-| winget | `winget/manifests/...` | A pull request to `microsoft/winget-pkgs`. Users: `winget install kunalgoesbyken.Gostman` |
+| Homebrew | The tap repo [`kunalgoesbyken/homebrew-tap`](https://github.com/kunalgoesbyken/homebrew-tap): cask `gostman` and formula `gostman-cli`. Users: `brew install --cask kunalgoesbyken/tap/gostman` and `brew install kunalgoesbyken/tap/gostman-cli` | The `packages` job of `.github/workflows/build-release.yml` runs `scripts/update-package-repos.sh` after each release, and the tap has its own scheduled update. Nothing is bumped by hand. |
+| Scoop | The bucket repo [`kunalgoesbyken/scoop-gostman`](https://github.com/kunalgoesbyken/scoop-gostman): `gostman` and `gostman-cli`. Users: `scoop bucket add gostman https://github.com/kunalgoesbyken/scoop-gostman`, then `scoop install gostman` | Same script and job. |
+| winget | `winget/manifests/...` in this folder | Not live yet. The package is pending review in a pull request to `microsoft/winget-pkgs` (#457989). Until it merges, `winget install` finds nothing, so it is not listed as an install method in the docs. After a release, bump the manifest by hand and update that pull request; `komac` or `wingetcreate` can do the update from CI once the package exists. |
 
-Scoop's `checkver`/`autoupdate` blocks let `scoop`'s excavator workflow bump
-the version automatically. For winget, `komac` or `wingetcreate` can open the
-update PR from CI.
+The Homebrew and Scoop files used to be copied into this folder. The copies were never bumped, so they were removed: the tap and the bucket are the only source for those two.
+
+If the `packages` job fails, the release run turns red and its summary says what to do, while the release and the container images stay published. Fix the cause and run `scripts/update-package-repos.sh <version> <tap clone> <bucket clone>` by hand.

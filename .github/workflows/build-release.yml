@@ -50,10 +50,10 @@ jobs:
         include:
           - name: linux
             os: ubuntu-22.04
-            cli_targets: linux/amd64
+            cli_targets: linux/amd64 linux/arm64
           - name: windows
             os: windows-latest
-            cli_targets: windows/amd64
+            cli_targets: windows/amd64 windows/arm64
           - name: macos
             os: macos-latest
             cli_targets: darwin/arm64 darwin/amd64
@@ -121,7 +121,8 @@ jobs:
           wails build -clean -platform linux/amd64 -tags webkit2_41,grpcnotrace
 
           root=package
-          install -Dm755 build/bin/Gostman "$root/usr/bin/gostman"
+          install -Dm755 build/bin/Gostman "$root/usr/bin/gostman-desktop"
+          install -Dm755 ../cli-staging/linux-amd64/gostman "$root/usr/bin/gostman"
           install -Dm644 build/linux/gostman.desktop "$root/usr/share/applications/gostman.desktop"
           install -Dm644 build/appicon.png "$root/usr/share/pixmaps/gostman.png"
           install -Dm644 ../LICENSE "$root/usr/share/doc/gostman/copyright"
@@ -160,11 +161,11 @@ jobs:
           for helper in WebKitNetworkProcess WebKitWebProcess injected-bundle/libwebkit2gtkinjectedbundle.so; do
             install -Dm755 "$webkit/$helper" "$appdir$webkit/$helper"
           done
-          install -Dm755 build/bin/Gostman "$appdir/usr/bin/gostman"
+          install -Dm755 build/bin/Gostman "$appdir/usr/bin/gostman-desktop"
           install -Dm755 "$tools/AppRun" "$appdir/AppRun"
 
           PATH="$tools:$PATH" linuxdeploy --appdir "$appdir" \
-            --executable "$appdir/usr/bin/gostman" \
+            --executable "$appdir/usr/bin/gostman-desktop" \
             --desktop-file build/linux/gostman.desktop \
             --icon-file "$tools/gostman.png"             --library "$libdir/libGLESv2.so.2" \
             --plugin gtk --output appimage
@@ -193,7 +194,7 @@ jobs:
           (cd "$staging" && 7z a -tzip ../build/bin/Gostman-windows-amd64-portable.zip Gostman.exe cli)
 
       # The bundle is ad-hoc signed so it launches on Apple Silicon. It is not
-      # notarized, so the first launch still needs right-click > Open.
+      # notarized, so the first launch needs Open Anyway in System Settings.
       - name: Free disk space (macOS)
         if: matrix.name == 'macos'
         run: |
@@ -357,6 +358,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       PACKAGE_REPOS_TOKEN: ${{ secrets.PACKAGE_REPOS_TOKEN }}
+      VERSION: ${{ needs.plan.outputs.version }}
 
     steps:
       - name: Checkout code
@@ -365,13 +367,28 @@ jobs:
 
       - name: Update the Homebrew tap and Scoop bucket
         if: env.PACKAGE_REPOS_TOKEN != ''
-        continue-on-error: true
         run: |
           owner="${GITHUB_REPOSITORY_OWNER}"
           git clone "https://x-access-token:${PACKAGE_REPOS_TOKEN}@github.com/$owner/homebrew-tap.git" "$RUNNER_TEMP/tap"
           git clone "https://x-access-token:${PACKAGE_REPOS_TOKEN}@github.com/$owner/scoop-gostman.git" "$RUNNER_TEMP/scoop"
-          bash scripts/update-package-repos.sh "${{ needs.plan.outputs.version }}" "$RUNNER_TEMP/tap" "$RUNNER_TEMP/scoop"
+          bash scripts/update-package-repos.sh "$VERSION" "$RUNNER_TEMP/tap" "$RUNNER_TEMP/scoop"
 
-      - name: Skip package repositories
+      - name: Say what to do when the update failed
+        if: failure()
+        run: |
+          {
+            echo "### Homebrew tap and Scoop bucket were not updated for v$VERSION"
+            echo
+            echo "The release and the container images are published. Fix the cause shown above, then run:"
+            echo
+            echo '```'
+            echo "bash scripts/update-package-repos.sh $VERSION <homebrew-tap clone> <scoop-gostman clone>"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "::error::The Homebrew tap and Scoop bucket were not updated for v$VERSION. The release itself is published."
+
+      - name: Warn that the package repositories were skipped
         if: env.PACKAGE_REPOS_TOKEN == ''
-        run: echo "PACKAGE_REPOS_TOKEN is not set, skipping the Homebrew tap and Scoop bucket update."
+        run: |
+          echo "::warning::PACKAGE_REPOS_TOKEN is not set, so the Homebrew tap and Scoop bucket were not updated for v$VERSION."
+          echo "The Homebrew tap and Scoop bucket were not updated for v$VERSION because PACKAGE_REPOS_TOKEN is not set." >> "$GITHUB_STEP_SUMMARY"

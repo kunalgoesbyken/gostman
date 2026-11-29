@@ -1,1 +1,2 @@
 gostman-gui/frontend/src/components/** linguist-documentation
+scripts/install.sh text eol=lf

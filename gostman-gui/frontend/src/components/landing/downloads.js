@@ -9,9 +9,9 @@ export const DOWNLOADS = [
   { os: "windows", name: "Windows", note: "Portable with the command line, nothing to install", kind: ".zip", file: "Gostman-windows-amd64-portable.zip" },
   { os: "windows", name: "Windows", note: "Portable app only, one file", kind: ".exe", file: "Gostman-windows-amd64-portable.exe" },
   { os: "windows", name: "Windows", note: "Command line only", kind: "CLI", file: "gostman-cli-windows-amd64.zip" },
+  { os: "linux", name: "Linux", note: "Any distribution", kind: "AppImage", file: "Gostman-linux-x86_64.AppImage" },
   { os: "linux", name: "Linux", note: "Debian, Ubuntu", kind: ".deb", file: "Gostman-linux-amd64.deb" },
   { os: "linux", name: "Linux", note: "Arch, community package", kind: "AUR", url: "https://aur.archlinux.org/packages/gostman-bin" },
-  { os: "linux", name: "Linux", note: "Any distribution", kind: "AppImage", file: "Gostman-linux-x86_64.AppImage" },
   { os: "linux", name: "Linux", note: "System libraries", kind: ".tar.gz", file: "Gostman-linux-amd64.tar.gz" },
   { os: "linux", name: "Linux", note: "Command line", kind: "CLI", file: "gostman-cli-linux-amd64.tar.gz" },
 ]

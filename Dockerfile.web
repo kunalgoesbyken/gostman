@@ -11,6 +11,7 @@ COPY editors/vscode/media/screenshots/send-dark.png /src/editors/vscode/media/sc
 COPY engine/variables.json /src/engine/variables.json
 COPY redact/sensitive_words.json /src/redact/sensitive_words.json
 COPY scan/placeholder_words.json scan/token_formats.json /src/scan/
+COPY scripts/install.sh scripts/install.ps1 /src/scripts/
 COPY runner/report/report.html /src/runner/report/report.html
 COPY gostman-gui/wails.json /src/gostman-gui/wails.json
 COPY gostman-gui/frontend/ ./

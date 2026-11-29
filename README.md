@@ -104,7 +104,7 @@ Open the same folder in the desktop app with **Open folder** to see the requests
 - **For coding agents:** `gostman mcp` lets Claude Code, Codex and Cursor call your API through the collection without seeing your secrets.
 - **VS Code extension:** send a request from a lens above its file, run requests and folders in the Test Explorer, pick the environment from the status bar, run flows, lint an OpenAPI spec and scan for secrets, through the Gostman CLI.
 - **AI assistant** (optional, bring your own key): generate requests, checks and scripts, and explain errors.
-- **Import and export:** Postman, OpenAPI, Insomnia, HAR, WSDL, Bruno, Hoppscotch, Thunder Client, HTTPie, Hurl, Firecamp, RAML, API Blueprint, .http files (VS Code REST Client, JetBrains HTTP Client) and curl in; Postman, OpenAPI, HAR, Bruno, .http files, Hurl files, a curl script, Markdown, an HTML docs page and a Gostman backup out.
+- **Import and export:** Postman, OpenAPI, Insomnia, HAR, WSDL, Bruno, Hoppscotch, Thunder Client, HTTPie for Web, Hurl, Firecamp, RAML, API Blueprint, .http files (VS Code REST Client, JetBrains HTTP Client) and curl commands in; Postman, OpenAPI, HAR, Bruno, .http files, Hurl files, a curl script, Markdown, an HTML docs page and a Gostman backup out.
 - **Code generation** for cURL, JavaScript, Python, Go, Java, Kotlin, C#, PHP, Ruby, Swift, Rust, Dart and PowerShell, plus axios, Node http, httpx, OkHttp, RestSharp, Guzzle, HTTPie and wget (21 targets).
 
 ## Install
@@ -118,18 +118,21 @@ Download the latest build from the [releases page](https://github.com/kunalgoesb
 | Windows | [`Gostman-windows-amd64-portable.zip`](https://github.com/kunalgoesbyken/gostman/releases/latest/download/Gostman-windows-amd64-portable.zip) | Portable, no installation: `Gostman.exe` and the `gostman` command line in a `cli` folder beside it. |
 | Windows | [`Gostman-windows-amd64-portable.exe`](https://github.com/kunalgoesbyken/gostman/releases/latest/download/Gostman-windows-amd64-portable.exe) | The app alone as a single executable, no installation. |
 | Windows | [`gostman-cli-windows-amd64.zip`](https://github.com/kunalgoesbyken/gostman/releases/latest/download/gostman-cli-windows-amd64.zip) | The `gostman` command line only. Also `gostman-cli-darwin-arm64.tar.gz`, `gostman-cli-darwin-amd64.tar.gz` and `gostman-cli-linux-amd64.tar.gz` on the releases page. |
-| macOS | [`Gostman-darwin-universal.dmg`](https://github.com/kunalgoesbyken/gostman/releases/latest/download/Gostman-darwin-universal.dmg) | Intel and Apple Silicon. Drag Gostman to Applications. |
-| Linux | [`Gostman-linux-amd64.deb`](https://github.com/kunalgoesbyken/gostman/releases/latest/download/Gostman-linux-amd64.deb) | Debian and Ubuntu. `sudo apt install ./Gostman-linux-amd64.deb` |
-| Linux | [`Gostman-linux-x86_64.AppImage`](https://github.com/kunalgoesbyken/gostman/releases/latest/download/Gostman-linux-x86_64.AppImage) | Any distribution. `chmod +x Gostman-linux-x86_64.AppImage` and run it. AppImage managers keep it up to date. |
-| Linux | [`Gostman-linux-amd64.tar.gz`](https://github.com/kunalgoesbyken/gostman/releases/latest/download/Gostman-linux-amd64.tar.gz) | Other distributions. `sudo tar -xzf Gostman-linux-amd64.tar.gz -C /` Requires GTK 3 and WebKitGTK 4.1. |
+| macOS | `brew install --cask kunalgoesbyken/tap/gostman` | Homebrew. Intel and Apple Silicon. The cask removes the download quarantine, so Gostman opens without a warning. |
+| macOS | [`Gostman-darwin-universal.dmg`](https://github.com/kunalgoesbyken/gostman/releases/latest/download/Gostman-darwin-universal.dmg) | Intel and Apple Silicon. Drag Gostman to Applications, then see the first launch steps below. |
+| Linux | [`Gostman-linux-x86_64.AppImage`](https://github.com/kunalgoesbyken/gostman/releases/latest/download/Gostman-linux-x86_64.AppImage) | Any distribution. `chmod +x Gostman-linux-x86_64.AppImage` and run it. Newer Ubuntu releases may need `libfuse2`. AppImage managers keep it up to date. |
+| Linux | [`Gostman-linux-amd64.deb`](https://github.com/kunalgoesbyken/gostman/releases/latest/download/Gostman-linux-amd64.deb) | Debian and Ubuntu. `sudo apt install ./Gostman-linux-amd64.deb`. The app is `gostman-desktop` and the `gostman` command line is in the same package. |
+| Linux | [`Gostman-linux-amd64.tar.gz`](https://github.com/kunalgoesbyken/gostman/releases/latest/download/Gostman-linux-amd64.tar.gz) | Other distributions. `sudo tar -xzf Gostman-linux-amd64.tar.gz -C /` Requires GTK 3 and WebKitGTK 4.1. Installs `gostman-desktop` and `gostman` in `/usr/bin`. |
 | Arch Linux | [`gostman-bin`](https://aur.archlinux.org/packages/gostman-bin) | Community package in the AUR, maintained by [@softexpert](https://github.com/softexpert). `yay -S gostman-bin` |
 
 The builds are not code-signed yet, so the operating system asks for confirmation the first time:
 
 - **Windows**: SmartScreen shows "Windows protected your PC". Choose **More info**, then **Run anyway**.
-- **macOS**: right-click Gostman in Applications and choose **Open**, then confirm.
+- **macOS**: open Gostman once, then go to **System Settings**, **Privacy & Security** and choose **Open Anyway** next to the message about Gostman. Or run `xattr -dr com.apple.quarantine /Applications/Gostman.app` once. Installing with Homebrew skips this.
 
 Windows needs the WebView2 runtime, which ships with Windows 10 and 11; the installer fetches it when it is missing.
+
+For the command line alone, `curl -fsSL https://gostman.com/install.sh | sh` (macOS and Linux) or `irm https://gostman.com/install.ps1 | iex` (Windows PowerShell) installs it and checks it against `SHA256SUMS`. Uninstalling and checking a download are covered in [Getting started](docs/getting-started.md#uninstall).
 
 ### VS Code extension and MCP server
 

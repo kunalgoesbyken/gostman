@@ -19,16 +19,23 @@ Download the latest build from the [releases page](https://github.com/kunalgoesb
 | Windows | `Gostman-windows-amd64-portable.zip` | Portable, no installation: `Gostman.exe` and the `gostman` command line in a `cli` folder beside it. Unzip it anywhere you can write. |
 | Windows | `Gostman-windows-amd64-portable.exe` | The app alone as a single executable, no installation. |
 | Windows | `gostman-cli-windows-amd64.zip` | The `gostman` command line only. macOS and Linux archives are `gostman-cli-darwin-arm64.tar.gz`, `gostman-cli-darwin-amd64.tar.gz` and `gostman-cli-linux-amd64.tar.gz`. |
-| macOS | `Gostman-darwin-universal.dmg` | Intel and Apple Silicon. Drag Gostman to Applications. |
-| Linux | `Gostman-linux-amd64.deb` | Debian and Ubuntu. Run `sudo apt install ./Gostman-linux-amd64.deb`. |
-| Linux | `Gostman-linux-x86_64.AppImage` | Any distribution. Run `chmod +x Gostman-linux-x86_64.AppImage`, then start it. AppImage managers keep it up to date. |
-| Linux | `Gostman-linux-amd64.tar.gz` | Other distributions. Requires GTK 3 and WebKitGTK 4.1. |
+| macOS | `brew install --cask kunalgoesbyken/tap/gostman` | Homebrew. Intel and Apple Silicon. The cask removes the download quarantine, so Gostman opens without a warning. |
+| macOS | `Gostman-darwin-universal.dmg` | Intel and Apple Silicon. Drag Gostman to Applications, then see the first launch steps below. |
+| Linux | `Gostman-linux-x86_64.AppImage` | Any distribution. Run `chmod +x Gostman-linux-x86_64.AppImage`, then start it. Newer Ubuntu releases may need `libfuse2`. AppImage managers keep it up to date. |
+| Linux | `Gostman-linux-amd64.deb` | Debian and Ubuntu. Run `sudo apt install ./Gostman-linux-amd64.deb`. The app is `gostman-desktop` and the `gostman` command line is in the same package. |
+| Linux | `Gostman-linux-amd64.tar.gz` | Other distributions. Requires GTK 3 and WebKitGTK 4.1. Unpack it with `sudo tar -xzf Gostman-linux-amd64.tar.gz -C /`. It installs `gostman-desktop` and `gostman` in `/usr/bin`. |
 | Arch Linux | [`gostman-bin`](https://aur.archlinux.org/packages/gostman-bin) | Community package in the AUR. Install it with an AUR helper, for example `yay -S gostman-bin`. |
 
 The builds are not code-signed yet, because signing certificates cost money each year. Sponsorship through [GitHub Sponsors](https://github.com/sponsors/kunalgoesbyken) goes toward them. Until then, the operating system asks for confirmation the first time:
 
 - **Windows:** SmartScreen shows "Windows protected your PC". Choose **More info**, then **Run anyway**.
-- **macOS:** right-click Gostman in Applications, choose **Open**, then confirm.
+- **macOS:** open Gostman once from Applications. macOS blocks it. Open **System Settings**, then **Privacy & Security**, scroll down to the message about Gostman and choose **Open Anyway**. Confirm with your password. Or run this in Terminal once, then open the app as usual:
+
+  ```bash
+  xattr -dr com.apple.quarantine /Applications/Gostman.app
+  ```
+
+  Installing with `brew install --cask kunalgoesbyken/tap/gostman` skips all of this.
 
 Windows needs the WebView2 runtime, which ships with Windows 10 and 11. The installer fetches it when it is missing.
 
@@ -49,6 +56,33 @@ Without switches a silent install installs the command line and adds it to the P
 
 The portable zip needs none of this: the app updates the `cli` folder beside it together with itself.
 
+The install scripts pick the right archive for your system, check it against the release's `SHA256SUMS` and put `gostman` in your user folder. On macOS and Linux:
+
+```bash
+curl -fsSL https://gostman.com/install.sh | sh
+```
+
+On Windows, in PowerShell:
+
+```powershell
+irm https://gostman.com/install.ps1 | iex
+```
+
+`install.sh` installs to `~/.local/bin`, or to `/usr/local/bin` when you run it as root, and tells you if that folder is not on your PATH. `install.ps1` installs to `%LOCALAPPDATA%\Programs\Gostman\cli`, the same folder the Windows installers use, and adds it to your user PATH. Set `GOSTMAN_VERSION` to install a version other than the latest, and `GOSTMAN_INSTALL_DIR` to choose the folder. To read a script first, open it at [gostman.com/install.sh](https://gostman.com/install.sh) or [gostman.com/install.ps1](https://gostman.com/install.ps1).
+
+With Homebrew, on macOS or on Linux with an Intel or AMD processor:
+
+```bash
+brew install kunalgoesbyken/tap/gostman-cli
+```
+
+With Scoop, on Windows:
+
+```powershell
+scoop bucket add gostman https://github.com/kunalgoesbyken/scoop-gostman
+scoop install gostman-cli
+```
+
 Each release also includes `gostman-cli-<os>-<arch>` archives with a single `gostman` binary. With Go installed, you can also build it from source:
 
 ```bash
@@ -56,6 +90,44 @@ go install github.com/kunalgoesbyken/gostman/cmd/gostman@latest
 ```
 
 On macOS the binary is not notarized. Run `xattr -d com.apple.quarantine gostman` once. The [command line reference](cli.md) lists every command.
+
+## Uninstall
+
+Gostman keeps your requests, history, cookies and backups in a data folder, and your saved tokens in the system keychain. Removing the app does not remove them, so a reinstall finds everything where you left it. To remove them too, open **Preferences**, **Data**, choose **Delete all data** and confirm, before you uninstall. That also clears the saved tokens from the keychain. See [Delete all data](preferences-and-shortcuts.md#data).
+
+**Windows**
+
+- **Installer (all users or you only):** open **Settings**, **Apps**, **Installed apps**, find Gostman and choose **Uninstall**. The uninstaller asks whether to delete your Gostman data (requests, history, saved tokens). The default is No. For a silent uninstall, run `"<install folder>\uninstall.exe" /S`, and add `/PURGE=1` to delete the data as well. It stops with a message while Gostman is running; close it and try again.
+- **Portable:** close Gostman and delete the file or the folder you unzipped. Your data stays in `%APPDATA%\Gostman` and the window settings in `%APPDATA%\<name of the exe>`, for example `%APPDATA%\Gostman-windows-amd64-portable.exe`; delete them if you want them gone.
+- **Scoop:** run `scoop uninstall gostman`, and `scoop uninstall gostman-cli` for the command line. Scoop leaves the data folder, so use **Delete all data** first.
+
+**macOS**
+
+- **App:** quit Gostman and drag it from Applications to the Bin.
+- **Homebrew:** `brew uninstall --cask gostman`.
+- **Data folder:** `rm -rf ~/.local/share/Gostman`.
+- **Keychain:** open Keychain Access and search for "Gostman", or use **Delete all data** first.
+
+**Linux**
+
+- **deb:** `sudo apt remove gostman`. This removes both `gostman-desktop` and the `gostman` command line.
+- **AppImage:** delete the file.
+- **tar.gz:** delete `/usr/bin/gostman`, `/usr/bin/gostman-desktop`, `/usr/share/applications/gostman.desktop`, `/usr/share/pixmaps/gostman.png` and `/usr/share/doc/gostman`.
+- **Data folder:** `rm -rf ~/.local/share/Gostman`.
+
+The command line from `install.sh`, `install.ps1` or a `gostman-cli` archive is one file: delete `gostman` (`gostman.exe` on Windows). With Homebrew, run `brew uninstall gostman-cli`; with Scoop, `scoop uninstall gostman-cli`.
+
+## Check your download
+
+Every release has a `SHA256SUMS` file with the SHA-256 of each file. Download it next to your file and compare:
+
+```bash
+sha256sum --ignore-missing -c SHA256SUMS
+```
+
+It prints `Gostman-linux-amd64.deb: OK` for a file that matches. On macOS, run `shasum -a 256 Gostman-darwin-universal.dmg` and compare the result with the line for that file in `SHA256SUMS`. On Windows, in PowerShell, `(Get-FileHash .\Gostman-windows-amd64-user.exe).Hash` must equal the line for that file in `SHA256SUMS`.
+
+`SHA256SUMS.sig` is an Ed25519 signature of `SHA256SUMS`; the public key is in [`gostman-gui/release-key.pub`](https://github.com/kunalgoesbyken/gostman/blob/main/gostman-gui/release-key.pub). The desktop app checks it before it installs an update.
 
 ## Use it from an editor or a coding agent
 

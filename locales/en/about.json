@@ -16,6 +16,8 @@
     "copyDiagnostics": "Copy diagnostics",
     "copied": "Copied",
     "versionButton": "About Gostman",
+    "updated": "Updated to v{{version}}",
+    "releaseNotes": "Release notes",
     "close": "Close"
   }
 }
