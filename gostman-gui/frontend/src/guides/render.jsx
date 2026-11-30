@@ -17,7 +17,16 @@ const webSite = (siteUrl) => ({ "@type": "WebSite", name: "Gostman", url: `${sit
 
 const SOCIAL_IMAGE_PATH = "/social.png"
 
-function PageDocument({ title, description, url, siteUrl, image = SOCIAL_IMAGE_PATH, stylesheets, scripts = [], structuredData, children }) {
+function VisitCounter() {
+  return (
+    <>
+      <script defer src="/page-visits.js" />
+      <script defer src="/_vercel/insights/script.js" />
+    </>
+  )
+}
+
+function PageDocument({ title, description, url, siteUrl, image = SOCIAL_IMAGE_PATH, stylesheets, scripts = [], counted = false, structuredData, children }) {
   return (
     <html lang="en" className="dark">
       <head>
@@ -52,6 +61,7 @@ function PageDocument({ title, description, url, siteUrl, image = SOCIAL_IMAGE_P
             <script key={script.src} type="module" crossOrigin="" src={script.src} />
           ),
         )}
+        {counted && <VisitCounter />}
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(structuredData) }} />
       </head>
       <body>{children}</body>
@@ -82,6 +92,7 @@ function renderWebPage(page, { siteUrl, stylesheets, scripts }, children) {
     image: socialImagePath(page),
     stylesheets,
     scripts,
+    counted: true,
     structuredData: { "@graph": [webPage, softwareApplication(siteUrl, __APP_VERSION__), ...(page.faq ? [faqPage(page.faq.entries)] : [])] },
     children,
   })

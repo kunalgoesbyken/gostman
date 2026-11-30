@@ -31,4 +31,4 @@ Your collections do not depend on the project carrying on:
 
 ## What Gostman connects to
 
-The desktop app, the web app and the command line send nothing to the project: no analytics, no telemetry and no crash reports. Only the home page at gostman.com counts visits, without cookies. The full list of the hosts each version talks to, and when, is in [What Gostman connects to](getting-started.md#what-gostman-connects-to).
+The desktop app, the web app and the command line send nothing to the project: no analytics, no telemetry and no crash reports. Only the home page and the guide pages at gostman.com count visits, without cookies. The full list of the hosts each version talks to, and when, is in [What Gostman connects to](getting-started.md#what-gostman-connects-to).

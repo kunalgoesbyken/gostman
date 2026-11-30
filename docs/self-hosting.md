@@ -153,7 +153,7 @@ Without `--allow-private`, internal APIs stay reachable through the [desktop app
 ## What differs from gostman.com
 
 - The star count on the home page is the one read when you built the app, and the browser refreshes it from GitHub. There is no `/api/stars` on a server of your own.
-- The visit counter on the home page is Vercel Web Analytics. It loads from `/_vercel/insights/script.js`, which only Vercel serves for a project that turned analytics on, so a server of your own counts nothing.
+- The visit counter on the home page and the guide pages is Vercel Web Analytics. It loads from `/_vercel/insights/script.js`, which only Vercel serves for a project that turned analytics on, so a server of your own counts nothing.
 - OAuth 2.0 sign-in with the authorization code grant uses `/oauth-callback` on your address as the callback URL. Register `https://api-client.example.com/oauth-callback` with your provider.
 - The limits are those of the hosted web app: 3 MB of a response, 30 seconds per request, and files of up to 3 MB attached to a request (see [Limits of the web version](getting-started.md#limits-of-the-web-version)). The proxy, certificate and client certificate settings stay desktop only.
 
