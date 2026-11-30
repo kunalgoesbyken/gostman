@@ -37,6 +37,8 @@ export const FOOTER_COLUMNS = [
       guide("grpc-client", "gRPC client"),
       guide("websocket-client", "WebSocket client"),
       guide("graphql-client", "GraphQL client"),
+      guide("mcp-client", "MCP client"),
+      guide("api-client-cli", "API client for the terminal"),
     ],
   },
   {

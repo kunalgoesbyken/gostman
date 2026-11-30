@@ -84,6 +84,8 @@ Open the same folder in the desktop app with **Open folder** to see the requests
 - [Fault-test your API with seedfall](docs/seedfall.md): run a collection's checks against a Go service while [seedfall](https://github.com/kunalgoesbyken/seedfall), a sibling project, crashes it and partitions its network.
 - [Troubleshooting](docs/troubleshooting.md)
 
+By protocol and task, on gostman.com: [test an API online](https://gostman.com/online-api-tester), [gRPC client](https://gostman.com/grpc-client), [WebSocket client](https://gostman.com/websocket-client), [GraphQL client](https://gostman.com/graphql-client), [MCP server testing](https://gostman.com/mcp-client), [API tests in CI](https://gostman.com/api-tests-in-ci), [an API client for the terminal](https://gostman.com/api-client-cli) and [an API client your coding agent can use](https://gostman.com/api-client-mcp-server).
+
 ## Features
 
 - **Protocols:** REST, GraphQL (schema browser), gRPC (reflection or `.proto`), WebSocket, Socket.IO, MQTT over WebSocket, SignalR, GraphQL subscriptions, Server-Sent Events, SOAP, MCP servers, and raw TCP and UDP and NATS (desktop), over HTTP or, on the desktop, as a local command (stdio).

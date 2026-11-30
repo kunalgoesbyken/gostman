@@ -79,6 +79,16 @@ export const guidePages = [
         ],
       },
     ],
+    faq: {
+      heading: "Questions about switching from Postman",
+      entries: [
+        { question: "Is there a free Postman alternative with no account and a CLI for CI?", answer: "Yes. Gostman needs no account, and gostman run runs a collection in CI from one binary, with JUnit, JSON or HTML reports and a non-zero exit code when a check fails. There is a GitHub Action and a Docker image." },
+        { question: "Does it work both in the browser and as a desktop app?", answer: "Yes. The web app at gostman.com/web needs no install or sign-in, and the desktop app runs on Windows, macOS and Linux. The web app relays requests through a hosted proxy, so for localhost use the desktop app or gostman relay." },
+        { question: "Can I import my Postman collections and scripts?", answer: `Yes, collections, environments and globals, in the app or with gostman import. ${POSTMAN_SCRIPTS_ON_IMPORT}` },
+        { question: "Where are my collections stored?", answer: "On your computer. A folder workspace keeps one YAML file per request, so you can commit it next to your code. The web app keeps its data in your browser. There is no Gostman cloud and no account, so collections are never synced anywhere you did not choose." },
+        { question: "Is it really free?", answer: "Yes. Gostman is MIT licensed, with no account, no paid tier and no licence key, so every feature in the docs is in the download." },
+      ],
+    },
     links: [{ label: "Coming from Postman", href: docPath("coming-from-postman") }, { label: "Gostman vs Postman", href: docPath("gostman-vs-postman") }],
   },
   {
@@ -93,7 +103,7 @@ export const guidePages = [
         heading: "What the run gives you",
         brands: ["github-actions", "docker", "gitlab"],
         items: [
-          "Exit code 0 when every request and check passed, 1 when one failed, 2 when the command or input is wrong",
+          "Exit code 0 when every request and check passed, 1 when a check failed, 2 when the command or input is wrong and 3 when a request got no response",
           "Text, JSON, JUnit and HTML reports",
           "Data-driven runs from a CSV or JSON file, and parallel runs",
           "Secrets passed from the job environment, with --redact to keep values out of reports",
@@ -105,6 +115,16 @@ export const guidePages = [
         paragraphs: ["If you run Postman collections with Newman today, import the collection in the app, save it to a folder, and point gostman run at that folder. The pipeline then needs only the gostman binary, not Node.js and npm.", POSTMAN_SCRIPTS_ON_IMPORT],
       },
     ],
+    faq: {
+      heading: "Questions about API tests in CI",
+      entries: [
+        { question: "Is there a Newman alternative that doesn't need Node.js?", answer: "Yes. gostman run is a single binary with no Node.js or npm. It runs a collection with its scripts and checks, and there is a GitHub Action (kunalgoesbyken/gostman) and a Docker image (ghcr.io/kunalgoesbyken/gostman)." },
+        { question: "Can I run my Postman collection with it?", answer: "Yes, after one import: gostman import postman_collection.json --out orders-api writes a folder, and gostman run orders-api runs it. Commit the folder so the pipeline runs the same requests you edit in the app." },
+        { question: "Which reports does it write?", answer: "Text in the job log, plus JUnit, JSON or HTML files with --reporter and --output. The GitHub Action can also write a job summary and a pull request comment." },
+        { question: "How do I pass API tokens without committing them?", answer: "Keep the token in a CI secret and pass it with --var-from-env API_TOKEN. Add --redact so its value shows as {{API_TOKEN}} in every report." },
+        { question: "Which exit codes does gostman run use?", answer: "0 when everything passed, 1 when a check failed, 2 when the command or input is wrong and 3 when a request got no response. A 4xx or 5xx status alone is not a failure, so add a check such as res.status equals 200." },
+      ],
+    },
     links: [{ label: "CI recipes", href: docPath("ci") }, { label: "Command line reference", href: docPath("cli") }],
   },
   {
@@ -130,6 +150,15 @@ export const guidePages = [
         paragraphs: ["This guards against accidental leaks. It does not protect against a server that echoes a secret back in a transformed form."],
       },
     ],
+    faq: {
+      heading: "Questions about coding agents and secrets",
+      entries: [
+        { question: "How do I let Claude Code call my APIs without it seeing my API keys?", answer: "Keep the key in a Gostman environment and use {{API_TOKEN}} in the request, then register the server with claude mcp add gostman -- gostman mcp --workspace /path/to/workspace. The agent calls send_request and reads {{API_TOKEN}}, while Gostman fills in the real value only when it sends the request." },
+        { question: "Which hosts can the agent reach?", answer: "Only localhost, the hosts your own saved requests use and the hosts you pass with --allow-host. Requests the agent saves or imports do not add their hosts to that list." },
+        { question: "Does it work with Cursor and Codex?", answer: "Yes. Any MCP client takes the same gostman mcp command." },
+        { question: "Can the agent change my collection?", answer: "It can save new requests and checks, which land as YAML files you review in git diff. A save is refused when the request changed since the agent read it." },
+      ],
+    },
     links: [{ label: "Use Gostman from a coding agent", href: docPath("agents") }],
   },
   {
@@ -643,9 +672,9 @@ export const guidePages = [
     faq: {
       heading: "Questions about testing MCP servers",
       entries: [
+        { question: "How do I test my MCP server, call its tools and run checks in CI?", answer: "Load the server in Gostman, call its tools, read resources and get prompts, then save the calls in a collection with checks such as res.body.isError is false. gostman run sends them in CI, and a tool error fails the run and appears in JUnit reports with the tool's text." },
         { question: "Can I test a remote MCP server in the browser?", answer: "Yes. The web app at gostman.com/web loads Streamable HTTP servers, calls their tools and signs in with OAuth through a pop-up. Local stdio servers need the desktop app." },
         { question: "Which MCP versions does it support?", answer: "MCP 2026-07-28, and the earlier revisions that start with an initialize handshake: 2025-11-25, 2025-06-18, 2025-03-26 and 2024-11-05. Gostman probes with server/discover and falls back to initialize." },
-        { question: "Can I run MCP tool calls as tests in CI?", answer: "Yes. Save the calls in a collection, add checks such as res.body.isError is false, and gostman run sends them. A tool error fails the run and appears in JUnit reports with the tool's text." },
         { question: "Does it use an AI model to check my tools?", answer: "No. The checks on tool definitions are fixed rules, and nothing is sent to a model." },
         { question: "How is this different from Gostman's own MCP server?", answer: "This page is about testing your MCP server. gostman mcp is the other direction: it lets a coding agent call your API through your collection." },
         { question: "Is it free?", answer: "Yes. Gostman is open source with no account and no paid tier." },
