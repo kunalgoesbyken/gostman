@@ -144,9 +144,9 @@ jobs:
         run: |
           tools="$PWD/appimage-tools"
           mkdir -p "$tools"
-          curl -fsSL -o "$tools/linuxdeploy" "$TOOLS_URL/linuxdeploy-07333c6/linuxdeploy-x86_64.AppImage"
-          curl -fsSL -o "$tools/AppRun" "$TOOLS_URL/apprun-old/AppRun-x86_64"
-          curl -fsSL -o "$tools/linuxdeploy-plugin-gtk.sh" "$GTK_PLUGIN_URL"
+          curl -fsSL --retry 5 --retry-all-errors --retry-delay 10 -o "$tools/linuxdeploy" "$TOOLS_URL/linuxdeploy-07333c6/linuxdeploy-x86_64.AppImage"
+          curl -fsSL --retry 5 --retry-all-errors --retry-delay 10 -o "$tools/AppRun" "$TOOLS_URL/apprun-old/AppRun-x86_64"
+          curl -fsSL --retry 5 --retry-all-errors --retry-delay 10 -o "$tools/linuxdeploy-plugin-gtk.sh" "$GTK_PLUGIN_URL"
           (cd "$tools" && sha256sum -c) <<'SUMS'
           36a2d7e274d12e1050d0e9ecfe11d339ed54720b2bec464c286d53f8b07f5c62  linuxdeploy
           f30140a43a0a59e46db21bdefdf749b9e9f2c6946e92afabbacf98b8ae73fb4f  AppRun
