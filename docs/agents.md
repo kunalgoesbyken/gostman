@@ -64,7 +64,7 @@ The OAuth 2.0 authorization code and device code grants need a person to sign in
 
 ## Server options
 
-Every response the agent gets is also handed to the Gostman desktop app on the same machine, which lists it in History and in the request's response panel, labelled with the session name, so you can review what the agent sent and what came back. The responses go to the app's data folder, never to the workspace, so the agent does not see them in its files; `--keep-responses=false` turns this off.
+Every response the agent gets is also handed to the Gostman desktop app on the same machine, which lists it in History and in the request's response panel, labelled with the session name, so you can review what the agent sent and what came back. The responses go to the app's data folder, never to the workspace, with every variable value, credential header and cookie hidden as in the agent's answers, so the stored copy holds nothing the agent was not shown. Requests that arrive this way lose their scripts, OAuth sign-in, local commands and file reads before they reach History. `--keep-responses=false` turns this off.
 
 `gostman mcp` takes `--workspace`, `--env`, `--var`, `--var-from-env`, `--env-file`, `--secrets`, `--secrets-env-file`, `--allow-host`, `--block-private`, `--expose-tag`, `--oauth-token-env`, `--oauth-refresh-token-env`, `--session` and `--keep-responses`, plus the network flags of `gostman run`: `--timeout`, `--insecure`, `--cacert`, `--client-cert`, `--client-key`, `--client-cert-pass-env`, `--proxy` and `--noproxy`. See [Command line](cli.md).
 

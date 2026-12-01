@@ -1,5 +1,6 @@
 import { getPreferences } from '../appearance/preferences'
 import { normalizeRequest } from '../request/request'
+import { withoutActiveContent } from '../secrets/activeContent'
 import { useAppStore } from '../../store/appStore'
 import { callFromResponse, keptResponseIds } from './callHistory'
 import { httpStatusOf } from './response'
@@ -74,7 +75,7 @@ export function createKeptResponses(backend, heldIds) {
     const records = await archive.collect(keptLimits()).catch(() => [])
     const limits = historyLimits()
     for (const record of records || []) {
-      const request = normalizeRequest(record.request)
+      const request = withoutActiveContent(normalizeRequest(record.request))
       store().addToHistory({ ...request, examples: '' }, historyCallOf(record.response, record.at, { responseId: record.id, source: record.source }), limits)
     }
   }

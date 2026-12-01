@@ -38,7 +38,26 @@ func NewScopedClient(policy engine.Policy, scope redact.Scope) (*Client, error) 
 }
 
 func (c *Client) Keep(keeper func(runner.Request, engine.Response)) {
-	c.session.Keep(keeper)
+	c.session.Keep(c.keeping(keeper, c.absorb))
+}
+
+func (c *Client) keeping(keeper func(runner.Request, engine.Response), learn func()) func(runner.Request, engine.Response) {
+	if keeper == nil {
+		return nil
+	}
+	return func(request runner.Request, response engine.Response) {
+		learn()
+		response.Headers = maskHeaders(response.Headers, always)
+		cleanedRequest, err := redact.Clean(c.guard, request)
+		if err != nil {
+			return
+		}
+		cleanedResponse, err := redact.Clean(c.guard, response)
+		if err != nil {
+			return
+		}
+		keeper(cleanedRequest, cleanedResponse)
+	}
 }
 
 func (c *Client) separateCatalog() error {
@@ -97,6 +116,7 @@ func (c *Client) Text(text string) string {
 
 func (c *Client) Run(ctx context.Context, stored runner.Collection, options runner.Options, observe func(runner.Result)) (runner.Report, error) {
 	c.learnAll(options.DataValues())
+	options.Keep = c.keeping(options.Keep, c.absorbShared)
 	report, err := c.session.Run(ctx, stored, options, func(result runner.Result) {
 		c.absorbShared()
 		if cleaned, err := redact.Clean(c.guard, result); err == nil {
@@ -150,6 +170,7 @@ func runRedacted(ctx context.Context, stored runner.Collection, options runner.O
 }
 
 func (c *Client) RunFlow(ctx context.Context, stored runner.Collection, flow workspace.Flow, options runner.Options, watch runner.FlowWatch) (runner.Report, error) {
+	options.Keep = c.keeping(options.Keep, c.absorb)
 	report, err := c.session.RunFlow(ctx, stored, flow, options, runner.FlowWatch{
 		Result: func(result runner.Result) {
 			c.absorb()
