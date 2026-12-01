@@ -20,6 +20,7 @@
       "textScale": "Text size",
       "interfaceFont": "Interface font",
       "codeFont": "Code font",
+      "interfaceMode": "Interface",
       "density": "Density",
       "responseLayout": "Response panel",
       "tabPlacement": "Open tabs",
@@ -62,6 +63,11 @@
       "below": "Below",
       "right": "Right"
     },
+    "interfaces": {
+      "basic": "Basic",
+      "full": "Full"
+    },
+    "interfaceHint": "Basic keeps collections, history, the request and the response in view and hides the rest. Everything stays in the command palette, and a request that uses a hidden tab still shows it.",
     "tabPlacements": {
       "bar": "Tab bar",
       "sidebar": "Sidebar"
@@ -176,7 +182,7 @@
     "languageTranslate": "Anyone can help translate on {{link}}.",
     "languageTranslateLink": "Weblate",
     "accentAdjusted": "Shown as {{light}} in light mode and {{dark}} in dark mode so text in this colour stays readable.",
-    "sidebarViewsHint": "Choose which tabs the sidebar shows and in what order. Right-click the tabs in the sidebar to show or hide them there.",
+    "sidebarViewsHint": "Choose which tabs the sidebar shows and in what order. Right-click the tabs in the sidebar to show or hide them there. The Basic interface shows only Collections and History.",
     "moveViewUp": "Move {{name}} up",
     "moveViewDown": "Move {{name}} down",
     "textScaleHint": "Scales the interface and its input fields. The window zoom is applied on top of this size: a base of {{size}} px shows as {{zoomed}} px at 125% zoom.",

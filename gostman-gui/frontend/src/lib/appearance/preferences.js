@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { ACCENT_PROPERTIES, CUSTOM_ACCENT, accentProperties } from './accent.js'
 import { sanitizeOverrides } from '../shell/chords.js'
 import { isHexColor } from './color.js'
+import { INTERFACE_BASIC, INTERFACE_FULL, INTERFACE_MODES } from './interfaceModes.js'
 import { isPlainObject, parseJSON } from '../dataUtils.js'
 import { FONT_SLOTS, applyFont } from './fonts.js'
 import { LANGUAGE_VALUES, SYSTEM_LANGUAGE } from '../i18n/languages.js'
@@ -55,6 +56,7 @@ const DEFAULT_PREFERENCES = {
   textScale: 100,
   interfaceFont: '',
   codeFont: '',
+  interfaceMode: INTERFACE_FULL,
   density: 'comfortable',
   responseLayout: 'below',
   tabPlacement: 'bar',
@@ -92,6 +94,7 @@ const VALIDATORS = {
   textScale: oneOf(TEXT_SCALES),
   interfaceFont: isFontName,
   codeFont: isFontName,
+  interfaceMode: oneOf(INTERFACE_MODES),
   density: oneOf(DENSITIES),
   responseLayout: oneOf(RESPONSE_LAYOUTS),
   tabPlacement: oneOf(TAB_PLACEMENTS),
@@ -171,6 +174,13 @@ export const updatePreferences = (patch) => usePreferencesStore.getState().updat
 export const resetPreferences = () => usePreferencesStore.getState().reset()
 
 export const usePreferences = () => usePreferencesStore((state) => state.preferences)
+
+export const useIsBasicInterface = () => usePreferencesStore((state) => state.preferences.interfaceMode === INTERFACE_BASIC)
+
+export const hasChosenInterface = () => {
+  const stored = readPreferences()
+  return isPlainObject(stored) && Object.hasOwn(stored, 'interfaceMode')
+}
 
 export const useResolvedTheme = () => usePreferencesStore((state) => resolveTheme(state.preferences.theme, state.systemIsDark))
 

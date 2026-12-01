@@ -18,6 +18,10 @@
     "curlHint": "Paste it into the address bar and the request fills in.",
     "shortcutsTitle": "Keyboard shortcuts",
     "sampleRequestName": "Sample request",
-    "exploreTitle": "Explore features"
+    "exploreTitle": "Explore features",
+    "interfaceTitle": "Interface",
+    "interfaceHint": "Basic keeps to collections, history and the request. Full shows every tool, tab and status bar item. Change it any time in Preferences, Appearance.",
+    "interfaceBasic": "Basic (recommended)",
+    "interfaceFull": "Full"
   }
 }

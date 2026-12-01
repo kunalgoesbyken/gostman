@@ -9,6 +9,7 @@ export const VIEW_SEARCH = 'search'
 const SIDEBAR_VIEWS = [VIEW_COLLECTIONS, VIEW_HISTORY, VIEW_FLOWS, VIEW_SPECS, VIEW_SEARCH]
 const EARLIER_DEFAULT_ORDER = [VIEW_COLLECTIONS, VIEW_FLOWS, VIEW_SPECS, VIEW_HISTORY, VIEW_SEARCH].join()
 export const DEFAULT_SIDEBAR_VIEWS = SIDEBAR_VIEWS.map((id) => ({ id, visible: true }))
+const BASIC_SIDEBAR_VIEWS = [VIEW_COLLECTIONS, VIEW_HISTORY]
 
 const isEarlierDefault = (views) => views.every((view) => view.visible) && views.map((view) => view.id).join() === EARLIER_DEFAULT_ORDER
 
@@ -24,6 +25,8 @@ export function normalizeSidebarViews(raw) {
   const views = [...listed, ...missing]
   return isEarlierDefault(views) ? DEFAULT_SIDEBAR_VIEWS : withOneVisible(views)
 }
+
+export const basicViews = (revealed) => [...new Set([...BASIC_SIDEBAR_VIEWS, ...revealed])]
 
 export const visibleViews = (views) => views.filter((view) => view.visible).map((view) => view.id)
 

@@ -21,6 +21,7 @@ import { IMPORT_TEXT } from "../../lib/data/importText"
 import { hintWithShortcut } from "../../lib/shell/shortcuts"
 import { useShortcutLabel } from "../../hooks/useShortcuts"
 import { useWindowFrame } from "../../hooks/useWindowFrame"
+import { useIsBasicInterface } from "../../lib/appearance/preferences"
 import { useAppStore } from "../../store/appStore"
 import { Logo } from "../ui/logo"
 import { TOUR_TEXT } from "../../lib/features/tourText"
@@ -64,6 +65,7 @@ export const AppHeader = memo(function AppHeader({ storage, windowFrame, onImpor
   const sidebarShortcut = useShortcutLabel("toggleSidebar")
   const isSidebarOpen = useAppStore((s) => s.isSidebarOpen)
   const canInstall = useInstallable()
+  const isBasic = useIsBasicInterface()
 
   return (
     <header className="relative flex h-12 shrink-0 items-center gap-3 border-b border-border bg-background px-3 max-sm:gap-2" style={drawsTitleBar ? DRAG : undefined} onDoubleClick={drawsTitleBar ? toggleMaximiseOnDragRegion : undefined}>
@@ -90,7 +92,7 @@ export const AppHeader = memo(function AppHeader({ storage, windowFrame, onImpor
           {paletteShortcut && <kbd>{paletteShortcut}</kbd>}
         </Button>
         <IconButton label={COMMAND_TEXT.heading} icon={Search} size="icon" onClick={onOpenCommands} className="lg:hidden" />
-        <ToolsMenu style={drawsTitleBar ? NO_DRAG : undefined} />
+        {!isBasic && <ToolsMenu style={drawsTitleBar ? NO_DRAG : undefined} />}
         {gettingStarted}
         <HelpMenu style={drawsTitleBar ? NO_DRAG : undefined} />
         <EnvironmentSwitcher />

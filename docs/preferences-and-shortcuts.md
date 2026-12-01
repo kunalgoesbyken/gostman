@@ -94,6 +94,7 @@ Preferences is a window you can move and resize inside the app. Its sections, in
 | Section | Setting | Options | Default |
 | --- | --- | --- | --- |
 | Appearance | **Text size** | 90%, 100%, 110%, 125% | 100% |
+| Appearance | **Interface** | **Basic**, **Full** | **Full**, and **Basic** on a new profile with no data |
 | Appearance | **Density** | **Comfortable**, **Compact** | **Comfortable** |
 | Appearance | **Response panel** | **Below**, **Right** | **Below** |
 | Theme | **Theme** | **System**, **Light**, **Dark** | **System** |
@@ -125,6 +126,16 @@ At the bottom of the window:
 - **Keyboard shortcuts** opens the Keyboard shortcuts dialog over Preferences; closing it returns to Preferences.
 - **Reset to defaults** restores every setting in the table, including the palette, custom colours and method colours. It keeps the shortcuts you changed (reset those in the Keyboard shortcuts dialog) and your tag colours.
 - **Done** closes the window.
+
+### Basic and Full interface
+
+**Interface** in Preferences, under Appearance, sets how much of Gostman is on screen. **Full** shows everything. **Basic** keeps the collections tree and History in the sidebar, the address bar, the Params, Headers, Body and Auth tabs, the response, the environment picker, Import and the command palette, and hides the rest: the Flows, Specs and Search tabs of the sidebar, the Tools menu, the Vars, Extract, Checks, Notes and Settings tabs of a request, the Examples button, the Variables view switch, the Load test button, and the Network, Git and Cookies items of the status bar.
+
+- Basic only changes what is shown. Saved requests, the command line, the MCP server and every keyboard shortcut work as before, and the **Sidebar tabs** list in Appearance is kept for Full.
+- A request that already uses a hidden tab still shows it: Vars with a variable, Extract with a rule, Checks with a check or a script, Notes with a note, Settings with a changed option, a description, tags, a default view or a JSON depth, and the Examples button with a saved example.
+- The command palette and **Explore features** still find and run every feature, with Basic on. Windows such as Mock server, Run requests or Load test open as usual. A feature that needs a tab or a sidebar tab shows just that one until you quit Gostman: running **Add checks** shows the Checks tab, and a search from the sidebar shows the Search tab. A tool that is running stays in the status bar.
+- With nothing typed, the palette leaves out the feature commands for Flows, Mock server, Git and the other advanced tools in Basic. Type a name to find them.
+- A new profile with no requests, folders, flows, specs or history, and a Welcome page you have not dismissed, starts in Basic. A profile that has data stays in Full. The Welcome page has the same choice, and **Use the Basic interface** and **Use the Full interface** in the palette switch at any time.
 
 ### Tool windows
 

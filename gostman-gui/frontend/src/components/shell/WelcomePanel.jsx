@@ -2,8 +2,10 @@ import { ChevronRight, Compass, FolderOpen, FolderPlus, Import, Terminal, X } fr
 import { GettingStartedChecklist, useOnboardingProgress } from "./GettingStarted"
 import { Button } from "../ui/button"
 import { DisclosureSummary } from "../ui/disclosure"
+import { SegmentedControl } from "../ui/segmented"
 import { focusAddress } from "../../lib/shell/panes"
-import { usePreferences } from "../../lib/appearance/preferences"
+import { INTERFACE_BASIC, INTERFACE_FULL } from "../../lib/appearance/interfaceModes"
+import { updatePreferences, usePreferences } from "../../lib/appearance/preferences"
 import { RELAY_LOCAL, useRelayStore } from "../../lib/storage/relay"
 import { shortcutRows } from "../../lib/shell/shortcuts"
 import { cn } from "../../lib/utils"
@@ -59,6 +61,22 @@ function OtherWays({ actions }) {
   )
 }
 
+function InterfaceChoice() {
+  const { interfaceMode } = usePreferences()
+  const options = [
+    { value: INTERFACE_BASIC, label: TEXT.interfaceBasic },
+    { value: INTERFACE_FULL, label: TEXT.interfaceFull },
+  ]
+  return (
+    <Section title={TEXT.interfaceTitle}>
+      <p className="text-xs text-muted-foreground">{TEXT.interfaceHint}</p>
+      <div>
+        <SegmentedControl label={TEXT.interfaceTitle} options={options} value={interfaceMode} onChange={(value) => updatePreferences({ interfaceMode: value })} />
+      </div>
+    </Section>
+  )
+}
+
 function Shortcuts() {
   const { shortcuts } = usePreferences()
   const rows = shortcutRows(shortcuts).filter((row) => SHORTCUT_IDS.includes(row.id) && row.keys)
@@ -95,6 +113,7 @@ export function WelcomePanel({ actions, relay, onDismiss }) {
           <Button variant="ghost" size="sm" title={TEXT.dismiss} onClick={onDismiss} className="text-muted-foreground"><X aria-hidden="true" />{TEXT.skip}</Button>
         </header>
         {relay && usesHostedRelay && <p className="text-xs text-muted-foreground">{TEXT.hostedRelayNote}</p>}
+        <InterfaceChoice />
 
         <div className={COLUMNS}>
           <div className={cn(BOX, "min-w-0")}>

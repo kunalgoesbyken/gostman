@@ -29,6 +29,8 @@ const SECTION_ORDER = [
   VARS_PANEL, EXTRACT_PANEL, TESTS_PANEL, NOTES_PANEL, SETTINGS_PANEL,
 ]
 
+export const ADVANCED_PANELS = [VARS_PANEL, EXTRACT_PANEL, TESTS_PANEL, NOTES_PANEL, SETTINGS_PANEL]
+
 const EVERY_KIND = [HEADERS_PANEL, VARS_PANEL, NOTES_PANEL, SETTINGS_PANEL]
 const RESULT_CHECKS = [EXTRACT_PANEL, TESTS_PANEL]
 
@@ -60,6 +62,8 @@ export function requestSections(kind, filled) {
   const rest = SECTION_ORDER.filter((section) => !lead.includes(section) && (applies.has(section) || filled.has(section)))
   return [...lead, ...rest]
 }
+
+export const basicSections = (sections, kept) => sections.filter((section) => !ADVANCED_PANELS.includes(section) || kept.has(section))
 
 export const SETTING_TIMEOUT = 'timeout'
 export const SETTING_REDIRECTS = 'redirects'
@@ -107,6 +111,10 @@ export function settingsHint(kind) {
   const key = SETTINGS_HINT_KEYS[kind]
   return key ? TEXT.hints[key] : undefined
 }
+
+export const hasAuthoredDetails = (request) => (
+  request.description.trim() !== '' || request.tags.length > 0 || Boolean(request.defaultView) || Boolean(request.jsonDepth)
+)
 
 export const hasChangedSettings = (options) => SETTING_ORDER.some((setting) => Boolean(IS_CHANGED[setting](options)))
 

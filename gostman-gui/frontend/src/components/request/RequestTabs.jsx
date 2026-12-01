@@ -12,6 +12,8 @@ import { HEADER_SUGGESTIONS } from "../../lib/request/httpHeaders"
 import { ParamsPanel } from "./ParamsPanel"
 import { whenIdle } from "../../lib/idle"
 import { useAiEnabled } from "../../lib/ai/session"
+import { useIsBasicInterface } from "../../lib/appearance/preferences"
+import { useRevealed } from "../../hooks/useRevealed"
 import { TASK_DOCS } from "../../lib/ai/tasks"
 import { BODY_FORM, BODY_MULTIPART, BODY_NONE } from "../../lib/request/body"
 import { parseExtractors } from "../../lib/request/chaining"
@@ -26,10 +28,10 @@ import { appDefaultDepth } from "../../lib/json/jsonDepth"
 import { readParamRows } from "../../lib/request/queryString"
 import {
   AUTH_PANEL, BODY_PANEL, EXTRACT_PANEL, FILES_PANEL, GRAPHQL_PANEL, HEADERS_PANEL, NOTES_PANEL, PARAMS_PANEL, SETTINGS_PANEL, TESTS_PANEL, VARS_PANEL,
-  hasChangedSettings, hasProtocolPanel, leadSection, requestKind, requestSections, requestSettings, settingsHint,
+  basicSections, hasAuthoredDetails, hasChangedSettings, hasProtocolPanel, leadSection, requestKind, requestSections, requestSettings, settingsHint,
 } from "../../lib/request/requestSections"
 import { REQUEST_TABS_TEXT as TEXT } from "../../lib/request/requestTabsText"
-import { countActiveAssertions } from "../../lib/scripting/assertions"
+import { isActiveAssertion, parseAssertions } from "../../lib/scripting/assertions"
 import { countSentRows, parseRows, serializeRows } from "../../lib/request/rows"
 import { SOCKET_IDLE, SOCKET_OPEN, SOCKET_PANEL, isSocketAddress, selectSession, useSocketStore } from "../../lib/realtime/socketSessions"
 import { useAppStore } from "../../store/appStore"
@@ -132,6 +134,8 @@ export const RequestTabs = memo(function RequestTabs({
   const isSocket = useMemo(() => isSocketAddress(url, variables), [url, variables])
   const kind = requestKind(activeRequest, isSocket)
   const isGraphQL = method === GRAPHQL_METHOD
+  const isBasic = useIsBasicInterface()
+  const revealed = useRevealed(activePanel)
 
   useLeadOnKindChange(kind, setActivePanel)
   useEffect(() => whenIdle(loadRequestPanels), [])
@@ -142,16 +146,28 @@ export const RequestTabs = memo(function RequestTabs({
   const paramCount = useMemo(() => countSentRows(readParamRows(url, queryParams)), [url, queryParams])
   const graphqlFileCount = useMemo(() => (isGraphQL ? countGraphQLFiles(body, bodyType) : 0), [isGraphQL, body, bodyType])
   const bodyContent = useMemo(() => bodyBadge(body, bodyType), [body, bodyType])
-  const extractorCount = useMemo(() => parseExtractors(extractors).filter((extractor) => extractor.enabled).length, [extractors])
-  const assertionCount = useMemo(() => countActiveAssertions(assertions), [assertions])
+  const extractorRules = useMemo(() => parseExtractors(extractors), [extractors])
+  const extractorCount = useMemo(() => extractorRules.filter((extractor) => extractor.enabled).length, [extractorRules])
+  const assertionRules = useMemo(() => parseAssertions(assertions), [assertions])
+  const assertionCount = useMemo(() => assertionRules.filter(isActiveAssertion).length, [assertionRules])
   const exampleCount = useMemo(() => parseExamples(examples).length, [examples])
   const noteCount = useMemo(() => openNoteCount(notes), [notes])
   const hasNotes = useMemo(() => parseNotes(notes).length > 0, [notes])
   const hasScripts = preScript.trim() !== "" || postScript.trim() !== ""
   const hasCustomOptions = hasChangedSettings(options)
   const hasOwnAuth = auth.type !== "" && auth.type !== AUTH_INHERIT
+  const usedPanels = new Set([
+    ...revealed,
+    ...filledSections({
+      [VARS_PANEL]: variableRows.length > 0,
+      [EXTRACT_PANEL]: extractorRules.length > 0,
+      [TESTS_PANEL]: assertionRules.length > 0 || hasScripts,
+      [NOTES_PANEL]: hasNotes,
+      [SETTINGS_PANEL]: hasCustomOptions || hasAuthoredDetails(activeRequest),
+    }),
+  ])
 
-  const sections = requestSections(kind, filledSections({
+  const kindSections = requestSections(kind, filledSections({
     [PARAMS_PANEL]: paramCount > 0,
     [BODY_PANEL]: Boolean(bodyContent),
     [AUTH_PANEL]: hasOwnAuth,
@@ -163,6 +179,7 @@ export const RequestTabs = memo(function RequestTabs({
     [TESTS_PANEL]: assertionCount > 0 || hasScripts,
     [NOTES_PANEL]: hasNotes,
   }))
+  const sections = isBasic ? basicSections(kindSections, usedPanels) : kindSections
   const shownPanel = sections.includes(activePanel) ? activePanel : leadSection(kind)
 
   const badges = {
@@ -192,17 +209,19 @@ export const RequestTabs = memo(function RequestTabs({
     <Tabs value={shownPanel} onValueChange={setActivePanel} className="flex min-h-0 flex-1 flex-col">
       <Toolbar>
         <OverflowTabsList label={TEXT.sections} items={items} moreLabel={TEXT.more} moreHint={TEXT.moreHint} />
-        <Button
-          variant="ghost"
-          size="sm"
-          aria-label={TEXT.examples}
-          title={TEXT.examplesHint}
-          onClick={actions.examples.open}
-          className="ms-auto shrink-0 px-1.5"
-        >
-          <Bookmark />
-          <TabBadge value={exampleCount} />
-        </Button>
+        {(!isBasic || exampleCount > 0) && (
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label={TEXT.examples}
+            title={TEXT.examplesHint}
+            onClick={actions.examples.open}
+            className="ms-auto shrink-0 px-1.5"
+          >
+            <Bookmark />
+            <TabBadge value={exampleCount} />
+          </Button>
+        )}
       </Toolbar>
 
       <FeatureHint panel={shownPanel} blurb={shownPanel === SETTINGS_PANEL ? settingsHint(kind) : undefined} />

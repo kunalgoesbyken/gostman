@@ -74,6 +74,16 @@
       },
       "clearHistory": {
         "description": "Delete every history entry"
+      },
+      "switchToBasic": {
+        "label": "Use the Basic interface",
+        "description": "Show only collections, history, the request and the response",
+        "keywords": "simple minimal clutter hide less beginner"
+      },
+      "switchToFull": {
+        "label": "Use the Full interface",
+        "description": "Show every tool, tab and status bar item",
+        "keywords": "advanced everything show all tools more"
       }
     }
   }
