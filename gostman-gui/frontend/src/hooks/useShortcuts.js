@@ -31,7 +31,7 @@ export function useShortcuts(handlers, isEnabled) {
       const match = bindings.find(({ binding }) => matchesBinding(binding, event, isApple))
       const run = match && handlers[match.shortcut.id]
       if (!run) return
-      if (isInEditor(event.target) && (match.shortcut.id === 'shortcutsHelp' || isCommentChord(event, isApple))) return
+      if (isInEditor(event.target) && isCommentChord(event, isApple)) return
       event.preventDefault()
       run(match.shortcut.position)
     }

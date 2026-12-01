@@ -17,7 +17,7 @@ import { playgroundPanel } from './docs/playground'
 import { PLAYGROUND_POLICY, PLAYGROUND_SCRIPT, PLAYGROUND_STYLE } from './docs/playgroundPage'
 import { REDACTED, maskJsonText, maskUrl } from './docs/redaction'
 import { markdownToHtml } from './markdown'
-import { stripJsonComments } from './jsonc'
+import { stripJsonComments } from './json/jsonc'
 
 const DEFAULT_TITLE = 'API documentation'
 const ROOT_HEADING = 'General'

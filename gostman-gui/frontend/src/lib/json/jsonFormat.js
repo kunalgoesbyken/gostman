@@ -56,17 +56,9 @@ function createReader(text, allowComments = false) {
   const skipLineSpaceAndComments = () => {
     const inline = []
     while (at < text.length) {
-      const ch = text[at]
-      if (ch === ' ' || ch === '\t') {
-        at += 1
-      } else if (allowComments && ch === '/') {
-        const prevCount = collected.length
-        if (!readComment()) break
-        inline.push(collected.pop().text)
-        if (prevCount !== collected.length) break
-      } else {
-        break
-      }
+      if (text[at] === ' ' || text[at] === '\t') at += 1
+      else if (readComment()) inline.push(collected.pop().text)
+      else break
     }
     return inline
   }
@@ -170,7 +162,7 @@ function readKey(reader) {
   return reader.fail(reader.isDone() ? TEXT.unexpectedEnd : TEXT.expectedKey)
 }
 
-function readMembers(reader, depth, { closer, readMember, missingEnd }) {
+function readMembers(reader, { closer, readMember, missingEnd }) {
   const items = []
   reader.advance(1)
   reader.skipSpace()
@@ -182,7 +174,7 @@ function readMembers(reader, depth, { closer, readMember, missingEnd }) {
   for (;;) {
     const before = pending
     const value = readMember()
-    const beforeCommaInline = reader.allowComments ? reader.skipLineSpaceAndComments() : []
+    const beforeCommaInline = reader.skipLineSpaceAndComments()
     reader.skipSpace()
     const skippedBeforeComma = reader.takeComments()
     const separator = reader.position()
@@ -193,7 +185,7 @@ function readMembers(reader, depth, { closer, readMember, missingEnd }) {
     }
     if (reader.peek() !== ',') reader.fail(reader.isDone() ? TEXT.unexpectedEnd : missingEnd)
     reader.advance(1)
-    const afterCommaInline = reader.allowComments ? reader.skipLineSpaceAndComments() : []
+    const afterCommaInline = reader.skipLineSpaceAndComments()
     reader.skipSpace()
     pending = reader.takeComments()
     const inline = [...beforeCommaInline, ...afterCommaInline]
@@ -218,13 +210,13 @@ function readObject(reader, depth) {
     reader.skipSpace()
     return `${key}: ${readValue(reader, depth + 1)}`
   }
-  const { items, trailingComments } = readMembers(reader, depth, { closer: '}', readMember, missingEnd: TEXT.expectedObjectEnd })
+  const { items, trailingComments } = readMembers(reader, { closer: '}', readMember, missingEnd: TEXT.expectedObjectEnd })
   return formatBlock('{', '}', items, trailingComments, depth)
 }
 
 function readArray(reader, depth) {
   const readMember = () => readValue(reader, depth + 1)
-  const { items, trailingComments } = readMembers(reader, depth, { closer: ']', readMember, missingEnd: TEXT.expectedArrayEnd })
+  const { items, trailingComments } = readMembers(reader, { closer: ']', readMember, missingEnd: TEXT.expectedArrayEnd })
   return formatBlock('[', ']', items, trailingComments, depth)
 }
 

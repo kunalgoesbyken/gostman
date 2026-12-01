@@ -6,7 +6,7 @@ import { readParamRows } from '../request/queryString'
 import { AUTH_OAUTH2, normalizeRequest } from '../request/request'
 import { isFileRow, isSentRow, parseRows } from '../request/rows'
 import { isWebSocketURL } from '../realtime/socketUrl'
-import { stripJsonComments } from '../jsonc'
+import { stripJsonComments } from '../json/jsonc'
 import { CURL_FILE, CURL_FORM, CURL_MULTIPART, CURL_RAW, curlCommand } from './curl'
 import { REDACTED, maskHeader, maskJsonNode, maskJsonText, maskParameter, maskSecret, maskUrl } from './redaction'
 

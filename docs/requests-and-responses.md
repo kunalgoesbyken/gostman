@@ -104,7 +104,7 @@ Choose a body type with the buttons at the top of the Body tab.
 | Type | Editor |
 | --- | --- |
 | None | The request is sent without a body. |
-| JSON | Code editor with JSON highlighting. |
+| JSON | Code editor with JSON highlighting. Comments (`//` and `/* */`) are allowed: Ctrl+/ comments out the selected lines. Comments are kept in the request and left out of what is sent, copied as cURL, shown in snippets and generated docs. A trailing comma left behind by a commented-out last field is dropped too; a trailing comma in a body without comments is sent as written. |
 | Text | Code editor, plain text. |
 | XML | Code editor with XML highlighting. |
 | SOAP | XML editor with a toolbar. |

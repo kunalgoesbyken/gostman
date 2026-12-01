@@ -2,11 +2,39 @@ package engine
 
 import "strings"
 
+type stringScan struct {
+	inside  bool
+	escaped bool
+}
+
+func (s *stringScan) consume(c byte) bool {
+	if s.inside {
+		switch {
+		case s.escaped:
+			s.escaped = false
+		case c == '\\':
+			s.escaped = true
+		case c == '"':
+			s.inside = false
+		}
+		return true
+	}
+	if c == '"' {
+		s.inside = true
+		return true
+	}
+	return false
+}
+
 func StripJSONComments(input string) string {
 	if !strings.ContainsAny(input, "/,") {
 		return input
 	}
-	stripped := dropTrailingCommas(stripComments(input))
+	stripped := stripComments(input)
+	if stripped == input {
+		return input
+	}
+	stripped = dropTrailingCommas(stripped)
 	if strings.TrimSpace(stripped) == "" {
 		return ""
 	}
@@ -17,28 +45,13 @@ func stripComments(input string) string {
 	out := make([]byte, 0, len(input))
 	lineStart := 0
 	lineHasCode := false
-	inString := false
-	escaped := false
+	var scan stringScan
 
 	for i := 0; i < len(input); i++ {
 		c := input[i]
-		if inString {
+		if scan.consume(c) {
 			out = append(out, c)
 			lineHasCode = true
-			if escaped {
-				escaped = false
-			} else if c == '\\' {
-				escaped = true
-			} else if c == '"' {
-				inString = false
-			}
-			continue
-		}
-
-		if c == '"' {
-			inString = true
-			lineHasCode = true
-			out = append(out, c)
 			continue
 		}
 
@@ -53,7 +66,7 @@ func stripComments(input string) string {
 			}
 			trimHorizontalSpace(&out, lineStart)
 			if i < len(input) {
-				if i > 0 && input[i-1] == '\r' {
+				if input[i-1] == '\r' {
 					out = append(out, '\r')
 				}
 				out = append(out, '\n')
@@ -68,11 +81,7 @@ func stripComments(input string) string {
 			for i+1 < len(input) && !(input[i] == '*' && input[i+1] == '/') {
 				i++
 			}
-			if i+1 < len(input) {
-				i += 2
-			} else {
-				i = len(input)
-			}
+			i = min(i+2, len(input))
 			if !lineHasCode {
 				rest := skipHorizontalSpace(input, i)
 				if rest == len(input) || input[rest] == '\r' || input[rest] == '\n' {
@@ -98,43 +107,22 @@ func stripComments(input string) string {
 
 func dropTrailingCommas(input string) string {
 	out := make([]byte, 0, len(input))
-	inString := false
-	escaped := false
+	var scan stringScan
 
 	for i := 0; i < len(input); i++ {
 		c := input[i]
-		if inString {
-			out = append(out, c)
-			if escaped {
-				escaped = false
-			} else if c == '\\' {
-				escaped = true
-			} else if c == '"' {
-				inString = false
-			}
+		if !scan.consume(c) && c == ',' && isTrailingComma(input, i+1) {
 			continue
 		}
-
-		if c == '"' {
-			inString = true
-			out = append(out, c)
-			continue
-		}
-
-		if c == ',' && isTrailingComma(input, i+1) {
-			continue
-		}
-
 		out = append(out, c)
 	}
 	return string(out)
 }
 
 func isTrailingComma(input string, after int) bool {
-	for after < len(input) {
+	for ; after < len(input); after++ {
 		switch input[after] {
 		case ' ', '\t', '\r', '\n':
-			after++
 		case '}', ']':
 			return true
 		default:
