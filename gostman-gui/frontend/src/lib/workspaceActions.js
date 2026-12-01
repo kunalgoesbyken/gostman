@@ -47,6 +47,7 @@ import { createSocketActions, isSocketAddress } from './realtime/socketSessions'
 import { TESTS_PANEL } from './request/requestSections'
 import { VIEW_VARIABLES, viewOf } from './request/requestView'
 import { filledForm, withoutFormGiven } from './variables/variablesForm'
+import { withoutBodyComments } from './jsonc'
 import { createSpecActions } from './specs/specActions'
 import { createStorageActions } from './storage/storageActions'
 import { createBackupActions } from './storage/backupActions'
@@ -313,7 +314,7 @@ export function createWorkspaceActions(backend) {
     if (auth.oauth2 !== tab.request.auth.oauth2) setToken(tab.id, auth.oauth2)
     if (!UNRECORDED_ERRORS.includes(response.error)) {
       const at = new Date().toISOString()
-      const sent = withoutFormGiven(request)
+      const sent = withoutBodyComments(withoutFormGiven(request))
       const responseId = await keptResponses.keep(response, sent)
       if (responseId) store().markKeptResponse(tab.id, response, responseId)
       store().addToHistory(sent, historyCallOf(response, at, { responseId }), historyLimits())

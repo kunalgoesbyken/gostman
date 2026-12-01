@@ -300,6 +300,10 @@ func (s *curlScript) body(request workspace.Request) ([]string, string) {
 		}
 		text := request.Body
 		if request.BodyType == bodyJSON {
+			text = engine.StripJSONComments(text)
+			if strings.TrimSpace(text) == "" {
+				return nil, ""
+			}
 			text = s.json(text)
 		}
 		return []string{"--data-raw " + s.quote(text)}, defaultContentTypes[request.BodyType]

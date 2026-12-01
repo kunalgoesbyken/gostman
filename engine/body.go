@@ -99,9 +99,29 @@ func buildBody(r Request, isGraphQL bool, substitute func(string) string, stream
 	}
 }
 
+func isJSONBody(r Request) bool {
+	if r.BodyType == BodyJSON {
+		return true
+	}
+	if r.BodyType != "" {
+		return false
+	}
+	if pairs, err := parsePairs(r.Headers); err == nil {
+		if strings.Contains(strings.ToLower(headerValue(pairs, headerContentType)), "json") {
+			return true
+		}
+	}
+	return json.Valid([]byte(StripJSONComments(r.Body)))
+}
+
 func rawBody(r Request, substitute func(string) string) ([]byte, string, error) {
-	body := substitute(r.Body)
-	if body == "" {
+	raw := r.Body
+	isJSON := isJSONBody(r)
+	if isJSON {
+		raw = StripJSONComments(raw)
+	}
+	body := substitute(raw)
+	if body == "" || (isJSON && strings.TrimSpace(body) == "") {
 		return nil, "", nil
 	}
 	contentType := rawContentTypes[r.BodyType]

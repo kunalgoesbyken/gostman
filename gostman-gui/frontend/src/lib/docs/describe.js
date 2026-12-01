@@ -6,6 +6,7 @@ import { readParamRows } from '../request/queryString'
 import { AUTH_OAUTH2, normalizeRequest } from '../request/request'
 import { isFileRow, isSentRow, parseRows } from '../request/rows'
 import { isWebSocketURL } from '../realtime/socketUrl'
+import { stripJsonComments } from '../jsonc'
 import { CURL_FILE, CURL_FORM, CURL_MULTIPART, CURL_RAW, curlCommand } from './curl'
 import { REDACTED, maskHeader, maskJsonNode, maskJsonText, maskParameter, maskSecret, maskUrl } from './redaction'
 
@@ -108,7 +109,8 @@ const CURL_BODIES = {
 }
 
 function rawBody(request) {
-  return request.body.trim() === '' ? null : { kind: CURL_RAW, text: request.bodyType === BODY_JSON ? maskJsonText(request.body) : request.body }
+  const body = request.bodyType === BODY_JSON ? stripJsonComments(request.body) : request.body
+  return body.trim() === '' ? null : { kind: CURL_RAW, text: request.bodyType === BODY_JSON ? maskJsonText(body) : body }
 }
 
 function curlBody(request) {

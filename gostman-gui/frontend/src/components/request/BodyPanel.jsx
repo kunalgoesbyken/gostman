@@ -35,7 +35,7 @@ import { parseRows, serializeRows } from "../../lib/request/rows"
 import { SOAP_11, soapTemplate } from "../../lib/request/soap"
 
 const PLAIN_TEXT_LANGUAGE = "plaintext"
-const EDITOR_LANGUAGES = { [BODY_JSON]: "json", [BODY_XML]: "xml", [BODY_SOAP]: "xml" }
+const EDITOR_LANGUAGES = { [BODY_JSON]: "jsonc", [BODY_XML]: "xml", [BODY_SOAP]: "xml" }
 
 const BODILESS_METHODS = ["GET", "HEAD"]
 
