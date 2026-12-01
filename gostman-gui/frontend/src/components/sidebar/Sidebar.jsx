@@ -113,7 +113,7 @@ export const Sidebar = memo(function Sidebar({ folders, requests, requestHistory
               setMenuPosition({ x: event.clientX, y: event.clientY })
             }}
           >
-            <OverflowTabsList label={SIDEBAR_TEXT.views} items={viewItems(shown, tabs.length, requestHistory.length)} moreLabel={SIDEBAR_TEXT.more} moreHint={SIDEBAR_TEXT.moreHint} />
+            <OverflowTabsList label={SIDEBAR_TEXT.views} items={viewItems(shown, tabs.length, requestHistory.length)} moreLabel={SIDEBAR_TEXT.more} moreHint={SIDEBAR_TEXT.moreHint} compactMore />
           </div>
           <div className={cn("flex shrink-0 items-center gap-0", LIST_OWNS_ADD.includes(view) && "hidden")}>
             <IconButton ref={addRef} label={hintWithShortcut(SIDEBAR_TEXT.add, newRequestShortcut)} icon={Plus} aria-haspopup="menu" aria-expanded={Boolean(addPosition)} onClick={toggleAddMenu} />

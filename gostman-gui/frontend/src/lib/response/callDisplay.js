@@ -8,8 +8,8 @@ import { TAB_BAR_TEXT } from '../tabs/tabBarText'
 
 const TEXT = HISTORY_TEXT.calls
 const CSV = TEXT.csv
-const SECOND_OPTIONS = { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' }
-const SHORT_SECOND_OPTIONS = { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' }
+const SECOND_OPTIONS = { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit' }
+const SHORT_SECOND_OPTIONS = { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit' }
 
 const BADGE_VARIANT = {
   [CLASS_SUCCESS]: 'success',

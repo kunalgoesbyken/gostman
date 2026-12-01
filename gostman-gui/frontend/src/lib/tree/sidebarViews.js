@@ -6,8 +6,11 @@ export const VIEW_SPECS = 'specs'
 export const VIEW_HISTORY = 'history'
 export const VIEW_TABS = 'openTabs'
 export const VIEW_SEARCH = 'search'
-const SIDEBAR_VIEWS = [VIEW_COLLECTIONS, VIEW_FLOWS, VIEW_SPECS, VIEW_HISTORY, VIEW_SEARCH]
+const SIDEBAR_VIEWS = [VIEW_COLLECTIONS, VIEW_HISTORY, VIEW_FLOWS, VIEW_SPECS, VIEW_SEARCH]
+const EARLIER_DEFAULT_ORDER = [VIEW_COLLECTIONS, VIEW_FLOWS, VIEW_SPECS, VIEW_HISTORY, VIEW_SEARCH].join()
 export const DEFAULT_SIDEBAR_VIEWS = SIDEBAR_VIEWS.map((id) => ({ id, visible: true }))
+
+const isEarlierDefault = (views) => views.every((view) => view.visible) && views.map((view) => view.id).join() === EARLIER_DEFAULT_ORDER
 
 const isEntry = (entry) => isPlainObject(entry) && SIDEBAR_VIEWS.includes(entry.id) && typeof entry.visible === 'boolean'
 
@@ -18,7 +21,8 @@ const withOneVisible = (views) => (views.some((view) => view.visible) ? views : 
 export function normalizeSidebarViews(raw) {
   const listed = firstOfEach((Array.isArray(raw) ? raw : []).filter(isEntry)).map(({ id, visible }) => ({ id, visible }))
   const missing = SIDEBAR_VIEWS.filter((id) => !listed.some((view) => view.id === id)).map((id) => ({ id, visible: true }))
-  return withOneVisible([...listed, ...missing])
+  const views = [...listed, ...missing]
+  return isEarlierDefault(views) ? DEFAULT_SIDEBAR_VIEWS : withOneVisible(views)
 }
 
 export const visibleViews = (views) => views.filter((view) => view.visible).map((view) => view.id)

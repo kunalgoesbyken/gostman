@@ -38,7 +38,7 @@ function JournalRow({ row, isTabStop, isMenuOpen, onOpen, onDelete, onFocus, onO
         className="flex h-full min-w-0 flex-1 flex-col justify-center gap-0.5 ps-3 text-start"
       >
         <span className="flex min-w-0 items-center gap-1.5">
-          <span className="shrink-0 font-mono text-2xs tabular-nums">{formatTime(new Date(timeOf(call)))}</span>
+          <span className="min-w-[11ch] shrink-0 font-mono text-2xs tabular-nums">{formatTime(new Date(timeOf(call)))}</span>
           <MethodTag compact method={entry.method} className="w-10" />
           <span className="min-w-0 flex-1 truncate">{requestNameOf(entry)}</span>
         </span>

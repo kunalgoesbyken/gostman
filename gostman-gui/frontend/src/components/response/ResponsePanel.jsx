@@ -57,7 +57,10 @@ import { PREVIEW_TEXT, RESPONSE_TEXT } from "../../lib/response/responseText"
 import { previewDocument } from "../../lib/response/visualizeFrame"
 import { breakdownTitle } from "../../lib/response/timeline"
 import { canProposeChecks } from "../../lib/response/responseChecks"
-import { describeKept, describeResponse, formatTime, sourceText } from "../../lib/response/responseHistory"
+import { formatTime, sourceText } from "../../lib/response/responseHistory"
+import { historyCallOf } from "../../lib/response/keptResponses"
+import { durationText, sizeText } from "../../lib/response/callDisplay"
+import { CallStatus } from "./CallStatus"
 import { cn } from "../../lib/utils"
 import { RESTRICTED_ERROR } from "../../lib/run/execution"
 import { WORKSPACE_TEXT } from "../../lib/storage/workspaceText"
@@ -508,15 +511,37 @@ function panelStyleFor(isFullscreen, isCollapsed, panelShare, docked) {
   return { flex: `0 1 ${panelShare}%`, minHeight: MIN_RESPONSE_HEIGHT_PX }
 }
 
+const Unmarked = ({ className }) => <span aria-hidden="true" className={className} />
+
+const markOf = (isShown) => (isShown ? Check : Unmarked)
+
+function ChoiceOutcome({ call }) {
+  return (
+    <span className="flex items-center gap-1.5 font-mono text-2xs tabular-nums">
+      <CallStatus call={call} />
+      {call.durationMs !== null && <span>{durationText(call.durationMs)}</span>}
+      {call.size !== null && <span>{sizeText(call.size)}</span>}
+    </span>
+  )
+}
+
+const choiceLabel = (entry) => [formatTime(entry.at), sourceText(entry.source)].filter(Boolean).join(' · ')
+
 function historyMenuItems(choices, past, hasLatest, select, exportHar, forget, clearRequest) {
-  const latest = past && hasLatest ? [{ id: 'latest', label: HISTORY_TEXT.latest, onSelect: () => select(null) }] : []
-  const entries = choices.map((entry) => ({ id: entry.key, label: entry.call ? describeKept(entry) : describeResponse(entry), onSelect: () => select(entry.key) }))
-  const removal = [
+  const latest = hasLatest ? [{ id: 'latest', label: HISTORY_TEXT.latest, icon: markOf(!past), onSelect: () => select(null) }] : []
+  const entries = choices.map((entry) => ({
+    id: entry.key,
+    label: choiceLabel(entry),
+    icon: markOf(entry.key === past?.key),
+    detail: <ChoiceOutcome call={entry.call || historyCallOf(entry.response, new Date(entry.at).toISOString())} />,
+    onSelect: () => select(entry.key),
+  }))
+  const actions = [
     ...(forget && past?.call ? [{ id: 'forget', label: HISTORY_TEXT.deleteShown, onSelect: () => forget(past.call.responseId) }] : []),
     ...(clearRequest ? [{ id: 'clear', label: HISTORY_TEXT.clearRequest, onSelect: clearRequest }] : []),
-  ]
-  const har = exportHar ? [{ id: 'har', label: HISTORY_TEXT.exportHar, onSelect: exportHar }] : []
-  return [...latest, ...entries, ...removal, ...har]
+    ...(exportHar ? [{ id: 'har', label: HISTORY_TEXT.exportHar, onSelect: exportHar }] : []),
+  ].map((item, index) => (index === 0 ? { ...item, separated: true } : item))
+  return [...latest, ...entries, ...actions]
 }
 
 function PastResponseNotice({ past, canCompare, onCompare, onBack, onOpenSent }) {

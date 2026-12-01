@@ -1,13 +1,12 @@
 import { lookup } from '../dataUtils'
 import { formatBytes } from '../byteSize'
 import { compareText, formatTime as formatMoment } from '../i18n/format'
-import { durationText, shortMomentText, sizeText, statusText } from './callDisplay'
+import { shortMomentText } from './callDisplay'
 import { ERROR_TITLES, textBody } from './response'
 import { RESPONSE_TEXT } from './responseText'
 
 const RESPONSE_HISTORY_LIMIT = 10
 const MAX_KEPT_BODY = 2 * 1024 * 1024
-const TIME_OPTIONS = { hour: '2-digit', minute: '2-digit', second: '2-digit' }
 
 export function rememberResponse(history = [], response, at) {
   if (!response || (response.body || '').length > MAX_KEPT_BODY) return history
@@ -16,7 +15,7 @@ export function rememberResponse(history = [], response, at) {
 
 const isToday = (at) => new Date(at).toDateString() === new Date().toDateString()
 
-export const formatTime = (at) => (isToday(at) ? formatMoment(at, TIME_OPTIONS) : shortMomentText(at))
+export const formatTime = (at) => (isToday(at) ? formatMoment(at) : shortMomentText(at))
 
 export function sourceText(source) {
   const text = RESPONSE_TEXT.history
@@ -30,10 +29,6 @@ export function describeResponse({ at, response, source }) {
   const details = response.error ? [] : [RESPONSE_TEXT.milliseconds(response.durationMs), formatBytes(response.size)]
   return [formatTime(at), outcome, ...details, sourceText(source)].filter(Boolean).join(' · ')
 }
-
-export const describeKept = ({ at, call }) => (
-  [formatTime(at), statusText(call), durationText(call.durationMs), sizeText(call.size), sourceText(call.source)].filter(Boolean).join(' · ')
-)
 
 const LANGUAGE_JSON = 'json'
 const LANGUAGE_TEXT = 'plaintext'

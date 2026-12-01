@@ -74,10 +74,10 @@ function TabsTrigger({ className, value, children }) {
   )
 }
 
-function MoreContent({ label, marked }) {
+function MoreContent({ label, marked, compact }) {
   return (
     <>
-      {label}
+      {!compact && label}
       {marked && <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-primary" />}
       <ChevronDown aria-hidden="true" className="h-3.5 w-3.5" />
     </>
@@ -140,7 +140,7 @@ function useFocusAfterPick(idOf) {
   return pickedRef
 }
 
-function OverflowTabsList({ className, label, items, moreLabel, moreHint }) {
+function OverflowTabsList({ className, label, items, moreLabel, moreHint, compactMore = false }) {
   const { value, setValue, idOf } = React.useContext(TabsContext)
   const { stripRef, measureRef, fullWidth, visible } = useFittedIndexes(items, value)
   const [menu, setMenu] = React.useState(null)
@@ -171,16 +171,17 @@ function OverflowTabsList({ className, label, items, moreLabel, moreHint }) {
           type="button"
           aria-haspopup="menu"
           aria-expanded={menu !== null}
+          aria-label={compactMore ? moreLabel : undefined}
           title={moreHint}
           onClick={toggleMenu}
           className={cn(TRIGGER_CLASS, IDLE_TRIGGER_CLASS)}
         >
-          <MoreContent label={moreLabel} marked={isMarked} />
+          <MoreContent label={moreLabel} marked={isMarked} compact={compactMore} />
         </button>
       )}
       <div ref={measureRef} aria-hidden="true" className="pointer-events-none invisible absolute left-0 top-0 flex h-0 w-max overflow-hidden">
         {items.map((item) => <span key={item.value} className={TRIGGER_CLASS}>{item.content}</span>)}
-        <span className={TRIGGER_CLASS}><MoreContent label={moreLabel} marked /></span>
+        <span className={TRIGGER_CLASS}><MoreContent label={moreLabel} marked compact={compactMore} /></span>
       </div>
       {menu && <ContextMenu position={menu} title="" items={menuItems} onClose={closeMenu} />}
     </div>
