@@ -1,4 +1,4 @@
-import { BookOpen, GitMerge, Globe, KeyRound, Lock, PenLine, Send, Server, Tag, Upload } from "lucide-react"
+import { BookOpen, Eye, GitMerge, Globe, KeyRound, Lock, PenLine, Send, Server, Tag, Upload } from "lucide-react"
 import { BrandStrip } from "../../ui/brandIcon"
 import { ArrowLink } from "../ArrowLink"
 import { LandingBand } from "../LandingBand"
@@ -10,7 +10,7 @@ import { SectionHeader } from "../SectionHeader"
 import { StaticCode } from "../StaticCode"
 import { AgentTranscript } from "./AgentTranscript"
 
-const ICONS = { book: BookOpen, send: Send, pen: PenLine, upload: Upload, server: Server, tag: Tag, globe: Globe, key: KeyRound, merge: GitMerge, lock: Lock }
+const ICONS = { book: BookOpen, eye: Eye, send: Send, pen: PenLine, upload: Upload, server: Server, tag: Tag, globe: Globe, key: KeyRound, merge: GitMerge, lock: Lock }
 
 function AgentsHero({ page }) {
   return (
@@ -20,8 +20,8 @@ function AgentsHero({ page }) {
         <BrandStrip brands={page.brands} />
       </div>
       <div className="mt-8 flex flex-wrap justify-center gap-x-6 gap-y-3">
-        <ArrowLink href="#connect">Connect your agent</ArrowLink>
         <ArrowLink href="#safety">How it stays safe</ArrowLink>
+        <ArrowLink href="#connect">Connect your agent</ArrowLink>
       </div>
       <div className="mx-auto mt-12 max-w-2xl sm:mt-16">
         <AgentTranscript title={page.transcript.title} turns={page.transcript.turns} />
@@ -32,7 +32,7 @@ function AgentsHero({ page }) {
 
 function AgentsConnect({ connect }) {
   return (
-    <LandingBand id="connect" labelledBy="connect-heading" isEager>
+    <LandingBand id="connect" labelledBy="connect-heading" isTinted isEager>
       <SectionHeader id="connect-heading" title={connect.title} lead={connect.lead} isCentered />
       <ol className="mx-auto mt-10 grid max-w-4xl sm:mt-14 gap-x-10 gap-y-12 md:grid-cols-2">
         {connect.steps.map((step, index) => (
@@ -97,9 +97,9 @@ export function AgentsPage({ page }) {
     <PageShell>
       <main>
         <AgentsHero page={page} />
+        <CardSection id="safety" section={page.safety} columns="lg:grid-cols-3" />
         <AgentsConnect connect={page.connect} />
-        <CardSection id="abilities" section={page.abilities} columns="lg:grid-cols-3" isTinted />
-        <CardSection id="safety" section={page.safety} columns="lg:grid-cols-4" />
+        <CardSection id="abilities" section={page.abilities} columns="lg:grid-cols-3" />
         <AgentsClosing closing={page.closing} />
       </main>
     </PageShell>

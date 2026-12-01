@@ -3,6 +3,7 @@ import { createAiActions } from './ai/session'
 import {
   TASK_COMMIT, TASK_DOCS, TASK_EXPLAIN, TASK_MOCK, TASK_REQUEST, TASK_SCHEMA, TASK_SCRIPT, TASK_SEARCH, TASK_TESTS,
 } from './ai/tasks'
+import { createAgentActions } from './agents/agentsSession'
 import { createCaptureActions } from './capture/captureSession'
 import { createLoadTestActions } from './run/loadTestSession'
 import { createNegativeActions } from './run/negativeSession'
@@ -139,6 +140,7 @@ export function createWorkspaceActions(backend) {
   const examples = createExampleActions(backend)
   const mock = createMockActions(backend)
   const capture = createCaptureActions(backend, mock)
+  const agents = createAgentActions(backend, { readKept: (id) => keptResponses.read(id) })
   const loadTest = createLoadTestActions(backend)
   const negative = createNegativeActions(runNegative)
   const monitors = createMonitorActions(backend, { execute })
@@ -849,6 +851,7 @@ export function createWorkspaceActions(backend) {
     monitors,
     mock,
     capture,
+    agents,
     loadTest,
     negative,
     examples,
@@ -869,6 +872,7 @@ export function createWorkspaceActions(backend) {
     examples,
     mock,
     capture,
+    agents,
     loadTest,
     monitors,
     secrets: backend.secrets,

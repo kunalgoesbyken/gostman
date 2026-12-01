@@ -82,10 +82,10 @@
       ]
     },
     "agents": {
-      "term": "Agent-ready, and in the browser",
-      "short": "An MCP server that redacts secrets",
+      "term": "Safe for coding agents, and in the browser",
+      "short": "An MCP server that masks secrets and allowlists hosts",
       "page": "agents",
-      "text": "An MCP server with secret redaction and a host allowlist, and a web version with nothing to install."
+      "text": "An MCP server that hides secret values from the agent, limits it to hosts you allow and lets you review every call it made, and a web version with nothing to install."
     }
   },
   "compare": {

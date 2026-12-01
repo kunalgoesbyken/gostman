@@ -74,6 +74,20 @@ func personValues(variables string, written map[string]string) scopeValues {
 	return values
 }
 
+func writtenNames(variables string, written map[string]string) []string {
+	all := scopeValues{}
+	json.Unmarshal([]byte(variables), &all)
+	mine := personValues(variables, written)
+	var names []string
+	for name := range all {
+		if _, kept := mine[name]; !kept {
+			names = append(names, name)
+		}
+	}
+	slices.Sort(names)
+	return names
+}
+
 func baseline(environment workspace.Environment, written map[string]string, startup map[string]string) scopeValues {
 	values := personValues(environment.Variables, written)
 	for name, value := range startup {
@@ -172,7 +186,7 @@ func (d *destinations) forget() {
 	d.survey = newSurvey()
 }
 
-func (d *destinations) learn(files workspace.Collection, authors authorship, startup map[string]string) {
+func surveyOf(files workspace.Collection, authors authorship, startup map[string]string) survey {
 	found := newSurvey()
 	found.authored = authors.requests
 	environments := files.Environments
@@ -194,6 +208,11 @@ func (d *destinations) learn(files workspace.Collection, authors authorship, sta
 			found.study(request, settingsOf(files, request.FolderId), folder.forRequest(request))
 		}
 	}
+	return found
+}
+
+func (d *destinations) learn(files workspace.Collection, authors authorship, startup map[string]string) {
+	found := surveyOf(files, authors, startup)
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	d.survey = found
@@ -203,5 +222,5 @@ func (d *destinations) permit(host string) bool {
 	name := strings.ToLower(host)
 	d.mu.RLock()
 	defer d.mu.RUnlock()
-	return d.allowed[AnyHost] || d.allowed[name] || d.survey.hosts[name] || loopback.IsName(name)
+	return d.allowed[AnyHost] || d.allowed[name] || len(d.survey.hosts[name]) > 0 || loopback.IsName(name)
 }

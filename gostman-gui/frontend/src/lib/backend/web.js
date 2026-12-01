@@ -424,6 +424,7 @@ export const webBackend = {
   mock: null,
   secrets: null,
   capture: null,
+  agents: null,
   loadTest: null,
   monitors: webMonitors,
   storage: null,

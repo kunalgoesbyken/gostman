@@ -61,6 +61,7 @@ import {
 } from '../../../wailsjs/go/main/App'
 import { EventsOn } from '../../../wailsjs/runtime/runtime'
 import { WEB_APP_URL } from '../constants'
+import { desktopAgents } from './desktopAgents'
 import { desktopAi } from './desktopAi'
 import { createDesktopBackups, desktopUpdates } from './desktopBackups'
 import { desktopCapture } from './desktopCapture'
@@ -171,6 +172,7 @@ export const desktopBackend = {
   mock: desktopMock,
   secrets: desktopSecrets,
   capture: desktopCapture,
+  agents: desktopAgents,
   loadTest: desktopLoadTest,
   monitors: desktopMonitors,
   storage: {
