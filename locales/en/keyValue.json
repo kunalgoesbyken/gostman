@@ -8,6 +8,8 @@
     "text": "Text",
     "file": "File",
     "removeRow": "Remove row",
+    "row": "Row {{number}}",
+    "newRow": "New row",
     "bulkLabel": "{{keyLabel}} rows as text",
     "bulkPlaceholder": "{{keyLabel}}: value",
     "bulkHint": "One row per line as name: value. Start a line with // or # to keep it without sending it.",

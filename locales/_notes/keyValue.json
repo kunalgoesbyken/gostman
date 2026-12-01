@@ -3,6 +3,8 @@
   "keyValue.value": "Default column label of a table of name and value rows.",
   "keyValue.type": "Column label of the Text or File choice of a multipart form row.",
   "keyValue.sendRow": "Accessible label of the checkbox that enables a row.",
+  "keyValue.row": "Screen reader name of one row of a table of name and value rows. {{number}} is its position in the table, starting at 1.",
+  "keyValue.newRow": "Screen reader name of the empty row at the end of a table of name and value rows, where a new row is typed.",
   "keyValue.fieldType": "Accessible label of the Text or File picker of a multipart row.",
   "keyValue.text": "Option: the value of the row is text. Not the same as the Text body type.",
   "keyValue.file": "Option: the value of the row is a file.",

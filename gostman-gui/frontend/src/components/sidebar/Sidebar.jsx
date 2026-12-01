@@ -102,6 +102,7 @@ export const Sidebar = memo(function Sidebar({ folders, requests, requestHistory
       onClose={closeSidebar}
       handleClassName="max-md:hidden"
       data-pane="sidebar"
+      aria-label={SIDEBAR_TEXT.label}
       className="flex w-72 max-w-full shrink-0 flex-col border-e border-border max-md:absolute max-md:inset-y-0 max-md:start-0 max-md:z-30 max-md:bg-background max-md:shadow-lg md:relative md:w-[var(--sidebar-width)]"
     >
       <Tabs value={view} onValueChange={setView} className="flex min-h-0 flex-1 flex-col">

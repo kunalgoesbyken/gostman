@@ -25,9 +25,9 @@ const EXPLORE_WINDOW = toolWindow("explore")
 function GroupTabs({ group, onChange }) {
   const choices = ["", ...GROUPS]
   return (
-    <div role="tablist" aria-label={TEXT.groupsLabel} className="flex shrink-0 gap-1 overflow-x-auto border-b border-border px-4 py-1.5 scrollbar-none">
+    <div role="group" aria-label={TEXT.groupsLabel} className="flex shrink-0 gap-1 overflow-x-auto border-b border-border px-4 py-1.5 scrollbar-none">
       {choices.map((choice, index) => (
-        <Button key={choice || "all"} size="sm" variant={choice === group ? "secondary" : "ghost"} role="tab" aria-selected={choice === group} onClick={() => onChange(choice)} className={index === 0 ? GHOST_AT_EDGE : undefined}>
+        <Button key={choice || "all"} size="sm" variant={choice === group ? "secondary" : "ghost"} aria-pressed={choice === group} onClick={() => onChange(choice)} className={index === 0 ? GHOST_AT_EDGE : undefined}>
           {choice ? groupTitle(choice) : TEXT.allGroups}
         </Button>
       ))}

@@ -4,14 +4,15 @@ import { AlertTriangle, Check, Download, ExternalLink, Folder, FolderOpen, GitBr
 import { IconButton } from "../ui/button"
 import { SectionLabel } from "../ui/panel"
 import { alignInline } from "../../hooks/direction"
+import { useFocusReturn } from "../../hooks/useFocusReturn"
 import { openGit } from "../../lib/git/gitSession"
+import { CLOSING_KEYS, menuTargetIndex } from "../../lib/tree/menuKeys"
 import { isOpenMenuOpener } from "../../lib/tree/menuOpener"
 import { APP_TEXT } from "../../lib/appText"
 import { WORKSPACE_TEXT as TEXT } from "../../lib/storage/workspaceText"
 import { cn } from "../../lib/utils"
 
 const VIEWPORT_MARGIN = 8
-const FOCUS_STEPS = { ArrowDown: 1, ArrowUp: -1 }
 
 const clamp = (start, size, viewport) => Math.max(VIEWPORT_MARGIN, Math.min(start, viewport - size - VIEWPORT_MARGIN))
 
@@ -44,14 +45,15 @@ function WorkspaceRow({ entry, storage, onClose }) {
         </span>
       </button>
       <IconButton
+        role="menuitem"
         size="icon-xs"
         label={APP_TEXT.labelled(entry.pinned ? TEXT.unpin : TEXT.pin, entry.name)}
         icon={entry.pinned ? PinOff : Pin}
         onClick={() => storage.pin(entry.path, !entry.pinned)}
       />
-      <IconButton size="icon-xs" label={APP_TEXT.labelled(TEXT.rename, entry.name)} icon={Pencil} onClick={() => closeThen(() => storage.promptRename(entry))} />
-      {!entry.missing && <IconButton size="icon-xs" label={APP_TEXT.labelled(TEXT.reveal, entry.name)} icon={ExternalLink} onClick={() => closeThen(() => storage.reveal(entry.path))} />}
-      {!entry.current && <IconButton size="icon-xs" label={APP_TEXT.labelled(TEXT.forget, entry.name)} icon={Trash2} onClick={() => closeThen(() => storage.confirmForget(entry))} />}
+      <IconButton role="menuitem" size="icon-xs" label={APP_TEXT.labelled(TEXT.rename, entry.name)} icon={Pencil} onClick={() => closeThen(() => storage.promptRename(entry))} />
+      {!entry.missing && <IconButton role="menuitem" size="icon-xs" label={APP_TEXT.labelled(TEXT.reveal, entry.name)} icon={ExternalLink} onClick={() => closeThen(() => storage.reveal(entry.path))} />}
+      {!entry.current && <IconButton role="menuitem" size="icon-xs" label={APP_TEXT.labelled(TEXT.forget, entry.name)} icon={Trash2} onClick={() => closeThen(() => storage.confirmForget(entry))} />}
     </div>
   )
 }
@@ -124,6 +126,7 @@ export function WorkspaceMenu({ anchor, status, storage, isRestricted, onClose }
   const menuRef = useRef(null)
   const [placement, setPlacement] = useState(null)
   const groups = groupsOf(status.workspaces)
+  useFocusReturn()
 
   useLayoutEffect(() => {
     const { width, height } = menuRef.current.getBoundingClientRect()
@@ -145,16 +148,17 @@ export function WorkspaceMenu({ anchor, status, storage, isRestricted, onClose }
   }, [onClose])
 
   const handleKeyDown = (event) => {
-    if (event.key === "Escape") {
+    if (CLOSING_KEYS.includes(event.key)) {
+      event.preventDefault()
+      event.stopPropagation()
       onClose()
       return
     }
-    const step = FOCUS_STEPS[event.key]
-    if (!step) return
-    event.preventDefault()
     const buttons = Array.from(menuRef.current.querySelectorAll("button:not(:disabled)"))
-    const current = buttons.indexOf(document.activeElement)
-    buttons[(current + step + buttons.length) % buttons.length]?.focus()
+    const next = menuTargetIndex(event.key, buttons.indexOf(document.activeElement), buttons.length)
+    if (next < 0) return
+    event.preventDefault()
+    buttons[next]?.focus()
   }
 
   return createPortal(

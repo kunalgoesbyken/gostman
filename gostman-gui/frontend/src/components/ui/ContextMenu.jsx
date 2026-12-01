@@ -2,25 +2,16 @@ import { ChevronDown } from "lucide-react"
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { SectionLabel } from "./panel"
-import { focusOrigin, returnFocusTo } from "../../lib/shell/panes"
 import { alignInline } from "../../hooks/direction"
+import { useFocusReturn } from "../../hooks/useFocusReturn"
+import { CLOSING_KEYS, menuTargetIndex } from "../../lib/tree/menuKeys"
 import { isOpenMenuOpener } from "../../lib/tree/menuOpener"
-import { isFocusLost } from "../../lib/tree/rovingFocus"
 import { cn } from "../../lib/utils"
 
 const VIEWPORT_MARGIN = 8
 const INDENT_STEP_PX = 12
 const BASE_PADDING_PX = 12
 const MAX_INDENT_LEVELS = 8
-
-const FOCUS_STEPS = { ArrowDown: 1, ArrowUp: -1 }
-const CLOSING_KEYS = ["Escape", "Tab"]
-function targetIndex(key, current, count) {
-  if (key === "Home") return 0
-  if (key === "End") return count - 1
-  const step = FOCUS_STEPS[key]
-  return step ? (current + step + count) % count : -1
-}
 
 const clampToViewport = (start, size, viewportSize) => (
   Math.max(VIEWPORT_MARGIN, Math.min(start, viewportSize - size - VIEWPORT_MARGIN))
@@ -49,7 +40,7 @@ function MenuItem({ item, onClose }) {
         aria-expanded={hasChildren ? isExpanded : undefined}
         onClick={handleClick}
         title={item.label}
-        style={{ paddingLeft: BASE_PADDING_PX + Math.min(item.indent || 0, MAX_INDENT_LEVELS) * INDENT_STEP_PX }}
+        style={{ paddingInlineStart: BASE_PADDING_PX + Math.min(item.indent || 0, MAX_INDENT_LEVELS) * INDENT_STEP_PX }}
         className={cn(
           "flex h-7 w-full items-center gap-2 pe-3 text-start text-xs hover:bg-accent disabled:pointer-events-none disabled:opacity-40",
           item.destructive && "text-destructive",
@@ -74,11 +65,7 @@ function MenuHeading({ item }) {
 export function ContextMenu({ position, title, items, onClose }) {
   const menuRef = useRef(null)
   const [placement, setPlacement] = useState(null)
-  const [origin] = useState(focusOrigin)
-
-  useEffect(() => () => {
-    if (isFocusLost()) returnFocusTo(origin)
-  }, [origin])
+  useFocusReturn()
 
   useLayoutEffect(() => {
     const { width, height } = menuRef.current.getBoundingClientRect()
@@ -114,7 +101,7 @@ export function ContextMenu({ position, title, items, onClose }) {
       return
     }
     const buttons = Array.from(menuRef.current.querySelectorAll("button:not(:disabled)"))
-    const next = targetIndex(event.key, buttons.indexOf(document.activeElement), buttons.length)
+    const next = menuTargetIndex(event.key, buttons.indexOf(document.activeElement), buttons.length)
     if (next < 0) return
     event.preventDefault()
     buttons[next]?.focus()
@@ -124,6 +111,7 @@ export function ContextMenu({ position, title, items, onClose }) {
     <div
       ref={menuRef}
       role="menu"
+      aria-label={title || undefined}
       data-surface="menu"
       onKeyDown={handleKeyDown}
       style={placement || { left: 0, top: 0, visibility: "hidden" }}

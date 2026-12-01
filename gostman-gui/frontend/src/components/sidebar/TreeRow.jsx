@@ -55,7 +55,7 @@ export const EmptyRow = memo(function EmptyRow({ row, dropPlace }) {
   return (
     <div
       data-row-key={row.key}
-      style={{ height: ROW_HEIGHT_PX, paddingLeft: indentOf(row.depth) + 20 }}
+      style={{ height: ROW_HEIGHT_PX, paddingInlineStart: indentOf(row.depth) + 20 }}
       className={cn("flex items-center text-xs text-muted-foreground", dropPlace === PLACE_INSIDE && "bg-accent")}
     >
       {TREE_TEXT.emptyFolder}
@@ -121,7 +121,7 @@ export const TreeRow = memo(function TreeRow({ row, search, isActive, isTabStop,
         onDoubleClick={() => onPin(row)}
         onPointerDown={(event) => onPointerDown(event, row)}
         title={[name, !isFolder && item.url, tags.join(", ")].filter(Boolean).join("\n")}
-        style={{ paddingLeft: indentOf(row.depth) }}
+        style={{ paddingInlineStart: indentOf(row.depth) }}
         className="flex h-full min-w-0 flex-1 items-center gap-1.5 text-start"
       >
         {isFolder ? (

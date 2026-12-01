@@ -65,6 +65,7 @@ export const docSections = [
       { file: "self-hosting.md", outline: true, keywords: ["self-host", "self-hosted", "docker", "on-premise", "own server", "vercel", "deploy", "intranet"] },
       { file: "preferences-and-shortcuts.md", label: "Preferences and shortcuts", outline: true },
       { file: "benchmarks.md", label: "Speed and memory", keywords: ["benchmark", "performance", "speed", "fast", "memory", "ram", "startup", "cold start", "large response", "5000 requests", "compare postman bruno yaak"] },
+      { file: "accessibility.md", keywords: ["a11y", "screen reader", "keyboard", "contrast", "reduced motion", "high contrast", "wcag", "voiceover", "nvda"] },
     ],
   },
   {

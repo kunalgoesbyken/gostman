@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react"
 import { isRtl } from "./direction"
+import { scrollBehavior } from "../lib/motion"
 
 const EDGE_TOLERANCE_PX = 1
 const PAGE_FRACTION = 0.6
@@ -36,7 +37,7 @@ export function useStripEdges(stripRef, watched) {
 
   const page = useCallback((direction) => {
     const strip = stripRef.current
-    strip.scrollBy({ left: direction * sign() * strip.clientWidth * PAGE_FRACTION, behavior: "smooth" })
+    strip.scrollBy({ left: direction * sign() * strip.clientWidth * PAGE_FRACTION, behavior: scrollBehavior() })
   }, [stripRef])
 
   const scrollWithWheel = useCallback((event) => {

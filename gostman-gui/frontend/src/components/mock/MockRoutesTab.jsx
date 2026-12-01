@@ -73,7 +73,7 @@ function RouteTable({ routes, examplesOf, config, actions }) {
         <SectionLabel title={MOCK_TEXT.routeColumns.example} className="truncate">{MOCK_TEXT.routeColumns.example}</SectionLabel>
         <span />
       </div>
-      <div aria-label={MOCK_TEXT.routesLabel} className="min-h-0 flex-1 overflow-y-auto">
+      <div role="region" aria-label={MOCK_TEXT.routesLabel} className="min-h-0 flex-1 overflow-y-auto">
         {routes.map((route) => (
           <RouteRow
             key={route.requestId}

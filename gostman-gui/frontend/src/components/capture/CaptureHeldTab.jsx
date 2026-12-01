@@ -68,7 +68,7 @@ export function CaptureHeldTab({ held, actions }) {
     )
   }
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto" aria-label={TEXT.listLabel}>
+    <div role="region" className="min-h-0 flex-1 overflow-y-auto" aria-label={TEXT.listLabel}>
       {held.map((one) => <HeldEditor key={one.id} held={one} actions={actions} />)}
     </div>
   )

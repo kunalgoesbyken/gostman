@@ -57,7 +57,7 @@ export function GitDiffView({ text, binary, summary, review = null, before, afte
       {large && <p className="px-3 py-2 text-xs text-muted-foreground">{TEXT.tooLarge}</p>}
       {showFields && <div className="min-h-0 flex-1 overflow-auto"><FieldDiff changes={changes} /></div>}
       {!showFields && !large && (
-        <div dir="ltr" aria-label={TEXT.diffLabel} className="min-h-0 flex-1 overflow-auto py-1 font-mono text-xs leading-5">
+        <div dir="ltr" role="region" aria-label={TEXT.diffLabel} className="min-h-0 flex-1 overflow-auto py-1 font-mono text-xs leading-5">
           {binary && <p className="px-3 text-muted-foreground">{TEXT.binaryDiff}</p>}
           {!binary && lines.length === 0 && <p className="px-3 text-muted-foreground">{TEXT.noTextChanges}</p>}
           {lines.map((line, index) => (

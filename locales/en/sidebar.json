@@ -1,5 +1,6 @@
 {
   "sidebar": {
+    "label": "Sidebar",
     "views": "Sidebar view",
     "collections": "Collections",
     "openTabs": "Open tabs",
