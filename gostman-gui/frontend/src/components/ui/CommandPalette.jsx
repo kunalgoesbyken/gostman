@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react"
 import {
   ChevronsDownUp, ClipboardPaste, Clock, Compass, MonitorDown, Info, Hand, Folder, FolderOpen, Code, Copy, FileText, FolderPlus, Globe, History, Keyboard, PanelLeft, Pin, Plus, Save, Search, Send,
-  Bot, Settings, Settings2, Newspaper, Trash2, Undo2, Workflow, X,
+  Bot, Eye, EyeOff, Settings, Settings2, Newspaper, Trash2, Undo2, Workflow, X,
 } from "lucide-react"
 import { MethodTag } from "../request/MethodTag"
 import { SectionLabel } from "./panel"
@@ -23,6 +23,7 @@ import { DEPENDENCIES_TEXT } from "../../lib/dependencies/dependenciesText"
 import { SEARCH_TEXT } from "../../lib/tree/searchText"
 import { TRASH_TEXT } from "../../lib/tree/trashText"
 import { useShortcutLabel } from "../../hooks/useShortcuts"
+import { useIsBasicInterface } from "../../lib/appearance/preferences"
 import { cn } from "../../lib/utils"
 
 const command = (id, text, action, extra = {}) => ({ id, label: text.label, description: text.description, keywords: text.keywords, action, ...extra })
@@ -56,7 +57,11 @@ const allCollectionsCommands = (holdsCollections) => (
   holdsCollections ? [command("all-collections-settings", COMMAND_TEXT.commands.allCollectionsSettings, "allCollectionsSettings", { icon: Settings2 })] : []
 )
 
-const appCommands = (holdsCollections) => [
+const interfaceCommand = (isBasic) => (isBasic
+  ? command("use-full-interface", COMMAND_TEXT.commands.switchToFull, "switchInterface", { icon: Eye })
+  : command("use-basic-interface", COMMAND_TEXT.commands.switchToBasic, "switchInterface", { icon: EyeOff }))
+
+const appCommands = (holdsCollections, isBasic) => [
   command("close-tab", COMMAND_TEXT.commands.closeTab, "closeTab", { icon: X, shortcutId: "closeTab" }),
   command("close-other-tabs", COMMAND_TEXT.commands.closeOtherTabs, "closeOtherTabs", { icon: X, shortcutId: "closeOtherTabs" }),
   command("close-saved-tabs", COMMAND_TEXT.commands.closeSavedTabs, "closeSavedTabs", { icon: X, shortcutId: "closeSavedTabs" }),
@@ -70,6 +75,7 @@ const appCommands = (holdsCollections) => [
   { id: "collapse-folders", label: TREE_TEXT.collapseAll, description: TREE_TEXT.collapseAllDescription, icon: ChevronsDownUp, keywords: COMMAND_TEXT.commands.collapseFolders.keywords, action: "collapseFolders" },
   command("collection-settings", COMMAND_TEXT.commands.collectionSettings, "collectionSettings", { icon: Settings2 }),
   ...allCollectionsCommands(holdsCollections),
+  interfaceCommand(isBasic),
   { id: "preferences", label: PREFERENCES_TEXT.title, description: PREFERENCES_TEXT.commandDescription, icon: Settings, action: "preferences" },
   aiSettingsCommand(),
   { id: "recently-deleted", label: TRASH_TEXT.command, description: TRASH_TEXT.commandDescription, keywords: TRASH_TEXT.commandKeywords, icon: Undo2, action: "recentlyDeleted" },
@@ -290,21 +296,22 @@ function OpenCommandPalette({ mode, environments, activeEnvironmentId, workspace
   const listId = useId()
   const optionId = (index) => `${listId}-${index}`
   const canInstall = useInstallable()
+  const isBasic = useIsBasicInterface()
   useFocusTrap(dialogRef)
 
   const commands = useMemo(
     () => commandItems([
       ...requestCommands(),
-      ...featureCommands(seenVersion),
+      ...featureCommands(seenVersion, isBasic),
       ...exploreCommands(),
       ...(isAiOn ? aiCommands() : []),
-      ...appCommands(holdsCollections),
+      ...appCommands(holdsCollections, isBasic),
       ...workspaceCommands(workspaces),
       ...environmentCommands(environments, activeEnvironmentId),
       ...(canInstall ? [installCommand()] : []),
       resetCommand(),
     ]),
-    [environments, activeEnvironmentId, workspaces, isAiOn, holdsCollections, canInstall, seenVersion]
+    [environments, activeEnvironmentId, workspaces, isAiOn, holdsCollections, canInstall, seenVersion, isBasic]
   )
   const requestRows = useMemo(() => requestItems(requests, folders), [requests, folders])
   const historyRows = useMemo(() => historyItems(history), [history])

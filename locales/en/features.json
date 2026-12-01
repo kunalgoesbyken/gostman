@@ -586,6 +586,11 @@
       "blurb": "Ghost-text code suggestions in script editors, off until you turn them on in the AI settings. Press Tab to accept.",
       "synonyms": "ai autocomplete completion copilot ghost text script suggest"
     },
+    "basicInterface": {
+      "title": "Basic interface",
+      "blurb": "Show only collections, history, the request and the response, and keep every other tool one search away.",
+      "synonyms": "basic simple minimal clutter hide advanced full interface mode beginner less postman bloat"
+    },
     "palette": {
       "title": "Command palette",
       "blurb": "Find any command, request or feature by name.",

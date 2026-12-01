@@ -9,6 +9,7 @@ import { CONTROL_BASE, CONTROL_SIZES, Input } from "../ui/input"
 import { GHOST_AT_EDGE, ResizablePane, SPLIT_LIST, SPLIT_PANES } from "../ui/panel"
 import { EDGE_END } from "../../hooks/usePaneResize"
 import { PREFERENCES_PANE } from "../../lib/shell/layout"
+import { INTERFACE_MODES } from "../../lib/appearance/interfaceModes"
 import { Select } from "../ui/select"
 import { AiSection } from "./AiSection"
 import { DataSection } from "./DataSection"
@@ -178,6 +179,7 @@ const textScaleHint = (scale) => {
 function AppearanceSection({ preferences, windowFrame }) {
   return (
     <>
+      <ChoiceRow label={fields.interfaceMode} hint={PREFERENCES_TEXT.interfaceHint} name="interfaceMode" options={optionsOf(INTERFACE_MODES, PREFERENCES_TEXT.interfaces)} preferences={preferences} />
       <ChoiceRow label={fields.density} name="density" options={optionsOf(DENSITIES, PREFERENCES_TEXT.densities)} preferences={preferences} />
       <ChoiceRow label={fields.responseLayout} name="responseLayout" options={optionsOf(RESPONSE_LAYOUTS, PREFERENCES_TEXT.layouts)} preferences={preferences} />
       <ChoiceRow label={fields.tabPlacement} hint={PREFERENCES_TEXT.tabPlacementHint} name="tabPlacement" options={optionsOf(TAB_PLACEMENTS, PREFERENCES_TEXT.tabPlacements)} preferences={preferences} />

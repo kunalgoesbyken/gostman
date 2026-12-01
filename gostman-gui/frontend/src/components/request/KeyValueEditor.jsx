@@ -179,7 +179,7 @@ export function ModeSwitch({ rows, showsBulk, onSwitch }) {
   )
 }
 
-export function KeyValueEditor({ rows, onChange, keyLabel = TEXT.key, valueLabel = TEXT.value, typed = false, fileRows = false, suggestions, note, children }) {
+export function KeyValueEditor({ rows, onChange, keyLabel = TEXT.key, valueLabel = TEXT.value, typed = false, fileRows = false, suggestions, note, hint, children }) {
   const [isBulk, setIsBulk] = useState(false)
   const hasModeSwitch = !typed && !fileRows
   const showsBulk = isBulk && hasModeSwitch
@@ -191,6 +191,7 @@ export function KeyValueEditor({ rows, onChange, keyLabel = TEXT.key, valueLabel
       ) : (
         <TableEditor rows={rows} typed={typed} fileRows={fileRows} keyLabel={keyLabel} valueLabel={valueLabel} suggestions={suggestions} onChange={onChange} />
       )}
+      {hint && !showsBulk && <p className="mt-3 text-2xs text-muted-foreground">{hint}</p>}
       {(hasModeSwitch || note) && (
         <div className="mt-2 flex items-center justify-between gap-2">
           {note ? <InfoTip text={note} /> : <span />}

@@ -30,7 +30,8 @@ import { withoutPassphrases } from './auth/network'
 import { EXAMPLE_VARIABLE_NAME } from './variables/variableExample'
 import { STEP_CHECK, STEP_EXPLORE, STEP_RUN, STEP_SAVE, STEP_SEND, STEP_VARIABLE } from './features/onboarding'
 import { forgetLastResponses } from './response/lastResponses'
-import { getPreferences } from './appearance/preferences'
+import { otherInterface } from './appearance/interfaceModes'
+import { getPreferences, updatePreferences } from './appearance/preferences'
 import { AUTH_OAUTH2, isUntouchedRequest, normalizeRequest } from './request/request'
 import { promptInstall } from './pwa'
 import { SAMPLE_REQUEST } from './features/welcome'
@@ -812,6 +813,7 @@ export function createWorkspaceActions(backend) {
     collapseFolders: () => store().collapseFolders(),
     clearHistory,
     showWelcome: () => store().showWelcome(),
+    switchInterface: () => updatePreferences({ interfaceMode: otherInterface(getPreferences().interfaceMode) }),
     about: () => store().openAbout(),
     installApp: promptInstall,
     switchEnvironment: (environmentId) => store().setActiveEnvironment(environmentId),

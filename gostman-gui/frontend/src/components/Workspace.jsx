@@ -29,7 +29,8 @@ import { useRequestFieldHandlers } from "../hooks/useRequestFieldHandlers"
 import { useShortcuts } from "../hooks/useShortcuts"
 import { useSharedSecretConnections } from "../hooks/useSecretConnections"
 import { useCaptureStore } from "../lib/capture/captureSession"
-import { usePreferences } from "../lib/appearance/preferences"
+import { chooseInterfaceForFirstRun } from "../lib/appearance/firstRunInterface"
+import { useIsBasicInterface, usePreferences } from "../lib/appearance/preferences"
 import { isLoadTestable, useLoadTestStore } from "../lib/run/loadTestSession"
 import { useNegativeStore } from "../lib/run/negativeSession"
 import { useMonitorStore } from "../lib/monitors/monitorSession"
@@ -266,6 +267,8 @@ function usePersistence(backend) {
 const noLink = () => null
 
 export function LoadedWorkspace({ backend, onBack }) {
+  useLayoutEffect(() => chooseInterfaceForFirstRun(store()), [])
+  const isBasic = useIsBasicInterface()
   const requests = useAppStore((s) => s.requests)
   const folders = useAppStore((s) => s.folders)
   const flows = useAppStore((s) => s.flows)
@@ -384,8 +387,8 @@ export function LoadedWorkspace({ backend, onBack }) {
   }, [actions, closeScanDialog, closeImportDialog])
 
   const shownTabId = activeTab.id
-  const canSwitchView = !isSocket
-  const view = canSwitchView ? viewOf(activeTab) : VIEW_FULL
+  const canSwitchView = !isSocket && (!isBasic || viewOf(activeTab) === VIEW_VARIABLES)
+  const view = isSocket ? VIEW_FULL : viewOf(activeTab)
   const changeView = useCallback((next) => store().patchTab(shownTabId, { view: next }), [shownTabId])
   const openFullEditor = useCallback(() => changeView(VIEW_FULL), [changeView])
   const openVarsTab = useCallback(() => store().openEditorPanel(shownTabId, VARS_PANEL), [shownTabId])
@@ -477,7 +480,7 @@ export function LoadedWorkspace({ backend, onBack }) {
                 onCancel={actions.cancel}
                 onSave={actions.save}
                 onGenerateCode={actions.generateCode}
-                onLoadTest={actions.loadTest.isAvailable && isLoadTestable(activeRequest) ? actions.loadTest.open : null}
+                onLoadTest={!isBasic && actions.loadTest.isAvailable && isLoadTestable(activeRequest) ? actions.loadTest.open : null}
                 onPasteCurl={actions.pasteCurl}
                 onDisconnect={disconnectSocket}
                 socketStatus={isSocket ? socketStatus : null}

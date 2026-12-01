@@ -11,11 +11,12 @@ import { IMPORT_TEXT } from "../../lib/data/importText"
 import { SIDEBAR_PANE, isNarrowViewport } from "../../lib/shell/layout"
 import { SPEC_LIST_TEXT } from "../../lib/specs/specEditorText"
 import { SIDEBAR_TEXT, sidebarViewName } from "../../lib/tree/sidebarText"
-import { DEFAULT_SIDEBAR_VIEWS, VIEW_COLLECTIONS, VIEW_FLOWS, VIEW_HISTORY, VIEW_SEARCH, VIEW_SPECS, VIEW_TABS, canHideView, visibleViews, withViewVisible } from "../../lib/tree/sidebarViews"
-import { updatePreferences, usePreferences } from "../../lib/appearance/preferences"
+import { DEFAULT_SIDEBAR_VIEWS, VIEW_COLLECTIONS, VIEW_FLOWS, VIEW_HISTORY, VIEW_SEARCH, VIEW_SPECS, VIEW_TABS, basicViews, canHideView, visibleViews, withViewVisible } from "../../lib/tree/sidebarViews"
+import { updatePreferences, useIsBasicInterface, usePreferences } from "../../lib/appearance/preferences"
 import { cn } from "../../lib/utils"
 import { useShortcutLabel } from "../../hooks/useShortcuts"
 import { EDGE_END } from "../../hooks/usePaneResize"
+import { useRevealed } from "../../hooks/useRevealed"
 import { hintWithShortcut } from "../../lib/shell/shortcuts"
 import { whenIdle } from "../../lib/idle"
 import { useAppStore } from "../../store/appStore"
@@ -57,9 +58,12 @@ function viewItems(shown, tabCount, historyCount) {
 
 export const Sidebar = memo(function Sidebar({ folders, requests, requestHistory, activeRequestId, actions, tabs, activeTabId, onTabSelect, onTabClose }) {
   const { sidebarViews: views, tabPlacement } = usePreferences()
+  const isBasic = useIsBasicInterface()
   const listsTabs = tabPlacement === "sidebar"
-  const shown = listsTabs ? [VIEW_TABS, ...visibleViews(views)] : visibleViews(views)
   const [chosen, setView] = useState(VIEW_COLLECTIONS)
+  const revealed = useRevealed(chosen)
+  const listed = isBasic ? basicViews(revealed) : visibleViews(views)
+  const shown = listsTabs ? [VIEW_TABS, ...listed.filter((id) => id !== VIEW_TABS)] : listed
   const viewRequest = useAppStore((s) => s.sidebarViewRequest)
   useEffect(() => {
     if (viewRequest) setView(viewRequest.view)
@@ -78,7 +82,7 @@ export const Sidebar = memo(function Sidebar({ folders, requests, requestHistory
   const searchNonce = useAppStore((s) => s.globalSearch.nonce)
   useEffect(() => {
     if (searchNonce === 0) return
-    if (!visibleViews(views).includes(VIEW_SEARCH)) updatePreferences({ sidebarViews: withViewVisible(views, VIEW_SEARCH, true) })
+    if (!isBasic && !visibleViews(views).includes(VIEW_SEARCH)) updatePreferences({ sidebarViews: withViewVisible(views, VIEW_SEARCH, true) })
     setView(VIEW_SEARCH)
   }, [searchNonce])
   const selectTab = (tabId) => {
@@ -89,7 +93,7 @@ export const Sidebar = memo(function Sidebar({ folders, requests, requestHistory
   const addItems = [
     { id: "new-request", label: SIDEBAR_TEXT.newRequest, icon: Plus, shortcut: newRequestShortcut, onSelect: () => actions.newRequest() },
     { id: "new-folder", label: SIDEBAR_TEXT.newFolder, icon: FolderPlus, onSelect: () => actions.createFolder() },
-    { id: "new-spec", label: SPEC_LIST_TEXT.newSpec, icon: FileCode, onSelect: () => actions.specs.create() },
+    ...(isBasic ? [] : [{ id: "new-spec", label: SPEC_LIST_TEXT.newSpec, icon: FileCode, onSelect: () => actions.specs.create() }]),
     { id: "import", label: IMPORT_TEXT.importButton, icon: Import, onSelect: openImportDialog },
   ]
 
@@ -111,7 +115,7 @@ export const Sidebar = memo(function Sidebar({ folders, requests, requestHistory
             className="flex min-w-0 flex-1 self-stretch"
             onContextMenu={(event) => {
               event.preventDefault()
-              setMenuPosition({ x: event.clientX, y: event.clientY })
+              if (!isBasic) setMenuPosition({ x: event.clientX, y: event.clientY })
             }}
           >
             <OverflowTabsList label={SIDEBAR_TEXT.views} items={viewItems(shown, tabs.length, requestHistory.length)} moreLabel={SIDEBAR_TEXT.more} moreHint={SIDEBAR_TEXT.moreHint} compactMore />

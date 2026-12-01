@@ -9,7 +9,7 @@ export function ParamsPanel({ url, queryParams, onChange }) {
 
   return (
     <Panel>
-      <KeyValueEditor rows={rows} onChange={(next) => onChange(writeParamRows(url, next))} keyLabel={REQUEST_TABS_TEXT.paramLabel} note={REQUEST_TABS_TEXT.paramsNote} />
+      <KeyValueEditor rows={rows} onChange={(next) => onChange(writeParamRows(url, next))} keyLabel={REQUEST_TABS_TEXT.paramLabel} hint={REQUEST_TABS_TEXT.paramsNote} />
     </Panel>
   )
 }
