@@ -45,7 +45,12 @@ const stopMouseDown = (event) => event.stopPropagation()
 
 const CODE_EDITOR = ".cm-editor"
 
-const isInEditor = (event) => Boolean(event.target.closest?.(CODE_EDITOR))
+const VIM_NORMAL_MODE = "normal"
+
+const isInEditor = (event) => {
+  const editor = event.target.closest?.(CODE_EDITOR)
+  return Boolean(editor) && editor.dataset.vimMode !== VIM_NORMAL_MODE
+}
 
 function useOpenDialog(ref, isModal = true) {
   useEffect(() => (isModal ? holdModal(ref) : undefined), [ref, isModal])

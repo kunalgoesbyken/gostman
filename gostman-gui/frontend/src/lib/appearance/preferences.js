@@ -35,6 +35,8 @@ export const TAB_PLACEMENTS = ['bar', 'sidebar']
 export const HISTORY_VIEW_JOURNAL = 'journal'
 const HISTORY_VIEW_REQUESTS = 'requests'
 export const HISTORY_VIEWS = [HISTORY_VIEW_JOURNAL, HISTORY_VIEW_REQUESTS]
+export const EDITOR_KEYS = ['default', 'vim']
+export const EDITOR_KEYS_VIM = 'vim'
 export const EDITOR_FONT_SIZES = { min: 10, max: 24 }
 export const REQUEST_TIMEOUT_SECONDS = { min: 0, max: 3600 }
 export const BUILT_IN_TIMEOUT_SECONDS = 30
@@ -60,6 +62,7 @@ const DEFAULT_PREFERENCES = {
   tabPlacement: 'bar',
   editorFontSize: 12,
   wrapLines: true,
+  editorKeys: 'default',
   requestTimeoutSeconds: 0,
   historyEntries: 50,
   historyCalls: 500,
@@ -97,6 +100,7 @@ const VALIDATORS = {
   tabPlacement: oneOf(TAB_PLACEMENTS),
   editorFontSize: integerWithin(EDITOR_FONT_SIZES),
   wrapLines: isFlag,
+  editorKeys: oneOf(EDITOR_KEYS),
   requestTimeoutSeconds: integerWithin(REQUEST_TIMEOUT_SECONDS),
   historyEntries: integerWithin(HISTORY_ENTRIES),
   historyCalls: integerWithin(HISTORY_CALLS),

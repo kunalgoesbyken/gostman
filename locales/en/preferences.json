@@ -26,6 +26,7 @@
       "systemTitleBar": "Use the system title bar",
       "editorFontSize": "Editor font size",
       "wrapLines": "Wrap long lines",
+      "editorKeys": "Editor keys",
       "requestTimeout": "Default timeout",
       "confirmCloseTab": "Ask before discarding unsaved changes when closing a tab",
       "language": "Language",
@@ -66,6 +67,11 @@
       "bar": "Tab bar",
       "sidebar": "Sidebar"
     },
+    "editorKeysOptions": {
+      "default": "Default",
+      "vim": "Vim"
+    },
+    "editorKeysHint": "Vim keys work in every code editor, with a mode shown under it. Gostman's own shortcuts keep working inside the editors and win over a Vim key they share.",
     "tabPlacementHint": "Sidebar hides the tab bar and lists the open tabs in the sidebar, which suits small screens.",
     "seconds": "seconds",
     "pixels": "px",

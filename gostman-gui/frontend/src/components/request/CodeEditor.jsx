@@ -2,8 +2,8 @@ import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState }
 import { Annotation, Compartment, EditorState } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
 import { useVariableMap } from '../../hooks/useVariableMap'
-import { usePreferences } from '../../lib/appearance/preferences'
-import { baseExtensions, canFormat, diagnosticsExtension, formatDocument, formatKeymap, isLazyLanguage, languageExtension, loadLanguage, phraseExtension, refreshDiagnostics, revealOffset, variableExtension, wrapExtension } from '../../lib/request/codeEditor'
+import { EDITOR_KEYS_VIM, usePreferences } from '../../lib/appearance/preferences'
+import { baseExtensions, canFormat, diagnosticsExtension, formatDocument, formatKeymap, isLazyLanguage, languageExtension, loadLanguage, loadVim, phraseExtension, refreshDiagnostics, revealOffset, variableExtension, wrapExtension } from '../../lib/request/codeEditor'
 import { ghostText } from '../../lib/request/ghostText'
 import { LARGE_BODY_CHARS } from '../../lib/response/largeText'
 import '../variables.css'
@@ -46,13 +46,32 @@ function useLanguageExtension(language) {
   return loaded?.language === language ? loaded.extension : eager
 }
 
+function useVimExtension() {
+  const isVim = usePreferences().editorKeys === EDITOR_KEYS_VIM
+  const [loaded, setLoaded] = useState(NO_EXTENSION)
+
+  useEffect(() => {
+    if (!isVim) return undefined
+    let isCurrent = true
+    loadVim().then((extension) => {
+      if (isCurrent) setLoaded(extension)
+    }, keepPlainText)
+    return () => {
+      isCurrent = false
+    }
+  }, [isVim])
+
+  return isVim ? loaded : NO_EXTENSION
+}
+
 export function useEditorConfig(language, variables, fileReads, formatting = NO_EXTENSION, label = '') {
   const { wrapLines } = usePreferences()
   const variableMap = useVariableMap()
   const highlighting = useLanguageExtension(language)
+  const vimKeys = useVimExtension()
   return useMemo(
-    () => [highlighting, wrapExtension(wrapLines), variables ? variableExtension(variableMap, { fileReads }) : [], formatting, labelExtension(label)],
-    [highlighting, wrapLines, variables, fileReads, variableMap, formatting, label],
+    () => [highlighting, wrapExtension(wrapLines), variables ? variableExtension(variableMap, { fileReads }) : [], formatting, labelExtension(label), vimKeys],
+    [highlighting, wrapLines, variables, fileReads, variableMap, formatting, label, vimKeys],
   )
 }
 
