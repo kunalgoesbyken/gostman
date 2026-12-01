@@ -230,7 +230,7 @@ func (d *Desk) Tools() []mcp.Tool {
 		tool(d, mcp.Tool{
 			Name:  "list_environments",
 			Title: "List environments",
-			Description: "List the environments of the workspace with the names of their variables, which one is active, and the names of the variables that have a value in this session. " +
+			Description: "List the environments of the workspace with the names of their variables (inherited ones included; extends names the parent, and problem says why its chain cannot be used), which one is active, and the names of the variables that have a value in this session. " +
 				"Values are never returned; reference a variable as {{name}}. Names under secret get their values from the developer; when one is missing from sessionVariables, ask the developer to pass it with --var-from-env.",
 			InputSchema: noInput,
 			Hints:       readOnly,

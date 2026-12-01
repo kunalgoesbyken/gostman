@@ -27,7 +27,10 @@ func variablesOf(collection workspace.Collection, name string) (string, error) {
 		return "", err
 	}
 	environment, err := stored.ChooseEnvironment("", name)
-	return environment.Variables, err
+	if err != nil {
+		return "", err
+	}
+	return stored.ResolvedVariables(environment)
 }
 
 func printRoutes(stdout io.Writer, routes []mock.Route) {

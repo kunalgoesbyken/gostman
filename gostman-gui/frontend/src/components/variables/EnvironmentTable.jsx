@@ -230,7 +230,28 @@ function Row(props) {
   )
 }
 
-export function EnvironmentTable({ rows, query, features, secrets, draftName = "", note, onChange }) {
+const INHERITED_COLUMNS = "grid grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_minmax(0,8rem)_auto] items-center gap-x-2 px-4"
+
+function InheritedRows({ entries, onOverride }) {
+  return (
+    <section aria-label={TEXT.inheritedRows} className="mt-2">
+      <div className="flex h-7 items-center gap-1 border-b border-border px-4">
+        <SectionLabel>{TEXT.inheritedRows}</SectionLabel>
+        <InfoTip text={TEXT.inheritedNote} />
+      </div>
+      {entries.map((entry) => (
+        <div key={entry.name} className={cn(INHERITED_COLUMNS, "h-9 border-b border-border")}>
+          <ReadOnlyText text={entry.name} label={TEXT.variable} />
+          <ReadOnlyText text={entry.secret || entry.ref ? TEXT.hiddenValue : asText(entry.value)} label={TEXT.value} />
+          <span title={TEXT.inheritedFrom(entry.from)} className="truncate text-xs text-muted-foreground">{TEXT.inheritedFrom(entry.from)}</span>
+          <Button variant="outline" size="sm" aria-label={TEXT.overrideVariable(entry.name)} onClick={() => onOverride(entry)}>{TEXT.override}</Button>
+        </div>
+      ))}
+    </section>
+  )
+}
+
+export function EnvironmentTable({ rows, query, features, secrets, draftName = "", note, inherited = [], onChange }) {
   const { connections, kinds, isLoaded } = useSecretConnections(secrets)
   const references = secrets && features.references ? { secrets, connections, kinds, isLoaded } : null
   const [revealed, setRevealed] = useState(() => new Set())
@@ -251,6 +272,16 @@ export function EnvironmentTable({ rows, query, features, secrets, draftName = "
     setFocus({ index: rows.length, field: Object.keys(patch)[0] })
     setDraft(BLANK_ROW)
     onChange([...rows, { ...draft, ...patch }])
+  }
+
+  const shownInherited = useMemo(
+    () => inherited.filter((entry) => !needle || matches(entry, needle)),
+    [inherited, needle]
+  )
+
+  const override = ({ name, value, secret, ref }) => {
+    setFocus({ index: rows.length, field: "value" })
+    onChange([...rows, { name, value, secret, enabled: true, ...(ref && { ref }) }])
   }
 
   const edit = (index, patch) => onChange(rows.map((row, at) => (at === index ? { ...row, ...patch } : row)))
@@ -299,6 +330,7 @@ export function EnvironmentTable({ rows, query, features, secrets, draftName = "
           onChange={addRow}
         />
       )}
+      {shownInherited.length > 0 && <InheritedRows entries={shownInherited} onOverride={override} />}
       {rows[editing] && (
         <Suspense fallback={<DialogPending />}>
           <VariableValueDialog
