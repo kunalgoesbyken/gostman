@@ -11,6 +11,7 @@ const modelessWindow = (id, size) => ({ ...toolWindow(id, size), modeless: true,
 export const MODELESS_WINDOWS = {
   mock: modelessWindow("mock"),
   capture: modelessWindow("capture", "wide"),
+  agents: modelessWindow("agent-activity", "wide"),
   monitors: modelessWindow("monitors"),
   runner: modelessWindow("runner"),
   loadTest: modelessWindow("load-test"),

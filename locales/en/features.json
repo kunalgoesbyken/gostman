@@ -495,6 +495,13 @@
       "blurb": "An MCP server that lets coding agents send requests, with secret redaction and a host allowlist.",
       "synonyms": "agent mcp claude cursor ai coding skill"
     },
+    "agentActivity": {
+      "title": "Agent activity",
+      "blurb": "See what coding agents did through gostman mcp: every call by session, the hosts they reached and what they saved, and which hosts are allowed and why.",
+      "synonyms": "agent mcp claude cursor codex activity audit log history sessions allowlist hosts calls review safety",
+      "tool": "Agents",
+      "webInstead": "On the web there is no gostman mcp server to watch. Use the desktop app on the machine where your agent runs, or run gostman changes in a terminal to see what agents saved."
+    },
     "agentSharedEdits": {
       "title": "Safe shared edits for agents",
       "blurb": "Two agents, or an agent and you, no longer overwrite each other: a save is refused when the request changed since the agent read it, and a change journal shows who saved what.",

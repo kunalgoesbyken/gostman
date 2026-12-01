@@ -5,9 +5,9 @@ const agentsDoc = (anchor) => `${docPath("agents")}#${anchor}`
 export const agentsPage = {
   path: "ai-agents",
   title: "Let coding agents call your APIs safely, over MCP | Gostman",
-  description: "gostman mcp gives Claude Code, Cursor and Codex your saved requests, with a host allowlist, secrets kept out of the chat and changes you review in Git.",
-  heading: "Let your coding agent call your APIs",
-  intro: "gostman mcp gives Claude Code, Cursor and Codex the requests, environments and checks you already have. The server decides which hosts the agent reaches and which secrets it gets.",
+  description: "gostman mcp gives Claude Code, Cursor and Codex your saved requests, with secret values masked from the agent, a host allowlist and a record of every call it made.",
+  heading: "Let your coding agent call your APIs without handing over your secrets",
+  intro: "gostman mcp gives Claude Code, Cursor and Codex the requests, environments and checks you already have. The server, not the agent, decides what it may touch: secret values stay masked, only the hosts you allow are reachable, and the desktop app shows you every call it made.",
   brands: ["claude", "openai", "cursor", "vscode"],
   transcript: {
     title: "claude · gostman mcp",
@@ -42,8 +42,10 @@ export const agentsPage = {
     title: "Safe by default",
     lead: "Enforced by the server, not by instructions the agent is asked to follow.",
     items: [
-      { icon: "globe", title: "Allowlisted hosts", text: "Only localhost, the hosts of your own requests and the ones you allow." },
-      { icon: "key", title: "Secrets stay names", text: "The agent reads {{API_TOKEN}}, never the token, which is sent only where your own requests send it." },
+      { icon: "globe", title: "Allowlisted hosts", text: "Only localhost, the hosts of your own requests and the ones you allow. Any other host is refused." },
+      { icon: "key", title: "Values masked from the agent", text: "The agent reads {{API_TOKEN}}, never the token, which is sent only where your own requests send it." },
+      { icon: "eye", title: "You see everything it did", text: "Every call lands in History under its session name, and the desktop app's Agents window lists the hosts each session reached and what it saved." },
+      { icon: "server", title: "It runs on your machine", text: "The server is a local process. Requests go straight to the hosts you allow, and what it keeps stays in your data folder and workspace." },
       { icon: "merge", title: "No silent overwrites", text: "A save is refused when the request changed since the agent read it, and a journal shows who saved what." },
       { icon: "lock", title: "No files or commands", text: "Agent sessions never read local files, run commands or open a browser sign-in." },
     ],

@@ -1,3 +1,80 @@
+export namespace agent {
+	
+	export class HostReach {
+	    host: string;
+	    requests: string[];
+	    local: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new HostReach(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.host = source["host"];
+	        this.requests = source["requests"];
+	        this.local = source["local"];
+	    }
+	}
+	export class WrittenVariables {
+	    kind: string;
+	    name: string;
+	    names: string[];
+	
+	    static createFrom(source: any = {}) {
+	        return new WrittenVariables(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.kind = source["kind"];
+	        this.name = source["name"];
+	        this.names = source["names"];
+	    }
+	}
+	export class Activity {
+	    folder: boolean;
+	    changes: workspace.Change[];
+	    authored: string[];
+	    variables: WrittenVariables[];
+	    hosts: HostReach[];
+	    reached: Record<string, string>;
+	
+	    static createFrom(source: any = {}) {
+	        return new Activity(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.folder = source["folder"];
+	        this.changes = this.convertValues(source["changes"], workspace.Change);
+	        this.authored = source["authored"];
+	        this.variables = this.convertValues(source["variables"], WrittenVariables);
+	        this.hosts = this.convertValues(source["hosts"], HostReach);
+	        this.reached = source["reached"];
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+
+}
+
 export namespace ai {
 	
 	export class Config {
@@ -5822,6 +5899,28 @@ export namespace secrets {
 
 export namespace workspace {
 	
+	export class Change {
+	    at: string;
+	    session: string;
+	    kind: string;
+	    name: string;
+	    id: string;
+	    action: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new Change(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.at = source["at"];
+	        this.session = source["session"];
+	        this.kind = source["kind"];
+	        this.name = source["name"];
+	        this.id = source["id"];
+	        this.action = source["action"];
+	    }
+	}
 	export class Spec {
 	    id: string;
 	    name: string;

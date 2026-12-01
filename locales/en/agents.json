@@ -1,0 +1,65 @@
+{
+  "agents": {
+    "title": "Coding agents",
+    "viewLabel": "View",
+    "views": {
+      "sessions": "Sessions",
+      "hosts": "Hosts"
+    },
+    "failed": "Agent activity could not be read: {{detail}}",
+    "empty": {
+      "title": "No coding agent has called an API yet",
+      "body": "Calls made through gostman mcp show up here a few seconds after they are sent, grouped by session name."
+    },
+    "unnamedSession": "Unnamed session",
+    "callCount_one": "{{count}} call",
+    "callCount_other": "{{count}} calls",
+    "lastCall": "Last call {{time}}",
+    "expandSession": "Show {{name}}",
+    "collapseSession": "Hide {{name}}",
+    "hostsCalled": "Hosts called",
+    "noHostsCalled": "No host could be told from its calls yet.",
+    "hostUnknown_one": "The host of {{count}} call could not be told.",
+    "hostUnknown_other": "The host of {{count}} calls could not be told.",
+    "savedBySession": "Saved by this session",
+    "noCalls": "No calls from this session are in History.",
+    "showing": "Showing the newest {{shown}} of {{count}} calls.",
+    "openCall": "Open {{name}}",
+    "change": {
+      "requestCreated": "Created request {{name}}",
+      "requestUpdated": "Changed request {{name}}",
+      "environmentCreated": "Created environment {{name}}",
+      "environmentUpdated": "Changed environment {{name}}",
+      "other": "{{action}} {{kind}} {{name}}"
+    },
+    "hosts": {
+      "intro": "A coding agent can call only these hosts. Gostman works them out from your saved requests, the same way gostman mcp does.",
+      "localRule": "localhost, 127.0.0.1 and ::1 are always allowed.",
+      "flagNote": "Hosts added with --allow-host belong to the running gostman mcp process, so this list cannot show them. A server started with --allow-host '*' reaches any host.",
+      "howToRemove": "There is no list to edit here: a host is allowed because one of your requests sends to it. Change or delete those requests to stop agents calling it.",
+      "none": "None of your saved requests has a host yet, so agents can call only localhost.",
+      "local": "Localhost, always allowed",
+      "reachedBy_one": "{{count}} of your requests sends to it",
+      "reachedBy_other": "{{count}} of your requests send to it",
+      "reachedMore": "and {{extra}} more",
+      "unexplained": "No saved request sends to it now. It was added with --allow-host, or a request that sent to it has changed since.",
+      "calledBy": "Called by {{names}}",
+      "openRequest": "Open request {{name}}",
+      "notCounted": "Agent work that never widens the list",
+      "notCountedNote": "Requests an agent created or re-addressed, and values it wrote, are left out of the allowed hosts until you change them yourself.",
+      "agentRequests_one": "{{count}} request an agent created or re-addressed",
+      "agentRequests_other": "{{count}} requests an agent created or re-addressed",
+      "agentVariables": "Values an agent wrote",
+      "scope": {
+        "environment": "Environment {{name}}",
+        "collection": "Collection variables",
+        "collectionNamed": "Collection variables of {{name}}",
+        "folder": "Folder {{name}}"
+      }
+    },
+    "unavailable": {
+      "title": "Open a workspace folder to see this",
+      "body": "Allowed hosts and what agents saved are read from the .gostman folder of an open workspace folder. Open the folder your agent uses."
+    }
+  }
+}

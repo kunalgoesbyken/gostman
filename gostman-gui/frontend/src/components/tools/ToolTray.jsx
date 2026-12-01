@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useSyncExternalStore } from "react"
-import { Activity, Bug, Gauge, ListChecks, Pause, Play, Radio, Server, Square } from "lucide-react"
+import { Activity, Bot, Bug, Gauge, ListChecks, Pause, Play, Radio, Server, Square } from "lucide-react"
 import { cn } from "../../lib/utils"
+import { useAgentsStore } from "../../lib/agents/agentsSession"
 import { useCaptureStore } from "../../lib/capture/captureSession"
 import { MODELESS_WINDOWS } from "../../lib/shell/dialogWindows"
 import { featureById, featureToolLabel } from "../../lib/features/featureIndex"
@@ -62,6 +63,19 @@ function useMockItem(mock) {
     detail: isRunning && port ? TEXT.port(port) : "",
     open: mock.open,
     control: !isStarting && control(isRunning, isOpen && mock.start, mock.stop),
+  }
+}
+
+function useAgentsItem(agents) {
+  return {
+    id: MODELESS_WINDOWS.agents.id,
+    icon: Bot,
+    isOpen: useAgentsStore((s) => s.isOpen),
+    tone: IDLE,
+    isBusy: false,
+    detail: "",
+    open: agents.open,
+    control: false,
   }
 }
 
@@ -236,6 +250,7 @@ export function ToolTray({ actions }) {
   const items = [
     useMockItem(actions.mock),
     useCaptureItem(actions.capture),
+    useAgentsItem(actions.agents),
     useMonitorsItem(actions.monitors),
     useRunnerItem(actions.stopRun),
     useLoadTestItem(actions.loadTest),

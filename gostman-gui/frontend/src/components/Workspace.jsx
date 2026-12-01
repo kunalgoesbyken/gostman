@@ -28,6 +28,7 @@ import { useDocumentLanguage } from "../hooks/useDocumentLanguage"
 import { useRequestFieldHandlers } from "../hooks/useRequestFieldHandlers"
 import { useShortcuts } from "../hooks/useShortcuts"
 import { useSharedSecretConnections } from "../hooks/useSecretConnections"
+import { useAgentsStore } from "../lib/agents/agentsSession"
 import { useCaptureStore } from "../lib/capture/captureSession"
 import { chooseInterfaceForFirstRun } from "../lib/appearance/firstRunInterface"
 import { useIsBasicInterface, usePreferences } from "../lib/appearance/preferences"
@@ -69,6 +70,7 @@ const CookiesDialog = lazyNamed(() => import("./auth/CookiesDialog"), "CookiesDi
 const NetworkDialog = lazyNamed(() => import("./auth/NetworkDialog"), "NetworkDialog")
 const ExamplesDialog = lazyNamed(() => import("./request/ExamplesDialog"), "ExamplesDialog")
 const MockServerDialog = lazyNamed(() => import("./mock/MockServerDialog"), "MockServerDialog")
+const AgentsDialog = lazyNamed(() => import("./agents/AgentsDialog"), "AgentsDialog")
 const CaptureDialog = lazyNamed(() => import("./capture/CaptureDialog"), "CaptureDialog")
 const MonitorsDialog = lazyNamed(() => import("./tools/MonitorsDialog"), "MonitorsDialog")
 const LoadTestDialog = lazyNamed(() => import("./tools/LoadTestDialog"), "LoadTestDialog")
@@ -304,6 +306,7 @@ export function LoadedWorkspace({ backend, onBack }) {
   const activeGlobalEnvironmentId = useAppStore((s) => s.activeGlobalEnvironmentId)
   const closeFolderSettings = useAppStore((s) => s.closeFolderSettings)
   const captureDialogOpen = useCaptureStore((s) => s.isOpen)
+  const agentsDialogOpen = useAgentsStore((s) => s.isOpen)
   const loadTestDialogOpen = useLoadTestStore((s) => s.isOpen)
   const negativeDialogOpen = useNegativeStore((s) => s.isOpen)
   const monitorsDialogOpen = useMonitorStore((s) => s.isOpen)
@@ -592,6 +595,7 @@ export function LoadedWorkspace({ backend, onBack }) {
 
       {mockDialogOpen && <DialogSuspense><MockServerDialog folders={folders} requests={requests} actions={actions.mock} /></DialogSuspense>}
       {captureDialogOpen && <DialogSuspense><CaptureDialog folders={folders} requests={requests} onTrust={actions.storage?.confirmTrust} actions={actions.capture} /></DialogSuspense>}
+      {agentsDialogOpen && <DialogSuspense><AgentsDialog requests={requests} actions={actions} /></DialogSuspense>}
       {loadTestDialogOpen && <DialogSuspense><LoadTestDialog actions={actions.loadTest} /></DialogSuspense>}
       {negativeDialogOpen && <DialogSuspense><NegativeDialog folders={folders} actions={actions.negative} /></DialogSuspense>}
       {monitorsDialogOpen && <DialogSuspense><MonitorsDialog actions={actions.monitors} /></DialogSuspense>}

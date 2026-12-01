@@ -11,7 +11,7 @@ import (
 )
 
 type survey struct {
-	hosts    map[string]bool
+	hosts    map[string]map[string]bool
 	secrets  map[string]map[string]bool
 	tokens   map[string]map[engine.OAuth2]bool
 	scripted map[string]bool
@@ -31,7 +31,7 @@ type variableRow struct {
 
 func newSurvey() survey {
 	return survey{
-		hosts:    map[string]bool{},
+		hosts:    map[string]map[string]bool{},
 		secrets:  map[string]map[string]bool{},
 		tokens:   map[string]map[engine.OAuth2]bool{},
 		scripted: map[string]bool{},
@@ -174,7 +174,10 @@ func (s survey) study(request workspace.Request, chain []workspace.Settings, sco
 	}
 	for _, address := range addressesOf(request) {
 		if host := hostOf(scope.expansion.Text(address)); host != "" {
-			s.hosts[host] = true
+			if s.hosts[host] == nil {
+				s.hosts[host] = map[string]bool{}
+			}
+			s.hosts[host][request.Id] = true
 		}
 	}
 	origin := scope.originOf(request.URL)

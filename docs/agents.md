@@ -1,6 +1,11 @@
 # Use from a coding agent
 
-`gostman mcp` serves a workspace over the Model Context Protocol, so Claude Code, Codex, Cursor and other MCP clients can call your APIs through Gostman in place of `curl`.
+`gostman mcp` serves a workspace over the Model Context Protocol, so Claude Code, Codex, Cursor and other MCP clients can call your APIs through Gostman in place of `curl`. The server enforces the safety rules itself; none of them depends on the agent following instructions.
+
+- **Values stay hidden from the agent.** It reads `{{API_TOKEN}}`, never the token, and a secret is filled in only at an address where one of your own requests already sends it.
+- **Only hosts you chose.** An agent can reach localhost, the hosts of requests you wrote and hosts you add with `--allow-host`. Any other host is refused.
+- **It runs on your machine.** The server is a local process and sends requests straight to those hosts. What it keeps (responses, saved requests, a journal of changes) stays in the app's data folder and your workspace.
+- **You can see everything it did.** Every call appears in the desktop app's History under its session name, and the [Agent activity](#see-what-an-agent-did) window lists the calls, hosts and saved requests of each session. The details are under [Safety](#safety).
 
 ```bash
 gostman init
@@ -61,6 +66,17 @@ gostman mcp --workspace api --expose-tag agent
 - **Shared work.** Requests the agent saves are YAML files in the workspace, visible in the app and in Git. Two agents, or an agent and you, can edit the same request, so every request and environment has a `revision`, a short digest of the file that stores it, scrambled with a key that only that server process holds, so it can be compared but not used to guess what the file contains (a `revision` is only good for the session that was given it). `get_request`, `list_environments`, `save_request` and `set_variables` return it, the server remembers the last one it showed for each item, and `save_request` or `set_variables` refuses to write over an item that changed since then (or since the `revision` argument, for clients that do not keep a session), telling the agent who changed it and when so it can read the item again and merge. A first write to an item the session never read is allowed. Every write an agent makes is appended to `.gostman/changes.jsonl` (kept out of Git by the `.gitignore` that `gostman init` writes; the last 1,000 entries are kept once it passes 2,000), with the session that made it: name it with `--session <name>` or `GOSTMAN_SESSION`, otherwise it is `agent-` and four random characters. The `changes` tool and `gostman changes [folder] [--since 5m] [--mine --session NAME] [--json]` read that journal. The check covers agents using `gostman mcp`; the Gostman app does not check revisions or write to the journal, so its changes appear in a refusal as made outside an agent session.
 
 The OAuth 2.0 authorization code and device code grants need a person to sign in in a browser, so an agent cannot start them; pass a token you already have with `--oauth-token-env NAME` or `--oauth-refresh-token-env NAME` and it is hidden from the agent like any credential. WebSocket requests are not available to agents.
+
+## See what an agent did
+
+In the desktop app, open **Agent activity** from the command palette (Ctrl+K or Cmd+K). It shows what agents did through `gostman mcp`, using the data the app already keeps:
+
+- **Sessions** groups the calls in History by session name (the `--session` name, or `agent-` and four characters). Each call shows its time, method, request, address with secrets masked and status; select one to open it with the response it got. Under a session you also see the hosts it called and the requests and environments it saved or changed, read from `.gostman/changes.jsonl`.
+- **Hosts** lists the hosts agents can call and why each is allowed: one of your saved requests sends to it (with those requests listed so you can open them), or it is localhost. A host that agents called but that no saved request reaches now is marked, because it came from `--allow-host` or from a request that has since changed. The same view lists the requests an agent created or re-addressed and the values it wrote, which never widen the list.
+
+The list is read-only. It is worked out from your saved requests each time one changes, so there is nothing to remove: change or delete the requests that send to a host to stop agents calling it. Hosts added with `--allow-host` belong to the running server process, so the app cannot list them, and a server started with `--allow-host '*'` reaches any host.
+
+Calls appear in any storage; the hosts and the saved changes need the workspace folder that the server uses to be the one open in the app, because they live in its `.gostman` folder. The window is part of the desktop app. On the web, or from a terminal, `gostman changes` lists what agents saved.
 
 ## Server options
 

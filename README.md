@@ -103,7 +103,7 @@ By protocol and task, on gostman.com: [test an API online](https://gostman.com/o
 - **Secret managers:** HashiCorp Vault, AWS, Azure and Google Cloud; the password managers KeePassXC, 1Password and Bitwarden, and Bitwarden Secrets Manager; and your OS keychain for stored values. Fields that read from a connection are tinted with its colour.
 - **Themes:** light and dark, eight palettes, accent colours, and your own background and text colour for each part of the window, with a contrast check.
 - **Sharing:** encrypted share links that never upload anything, and Open in Gostman links.
-- **For coding agents:** `gostman mcp` lets Claude Code, Codex and Cursor call your API through the collection without seeing your secrets.
+- **For coding agents:** `gostman mcp` lets Claude Code, Codex and Cursor call your API through your collection, and the server keeps them in bounds: secret values stay masked from the agent, it can reach only localhost, the hosts of your own requests and the hosts you allow, and the desktop app's Agent activity window shows every call it made, the hosts it reached and what it saved.
 - **VS Code extension:** send a request from a lens above its file, run requests and folders in the Test Explorer, pick the environment from the status bar, run flows, lint an OpenAPI spec and scan for secrets, through the Gostman CLI.
 - **AI assistant** (optional, bring your own key): generate requests, checks and scripts, and explain errors.
 - **Import and export:** Postman, OpenAPI, Insomnia, HAR, WSDL, Bruno, Hoppscotch, Thunder Client, HTTPie for Web, Hurl, Firecamp, RAML, API Blueprint, .http files (VS Code REST Client, JetBrains HTTP Client) and curl commands in; Postman, OpenAPI, HAR, Bruno, .http files, Hurl files, a curl script, Markdown, an HTML docs page and a Gostman backup out.
@@ -140,7 +140,7 @@ For the command line alone, `curl -fsSL https://gostman.com/install.sh | sh` (ma
 ### VS Code extension and MCP server
 
 - **VS Code:** install [Gostman from the Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=Gostman.gostman). It calls the `gostman` command, so install the command line too. See [VS Code extension](docs/vscode.md).
-- **Coding agents:** `gostman mcp <workspace>` serves a workspace over MCP, and `gostman init --skill` writes the Agent Skill. See [Use from a coding agent](docs/agents.md).
+- **Coding agents:** `gostman mcp <workspace>` serves a workspace over MCP, and `gostman init --skill` writes the Agent Skill. See [Use from a coding agent](docs/agents.md), which starts with how the server keeps an agent safe and how to see what it did.
 
 #### Set up with your coding agent
 
