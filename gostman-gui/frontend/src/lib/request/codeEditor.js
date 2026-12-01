@@ -3,11 +3,12 @@ import { Decoration, EditorView, ViewPlugin, hoverTooltip, keymap, tooltips } fr
 import { HighlightStyle, indentUnit, syntaxHighlighting, syntaxTree } from '@codemirror/language'
 import { indentWithTab } from '@codemirror/commands'
 import { lintGutter, linter } from '@codemirror/lint'
-import { json } from '@codemirror/lang-json'
+import { json, jsonLanguage } from '@codemirror/lang-json'
 import { xml, xmlLanguage } from '@codemirror/lang-xml'
 import { tags } from '@lezer/highlight'
 import { basicSetup } from 'codemirror'
 import { findJsonProblem, formatJson, lineAndColumn } from '../json/jsonFormat'
+import { findJsonCommentSpans } from '../jsonc'
 import { findXmlProblem, formatXml } from './soap'
 import { CLOSING_REFERENCE, SECRET_TINT, describeReference, findReferences, referenceAtCaret, referenceLook, suggestNames } from '../variables/variables'
 import { CODE_EDITOR_TEXT } from './codeEditorText'
@@ -99,6 +100,7 @@ const theme = EditorView.theme({
   '&.cm-merge-b .cm-changedText': { background: token('success', 0.3) },
   '&.cm-merge-a .cm-changedLineGutter, .cm-deletedLineGutter': { background: token('destructive') },
   '&.cm-merge-b .cm-changedLineGutter': { background: token('success') },
+  '.cm-line .gm-json-comment, .cm-line .gm-json-comment *': { color: token('muted-foreground'), fontStyle: 'italic' },
 })
 
 const highlightStyle = HighlightStyle.define([
@@ -181,14 +183,41 @@ function syntaxErrors(view) {
   return diagnostics
 }
 
-function jsonErrors(view) {
-  if (isTooLargeToLint(view)) return []
-  const text = view.state.doc.toString()
-  const problem = text.trim() ? findJsonProblem(text) : null
-  if (!problem) return []
-  const to = Math.min(problem.offset + 1, text.length)
-  return [{ from: problem.offset, to, severity: 'error', message: problem.message }]
+function jsonErrorsWith(options) {
+  return (view) => {
+    if (isTooLargeToLint(view)) return []
+    const text = view.state.doc.toString()
+    const problem = text.trim() ? findJsonProblem(text, options) : null
+    if (!problem) return []
+    const to = Math.min(problem.offset + 1, text.length)
+    return [{ from: problem.offset, to, severity: 'error', message: problem.message }]
+  }
 }
+
+const jsonErrors = jsonErrorsWith()
+const jsoncErrors = jsonErrorsWith({ comments: true })
+
+const jsonComments = jsonLanguage.data.of({
+  commentTokens: { line: '//', block: { open: '/*', close: '*/' } },
+})
+
+const jsonCommentMark = Decoration.mark({ class: 'gm-json-comment' })
+
+function jsonCommentDecorations(view) {
+  if (isTooLargeToLint(view)) return Decoration.none
+  const spans = findJsonCommentSpans(view.state.doc.toString())
+  return Decoration.set(spans.map(({ from, to }) => jsonCommentMark.range(from, to)))
+}
+
+const highlightJsonComments = ViewPlugin.define(
+  (view) => ({
+    decorations: jsonCommentDecorations(view),
+    update(update) {
+      if (update.docChanged) this.decorations = jsonCommentDecorations(update.view)
+    },
+  }),
+  { decorations: (plugin) => plugin.decorations },
+)
 
 function xmlErrors(view) {
   if (isTooLargeToLint(view)) return []
@@ -201,6 +230,7 @@ function xmlErrors(view) {
 
 const LANGUAGES = {
   json: () => [json(), linter(jsonErrors)],
+  jsonc: () => [json(), jsonComments, highlightJsonComments, linter(jsoncErrors)],
   xml: () => [xml(), linter(xmlErrors)],
 }
 
@@ -260,7 +290,7 @@ function xmlResult(text) {
   return { error: offset === null ? { message: result.error } : { message: result.error, offset, line: lineAndColumn(text, offset).line } }
 }
 
-const FORMATTERS = { json: formatJson, xml: xmlResult }
+const FORMATTERS = { json: formatJson, jsonc: (text) => formatJson(text, { comments: true }), xml: xmlResult }
 
 export const canFormat = (language) => Object.hasOwn(FORMATTERS, language)
 

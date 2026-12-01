@@ -25,6 +25,7 @@ import { scriptedRequest } from '../scripting/subjects'
 import { rememberResolved } from '../secrets/resolvedSecrets'
 import { UNAVAILABLE_ERROR } from '../response/responseError'
 import { placeholderNames } from '../variables/placeholders'
+import { withoutBodyComments } from '../jsonc'
 import { blockedMessage, generatedTexts, generationsFor, sentVariables } from '../variables/requestVariables'
 import { parseRows } from '../request/rows'
 import { hasNamedRows, sentProblems, withoutGiven, writtenNames } from '../variables/variablesForm'
@@ -120,7 +121,7 @@ export function rememberPrompts() {
 }
 
 async function withAskedValues(request, referenced, prompts) {
-  const names = promptNames(request).filter((name) => !Object.hasOwn(request.promptGiven ?? {}, name))
+  const names = promptNames(withoutBodyComments(request)).filter((name) => !Object.hasOwn(request.promptGiven ?? {}, name))
   if (names.length === 0) return request
   const answers = await prompts(names, askNow(request, referenced))
   return answers === null ? null : withAnswers(request, answers)
@@ -180,7 +181,7 @@ const hasActiveInheritance = (lineage) => lineage.some(({ settings }) => hasActi
 const runsScripts = (lineage, request) => [...preSteps(lineage, request), ...postSteps(lineage, request)].some((step) => hasText(step.script))
 
 const namesInUse = (lineage, request) => (
-  runsScripts(lineage, request) ? undefined : usedVariableNames([request, lineage.map(({ settings }) => settings)])
+  runsScripts(lineage, request) ? undefined : usedVariableNames([withoutBodyComments(request), lineage.map(({ settings }) => settings)])
 )
 
 const hasVariables = (request) => hasNamedRows(parseRows(request.vars))

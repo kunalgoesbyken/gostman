@@ -10,7 +10,6 @@ const SIMPLE_ESCAPES = new Set(['"', '\\', '/', 'b', 'f', 'n', 'r', 't'])
 const HEX_DIGIT = /^[0-9a-fA-F]$/
 const FIRST_CONTROL = ' '
 
-
 class JsonProblem extends Error {
   constructor(offset, message) {
     super(message)
@@ -22,14 +21,59 @@ const isDigit = (character) => character >= '0' && character <= '9'
 
 const describe = (character) => (character === undefined ? TEXT.endOfText : JSON.stringify(character))
 
-function createReader(text) {
+function createReader(text, allowComments = false) {
   let at = 0
+  let collected = []
   const fail = (message, offset = at) => {
     throw new JsonProblem(offset, message)
   }
   const peek = () => text[at]
+  const readComment = () => {
+    if (!allowComments || text[at] !== '/') return false
+    const start = at
+    if (text[at + 1] === '/') {
+      at += 2
+      while (at < text.length && text[at] !== '\n' && text[at] !== '\r') at += 1
+      collected.push({ text: text.slice(start, at), start })
+      return true
+    }
+    if (text[at + 1] === '*') {
+      at += 2
+      while (at + 1 < text.length && !(text[at] === '*' && text[at + 1] === '/')) at += 1
+      if (at + 1 >= text.length) fail(TEXT.unexpectedEnd, start)
+      at += 2
+      collected.push({ text: text.slice(start, at), start })
+      return true
+    }
+    return false
+  }
   const skipSpace = () => {
-    while (at < text.length && WHITESPACE.has(text[at])) at += 1
+    while (at < text.length) {
+      if (WHITESPACE.has(text[at])) at += 1
+      else if (!readComment()) break
+    }
+  }
+  const skipLineSpaceAndComments = () => {
+    const inline = []
+    while (at < text.length) {
+      const ch = text[at]
+      if (ch === ' ' || ch === '\t') {
+        at += 1
+      } else if (allowComments && ch === '/') {
+        const prevCount = collected.length
+        if (!readComment()) break
+        inline.push(collected.pop().text)
+        if (prevCount !== collected.length) break
+      } else {
+        break
+      }
+    }
+    return inline
+  }
+  const takeComments = () => {
+    const out = collected
+    collected = []
+    return out
   }
   const take = () => text[at++]
   const position = () => at
@@ -39,7 +83,7 @@ function createReader(text) {
     at += count
   }
   const isDone = () => at >= text.length
-  return { text, fail, peek, skipSpace, take, position, startsWith, slice, advance, isDone }
+  return { text, allowComments, fail, peek, skipSpace, skipLineSpaceAndComments, takeComments, take, position, startsWith, slice, advance, isDone }
 }
 
 function readReference(reader) {
@@ -104,9 +148,21 @@ function readLiteral(reader) {
 
 const pad = (depth) => INDENT.repeat(depth)
 
-const block = (open, close, lines, depth) => (
-  lines.length === 0 ? `${open}${close}` : `${open}\n${lines.map((line) => `${pad(depth + 1)}${line}`).join(',\n')}\n${pad(depth)}${close}`
-)
+function formatBlock(open, close, items, trailingComments, depth) {
+  if (items.length === 0 && trailingComments.length === 0) return `${open}${close}`
+  const innerPad = pad(depth + 1)
+  const lines = []
+  items.forEach((item, index) => {
+    for (const comment of item.before) lines.push(`${innerPad}${comment.text}`)
+    const isLast = index === items.length - 1
+    const keepComma = !isLast || (item.hasComma && trailingComments.length > 0)
+    const comma = keepComma ? ',' : ''
+    const inline = item.inline.length > 0 ? ` ${item.inline.join(' ')}` : ''
+    lines.push(`${innerPad}${item.value}${comma}${inline}`)
+  })
+  for (const comment of trailingComments) lines.push(`${innerPad}${comment.text}`)
+  return `${open}\n${lines.join('\n')}\n${pad(depth)}${close}`
+}
 
 function readKey(reader) {
   if (reader.peek() === '"') return readString(reader)
@@ -115,25 +171,41 @@ function readKey(reader) {
 }
 
 function readMembers(reader, depth, { closer, readMember, missingEnd }) {
-  const lines = []
+  const items = []
   reader.advance(1)
   reader.skipSpace()
+  let pending = reader.takeComments()
   if (reader.peek() === closer) {
     reader.advance(1)
-    return lines
+    return { items, trailingComments: pending }
   }
   for (;;) {
-    lines.push(readMember())
+    const before = pending
+    const value = readMember()
+    const beforeCommaInline = reader.allowComments ? reader.skipLineSpaceAndComments() : []
     reader.skipSpace()
+    const skippedBeforeComma = reader.takeComments()
     const separator = reader.position()
     if (reader.peek() === closer) {
       reader.advance(1)
-      return lines
+      items.push({ before, value, inline: beforeCommaInline, hasComma: false })
+      return { items, trailingComments: skippedBeforeComma }
     }
     if (reader.peek() !== ',') reader.fail(reader.isDone() ? TEXT.unexpectedEnd : missingEnd)
     reader.advance(1)
+    const afterCommaInline = reader.allowComments ? reader.skipLineSpaceAndComments() : []
     reader.skipSpace()
-    if (reader.peek() === closer) reader.fail(TEXT.trailingComma(closer), separator)
+    pending = reader.takeComments()
+    const inline = [...beforeCommaInline, ...afterCommaInline]
+    if (reader.peek() === closer) {
+      if (!reader.allowComments) reader.fail(TEXT.trailingComma(closer), separator)
+      reader.advance(1)
+      const trailingComments = [...skippedBeforeComma, ...pending]
+      items.push({ before, value, inline, hasComma: true })
+      return { items, trailingComments }
+    }
+    items.push({ before, value, inline, hasComma: true })
+    if (skippedBeforeComma.length > 0) pending = [...skippedBeforeComma, ...pending]
   }
 }
 
@@ -146,12 +218,14 @@ function readObject(reader, depth) {
     reader.skipSpace()
     return `${key}: ${readValue(reader, depth + 1)}`
   }
-  return block('{', '}', readMembers(reader, depth, { closer: '}', readMember, missingEnd: TEXT.expectedObjectEnd }), depth)
+  const { items, trailingComments } = readMembers(reader, depth, { closer: '}', readMember, missingEnd: TEXT.expectedObjectEnd })
+  return formatBlock('{', '}', items, trailingComments, depth)
 }
 
 function readArray(reader, depth) {
   const readMember = () => readValue(reader, depth + 1)
-  return block('[', ']', readMembers(reader, depth, { closer: ']', readMember, missingEnd: TEXT.expectedArrayEnd }), depth)
+  const { items, trailingComments } = readMembers(reader, depth, { closer: ']', readMember, missingEnd: TEXT.expectedArrayEnd })
+  return formatBlock('[', ']', items, trailingComments, depth)
 }
 
 function readValue(reader, depth) {
@@ -178,16 +252,25 @@ function problemOf(text, error) {
   return { offset: error.offset, message: error.message, ...lineAndColumn(text, error.offset) }
 }
 
-export function formatJson(text) {
-  const reader = createReader(text)
+export function formatJson(text, { comments = false } = {}) {
+  const reader = createReader(text, comments)
   try {
+    reader.skipSpace()
+    const leading = reader.takeComments()
+    if (comments && reader.isDone()) return { text }
     const formatted = readValue(reader, 0)
     reader.skipSpace()
+    const trailing = reader.takeComments()
     if (!reader.isDone()) reader.fail(TEXT.extraText)
-    return { text: formatted }
+    const parts = [
+      ...leading.map((comment) => comment.text),
+      formatted,
+      ...trailing.map((comment) => comment.text),
+    ]
+    return { text: parts.join('\n') }
   } catch (error) {
     return { error: problemOf(text, error) }
   }
 }
 
-export const findJsonProblem = (text) => formatJson(text).error ?? null
+export const findJsonProblem = (text, options) => formatJson(text, options).error ?? null

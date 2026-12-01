@@ -17,6 +17,7 @@ import { playgroundPanel } from './docs/playground'
 import { PLAYGROUND_POLICY, PLAYGROUND_SCRIPT, PLAYGROUND_STYLE } from './docs/playgroundPage'
 import { REDACTED, maskJsonText, maskUrl } from './docs/redaction'
 import { markdownToHtml } from './markdown'
+import { stripJsonComments } from './jsonc'
 
 const DEFAULT_TITLE = 'API documentation'
 const ROOT_HEADING = 'General'
@@ -178,7 +179,7 @@ const BODY_SECTIONS = {
   [BODY_FORM]: (request) => pairSection('Form fields', sentFields(request).map(fieldRow)),
   [BODY_MULTIPART]: (request) => pairSection('Multipart fields', sentFields(request).map(fieldRow)),
   [BODY_BINARY]: (request) => (fileNameOf(request) ? html`<h4>Body</h4><p>File <code>${fileNameOf(request)}</code></p>` : ''),
-  [BODY_JSON]: (request) => codeSection('Body', formatted(maskJsonText(request.body))),
+  [BODY_JSON]: (request) => codeSection('Body', formatted(maskJsonText(stripJsonComments(request.body)))),
 }
 
 function bodySection(request) {

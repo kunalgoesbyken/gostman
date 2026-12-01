@@ -4,6 +4,15 @@ import { usePreferences } from "../lib/appearance/preferences"
 import { activeShortcuts, matchesBinding, shortcutLabelFor } from "../lib/shell/shortcuts"
 import { hasModal, isInWindow } from "../lib/shell/windowLayers"
 
+const isInEditor = (target) => target instanceof Element && Boolean(target.closest('.cm-editor'))
+
+const isCommentChord = (event, isApple) => (
+  (isApple ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey)
+  && !event.altKey
+  && !event.shiftKey
+  && event.key === '/'
+)
+
 export function useShortcutLabel(id) {
   return shortcutLabelFor(id, usePreferences().shortcuts)
 }
@@ -22,6 +31,7 @@ export function useShortcuts(handlers, isEnabled) {
       const match = bindings.find(({ binding }) => matchesBinding(binding, event, isApple))
       const run = match && handlers[match.shortcut.id]
       if (!run) return
+      if (isInEditor(event.target) && (match.shortcut.id === 'shortcutsHelp' || isCommentChord(event, isApple))) return
       event.preventDefault()
       run(match.shortcut.position)
     }
