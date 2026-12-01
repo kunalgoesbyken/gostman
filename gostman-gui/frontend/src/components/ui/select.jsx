@@ -215,6 +215,7 @@ const Select = React.forwardRef(function Select(
           ref={listRef}
           id={listId}
           role="listbox"
+          aria-label={props["aria-label"] || title}
           data-surface="menu"
           dir={dir}
           style={placement}

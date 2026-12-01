@@ -92,6 +92,12 @@ const CORNER_STACK = "pointer-events-none fixed inset-x-4 bottom-10 z-40 flex fl
 
 const store = () => useAppStore.getState()
 
+function skipToMain() {
+  const main = document.querySelector("main")
+  focusAddress()
+  if (!main.contains(document.activeElement)) main.focus()
+}
+
 function SidebarSlot(props) {
   const isSidebarOpen = useAppStore((s) => s.isSidebarOpen)
   if (!isSidebarOpen) return null
@@ -401,6 +407,7 @@ export function LoadedWorkspace({ backend, onBack }) {
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-background text-foreground">
+      <button type="button" onClick={skipToMain} className="skip-link text-xs font-medium">{APP_TEXT.skipToRequest}</button>
       <AppHeader
         storage={actions.storage}
         windowFrame={backend.windowFrame}
@@ -428,7 +435,7 @@ export function LoadedWorkspace({ backend, onBack }) {
           onTabClose={actions.closeTab}
         />
 
-        <main className="flex min-w-0 flex-1 flex-col">
+        <main tabIndex={-1} className="flex min-w-0 flex-1 flex-col">
           {tabPlacement === "bar" && (
             <TabBar
               tabs={tabs}

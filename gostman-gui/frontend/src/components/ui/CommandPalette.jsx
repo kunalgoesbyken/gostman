@@ -394,6 +394,8 @@ function OpenCommandPalette({ mode, environments, activeEnvironmentId, workspace
           <kbd>{COMMAND_TEXT.escapeKey}</kbd>
         </div>
 
+        <p role="status" className="sr-only">{query.trim() ? SEARCH_TEXT.results(shown.length) : ""}</p>
+
         <div ref={listRef} id={listId} role="listbox" tabIndex={-1} aria-label={COMMAND_TEXT.results} className="min-h-0 flex-1 overflow-y-auto p-1.5">
           {shown.length === 0 && <p className="py-6 text-center text-xs text-muted-foreground">{COMMAND_TEXT.nothingMatches}</p>}
           {shown.map((item, index) => {

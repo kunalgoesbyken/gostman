@@ -3,6 +3,7 @@
   "app.loadingEditor": "Shown while the code editor loads.",
   "app.backToLanding": "Accessible label of the logo link that leads back to the product page.",
   "app.requestSection": "Name of the main area where a request is edited. Used for screen readers.",
+  "app.skipToRequest": "Button that appears only when it has keyboard focus, as the first control of the window. It moves focus to the address field of the request, past the header and the sidebar.",
   "app.window.minimize": "Title bar button of the desktop app window.",
   "app.window.maximize": "Title bar button of the desktop app window.",
   "app.window.restore": "Title bar button that returns a maximized window to its normal size.",

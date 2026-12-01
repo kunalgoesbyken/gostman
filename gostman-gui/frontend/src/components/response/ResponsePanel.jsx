@@ -778,6 +778,7 @@ export const ResponsePanel = memo(function ResponsePanel({ tabId, response, hist
 
             <div className="ms-auto flex min-w-0 max-w-full items-center gap-2">
               <div role="status" className={cn(TOOLBAR_ROW, "flex min-w-0 items-center gap-2")}>
+                {loading && <span className="sr-only">{RESPONSE_TEXT.sending}</span>}
                 {shown && <StatusSummary response={shown} />}
                 {showsTests && !past && tests.results.length > 0 && (
                   <span className="sr-only">{RESPONSE_TEXT.checksPassed(countPassed(tests.results), tests.results.length)}</span>

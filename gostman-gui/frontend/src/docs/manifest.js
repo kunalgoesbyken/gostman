@@ -64,6 +64,7 @@ export const docSections = [
       { file: "cli.md", outline: true, keywords: ["cli", "terminal", "command"] },
       { file: "self-hosting.md", outline: true, keywords: ["self-host", "self-hosted", "docker", "on-premise", "own server", "vercel", "deploy", "intranet"] },
       { file: "preferences-and-shortcuts.md", label: "Preferences and shortcuts", outline: true },
+      { file: "accessibility.md", keywords: ["a11y", "screen reader", "keyboard", "contrast", "reduced motion", "high contrast", "wcag", "voiceover", "nvda"] },
     ],
   },
   {

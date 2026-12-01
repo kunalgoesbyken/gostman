@@ -87,7 +87,7 @@ function FlowToolbar({ flow, problemCount, isDirty, isRunning, history, panel, o
     <div className="flex h-11 shrink-0 items-center gap-2 border-b border-border px-3">
       <Workflow aria-hidden="true" className="h-4 w-4 shrink-0 text-muted-foreground" />
       <Input value={flow.name} aria-label={TEXT.nameLabel} onChange={(event) => onRename(event.target.value)} className="h-7 max-w-xs border-transparent text-sm font-medium hover:border-input focus:border-input" />
-      {isDirty && <span aria-label={TEXT.unsaved} title={TEXT.unsaved} className="h-1.5 w-1.5 shrink-0 rounded-full bg-muted-foreground" />}
+      {isDirty && <span role="img" aria-label={TEXT.unsaved} title={TEXT.unsaved} className="h-1.5 w-1.5 shrink-0 rounded-full bg-muted-foreground" />}
       <div className="ms-auto flex shrink-0 items-center gap-1">
         <PanelControls {...panel} />
         <span aria-hidden="true" className="mx-0.5 h-4 border-s border-border max-sm:hidden" />

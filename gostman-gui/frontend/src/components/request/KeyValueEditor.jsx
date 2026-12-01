@@ -63,7 +63,7 @@ const sameRowProps = ({ row: before, ...beforeRest }, { row: after, ...afterRest
 const Row = memo(function Row({ row, index, columns, typed, isDraft, keyLabel, valueLabel, suggestions, onChange, onReplace, onRemove }) {
   const change = (patch) => onChange(index, patch)
   return (
-    <div className={cn(ROW_GRID, columns, !row.enabled && "opacity-50")}>
+    <div role="group" aria-label={isDraft ? TEXT.newRow : TEXT.row(index + 1)} className={cn(ROW_GRID, columns, !row.enabled && "opacity-50")}>
       <Checkbox
         label={TEXT.sendRow}
         checked={row.enabled}

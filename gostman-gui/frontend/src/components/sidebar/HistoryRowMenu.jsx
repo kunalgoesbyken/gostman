@@ -21,7 +21,7 @@ export function RowMenuButton({ name, isOpen, onOpen, onClose }) {
       aria-haspopup="menu"
       aria-expanded={isOpen}
       onClick={isOpen ? onClose : onOpen}
-      className="shrink-0 opacity-60 hover:opacity-100 focus-visible:opacity-100 group-hover:opacity-100 aria-expanded:opacity-100"
+      className="shrink-0 opacity-75 hover:opacity-100 focus-visible:opacity-100 group-hover:opacity-100 aria-expanded:opacity-100"
     />
   )
 }

@@ -85,7 +85,7 @@ const Tab = memo(function Tab({ tab, saved, isActive, dropPlace, isDragged, onSe
         <TabMark tab={tab} className="text-muted-foreground" />
         {fromHistory && <History aria-label={TEXT.fromHistory} className="h-3 w-3 shrink-0 text-muted-foreground" />}
         <span className={cn("truncate", tab.isPreview && "italic")}>{title}</span>
-        {isDirty && <span aria-label={TEXT.unsaved} className="h-1.5 w-1.5 shrink-0 rounded-full bg-muted-foreground" />}
+        {isDirty && <span role="img" aria-label={TEXT.unsaved} className="h-1.5 w-1.5 shrink-0 rounded-full bg-muted-foreground" />}
       </button>
       <IconButton label={TEXT.close(title)} icon={X} size="icon-xs" tabIndex={-1} onClick={() => onClose(tab.id)} className="hover:bg-muted" />
     </div>

@@ -47,7 +47,7 @@
     --light-primary-foreground: 0 0% 100%;
     --dark-primary-foreground: 224 71% 4%;
     --light-destructive: 0 72% 40%;
-    --dark-destructive: 0 84% 60%;
+    --dark-destructive: 0 84% 65%;
     --light-destructive-foreground: 0 0% 100%;
     --dark-destructive-foreground: 224 71% 4%;
     --light-success: 142 76% 24%;
@@ -59,19 +59,19 @@
     --light-warning-foreground: 0 0% 100%;
     --dark-warning-foreground: 224 71% 4%;
     --light-info: 217 91% 40%;
-    --dark-info: 217 91% 60%;
+    --dark-info: 217 91% 63%;
     --light-info-foreground: 0 0% 100%;
     --dark-info-foreground: 224 71% 4%;
     --light-syntax-key: 193 90% 26%;
     --dark-syntax-key: 191 96% 54%;
-    --light-syntax-string: 142 70% 26%;
+    --light-syntax-string: 142 70% 25%;
     --dark-syntax-string: 142 76% 56%;
     --light-syntax-number: 24 90% 33%;
     --dark-syntax-number: 25 95% 53%;
     --light-syntax-boolean: 275 60% 42%;
-    --dark-syntax-boolean: 280 74% 64%;
+    --dark-syntax-boolean: 280 74% 67%;
     --light-syntax-null: 0 72% 40%;
-    --dark-syntax-null: 0 84% 60%;
+    --dark-syntax-null: 0 84% 65%;
     --light-syntax-punctuation: 36 85% 28%;
     --dark-syntax-punctuation: 38 92% 60%;
   }
@@ -758,6 +758,7 @@
 
 @media (forced-colors: active) {
   [aria-checked="true"],
+  [aria-pressed="true"],
   [aria-selected="true"],
   [aria-current="true"] {
     forced-color-adjust: none;
