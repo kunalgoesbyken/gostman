@@ -8,14 +8,14 @@ import (
 )
 
 type Change struct {
-	Path      string   `json:"path"`
-	OrigPath  string   `json:"origPath"`
-	Index     string   `json:"index"`
-	Worktree  string   `json:"worktree"`
-	Conflict  bool     `json:"conflict"`
-	Untracked bool     `json:"untracked"`
-	Kind      string   `json:"kind"`
-	Summary   []string `json:"summary"`
+	Path      string  `json:"path"`
+	OrigPath  string  `json:"origPath"`
+	Index     string  `json:"index"`
+	Worktree  string  `json:"worktree"`
+	Conflict  bool    `json:"conflict"`
+	Untracked bool    `json:"untracked"`
+	Kind      string  `json:"kind"`
+	Review    *Review `json:"review"`
 }
 
 type Status struct {
