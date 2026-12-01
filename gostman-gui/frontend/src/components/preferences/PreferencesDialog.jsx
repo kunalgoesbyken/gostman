@@ -28,7 +28,7 @@ import { openExternal } from "../../lib/about"
 import { ORIENTATION, moveFocus } from "../../lib/tree/rovingFocus"
 import { scrollIntoStrip } from "../../lib/tabs/scrollIntoStrip"
 import {
-  BUILT_IN_TIMEOUT_SECONDS, DENSITIES, EDITOR_FONT_SIZES, FONT_NAME_LENGTH, HISTORY_CALLS, HISTORY_ENTRIES, KEPT_RESPONSE_MEGABYTES, KEPT_RESPONSES, REQUEST_TIMEOUT_SECONDS,
+  BUILT_IN_TIMEOUT_SECONDS, DENSITIES, EDITOR_FONT_SIZES, EDITOR_KEYS, FONT_NAME_LENGTH, HISTORY_CALLS, HISTORY_ENTRIES, KEPT_RESPONSE_MEGABYTES, KEPT_RESPONSES, REQUEST_TIMEOUT_SECONDS,
   RESPONSE_LAYOUTS, TAB_PLACEMENTS, TEXT_SCALES, resetPreferences, updatePreferences, usePreferences,
 } from "../../lib/appearance/preferences"
 import { SECTION_AI, SECTION_PRIVACY, SECTION_UPDATES, selectPreferencesSection, usePreferencesSection } from "../../lib/appearance/preferencesSection"
@@ -208,6 +208,7 @@ function FontsSection({ preferences, installedFonts }) {
         onCommit={(editorFontSize) => updatePreferences({ editorFontSize })}
       />
       <FlagRow label={fields.wrapLines} name="wrapLines" preferences={preferences} />
+      <ChoiceRow label={fields.editorKeys} hint={PREFERENCES_TEXT.editorKeysHint} name="editorKeys" options={optionsOf(EDITOR_KEYS, PREFERENCES_TEXT.editorKeysOptions)} preferences={preferences} />
     </>
   )
 }

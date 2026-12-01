@@ -1,6 +1,15 @@
 {
   "codeEditor": {
     "syntaxError": "Syntax error",
+    "vim": {
+      "label": "Vim mode",
+      "normal": "NORMAL",
+      "insert": "INSERT",
+      "replace": "REPLACE",
+      "visual": "VISUAL",
+      "visualLine": "VISUAL LINE",
+      "visualBlock": "VISUAL BLOCK"
+    },
     "phrases": {
       "foldLine": "Fold line",
       "unfoldLine": "Unfold line",

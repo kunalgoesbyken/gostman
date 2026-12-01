@@ -79,7 +79,7 @@ Open **Preferences** from the command palette or with **Preferences** in the sta
 
 ![The Preferences window open on its Theme section, with the theme, contrast, accent colour and the eight palettes, over the app](../screenshots/preferences.webp)
 
-Preferences is a window you can move and resize inside the app. Its sections, in order, are Appearance, Theme, Fonts, Editor, Requests, Language, AI, Privacy and Data. Pick one on the left; Preferences opens on Appearance the first time and on the last section you used after that. Run requests, Collection settings, Network, Mock server, Capture, Cookies, Environments, Load test, Scan and Import, Export and Share are windows of the same kind.
+Preferences is a window you can move and resize inside the app. Its sections, in order, are Appearance, Theme, Fonts, Requests, Language, AI, Privacy and Data. Pick one on the left; Preferences opens on Appearance the first time and on the last section you used after that. Run requests, Collection settings, Network, Mock server, Capture, Cookies, Environments, Load test, Scan and Import, Export and Share are windows of the same kind.
 
 ![Resizing the sidebar by dragging its edge, hiding and showing it from the header, then moving and resizing the Preferences window and trying a palette](../screenshots/window-tour.webp)
 
@@ -104,8 +104,9 @@ Preferences is a window you can move and resize inside the app. Its sections, in
 | Theme | **Method colours** | A text colour and an optional background for each request method, for light and for dark | None |
 | Fonts | **Interface font** | The name of a font installed on this device | Empty, which uses the default |
 | Fonts | **Code font** | The name of a font installed on this device | Empty, which uses the default |
-| Editor | **Editor font size** | A whole number of pixels from 10 to 24 | 12 |
-| Editor | **Wrap long lines** | On or off | On |
+| Fonts | **Editor font size** | A whole number of pixels from 10 to 24 | 12 |
+| Fonts | **Wrap long lines** | On or off | On |
+| Fonts | **Editor keys** | **Default**, **Vim**; see [Vim keys in the code editors](#vim-keys-in-the-code-editors) | **Default** |
 | Requests | **Default timeout** | A whole number of seconds from 0 to 3600 | 0 |
 | Requests | **Requests kept in history** | A whole number from 10 to 1000 | 50 |
 | Requests | **Calls kept per request** | A whole number from 1 to 10000 | 500 |
@@ -399,6 +400,24 @@ Each list, row of tabs and set of options is one stop for the Tab key, so Tab mo
 Alt+Shift+Left Arrow and Alt+Shift+Right Arrow move the focused tab, and the tree keeps its keys for moving, copying and duplicating rows; see [Move, copy and duplicate](collections-and-git.md#move-copy-and-duplicate).
 
 Closing a dialog or a menu puts you back on the item that opened it. After you delete a row, close a tab or remove a history entry, the focus moves to the next one.
+
+### Vim keys in the code editors
+
+Set **Editor keys** to **Vim** in Preferences, under Fonts, to edit with Vim keys in every code editor: request bodies, scripts, the spec editor, saved examples, gRPC messages, MCP arguments, flow steps, folder settings, variable values and the response comparison. The comparison is read-only, so there you move and search but cannot type. It is off by default, applies at once to editors that are open (their text, cursor and undo history stay as they are) and goes back to the usual keys when you choose **Default**. Vim support is loaded only when you turn it on; the web app then adds it to its offline copy in the background like its other panels. Notes, the GraphQL query box and other plain text fields keep the usual keys.
+
+A strip under each editor shows the mode: NORMAL, INSERT, REPLACE, VISUAL, VISUAL LINE or VISUAL BLOCK. The editors cover the common Vim commands (motions, operators, text objects, counts, registers, marks, `.`, `/` search and `:s`), not all of Vim.
+
+| Keys | In a Vim editor |
+| --- | --- |
+| `:w` | Saves, the same as Save request (Ctrl+S) |
+| `:q` | Closes the tab, the same as Close tab (Ctrl+W), with the same question about unsaved changes |
+| Esc | In Insert and Visual mode, and while a command is half typed, goes back to Normal. In Normal mode it passes through, so in a dialog it closes the dialog like anywhere else. Esc then Tab still leaves the editor |
+| Tab, Shift+Tab | Indent and outdent, in Normal mode too |
+| Ctrl+K, Ctrl+Enter, Ctrl+S and every other shortcut in [Default shortcuts](#default-shortcuts) | Work in the editor as everywhere. They are not available to Vim |
+
+Gostman's own shortcuts win over Vim. On the desktop app the defaults take four keys that Vim also uses: Ctrl+B (page up in Vim), Ctrl+P and Ctrl+N (move up or down a line), and Ctrl+W (delete the word before the cursor in Insert mode). To get a Vim key back, change or remove that shortcut in the Keyboard shortcuts dialog; the editors follow at once, also for a shortcut you changed to another combination. Every other Vim key keeps its Vim meaning, for example Ctrl+V starts a block selection in Normal mode and Ctrl+F scrolls a page instead of opening Find; search with `/`.
+
+Inside a dialog or a tool window the app's shortcuts are off, so Vim keeps all its keys there, and `:w` and `:q` do nothing because the dialog has its own buttons. The names of the modes are translated; the error messages of Vim commands, such as `Not an editor command`, stay in English.
 
 ## Explore features
 

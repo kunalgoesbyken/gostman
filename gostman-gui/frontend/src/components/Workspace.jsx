@@ -1,6 +1,7 @@
 import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useState, useSyncExternalStore, Suspense } from "react"
 import { AlertTriangle } from "lucide-react"
 import { installFeatureAccess, releaseFeatureAccess } from "../lib/features/featureAccess"
+import { installEditorCommands, releaseEditorCommands } from "../lib/request/editorCommands"
 import { Sidebar } from "./sidebar/Sidebar"
 import { RequestBar } from "./request/RequestBar"
 import { DiskChangeNotice } from "./git/DiskChangeNotice"
@@ -344,6 +345,10 @@ export function LoadedWorkspace({ backend, onBack }) {
   useEffect(() => {
     installFeatureAccess(actions.features)
     return releaseFeatureAccess
+  }, [actions])
+  useEffect(() => {
+    installEditorCommands(actions.runCommand)
+    return releaseEditorCommands
   }, [actions])
   useSharedSecretConnections(actions.secrets)
   const resolvedVariables = useAppStore(selectResolvedVariables)

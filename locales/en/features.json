@@ -596,6 +596,11 @@
       "blurb": "See every shortcut and change the ones you want.",
       "synonyms": "keyboard shortcuts keys hotkeys chords bindings"
     },
+    "vimKeys": {
+      "title": "Vim keys in the editors",
+      "blurb": "Edit bodies, scripts and specs with Vim keys, with the mode shown under the editor, :w to save and :q to close the tab. Off until you choose it in Preferences.",
+      "synonyms": "vim vi neovim nvim modal keybindings keymap keys editor hjkl insert normal visual bruno posting"
+    },
     "themes": {
       "title": "Themes and colours",
       "blurb": "Light, dark and custom colours for each part of the window.",

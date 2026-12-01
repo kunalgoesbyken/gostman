@@ -74,6 +74,11 @@ const theme = EditorView.theme({
     borderRadius: 'var(--radius)',
     fontSize: '0.75rem',
   },
+  '.cm-cursorLayer .cm-fat-cursor': { background: token('primary', 0.5) },
+  '&:not(.cm-focused) .cm-cursorLayer .cm-fat-cursor': { background: 'none', outline: `solid 1px ${token('primary')}` },
+  '.cm-vim-mode': { padding: '0 10px', color: token('muted-foreground'), fontSize: '0.75rem', lineHeight: '1.6' },
+  '.cm-vim-panel': { fontFamily: FONT_FAMILY },
+  '.cm-vim-panel input': { color: token('foreground') },
   '.cm-specialChar': { color: token('destructive') },
   '.cm-snippetField': { backgroundColor: token('accent') },
   '.cm-lintRange-error': lintRange('destructive'),
@@ -213,6 +218,8 @@ export async function loadLanguage(language) {
   if (!loadedLanguages.has(language)) loadedLanguages.set(language, await LAZY_LANGUAGES[language]())
   return loadedLanguages.get(language)
 }
+
+export const loadVim = async () => (await import('./vimMode')).vimExtension
 
 export const languageExtension = (language) => LANGUAGES[language]?.() ?? loadedLanguages.get(language) ?? []
 

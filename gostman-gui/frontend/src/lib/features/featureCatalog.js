@@ -129,6 +129,7 @@ export const FEATURES = [
   { id: 'ai-inline', group: 'ai', since: '1.10.0', docs: 'ai#inline-suggestions', action: { type: 'dialog', id: 'preferences' }, icon: 'bot' },
   { id: 'palette', group: 'app', docs: 'preferences-and-shortcuts#command-palette', action: { type: 'command', id: 'commandPalette' }, icon: 'command' },
   { id: 'shortcuts', group: 'app', docs: 'preferences-and-shortcuts#keyboard-shortcuts', action: { type: 'dialog', id: 'shortcuts' }, icon: 'keyboard' },
+  { id: 'vim-keys', group: 'app', docs: 'preferences-and-shortcuts#vim-keys-in-the-code-editors', action: { type: 'dialog', id: 'preferences' }, icon: 'keyboard' },
   { id: 'themes', group: 'app', docs: 'preferences-and-shortcuts#themes-and-colours', action: { type: 'dialog', id: 'preferences' }, icon: 'palette' },
   { id: 'languages', group: 'app', docs: 'translating', action: { type: 'dialog', id: 'preferences' }, icon: 'languages' },
   { id: 'desktop', group: 'app', platforms: ['desktop'], docs: 'collections-and-git#what-is-desktop-only', icon: 'monitor-down' },

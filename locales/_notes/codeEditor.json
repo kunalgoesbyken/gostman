@@ -1,5 +1,13 @@
 {
   "codeEditor.syntaxError": "Tooltip of a red underline in the code editor when the code cannot be parsed.",
+  "codeEditor.vim": "Text of the Vim keys mode in the code editors. Vim is the modal text editor; keep its name and the terms of its modes.",
+  "codeEditor.vim.label": "Accessible name of the strip under an editor that shows the current Vim mode.",
+  "codeEditor.vim.normal": "Vim Normal mode: keys move around and edit instead of typing text. Shown in capital letters, like Vim does.",
+  "codeEditor.vim.insert": "Vim Insert mode: keys type text. Shown in capital letters.",
+  "codeEditor.vim.replace": "Vim Replace mode: typing overwrites the existing text. Shown in capital letters.",
+  "codeEditor.vim.visual": "Vim Visual mode: keys extend a selection. Shown in capital letters.",
+  "codeEditor.vim.visualLine": "Vim Visual mode that selects whole lines. Shown in capital letters.",
+  "codeEditor.vim.visualBlock": "Vim Visual mode that selects a rectangular block of text. Shown in capital letters.",
   "codeEditor.phrases": "Interface text of the code editor library (code folding, find and replace, diagnostics, comparison of two texts). Short labels in lower case stay in lower case.",
   "codeEditor.phrases.foldLine": "Tooltip of the arrow in the gutter that collapses a block of code.",
   "codeEditor.phrases.unfoldLine": "Tooltip of the arrow that expands a collapsed block.",
