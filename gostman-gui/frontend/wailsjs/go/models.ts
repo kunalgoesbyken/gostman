@@ -1794,6 +1794,66 @@ export namespace gitutil {
 	        this.subject = source["subject"];
 	    }
 	}
+	export class FieldNote {
+	    key: string;
+	    before?: string;
+	    after?: string;
+	    added?: string[];
+	    removed?: string[];
+	    changed?: string[];
+	
+	    static createFrom(source: any = {}) {
+	        return new FieldNote(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.key = source["key"];
+	        this.before = source["before"];
+	        this.after = source["after"];
+	        this.added = source["added"];
+	        this.removed = source["removed"];
+	        this.changed = source["changed"];
+	    }
+	}
+	export class Review {
+	    kind: string;
+	    name: string;
+	    status: string;
+	    active: boolean;
+	    fields: FieldNote[];
+	
+	    static createFrom(source: any = {}) {
+	        return new Review(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.kind = source["kind"];
+	        this.name = source["name"];
+	        this.status = source["status"];
+	        this.active = source["active"];
+	        this.fields = this.convertValues(source["fields"], FieldNote);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
 	export class Change {
 	    path: string;
 	    origPath: string;
@@ -1802,7 +1862,7 @@ export namespace gitutil {
 	    conflict: boolean;
 	    untracked: boolean;
 	    kind: string;
-	    summary: string[];
+	    review?: Review;
 	
 	    static createFrom(source: any = {}) {
 	        return new Change(source);
@@ -1817,9 +1877,62 @@ export namespace gitutil {
 	        this.conflict = source["conflict"];
 	        this.untracked = source["untracked"];
 	        this.kind = source["kind"];
-	        this.summary = source["summary"];
+	        this.review = this.convertValues(source["review"], Review);
 	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
 	}
+	export class BranchChanges {
+	    base: string;
+	    changes: Change[];
+	    more: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new BranchChanges(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.base = source["base"];
+	        this.changes = this.convertValues(source["changes"], Change);
+	        this.more = source["more"];
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	
 	export class Commit {
 	    hash: string;
 	    short: string;
@@ -1844,6 +1957,20 @@ export namespace gitutil {
 	        this.refs = source["refs"];
 	    }
 	}
+	export class Compare {
+	    before: string;
+	    after: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new Compare(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.before = source["before"];
+	        this.after = source["after"];
+	    }
+	}
 	export class Conflict {
 	    path: string;
 	    ours: string;
@@ -1852,6 +1979,7 @@ export namespace gitutil {
 	    working: string;
 	    oursGone: boolean;
 	    theirsGone: boolean;
+	    compare?: Compare;
 	
 	    static createFrom(source: any = {}) {
 	        return new Conflict(source);
@@ -1866,13 +1994,34 @@ export namespace gitutil {
 	        this.working = source["working"];
 	        this.oursGone = source["oursGone"];
 	        this.theirsGone = source["theirsGone"];
+	        this.compare = this.convertValues(source["compare"], Compare);
 	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
 	}
 	export class Diff {
 	    text: string;
 	    binary: boolean;
 	    before: string;
 	    after: string;
+	    review?: Review;
+	    large: boolean;
 	
 	    static createFrom(source: any = {}) {
 	        return new Diff(source);
@@ -1884,8 +2033,29 @@ export namespace gitutil {
 	        this.binary = source["binary"];
 	        this.before = source["before"];
 	        this.after = source["after"];
+	        this.review = this.convertValues(source["review"], Review);
+	        this.large = source["large"];
 	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
 	}
+	
 	export class Remote {
 	    name: string;
 	    url: string;
@@ -1900,6 +2070,7 @@ export namespace gitutil {
 	        this.url = source["url"];
 	    }
 	}
+	
 	export class Stash {
 	    index: number;
 	    message: string;
@@ -1920,6 +2091,7 @@ export namespace gitutil {
 	    content: string;
 	    diff: string;
 	    before: string;
+	    review?: Review;
 	
 	    static createFrom(source: any = {}) {
 	        return new Version(source);
@@ -1930,7 +2102,26 @@ export namespace gitutil {
 	        this.content = source["content"];
 	        this.diff = source["diff"];
 	        this.before = source["before"];
+	        this.review = this.convertValues(source["review"], Review);
 	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
 	}
 
 }

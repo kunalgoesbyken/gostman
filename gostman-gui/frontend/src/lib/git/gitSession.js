@@ -3,6 +3,9 @@ import { DIALOG_TEXT } from '../shell/dialogText'
 import { GIT_SESSION_TEXT, GIT_TEXT } from './gitText'
 import { useAppStore } from '../../store/appStore'
 import { messageOf } from '../response/responseError'
+import { copyToClipboard } from '../../hooks/useClipboardCopy'
+import { unifiedLines } from '../response/lineDiff'
+import { summaryText } from './changeSummary'
 
 export const TAB_CHANGES = 'changes'
 export const TAB_BRANCHES = 'branches'
@@ -39,6 +42,8 @@ const alertFailure = (error) => app().showAlert(GIT_TEXT.title, messageOf(error)
 export const openGit = () => patch({ isOpen: true })
 
 export const isStaged = (change) => !change.conflict && !change.untracked && change.index !== '.'
+const diffTextOf = (diff) => (diff.review ? unifiedLines(diff.before, diff.after).map((line) => line.text).join('\n') : diff.text)
+
 export const hasWorktreeChange = (change) => change.untracked || (!change.conflict && change.worktree !== '.')
 
 export function createGitActions(backend) {
@@ -81,7 +86,7 @@ export function createGitActions(backend) {
     const parts = []
     for (const change of chosen.slice(0, DIFF_FILE_LIMIT)) {
       const diff = await backend.diff(change.path, staged.length > 0, change.untracked)
-      if (!diff.binary) parts.push(`# ${change.path}\n${diff.text}`)
+      if (!diff.binary) parts.push(`# ${change.path}\n${diffTextOf(diff)}`)
     }
     return parts.join('\n')
   }
@@ -198,6 +203,15 @@ export function createGitActions(backend) {
     addRemote: (name, url) => perform(() => backend.addRemote(name, url)),
     setRemoteUrl: (name, url) => perform(() => backend.setRemoteUrl(name, url)),
     openPullRequest: () => perform(() => backend.openPullRequest()),
+    copyBranchSummary: async () => {
+      try {
+        const branch = await backend.branchChanges()
+        const text = summaryText(branch.changes, { base: branch.base, more: branch.more })
+        if (await copyToClipboard(text)) patch({ output: GIT_TEXT.summary.copiedPullRequest })
+      } catch (error) {
+        alertFailure(error)
+      }
+    },
     createRepository: (name, isPrivate) => perform(async () => (await backend.createRepository(name, isPrivate)) || GIT_TEXT.createRepositoryOpened),
   }
 }

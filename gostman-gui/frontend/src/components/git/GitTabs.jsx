@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react"
-import { ExternalLink, GitBranch, History, Plus, RotateCcw, Server, Trash2 } from "lucide-react"
+import { Copy, ExternalLink, GitBranch, History, Plus, RotateCcw, Server, Trash2 } from "lucide-react"
 import { Badge } from "../ui/badge"
 import { BrandIcon } from "../ui/brandIcon"
 import { Button, IconButton } from "../ui/button"
@@ -17,6 +17,7 @@ import { useAppStore } from "../../store/appStore"
 import { codeHostOf, pullRequestRemote } from "../../lib/codegen/codeHost"
 import { formatDateTime } from "../../lib/i18n/format"
 import { GIT_TEXT as TEXT } from "../../lib/git/gitText"
+import { reviewLines } from "../../lib/git/reviewText"
 
 const ROW_CLASS = "flex min-h-9 items-center gap-2 border-b border-border px-3 text-xs"
 const FORM_CLASS = "flex shrink-0 items-center gap-2 border-b border-border px-3 py-2"
@@ -94,7 +95,7 @@ export function StashesTab({ stashes, isReadOnly, actions }) {
   )
 }
 
-function VersionPane({ version, commits, path, isReadOnly, actions }) {
+function VersionPane({ version, commits, isReadOnly, actions }) {
   const others = commits.filter((commit) => commit.hash !== version.commit.hash)
   const compared = Boolean(version.compare)
   return (
@@ -120,8 +121,8 @@ function VersionPane({ version, commits, path, isReadOnly, actions }) {
       <GitDiffView
         text={version.diff}
         binary={false}
-        summary={[]}
-        path={path}
+        review={version.review}
+        summary={compared ? [] : reviewLines({ review: version.review })}
         before={compared ? version.compare.content : version.before}
         after={version.content}
         compared={compared}
@@ -168,7 +169,7 @@ export function HistoryTab({ history, isReadOnly, actions }) {
           ))}
           </div>
         </ResizablePane>
-        {history.version && <VersionPane version={history.version} commits={history.commits} path={history.path} isReadOnly={isReadOnly} actions={actions} />}
+        {history.version && <VersionPane version={history.version} commits={history.commits} isReadOnly={isReadOnly} actions={actions} />}
       </div>
     </div>
   )
@@ -240,7 +241,11 @@ export function RemotesTab({ remotes, isReadOnly, isRestricted, actions, root, h
         ))}
       </div>
       {remotes.length > 0 && (
-        <div className="flex shrink-0 justify-end border-t border-border px-3 py-2">
+        <div className="flex shrink-0 justify-end gap-2 border-t border-border px-3 py-2">
+          <Button size="sm" variant="outline" onClick={actions.copyBranchSummary}>
+            <Copy />
+            {TEXT.summary.copyPullRequest}
+          </Button>
           <Button size="sm" variant="outline" onClick={actions.openPullRequest}>
             <BrandIcon brand={codeHostOf(pullRequestRemote(remotes).url)} fallback={ExternalLink} />
             {TEXT.createPullRequest}

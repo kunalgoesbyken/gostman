@@ -19,15 +19,20 @@ function copyWithSelection(text) {
   }
 }
 
+export async function copyToClipboard(text) {
+  try {
+    await navigator.clipboard.writeText(text)
+    return true
+  } catch {
+    return copyWithSelection(text)
+  }
+}
+
 export function useClipboardCopy(text) {
   const [copied, setCopied] = useState(false)
 
   const copy = useCallback(async () => {
-    try {
-      await navigator.clipboard.writeText(text)
-    } catch {
-      if (!copyWithSelection(text)) return
-    }
+    if (!(await copyToClipboard(text))) return
     setCopied(true)
     setTimeout(() => setCopied(false), COPIED_NOTICE_MS)
   }, [text])

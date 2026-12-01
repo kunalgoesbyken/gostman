@@ -537,9 +537,14 @@
       "webInstead": "On the web, use Share or Export to move a collection. For version control, keep a folder workspace in the desktop app or the CLI."
     },
     "gitFieldDiff": {
-      "title": "Field-level diffs",
-      "blurb": "See which fields of a request changed, such as URL, headers, auth, body and checks, and compare two versions of a file.",
-      "synonyms": "git diff field changes yaml review compare versions"
+      "title": "Review changes as API changes",
+      "blurb": "See which fields of a request changed, such as URL, headers, auth, body and checks, with secret values hidden and edited scripts flagged, and compare two versions of a file.",
+      "synonyms": "git diff field changes yaml review compare versions secrets masked scripts pull request"
+    },
+    "gitChangeSummary": {
+      "title": "Change summary for a pull request",
+      "blurb": "Copy a plain-language summary of the changes, or of the whole branch, to paste into a pull request. No AI, and no secret values.",
+      "synonyms": "git pull request description summary changelog review copy"
     },
     "gitCommitGraph": {
       "title": "Commit graph",
