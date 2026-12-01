@@ -108,6 +108,7 @@ By protocol and task, on gostman.com: [test an API online](https://gostman.com/o
 - **AI assistant** (optional, bring your own key): generate requests, checks and scripts, and explain errors.
 - **Import and export:** Postman, OpenAPI, Insomnia, HAR, WSDL, Bruno, Hoppscotch, Thunder Client, HTTPie for Web, Hurl, Firecamp, RAML, API Blueprint, .http files (VS Code REST Client, JetBrains HTTP Client) and curl commands in; Postman, OpenAPI, HAR, Bruno, .http files, Hurl files, a curl script, Markdown, an HTML docs page and a Gostman backup out.
 - **Code generation** for cURL, JavaScript, Python, Go, Java, Kotlin, C#, PHP, Ruby, Swift, Rust, Dart and PowerShell, plus axios, Node http, httpx, OkHttp, RestSharp, Guzzle, HTTPie and wget (21 targets).
+- **Measured speed:** on a laptop with an Intel Core i5-9300H that was also busy, the command line starts in about 40 ms, opens a folder of 5,000 requests in about 3 seconds using about 390 MB, and reads a 20 MB response in about 130 ms using about 80 MB. The desktop window was not part of that run. Method, machine and how to repeat it: [Speed and memory benchmarks](docs/benchmarks.md).
 
 ## Install
 
