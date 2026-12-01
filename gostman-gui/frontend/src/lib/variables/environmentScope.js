@@ -23,7 +23,13 @@ export const isSameScope = (first, second, folders) => {
   return scopeOf(first, byId) === scopeOf(second, byId)
 }
 
-export const collectionIdOf = (folders, folderId) => folderIdsUp(byIdOf(folders), folderId).at(-1) || SHARED
+export const isOfferedWith = (child, parent, folders) => {
+  const byId = byIdOf(folders)
+  const parentScope = scopeOf(parent, byId)
+  return parentScope === SHARED || folderIdsUp(byId, scopeOf(child, byId)).includes(parentScope)
+}
+
+export const collectionIdOf =(folders, folderId) => folderIdsUp(byIdOf(folders), folderId).at(-1) || SHARED
 
 export const isCollectionFolder = (folders, folderId) => Boolean(folderId) && collectionIdOf(folders, folderId) === folderId
 

@@ -27,17 +27,6 @@ type referenceFlags map[string]struct {
 	Ref     *secrets.Ref `json:"ref"`
 }
 
-func lineage(environments []Environment, environment Environment) []Environment {
-	visited := map[string]bool{}
-	var chain []Environment
-	for current, found := environment, true; found && !visited[current.ID]; {
-		visited[current.ID] = true
-		chain = append([]Environment{current}, chain...)
-		current, found = findEnvironment(environments, current.Extends)
-	}
-	return chain
-}
-
 func (e Environment) references() (map[string]secrets.Ref, []string, error) {
 	plain, err := parseVariables(e.Variables)
 	if err != nil {
@@ -51,16 +40,24 @@ func (e Environment) references() (map[string]secrets.Ref, []string, error) {
 	}
 	found := map[string]secrets.Ref{}
 	for name, flag := range flags {
-		if flag.Ref != nil && (flag.Enabled == nil || *flag.Enabled) {
+		if flag.Enabled != nil && !*flag.Enabled {
+			delete(plain, name)
+			continue
+		}
+		if flag.Ref != nil {
 			found[name] = *flag.Ref
 		}
 	}
 	return found, slices.Collect(maps.Keys(plain)), nil
 }
 
-func referencedVariables(environments []Environment, environment Environment, overrides map[string]string) (map[string]secrets.Ref, error) {
+func referencedVariables(environments []Environment, folders []Folder, environment Environment, overrides map[string]string) (map[string]secrets.Ref, error) {
+	chain, err := environmentChain(environments, folders, environment)
+	if err != nil {
+		return nil, err
+	}
 	wanted := map[string]secrets.Ref{}
-	for _, link := range lineage(environments, environment) {
+	for _, link := range chain {
 		found, defined, err := link.references()
 		if err != nil {
 			return nil, err
@@ -76,8 +73,8 @@ func referencedVariables(environments []Environment, environment Environment, ov
 	return wanted, nil
 }
 
-func resolveReferences(ctx context.Context, environments []Environment, environment Environment, overrides map[string]string) (map[string]string, error) {
-	wanted, err := referencedVariables(environments, environment, overrides)
+func resolveReferences(ctx context.Context, environments []Environment, folders []Folder, environment Environment, overrides map[string]string) (map[string]string, error) {
+	wanted, err := referencedVariables(environments, folders, environment, overrides)
 	if err != nil || len(wanted) == 0 {
 		return nil, err
 	}

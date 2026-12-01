@@ -3,6 +3,7 @@ import { placeholderSources } from './placeholders'
 import { declaredValues, isDeclared, sentText } from './requestVariables'
 import { isSentRow, parseRows } from '../request/rows'
 import { connectionDirectory } from '../secrets/secretOrigins'
+import { environmentChain, resolveChain } from './environmentChain'
 import { chosenEnvironment, variableHolders } from './environmentScope'
 import { PROCESS_PREFIX, PROMPT_PREFIX, isPromptName } from './variableNames'
 
@@ -34,23 +35,26 @@ export function environmentEntries(environment) {
     }))
 }
 
+export function inheritedEntries(chain, ownRows) {
+  const own = new Set(ownRows.filter((row) => row.enabled).map((row) => row.name))
+  const inherited = new Map()
+  for (const link of chain.slice(0, -1)) {
+    for (const entry of environmentEntries(link)) {
+      if (entry.enabled) inherited.set(entry.name, { ...entry, from: link.name })
+    }
+  }
+  return Array.from(inherited.values()).filter((entry) => !own.has(entry.name))
+}
+
 export function withEntries(environment, entries) {
-  const variables = {}
-  const meta = {}
+  const variables = Object.create(null)
+  const meta = Object.create(null)
   for (const { name, value, secret, enabled, ref } of entries) {
     if (name.trim() === '') continue
     variables[name] = value
     if (secret || !enabled || ref) meta[name] = { ...(secret && { secret: true }), ...(!enabled && { enabled: false }), ...(ref && { ref }) }
   }
   return { ...environment, variables: JSON.stringify(variables, null, 2), meta: JSON.stringify(meta) }
-}
-
-export function environmentChain(environments, environment) {
-  const chain = []
-  for (let current = environment; current && !chain.includes(current); current = findById(environments, current.extends)) {
-    chain.unshift(current)
-  }
-  return chain
 }
 
 const secretNamesOf = (meta) => Object.entries(parseObject(meta)).filter(([, mark]) => mark?.secret === true).map(([name]) => name)
@@ -83,9 +87,10 @@ const referenceEntry = (entry, referenced) => (
   entry.ref ? { ...entry, secret: true, value: referenced[entry.name] ?? '', unresolved: !Object.hasOwn(referenced, entry.name) } : entry
 )
 
-const environmentLayers = (source, environments, environment, referenced) => (
-  environmentChain(environments, environment).map((link) => ({
+const environmentLayers = (source, environments, environment, referenced, folders) => (
+  environmentChain(environments, environment, folders).map((link) => ({
     source,
+    ...(link !== environment && { owner: link.name }),
     entries: environmentEntries(link).filter((entry) => entry.enabled).map((entry) => referenceEntry(entry, referenced)),
   }))
 )
@@ -157,16 +162,26 @@ const SCOPE_KEYS = ['isRestricted', 'globalEnvironments', 'activeGlobalEnvironme
 
 export const scopeState = (state) => Object.fromEntries(SCOPE_KEYS.map((key) => [key, state[key]]))
 
+const activeEnvironments = (state, request) => ({
+  activeGlobal: state.isRestricted ? undefined : findById(state.globalEnvironments, state.activeGlobalEnvironmentId),
+  activeEnvironment: chosenEnvironment(state, request?.folderId || '', request?.givenEnvironmentId),
+})
+
+export function environmentProblem(state, request) {
+  const { activeGlobal, activeEnvironment } = activeEnvironments(state, request)
+  const global = activeGlobal && resolveChain(state.globalEnvironments, activeGlobal).problem
+  return global || (activeEnvironment && resolveChain(state.environments, activeEnvironment, state.folders).problem) || null
+}
+
 export function scopeLayers(state, request, referenced = {}) {
-  const activeGlobal = state.isRestricted ? undefined : findById(state.globalEnvironments, state.activeGlobalEnvironmentId)
-  const activeEnvironment = chosenEnvironment(state, request?.folderId || '', request?.givenEnvironmentId)
+  const { activeGlobal, activeEnvironment } = activeEnvironments(state, request)
   const rows = parseRows(request?.vars)
   return withDeclaredTypes([
     dotEnvLayer(state.dotEnv),
     ...(activeGlobal ? environmentLayers('global', state.globalEnvironments, activeGlobal, referenced) : [emptyLayer('global')]),
     listLayer('collection', state.collectionVariables, state.collectionVariablesMeta),
     ...variableHolders(state.folders, request?.folderId).map((folder) => ({ ...listLayer('collection', folder.collectionVariables, folder.collectionVariablesMeta), owner: folder.name })),
-    ...(activeEnvironment ? environmentLayers('environment', state.environments, activeEnvironment, referenced) : [emptyLayer('environment')]),
+    ...(activeEnvironment ? environmentLayers('environment', state.environments, activeEnvironment, referenced, state.folders) : [emptyLayer('environment')]),
     ...folderLayers(state.folders, request?.folderId),
     rowsLayer(rows),
     sessionLayer(state.sessionVariables),

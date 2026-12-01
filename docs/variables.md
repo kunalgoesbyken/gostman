@@ -77,10 +77,21 @@ Each environment is a table of rows: a checkbox (Use this variable) that turns t
 
 - **Secret** (lock): the value is masked in the table (the eye reveals it) and in hover previews and suggestions. It is never written to the workspace YAML, to exports or to share links. See [Secret variables](#secret-variables).
 - **Colour**: a label shown next to the environment picker, so production is hard to mistake for staging. Choose one of six colours, or the swatch with a plus for any colour from your system's colour picker.
-- **Inherits from**: the environment whose variables are used first. Cycles are not offered.
+- **Inherits from**: the environment whose variables are used first. See [Inheriting from another environment](#inheriting-from-another-environment).
 - **Duplicate**, **Delete** and **Filter variables** (matches names and the values of non-secret rows).
 
 Names may contain letters of any script, digits, underscores, dots and hyphens. Values can be strings, numbers or booleans; a value of `null` is treated as undefined.
+
+## Inheriting from another environment
+
+Set **Inherits from** on an environment, for example Staging inheriting from Base, and it gets the parent's variables first. Its own variables replace the parent's by name, so Staging only lists what differs. Global environments follow the same rules.
+
+- **Inherited variables** are listed under the table, each with the environment it comes from. **Override** copies a row into this environment so you can change it there. In a hover preview and in the **Vars** tab the source reads `Environment: Base`.
+- **Any own value wins**, an empty one too: `API_KEY=""` in Staging replaces Base's `API_KEY`. A row that is switched off counts as not there, so the parent's value shows through. A secret mark belongs to the row that wins the name: Staging stays secret for a Base secret it does not override, and is plain when it overrides it with a plain value.
+- **Limits**: at most 5 parents above the environment in use, and a parent has to be offered to the same requests: a shared one, or one in the same collection. A shared environment can inherit only from shared ones. **Inherits from** lists only parents that fit.
+- **A broken chain stops the send.** A loop (an environment inheriting from itself, directly or through others), a parent that no longer exists, more than 5 levels, or a parent from another collection can only come from a file edited by hand, a Git merge or an import, and nothing resolves them silently. The app does not send and says which environment is wrong, and the Environments dialog shows the same warning on it. `gostman run`, `send`, `flow`, `negative`, `mcp` and the agent's `set_environment` stop before sending and name it, and `list_environments` shows it as `problem`. Deleting a parent in the app clears the link on its children; renaming one changes nothing, because the link is the parent's id.
+- **In files**: an environment file keeps the parent's id as `extends:`, as it always has, so a workspace written by this version opens in older ones, which resolve the same way but do not check the limits or the scope.
+- `gostman mock --env Staging` serves the variables Staging inherits too.
 
 ## Environments per collection
 

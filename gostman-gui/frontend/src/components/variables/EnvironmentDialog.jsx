@@ -19,7 +19,8 @@ import { SecretsDialog } from "../auth/SecretsDialog"
 import { ENVIRONMENT_TEXT as TEXT } from "../../lib/variables/environmentText"
 import { SECRETS_TEXT } from "../../lib/secrets/secretsText"
 import { isDesktopShell } from "../../lib/shell/windowControls"
-import { SCOPE_COLLECTION, SCOPE_GLOBAL, dotEnvEntries, environmentChain, environmentEntries, sessionEntries, withEntries } from "../../lib/variables/variableScopes"
+import { SCOPE_COLLECTION, SCOPE_GLOBAL, dotEnvEntries, environmentEntries, inheritedEntries, sessionEntries, withEntries } from "../../lib/variables/variableScopes"
+import { extendCandidates, resolveChain } from "../../lib/variables/environmentChain"
 import { cn } from "../../lib/utils"
 import { collectionFolders, environmentGroups, holdsCollections, scopeForNew, variableHolderFor } from "../../lib/variables/environmentScope"
 import { useEnvironmentChoice } from "../../hooks/useEnvironmentChoice"
@@ -78,16 +79,17 @@ const withVariableLists = (groups, collectionId, holder, hasSharedVariables) => 
   .map((group) => ({ ...group, variables: variableListOf(group, collectionId, holder, hasSharedVariables) }))
   .filter((group) => group.environments.length > 0 || group.variables)
 
-function ExtendsSelect({ environment, environments, onChange }) {
-  const candidates = environments.filter((candidate) => (
-    candidate.id !== environment.id && !environmentChain(environments, candidate).some((link) => link.id === environment.id)
-  ))
+function ExtendsSelect({ environment, environments, folders, onChange }) {
+  const candidates = extendCandidates(environments, environment, folders)
+  const parent = environments.find((candidate) => candidate.id === environment.extends)
+  const listed = parent && !candidates.includes(parent) ? [...candidates, parent] : candidates
   return (
     <label className="flex items-center gap-2 text-xs text-muted-foreground">
       {TEXT.inherits}
       <Select value={environment.extends} onChange={(event) => onChange(event.target.value)} aria-label={TEXT.inherits} className="w-44">
         <option value="">{TEXT.inheritsNone}</option>
-        {candidates.map((candidate) => <option key={candidate.id} value={candidate.id}>{candidate.name}</option>)}
+        {environment.extends && !parent && <option value={environment.extends}>{TEXT.inheritsMissing}</option>}
+        {listed.map((candidate) => <option key={candidate.id} value={candidate.id}>{candidate.name}</option>)}
       </Select>
     </label>
   )
@@ -118,6 +120,9 @@ function EnvironmentEditor({ scope, environment, environments, isActive, scoping
   const patch = (changes) => updateEnvironment(scope, environment.id, changes)
   const isOffered = !scoping || scoping.offered.some((candidate) => candidate.id === environment.id)
   const owner = scoping?.folders.find((folder) => folder.id === environment.folderId)
+  const folders = scoping?.folders
+  const { chain, problem } = resolveChain(environments, environment, folders)
+  const inherited = inheritedEntries(chain, rows)
 
   const editRows = (next) => {
     setRows(next)
@@ -151,7 +156,7 @@ function EnvironmentEditor({ scope, environment, environments, isActive, scoping
       <div className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-2">
         <Input value={name} onChange={(event) => editName(event.target.value)} aria-label={TEXT.name} placeholder={TEXT.namePlaceholder} controlSize="md" className="w-48" />
         <ColorPicker label={TEXT.colour} value={environment.color} onChange={(color) => patch({ color })} />
-        <ExtendsSelect environment={environment} environments={environments} onChange={(parent) => patch({ extends: parent })} />
+        <ExtendsSelect environment={environment} environments={environments} folders={folders} onChange={(parent) => patch({ extends: parent })} />
         {(scoping?.collections.length > 1 || owner) && <ScopeSelect owner={owner} collections={scoping.collections} onChange={(folderId) => patch({ folderId })} />}
         <div className="ms-auto flex items-center gap-1">
           {isOffered ? (
@@ -171,8 +176,9 @@ function EnvironmentEditor({ scope, environment, environments, isActive, scoping
         </div>
       </div>
       <SearchField value={query} onChange={setQuery} placeholder={TEXT.search} />
+      {problem && <Notice edge="border-b" tone="warning" role="status">{TEXT.describeProblem(problem)}</Notice>}
       {!secrets && rows.some((row) => row.ref) && <Notice edge="border-b" tone="warning">{SECRETS_TEXT.webReferences}</Notice>}
-      <EnvironmentTable rows={rows} query={query} features={ENVIRONMENT_FEATURES} secrets={secrets} draftName={pendingVariable} onChange={editRows} />
+      <EnvironmentTable rows={rows} query={query} features={ENVIRONMENT_FEATURES} secrets={secrets} draftName={pendingVariable} inherited={inherited} onChange={editRows} />
     </>
   )
 }

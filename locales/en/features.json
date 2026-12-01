@@ -333,6 +333,11 @@
       "blurb": "Switch between sets of variables for local, staging and production.",
       "synonyms": "environment variables dev staging prod env"
     },
+    "environmentInheritance": {
+      "title": "Environment inheritance",
+      "blurb": "Let Staging extend Base: it gets the parent's variables and only lists what differs, with each inherited row shown and one click to override it.",
+      "synonyms": "environment inheritance inherit extends extend parent base child nested environments override bruno yaak"
+    },
     "scopes": {
       "title": "Variable scopes",
       "blurb": "Global, collection, folder, environment, session and request variables, with a clear order of precedence.",

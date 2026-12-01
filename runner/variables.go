@@ -75,13 +75,10 @@ func (e Environment) ownScope() (variables, error) {
 	return parsed, nil
 }
 
-func environmentScopes(environments []Environment, environment Environment) ([]variables, error) {
-	visited := map[string]bool{}
-	var chain []Environment
-	for current, found := environment, true; found && !visited[current.ID]; {
-		visited[current.ID] = true
-		chain = append([]Environment{current}, chain...)
-		current, found = findEnvironment(environments, current.Extends)
+func environmentScopes(environments []Environment, folders []Folder, environment Environment) ([]variables, error) {
+	chain, err := environmentChain(environments, folders, environment)
+	if err != nil {
+		return nil, err
 	}
 	scopes := make([]variables, 0, len(chain))
 	for _, link := range chain {
@@ -103,8 +100,8 @@ func findEnvironment(environments []Environment, id string) (Environment, bool) 
 	return Environment{}, false
 }
 
-func startingSlot(environments []Environment, environment Environment, overrides, resolved map[string]string) (*environmentSlot, error) {
-	scopes, err := environmentScopes(environments, environment)
+func startingSlot(environments []Environment, folders []Folder, environment Environment, overrides, resolved map[string]string) (*environmentSlot, error) {
+	scopes, err := environmentScopes(environments, folders, environment)
 	if err != nil {
 		return nil, err
 	}
@@ -226,5 +223,17 @@ func globalScope(globals []Environment) (variables, error) {
 	if len(globals) == 0 {
 		return variables{}, nil
 	}
-	return globals[0].ownScope()
+	scopes, err := environmentScopes(globals, nil, globals[0])
+	if err != nil {
+		return nil, err
+	}
+	return layered(scopes...), nil
+}
+
+func (c Collection) ResolvedVariables(environment Environment) (string, error) {
+	scopes, err := environmentScopes(c.Environments, c.Folders, environment)
+	if err != nil {
+		return "", err
+	}
+	return layered(scopes...).text(), nil
 }

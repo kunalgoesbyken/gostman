@@ -60,7 +60,7 @@ func (s *Session) Enter(stored Collection, folder, name string, overrides map[st
 		chosen[collection] = byCollection[collection].ID
 		used = append(used, byCollection[collection])
 	}
-	slots, resolved, err := startingSlots(stored.Environments, used, overrides)
+	slots, resolved, err := startingSlots(stored.Environments, stored.Folders, used, overrides)
 	if err != nil {
 		return err
 	}
@@ -71,18 +71,18 @@ func (s *Session) Enter(stored Collection, folder, name string, overrides map[st
 	return nil
 }
 
-func startingSlots(environments, used []Environment, overrides map[string]string) (map[string]*environmentSlot, map[string]string, error) {
+func startingSlots(environments []Environment, folders []Folder, used []Environment, overrides map[string]string) (map[string]*environmentSlot, map[string]string, error) {
 	slots := map[string]*environmentSlot{}
 	resolved := map[string]string{}
 	for _, environment := range used {
 		if slots[environment.ID] != nil {
 			continue
 		}
-		found, err := resolveReferences(context.Background(), environments, environment, overrides)
+		found, err := resolveReferences(context.Background(), environments, folders, environment, overrides)
 		if err != nil {
 			return nil, nil, err
 		}
-		if slots[environment.ID], err = startingSlot(environments, environment, overrides, found); err != nil {
+		if slots[environment.ID], err = startingSlot(environments, folders, environment, overrides, found); err != nil {
 			return nil, nil, err
 		}
 		maps.Copy(resolved, found)

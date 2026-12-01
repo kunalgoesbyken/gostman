@@ -25,6 +25,18 @@
     "namePlaceholder": "Staging",
     "inherits": "Inherits from",
     "inheritsNone": "Nothing",
+    "inheritsMissing": "An environment that no longer exists",
+    "inheritedRows": "Inherited variables",
+    "inheritedFrom": "from {{parent}}",
+    "inheritedNote": "These come from the environments this one inherits from. Override one to give this environment its own value.",
+    "override": "Override",
+    "overrideVariable": "Override {{name}} in this environment",
+    "problem": {
+      "missing": "{{at}} inherits from an environment that no longer exists. Pick another parent for it in Environments, or choose Nothing.",
+      "cycle": "The parents of {{name}} form a loop: {{at}} inherits from {{parent}} again. Change one of them in Environments.",
+      "deep": "{{name}} has more than {{limit}} levels of parents. Remove a level in Environments.",
+      "scope": "{{parent}} is not available to the same requests as {{at}}. Make the parent shared, or put both in the same collection."
+    },
     "search": "Filter variables",
     "variable": "Variable",
     "value": "Value",

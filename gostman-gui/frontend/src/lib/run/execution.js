@@ -30,7 +30,8 @@ import { parseRows } from '../request/rows'
 import { hasNamedRows, sentProblems, withoutGiven, writtenNames } from '../variables/variablesForm'
 import { SECRETS_TEXT } from '../secrets/secretsText'
 import { ENTRY_KINDS, exchangeEntry, scriptEntry, secretsEntry, withActivity } from '../response/timeline'
-import { checkValues, promptNames, referenceTargets, resolveLayers, scopeLayers, usedVariableNames } from '../variables/variableScopes'
+import { checkValues, environmentProblem, promptNames, referenceTargets, resolveLayers, scopeLayers, usedVariableNames } from '../variables/variableScopes'
+import { ENVIRONMENT_TEXT } from '../variables/environmentText'
 import { isPromptName } from '../variables/variableNames'
 import { shownUrl } from '../shownUrl'
 import { sampleTransport } from '../response/sampleResponses'
@@ -288,6 +289,9 @@ export function createExecutor(backend) {
     const lineage = lineageOf(store(), original.folderId)
     let request = original
     if (store().isRestricted && (hasActiveContent(request) || hasActiveInheritance(lineage))) return stop(request, EXECUTION_TEXT.restricted, RESTRICTED_ERROR)
+
+    const brokenInheritance = environmentProblem(store(), request)
+    if (brokenInheritance) return stop(request, ENVIRONMENT_TEXT.describeProblem(brokenInheritance))
 
     const plainProblems = requestVariableProblems(request)
     if (plainProblems.length > 0) return stop(request, blockedMessage(plainProblems))
