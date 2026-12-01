@@ -13,6 +13,7 @@ import (
 
 	"github.com/kunalgoesbyken/gostman/agent"
 	"github.com/kunalgoesbyken/gostman/engine"
+	"github.com/kunalgoesbyken/gostman/responses"
 	"github.com/kunalgoesbyken/gostman/runner"
 	"github.com/kunalgoesbyken/gostman/workspace"
 )
@@ -44,6 +45,8 @@ type invocation struct {
 	contract string
 	network  *networkSettings
 	monitor  monitorFlags
+	command  string
+	keep     bool
 
 	coverage    bool
 	minCoverage float64
@@ -73,7 +76,7 @@ func parseInterspersed(flags *flag.FlagSet, arguments []string) ([]string, error
 }
 
 func newRunFlags(name string) (*flag.FlagSet, *runFlags) {
-	state := &runFlags{parsed: invocation{options: runner.Options{Variables: map[string]string{}}}}
+	state := &runFlags{parsed: invocation{command: name, options: runner.Options{Variables: map[string]string{}}}}
 	parsed := &state.parsed
 	flags := flag.NewFlagSet(name, flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
@@ -97,6 +100,7 @@ func newRunFlags(name string) (*flag.FlagSet, *runFlags) {
 	parsed.network = networkFlags(flags)
 	state.signIn.register(flags)
 	parsed.monitor.register(flags)
+	keepFlag(flags, &parsed.keep, false)
 	return flags, state
 }
 
@@ -199,6 +203,11 @@ func (i invocation) launch(stdout, stderr *os.File) int {
 	}
 	if i.options.Contract, err = loadContract(i.contract, i.options.Network); err != nil {
 		return complain(stderr, err)
+	}
+	if i.keep {
+		keeper := responseKeeper(responses.SourceCLI, i.command, stderr)
+		defer keeper.Close()
+		i.options.Keep = keeping(keeper)
 	}
 	return i.execute(stored, stdout, stderr)
 }

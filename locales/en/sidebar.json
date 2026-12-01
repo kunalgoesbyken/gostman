@@ -128,6 +128,8 @@
       "chartSummary_other": "Durations of {{count}} calls from {{from}} to {{to}}: {{ok}} with 2xx or 3xx, {{failed}} with 4xx, 5xx or no response, median {{median}}",
       "plotLabel": "Calls over time. Left and Right arrows move between calls, Enter selects the call in the list, Escape clears.",
       "tableCaption": "Calls shown in the chart, newest first",
+      "response": "Response",
+      "showResponse": "Show response",
       "noMatchesTitle": "No calls match",
       "clearFilters": "Clear filters",
       "barLabel": "{{time}} · {{status}} · {{duration}} · {{size}}",

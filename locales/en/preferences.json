@@ -32,7 +32,10 @@
       "authorName": "Your name on notes",
       "sidebarViews": "Sidebar tabs",
       "historyEntries": "Requests kept in history",
-      "historyCalls": "Calls kept per request"
+      "historyCalls": "Calls kept per request",
+      "keepResponses": "Keep responses in history, to open them again from the response panel",
+      "keptResponses": "Responses kept per request",
+      "keptResponseMegabytes": "Largest body kept"
     },
     "themes": {
       "system": "System",
@@ -181,6 +184,10 @@
     "historyEntriesHint": "The oldest request leaves the history when another one is sent.",
     "historyCallsHint": "Each send of the same request is added to its timeline, with the time, status, duration and size.",
     "requests": "requests",
-    "calls": "calls"
+    "calls": "calls",
+    "keptResponsesHint": "The status, headers, body and timing of the newest sends of each request. Older responses are deleted while their calls stay in History, and Clear history deletes them all.",
+    "keptResponseMegabytesHint": "A larger response keeps its status, headers and timing without the body.",
+    "responses": "responses",
+    "megabytes": "MB"
   }
 }

@@ -90,6 +90,10 @@ export function CloseWorkspace() {
   return window['go']['main']['App']['CloseWorkspace']();
 }
 
+export function CollectResponses(arg1) {
+  return window['go']['main']['App']['CollectResponses'](arg1);
+}
+
 export function CollectionNetwork() {
   return window['go']['main']['App']['CollectionNetwork']();
 }
@@ -302,6 +306,14 @@ export function InvokeMcp(arg1, arg2) {
   return window['go']['main']['App']['InvokeMcp'](arg1, arg2);
 }
 
+export function KeepResponse(arg1, arg2) {
+  return window['go']['main']['App']['KeepResponse'](arg1, arg2);
+}
+
+export function KeptResponse(arg1) {
+  return window['go']['main']['App']['KeptResponse'](arg1);
+}
+
 export function LatestRelease() {
   return window['go']['main']['App']['LatestRelease']();
 }
@@ -376,6 +388,10 @@ export function PinWorkspace(arg1, arg2) {
 
 export function PrepareRequest(arg1) {
   return window['go']['main']['App']['PrepareRequest'](arg1);
+}
+
+export function PruneResponses(arg1, arg2) {
+  return window['go']['main']['App']['PruneResponses'](arg1, arg2);
 }
 
 export function ReadTrash() {

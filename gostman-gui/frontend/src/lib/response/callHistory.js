@@ -17,6 +17,19 @@ const reasonOf = (raw) => {
   return REASONS.includes(raw.reason) ? raw.reason : REASON_UNKNOWN
 }
 
+export const SOURCE_APP = 'app'
+export const SOURCE_KINDS = [SOURCE_APP, 'cli', 'mcp']
+const RESPONSE_ID = /^[0-9]{8}T[0-9]{9}Z-[0-9a-z]{8}(-[0-9a-f]{8})?$/
+const SOURCE_NAME_LIMIT = 80
+
+const responseIdOf = (value) => (typeof value === 'string' && RESPONSE_ID.test(value) ? value : '')
+
+function sourceOf(value) {
+  if (!value || !SOURCE_KINDS.includes(value.kind) || value.kind === SOURCE_APP) return null
+  const name = typeof value.name === 'string' ? value.name.trim().slice(0, SOURCE_NAME_LIMIT) : ''
+  return name ? { kind: value.kind, name } : { kind: value.kind }
+}
+
 export function normalizeCall(raw) {
   if (!raw || !isTime(raw.at)) return null
   return {
@@ -26,6 +39,8 @@ export function normalizeCall(raw) {
     reason: reasonOf(raw),
     durationMs: measureOf(raw.durationMs),
     size: measureOf(raw.size),
+    responseId: responseIdOf(raw.responseId),
+    source: sourceOf(raw.source),
   }
 }
 
@@ -35,9 +50,22 @@ export function callsOf(entry) {
   return [normalizeCall({ at: entry.timestamp, statusCode: entry.statusCode, noResponse: entry.noResponse })]
 }
 
-export function callFromResponse(response, statusCode, noResponse, at) {
-  return normalizeCall({ at, statusCode, noResponse, reason: noResponse ? noResponseReason(response) : '', durationMs: response?.durationMs, size: noResponse ? null : response?.size })
+export function callFromResponse(response, statusCode, noResponse, at, kept = {}) {
+  return normalizeCall({ at, statusCode, noResponse, reason: noResponse ? noResponseReason(response) : '', durationMs: response?.durationMs, size: noResponse ? null : response?.size, ...kept })
 }
+
+export const withoutKeptResponse = (call) => ({ ...call, responseId: '' })
+
+export function keptWithin(calls, count = Infinity) {
+  let kept = 0
+  return calls.map((call) => {
+    if (!call.responseId) return call
+    kept += 1
+    return kept <= count ? call : withoutKeptResponse(call)
+  })
+}
+
+export const keptResponseIds = (entries) => entries.flatMap((entry) => callsOf(entry).map((call) => call.responseId).filter(Boolean))
 
 export const totalCallsOf = (entries) => entries.reduce((total, entry) => total + entry.calls.length, 0)
 
@@ -45,7 +73,7 @@ export const newestFirst = (calls) => [...calls].sort((first, second) => timeOf(
 
 export const recordCall = (calls, call, limit) => newestFirst([call, ...calls]).slice(0, Math.max(1, limit))
 
-export function compactCall({ at, statusCode, noResponse, reason, durationMs, size }) {
+export function compactCall({ at, statusCode, noResponse, reason, durationMs, size, responseId, source }) {
   return {
     at,
     ...(statusCode > 0 && { statusCode }),
@@ -53,6 +81,8 @@ export function compactCall({ at, statusCode, noResponse, reason, durationMs, si
     ...(REASONS.includes(reason) && { reason }),
     ...(durationMs !== null && { durationMs }),
     ...(size !== null && { size }),
+    ...(responseId && { responseId }),
+    ...(source && { source }),
   }
 }
 

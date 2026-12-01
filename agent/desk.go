@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"maps"
 	"reflect"
 	"slices"
@@ -16,6 +17,7 @@ import (
 	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/mcp"
 	"github.com/kunalgoesbyken/gostman/redact"
+	"github.com/kunalgoesbyken/gostman/responses"
 	"github.com/kunalgoesbyken/gostman/runner"
 	"github.com/kunalgoesbyken/gostman/workspace"
 )
@@ -32,6 +34,8 @@ type Settings struct {
 	ExposeTags   []string
 	SignIn       engine.Token
 	Session      string
+	Keep         bool
+	Log          io.Writer
 }
 
 type Desk struct {
@@ -51,6 +55,7 @@ type Desk struct {
 	session        string
 	revisions      map[string]string
 	revisionSecret []byte
+	keeper         *responses.Keeper
 }
 
 type scene struct {
@@ -117,6 +122,16 @@ func Open(settings Settings) (*Desk, error) {
 		revisions:      map[string]string{},
 		revisionSecret: newRevisionKey(),
 	}
+	if settings.Keep {
+		desk.keeper = responses.NewKeeper(responses.Source{Kind: responses.SourceMCP, Name: desk.session}, func(err error) {
+			if settings.Log != nil {
+				fmt.Fprintf(settings.Log, "warning: responses could not be kept for the app: %s\n", err)
+			}
+		})
+		client.Keep(func(request runner.Request, response engine.Response) {
+			desk.keeper.Keep(request, response)
+		})
+	}
 	current, err := desk.refresh()
 	if err != nil {
 		return nil, err
@@ -149,6 +164,7 @@ func (d *Desk) study(files workspace.Collection, authors authorship, err error) 
 func (d *Desk) Close() error {
 	d.mu.Lock()
 	defer d.mu.Unlock()
+	d.keeper.Close()
 	return d.mocking.stop()
 }
 

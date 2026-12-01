@@ -1,0 +1,126 @@
+package responses
+
+import (
+	"crypto/rand"
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"regexp"
+	"runtime"
+	"strings"
+	"time"
+
+	"github.com/kunalgoesbyken/gostman/engine"
+)
+
+const (
+	SourceApp = "app"
+	SourceCLI = "cli"
+	SourceMCP = "mcp"
+
+	DefaultPerRequest = 10
+	DefaultBodyBytes  = 2 << 20
+	DefaultTotal      = 1000
+
+	archiveName = "responses"
+	inboxName   = "inbox"
+	limitsName  = "limits.json"
+	idTime      = "20060102T150405.000Z"
+	atLayout    = "2006-01-02T15:04:05.000Z"
+	idAlphabet  = "0123456789abcdefghijklmnopqrstuvwxyz"
+	idRandom    = 8
+)
+
+var validID = regexp.MustCompile(`^[0-9]{8}T[0-9]{9}Z-[0-9a-z]{8}(-[0-9a-f]{8})?$`)
+
+type Source struct {
+	Kind string `json:"kind"`
+	Name string `json:"name,omitempty"`
+}
+
+type Record struct {
+	ID          string          `json:"id"`
+	At          string          `json:"at"`
+	Source      Source          `json:"source"`
+	Request     json.RawMessage `json:"request,omitempty"`
+	Response    engine.Response `json:"response"`
+	BodyOmitted bool            `json:"bodyOmitted,omitempty"`
+}
+
+type Limits struct {
+	PerRequest int   `json:"perRequest"`
+	BodyBytes  int64 `json:"bodyBytes"`
+	Total      int   `json:"total"`
+}
+
+func DataFolder() string {
+	if runtime.GOOS == "windows" {
+		return filepath.Join(os.Getenv("APPDATA"), "Gostman")
+	}
+	return filepath.Join(os.Getenv("HOME"), ".local", "share", "Gostman")
+}
+
+func ArchiveIn(dataFolder string) string {
+	return filepath.Join(dataFolder, archiveName)
+}
+
+func InboxIn(dataFolder string) string {
+	return filepath.Join(ArchiveIn(dataFolder), inboxName)
+}
+
+func ValidID(id string) bool {
+	return validID.MatchString(id)
+}
+
+func NewID(at time.Time, group string) string {
+	suffix := make([]byte, idRandom)
+	_, _ = rand.Read(suffix)
+	for index, value := range suffix {
+		suffix[index] = idAlphabet[int(value)%len(idAlphabet)]
+	}
+	id := strings.Replace(at.UTC().Format(idTime), ".", "", 1) + "-" + string(suffix)
+	if group != "" {
+		id += "-" + group
+	}
+	return id
+}
+
+func groupOfID(id string) string {
+	parts := strings.Split(id, "-")
+	if len(parts) == 3 {
+		return parts[2]
+	}
+	return ""
+}
+
+func Stamp(at time.Time) string {
+	return at.UTC().Format(atLayout)
+}
+
+func (l Limits) orDefaults() Limits {
+	if l.PerRequest <= 0 {
+		l.PerRequest = DefaultPerRequest
+	}
+	if l.BodyBytes <= 0 {
+		l.BodyBytes = DefaultBodyBytes
+	}
+	if l.Total <= 0 {
+		l.Total = DefaultTotal
+	}
+	return l
+}
+
+func (r *Record) Fit(limits Limits) {
+	r.Response.Sent, r.Response.Timeline = nil, nil
+	if int64(len(r.Response.Body)) > limits.orDefaults().BodyBytes {
+		r.Response.Body, r.BodyOmitted = "", true
+	}
+}
+
+func Keepable(response engine.Response) bool {
+	switch response.Error {
+	case engine.ErrorConfig, engine.ErrorCancelled, engine.ErrorUnavailable:
+		return false
+	}
+	return true
+}

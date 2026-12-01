@@ -49,6 +49,7 @@ func parseServing(arguments []string) (serving, error) {
 	flags.BoolVar(&settings.Insecure, "insecure", false, "")
 	flags.IntVar(&parsed.listen, "listen", 0, "")
 	sessionFlag(flags, &settings.Session)
+	keepFlag(flags, &settings.Keep, true)
 	parsed.network = networkFlags(flags)
 	var signIn signInFlags
 	signIn.register(flags)
@@ -125,6 +126,7 @@ func mcpCommand(arguments []string, stdout, stderr *os.File) int {
 	if err := parsed.connect(); err != nil {
 		return complain(stderr, err)
 	}
+	parsed.settings.Log = stderr
 	desk, err := agent.Open(parsed.settings)
 	if err != nil {
 		return complain(stderr, err)

@@ -35,7 +35,7 @@ import { AUTH_OAUTH2, isUntouchedRequest, normalizeRequest } from './request/req
 import { promptInstall } from './pwa'
 import { SAMPLE_REQUEST } from './features/welcome'
 import { isRequestDirty } from './request/requestChanges'
-import { bodyBase64, downloadName, httpStatusOf, mimeType, sentFileName } from './response/response'
+import { bodyBase64, downloadName, mimeType, sentFileName } from './response/response'
 import { clientUrl } from './data/sharedLink'
 import { createRunner } from './run/runner'
 import { environmentsUsed } from './run/runReport'
@@ -72,7 +72,9 @@ import { countImported } from './data/importSummary'
 import { SCOPE_GLOBAL } from './variables/variableScopes'
 import { createTrashActions, keepFolder, keepRequest } from './tree/trashSession'
 import { csvHeaders } from './response/callDisplay'
-import { callFromResponse, callsOf, compactCall, totalCallsOf } from './response/callHistory'
+import { callsOf, compactCall, keptResponseIds, totalCallsOf } from './response/callHistory'
+import { createKeptResponses, historyCallOf, historyLimits } from './response/keptResponses'
+import { historyIdentityOf } from './tree/historyIdentity'
 import { TAB_CALLS } from './response/responseTabs'
 import { HISTORY_TEXT } from './tree/sidebarText'
 import { CALLS_FILE_NAME, CSV_MEDIA_TYPE, callsCsv } from './response/callsCsv'
@@ -307,9 +309,11 @@ export function createWorkspaceActions(backend) {
     store().finishTabRequest(tab.id, pendingId, response, { tests, extraction })
     if (auth.oauth2 !== tab.request.auth.oauth2) setToken(tab.id, auth.oauth2)
     if (!UNRECORDED_ERRORS.includes(response.error)) {
-      const call = callFromResponse(response, httpStatusOf(response), Boolean(response.error) && !response.statusCode, new Date().toISOString())
-      const { historyEntries, historyCalls } = getPreferences()
-      store().addToHistory(withoutFormGiven(request), call, { entries: historyEntries, calls: historyCalls })
+      const at = new Date().toISOString()
+      const sent = withoutFormGiven(request)
+      const responseId = await keptResponses.keep(response, sent)
+      if (responseId) store().markKeptResponse(tab.id, response, responseId)
+      store().addToHistory(sent, historyCallOf(response, at, { responseId }), historyLimits())
     }
   }
 
@@ -618,7 +622,10 @@ export function createWorkspaceActions(backend) {
     store().showConfirm(
       TEXT.clearHistory,
       TEXT.clearHistoryMessage(entryCount, totalCallsOf(store().requestHistory)),
-      () => store().clearHistory(),
+      () => {
+        store().clearHistory()
+        keptResponses.prune(true)
+      },
       null,
       DESTRUCTIVE,
       TEXT.clear,
@@ -684,7 +691,17 @@ export function createWorkspaceActions(backend) {
     return send()
   }
 
-  const openHistoryEntry = ({ statusCode, noResponse, calls, ...entry }) => store().openRequestTab({ ...entry, id: '', timestamp: '' }, { historyId: entry.id })
+  const savedRequestOf = (entry) => {
+    const saved = entry.requestId && store().requests.find((request) => request.id === entry.requestId)
+    return saved && historyIdentityOf(normalizeRequest(saved)) === historyIdentityOf(entry) ? saved : null
+  }
+
+  const openHistoryEntry = ({ statusCode, noResponse, calls, requestId, ...entry }, call = null) => {
+    const saved = savedRequestOf({ ...entry, requestId })
+    if (saved) store().openRequestTab(saved)
+    else store().openRequestTab({ ...entry, id: '', timestamp: '' }, { historyId: entry.id })
+    store().patchTab(store().activeTabId, { keptChoice: call?.responseId ? { key: call.responseId } : null })
+  }
 
   const openHistoryCalls = (entry) => {
     openHistoryEntry(entry)
@@ -694,6 +711,8 @@ export function createWorkspaceActions(backend) {
   let removal = { noticeId: '', items: [] }
 
   const pendingRemovals = () => (store().notice?.id === removal.noticeId ? removal.items : [])
+
+  const keptResponses = createKeptResponses(backend, () => keptResponseIds(pendingRemovals().map(({ entry }) => entry)))
 
   const removalMessage = (items) => {
     if (items.every(({ isWhole }) => isWhole)) return HISTORY_TEXT.deletedEntries(items.length)
@@ -936,5 +955,9 @@ export function createWorkspaceActions(backend) {
     removeHistoryEntry,
     removeHistoryCall,
     undoHistoryRemoval,
+    readKeptResponse: keptResponses.read,
+    forgetKeptResponse: (responseId) => store().forgetKeptResponse(responseId),
+    openSentRequest: (request) => store().openRequestTab({ ...normalizeRequest(request), id: '', timestamp: '' }),
+    startKeepingResponses: keptResponses.start,
   }
 }

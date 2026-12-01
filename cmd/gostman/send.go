@@ -14,6 +14,7 @@ import (
 	"github.com/kunalgoesbyken/gostman/agent"
 	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/redact"
+	"github.com/kunalgoesbyken/gostman/responses"
 	"github.com/kunalgoesbyken/gostman/runner"
 	"github.com/kunalgoesbyken/gostman/workspace"
 )
@@ -42,6 +43,7 @@ type sending struct {
 	workspace  string
 	view       agent.View
 	asJSON     bool
+	keep       bool
 	positional []string
 }
 
@@ -136,6 +138,7 @@ func parseSending(arguments []string) (sending, error) {
 	flags.BoolVar(&parsed.view.IncludeHeaders, "include-headers", false, "")
 	flags.BoolVar(&parsed.asJSON, "json", false, "")
 	flags.BoolVar(&parsed.reveal, "reveal", false, "")
+	keepFlag(flags, &parsed.keep, false)
 	parsed.signIn.register(flags)
 
 	positional, err := parseInterspersed(flags, arguments)
@@ -275,6 +278,11 @@ func sendCommand(arguments []string, stdout, stderr *os.File) int {
 	client, target, err := parsed.prepare()
 	if err != nil {
 		return complain(stderr, err)
+	}
+	if parsed.keep {
+		keeper := responseKeeper(responses.SourceCLI, "send", stderr)
+		defer keeper.Close()
+		client.Keep(keeping(keeper))
 	}
 
 	ctx, release := signal.NotifyContext(context.Background(), os.Interrupt)

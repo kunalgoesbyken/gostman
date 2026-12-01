@@ -124,6 +124,10 @@ func (s *Session) Watch(witness func(engine.Request)) {
 	s.state.common.watch(witness)
 }
 
+func (s *Session) Keep(keeper func(Request, engine.Response)) {
+	s.state.common.keepWith(keeper)
+}
+
 func (v variables) plain() map[string]string {
 	values := make(map[string]string, len(v))
 	for name, raw := range v {
@@ -163,6 +167,7 @@ func (s *Session) Send(ctx context.Context, request Request, folder string, argu
 	if err != nil {
 		exchanged.stop(err.Error())
 	}
+	s.state.common.keep(request, exchanged)
 	result := describe(request, folder, exchanged)
 	result.ResolvedURL = s.state.shownURL(request, exchanged.response.URL)
 	return Outcome{Result: result, Response: exchanged.response}
@@ -170,6 +175,9 @@ func (s *Session) Send(ctx context.Context, request Request, folder string, argu
 
 func (s *Session) setUp(stored Collection, options Options) (plan, error) {
 	s.state.common.addMarked(options.Secrets)
+	if options.Keep != nil {
+		s.state.common.keepWith(options.Keep)
+	}
 	planned, err := prepare(s.state.scripts, stored, options)
 	if err != nil {
 		return plan{}, err

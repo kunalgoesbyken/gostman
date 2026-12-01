@@ -4,6 +4,11 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 
 ## [Unreleased]
 
+### Added
+
+- Responses are kept in History ([#57](https://github.com/kunalgoesbyken/gostman/issues/57)). Each request keeps the status, headers, cookies, body and timing of its last 10 sends, with the request as it was sent, after a restart too. Before, History kept only each call's status, time and size, and a reopened request said "No response yet" even with five calls behind it. A request opened with no response shows its latest kept one; selecting a call in History, or **Show response** in the Calls tab, shows that call's response; **Open the request as it was sent** opens that send's request in a new tab without touching your edits. **Earlier responses** now shows its count, lists the date for earlier days, and has **Delete this response** and **Clear this request's history**. Preferences, Requests: **Keep responses in history** (on by default), **Responses kept per request** (1 to 100) and **Largest body kept** (1 to 50 MB; a larger response keeps its status, headers and timing). Clear history and Delete all data delete the stored responses too. The desktop app keeps them in its data folder, the web app in the browser.
+- Responses from the command line and coding agents show up in the desktop app's History with their source. `gostman mcp` keeps every response the agent gets (turn it off with `--keep-responses=false`), and `gostman run`, `flow` and `send` do with `--keep-responses`; the app picks them up within a few seconds and labels them with the command or the MCP session name (`--session`). They go to the app's data folder, never the workspace, so an agent cannot read the bodies from its project files. When History is full, requests only the command line or an agent sent leave before your own.
+
 ## [1.25.0] - 2026-11-30
 
 ### Added

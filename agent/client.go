@@ -37,6 +37,10 @@ func NewScopedClient(policy engine.Policy, scope redact.Scope) (*Client, error) 
 	return client, nil
 }
 
+func (c *Client) Keep(keeper func(runner.Request, engine.Response)) {
+	c.session.Keep(keeper)
+}
+
 func (c *Client) separateCatalog() error {
 	catalog, err := runner.NewSession(c.policy)
 	c.catalog = catalog

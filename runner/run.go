@@ -35,6 +35,7 @@ type Options struct {
 	Files           engine.FileReader
 	Contract        *openapi.Contract
 	OnPlanned       func(requests int)
+	Keep            func(Request, engine.Response)
 }
 
 func identify(request Request, folder string) Result {
@@ -94,6 +95,7 @@ func (s *session) attempt(ctx context.Context, request Request, folder string, c
 	if err != nil {
 		outcome.stop(err.Error())
 	}
+	s.common.keep(request, outcome)
 	result := describe(request, folder, outcome)
 	result.ResolvedURL = s.shownURL(request, outcome.response.URL)
 	if captured && !result.IsSkipped() {

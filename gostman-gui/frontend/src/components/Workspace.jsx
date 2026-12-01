@@ -392,6 +392,7 @@ export function LoadedWorkspace({ backend, onBack }) {
   useEffect(returnFocusFromClosedSidebar, [])
   usePersistence(backend)
   useEffect(() => actions.storage?.followDisk(), [actions])
+  useEffect(() => actions.startKeepingResponses(), [actions])
   useEffect(() => startSpecWatch(actions.openapi), [actions])
   useEffect(() => {
     actions.mock.resume()
@@ -508,6 +509,11 @@ export function LoadedWorkspace({ backend, onBack }) {
                     onSaveSent={actions.saveSentBody}
                     onExportHar={actions.exportHistoryHar}
                     onExportCalls={actions.exportCalls}
+                    onReadKept={actions.readKeptResponse}
+                    preferredResponse={activeTab.keptChoice}
+                    onForgetKept={actions.forgetKeptResponse}
+                    onRemoveHistory={actions.removeHistoryEntry}
+                    onOpenSent={actions.openSentRequest}
                     onSaveExample={actions.examples.saveResponse}
                     onExplain={isAiOn ? () => actions.ai.start(TASK_EXPLAIN) : null}
                     onTrust={actions.storage?.confirmTrust}
@@ -515,7 +521,7 @@ export function LoadedWorkspace({ backend, onBack }) {
                   />}
                 </div>
                 </div>
-                {besideTab && <BesideResponse tab={besideTab} onClose={() => setBesideTab('')} onExportCalls={actions.exportCalls} />}
+                {besideTab && <BesideResponse tab={besideTab} onClose={() => setBesideTab('')} onExportCalls={actions.exportCalls} onReadKept={actions.readKeptResponse} />}
               </div>}
             </>
           )}

@@ -28,7 +28,7 @@ import { openExternal } from "../../lib/about"
 import { ORIENTATION, moveFocus } from "../../lib/tree/rovingFocus"
 import { scrollIntoStrip } from "../../lib/tabs/scrollIntoStrip"
 import {
-  BUILT_IN_TIMEOUT_SECONDS, DENSITIES, EDITOR_FONT_SIZES, FONT_NAME_LENGTH, HISTORY_CALLS, HISTORY_ENTRIES, REQUEST_TIMEOUT_SECONDS,
+  BUILT_IN_TIMEOUT_SECONDS, DENSITIES, EDITOR_FONT_SIZES, FONT_NAME_LENGTH, HISTORY_CALLS, HISTORY_ENTRIES, KEPT_RESPONSE_MEGABYTES, KEPT_RESPONSES, REQUEST_TIMEOUT_SECONDS,
   RESPONSE_LAYOUTS, TAB_PLACEMENTS, TEXT_SCALES, resetPreferences, updatePreferences, usePreferences,
 } from "../../lib/appearance/preferences"
 import { SECTION_AI, SECTION_PRIVACY, SECTION_UPDATES, selectPreferencesSection, usePreferencesSection } from "../../lib/appearance/preferencesSection"
@@ -248,6 +248,27 @@ function RequestsSection({ preferences }) {
         value={preferences.historyCalls}
         onCommit={(historyCalls) => updatePreferences({ historyCalls })}
       />
+      <FlagRow label={fields.keepResponses} name="keepResponses" preferences={preferences} />
+      {preferences.keepResponses && (
+        <>
+          <NumberRow
+            label={fields.keptResponses}
+            hint={PREFERENCES_TEXT.keptResponsesHint}
+            suffix={PREFERENCES_TEXT.responses}
+            range={KEPT_RESPONSES}
+            value={preferences.keptResponses}
+            onCommit={(keptResponses) => updatePreferences({ keptResponses })}
+          />
+          <NumberRow
+            label={fields.keptResponseMegabytes}
+            hint={PREFERENCES_TEXT.keptResponseMegabytesHint}
+            suffix={PREFERENCES_TEXT.megabytes}
+            range={KEPT_RESPONSE_MEGABYTES}
+            value={preferences.keptResponseMegabytes}
+            onCommit={(keptResponseMegabytes) => updatePreferences({ keptResponseMegabytes })}
+          />
+        </>
+      )}
       <FlagRow label={fields.confirmCloseTab} name="confirmCloseTab" preferences={preferences} />
     </>
   )

@@ -20,6 +20,8 @@ import { TAB_DRAFTS_KEY, isStorageFull } from '../storage/storage'
 import { WEB_BACKEND_TEXT } from './webBackendText'
 import { KIND_BEFORE_RESTORE } from '../storage/backupKinds'
 import { clearSnapshots, listSnapshots, readSnapshot, saveSnapshot, snapshotIfDue } from './webBackups'
+import { clearKeptResponses, webResponses } from './webResponses'
+import { keptResponseIds } from '../response/callHistory'
 import { webRecords } from './webRecords'
 
 const PROXY_PATH = '/api/proxy'
@@ -338,11 +340,25 @@ async function clearStoredData() {
   return target
 }
 
+async function storedResponseIds() {
+  const data = cachedDocument ?? await serially(readDocument).catch(() => null)
+  return data && Array.isArray(data.history) ? keptResponseIds(data.history) : null
+}
+
+async function pruneResponses(kept, everything) {
+  if (everything) return webResponses.prune(kept, true)
+  const stored = await storedResponseIds()
+  if (stored === null) return undefined
+  return webResponses.prune([...kept, ...stored], false)
+}
+
 async function reset() {
   const target = await serially(clearStoredData)
-  await clearSnapshots().catch((error) => {
+  const failIfStored = (error) => {
     if (target.inDatabase) throw error
-  })
+  }
+  await clearSnapshots().catch(failIfStored)
+  await clearKeptResponses().catch(failIfStored)
 }
 
 const tabDrafts = {
@@ -402,6 +418,7 @@ export const webBackend = {
   saveCookies,
   tabDrafts,
   trash,
+  responses: { ...webResponses, prune: pruneResponses },
   network: null,
   ai: webAi,
   mock: null,

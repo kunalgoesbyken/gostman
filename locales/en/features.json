@@ -206,8 +206,8 @@
     },
     "responseCompare": {
       "title": "Earlier responses",
-      "blurb": "Each tab keeps its last 10 responses; open one or compare it with the latest.",
-      "synonyms": "earlier previous responses compare diff history response"
+      "blurb": "Every request keeps its last responses, even after a restart; open one, see what an agent got, or compare it with the latest.",
+      "synonyms": "earlier previous responses compare diff history response kept saved persist insomnia"
     },
     "responseHar": {
       "title": "Export responses as HAR",

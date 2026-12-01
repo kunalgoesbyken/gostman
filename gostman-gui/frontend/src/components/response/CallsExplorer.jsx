@@ -11,6 +11,7 @@ import {
 } from "../../lib/response/callHistory"
 import { ALL_REASONS, REASON_NAMES } from "../../lib/response/noResponse"
 import { callLabel, durationText, momentText, shortMomentText, sizeText } from "../../lib/response/callDisplay"
+import { sourceText } from "../../lib/response/responseHistory"
 import { formatNumber, formatPercent } from "../../lib/i18n/format"
 import { layoutBars, nearestIndex } from "../../lib/response/callBars"
 import { hasModifier } from "../../lib/tree/rovingFocus"
@@ -309,7 +310,7 @@ function CallsChart({ calls, view, label, plotRef, onZoom, onOpen }) {
   )
 }
 
-function CallsTable({ calls, limit, selected, rowRefs, onLeaveRow, onShowMore }) {
+function CallsTable({ calls, limit, selected, rowRefs, onLeaveRow, onShowMore, onShowResponse }) {
   const shown = calls.slice(0, limit)
   const keepRow = (call) => (node) => {
     if (node) rowRefs.current.set(call, node)
@@ -326,6 +327,7 @@ function CallsTable({ calls, limit, selected, rowRefs, onLeaveRow, onShowMore })
             <th scope="col" className="py-1 text-start font-medium">{TEXT.status}</th>
             <th scope="col" className="py-1 text-end font-medium">{TEXT.duration}</th>
             <th scope="col" className="py-1 text-end font-medium">{TEXT.size}</th>
+            {onShowResponse && <th scope="col" className="py-1 text-end font-medium"><span className="sr-only">{TEXT.response}</span></th>}
           </tr>
         </thead>
         <tbody className="font-mono tabular-nums">
@@ -339,9 +341,18 @@ function CallsTable({ calls, limit, selected, rowRefs, onLeaveRow, onShowMore })
               className={cn("border-t border-border", call === selected && "bg-accent")}
             >
               <td className="py-1">{momentText(timeOf(call))}</td>
-              <td className="py-1"><CallStatus call={call} /></td>
+              <td className="py-1"><CallStatus call={call} />{call.source && <span className="ms-1.5 font-sans text-2xs text-muted-foreground">{sourceText(call.source)}</span>}</td>
               <td className="py-1 text-end">{durationText(call.durationMs)}</td>
               <td className="py-1 text-end">{sizeText(call.size)}</td>
+              {onShowResponse && (
+                <td className="py-1 text-end font-sans">
+                  {call.responseId && (
+                    <button type="button" className="font-medium text-primary underline-offset-2 hover:underline" onClick={() => onShowResponse(call)}>
+                      {TEXT.showResponse}
+                    </button>
+                  )}
+                </td>
+              )}
             </tr>
           ))}
         </tbody>
@@ -355,7 +366,7 @@ function CallsTable({ calls, limit, selected, rowRefs, onLeaveRow, onShowMore })
   )
 }
 
-export function CallsExplorer({ calls, entry, onExport }) {
+export function CallsExplorer({ calls, entry, onExport, onShowResponse = null }) {
   const fullView = useMemo(() => paddedSpan(timeSpan(calls) ?? { from: Date.now(), to: Date.now() }), [calls])
   const [classes, setClasses] = useState(ALL_CLASSES)
   const [reasons, setReasons] = useState(ALL_REASONS)
@@ -422,7 +433,7 @@ export function CallsExplorer({ calls, entry, onExport }) {
       {shown.length === 0 ? (
         <EmptyState icon={BarChart3} title={TEXT.noMatchesTitle} action={<Button size="sm" variant="outline" onClick={clearFilters}>{TEXT.clearFilters}</Button>} />
       ) : (
-        <CallsTable calls={shown} limit={rowLimit} selected={selected} rowRefs={rowRefs} onLeaveRow={leaveRow} onShowMore={showMore} />
+        <CallsTable calls={shown} limit={rowLimit} selected={selected} rowRefs={rowRefs} onLeaveRow={leaveRow} onShowMore={showMore} onShowResponse={onShowResponse} />
       )}
     </div>
   )

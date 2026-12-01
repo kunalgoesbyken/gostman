@@ -40,6 +40,8 @@ export const REQUEST_TIMEOUT_SECONDS = { min: 0, max: 3600 }
 export const BUILT_IN_TIMEOUT_SECONDS = 30
 export const HISTORY_ENTRIES = { min: 10, max: 1000 }
 export const HISTORY_CALLS = { min: 1, max: 10000 }
+export const KEPT_RESPONSES = { min: 1, max: 100 }
+export const KEPT_RESPONSE_MEGABYTES = { min: 1, max: 50 }
 
 const DEFAULT_PREFERENCES = {
   theme: 'system',
@@ -62,6 +64,9 @@ const DEFAULT_PREFERENCES = {
   historyEntries: 50,
   historyCalls: 500,
   historyView: HISTORY_VIEW_JOURNAL,
+  keepResponses: true,
+  keptResponses: 10,
+  keptResponseMegabytes: 2,
   confirmCloseTab: true,
   showInheritedVariables: false,
   language: SYSTEM_LANGUAGE,
@@ -96,6 +101,9 @@ const VALIDATORS = {
   historyEntries: integerWithin(HISTORY_ENTRIES),
   historyCalls: integerWithin(HISTORY_CALLS),
   historyView: oneOf(HISTORY_VIEWS),
+  keepResponses: isFlag,
+  keptResponses: integerWithin(KEPT_RESPONSES),
+  keptResponseMegabytes: integerWithin(KEPT_RESPONSE_MEGABYTES),
   confirmCloseTab: isFlag,
   showInheritedVariables: isFlag,
   language: oneOf(LANGUAGE_VALUES),

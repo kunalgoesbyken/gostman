@@ -9,12 +9,12 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"sync"
 
 	"github.com/google/uuid"
 	"github.com/kunalgoesbyken/gostman/engine"
+	"github.com/kunalgoesbyken/gostman/responses"
 	"github.com/kunalgoesbyken/gostman/workspace"
 	wailsruntime "github.com/wailsapp/wails/v2/pkg/runtime"
 )
@@ -143,6 +143,7 @@ type HistoryEntry struct {
 	StatusCode int           `json:"statusCode,omitempty"`
 	NoResponse bool          `json:"noResponse,omitempty"`
 	Calls      []HistoryCall `json:"calls,omitempty"`
+	RequestID  string        `json:"requestId,omitempty"`
 }
 
 type HistoryCall struct {
@@ -150,22 +151,17 @@ type HistoryCall struct {
 	StatusCode int    `json:"statusCode,omitempty"`
 	NoResponse bool   `json:"noResponse,omitempty"`
 	Reason     string `json:"reason,omitempty"`
-	DurationMs *int64 `json:"durationMs,omitempty"`
-	Size       *int64 `json:"size,omitempty"`
+	DurationMs *int64            `json:"durationMs,omitempty"`
+	Size       *int64            `json:"size,omitempty"`
+	ResponseID string            `json:"responseId,omitempty"`
+	Source     *responses.Source `json:"source,omitempty"`
 }
 
 var (
-	appFolder    = appDataPath()
+	appFolder    = responses.DataFolder()
 	jsonfilePath = filepath.Join(appFolder, "gostman.json")
 	dataMutex    sync.RWMutex
 )
-
-func appDataPath() string {
-	if runtime.GOOS == "windows" {
-		return filepath.Join(os.Getenv("APPDATA"), "Gostman")
-	}
-	return filepath.Join(os.Getenv("HOME"), ".local", "share", "Gostman")
-}
 
 func writeData(data SavedData) error {
 	encoded, err := json.Marshal(storedData{SavedData: data})
@@ -333,6 +329,9 @@ func resetData() error {
 	}
 	leftovers := append(sectionFiles(), filepath.Join(appFolder, mockAppDataFile), filepath.Join(appFolder, captureAppDataFile), trashAppDataPath())
 	if err := removeIfPresent(leftovers...); err != nil {
+		return err
+	}
+	if err := os.RemoveAll(responses.ArchiveIn(appFolder)); err != nil {
 		return err
 	}
 	return writeStored(storedData{})

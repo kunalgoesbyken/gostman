@@ -3,6 +3,7 @@ import { MethodTag } from "../request/MethodTag"
 import { RowMenuButton, menuOpener } from "../sidebar/HistoryRowMenu"
 import { callLabel, durationText, requestNameOf, sizeText, statusText } from "../../lib/response/callDisplay"
 import { timeOf } from "../../lib/response/callHistory"
+import { sourceText } from "../../lib/response/responseHistory"
 import { formatDate, formatTime } from "../../lib/i18n/format"
 import { isRemoveKey } from "../../lib/shell/shortcuts"
 import { HISTORY_TEXT } from "../../lib/tree/sidebarText"
@@ -30,7 +31,7 @@ function JournalRow({ row, isTabStop, isMenuOpen, onOpen, onDelete, onFocus, onO
         data-history-entry={row.id}
         data-pane-entry
         tabIndex={isTabStop ? 0 : -1}
-        onClick={() => onOpen(entry)}
+        onClick={() => onOpen(entry, call)}
         onFocus={() => onFocus(row.id)}
         onKeyDown={removeOnKey}
         title={`${entry.url}\n${callLabel(call)}`}
@@ -45,6 +46,7 @@ function JournalRow({ row, isTabStop, isMenuOpen, onOpen, onDelete, onFocus, onO
           <CallStatus call={call} title={statusText(call)} className="inline-block min-w-0 shrink truncate" />
           {call.durationMs !== null && <span className="shrink-0">{durationText(call.durationMs)}</span>}
           {call.size !== null && <span className="shrink-0">{sizeText(call.size)}</span>}
+          {call.source && <span className="min-w-0 truncate font-sans">{sourceText(call.source)}</span>}
         </span>
       </button>
       <RowMenuButton name={requestNameOf(entry)} isOpen={isMenuOpen} onOpen={openMenu} onClose={onCloseMenu} />

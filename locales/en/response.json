@@ -91,6 +91,8 @@
     "checksPassed": "{{passed}} of {{total}} checks passed",
     "history": {
       "menu": "Earlier responses",
+      "menuCount_one": "{{count}} earlier response",
+      "menuCount_other": "{{count}} earlier responses",
       "latest": "Latest response",
       "showing": "Showing the response from {{time}}.",
       "compare": "Compare with the latest",
@@ -100,7 +102,19 @@
       "comparedWith": "compared with",
       "bodyPart": "Body",
       "headersPart": "Headers",
-      "exportHar": "Export as HAR"
+      "exportHar": "Export as HAR",
+      "showingFrom": "Showing the response from {{time}}, sent by {{source}}.",
+      "sourceCli": "gostman {{command}}",
+      "sourceCliUnnamed": "the Gostman CLI",
+      "sourceMcp": "MCP session {{name}}",
+      "sourceMcpUnnamed": "an MCP session",
+      "loadingKept": "Opening the kept response",
+      "openSent": "Open the request as it was sent",
+      "deleteShown": "Delete this response",
+      "clearRequest": "Clear this request's history",
+      "gone": "This response is no longer kept.",
+      "goneDescription": "It was removed from the history or by the limits in Preferences.",
+      "bodyNotKept": "The body ({{size}}) was larger than the size limit in Preferences, so only the status, headers and timing were kept."
     },
     "columns": {
       "name": "Name",

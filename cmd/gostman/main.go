@@ -182,6 +182,12 @@ run
                         otherwise a folder in the user configuration directory
   --no-record           with --every, do not save a history
   --keep <n>            keep the last n recorded runs (default 200)
+  --keep-responses      keep every response (status, headers, body, time) for
+                        the desktop app, which lists it in History and in the
+                        response panel of the request with this command as
+                        its source. They go to the app's data folder, never
+                        the workspace, and follow the app's limits (by
+                        default the last 10 per request, bodies up to 2 MB)
   --notify <url>        post a JSON summary to this address when a run fails.
                         Slack, Microsoft Teams (webhook and Workflows),
                         and Discord webhook addresses get the message shape
@@ -209,7 +215,7 @@ flow
   --timeout, --insecure, --allow-files, --stream-timeout, --reporter, --output,
   --redact, --contract  as for run
   --every, --times, --until-fail, --record, --no-record, --keep, --notify,
-  --notify-env, --notify-on
+  --notify-env, --notify-on, --keep-responses
                         as for run
   --cacert, --client-cert, --client-key, --client-cert-pass-env, --proxy,
   --noproxy             as for run
@@ -249,6 +255,7 @@ send
   --select <jsonpath>   print only this part of a JSON response body
   --max-body <bytes>    print at most this much of the body (default 8192)
   --include-headers     include the response headers in the summary
+  --keep-responses      keep the response for the desktop app, as for run
   --json                print one JSON document: the summary with the body in
                         body.text and its encoding (utf8 or base64) in
                         body.encoding
@@ -308,6 +315,10 @@ mcp
   --session <name>      name this session in the change journal (default: the
                         GOSTMAN_SESSION variable, else agent- and four random
                         characters)
+  --keep-responses      keep every response the agent gets for the desktop
+                        app, which lists it in History with the session name
+                        as its source; as for run, they never go into the
+                        workspace folder the agent works in
 
 changes
   List what agents saved in a workspace folder (default: the current folder),

@@ -5,6 +5,7 @@ import {main} from '../models';
 import {engine} from '../models';
 import {capture} from '../models';
 import {mock} from '../models';
+import {responses} from '../models';
 import {rpc} from '../models';
 import {mcpclient} from '../models';
 import {diff} from '../models';
@@ -62,6 +63,8 @@ export function ClearCaptured():Promise<void>;
 export function ClearMockLog():Promise<void>;
 
 export function CloseWorkspace():Promise<main.WorkspaceStatus>;
+
+export function CollectResponses(arg1:responses.Limits):Promise<Array<responses.Record>>;
 
 export function CollectionNetwork():Promise<main.CollectionNetwork>;
 
@@ -169,6 +172,10 @@ export function InvokeGrpc(arg1:string,arg2:rpc.Call):Promise<engine.Response>;
 
 export function InvokeMcp(arg1:string,arg2:mcpclient.Call):Promise<engine.Response>;
 
+export function KeepResponse(arg1:responses.Record,arg2:responses.Limits):Promise<string>;
+
+export function KeptResponse(arg1:string):Promise<responses.Record>;
+
 export function LatestRelease():Promise<main.Release>;
 
 export function LintSpec(arg1:lint.Query):Promise<lint.Reply>;
@@ -206,6 +213,8 @@ export function PickWorkspaceFolder(arg1:string):Promise<string>;
 export function PinWorkspace(arg1:string,arg2:boolean):Promise<main.WorkspaceStatus>;
 
 export function PrepareRequest(arg1:engine.Request):Promise<engine.Prepared>;
+
+export function PruneResponses(arg1:Array<string>,arg2:boolean):Promise<void>;
 
 export function ReadTrash():Promise<string>;
 

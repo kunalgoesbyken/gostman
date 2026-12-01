@@ -13,12 +13,14 @@ import { TextBody } from "../request/TextBody"
 import { BINARY_DONE, useBinaryBody } from "../../hooks/useBinaryBody"
 import { FORMAT_NAMES, formatForContentType, isFormat } from "../../lib/binary/formats"
 import { useResponseJump } from "../../hooks/useResponseJump"
+import { useEarlierResponses } from "../../hooks/useEarlierResponses"
 import { useDebouncedValue } from "../../hooks/useDebouncedValue"
 import { FORMAT_DONE, FORMAT_FAILED, FORMAT_WORKING, useOffThreadFilter, useOffThreadFormat } from "../../hooks/useOffThreadJson"
 import { MAX_MATCHES, findMatches, stepIndex } from "../../lib/response/responseSearch"
 import { Badge } from "../ui/badge"
 import { ContextMenu } from "../ui/ContextMenu"
 import { Button, IconButton } from "../ui/button"
+import { formatNumber } from "../../lib/i18n/format"
 import { DataTable } from "../ui/dataTable"
 import { EmptyState } from "../ui/emptyState"
 import { FeatureEmpty } from "../features/FeatureEmpty"
@@ -55,7 +57,7 @@ import { PREVIEW_TEXT, RESPONSE_TEXT } from "../../lib/response/responseText"
 import { previewDocument } from "../../lib/response/visualizeFrame"
 import { breakdownTitle } from "../../lib/response/timeline"
 import { canProposeChecks } from "../../lib/response/responseChecks"
-import { describeResponse, formatTime } from "../../lib/response/responseHistory"
+import { describeKept, describeResponse, formatTime, sourceText } from "../../lib/response/responseHistory"
 import { cn } from "../../lib/utils"
 import { RESTRICTED_ERROR } from "../../lib/run/execution"
 import { WORKSPACE_TEXT } from "../../lib/storage/workspaceText"
@@ -368,12 +370,12 @@ const tabItem = (value, badge = null, marked = false) => ({
 
 const callsBadge = (count) => (count === 0 ? null : <>{' '}<TabCount>{count > CALLS_BADGE_MAX ? RESPONSE_TEXT.cappedCount(CALLS_BADGE_MAX) : count}</TabCount></>)
 
-function CallsTab({ calls, entry, loading, onExport }) {
+function CallsTab({ calls, entry, loading, onExport, onShowResponse }) {
   if (calls.length === 0 && loading) return <SkeletonLines label={RESPONSE_TEXT.sending} lines={6} />
   if (calls.length === 0) return <EmptyState icon={BarChart3} title={RESPONSE_TEXT.noCallsTitle} description={RESPONSE_TEXT.noCallsDescription} />
   return (
     <Suspense fallback={null}>
-      <CallsExplorer key={historyIdentityOf(entry)} calls={calls} entry={entry} onExport={onExport} />
+      <CallsExplorer key={historyIdentityOf(entry)} calls={calls} entry={entry} onExport={onExport} onShowResponse={onShowResponse} />
     </Suspense>
   )
 }
@@ -506,36 +508,46 @@ function panelStyleFor(isFullscreen, isCollapsed, panelShare, docked) {
   return { flex: `0 1 ${panelShare}%`, minHeight: MIN_RESPONSE_HEIGHT_PX }
 }
 
-function historyMenuItems(earlier, past, select, exportHar) {
-  const latest = past ? [{ id: 'latest', label: HISTORY_TEXT.latest, onSelect: () => select(null) }] : []
-  const entries = earlier.map((entry) => ({ id: String(entry.at), label: describeResponse(entry), onSelect: () => select(entry.at) }))
+function historyMenuItems(choices, past, hasLatest, select, exportHar, forget, clearRequest) {
+  const latest = past && hasLatest ? [{ id: 'latest', label: HISTORY_TEXT.latest, onSelect: () => select(null) }] : []
+  const entries = choices.map((entry) => ({ id: entry.key, label: entry.call ? describeKept(entry) : describeResponse(entry), onSelect: () => select(entry.key) }))
+  const removal = [
+    ...(forget && past?.call ? [{ id: 'forget', label: HISTORY_TEXT.deleteShown, onSelect: () => forget(past.call.responseId) }] : []),
+    ...(clearRequest ? [{ id: 'clear', label: HISTORY_TEXT.clearRequest, onSelect: clearRequest }] : []),
+  ]
   const har = exportHar ? [{ id: 'har', label: HISTORY_TEXT.exportHar, onSelect: exportHar }] : []
-  return [...latest, ...entries, ...har]
+  return [...latest, ...entries, ...removal, ...har]
 }
 
-function PastResponseNotice({ past, canCompare, onCompare, onBack }) {
+function PastResponseNotice({ past, canCompare, onCompare, onBack, onOpenSent }) {
+  const source = sourceText(past.source)
   return (
     <Notice icon={History}>
-      {HISTORY_TEXT.showing(formatTime(past.at))}{' '}
+      {source ? HISTORY_TEXT.showingFrom({ time: formatTime(past.at), source }) : HISTORY_TEXT.showing(formatTime(past.at))}{' '}
       {canCompare && (
         <>
           <button type="button" className={LINK_BUTTON} onClick={onCompare}>{HISTORY_TEXT.compare}</button>
           {' · '}
         </>
       )}
-      <button type="button" className={LINK_BUTTON} onClick={onBack}>{HISTORY_TEXT.back}</button>
+      {onOpenSent && past.request && (
+        <>
+          <button type="button" className={LINK_BUTTON} onClick={() => onOpenSent(past.request)}>{HISTORY_TEXT.openSent}</button>
+          {onBack && ' · '}
+        </>
+      )}
+      {onBack && <button type="button" className={LINK_BUTTON} onClick={onBack}>{HISTORY_TEXT.back}</button>}
     </Notice>
   )
 }
 
-export const ResponsePanel = memo(function ResponsePanel({ tabId, response, history = NO_HISTORY, tests, loading, docked = false, jsonDepth = '', method = '', onJsonDepthChange, onDownload, onSaveSent, onExportHar, onExportCalls, onSaveExample, onExplain, onTrust, onRetry }) {
+export const ResponsePanel = memo(function ResponsePanel({ tabId, response, history = NO_HISTORY, tests, loading, docked = false, jsonDepth = '', method = '', onJsonDepthChange, onDownload, onSaveSent, onExportHar, onExportCalls, onReadKept, onForgetKept, onRemoveHistory, onOpenSent, preferredResponse = null, onSaveExample, onExplain, onTrust, onRetry }) {
   const relayMode = useRelayStore((state) => state.mode)
   const usesHostedRelay = !isDesktopApp() && relayMode !== RELAY_LOCAL
   const [isFullscreen, setIsFullscreen] = useState(false)
   const [isCollapsed, setIsCollapsed] = useState(false)
   const [chosenTab, setActiveTab] = useState(TAB_BODY)
   const [selectedView, setSelectedView] = useState(null)
-  const [pastAt, setPastAt] = useState(null)
   const [historyMenu, setHistoryMenu] = useState(null)
   const [isComparing, setIsComparing] = useState(false)
   const [isAddingChecks, setIsAddingChecks] = useState(false)
@@ -544,10 +556,8 @@ export const ResponsePanel = memo(function ResponsePanel({ tabId, response, hist
   const { containerRef, axis, panelShare, isDragging, startDrag, resetSize, nudgeSize } = usePanelResize(docked)
   const isBeside = isInline(axis)
 
-  const earlier = useMemo(() => history.filter((entry) => entry.response !== response), [history, response])
-  const latestEntry = history.find((entry) => entry.response === response)
-  const past = earlier.find((entry) => entry.at === pastAt)
-  const shown = loading ? null : past?.response ?? response
+  const { choices, past, latestEntry, choose } = useEarlierResponses({ tabId, history, calls, response, loading, preferredKey: preferredResponse, onReadKept })
+  const shown = loading ? null : past ? past.response : response
   const hasResult = Boolean(shown && !shown.error)
   const text = textBody(shown)
   const kind = hasResult ? bodyKind(shown) : BODY_KINDS.EMPTY
@@ -611,7 +621,6 @@ export const ResponsePanel = memo(function ResponsePanel({ tabId, response, hist
     setSelectedView(null)
     setSearchOpen(false)
     setQuery('')
-    setPastAt(null)
   }, [response])
 
   const revealJump = useCallback(({ tab, query: text }) => {
@@ -641,12 +650,19 @@ export const ResponsePanel = memo(function ResponsePanel({ tabId, response, hist
     setHistoryMenu(historyMenu ? null : { x: left, y: bottom + MENU_GAP_PX })
   }
 
+  const showCallResponse = (call) => {
+    choose(call.responseId)
+    setActiveTab(TAB_BODY)
+  }
+
   const toggleFullscreen = useCallback(() => setIsFullscreen((current) => !current), [])
   const toggleCollapse = useCallback(() => setIsCollapsed((current) => !current), [])
 
   const renderContent = () => {
-    if (activeTab === TAB_CALLS) return <CallsTab calls={calls} entry={historyEntry} loading={loading} onExport={onExportCalls} />
+    if (activeTab === TAB_CALLS) return <CallsTab calls={calls} entry={historyEntry} loading={loading} onExport={onExportCalls} onShowResponse={onReadKept ? showCallResponse : null} />
     if (loading) return <SkeletonLines label={RESPONSE_TEXT.sending} lines={6} />
+    if (past?.pending) return <SkeletonLines label={HISTORY_TEXT.loadingKept} lines={6} />
+    if (past?.gone) return <EmptyState icon={FileX} title={HISTORY_TEXT.gone} description={HISTORY_TEXT.goneDescription} />
     if (!shown) return <FeatureEmpty surface="response" icon={FileText} title={RESPONSE_TEXT.noResponseTitle} description={RESPONSE_TEXT.noResponseDescription} />
     if (activeTab === TAB_REQUEST && hasSent) return <Suspense fallback={null}><RequestBodyTab sent={shown.sent} onSave={past ? undefined : onSaveSent} /></Suspense>
     if (activeTab === TAB_TIMELINE && hasTimeline) return <Suspense fallback={null}><TimelineTab timeline={shown.timeline} /></Suspense>
@@ -744,7 +760,21 @@ export const ResponsePanel = memo(function ResponsePanel({ tabId, response, hist
               </div>
 
               <div className={cn(TOOLBAR_ROW, "flex shrink-0 items-center gap-1")}>
-                {earlier.length > 0 && <IconButton label={HISTORY_TEXT.menu} icon={History} aria-haspopup="menu" aria-expanded={Boolean(historyMenu)} onClick={openHistory} />}
+                {choices.length > 0 && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    aria-label={HISTORY_TEXT.menuCount(choices.length)}
+                    title={HISTORY_TEXT.menuCount(choices.length)}
+                    aria-haspopup="menu"
+                    aria-expanded={Boolean(historyMenu)}
+                    onClick={openHistory}
+                    className="h-7 gap-1 px-1.5 tabular-nums"
+                  >
+                    <History aria-hidden="true" />
+                    {formatNumber(choices.length)}
+                  </Button>
+                )}
                 {canSearch && (
                   <IconButton
                     label={searchOpen ? RESPONSE_TEXT.closeSearch : RESPONSE_TEXT.searchBody(shortcutLabel("F"))}
@@ -767,7 +797,11 @@ export const ResponsePanel = memo(function ResponsePanel({ tabId, response, hist
           </Toolbar>
 
           {isOpen && past && (
-            <PastResponseNotice past={past} canCompare={Boolean(latestEntry)} onCompare={() => setIsComparing(true)} onBack={() => setPastAt(null)} />
+            <PastResponseNotice past={past} canCompare={Boolean(latestEntry && past.response)} onCompare={() => setIsComparing(true)} onBack={response ? () => choose(null) : null} onOpenSent={onOpenSent} />
+          )}
+
+          {isOpen && past?.bodyOmitted && (
+            <Notice tone="warning" icon={FileX}>{HISTORY_TEXT.bodyNotKept(formatBytes(past.response?.size ?? 0))}</Notice>
           )}
 
           {isOpen && hasResult && shown.truncated && (
@@ -831,9 +865,9 @@ export const ResponsePanel = memo(function ResponsePanel({ tabId, response, hist
         </Tabs>
       </section>
       {historyMenu && (
-        <ContextMenu position={historyMenu} title={HISTORY_TEXT.menu} items={historyMenuItems(earlier, past, setPastAt, onExportHar && (() => onExportHar(history)))} onClose={() => setHistoryMenu(null)} />
+        <ContextMenu position={historyMenu} title={HISTORY_TEXT.menu} items={historyMenuItems(choices, past, Boolean(response), choose, onExportHar && (() => onExportHar(history)), onForgetKept, onRemoveHistory && historyEntry ? () => onRemoveHistory(historyEntry.id) : null)} onClose={() => setHistoryMenu(null)} />
       )}
-      {isComparing && past && latestEntry && (
+      {isComparing && past?.response && latestEntry && (
         <Suspense fallback={null}>
           <ResponseCompareDialog earlier={past} latest={latestEntry} onClose={() => setIsComparing(false)} />
         </Suspense>

@@ -272,7 +272,7 @@ The toolbar shows the status and, for a completed request, the duration in milli
 
 The toolbar buttons are:
 
-- Earlier responses, once the request has been sent more than once
+- Earlier responses, with their count, once the request has an earlier or kept response
 - Search body (Ctrl+F)
 - Copy body
 - Download body
@@ -285,13 +285,18 @@ Responses are limited to 50 MB in the desktop app, the CLI and the [local relay]
 
 ### Earlier responses and comparing
 
-Each tab keeps its last 10 responses while the app is open. They are kept in memory only, like the current response, and responses with a body over 2 MB are not kept.
+Gostman keeps the responses of each request in its [history](#history), so they are still there after a restart: the status, headers, cookies, body and timing of the last 10 sends of each request by default, with the request as it was sent. A request opened with no response of its own shows its latest kept response, and selecting a call in History or **Show response** in the Calls tab shows that call's response. The desktop app keeps them in its data folder, never in a workspace folder, and the web app in the browser's storage. In **Preferences > Requests**, turn **Keep responses in history** off, change **Responses kept per request** (1 to 100), or change **Largest body kept** (1 to 50 MB; a larger response keeps its status, headers and timing without the body). Older responses are deleted while their calls stay in History, a deleted History entry takes its responses with it, and **Clear history** deletes them all. With **Keep responses in history** off, nothing new is kept, including from the CLI and agents.
 
-1. Select **Earlier responses** in the toolbar and pick one. The list shows the time, the status, the duration and the size of each.
-2. The panel shows that response with its headers, cookies and timeline, under the notice "Showing the response from" and its time. Download body, Save as example and Add checks from this response are hidden while it is shown.
+1. Select **Earlier responses** in the toolbar and pick one. The list shows the time (with the date for an earlier day), the status, the duration, the size and, for a response sent by the CLI or an agent, its source.
+2. The panel shows that response with its headers, cookies and timeline, under the notice "Showing the response from" and its time. Download body, Save as example and Add checks from this response are hidden while it is shown. **Open the request as it was sent** opens a copy of the request from that send in a new tab, so your current edits stay as they are.
 3. Select **Compare with the latest** to open the two side by side. **Body** compares the bodies, with JSON formatted first so that only real changes stand out; **Headers** compares the headers sorted by name.
 4. Select **Back to the latest**, or send the request again, to return to the newest response.
-5. **Export as HAR**, at the end of the same list, saves the kept responses as a HAR 1.2 file with the request line and headers that were sent. `Authorization`, `Cookie`, `Proxy-Authorization` and `Set-Cookie` values and secret values show as `***`. Responses that failed without an answer are left out.
+5. **Delete this response** removes the response shown; **Clear this request's history** removes the request from History with its calls and responses, and can be undone from the notice.
+6. **Export as HAR**, at the end of the same list, saves the responses of this tab as a HAR 1.2 file with the request line and headers that were sent. `Authorization`, `Cookie`, `Proxy-Authorization` and `Set-Cookie` values and secret values show as `***`. Responses that failed without an answer are left out.
+
+#### Responses from the CLI and agents
+
+`gostman run`, `flow` and `send` with `--keep-responses`, and `gostman mcp` (unless started with `--keep-responses=false`), hand every response to the desktop app on the same machine. The app adds them to History within a few seconds, with their source: the command, such as `gostman send`, or the MCP session name (`--session`, else `agent-` and four characters). So you can open what a coding agent sent, and what it got back, from the request it ran. They are written to the app's data folder and never to the workspace, so the agent cannot read the bodies from the files it works on. History keeps your own requests first: when it is full, requests only the CLI or an agent sent leave before yours.
 
 ![The response panel showing an earlier response under the notice Showing the response from, with Compare with the latest and Back to the latest](../screenshots/response-history.webp)
 

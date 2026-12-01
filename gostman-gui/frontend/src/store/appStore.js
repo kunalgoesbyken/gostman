@@ -13,7 +13,7 @@ import { ENVIRONMENT_TEXT } from '../lib/variables/environmentText'
 import { DEFAULT_SETTINGS, normalizeSettings } from '../lib/auth/network'
 import { ROOT_SETTINGS_ID, isBlankScope, normalizeFolder, normalizeScopeSettings, updatedScope } from '../lib/request/inheritance'
 import { normalizeRequest } from '../lib/request/request'
-import { callsOf, compactCall, newestFirst, recordCall } from '../lib/response/callHistory'
+import { callsOf, compactCall, keptWithin, newestFirst, recordCall } from '../lib/response/callHistory'
 import { HISTORY_IDENTITY_FIELDS } from '../lib/tree/historyIdentity'
 import { TAB_BODY } from '../lib/response/responseTabs'
 import { VIEW_FULL, defaultViewOf, viewOf } from '../lib/request/requestView'
@@ -302,7 +302,7 @@ const withoutTabs = (state, closing) => {
 
 const historyStatus = (value) => (Number.isSafeInteger(value) && value > 0 ? value : 0)
 
-const historyEntry = (raw) => ({ ...normalizeRequest(raw), statusCode: historyStatus(raw?.statusCode), noResponse: raw?.noResponse === true, calls: callsOf(raw).map(compactCall) })
+const historyEntry = (raw) => ({ ...normalizeRequest(raw), statusCode: historyStatus(raw?.statusCode), noResponse: raw?.noResponse === true, calls: callsOf(raw).map(compactCall), requestId: typeof raw?.requestId === 'string' ? raw.requestId : '' })
 
 const isSameCall = (first, second) => HISTORY_IDENTITY_FIELDS.every((field) => first[field] === second[field])
 
@@ -315,6 +315,21 @@ function withCalls(entry, calls) {
 const timeOfEntry = (entry) => Date.parse(entry.timestamp)
 
 const byTime = (history) => [...history].sort((first, second) => (timeOfEntry(second) || 0) - (timeOfEntry(first) || 0))
+
+const isSentElsewhere = (entry) => entry.calls.length > 0 && entry.calls.every((call) => call.source)
+
+function withinEntryLimit(history, limit, added) {
+  let excess = history.length - limit
+  if (excess <= 0) return history
+  const dropped = new Set()
+  for (let index = history.length - 1; index >= 0 && excess > 0; index -= 1) {
+    if (history[index] !== added && isSentElsewhere(history[index])) {
+      dropped.add(index)
+      excess -= 1
+    }
+  }
+  return history.filter((_, index) => !dropped.has(index)).slice(0, limit)
+}
 
 function placedByTime(history, entry) {
   const time = timeOfEntry(entry)
@@ -604,14 +619,15 @@ export const useAppStore = create(
 
         addToHistory: (request, call, limits) => set((state) => {
           const { statusCode, noResponse, at: timestamp } = call
-          const entry = { ...historyEntry({ ...request, statusCode, noResponse, calls: [] }), examples: '', id: createId('hist'), timestamp }
+          const entry = { ...historyEntry({ ...request, statusCode, noResponse, calls: [], requestId: request.id || '' }), examples: '', id: createId('hist'), timestamp }
           const others = state.requestHistory.filter((existing) => !isSameCall(existing, entry))
           const sameCalls = state.requestHistory.filter((existing) => isSameCall(existing, entry))
           const replaced = new Set(sameCalls.map((existing) => existing.id))
           const earlier = sameCalls.flatMap((existing) => callsOf(existing))
-          const placed = withCalls(entry, recordCall(earlier, call, limits.calls))
+          if (call.responseId && earlier.some((existing) => existing.responseId === call.responseId)) return state
+          const placed = withCalls(entry, keptWithin(recordCall(earlier, call, limits.calls), limits.responses))
           const tabs = replaced.size === 0 ? state.tabs : state.tabs.map((tab) => (replaced.has(tab.historyId) ? { ...tab, historyId: entry.id } : tab))
-          return { requestHistory: placedByTime(others, placed).slice(0, limits.entries), tabs }
+          return { requestHistory: withinEntryLimit(placedByTime(others, placed), limits.entries, placed), tabs }
         }),
         deleteHistoryItem: (id) => set((state) => ({ requestHistory: state.requestHistory.filter((entry) => entry.id !== id) })),
         deleteHistoryCall: (id, position) => set((state) => {
@@ -628,6 +644,13 @@ export const useAppStore = create(
           return { requestHistory: placedByTime(others, withCalls(existing || entry, calls)) }
         }),
         clearHistory: () => set({ requestHistory: [] }),
+        forgetKeptResponse: (responseId) => set((state) => ({
+          requestHistory: state.requestHistory.map((entry) => (
+            entry.calls.some((call) => call.responseId === responseId)
+              ? { ...entry, calls: callsOf(entry).map((call) => (call.responseId === responseId ? { ...call, responseId: '' } : call)).map(compactCall) }
+              : entry
+          )),
+        })),
 
         storeCookies: (received) => set((state) => (
           received.length > 0 ? { cookies: mergeCookies(state.cookies, received) } : state
@@ -688,6 +711,13 @@ export const useAppStore = create(
             const responses = rememberResponse(tab.responses, response, Date.now())
             if (responses[0]?.response === response) keepLastResponse(tab.request.id, responses[0])
             return { ...tab, ...outcome, pendingId: null, response, responses }
+          })
+        )),
+        markKeptResponse: (tabId, response, responseId) => set((state) => (
+          mapTab(state, tabId, (tab) => {
+            const responses = tab.responses.map((entry) => (entry.response === response ? { ...entry, responseId } : entry))
+            if (responses[0]?.response === response) keepLastResponse(tab.request.id, responses[0])
+            return { ...tab, responses }
           })
         )),
         patchTab: (tabId, patch) => set((state) => mapTab(state, tabId, (tab) => ({ ...tab, ...patch }))),

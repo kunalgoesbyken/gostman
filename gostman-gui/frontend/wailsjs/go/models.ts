@@ -1073,6 +1073,7 @@ export namespace engine {
 	    expiresAt: number;
 	    interval: number;
 	    error: string;
+	    localized?: locales.Message;
 	
 	    static createFrom(source: any = {}) {
 	        return new DeviceAuthorization(source);
@@ -1087,7 +1088,26 @@ export namespace engine {
 	        this.expiresAt = source["expiresAt"];
 	        this.interval = source["interval"];
 	        this.error = source["error"];
+	        this.localized = this.convertValues(source["localized"], locales.Message);
 	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
 	}
 	export class Discovery {
 	    issuer: string;
@@ -1095,6 +1115,7 @@ export namespace engine {
 	    tokenUrl: string;
 	    deviceUrl: string;
 	    error: string;
+	    localized?: locales.Message;
 	
 	    static createFrom(source: any = {}) {
 	        return new Discovery(source);
@@ -1107,7 +1128,26 @@ export namespace engine {
 	        this.tokenUrl = source["tokenUrl"];
 	        this.deviceUrl = source["deviceUrl"];
 	        this.error = source["error"];
+	        this.localized = this.convertValues(source["localized"], locales.Message);
 	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
 	}
 	export class Options {
 	    timeoutMs: number;
@@ -1647,6 +1687,7 @@ export namespace engine {
 	    error: string;
 	    pending?: boolean;
 	    slowDown?: boolean;
+	    localized?: locales.Message;
 	
 	    static createFrom(source: any = {}) {
 	        return new Token(source);
@@ -1661,7 +1702,26 @@ export namespace engine {
 	        this.error = source["error"];
 	        this.pending = source["pending"];
 	        this.slowDown = source["slowDown"];
+	        this.localized = this.convertValues(source["localized"], locales.Message);
 	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
 	}
 	export class TokenExchange {
 	    config: OAuth2;
@@ -2752,6 +2812,8 @@ export namespace main {
 	    reason?: string;
 	    durationMs?: number;
 	    size?: number;
+	    responseId?: string;
+	    source?: responses.Source;
 	
 	    static createFrom(source: any = {}) {
 	        return new HistoryCall(source);
@@ -2765,7 +2827,27 @@ export namespace main {
 	        this.reason = source["reason"];
 	        this.durationMs = source["durationMs"];
 	        this.size = source["size"];
+	        this.responseId = source["responseId"];
+	        this.source = this.convertValues(source["source"], responses.Source);
 	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
 	}
 	export class HistoryEntry {
 	    id: string;
@@ -2806,6 +2888,7 @@ export namespace main {
 	    statusCode?: number;
 	    noResponse?: boolean;
 	    calls?: HistoryCall[];
+	    requestId?: string;
 	
 	    static createFrom(source: any = {}) {
 	        return new HistoryEntry(source);
@@ -2851,6 +2934,7 @@ export namespace main {
 	        this.statusCode = source["statusCode"];
 	        this.noResponse = source["noResponse"];
 	        this.calls = this.convertValues(source["calls"], HistoryCall);
+	        this.requestId = source["requestId"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -5007,6 +5091,81 @@ export namespace openapi {
 	
 	
 	
+
+}
+
+export namespace responses {
+	
+	export class Limits {
+	    perRequest: number;
+	    bodyBytes: number;
+	    total: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new Limits(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.perRequest = source["perRequest"];
+	        this.bodyBytes = source["bodyBytes"];
+	        this.total = source["total"];
+	    }
+	}
+	export class Source {
+	    kind: string;
+	    name?: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new Source(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.kind = source["kind"];
+	        this.name = source["name"];
+	    }
+	}
+	export class Record {
+	    id: string;
+	    at: string;
+	    source: Source;
+	    request?: number[];
+	    response: engine.Response;
+	    bodyOmitted?: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new Record(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.id = source["id"];
+	        this.at = source["at"];
+	        this.source = this.convertValues(source["source"], Source);
+	        this.request = source["request"];
+	        this.response = this.convertValues(source["response"], engine.Response);
+	        this.bodyOmitted = source["bodyOmitted"];
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
 
 }
 

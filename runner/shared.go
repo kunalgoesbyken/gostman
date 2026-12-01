@@ -14,12 +14,14 @@ type shared struct {
 	tokens  tokenCache
 	seen    map[string]string
 	witness func(engine.Request)
+	keeper  func(Request, engine.Response)
 	signIn  engine.Token
 	secrets map[string]string
 	marked  map[string]bool
 	vouched map[vouch]bool
 
 	witnessMu sync.Mutex
+	keeperMu  sync.Mutex
 	signInMu  sync.Mutex
 }
 
@@ -90,5 +92,23 @@ func (c *shared) announce(prepared engine.Request) {
 	defer c.witnessMu.Unlock()
 	if c.witness != nil {
 		c.witness(prepared)
+	}
+}
+
+func (c *shared) keepWith(keeper func(Request, engine.Response)) {
+	c.keeperMu.Lock()
+	defer c.keeperMu.Unlock()
+	c.keeper = keeper
+}
+
+func (c *shared) keep(request Request, outcome exchange) {
+	if outcome.skipped != "" {
+		return
+	}
+	c.keeperMu.Lock()
+	keeper := c.keeper
+	c.keeperMu.Unlock()
+	if keeper != nil {
+		keeper(request, outcome.response)
 	}
 }
