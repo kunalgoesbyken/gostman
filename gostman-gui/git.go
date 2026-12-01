@@ -375,6 +375,14 @@ func (a *App) GitCreateRepository(name string, private bool) (string, error) {
 	return "", nil
 }
 
+func (a *App) GitBranchChanges() (gitutil.BranchChanges, error) {
+	repo, err := currentRepo()
+	if err != nil {
+		return gitutil.BranchChanges{}, err
+	}
+	return repo.BranchChanges()
+}
+
 func (a *App) GitOpenPullRequest() error {
 	repo, err := currentRepo()
 	if err != nil {

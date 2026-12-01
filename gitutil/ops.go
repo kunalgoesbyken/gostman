@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+
+	"github.com/kunalgoesbyken/gostman/scan"
 )
 
 const (
@@ -14,14 +16,17 @@ const (
 	conflictEnd       = ">>>>>>> "
 	logLimit          = "100"
 	sideLimit         = 1 << 20
+	reviewLimit       = 8 << 20
 	stagedOutsideHint = "Git cannot merge while files outside the collection folder are staged: %s. Commit or unstage them in your usual Git tool, then pull again."
 )
 
 type Diff struct {
-	Text   string `json:"text"`
-	Binary bool   `json:"binary"`
-	Before string `json:"before"`
-	After  string `json:"after"`
+	Text   string  `json:"text"`
+	Binary bool    `json:"binary"`
+	Before string  `json:"before"`
+	After  string  `json:"after"`
+	Review *Review `json:"review"`
+	Large  bool    `json:"large"`
 }
 
 type Commit struct {
@@ -62,12 +67,20 @@ type Conflict struct {
 	Working   string `json:"working"`
 	OursGone  bool   `json:"oursGone"`
 	TheirGone bool   `json:"theirsGone"`
+
+	Compare *Compare `json:"compare"`
 }
 
 type Version struct {
-	Content string `json:"content"`
-	Diff    string `json:"diff"`
-	Before  string `json:"before"`
+	Content string  `json:"content"`
+	Diff    string  `json:"diff"`
+	Before  string  `json:"before"`
+	Review  *Review `json:"review"`
+}
+
+type Compare struct {
+	Before string `json:"before"`
+	After  string `json:"after"`
 }
 
 func (r Repo) absolute(file string) (string, error) {
@@ -129,6 +142,19 @@ func addedDiff(file string, content []byte) Diff {
 	return Diff{Text: builder.String()}
 }
 
+func (r Repo) reviewed(file string, diff Diff, before, after []byte) Diff {
+	if diff.Binary {
+		return diff
+	}
+	if len(before) <= reviewLimit && len(after) <= reviewLimit {
+		withViews := len(before) <= sideLimit && len(after) <= sideLimit
+		if found := examine(r.inScope(file), before, after, withViews); found != nil {
+			return Diff{Review: found.review, Before: found.before, After: found.after, Large: !withViews}
+		}
+	}
+	return Diff{Text: scan.ConcealText(diff.Text)}
+}
+
 func (r Repo) Diff(file string, staged, untracked bool) (Diff, error) {
 	clean, err := r.path(file)
 	if err != nil {
@@ -136,9 +162,7 @@ func (r Repo) Diff(file string, staged, untracked bool) (Diff, error) {
 	}
 	if untracked {
 		added := r.readWorktree(clean)
-		diff := addedDiff(clean, added)
-		diff.After = sideText(string(added))
-		return diff, nil
+		return r.reviewed(clean, addedDiff(clean, added), nil, added), nil
 	}
 	args := []string{"diff", "--no-ext-diff", "--no-textconv", "--no-color", "-U4"}
 	if staged {
@@ -149,10 +173,11 @@ func (r Repo) Diff(file string, staged, untracked bool) (Diff, error) {
 		return Diff{}, err
 	}
 	diff := Diff{Text: out, Binary: strings.Contains(out, "Binary files ")}
-	if !diff.Binary {
-		diff.Before, diff.After = r.sides(clean, staged)
+	if diff.Binary {
+		return diff, nil
 	}
-	return diff, nil
+	before, after := r.sides(clean, staged)
+	return r.reviewed(clean, diff, before, after), nil
 }
 
 func sideText(content string) string {
@@ -162,14 +187,32 @@ func sideText(content string) string {
 	return content
 }
 
-func (r Repo) sides(file string, staged bool) (string, string) {
-	if staged {
-		before, _ := r.run("show", "HEAD:"+file)
-		after, _ := r.run("show", ":"+file)
-		return sideText(before), sideText(after)
+func (r Repo) object(spec string) []byte {
+	out, err := r.run("show", spec)
+	if err != nil {
+		return nil
 	}
-	before, _ := r.run("show", ":"+file)
-	return sideText(before), sideText(string(r.readWorktree(file)))
+	return []byte(out)
+}
+
+func (r Repo) renamedFrom(file string) string {
+	changes, err := r.nameStatus("--cached")
+	if err != nil {
+		return file
+	}
+	for _, change := range changes {
+		if change.Path == file && change.OrigPath != "" {
+			return change.OrigPath
+		}
+	}
+	return file
+}
+
+func (r Repo) sides(file string, staged bool) ([]byte, []byte) {
+	if staged {
+		return r.object("HEAD:" + r.renamedFrom(file)), r.object(":" + file)
+	}
+	return r.object(":" + file), r.readWorktree(file)
 }
 
 func (r Repo) validPaths(files []string) ([]string, error) {
@@ -522,16 +565,18 @@ func (r Repo) Version(hash, file string) (Version, error) {
 	if err != nil {
 		return Version{}, err
 	}
-	content, contentErr := r.run("show", hash+":"+clean)
+	content := r.object(hash + ":" + clean)
 	diff, err := r.run("show", "--no-ext-diff", "--no-textconv", "--no-color", "--format=", hash, "--", clean)
 	if err != nil {
 		return Version{}, err
 	}
-	if contentErr != nil {
-		content = ""
+	before := r.object(hash + "^:" + clean)
+	if len(content) <= sideLimit && len(before) <= sideLimit {
+		if found := examine(r.inScope(clean), before, content, true); found != nil {
+			return Version{Content: found.after, Before: found.before, Review: found.review}, nil
+		}
 	}
-	before, _ := r.run("show", hash+"^:"+clean)
-	return Version{Content: sideText(content), Diff: diff, Before: sideText(before)}, nil
+	return Version{Content: scan.ConcealText(sideText(string(content))), Diff: scan.ConcealText(diff), Before: scan.ConcealText(sideText(string(before)))}, nil
 }
 
 func (r Repo) RestoreVersion(hash, file string) error {
@@ -562,7 +607,19 @@ func (r Repo) Conflict(file string) (Conflict, error) {
 	conflict.Ours, oursFound = r.stage("2", clean)
 	conflict.Theirs, theirsFound = r.stage("3", clean)
 	conflict.OursGone, conflict.TheirGone = !oursFound, !theirsFound
+	if len(conflict.Ours) <= sideLimit && len(conflict.Theirs) <= sideLimit {
+		if found := examine(r.inScope(clean), present(conflict.Ours, oursFound), present(conflict.Theirs, theirsFound), true); found != nil {
+			conflict.Compare = &Compare{Before: found.before, After: found.after}
+		}
+	}
 	return conflict, nil
+}
+
+func present(content string, found bool) []byte {
+	if !found {
+		return nil
+	}
+	return []byte(content)
 }
 
 func hasConflictMarkers(content string) bool {

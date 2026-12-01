@@ -27,8 +27,8 @@ function Side({ label, content, isGone, onAccept, acceptLabel }) {
 export function ConflictEditor({ conflict, isBusy, onResolve }) {
   const [result, setResult] = useState(conflict.working)
   const [showFields, setShowFields] = useState(false)
-  const changes = useFieldChanges(conflict.oursGone ? "" : conflict.ours, conflict.theirGone ? "" : conflict.theirs)
-  const canCompare = changes !== null && /\.ya?ml$/i.test(conflict.path)
+  const changes = useFieldChanges(conflict.compare?.before ?? "", conflict.compare?.after ?? "")
+  const canCompare = Boolean(conflict.compare) && changes !== null
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react"
-import { ArrowDown, Bot, ArrowUp, CloudDownload, Folder, GitBranch, GitMerge, History, Minus, Plus, ShieldAlert, Undo2 } from "lucide-react"
+import { ArrowDown, Bot, ArrowUp, Check, CloudDownload, Copy, Folder, GitBranch, GitMerge, History, Minus, Plus, ShieldAlert, Undo2 } from "lucide-react"
 import { Badge } from "../ui/badge"
 import { Button, IconButton } from "../ui/button"
 import { Dialog, DialogHeader, DialogTitle } from "../ui/dialog"
@@ -15,6 +15,9 @@ import { useAiEnabled } from "../../lib/ai/session"
 import { AI_TEXT } from "../../lib/ai/aiText"
 import { TAB_BRANCHES, TAB_CHANGES, TAB_HISTORY, TAB_REMOTES, TAB_STASHES, hasWorktreeChange, isStaged, useGitStore } from "../../lib/git/gitSession"
 import { GIT_TEXT as TEXT } from "../../lib/git/gitText"
+import { summaryText } from "../../lib/git/changeSummary"
+import { hasActiveChange, reviewLines } from "../../lib/git/reviewText"
+import { useClipboardCopy } from "../../hooks/useClipboardCopy"
 import { EDGE_END } from "../../hooks/usePaneResize"
 import { GIT_CHANGES_PANE } from "../../lib/shell/layout"
 import { cn } from "../../lib/utils"
@@ -37,6 +40,8 @@ function ChangeRow({ change, staged, isSelected, isReadOnly, actions }) {
   const letter = letterOf(change, staged)
   const toggleLabel = staged ? TEXT.unstage : TEXT.stage
   const ToggleIcon = staged ? Minus : Plus
+  const lines = reviewLines(change)
+  const isActive = hasActiveChange(change)
   return (
     <div className={`group flex items-center gap-2 border-b border-border px-3 py-1.5 text-xs ${isSelected ? "bg-muted" : "hover:bg-accent"}`}>
       <button type="button" onClick={() => actions.select(change, staged)} className="flex min-w-0 flex-1 flex-col text-start">
@@ -44,7 +49,12 @@ function ChangeRow({ change, staged, isSelected, isReadOnly, actions }) {
           <span title={change.conflict ? TEXT.conflictLabel : TEXT.statusLabels[letter]} className="w-3 shrink-0 font-mono font-medium text-muted-foreground">{letter}</span>
           <span className="truncate" title={change.path}>{change.path}</span>
         </span>
-        {change.summary.length > 0 && <span className="truncate ps-5 text-muted-foreground" title={change.summary.join("\n")}>{change.summary[0]}</span>}
+        {lines.length > 0 && (
+          <span className="truncate ps-5 text-muted-foreground" title={lines.join("\n")}>
+            {isActive && <span className="font-medium text-warning">{TEXT.review.scriptsShort} · </span>}
+            {lines[0]}
+          </span>
+        )}
       </button>
       <IconButton label={TEXT.historyOf(change.path)} icon={History} size="icon-xs" onClick={() => actions.showHistory(change.path)} />
       {!staged && !change.conflict && <IconButton label={TEXT.discard(change.path)} icon={Undo2} size="icon-xs" disabled={isReadOnly} onClick={() => actions.discard(change)} />}
@@ -103,6 +113,19 @@ function CommitBox({ stagedCount, hasChanges, hasConflicts, isMerging, isDisable
   )
 }
 
+function CopySummary({ changes }) {
+  const text = useMemo(() => summaryText(changes), [changes])
+  const { copied, copy } = useClipboardCopy(text)
+  return (
+    <div className="flex shrink-0 justify-end border-b border-border px-3 py-1">
+      <Button size="sm" variant="ghost" onClick={copy}>
+        {copied ? <Check /> : <Copy />}
+        {copied ? TEXT.summary.copied : TEXT.summary.copy}
+      </Button>
+    </div>
+  )
+}
+
 function ChangesTab({ state, selection, diff, conflict, isBusy, actions, commitMessage }) {
   const isAiOn = useAiEnabled()
   const isReadOnly = state.restricted || isBusy
@@ -115,6 +138,7 @@ function ChangesTab({ state, selection, diff, conflict, isBusy, actions, commitM
   return (
     <div className="flex min-h-0 flex-1">
       <ResizablePane pane={GIT_CHANGES_PANE} edge={EDGE_END} className={cn(PANE_WIDTH, "flex min-h-0 w-80 shrink-0 flex-col border-e border-border")}>
+        {state.changes.length > 0 && <CopySummary changes={state.changes} />}
         <div className="min-h-0 flex-1 overflow-y-auto">
           {state.changes.length === 0 && <EmptyState icon={state.merging ? GitMerge : GitBranch} title={state.merging ? TEXT.mergeReady : TEXT.clean} />}
           <ChangeSection title={TEXT.sections.conflicts} changes={conflicts} staged={false} {...shared} />
@@ -142,7 +166,7 @@ function ChangesTab({ state, selection, diff, conflict, isBusy, actions, commitM
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         {!selected && <EmptyState icon={GitBranch} title={TEXT.pickFile} />}
         {selected && conflict && <ConflictEditor key={conflict.path} conflict={conflict} isBusy={isReadOnly} onResolve={actions.resolve} />}
-        {selected && diff && <GitDiffView key={`${selection.path}:${selection.staged}`} text={diff.text} binary={diff.binary} summary={selected.summary} path={selected.path} before={diff.before} after={diff.after} />}
+        {selected && diff && <GitDiffView key={`${selection.path}:${selection.staged}`} text={diff.text} binary={diff.binary} review={diff.review} large={diff.large} summary={reviewLines({ ...selected, review: diff.review ?? selected.review })} before={diff.before} after={diff.after} />}
       </div>
     </div>
   )

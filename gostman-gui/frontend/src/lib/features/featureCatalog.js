@@ -119,6 +119,7 @@ export const FEATURES = [
   { id: 'capture-har', group: 'mocking', since: '1.9.0', platforms: ['desktop'], docs: 'workspaces-and-mock#calls-rules-and-held-calls', action: { type: 'dialog', id: 'capture' }, icon: 'file-down' },
   { id: 'git-panel', group: 'git', platforms: ['desktop'], docs: 'collections-and-git#git-panel', action: { type: 'dialog', id: 'git' }, icon: 'git-branch', palette: true, landing: { group: 'data', order: 1 }, compare: 2, tool: { group: 'shareGit', order: 3 } },
   { id: 'git-field-diff', group: 'git', since: '1.9.0', platforms: ['desktop'], docs: 'collections-and-git#changes', action: { type: 'dialog', id: 'git' }, icon: 'git-compare' },
+  { id: 'git-change-summary', group: 'git', platforms: ['desktop'], docs: 'collections-and-git#copy-a-change-summary', action: { type: 'dialog', id: 'git' }, icon: 'file-text' },
   { id: 'git-commit-graph', group: 'git', since: '1.9.0', platforms: ['desktop'], docs: 'collections-and-git#history', action: { type: 'dialog', id: 'git' }, icon: 'git-fork' },
   { id: 'conflicts', group: 'git', platforms: ['desktop'], docs: 'collections-and-git#merges-and-conflict-resolution', action: { type: 'dialog', id: 'git' }, icon: 'git-merge' },
   { id: 'repo-create', group: 'git', since: '1.9.0', platforms: ['desktop'], docs: 'collections-and-git#remotes', action: { type: 'dialog', id: 'git' }, icon: 'git-branch-plus' },

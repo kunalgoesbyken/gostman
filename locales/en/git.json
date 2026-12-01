@@ -145,7 +145,18 @@
       "tags": "Tags",
       "order": "Position",
       "id": "Identifier",
-      "notes": "Notes"
+      "notes": "Notes",
+      "color": "Colour",
+      "extends": "Extends",
+      "meta": "Variable marks",
+      "collectionVariables": "Collection variables",
+      "collectionVariablesMeta": "Collection variable marks",
+      "grpcImportRoots": "gRPC import folders",
+      "grpcUploadedProtos": "Uploaded proto files",
+      "grpcUploadedAt": "Proto files uploaded at",
+      "scriptTimeoutMs": "Script time limit",
+      "jsonDepth": "JSON depth",
+      "defaultView": "Default view"
     },
     "createRepository": "Create GitHub repository",
     "createRepositoryName": "Repository name",
@@ -158,7 +169,54 @@
     "compareWith": "Compare with",
     "compareParent": "Previous version",
     "compareFieldsOn": "Compare fields",
-    "compareSidesOn": "Show sides"
+    "compareSidesOn": "Show sides",
+    "tooLarge": "This file is too large to show here. The summary above lists what changed.",
+    "review": {
+      "kinds": {
+        "request": "Request",
+        "folder": "Folder",
+        "environment": "Environment"
+      },
+      "sections": {
+        "request": "Requests",
+        "folder": "Folders",
+        "environment": "Environments"
+      },
+      "added": "{{kind}} \"{{name}}\" added",
+      "deleted": "{{kind}} \"{{name}}\" deleted",
+      "conflict": "Merge conflict",
+      "moved": "Moved from {{from}}",
+      "fileRenamed": "File renamed from {{from}}",
+      "renamed": "Renamed from \"{{before}}\" to \"{{after}}\"",
+      "scriptsChanged": "Scripts changed. They run when the request is sent, so read them before you trust this change.",
+      "scriptsShort": "Scripts changed",
+      "valueChanged": "{{field}} changed from {{before}} to {{after}}",
+      "valueSet": "{{field}} set to {{value}}",
+      "valueWas": "{{field}} was {{value}}",
+      "fieldChanged": "{{field}} changed",
+      "rowsLine": "{{field}}: {{changes}}",
+      "rowsAdded": "{{names}} added",
+      "rowsRemoved": "{{names}} removed",
+      "rowsEdited": "{{names}} changed",
+      "moreNames_one": "{{count}} more",
+      "moreNames_other": "{{count}} more",
+      "formattingOnly": "Only formatting or order differs"
+    },
+    "summary": {
+      "title": "Changes to the collection",
+      "titleAgainst": "Changes to the collection compared with {{base}}",
+      "empty": "No changes.",
+      "scripts": "Scripts changed. They run when a request is sent, so read them before merging:",
+      "other_one": "{{count}} other file changed",
+      "other_other": "{{count}} other files changed",
+      "more_one": "{{count}} more file is not listed",
+      "more_other": "{{count}} more files are not listed",
+      "hidden": "Secret values are left out of this summary.",
+      "copy": "Copy change summary",
+      "copyPullRequest": "Copy pull request description",
+      "copied": "Copied",
+      "copiedPullRequest": "Pull request description copied."
+    }
   },
   "gitSession": {
     "discardTitle": "Discard changes?",

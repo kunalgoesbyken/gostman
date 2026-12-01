@@ -104,6 +104,8 @@ export function GitAbortMerge():Promise<void>;
 
 export function GitAddRemote(arg1:string,arg2:string):Promise<void>;
 
+export function GitBranchChanges():Promise<gitutil.BranchChanges>;
+
 export function GitBranches():Promise<Array<gitutil.Branch>>;
 
 export function GitClone(arg1:string,arg2:string):Promise<main.WorkspaceStatus>;

@@ -1,6 +1,7 @@
 import {
   GitAbortMerge,
   GitAddRemote,
+  GitBranchChanges,
   GitBranches,
   GitClone,
   GitCommit,
@@ -59,5 +60,6 @@ export const desktopGit = {
   addRemote: (name, url) => GitAddRemote(name, url),
   setRemoteUrl: (name, url) => GitSetRemoteURL(name, url),
   openPullRequest: () => GitOpenPullRequest(),
+  branchChanges: () => GitBranchChanges(),
   createRepository: (name, isPrivate) => GitCreateRepository(name, isPrivate),
 }

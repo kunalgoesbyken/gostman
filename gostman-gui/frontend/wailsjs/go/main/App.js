@@ -170,6 +170,10 @@ export function GitAddRemote(arg1, arg2) {
   return window['go']['main']['App']['GitAddRemote'](arg1, arg2);
 }
 
+export function GitBranchChanges() {
+  return window['go']['main']['App']['GitBranchChanges']();
+}
+
 export function GitBranches() {
   return window['go']['main']['App']['GitBranches']();
 }

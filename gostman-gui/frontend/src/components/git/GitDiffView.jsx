@@ -1,4 +1,6 @@
 import { useMemo, useState } from "react"
+import { ShieldAlert } from "lucide-react"
+import { Notice } from "../ui/panel"
 import { SegmentedControl } from "../ui/segmented"
 import { FieldDiff, useFieldChanges } from "./FieldDiff"
 import { GIT_TEXT as TEXT } from "../../lib/git/gitText"
@@ -14,8 +16,6 @@ const LINE_TONES = {
 
 const VIEW_FIELDS = "fields"
 const VIEW_LINES = "lines"
-
-const isYamlPath = (path) => /\.ya?ml$/i.test(path ?? "")
 
 function parseDiff(text) {
   const lines = []
@@ -34,15 +34,16 @@ function viewOptions() {
   ]
 }
 
-export function GitDiffView({ text, binary, summary, path, before, after, compared = false }) {
+export function GitDiffView({ text, binary, summary, review = null, before, after, compared = false, large = false }) {
   const [view, setView] = useState(VIEW_FIELDS)
-  const hasSides = isYamlPath(path) && typeof before === "string" && typeof after === "string" && !binary
+  const hasSides = Boolean(review) && !large
   const changes = useFieldChanges(hasSides ? before : "", hasSides ? after : "")
   const showFields = hasSides && changes !== null && view === VIEW_FIELDS
-  const lines = useMemo(() => (compared ? unifiedLines(before, after) : parseDiff(text)), [compared, before, after, text])
+  const lines = useMemo(() => (compared || review ? unifiedLines(before, after) : parseDiff(text)), [compared, review, before, after, text])
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
+      {review?.active && <Notice tone="warning" icon={ShieldAlert}>{TEXT.review.scriptsChanged}</Notice>}
       {summary.length > 0 && (
         <ul aria-label={TEXT.summaryLabel} className="shrink-0 space-y-0.5 border-b border-border px-3 py-2 text-xs">
           {summary.map((line) => <li key={line}>{line}</li>)}
@@ -53,8 +54,9 @@ export function GitDiffView({ text, binary, summary, path, before, after, compar
           <SegmentedControl label={TEXT.diffViewLabel} options={viewOptions()} value={view} onChange={setView} />
         </div>
       )}
+      {large && <p className="px-3 py-2 text-xs text-muted-foreground">{TEXT.tooLarge}</p>}
       {showFields && <div className="min-h-0 flex-1 overflow-auto"><FieldDiff changes={changes} /></div>}
-      {!showFields && (
+      {!showFields && !large && (
         <div dir="ltr" aria-label={TEXT.diffLabel} className="min-h-0 flex-1 overflow-auto py-1 font-mono text-xs leading-5">
           {binary && <p className="px-3 text-muted-foreground">{TEXT.binaryDiff}</p>}
           {!binary && lines.length === 0 && <p className="px-3 text-muted-foreground">{TEXT.noTextChanges}</p>}
