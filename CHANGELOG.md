@@ -4,6 +4,10 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 
 ## [Unreleased]
 
+### Added
+
+- Free API tools on the website, at [gostman.com/tools](https://gostman.com/tools), with no account: curl to code (one page per language, 20 languages, using the app's own curl parser and code generator), a HAR viewer, a HAR sanitizer that redacts cookies, tokens and other secrets before you share a capture, HAR to curl, HAR to Postman collection, an HTTP header inspector with security, caching and CORS checks, a Set-Cookie parser, a JWT decoder with signature checks, and an OpenAPI viewer. Every tool has **Open in Gostman**, which opens the result in the web app through an encrypted share link. Each page says where its input goes. The site header and footer link to them, and the docs describe them in [Import and export](docs/import-export-and-specs.md#free-tools-on-gostmancom).
+
 ## [1.26.0] - 2026-12-01
 
 ### Added

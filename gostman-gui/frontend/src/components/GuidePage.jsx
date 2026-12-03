@@ -29,7 +29,7 @@ function Steps({ steps }) {
   )
 }
 
-function Section({ block }) {
+export function Section({ block }) {
   return (
     <section className="mt-14">
       <h2 className={SECTION_HEADING}>{block.heading}</h2>
@@ -57,7 +57,7 @@ function Comparison({ comparison }) {
   )
 }
 
-function Questions({ faq }) {
+export function Questions({ faq }) {
   return (
     <section className="mt-14">
       <h2 className={`${SECTION_HEADING} mb-6`}>{faq.heading}</h2>

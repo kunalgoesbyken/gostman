@@ -57,6 +57,7 @@ export const FEATURES = [
   { id: 'folder-workspace', command: 'gostman init', group: 'data', platforms: ['desktop'], docs: 'collections-and-git#storage-menu', action: { type: 'command', id: 'workspaceSwitcher' }, icon: 'folder-open', landing: { group: 'data', order: 2 }, tool: { group: 'shareGit', order: 4 } },
   { id: 'folder-settings', group: 'data', tool: { group: 'build', order: 6 }, docs: 'folder-settings', action: { type: 'dialog', id: 'folderSettings' }, icon: 'settings-2' },
   { id: 'import', group: 'data', docs: 'import-export-and-specs#importing', action: { type: 'dialog', id: 'import' }, icon: 'upload', palette: true, basic: true, landing: { group: 'data', order: 3 }, tool: { group: 'build', order: 2 } },
+  { id: 'free-tools', group: 'data', since: '1.27.0', docs: 'import-export-and-specs#free-tools-on-gostmancom', icon: 'globe' },
   { id: 'curl-import', group: 'data', since: '1.25.0', docs: 'import-export-and-specs#supported-formats', action: { type: 'dialog', id: 'import' }, icon: 'upload' },
   { id: 'firecamp-import', group: 'data', since: '1.10.0', docs: 'import-export-and-specs#other-tools', action: { type: 'dialog', id: 'import' }, icon: 'upload' },
   { id: 'spec-importers', group: 'data', since: '1.9.0', docs: 'import-export-and-specs#other-tools', action: { type: 'dialog', id: 'import' }, icon: 'upload' },

@@ -38,6 +38,19 @@ export const softwareApplication = (siteUrl, version) => ({
   publisher: { "@id": `${siteUrl}/#organization` },
 })
 
+export const webApplication = (siteUrl, page) => ({
+  "@type": "WebApplication",
+  name: page.heading,
+  url: `${siteUrl}/${page.path}`,
+  description: page.description,
+  applicationCategory: "DeveloperApplication",
+  operatingSystem: "Any",
+  browserRequirements: "Requires JavaScript",
+  isAccessibleForFree: true,
+  offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+  publisher: { "@id": `${siteUrl}/#organization` },
+})
+
 export const faqPage = (entries) => ({
   "@type": "FAQPage",
   mainEntity: entries.map(({ question, answer }) => ({ "@type": "Question", name: question, acceptedAnswer: { "@type": "Answer", text: answer } })),

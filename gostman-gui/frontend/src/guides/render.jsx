@@ -8,8 +8,11 @@ import { FeaturesPage } from "../components/landing/features/FeaturesPage"
 import { LandingPage } from "../components/LandingPage"
 import { AppSkeletonFrame } from "../components/AppSkeletonFrame"
 import { SiteFooter } from "../components/landing/SiteFooter"
+import { ToolPage } from "../components/apiTools/ToolPage"
+import { ToolsIndex } from "../components/apiTools/ToolsIndex"
+import { loadToolWidget } from "../components/apiTools/toolWidgets"
 import { docPath } from "../docs/manifest"
-import { faqPage, jsonLd, scriptJson, socialImagePath, softwareApplication, softwareApplicationId } from "./structuredData"
+import { faqPage, jsonLd, scriptJson, socialImagePath, softwareApplication, softwareApplicationId, webApplication } from "./structuredData"
 
 const THEME_COLOR = "#050810"
 
@@ -73,7 +76,7 @@ const renderDocument = (props) => `<!DOCTYPE html>${renderToStaticMarkup(<PageDo
 
 const PRODUCT_PAGES = { "ai-agents": AgentsPage, features: FeaturesPage }
 
-function renderWebPage(page, { siteUrl, stylesheets, scripts }, children) {
+function renderWebPage(page, { siteUrl, stylesheets, scripts }, children, extraGraph = []) {
   const url = `${siteUrl}/${page.path}`
   const webPage = {
     "@type": "WebPage",
@@ -93,7 +96,7 @@ function renderWebPage(page, { siteUrl, stylesheets, scripts }, children) {
     stylesheets,
     scripts,
     counted: true,
-    structuredData: { "@graph": [webPage, softwareApplication(siteUrl, __APP_VERSION__), ...(page.faq ? [faqPage(page.faq.entries)] : [])] },
+    structuredData: { "@graph": [webPage, softwareApplication(siteUrl, __APP_VERSION__), ...extraGraph, ...(page.faq ? [faqPage(page.faq.entries)] : [])] },
     children,
   })
 }
@@ -104,6 +107,16 @@ export function renderProductPage(page, options) {
   const Body = PRODUCT_PAGES[page.path]
   return renderWebPage(page, options, <Body page={page} />)
 }
+
+export async function renderToolPage(page, options, related) {
+  const Widget = await loadToolWidget(page.tool)
+  const data = { tool: page.tool, props: page.props || {} }
+  const island = renderToString(<Widget {...data.props} />)
+  const body = <ToolPage page={page} island={island} data={data} related={related} />
+  return renderWebPage(page, options, body, [webApplication(options.siteUrl, page)])
+}
+
+export const renderToolsIndex = (page, options, groups) => renderWebPage(page, options, <ToolsIndex page={page} groups={groups} />)
 
 const breadcrumbItem = (position, name, url) => ({ "@type": "ListItem", position, name, item: url })
 

@@ -90,7 +90,7 @@ export function SiteFooter() {
           ))}
         </div>
       </div>
-      <div className="mx-auto mt-8 grid max-w-6xl grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-3 lg:grid-cols-5">
+      <div className="mx-auto mt-8 grid max-w-6xl grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-3 lg:grid-cols-6">
         {FOOTER_COLUMNS.map((column) => (
           <FooterColumn key={column.title} column={column} />
         ))}
