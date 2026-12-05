@@ -1,7 +1,7 @@
 import { Heart } from "lucide-react"
 import { BrandIcon } from "../ui/brandIcon"
 import { WEB_APP_URL } from "../../lib/constants"
-import { ALTERNATIVETO_BADGE_URL, ALTERNATIVETO_URL, CAPYLAUNCH_BADGE_DARK_URL, CAPYLAUNCH_URL, EASYLAUNCH_BADGE_DARK_URL, EASYLAUNCH_URL, FAZIER_BADGE_DARK_URL, FAZIER_URL, NICKLAUNCHES_BADGE_DARK_URL, NICKLAUNCHES_URL, SPONSOR_URL } from "../../lib/siteLinks"
+import { ALTERNATIVETO_BADGE_URL, ALTERNATIVETO_URL, CAPYLAUNCH_BADGE_DARK_URL, CAPYLAUNCH_URL, EASYLAUNCH_BADGE_DARK_URL, EASYLAUNCH_URL, FAZIER_BADGE_DARK_URL, FAZIER_URL, NICKLAUNCHES_BADGE_DARK_URL, NICKLAUNCHES_URL, SPONSOR_URL, USEFULSHELF_BADGE_URL, USEFULSHELF_URL } from "../../lib/siteLinks"
 import { Brand } from "./Brand"
 import { FOOTER_COLUMNS } from "./footerLinks"
 
@@ -51,11 +51,12 @@ const LAUNCH_BADGES = [
   { href: FAZIER_URL, src: FAZIER_BADGE_DARK_URL, alt: "Fazier badge", width: 237, height: 56 },
   { href: CAPYLAUNCH_URL, src: CAPYLAUNCH_BADGE_DARK_URL, alt: "Featured on CapyLaunch", width: 200, height: 48 },
   { href: ALTERNATIVETO_URL, src: ALTERNATIVETO_BADGE_URL, alt: "Gostman | AlternativeTo", width: 284, height: 54 },
+  { href: USEFULSHELF_URL, src: USEFULSHELF_BADGE_URL, alt: "Featured on UsefulShelf", width: 248, height: 66, rel: "nofollow noopener" },
 ]
 
 function LaunchBadge({ badge }) {
   return (
-    <a href={badge.href} target="_blank" rel="noopener" className="inline-block">
+    <a href={badge.href} target="_blank" rel={badge.rel ?? "noopener"} className="inline-block">
       <img src={badge.src} alt={badge.alt} width={badge.width} height={badge.height} loading="lazy" className="h-8 w-auto max-w-full" />
     </a>
   )
