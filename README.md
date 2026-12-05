@@ -15,6 +15,7 @@
     <a href="https://gostman.com/web"><strong>Open the web app</strong></a> ·
     <a href="https://github.com/kunalgoesbyken/gostman/releases/latest">Download for Windows, macOS and Linux</a> ·
     <a href="https://gostman.com/docs">Documentation</a> ·
+    <a href="https://gostman.com/tools">Free API tools</a> ·
     <a href="docs/tutorial-first-collection.md">Tutorial: test an API</a>
   </p>
   <p>No account. Your requests stay on your device. The web app installs as an app and works offline.</p>
@@ -186,6 +187,10 @@ See [Variables](docs/variables.md#secret-variables) for the details.
 - Responses larger than 3 MB are truncated. The desktop app reads up to 50 MB.
 
 Data in the web version is kept in the browser's IndexedDB.
+
+### Free API tools
+
+[gostman.com/tools](https://gostman.com/tools) has free tools for everyday API work, with no account: [curl to code](https://gostman.com/tools/curl-converter) in 20 languages, a [HAR viewer](https://gostman.com/tools/har-viewer) and [HAR sanitizer](https://gostman.com/tools/har-sanitizer), [HAR to curl](https://gostman.com/tools/har-to-curl), [HAR to Postman collection](https://gostman.com/tools/har-to-postman-collection), an [HTTP header inspector](https://gostman.com/tools/http-header-inspector), a [Set-Cookie parser](https://gostman.com/tools/set-cookie-parser), a [JWT decoder](https://gostman.com/tools/jwt-decoder) and an [OpenAPI viewer](https://gostman.com/tools/openapi-viewer). Each result opens in the web app with **Open in Gostman**.
 
 ## Documentation
 

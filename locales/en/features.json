@@ -282,6 +282,11 @@
       "blurb": "Bring in Postman, Bruno, Insomnia, OpenAPI, HAR, WSDL, .http files and curl commands.",
       "synonyms": "import postman bruno insomnia openapi swagger har wsdl http curl migrate"
     },
+    "freeTools": {
+      "title": "Free API tools on gostman.com",
+      "blurb": "curl to code, a HAR viewer and sanitizer, a JWT decoder, a header and cookie inspector and an OpenAPI viewer on the website. Each result opens in Gostman.",
+      "synonyms": "tools website curl converter har viewer sanitizer jwt decoder cookie header openapi swagger viewer"
+    },
     "curlImport": {
       "title": "curl scripts in Import",
       "blurb": "Import a file or a paste with many curl commands. Each one becomes a saved request, named by the comment above it.",

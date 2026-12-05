@@ -42,6 +42,18 @@ export const FOOTER_COLUMNS = [
     ],
   },
   {
+    title: "Free tools",
+    links: [
+      guide("tools/har-viewer", "HAR viewer"),
+      guide("tools/har-sanitizer", "HAR sanitizer"),
+      guide("tools/curl-converter", "curl converter"),
+      guide("tools/jwt-decoder", "JWT decoder"),
+      guide("tools/set-cookie-parser", "Set-Cookie parser"),
+      guide("tools/openapi-viewer", "OpenAPI viewer"),
+      guide("tools", "All tools"),
+    ],
+  },
+  {
     title: "Alternatives",
     links: [
       guide("postman-alternative", "Postman alternative"),
