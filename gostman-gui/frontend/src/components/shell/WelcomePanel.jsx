@@ -15,13 +15,13 @@ import { shownFeatures } from "../../lib/features/featureIndex"
 import { FEATURES_TEXT } from "../../lib/features/featuresText"
 import { useAppStore } from "../../store/appStore"
 
-const BOX = "rounded-md border border-border p-3"
-const COLUMNS = "grid grid-cols-[repeat(auto-fit,minmax(min(100%,19rem),1fr))] gap-3"
+const BLOCK = "py-4"
+const COLUMNS = "grid grid-cols-[repeat(auto-fit,minmax(min(100%,19rem),1fr))] gap-x-10 gap-y-6"
 
 function Section({ title, className, children }) {
   return (
-    <section aria-label={title} className={cn(BOX, "flex flex-col gap-2", className)}>
-      <h3 className="text-xs font-semibold">{title}</h3>
+    <section aria-label={title} className={cn("flex flex-col gap-2", className)}>
+      <h3 className="text-sm font-semibold">{title}</h3>
       {children}
     </section>
   )
@@ -69,7 +69,7 @@ function InterfaceChoice() {
   ]
   return (
     <Section title={TEXT.interfaceTitle}>
-      <p className="text-xs text-muted-foreground">{TEXT.interfaceHint}</p>
+      <p className="max-w-[26rem] text-xs [text-wrap:pretty] text-muted-foreground">{TEXT.interfaceHint}</p>
       <div>
         <SegmentedControl label={TEXT.interfaceTitle} options={options} value={interfaceMode} onChange={(value) => updatePreferences({ interfaceMode: value })} />
       </div>
@@ -82,9 +82,9 @@ function Shortcuts() {
   const rows = shortcutRows(shortcuts).filter((row) => SHORTCUT_IDS.includes(row.id) && row.keys)
   if (rows.length === 0) return null
   return (
-    <details className="group rounded-md border border-border max-sm:hidden">
-      <DisclosureSummary className="px-3 py-2 text-xs font-semibold">{TEXT.shortcutsTitle}</DisclosureSummary>
-      <dl className="grid grid-cols-[minmax(0,1fr)_max-content] items-center gap-x-6 gap-y-1.5 px-3 pb-3 pt-1">
+    <details className={cn("group max-sm:hidden", BLOCK)}>
+      <DisclosureSummary className="text-sm font-semibold">{TEXT.shortcutsTitle}</DisclosureSummary>
+      <dl className="grid grid-cols-[minmax(0,1fr)_max-content] items-center gap-x-6 gap-y-1.5 pt-3">
         {rows.map((row) => (
           <div key={row.id} className="contents">
             <dt className="text-xs [overflow-wrap:anywhere]">{row.label}</dt>
@@ -104,19 +104,21 @@ export function WelcomePanel({ actions, relay, onDismiss }) {
 
   return (
     <section aria-label={TEXT.title} data-pane="request" className="min-h-0 flex-1 overflow-y-auto border-t border-border">
-      <div className="mx-auto flex max-w-4xl flex-col gap-3 px-4 py-4">
-        <header className="flex items-start gap-3">
-          <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 gap-y-0.5 pt-1.5">
-            <h2 className="text-sm font-semibold [text-wrap:balance]">{TEXT.title}</h2>
+      <div className="mx-auto flex max-w-4xl flex-col divide-y divide-border px-6 py-4 max-sm:px-4">
+        <header className="flex items-start gap-3 pb-4">
+          <div className="flex min-w-0 flex-1 flex-col gap-1 pt-1">
+            <h2 className="text-lg font-semibold [text-wrap:balance]">{TEXT.title}</h2>
             <p className="text-xs text-muted-foreground">{TEXT.intro}</p>
+            {relay && usesHostedRelay && <p className="max-w-[26rem] pt-1 text-xs [text-wrap:pretty] text-muted-foreground">{TEXT.hostedRelayNote}</p>}
           </div>
           <Button variant="ghost" size="sm" title={TEXT.dismiss} onClick={onDismiss} className="text-muted-foreground"><X aria-hidden="true" />{TEXT.skip}</Button>
         </header>
-        {relay && usesHostedRelay && <p className="text-xs text-muted-foreground">{TEXT.hostedRelayNote}</p>}
-        <InterfaceChoice />
+        <div className={BLOCK}>
+          <InterfaceChoice />
+        </div>
 
-        <div className={COLUMNS}>
-          <div className={cn(BOX, "min-w-0")}>
+        <div className={cn(COLUMNS, BLOCK)}>
+          <div className="min-w-0">
             <GettingStartedChecklist progress={progress} onBegin={actions.beginOnboardingStep} />
           </div>
           <OtherWays actions={actions} />

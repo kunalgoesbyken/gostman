@@ -125,7 +125,7 @@ function Thresholds({ checks }) {
 
 function Figure({ label, value, title }) {
   return (
-    <div className="flex min-w-0 flex-col gap-0.5 rounded-md border border-border px-3 py-2" title={title}>
+    <div className="flex min-w-0 flex-col gap-0.5" title={title}>
       <SectionLabel>{label}</SectionLabel>
       <span className="truncate font-mono text-sm text-foreground">{value}</span>
     </div>

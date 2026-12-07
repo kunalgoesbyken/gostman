@@ -41,7 +41,7 @@ export const StatusBar = memo(function StatusBar({ showsResizeGrip, tools, updat
         <DataNotices updates={updates} remindsExport={remindsExport} onExport={onExport} />
         {!isBasic && <StatusItem icon={Cookie} label={TEXT.cookies} onClick={openCookies} />}
         <StatusItem icon={Settings} label={PREFERENCES_TEXT.statusLabel} onClick={openPreferences} />
-        <button type="button" title={ABOUT_TEXT.versionButton} onClick={openAbout} className={cn(STATUS_ITEM_CLASS, "font-mono text-3xs")}>v{__APP_VERSION__}<span className="sr-only"> {ABOUT_TEXT.versionButton}</span></button>
+        <button type="button" title={ABOUT_TEXT.versionButton} onClick={openAbout} className={cn(STATUS_ITEM_CLASS, "font-mono text-2xs")}>v{__APP_VERSION__}<span className="sr-only"> {ABOUT_TEXT.versionButton}</span></button>
         {showsResizeGrip && <ResizeGrip />}
       </div>
     </footer>

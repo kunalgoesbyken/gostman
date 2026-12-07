@@ -23,7 +23,7 @@ function Proposal({ proposal, checked, onToggle }) {
         <p className="font-mono text-xs text-foreground">{label}</p>
         <p className="text-xs text-muted-foreground">{proposal.description}</p>
         {assertion.operator === SCHEMA_OPERATOR && (
-          <pre className="mt-1 max-h-48 overflow-auto rounded border border-border bg-muted/40 p-2 font-mono text-2xs text-foreground">
+          <pre className="mt-1 max-h-48 overflow-auto rounded border border-border p-2 font-mono text-2xs text-foreground">
             {schemaText(assertion.value, PRETTY_INDENT)}
           </pre>
         )}

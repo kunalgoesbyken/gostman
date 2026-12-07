@@ -13,7 +13,7 @@ export function MethodTag({ method, compact = false, className }) {
       title={shown === method ? undefined : method}
       style={methodStyle(method)}
       className={cn(
-        "shrink-0 truncate font-mono text-3xs font-semibold",
+        "shrink-0 truncate font-mono text-2xs font-semibold",
         !hasMethodTone(method) && "text-muted-foreground",
         hasBackground && "rounded px-0.5 text-center",
         className

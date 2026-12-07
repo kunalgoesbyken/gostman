@@ -11,8 +11,9 @@ import { APP_TEXT } from "../../lib/appText"
 import { cn } from "../../lib/utils"
 import { closeChainFrom, dropWindow, hasModal, holdModal, isCovered, isTopModal, minimizedWindows, minimizeWindow, modalStack, openWindows, parentOf, raiseWindow, subscribeToWindows, takeResumeFocus, windowLayer, windowProps } from "../../lib/shell/windowLayers"
 
-const DIALOG_OVERLAY = "fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 max-sm:p-2"
-const FLOATING_LAYER = "fixed inset-0 z-50"
+const DIM = "bg-black/60"
+const DIALOG_OVERLAY = `fixed inset-0 z-50 flex items-center justify-center p-4 max-sm:p-2 ${DIM}`
+const FLOATING_LAYER = `fixed inset-0 z-50 ${DIM}`
 const FLOATING_PANEL = "fixed max-h-none max-w-none shadow-2xl ring-1 ring-foreground/10"
 const MODELESS_LAYER = "pointer-events-none fixed inset-0"
 const MODELESS_PANEL = "pointer-events-auto"
@@ -22,6 +23,7 @@ const PENDING_GRACE_MS = 150
 
 const DIALOG_SIZES = {
   sm: "max-w-md",
+  md: "max-w-2xl",
   lg: "h-[36rem] max-w-3xl max-sm:h-full",
 }
 
@@ -246,13 +248,13 @@ function BackButton({ label, onClick }) {
   )
 }
 
-export function DialogHeader({ onClose, children }) {
+export function DialogHeader({ onClose, divider = true, children }) {
   const frame = useContext(FloatingContext)
   const toolWindow = useContext(ToolWindowContext)
   const chain = useContext(ChainContext)
 
   return (
-    <div className={cn("flex h-10 shrink-0 items-center gap-2 border-b border-border ps-4 pe-2 max-sm:h-auto max-sm:min-h-10 max-sm:items-start max-sm:py-1.5 max-sm:[&_h2]:leading-7", frame && "touch-none select-none")} {...frame?.headerProps}>
+    <div className={cn("flex h-10 shrink-0 items-center gap-2 ps-4 pe-2 max-sm:h-auto max-sm:min-h-10 max-sm:items-start max-sm:py-1.5 max-sm:[&_h2]:leading-7", divider && "border-b border-border", frame && "touch-none select-none")} {...frame?.headerProps}>
       {frame && <WindowGrip frame={frame} />}
       {chain && <BackButton label={chain.label} onClick={chain.back} />}
       <div className="flex h-full min-w-0 flex-1 items-center gap-2 max-sm:h-auto max-sm:flex-wrap">{children}</div>
@@ -264,6 +266,15 @@ export function DialogHeader({ onClose, children }) {
 
 export function DialogTitle({ children }) {
   return <h2 className="truncate text-sm font-semibold max-sm:basis-full" title={children}>{children}</h2>
+}
+
+export function DialogNote({ icon: Icon, className, children }) {
+  return (
+    <p className={cn("flex items-start gap-2 text-xs text-muted-foreground", className)}>
+      {Icon && <Icon aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0" />}
+      <span className="min-w-0 flex-1">{children}</span>
+    </p>
+  )
 }
 
 export function DialogBody({ className, ...props }) {
