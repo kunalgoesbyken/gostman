@@ -124,7 +124,7 @@ jobs:
           install -Dm755 build/bin/Gostman "$root/usr/bin/gostman-desktop"
           install -Dm755 ../cli-staging/linux-amd64/gostman "$root/usr/bin/gostman"
           install -Dm644 build/linux/gostman.desktop "$root/usr/share/applications/gostman.desktop"
-          install -Dm644 build/appicon.png "$root/usr/share/pixmaps/gostman.png"
+          install -Dm644 build/linux/gostman.png "$root/usr/share/pixmaps/gostman.png"
           install -Dm644 ../LICENSE "$root/usr/share/doc/gostman/copyright"
           tar -czf build/bin/Gostman-linux-amd64.tar.gz -C "$root" usr
 
@@ -153,7 +153,7 @@ jobs:
           ef6b9a980417243bc62e0241b51dc49876032afd1bab9b4762389f961b406d9b  linuxdeploy-plugin-gtk.sh
           SUMS
           chmod +x "$tools"/*
-          convert build/appicon.png -resize 256x256 "$tools/gostman.png"
+          convert build/linux/gostman.png -resize 256x256 "$tools/gostman.png"
 
           appdir=AppDir
           libdir="$(pkg-config --variable=libdir webkit2gtk-4.1)"
