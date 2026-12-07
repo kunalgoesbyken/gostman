@@ -47,6 +47,10 @@ export const BODY_KINDS = {
   BINARY: 'binary',
 }
 
+export const RESTRICTED_ERROR = 'restricted'
+
+export const isRestrictedResponse = (response) => response?.error === RESTRICTED_ERROR
+
 export function failureResponse(kind, message) {
   return {
     status: 'Error',

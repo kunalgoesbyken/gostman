@@ -12,7 +12,7 @@ import { UNAVAILABLE_ERROR, errorMessageOf as messageOf, failureState, failureTe
 import { createExampleActions } from './request/exampleActions'
 import { createImporterClient } from './data/importerClient'
 import { createScanClient } from './data/scanClient'
-import { RESTRICTED_ERROR, applyExtractors, createExecutor } from './run/execution'
+import { applyExtractors, createExecutor } from './run/execution'
 import { introspectionRequest, readSchema } from './graphql/graphqlSchema'
 import { cancelSignIn, clearToken, discoverIssuer, obtainToken } from './auth/oauth'
 import { OAUTH_TEXT } from './auth/oauthText'
@@ -37,7 +37,7 @@ import { AUTH_OAUTH2, isUntouchedRequest, normalizeRequest } from './request/req
 import { promptInstall } from './pwa'
 import { SAMPLE_REQUEST } from './features/welcome'
 import { isRequestDirty } from './request/requestChanges'
-import { bodyBase64, downloadName, mimeType, sentFileName } from './response/response'
+import { RESTRICTED_ERROR, bodyBase64, downloadName, mimeType, sentFileName } from './response/response'
 import { clientUrl } from './data/sharedLink'
 import { createRunner } from './run/runner'
 import { environmentsUsed } from './run/runReport'
@@ -882,6 +882,7 @@ export function createWorkspaceActions(backend) {
     trash,
     storage: storageActions && {
       ...storageActions,
+      confirmTrustAndSend: () => storageActions.confirmTrustThen(send),
       git: { ...storageActions.git, suggestMessage: async () => ai.start(TASK_COMMIT, { diff: await storageActions.git.stagedDiffText() }) },
     },
     backups: createBackupActions(backend),

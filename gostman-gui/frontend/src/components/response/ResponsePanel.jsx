@@ -62,7 +62,6 @@ import { historyCallOf } from "../../lib/response/keptResponses"
 import { durationText, sizeText } from "../../lib/response/callDisplay"
 import { CallStatus } from "./CallStatus"
 import { cn } from "../../lib/utils"
-import { RESTRICTED_ERROR } from "../../lib/run/execution"
 import { WORKSPACE_TEXT } from "../../lib/storage/workspaceText"
 import { historyIdentityOf } from "../../lib/tree/historyIdentity"
 import { selectTabHistoryEntry, useAppStore } from "../../store/appStore"
@@ -71,7 +70,7 @@ import {
 } from "../../lib/shell/layout"
 import { isRtl } from "../../hooks/direction"
 import {
-  BODY_KINDS, ERROR_TITLES, bodyBytes, bodyKind, dataUrl, isScriptableImage, looksLikeJson, mimeType, parseJsonBody, statusVariant, textBody,
+  BODY_KINDS, ERROR_TITLES, RESTRICTED_ERROR, bodyBytes, bodyKind, dataUrl, isScriptableImage, looksLikeJson, mimeType, parseJsonBody, statusVariant, textBody,
 } from "../../lib/response/response"
 import { lazyNamed } from '../../lib/shell/lazyNamed'
 
