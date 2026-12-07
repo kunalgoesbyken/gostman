@@ -5,7 +5,7 @@ import { Download, ChevronDown, ArrowUpRight } from "./icons"
 import { BrandIcon } from "../ui/brandIcon"
 import { DOWNLOADS, downloadUrl, groupByOs, isExternal } from "./downloads"
 import { usePopoverDismiss } from "../../hooks/usePopoverDismiss"
-import { HOVER_FILL } from "../ui/interactive"
+import { HOVER_FILL, MUTED_LINK } from "../ui/interactive"
 
 const GROUPS = groupByOs(DOWNLOADS)
 
@@ -32,10 +32,11 @@ function DownloadLink({ download, onClose, className, children }) {
 }
 
 function DownloadGroup({ group, onClose }) {
-  const [first] = group.downloads
+  const [first, ...others] = group.downloads
+  const [isOpen, setIsOpen] = useState(false)
 
-  if (group.downloads.length === 1) {
-    return (
+  return (
+    <div>
       <DownloadLink download={first} onClose={onClose} className="py-3">
         <BrandIcon brand={group.os} className="h-5 w-5 text-foreground/90" />
         <div className="min-w-0 flex-1">
@@ -43,17 +44,14 @@ function DownloadGroup({ group, onClose }) {
           <div className="text-xs text-muted-foreground">{first.note}</div>
         </div>
       </DownloadLink>
-    )
-  }
-
-  return (
-    <div className="pb-1.5">
-      <div className="flex items-center gap-3 px-4 pb-1 pt-3">
-        <BrandIcon brand={group.os} className="h-5 w-5 text-foreground/90" />
-        <div className="font-semibold">{group.name}</div>
-      </div>
-      {group.downloads.map((download) => (
-        <DownloadLink key={downloadUrl(download)} download={download} onClose={onClose} className="py-2 pl-12">
+      {others.length > 0 && (
+        <button type="button" aria-expanded={isOpen} onClick={() => setIsOpen((open) => !open)} className={cn(ROW, MUTED_LINK, "w-full py-2 ps-12 text-start text-xs")}>
+          <span className="flex-1">{isOpen ? "Show fewer" : `More ${group.name} downloads`}</span>
+          <ChevronDown className={cn("h-4 w-4", isOpen && "rotate-180")} />
+        </button>
+      )}
+      {isOpen && others.map((download) => (
+        <DownloadLink key={downloadUrl(download)} download={download} onClose={onClose} className="py-2 ps-12">
           <span className="min-w-0 flex-1 text-sm text-muted-foreground">{download.note}</span>
         </DownloadLink>
       ))}
@@ -67,7 +65,7 @@ function DownloadMenu({ toggleRef, onClose }) {
   return (
     <div
       ref={menuRef}
-      className="absolute top-full left-0 right-0 mt-2 z-20 min-w-[280px] sm:right-auto text-left rounded-lg border border-border bg-background shadow-xl overflow-hidden divide-y divide-border/30"
+      className="absolute top-full left-0 right-0 mt-2 z-20 min-w-[280px] sm:right-auto text-left rounded-lg border border-border bg-background shadow-xl max-h-[70vh] overflow-y-auto divide-y divide-border/30"
     >
       {GROUPS.map((group) => (
         <DownloadGroup key={group.os} group={group} onClose={onClose} />
