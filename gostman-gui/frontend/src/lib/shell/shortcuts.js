@@ -73,6 +73,7 @@ const SHORTCUTS = [
   labelled('commandPalette', { group: 'General', mod: true, key: 'k' }),
   labelled('findRequest', { group: 'General', mod: true, key: 'p' }),
   labelled('shortcutsHelp', { group: 'General', mod: true, key: '/' }),
+  labelled('openPreferences', { group: 'General', mod: true, key: ',', web: false }),
   labelled('newRequest', { group: 'Request', mod: true, key: 'n', web: { alt: true, key: 'n' } }),
   labelled('saveRequest', { group: 'Request', mod: true, key: 's' }),
   labelled('sendRequest', { group: 'Request', mod: true, key: 'enter' }),

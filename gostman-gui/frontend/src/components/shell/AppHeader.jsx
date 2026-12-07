@@ -1,5 +1,5 @@
 import { memo, useRef, useState } from "react"
-import { ArrowLeft, CircleHelp, Compass, Download, Hand, Import, Info, Keyboard, Route, PanelLeft, Search, Newspaper } from "lucide-react"
+import { ArrowLeft, CircleHelp, Compass, Download, Hand, Import, Info, Keyboard, Route, PanelLeft, Search, Newspaper, Settings } from "lucide-react"
 import { Button, ICON_ONLY_BELOW_LG, ICON_ONLY_BELOW_XL, IconButton } from "../ui/button"
 import { EnvironmentSwitcher } from "../variables/EnvironmentSwitcher"
 import { StorageMenu } from "../sidebar/StorageMenu"
@@ -13,6 +13,7 @@ import { cn } from "../../lib/utils"
 import { SIDEBAR_TEXT } from "../../lib/tree/sidebarText"
 import { APP_TEXT } from "../../lib/appText"
 import { COMMAND_TEXT } from "../../lib/shell/commandText"
+import { PREFERENCES_TEXT } from "../../lib/appearance/preferencesText"
 import { ABOUT_TEXT } from "../../lib/aboutText"
 import { FEATURES_TEXT } from "../../lib/features/featuresText"
 import { SHORTCUT_TEXT } from "../../lib/shell/shortcutText"
@@ -63,6 +64,8 @@ export const AppHeader = memo(function AppHeader({ storage, windowFrame, onImpor
   const drawsTitleBar = Boolean(useWindowFrame(windowFrame)?.frameless)
   const paletteShortcut = useShortcutLabel("commandPalette")
   const sidebarShortcut = useShortcutLabel("toggleSidebar")
+  const preferencesShortcut = useShortcutLabel("openPreferences")
+  const openPreferences = useAppStore((s) => s.openPreferencesDialog)
   const isSidebarOpen = useAppStore((s) => s.isSidebarOpen)
   const canInstall = useInstallable()
   const isBasic = useIsBasicInterface()
@@ -95,6 +98,7 @@ export const AppHeader = memo(function AppHeader({ storage, windowFrame, onImpor
         {!isBasic && <ToolsMenu style={drawsTitleBar ? NO_DRAG : undefined} />}
         {gettingStarted}
         <HelpMenu style={drawsTitleBar ? NO_DRAG : undefined} />
+        <IconButton label={hintWithShortcut(PREFERENCES_TEXT.title, preferencesShortcut)} icon={Settings} size="icon" onClick={openPreferences} />
         <EnvironmentSwitcher />
         {canInstall && (
           <Button variant="ghost" onClick={promptInstall} title={INSTALL_TEXT.description} className={ICON_ONLY_BELOW_XL}>

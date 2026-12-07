@@ -146,6 +146,7 @@ const createShortcutHandlers = (actions, isAiOn) => {
     commandPalette: () => store().openCommandPalette(),
     findRequest: () => store().openCommandPalette("requests"),
     shortcutsHelp: () => store().openShortcutsDialog(),
+    openPreferences: () => store().openPreferencesDialog(),
     newRequest: () => actions.newRequest(),
     saveRequest: actions.save,
     sendRequest: actions.send,

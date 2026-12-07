@@ -10,6 +10,8 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 
 ### Changed
 
+- The command palette is easier to scan. Each row is one line with the command's name and shortcut, commands are grouped under headings such as Request, Features, Collections and App before you type, and the line at the bottom says what the highlighted row does next to the keys to move, open and close. The search box no longer draws a second outline inside the palette.
+- Preferences has a gear button in the header, next to Help, and Ctrl+, opens it in the desktop app. It used to be only in the status bar and the command palette.
 - Hover looks the same everywhere. Buttons, tabs, menus, lists and sidebar rows all use one hover colour that follows your theme, and a selected row has a small coloured bar on its edge so it never looks like a hovered one. Rows you cannot click, such as the response Headers and Cookies tables, no longer light up when you point at them.
 - Dialogs are calmer and flatter. The boxes inside them are gone (the import drop area and results, the export report, the secret scan warning, the share link and its list, update and backup panels, the delete-all-data warning, the load test figures): they are plain text with spacing and thin lines now. Every dialog that blocks the app dims the page the same way, so Environments and Preferences no longer float undimmed while a smaller dialog dims. The tool dialogs show their title and what they do in one header, and What's new fits its text instead of opening a tall window. The welcome panel on first run is flat too, with clearer headings, and the smallest text (request method labels, the version in the status bar) is a little bigger.
 

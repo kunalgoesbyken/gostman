@@ -5,6 +5,20 @@
     "sections": {
       "request": "Requests"
     },
+    "groups": {
+      "request": "Request",
+      "features": "Features",
+      "ai": "AI",
+      "view": "Tabs and view",
+      "collections": "Collections",
+      "workspace": "Workspaces and environments",
+      "app": "App"
+    },
+    "hints": {
+      "move": "Move",
+      "open": "Open",
+      "close": "Close"
+    },
     "searchCommands": "Search commands",
     "searchRequests": "Search requests",
     "commandsPlaceholder": "Type a command or a request name",
@@ -15,6 +29,7 @@
     "switchEnvironment": "Switch environment: {{name}}",
     "switchEnvironmentDescription": "Use this environment's variables",
     "settingsKeywords": "headers auth variables scripts checks",
+    "preferencesKeywords": "settings options configure theme",
     "commands": {
       "sendRequest": {
         "label": "Send request",

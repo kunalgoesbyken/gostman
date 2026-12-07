@@ -11,6 +11,7 @@
       "commandPalette": "Command palette",
       "findRequest": "Go to request or history",
       "shortcutsHelp": "Keyboard shortcuts",
+      "openPreferences": "Preferences",
       "newRequest": "New request",
       "saveRequest": "Save request",
       "sendRequest": "Send request",

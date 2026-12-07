@@ -8,11 +8,11 @@ The command palette runs most actions in Gostman from the keyboard.
 
 ![The command palette filtered by run, listing Run requests and other matching commands, saved requests and history entries](../screenshots/command-palette.webp)
 
-Open it with Ctrl+K, or with the **Commands** button in the header (shown on wide windows). Type to filter, use the up and down arrows to move, press Enter to run the highlighted row and Esc to close it. The **?** button in the palette opens the Keyboard shortcuts dialog.
+Open it with Ctrl+K, or with the **Commands** button in the header (shown on wide windows). Type to filter, use the up and down arrows to move, press Enter to run the highlighted row and Esc to close it. Each row shows a command's name and its shortcut, and the line at the bottom of the palette says what the highlighted row does. **Keyboard shortcuts** at the bottom right opens the Keyboard shortcuts dialog.
 
 - Typing searches command names first, then their descriptions and keywords, word by word, so `postman monitor` or `snapshot` finds the feature that does it. It also finds saved requests by name, folder, method or URL, and history entries.
 - Every feature in the [feature list](#explore-features) is also a palette entry. Features that only exist in the desktop app carry a **Desktop app** tag in the web app, and choosing one opens an explanation instead of doing nothing. A **New** tag marks features added since you last opened **What's new**.
-- Once you type, results are grouped under **Commands**, **Requests** and **History**. Selecting a request or a history entry opens it in a tab.
+- Before you type, commands are grouped under **Request**, **Features**, **AI**, **Tabs and view**, **Collections**, **Workspaces and environments** and **App**. Once you type, results are grouped under **Commands**, **Requests** and **History**. Selecting a request or a history entry opens it in a tab.
 - Ctrl+P (**Go to request or history**) opens the palette in a mode that lists requests and history only, with the search box reading `Go to a request or history entry`.
 - The palette shows the current shortcut next to a command that has one, including any you changed.
 
@@ -52,7 +52,7 @@ Open it with Ctrl+K, or with the **Commands** button in the header (shown on wid
 | **Manage environments** | Create environments and edit their variables, collection variables and globals | |
 | **Manage cookies** | See and delete stored cookies | |
 | **Scan for secrets** | Find credentials typed into requests before you share or commit them | |
-| **Preferences** | Theme, colours, fonts, text size, editor, layout and defaults | |
+| **Preferences** | Theme, colours, fonts, text size, editor, layout and defaults | Ctrl+, (desktop app) |
 | **Network settings** | Proxy and certificates | |
 | **Import data** | Import Postman, Insomnia, Bruno, OpenAPI, HAR and other files | |
 | **Lint API spec** | Check the imported OpenAPI spec for problems | |
@@ -75,7 +75,7 @@ Some commands appear only when they apply:
 
 ## Preferences
 
-Open **Preferences** from the command palette or with **Preferences** in the status bar. Changes apply as soon as you make them, and the window does not dim the app, so you see each change in place. They are saved on this device, in local storage under `gostman.preferences`.
+Open **Preferences** with the gear button in the header, with Ctrl+, in the desktop app, from the command palette or with **Preferences** in the status bar. Changes apply as soon as you make them. They are saved on this device, in local storage under `gostman.preferences`.
 
 ![The Preferences window open on its Theme section, with the theme, contrast, accent colour and the eight palettes, over the app](../screenshots/preferences.webp)
 
@@ -297,7 +297,7 @@ The desktop app has an **Updates** section; the web version is always current, s
 
 ## Keyboard shortcuts
 
-Open the Keyboard shortcuts dialog with Ctrl+/, with the **Keyboard shortcuts** command, with the **?** button of the palette or with the **Keyboard shortcuts** button in Preferences. It lists every shortcut in four groups: **General**, **Request**, **Tabs** and **Navigation**. Below them, **Moving around** lists the keys that work inside lists, tabs and menus; those cannot be changed.
+Open the Keyboard shortcuts dialog with Ctrl+/, with the **Keyboard shortcuts** command, with **Keyboard shortcuts** at the bottom of the palette or with the **Keyboard shortcuts** button in Preferences. It lists every shortcut in four groups: **General**, **Request**, **Tabs** and **Navigation**. Below them, **Moving around** lists the keys that work inside lists, tabs and menus; those cannot be changed.
 
 ![The Keyboard shortcuts dialog listing general, request and tab shortcuts, each with buttons to change or remove it](../screenshots/shortcuts.webp)
 
@@ -308,6 +308,7 @@ Open the Keyboard shortcuts dialog with Ctrl+/, with the **Keyboard shortcuts** 
 | General | Command palette | Ctrl+K | Ctrl+K |
 | General | Go to request or history | Ctrl+P | Ctrl+P |
 | General | Keyboard shortcuts | Ctrl+/ | Ctrl+/ |
+| General | Preferences | Ctrl+, | Not available |
 | General | AI: new request from a description | Ctrl+Shift+U | Alt+Shift+U |
 | General | AI: explain the response | Ctrl+Shift+X | Alt+Shift+X |
 | Request | New request | Ctrl+N | Alt+N |
