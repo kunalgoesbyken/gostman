@@ -36,6 +36,8 @@ const ENTRY_KEYS = { selector: "[data-history-entry]", orientation: ORIENTATION.
 
 const entrySelector = (id) => `[data-history-entry="${CSS.escape(id)}"]`
 
+const SHORT_DATE = { month: "short", day: "numeric" }
+
 const AGE_STEPS = [
   { below: HOUR_MS, unit: MINUTE_MS, key: "minutes" },
   { below: DAY_MS, unit: HOUR_MS, key: "hours" },
@@ -49,7 +51,8 @@ function relativeTime(isoString) {
   const step = AGE_STEPS.find(({ below }) => elapsed < below)
   if (!step) {
     const date = formatDate(sentAt)
-    return { short: date, spoken: HISTORY_TEXT.sentAgoSpoken.date(date) }
+    const short = sentAt.getFullYear() === new Date().getFullYear() ? formatDate(sentAt, SHORT_DATE) : date
+    return { short, spoken: HISTORY_TEXT.sentAgoSpoken.date(date) }
   }
   const count = Math.floor(elapsed / step.unit)
   return { short: HISTORY_TEXT.sentAgo[step.key](count), spoken: HISTORY_TEXT.sentAgoSpoken[step.key](count) }
@@ -58,7 +61,7 @@ function relativeTime(isoString) {
 function SentAt({ timestamp }) {
   const { short, spoken } = relativeTime(timestamp)
   return (
-    <span className="shrink-0 pe-1 text-2xs">
+    <span className="min-w-8 shrink-0 pe-1 text-end text-2xs tabular-nums">
       <span aria-hidden="true">{short}</span>
       <span className="sr-only">{spoken}</span>
     </span>
@@ -120,40 +123,50 @@ function HistoryRow({ entry, isTabStop, isMenuOpen, onOpen, onDelete, onFocus, o
 
 const NO_FILTERS = { range: RANGE_ANY, folderId: ALL_FOLDERS, tag: ALL_TAGS, statusClass: ALL_STATUSES }
 
+const FILTER_CLASS = "min-w-28 flex-1"
+
 function HistoryFilters({ filters, onChange, folderOptions, tags, canGroup, isGrouped, onGroupedChange, view, onViewChange }) {
   const choose = (name) => (event) => onChange({ ...filters, [name]: event.target.value })
   return (
-    <div className="flex flex-col gap-1 px-3 pb-1">
-      <SegmentedControl
-        label={HISTORY_TEXT.view}
-        options={HISTORY_VIEWS.map((name) => ({ value: name, label: HISTORY_TEXT.views[name] }))}
-        value={view}
-        onChange={onViewChange}
-      />
-      <div className="flex gap-1">
-        <div className="min-w-0 flex-1">
+    <div className="flex flex-col gap-1.5 border-b border-border px-3 py-2">
+      <div className="flex gap-1.5">
+        <SegmentedControl
+          stretch
+          className="flex-1"
+          label={HISTORY_TEXT.view}
+          options={HISTORY_VIEWS.map((name) => ({ value: name, label: HISTORY_TEXT.views[name] }))}
+          value={view}
+          onChange={onViewChange}
+        />
+        {canGroup && <IconButton label={HISTORY_TEXT.groupByDate} icon={CalendarDays} variant="outline" aria-pressed={isGrouped} onClick={() => onGroupedChange(!isGrouped)} />}
+      </div>
+      <div className="flex flex-wrap gap-1.5">
+        <div className={FILTER_CLASS}>
           <Select value={filters.range} onChange={choose("range")} aria-label={HISTORY_TEXT.range}>
             {RANGES.map((range) => <option key={range} value={range}>{HISTORY_TEXT.ranges[range]}</option>)}
           </Select>
         </div>
-        {canGroup && <IconButton label={HISTORY_TEXT.groupByDate} icon={CalendarDays} variant="outline" aria-pressed={isGrouped} onClick={() => onGroupedChange(!isGrouped)} className="h-7 w-7 shrink-0" />}
-      </div>
-      <div className="grid grid-cols-2 gap-1">
-        <Select value={filters.statusClass} onChange={choose("statusClass")} aria-label={HISTORY_TEXT.status}>
-          <option value={ALL_STATUSES}>{HISTORY_TEXT.allStatuses}</option>
-          {STATUS_CLASSES.map((name) => <option key={name} value={name}>{HISTORY_TEXT.calls.classes[name]}</option>)}
-        </Select>
-        {folderOptions.length > 0 && (
-          <Select value={filters.folderId} onChange={choose("folderId")} aria-label={HISTORY_TEXT.folder}>
-            <option value={ALL_FOLDERS}>{HISTORY_TEXT.allFolders}</option>
-            {folderOptions.map(({ folder, path }) => <option key={folder.id} value={folder.id}>{path.join(" / ")}</option>)}
+        <div className={FILTER_CLASS}>
+          <Select value={filters.statusClass} onChange={choose("statusClass")} aria-label={HISTORY_TEXT.status}>
+            <option value={ALL_STATUSES}>{HISTORY_TEXT.allStatuses}</option>
+            {STATUS_CLASSES.map((name) => <option key={name} value={name}>{HISTORY_TEXT.calls.classes[name]}</option>)}
           </Select>
+        </div>
+        {folderOptions.length > 0 && (
+          <div className={FILTER_CLASS}>
+            <Select value={filters.folderId} onChange={choose("folderId")} aria-label={HISTORY_TEXT.folder}>
+              <option value={ALL_FOLDERS}>{HISTORY_TEXT.allFolders}</option>
+              {folderOptions.map(({ folder, path }) => <option key={folder.id} value={folder.id}>{path.join(" / ")}</option>)}
+            </Select>
+          </div>
         )}
         {tags.length > 0 && (
-          <Select value={filters.tag} onChange={choose("tag")} aria-label={HISTORY_TEXT.tag}>
-            <option value={ALL_TAGS}>{HISTORY_TEXT.allTags}</option>
-            {tags.map((tag) => <option key={tag} value={tag}>{tag}</option>)}
-          </Select>
+          <div className={FILTER_CLASS}>
+            <Select value={filters.tag} onChange={choose("tag")} aria-label={HISTORY_TEXT.tag}>
+              <option value={ALL_TAGS}>{HISTORY_TEXT.allTags}</option>
+              {tags.map((tag) => <option key={tag} value={tag}>{tag}</option>)}
+            </Select>
+          </div>
         )}
       </div>
     </div>

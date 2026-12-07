@@ -37,7 +37,7 @@ function useFitsInRow(isMeasured) {
   return { rowRef, measureRef, ...fit }
 }
 
-function Segments({ label, options, value, onChange }) {
+function Segments({ label, options, value, onChange, stretch }) {
   const tabStop = tabStopOf(options.map((option) => option.value), value)
 
   return (
@@ -45,7 +45,7 @@ function Segments({ label, options, value, onChange }) {
       role="radiogroup"
       aria-label={label}
       onKeyDown={(event) => moveFocus(event, RADIO_KEYS)}
-      className={cn(GROUP_CLASS, "overflow-x-auto scrollbar-none")}
+      className={cn(GROUP_CLASS, "overflow-x-auto scrollbar-none", stretch && "w-full")}
     >
       {options.map((option) => (
         <button
@@ -55,7 +55,7 @@ function Segments({ label, options, value, onChange }) {
           aria-checked={option.value === value}
           tabIndex={option.value === tabStop ? 0 : -1}
           onClick={() => onChange(option.value)}
-          className={cn(OPTION_CLASS, option.value === value ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground")}
+          className={cn(OPTION_CLASS, stretch && "flex-1 justify-center", option.value === value ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground")}
         >
           <Mark option={option} />
           {option.label}
@@ -77,14 +77,14 @@ function CompactChoice({ label, options, value, onChange }) {
   )
 }
 
-export function SegmentedControl({ label, options, value, onChange, className }) {
+export function SegmentedControl({ label, options, value, onChange, className, stretch = false }) {
   const canCompact = hasTextLabels(options)
   const { rowRef, measureRef, fits, fullWidth } = useFitsInRow(canCompact)
   const Choice = fits ? Segments : CompactChoice
 
   return (
     <div ref={rowRef} style={{ flexBasis: fullWidth }} className={cn("relative flex max-h-max min-w-0 shrink", className)}>
-      <Choice label={label} options={options} value={value} onChange={onChange} />
+      <Choice label={label} options={options} value={value} onChange={onChange} stretch={stretch} />
       {canCompact && (
         <div aria-hidden="true" className="pointer-events-none invisible absolute left-0 top-0 h-0 w-0 overflow-hidden">
           <div ref={measureRef} className={cn(GROUP_CLASS, "w-max")}>
