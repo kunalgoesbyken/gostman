@@ -24,7 +24,7 @@ function JournalRow({ row, isTabStop, isMenuOpen, onOpen, onDelete, onFocus, onO
   return (
     <li
       onContextMenu={openMenu}
-      className={cn("group flex h-11 items-center pe-1.5 text-xs hover:bg-accent hover:text-foreground", isMenuOpen ? "bg-accent text-foreground" : "text-muted-foreground")}
+      className={cn("group flex h-12 items-center pe-1.5 text-xs hover:bg-accent hover:text-foreground", isMenuOpen ? "bg-accent text-foreground" : "text-muted-foreground")}
     >
       <button
         type="button"
@@ -35,17 +35,15 @@ function JournalRow({ row, isTabStop, isMenuOpen, onOpen, onDelete, onFocus, onO
         onFocus={() => onFocus(row.id)}
         onKeyDown={removeOnKey}
         title={`${entry.url}\n${callLabel(call)}`}
-        className="flex h-full min-w-0 flex-1 flex-col justify-center gap-0.5 ps-3 text-start"
+        className="grid h-full min-w-0 flex-1 grid-cols-[4.75rem_minmax(0,1fr)] content-center items-baseline gap-x-2 gap-y-1 ps-3 text-start"
       >
-        <span className="flex min-w-0 items-center gap-1.5">
-          <span className="min-w-[11ch] shrink-0 font-mono text-2xs tabular-nums">{formatTime(new Date(timeOf(call)))}</span>
-          <MethodTag compact method={entry.method} className="w-10" />
-          <span className="min-w-0 flex-1 truncate">{requestNameOf(entry)}</span>
-        </span>
-        <span className="flex min-w-0 items-center gap-1.5 whitespace-nowrap font-mono text-2xs tabular-nums">
-          <CallStatus call={call} title={statusText(call)} className="inline-block min-w-0 shrink truncate" />
+        <span className="whitespace-nowrap font-mono text-2xs tabular-nums">{formatTime(new Date(timeOf(call)))}</span>
+        <span className="truncate">{requestNameOf(entry)}</span>
+        <MethodTag compact method={entry.method} className="justify-self-start" />
+        <span className="flex min-w-0 items-center gap-1.5 overflow-hidden whitespace-nowrap font-mono text-2xs tabular-nums">
+          <CallStatus call={call} title={statusText(call)} className={call.statusCode > 0 ? "shrink-0" : "inline-block min-w-0 truncate"} />
           {call.durationMs !== null && <span className="shrink-0">{durationText(call.durationMs)}</span>}
-          {call.size !== null && <span className="shrink-0">{sizeText(call.size)}</span>}
+          {call.size !== null && <span className="min-w-0 truncate">{sizeText(call.size)}</span>}
           {call.source && <span className="min-w-0 truncate font-sans">{sourceText(call.source)}</span>}
         </span>
       </button>
