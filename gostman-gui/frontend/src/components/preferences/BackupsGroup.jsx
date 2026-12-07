@@ -70,7 +70,7 @@ export function BackupsGroup({ backups, hint, note }) {
       {status ? (
         <p role="status" className="text-2xs text-muted-foreground">{status}</p>
       ) : (
-        <ul className="divide-y divide-border rounded-md border border-border">
+        <ul className="divide-y divide-border">
           {listed.map((backup) => <BackupRow key={backup.id} backup={backup} onRestore={backups.confirmRestore} />)}
         </ul>
       )}

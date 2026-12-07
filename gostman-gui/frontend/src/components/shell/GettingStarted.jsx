@@ -82,7 +82,7 @@ function StepMarker({ number, isDone, isNext }) {
     <span
       aria-hidden="true"
       className={cn(
-        "flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-3xs font-semibold",
+        "flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-2xs font-semibold",
         isDone && "border-success bg-success text-success-foreground",
         isNext && "border-primary text-primary",
         !isDone && !isNext && "border-border text-muted-foreground"
@@ -112,10 +112,10 @@ function VariableLegend({ lead, entries }) {
 function Step({ id, number, isDone, isNext, onBegin }) {
   const text = TEXT.steps[id]
   return (
-    <li className={cn("flex gap-3 rounded-md px-2 py-1", isNext && "bg-accent py-2")} aria-current={isNext ? "step" : undefined}>
+    <li className={cn("flex gap-3 py-1.5", isNext && "pb-2")} aria-current={isNext ? "step" : undefined}>
       <StepMarker number={number} isDone={isDone} isNext={isNext} />
       <div className="min-w-0 flex-1">
-        <p className={cn("text-xs font-medium leading-5", isDone && "text-muted-foreground")}>
+        <p className={cn("text-xs font-medium leading-5", isNext && "font-semibold", isDone && "text-muted-foreground")}>
           {isDone && <span className="sr-only">{TEXT.done}: </span>}
           {text.title}
         </p>
@@ -163,7 +163,7 @@ export function GettingStartedChecklist({ progress, onBegin, onHide }) {
   return (
     <section aria-label={TEXT.title} className="flex flex-col gap-2">
       <div className="flex items-center gap-3">
-        <h3 className="text-xs font-semibold">{TEXT.title}</h3>
+        <h3 className="text-sm font-semibold">{TEXT.title}</h3>
         <span className="text-xs text-muted-foreground">{TEXT.progress(doneCount, steps.length)}</span>
         {onHide && (
           <Button variant="ghost" size="sm" className="ms-auto" title={TEXT.hideLabel} onClick={onHide}>
@@ -175,7 +175,7 @@ export function GettingStartedChecklist({ progress, onBegin, onHide }) {
       {isComplete ? (
         <Completed />
       ) : (
-        <ol className="-mx-2 flex flex-col gap-0.5">
+        <ol className="flex flex-col">
           {steps.map((step, index) => (
             <Step key={step.id} id={step.id} number={index + 1} isDone={step.isDone} isNext={step.id === nextId} onBegin={onBegin} />
           ))}

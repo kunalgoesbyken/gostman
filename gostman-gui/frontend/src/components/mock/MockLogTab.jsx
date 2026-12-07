@@ -15,7 +15,7 @@ const CLOCK_OPTIONS = { hour12: false, hour: "2-digit", minute: "2-digit", secon
 
 function EntryDetails({ entry }) {
   return (
-    <div className="flex flex-col gap-1 border-b border-border bg-muted/30 px-4 py-2 text-xs">
+    <div className="flex flex-col gap-1 border-b border-border px-4 py-2 text-xs">
       <SectionLabel>{MOCK_TEXT.logHeaders}</SectionLabel>
       <dl dir="ltr" className="grid grid-cols-[minmax(0,12rem)_minmax(0,1fr)] gap-x-3 font-mono">
         {entry.headers.map((header, index) => (

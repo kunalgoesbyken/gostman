@@ -3,9 +3,9 @@ import { ShieldCheck } from "lucide-react"
 import { BrandIcon } from "../ui/brandIcon"
 import { Button } from "../ui/button"
 import { Checkbox } from "../ui/checkbox"
-import { Dialog, DialogBody, DialogFooter, DialogHeader, DialogTitle } from "../ui/dialog"
+import { Dialog, DialogBody, DialogFooter, DialogHeader, DialogNote, DialogTitle } from "../ui/dialog"
 import { toolWindow } from "../../lib/shell/dialogWindows"
-import { Notice, SectionLabel } from "../ui/panel"
+import { SectionLabel } from "../ui/panel"
 import { SegmentedControl } from "../ui/segmented"
 import { Textarea } from "../ui/textarea"
 import { SkeletonLines } from "../ui/skeleton"
@@ -25,7 +25,7 @@ const SCRIPT_KINDS = [
   { value: SCRIPT_POST, get label() { return AI_TEXT.postResponse } },
 ]
 
-const PRE_CLASS = "overflow-auto whitespace-pre-wrap rounded border border-border bg-muted/40 p-2 font-mono text-xs"
+const PRE_CLASS = "overflow-auto whitespace-pre-wrap rounded border border-border p-2 font-mono text-xs"
 
 function Note({ text }) {
   return text ? <p className="text-xs text-muted-foreground">{text}</p> : null
@@ -65,9 +65,7 @@ function PreviewStage({ dialog, host, skipNextTime, onSkipChange }) {
   const bytes = new TextEncoder().encode(scrubbed.system + scrubbed.user).length
   return (
     <div className="flex flex-col gap-3">
-      <Notice tone="muted" icon={ShieldCheck} edge="border">
-        {AI_TEXT.previewNote(host, formatBytes(bytes), tokens, includeValues)}
-      </Notice>
+      <DialogNote icon={ShieldCheck}>{AI_TEXT.previewNote(host, formatBytes(bytes), tokens, includeValues)}</DialogNote>
       <SectionLabel>{AI_TEXT.instructions}</SectionLabel>
       <pre dir="ltr" className={cn("max-h-32", PRE_CLASS)}>{scrubbed.system}</pre>
       <SectionLabel>{AI_TEXT.content}</SectionLabel>

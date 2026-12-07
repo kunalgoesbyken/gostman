@@ -48,7 +48,7 @@ function Source({ link }) {
         <p className="text-sm font-semibold text-foreground"><bdi dir="ltr">{link.host}</bdi></p>
       </Field>
       <Field label={OPEN_LINK_TEXT.addressLabel}>
-        <p dir="ltr" className="break-all rounded-md border border-border p-2 font-mono text-xs text-foreground">{link.url}</p>
+        <p dir="ltr" className="break-all font-mono text-xs text-foreground">{link.url}</p>
       </Field>
     </div>
   )
@@ -91,7 +91,7 @@ function Review({ link, fetchLink, importer, onImport, onClose }) {
       <DialogBody className="flex flex-col gap-3">
         <p className="text-xs text-muted-foreground">{OPEN_LINK_TEXT.intro}</p>
         <Source link={link} />
-        <p className="text-xs text-warning">{OPEN_LINK_TEXT.trustNote}</p>
+        <p className="text-xs text-muted-foreground">{OPEN_LINK_TEXT.trustNote}</p>
         {state === FETCHING && <SkeletonLines label={OPEN_LINK_TEXT.downloading} lines={3} className="p-0" />}
         {state.status === FAILED && <p role="alert" className="text-xs text-destructive">{state.error}</p>}
         {state.status === READY && <Detected result={state.result} host={state.host} />}

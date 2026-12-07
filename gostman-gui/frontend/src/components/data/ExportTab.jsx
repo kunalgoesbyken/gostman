@@ -142,10 +142,7 @@ function ExportReport({ notes, warnings, tool }) {
     <section
       role="status"
       aria-label={EXPORT_TEXT.reportLabel}
-      className={cn(
-        "flex shrink-0 flex-col gap-2 rounded-md border p-3 text-xs [overflow-wrap:anywhere]",
-        hasWarnings ? "border-warning/40" : "border-border"
-      )}
+      className="flex shrink-0 flex-col gap-3 text-xs [overflow-wrap:anywhere]"
     >
       {hasWarnings && (
         <div className="flex flex-col gap-1.5">

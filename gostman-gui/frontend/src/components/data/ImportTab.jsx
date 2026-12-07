@@ -74,7 +74,7 @@ function ImportSummary({ result, grow, onImport, onBrowse }) {
   const isUnlinked = result.spec && !result.spec.source
   const isGrowing = grow && (result.sources?.length > 1 || isUnlinked || notes.length + warnings.length + skipped.length > 0)
   return (
-    <div role="status" className={cn("flex items-start gap-3 rounded-md border border-border p-3", isGrowing ? "min-h-0 flex-1" : "shrink-0")}>
+    <div role="status" className={cn("flex items-start gap-3", isGrowing ? "min-h-0 flex-1" : "shrink-0")}>
       <div className={cn("min-w-0 flex-1 overflow-y-auto text-xs [overflow-wrap:anywhere]", isGrowing ? "self-stretch" : "max-h-40")}>
         {result.sources ? <SourceLines result={result} /> : (
           <p className="font-medium text-foreground">
@@ -101,7 +101,7 @@ function ImportSummary({ result, grow, onImport, onBrowse }) {
 
 function ImportFailure({ error, openUrl, onOpenRequest }) {
   return (
-    <div className="flex shrink-0 items-start gap-3 rounded-md border border-border p-3">
+    <div className="flex shrink-0 items-start gap-3">
       <p role="alert" className="max-h-32 min-w-0 flex-1 overflow-y-auto whitespace-pre-wrap text-xs text-destructive [overflow-wrap:anywhere]">
         {error}
       </p>
@@ -277,8 +277,8 @@ export function ImportTab({ openapi, importer, onPickSpecFile, onImport, onImpor
         onDragOver={handleDragOver}
         onDragLeave={() => setIsDragOver(false)}
         className={cn(
-          "flex shrink-0 items-center gap-3 rounded-md border border-dashed border-border p-3",
-          isDragOver && "border-primary"
+          "flex shrink-0 items-center gap-3 rounded-md max-sm:flex-col max-sm:items-start",
+          isDragOver && "ring-1 ring-primary"
         )}
       >
         <input ref={fileInputRef} type="file" multiple accept={ACCEPTED_FILES} onChange={handlePick} className="hidden" />
@@ -316,7 +316,7 @@ export function ImportTab({ openapi, importer, onPickSpecFile, onImport, onImpor
       )}
 
       {sharedReference !== null && (
-        <div className="shrink-0 rounded-md border border-border p-3">
+        <div className="shrink-0">
           <ShareOpener
             key={sharedReference}
             reference={sharedReference}

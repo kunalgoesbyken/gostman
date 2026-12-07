@@ -8,6 +8,10 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 
 - Open Gostman from your file manager. On Windows the installer adds **Open with > Gostman** for `.yaml`, `.yml` and `.json` files and **Open in Gostman** on folders (under **Show more options** on Windows 11), as a component you can untick (`/EXPLORER=0` for a silent install); your default program for those files does not change, and the uninstaller removes every entry. The Linux app entry and the macOS app list Gostman for YAML files and folders too (the macOS part is untested). A request file inside a folder workspace opens that workspace and the request, a folder opens its workspace (an untrusted one stays restricted, as with **Open folder**), a Postman, OpenAPI or Gostman export outside any workspace goes to the import review, and anything else shows a short message. Also works when Gostman is already running. See [Folders, mock server and capture](docs/workspaces-and-mock.md#open-from-your-file-manager-desktop).
 
+### Changed
+
+- Dialogs are calmer and flatter. The boxes inside them are gone (the import drop area and results, the export report, the secret scan warning, the share link and its list, update and backup panels, the delete-all-data warning, the load test figures): they are plain text with spacing and thin lines now. Every dialog that blocks the app dims the page the same way, so Environments and Preferences no longer float undimmed while a smaller dialog dims. The tool dialogs show their title and what they do in one header, and What's new fits its text instead of opening a tall window. The welcome panel on first run is flat too, with clearer headings, and the smallest text (request method labels, the version in the status bar) is a little bigger.
+
 ### Fixed
 
 - After you trusted a folder, the response panel kept showing "Folder not trusted" with its Trust button, and a closed tab showed it again when reopened. Trusting a folder now clears that error from every open tab (the response, its list in the response history, the OAuth 2.0 and MCP messages), and **Trust this folder** in the response panel sends the request again once you confirm.

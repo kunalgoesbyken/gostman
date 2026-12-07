@@ -1,14 +1,11 @@
 import { Button } from "../ui/button"
 import { Dialog, DialogBody, DialogFooter, DialogHeader, DialogTitle } from "../ui/dialog"
-import { toolWindow } from "../../lib/shell/dialogWindows"
 import { useFeatureAccess } from "../../lib/features/featureAccess"
 import { featureBlurb, featureById, featureTitle } from "../../lib/features/featureIndex"
 import { FEATURES_TEXT as TEXT } from "../../lib/features/featuresText"
 import { latestRelease, releasesBetween } from "../../lib/features/releaseNotes"
 import { APP_VERSION } from "../../lib/appVersion"
 import { useAppStore } from "../../store/appStore"
-
-const WHATS_NEW_WINDOW = toolWindow("whats-new", "compact")
 
 function Release({ release, canTry, onTry }) {
   const features = release.ids.map(featureById).filter(Boolean)
@@ -52,11 +49,11 @@ export function WhatsNewDialog({ onClose }) {
   }
 
   return (
-    <Dialog label={TEXT.whatsNewTitle} floating={WHATS_NEW_WINDOW} onClose={onClose}>
+    <Dialog label={TEXT.whatsNewTitle} onClose={onClose}>
       <DialogHeader onClose={onClose}>
         <DialogTitle>{TEXT.whatsNewTitle}</DialogTitle>
       </DialogHeader>
-      <DialogBody className="flex max-h-[60vh] flex-col gap-4">
+      <DialogBody className="flex flex-col gap-4">
         {releases.map((release) => <Release key={release.version} release={release} canTry={canTry} onTry={tryFeature} />)}
       </DialogBody>
       <DialogFooter>

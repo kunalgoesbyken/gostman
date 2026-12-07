@@ -104,7 +104,7 @@ function UpdateCard({ updates }) {
   const Icon = content.icon
 
   return (
-    <section aria-live="polite" className="space-y-2.5 rounded-md border border-border p-3">
+    <section aria-live="polite" className="space-y-2.5">
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <div className="min-w-0 flex-1 basis-48">
           <p className={cn("flex items-center gap-1.5 text-xs font-medium", content.tone)}>

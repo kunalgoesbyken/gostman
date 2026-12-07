@@ -107,7 +107,7 @@ function SharePreview({ summary }) {
         </>
       )}
       {warnings.map((warning) => <p key={warning} className="text-warning">{warning}</p>)}
-      <ul aria-label={SHARE_OPEN_TEXT.requestsLabel} className="max-h-48 min-h-0 overflow-y-auto rounded-md border border-border py-1">
+      <ul aria-label={SHARE_OPEN_TEXT.requestsLabel} className="max-h-48 min-h-0 overflow-y-auto border-y border-border py-1">
         {requests.map((request) => (
           <li key={request.id} className="flex items-center gap-2 px-2 py-0.5">
             <MethodTag method={request.method} className="w-12" />
