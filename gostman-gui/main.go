@@ -81,7 +81,7 @@ func main() {
 		OnShutdown:       app.closeDown,
 		Menu:             applicationMenu(),
 		Windows:          windowsOptions(theme),
-		Mac:              &mac.Options{OnUrlOpen: app.receiveLink},
+		Mac:              &mac.Options{OnUrlOpen: app.receiveLink, OnFileOpen: app.receiveFile},
 		Bind:             []interface{}{app},
 		SingleInstanceLock: &options.SingleInstanceLock{
 			UniqueId:               singleInstanceID,

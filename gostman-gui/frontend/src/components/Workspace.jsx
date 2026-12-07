@@ -44,6 +44,8 @@ import { VARS_PANEL } from "../lib/request/requestSections"
 import { formValueEntry } from "../lib/variables/variablesForm"
 import { forgetSharedLink, pendingSharedLink, subscribeToSharedLink } from "../lib/data/sharedLink"
 import { currentOpenLink, dismissOpenLink, subscribeToOpenLink } from "../lib/data/openLink"
+import { createOpenedPathHandler } from "../lib/storage/openedPathActions"
+import { handleOpenedPaths } from "../lib/storage/openedPaths"
 import { exportableVariables, foldersWithoutSecrets, listWithoutSecrets, withoutSecretValues } from "../lib/variables/variableScopes"
 import { startSpecWatch } from "../lib/specs/specWatch"
 import { createWorkspaceActions } from "../lib/workspaceActions"
@@ -66,6 +68,7 @@ const IncomingShareDialog = lazyDialog(() => import("./data/IncomingShareDialog"
 const ScanDialog = lazyDialog(() => import("./tools/ScanDialog"), "ScanDialog")
 const NegativeDialog = lazyDialog(() => import("./tools/NegativeDialog"), "NegativeDialog")
 const OpenLinkDialog = lazyDialog(() => import("./data/OpenLinkDialog"), "OpenLinkDialog")
+const OpenFileDialog = lazyDialog(() => import("./data/OpenFileDialog"), "OpenFileDialog")
 const CookiesDialog = lazyDialog(() => import("./auth/CookiesDialog"), "CookiesDialog")
 const NetworkDialog = lazyDialog(() => import("./auth/NetworkDialog"), "NetworkDialog")
 const ExamplesDialog = lazyDialog(() => import("./request/ExamplesDialog"), "ExamplesDialog")
@@ -409,6 +412,10 @@ export function LoadedWorkspace({ backend, onBack }) {
   useEffect(returnFocusFromClosedSidebar, [])
   usePersistence(backend)
   useEffect(() => actions.storage?.followDisk(), [actions])
+  useEffect(() => {
+    if (!actions.storage || !backend.storage) return undefined
+    return handleOpenedPaths(createOpenedPathHandler({ storage: backend.storage, storageActions: actions.storage, goToRequest: actions.goToRequest }))
+  }, [actions, backend])
   useEffect(() => actions.startKeepingResponses(), [actions])
   useEffect(() => startSpecWatch(actions.openapi), [actions])
   useEffect(() => {
@@ -578,7 +585,10 @@ export function LoadedWorkspace({ backend, onBack }) {
           />
         )}
         {sharedLink && <IncomingShareDialog reference={sharedLink} onImport={actions.importShared} onClose={forgetSharedLink} />}
-        {openLink && (
+        {openLink?.file && (
+          <OpenFileDialog key={openLink.serial} file={openLink.file} importer={actions.importer} onImport={actions.importShared} onClose={dismissOpenLink} />
+        )}
+        {openLink && !openLink.file && (
           <OpenLinkDialog link={openLink} fetchLink={backend.fetchLink} importer={actions.importer} onImport={actions.importShared} onClose={dismissOpenLink} />
         )}
         {cookiesDialogOpen && <CookiesDialog onClose={closeCookiesDialog} />}

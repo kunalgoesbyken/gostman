@@ -113,6 +113,54 @@ ShowInstDetails show # This will always show the installation details.
 !insertmacro gostman.pathFunctions "" ${ENV_ROOT} "${ENV_KEY}"
 !insertmacro gostman.pathFunctions "un." ${ENV_ROOT} "${ENV_KEY}"
 
+!define EXPLORER_PROGID "Gostman.File"
+!define EXPLORER_VERB "OpenInGostman"
+!define EXPLORER_VERB_TEXT "Open in Gostman"
+!define CLASSES_KEY "Software\Classes"
+!define APPLICATION_KEY "${CLASSES_KEY}\Applications\${PRODUCT_EXECUTABLE}"
+!define PROGID_KEY "${CLASSES_KEY}\${EXPLORER_PROGID}"
+!define EXPLORER_COMMAND "$\"$INSTDIR\${PRODUCT_EXECUTABLE}$\" $\"%1$\""
+!define EXPLORER_BACKGROUND_COMMAND "$\"$INSTDIR\${PRODUCT_EXECUTABLE}$\" $\"%V$\""
+
+!macro gostman.registerExplorer
+    SetRegView 64
+
+    WriteRegStr ${UNINST_ROOT} "${APPLICATION_KEY}" "FriendlyAppName" "${INFO_PRODUCTNAME}"
+    WriteRegStr ${UNINST_ROOT} "${APPLICATION_KEY}\DefaultIcon" "" "$INSTDIR\${PRODUCT_EXECUTABLE},0"
+    WriteRegStr ${UNINST_ROOT} "${APPLICATION_KEY}\shell\open" "FriendlyAppName" "${INFO_PRODUCTNAME}"
+    WriteRegStr ${UNINST_ROOT} "${APPLICATION_KEY}\shell\open\command" "" "${EXPLORER_COMMAND}"
+    WriteRegStr ${UNINST_ROOT} "${APPLICATION_KEY}\SupportedTypes" ".yaml" ""
+    WriteRegStr ${UNINST_ROOT} "${APPLICATION_KEY}\SupportedTypes" ".yml" ""
+    WriteRegStr ${UNINST_ROOT} "${APPLICATION_KEY}\SupportedTypes" ".json" ""
+
+    WriteRegStr ${UNINST_ROOT} "${PROGID_KEY}" "" "Gostman file"
+    WriteRegStr ${UNINST_ROOT} "${PROGID_KEY}\DefaultIcon" "" "$INSTDIR\${PRODUCT_EXECUTABLE},0"
+    WriteRegStr ${UNINST_ROOT} "${PROGID_KEY}\shell\open" "FriendlyAppName" "${INFO_PRODUCTNAME}"
+    WriteRegStr ${UNINST_ROOT} "${PROGID_KEY}\shell\open\command" "" "${EXPLORER_COMMAND}"
+    WriteRegNone ${UNINST_ROOT} "${CLASSES_KEY}\.yaml\OpenWithProgids" "${EXPLORER_PROGID}"
+    WriteRegNone ${UNINST_ROOT} "${CLASSES_KEY}\.yml\OpenWithProgids" "${EXPLORER_PROGID}"
+    WriteRegNone ${UNINST_ROOT} "${CLASSES_KEY}\.json\OpenWithProgids" "${EXPLORER_PROGID}"
+
+    WriteRegStr ${UNINST_ROOT} "${CLASSES_KEY}\Directory\shell\${EXPLORER_VERB}" "" "${EXPLORER_VERB_TEXT}"
+    WriteRegStr ${UNINST_ROOT} "${CLASSES_KEY}\Directory\shell\${EXPLORER_VERB}" "Icon" "$INSTDIR\${PRODUCT_EXECUTABLE},0"
+    WriteRegStr ${UNINST_ROOT} "${CLASSES_KEY}\Directory\shell\${EXPLORER_VERB}\command" "" "${EXPLORER_COMMAND}"
+    WriteRegStr ${UNINST_ROOT} "${CLASSES_KEY}\Directory\Background\shell\${EXPLORER_VERB}" "" "${EXPLORER_VERB_TEXT}"
+    WriteRegStr ${UNINST_ROOT} "${CLASSES_KEY}\Directory\Background\shell\${EXPLORER_VERB}" "Icon" "$INSTDIR\${PRODUCT_EXECUTABLE},0"
+    WriteRegStr ${UNINST_ROOT} "${CLASSES_KEY}\Directory\Background\shell\${EXPLORER_VERB}\command" "" "${EXPLORER_BACKGROUND_COMMAND}"
+!macroend
+
+!macro gostman.unregisterExplorer
+    SetRegView 64
+
+    DeleteRegKey ${UNINST_ROOT} "${APPLICATION_KEY}"
+    DeleteRegKey ${UNINST_ROOT} "${PROGID_KEY}"
+    DeleteRegValue ${UNINST_ROOT} "${CLASSES_KEY}\.yaml\OpenWithProgids" "${EXPLORER_PROGID}"
+    DeleteRegValue ${UNINST_ROOT} "${CLASSES_KEY}\.yml\OpenWithProgids" "${EXPLORER_PROGID}"
+    DeleteRegValue ${UNINST_ROOT} "${CLASSES_KEY}\.json\OpenWithProgids" "${EXPLORER_PROGID}"
+    DeleteRegKey ${UNINST_ROOT} "${CLASSES_KEY}\Directory\shell\${EXPLORER_VERB}"
+    DeleteRegKey ${UNINST_ROOT} "${CLASSES_KEY}\Directory\Background\shell\${EXPLORER_VERB}"
+!macroend
+
 !define WEBVIEW2_CLIENT_KEY "Software\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
 !define WEBVIEW2_DOWNLOAD_URL "https://developer.microsoft.com/microsoft-edge/webview2/"
 
@@ -288,9 +336,20 @@ Section "${PATH_SECTION_NAME}" SecPath
     ${EndIf}
 SectionEnd
 
+Section "Windows Explorer menus" SecExplorer
+    !insertmacro gostman.registerExplorer
+SectionEnd
+
 Section "-Finish"
     !insertmacro gostman.writeUninstaller
     SetRegView 64
+    ${IfNot} ${SectionIsSelected} ${SecExplorer}
+        !insertmacro gostman.unregisterExplorer
+        SetRegView 64
+        WriteRegDWORD ${UNINST_ROOT} "${UNINST_KEY}" "GostmanExplorer" 0
+    ${Else}
+        WriteRegDWORD ${UNINST_ROOT} "${UNINST_KEY}" "GostmanExplorer" 1
+    ${EndIf}
     ${If} ${SectionIsSelected} ${SecCli}
     ${OrIf} ${FileExists} "$INSTDIR\cli\gostman.exe"
         WriteRegDWORD ${UNINST_ROOT} "${UNINST_KEY}" "GostmanCli" 1
@@ -303,6 +362,7 @@ SectionEnd
     !insertmacro MUI_DESCRIPTION_TEXT ${SecApp} "The Gostman desktop app."
     !insertmacro MUI_DESCRIPTION_TEXT ${SecCli} "The gostman command for terminals, CI and coding agents, installed next to the app."
     !insertmacro MUI_DESCRIPTION_TEXT ${SecPath} "Lets you type gostman in any new terminal."
+    !insertmacro MUI_DESCRIPTION_TEXT ${SecExplorer} "Adds Gostman to the Open with list of .yaml, .yml and .json files and an Open in Gostman item to the folder menu. Your default programs stay as they are."
 !insertmacro MUI_FUNCTION_DESCRIPTION_END
 
 Function .onInit
@@ -322,6 +382,12 @@ Function .onInit
         ${IfNot} ${Errors}
         ${AndIf} $0 == 0
             !insertmacro UnselectSection ${SecCli}
+        ${EndIf}
+        ClearErrors
+        ReadRegDWORD $0 ${UNINST_ROOT} "${UNINST_KEY}" "GostmanExplorer"
+        ${IfNot} ${Errors}
+        ${AndIf} $0 == 0
+            !insertmacro UnselectSection ${SecExplorer}
         ${EndIf}
         StrCpy $R8 "has"
         StrCpy $R9 "$INSTDIR\cli"
@@ -347,6 +413,13 @@ Function .onInit
         !insertmacro UnselectSection ${SecPath}
     ${ElseIf} $R1 == "1"
         !insertmacro SelectSection ${SecCli}
+    ${EndIf}
+    StrCpy $R1 ""
+    ${GetOptions} $R0 "/EXPLORER=" $R1
+    ${If} $R1 == "0"
+        !insertmacro UnselectSection ${SecExplorer}
+    ${ElseIf} $R1 == "1"
+        !insertmacro SelectSection ${SecExplorer}
     ${EndIf}
 FunctionEnd
 
@@ -407,6 +480,7 @@ Section "uninstall"
 
     !insertmacro wails.unassociateFiles
     !insertmacro wails.unassociateCustomProtocols
+    !insertmacro gostman.unregisterExplorer
 
     !insertmacro gostman.deleteUninstaller
     RMDir "$INSTDIR"

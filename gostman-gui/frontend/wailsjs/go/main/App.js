@@ -418,6 +418,10 @@ export function RenameWorkspace(arg1, arg2) {
   return window['go']['main']['App']['RenameWorkspace'](arg1, arg2);
 }
 
+export function RequestIdAt(arg1) {
+  return window['go']['main']['App']['RequestIdAt'](arg1);
+}
+
 export function ResetData() {
   return window['go']['main']['App']['ResetData']();
 }
@@ -588,6 +592,10 @@ export function StreamRequest(arg1, arg2) {
 
 export function TakeOpenLinks() {
   return window['go']['main']['App']['TakeOpenLinks']();
+}
+
+export function TakeOpenPaths() {
+  return window['go']['main']['App']['TakeOpenPaths']();
 }
 
 export function TestSecretReference(arg1) {

@@ -27,7 +27,8 @@ type App struct {
 	inFlightMu sync.Mutex
 	inFlight   map[string]context.CancelFunc
 
-	links linkInbox
+	links inbox[OpenLink]
+	paths inbox[OpenPath]
 
 	frameless bool
 

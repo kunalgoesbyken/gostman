@@ -14,3 +14,4 @@ const text = messages('workspace', english, (t) => ({
 
 export const WORKSPACE_TEXT = text.workspace
 export const STORAGE_ACTIONS_TEXT = text.storageActions
+export const OPENED_PATHS_TEXT = text.openedPaths
