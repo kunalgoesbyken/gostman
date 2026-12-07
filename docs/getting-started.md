@@ -51,8 +51,10 @@ For a silent install or update (`/S`), these switches choose the parts. Put `/D=
 | `/PATH=1` | Install the command line and add it to the PATH, also on an update of a copy that did not have it there. |
 | `/CLI=0` | Leave out the command line, and with it the PATH entry. |
 | `/CLI=1` | Install the command line, also on an update of a copy that left it out. |
+| `/EXPLORER=0` | Leave out the Windows Explorer menus: Gostman in **Open with** for `.yaml`, `.yml` and `.json` files, and **Open in Gostman** on folders. |
+| `/EXPLORER=1` | Add the Explorer menus, also on an update of a copy that left them out. |
 
-Without switches a silent install installs the command line and adds it to the PATH, and a silent update keeps what the installed copy had. A copy installed before the command line existed gets the command line on its next update, but not the PATH entry.
+Without switches a silent install installs the command line, adds it to the PATH and adds the Explorer menus, and a silent update keeps what the installed copy had. A copy installed before the command line existed gets the command line on its next update, but not the PATH entry.
 
 The portable zip needs none of this: the app updates the `cli` folder beside it together with itself.
 

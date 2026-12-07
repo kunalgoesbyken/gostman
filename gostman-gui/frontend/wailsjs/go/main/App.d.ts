@@ -229,6 +229,8 @@ export function ReloadWorkspace():Promise<main.WorkspaceStatus>;
 
 export function RenameWorkspace(arg1:string,arg2:string):Promise<main.WorkspaceStatus>;
 
+export function RequestIdAt(arg1:string):Promise<string>;
+
 export function ResetData():Promise<void>;
 
 export function ResolveSecretReferences(arg1:Record<string, secrets.Ref>):Promise<Record<string, string>>;
@@ -314,6 +316,8 @@ export function StopMock():Promise<void>;
 export function StreamRequest(arg1:string,arg2:engine.Request):Promise<engine.Response>;
 
 export function TakeOpenLinks():Promise<Array<main.OpenLink>>;
+
+export function TakeOpenPaths():Promise<Array<main.OpenPath>>;
 
 export function TestSecretReference(arg1:secrets.Ref):Promise<number>;
 

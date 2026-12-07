@@ -16,18 +16,18 @@ type OpenLink struct {
 	Error string `json:"error,omitempty"`
 }
 
-type linkInbox struct {
+type inbox[T any] struct {
 	mu      sync.Mutex
-	waiting []OpenLink
+	waiting []T
 }
 
-func (i *linkInbox) add(link OpenLink) {
+func (i *inbox[T]) add(items ...T) {
 	i.mu.Lock()
 	defer i.mu.Unlock()
-	i.waiting = append(i.waiting, link)
+	i.waiting = append(i.waiting, items...)
 }
 
-func (i *linkInbox) take() []OpenLink {
+func (i *inbox[T]) take() []T {
 	i.mu.Lock()
 	defer i.mu.Unlock()
 	taken := i.waiting
@@ -48,19 +48,20 @@ func (a *App) receiveLink(raw string) {
 	wailsruntime.EventsEmit(a.ctx, openLinkEventName)
 }
 
-func (a *App) receiveArguments(args []string) {
+func (a *App) receiveArguments(args []string, directory string) {
 	if raw, found := deeplink.FindLink(args); found {
 		a.receiveLink(raw)
 	}
+	go a.receivePaths(args, directory)
 }
 
 func (a *App) receiveLaunchArguments() {
-	a.receiveArguments(os.Args[1:])
+	a.receiveArguments(os.Args[1:], "")
 }
 
 func (a *App) handleSecondInstance(data options.SecondInstanceData) {
 	a.showExistingWindow()
-	a.receiveArguments(data.Args)
+	a.receiveArguments(data.Args, data.WorkingDirectory)
 }
 
 func (a *App) TakeOpenLinks() []OpenLink {

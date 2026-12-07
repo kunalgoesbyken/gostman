@@ -105,14 +105,64 @@ func Inspect(root string) (State, error) {
 	if err != nil {
 		return Foreign, err
 	}
-	manifest, err := os.Lstat(filepath.Join(root, ManifestName))
-	if err == nil && manifest.Mode().IsRegular() {
+	if hasManifest(root) {
 		return Existing, nil
 	}
 	if hasVisibleEntries(entries) {
 		return Foreign, nil
 	}
 	return Empty, nil
+}
+
+func hasManifest(directory string) bool {
+	manifest, err := os.Lstat(filepath.Join(directory, ManifestName))
+	return err == nil && manifest.Mode().IsRegular()
+}
+
+func FindRoot(from string) (string, bool) {
+	directory, err := absoluteRoot(from)
+	if err != nil {
+		return "", false
+	}
+	for depth := 0; depth <= maxFolderDepth; depth++ {
+		if hasManifest(directory) {
+			return directory, true
+		}
+		parent := filepath.Dir(directory)
+		if parent == directory {
+			break
+		}
+		directory = parent
+	}
+	return "", false
+}
+
+func (w *Workspace) RequestIdAt(file string) (string, bool) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	relative, err := filepath.Rel(w.disk.root, file)
+	if err != nil || !filepath.IsLocal(relative) {
+		return "", false
+	}
+	wanted := filepath.ToSlash(relative)
+	for id, entry := range w.requests {
+		if entry.path == wanted {
+			return id, true
+		}
+	}
+	target, err := os.Stat(file)
+	if err != nil {
+		return "", false
+	}
+	for id, entry := range w.requests {
+		if !strings.EqualFold(entry.path, wanted) {
+			continue
+		}
+		if candidate, err := os.Stat(filepath.Join(w.disk.root, filepath.FromSlash(entry.path))); err == nil && os.SameFile(target, candidate) {
+			return id, true
+		}
+	}
+	return "", false
 }
 
 func absoluteRoot(root string) (string, error) {

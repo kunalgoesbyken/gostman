@@ -19,6 +19,27 @@ The control next to the logo shows where the collection lives. **Open folder** k
 
 ![The folder menu next to the logo: This computer, the recent folder, Open folder, Save collection to folder, Clone repository, Git, Reload from disk and Close folder](../screenshots/folder-menu.webp)
 
+## Open from your file manager (desktop)
+
+Gostman can be started from a file or a folder in your file manager. It is offered, never forced: the program that opens `.yaml`, `.yml` and `.json` files by default does not change.
+
+- **Windows:** right-click a `.yaml`, `.yml` or `.json` file and choose **Open with**, then **Gostman**. Right-click a folder, or the empty space inside one, and choose **Open in Gostman**. On Windows 11 the folder entry is under **Show more options**; the **Open with** entry is in the short menu. The installer adds these on its components page (**Windows Explorer menus**, on by default; `/EXPLORER=0` leaves them out of a silent install) and the uninstaller removes them, for all users or for you only, like the rest of the install. The portable zip does not add them.
+- **Linux:** the app entry offers Gostman for YAML files and folders in **Open With**.
+- **macOS:** Finder offers Gostman in **Open With** for YAML, JSON and folders. This has not been tested on a Mac yet.
+
+What happens depends on what you open:
+
+| You open | Gostman |
+| --- | --- |
+| A request file inside a folder workspace (the nearest parent holding a `gostman.yaml`) | Opens that workspace and the request in a tab |
+| `gostman.yaml` or `folder.yaml` of a workspace | Opens the workspace |
+| Another file inside a workspace | Opens the workspace and says the file is not a request in it |
+| A workspace folder, a folder inside one, or a repository root whose collection is in its `gostman` folder | Opens the workspace |
+| A file outside any workspace (Postman, OpenAPI, Insomnia, HAR, a Gostman export) | Shows the import review: what was found, and nothing is added until you choose **Import** |
+| A folder that is not a workspace, a file that does not exist, a file that is not text or is over 10 MB | A short message; nothing is created or changed |
+
+A folder you did not create opens with its scripts, OAuth 2.0 settings, local MCP commands and file reads switched off, exactly as with **Open folder**. A folder is never turned into a workspace from the file manager; use **Open folder** for that. If Gostman is already running, the window comes forward and takes the item; opening several files at once queues them. Up to 20 items are taken from one launch.
+
 ## Examples and the mock server (desktop)
 
 Save any response as a named example from the response panel (up to 20 per request, 2 MB each; cookie and authorization headers are not kept). The mock server, opened with **Mock server** at the bottom of the window, serves each request's method and path with one of its examples on `127.0.0.1`.

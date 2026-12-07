@@ -69,5 +69,17 @@
     "skippedNote": "These files were skipped and left unchanged. Fix them, then choose Reload from disk.",
     "problemAtLine": "{{path}} (line {{line}}): {{message}}",
     "problem": "{{path}}: {{message}}"
+  },
+  "openedPaths": {
+    "missing": "{{name}} was not found, so nothing was opened.",
+    "noWorkspace": "{{name}} is not a Gostman workspace, so nothing was opened. To use a folder as a collection, choose Open folder in Gostman, or import a file from it.",
+    "unreadable": "{{name}} could not be opened: {{detail}}",
+    "tooMany_one": "{{count}} more item was skipped because too many were opened at once.",
+    "tooMany_other": "{{count}} more items were skipped because too many were opened at once.",
+    "notRequest": "{{name}} is not a request in this workspace, so the workspace opened without it.",
+    "title": "Open a file",
+    "summary": "{{format}} · {{counts}}",
+    "trustNote": "Nothing is added until you choose Import. Only import files you trust.",
+    "reading": "Reading the file"
   }
 }

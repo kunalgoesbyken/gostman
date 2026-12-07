@@ -2,7 +2,8 @@ import { findOpenReference, toOpenCandidate } from './openSource'
 
 const listeners = new Set()
 let current = null
-let queued = null
+let serial = 0
+const queued = []
 
 const notify = () => listeners.forEach((listener) => listener())
 
@@ -13,8 +14,13 @@ function withoutFragment() {
 
 export function receiveOpenLink(candidate) {
   if (current === null) current = candidate
-  else queued = candidate
+  else queued.push(candidate)
   notify()
+}
+
+export function receiveOpenFile(file) {
+  serial += 1
+  receiveOpenLink({ file, serial })
 }
 
 export function receiveOpenAddress(raw) {
@@ -22,8 +28,7 @@ export function receiveOpenAddress(raw) {
 }
 
 export function dismissOpenLink() {
-  current = queued
-  queued = null
+  current = queued.shift() ?? null
   notify()
 }
 
