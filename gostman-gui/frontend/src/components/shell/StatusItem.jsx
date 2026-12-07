@@ -1,6 +1,7 @@
 import { cn } from "../../lib/utils"
+import { HOVER } from "../ui/interactive"
 
-export const STATUS_ITEM_CLASS = "inline-flex h-full items-center gap-1.5 px-2 transition-colors hover:bg-accent hover:text-foreground max-sm:px-3 [&_svg]:size-3 max-sm:[&_svg]:size-4"
+export const STATUS_ITEM_CLASS = `inline-flex h-full items-center gap-1.5 px-2 ${HOVER} max-sm:px-3 [&_svg]:size-3 max-sm:[&_svg]:size-4`
 
 export function StatusItem({ icon: Icon, label, className, ...props }) {
   return (

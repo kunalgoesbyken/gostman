@@ -10,6 +10,7 @@ import { ORIENTATION, moveFocus } from "../../lib/tree/rovingFocus"
 import { isRemoveKey } from "../../lib/shell/shortcuts"
 import { cn } from "../../lib/utils"
 import { selectActiveTab, useAppStore } from "../../store/appStore"
+import { rowClass } from "../ui/interactive"
 
 const ROW_KEYS = { selector: "[data-spec-row]", orientation: ORIENTATION.vertical }
 const SPEC_FILE_TYPES = ".json,.yaml,.yml"
@@ -33,7 +34,7 @@ function SpecRow({ spec, isActive, actions, onMenu }) {
         aria-current={isActive || undefined}
         onClick={() => actions.open(spec.id)}
         onKeyDown={handleKeyDown}
-        className={cn("flex h-7 min-w-0 flex-1 items-center gap-2 ps-3 pe-9 text-start text-xs hover:bg-accent", isActive ? "bg-accent text-foreground" : "text-muted-foreground")}
+        className={cn("flex h-7 min-w-0 flex-1 items-center gap-2 ps-3 pe-9 text-start text-xs", rowClass(isActive))}
       >
         <FileCode aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
         <span className="min-w-0 flex-1 truncate text-foreground">{spec.name}</span>

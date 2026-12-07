@@ -8,6 +8,7 @@ import { formatTime } from "../../lib/i18n/format"
 import { useMockStore } from "../../lib/mock/mockServer"
 import { MOCK_TEXT } from "../../lib/mock/mockText"
 import { statusVariant } from "../../lib/response/response"
+import { HOVER_FILL } from "../ui/interactive"
 
 const LOG_COLUMNS = "grid grid-cols-[4.5rem_4rem_minmax(0,1.5fr)_minmax(0,1fr)_2.5rem_3.5rem] items-center gap-2 px-4"
 const CELL = "truncate font-mono text-xs"
@@ -44,7 +45,7 @@ function RouteCell({ entry }) {
 const LogRow = memo(function LogRow({ entry, isOpen, onToggle }) {
   return (
     <li>
-      <button type="button" aria-expanded={isOpen} onClick={() => onToggle(entry.id)} className={`${LOG_COLUMNS} h-7 w-full border-b border-border text-start hover:bg-accent`}>
+      <button type="button" aria-expanded={isOpen} onClick={() => onToggle(entry.id)} className={`${LOG_COLUMNS} h-7 w-full border-b border-border text-start ${HOVER_FILL}`}>
         <span className={`${CELL} text-muted-foreground`}>{formatTime(entry.time, CLOCK_OPTIONS)}</span>
         <MethodTag method={entry.method} />
         <span title={entry.path} className={`${CELL} text-foreground`}>{entry.path}</span>

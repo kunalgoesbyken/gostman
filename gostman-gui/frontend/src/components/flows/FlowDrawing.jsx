@@ -5,6 +5,7 @@ import { TONE_FAILURE, TONE_MUTED, TONE_SUCCESS, jumpLabel, jumpTone } from "../
 import { END_NODE, START_NODE, pairKey, roundedPath } from "../../lib/flows/layout"
 import { stepTitle } from "../../lib/flows/validate"
 import { cn } from "../../lib/utils"
+import { HOVER } from "../ui/interactive"
 
 const ARROW_LENGTH = 6
 const ARROW_SPREAD = 3.5
@@ -162,7 +163,7 @@ export function Slot({ slot, index, requests, onAdd }) {
       title={label}
       onClick={(event) => onAdd(event.currentTarget, { parent: slot.parent, position: slot.position })}
       style={{ left: slot.x - SLOT_RADIUS, top: slot.y - SLOT_RADIUS }}
-      className="absolute flex h-5 w-5 items-center justify-center rounded-full border border-border bg-background text-muted-foreground hover:border-primary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className={`absolute flex h-5 w-5 items-center justify-center rounded-full border border-border bg-background text-muted-foreground ${HOVER} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`}
     >
       <Plus aria-hidden="true" className="h-3 w-3" />
     </button>

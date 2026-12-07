@@ -25,6 +25,7 @@ import { TRASH_TEXT } from "../../lib/tree/trashText"
 import { useShortcutLabel } from "../../hooks/useShortcuts"
 import { useIsBasicInterface } from "../../lib/appearance/preferences"
 import { cn } from "../../lib/utils"
+import { HIGHLIGHT, HOVER } from "./interactive"
 
 const command = (id, text, action, extra = {}) => ({ id, label: text.label, description: text.description, keywords: text.keywords, action, ...extra })
 
@@ -223,10 +224,10 @@ function paletteItems({ commands, requests, history, query, mode }) {
   ]
 }
 
-const rowClass = (isSelected, extra) => cn(
+const itemClass = (isSelected, extra) => cn(
   "flex h-10 w-full items-center gap-3 rounded-md px-3 text-start",
   extra,
-  isSelected && "bg-accent"
+  isSelected && HIGHLIGHT
 )
 
 function CommandRow({ id, command, isSelected, onSelect, onHover }) {
@@ -243,7 +244,7 @@ function CommandRow({ id, command, isSelected, onSelect, onHover }) {
       title={command.label}
       onClick={() => onSelect(command)}
       onMouseMove={onHover}
-      className={rowClass(isSelected, command.destructive && "text-destructive")}
+      className={itemClass(isSelected, command.destructive && "text-destructive")}
     >
       <Icon className="h-4 w-4 shrink-0 text-muted-foreground" />
       <span className="min-w-0 flex-1">
@@ -271,7 +272,7 @@ function RequestRow({ id, item, isSelected, onSelect, onHover }) {
       title={isHistory ? item.title : `${item.title}${item.path ? ` (${item.path})` : ""}`}
       onClick={() => onSelect(item)}
       onMouseMove={onHover}
-      className={rowClass(isSelected)}
+      className={itemClass(isSelected)}
     >
       <Icon className="h-4 w-4 shrink-0 text-muted-foreground" />
       <MethodTag method={item.method} className="w-12" />
@@ -394,7 +395,7 @@ function OpenCommandPalette({ mode, environments, activeEnvironmentId, workspace
             title={COMMAND_TEXT.shortcuts}
             aria-label={COMMAND_TEXT.shortcuts}
             onClick={onShowShortcuts}
-            className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded border border-border font-mono text-2xs text-muted-foreground hover:bg-accent hover:text-foreground"
+            className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded border border-border font-mono text-2xs text-muted-foreground ${HOVER}`}
           >
             ?
           </button>

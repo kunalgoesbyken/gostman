@@ -17,6 +17,7 @@ import { BUILDER_TEXT } from "../../lib/graphql/graphqlBuilderText"
 import { firstOperation, parseQuery, setArgumentIncluded, setFieldSelected, setFragmentSelected } from "../../lib/graphql/graphqlDocument"
 import { buildIndex } from "../../lib/graphql/graphqlModel"
 import { cn } from "../../lib/utils"
+import { HOVER } from "../ui/interactive"
 
 const ROW_HEIGHT_PX = 28
 const INDENT_PX = 14
@@ -39,7 +40,7 @@ function BuilderRow({ row, disabled, onToggleOpen, onToggleSelected }) {
   return (
     <div
       style={{ height: ROW_HEIGHT_PX, paddingInlineStart: BASE_INDENT_PX + row.depth * INDENT_PX }}
-      className="flex items-center gap-1.5 pe-2 text-xs hover:bg-accent"
+      className="flex items-center gap-1.5 pe-2 text-xs"
     >
       {row.composite ? (
         <button
@@ -47,7 +48,7 @@ function BuilderRow({ row, disabled, onToggleOpen, onToggleSelected }) {
           aria-expanded={row.open}
           aria-label={row.open ? BUILDER_TEXT.collapse : BUILDER_TEXT.expand}
           onClick={() => onToggleOpen(row)}
-          className="flex h-5 w-5 shrink-0 items-center justify-center rounded text-muted-foreground hover:text-foreground"
+          className={`flex h-5 w-5 shrink-0 items-center justify-center rounded text-muted-foreground ${HOVER}`}
         >
           <Chevron className="h-3.5 w-3.5 rtl:-scale-x-100" />
         </button>

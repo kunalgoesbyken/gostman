@@ -14,6 +14,7 @@ import { STATUS_BAR_TEXT as TEXT } from "../../lib/shell/statusBarText"
 import { frontWindow, minimizedWindows, minimizeWindow, showWindow, subscribeToWindows, trayProps } from "../../lib/shell/windowLayers"
 import { useAppStore } from "../../store/appStore"
 import { STATUS_ITEM_CLASS } from "../shell/StatusItem"
+import { HIGHLIGHT, HOVER } from "../ui/interactive"
 
 const IDLE = "idle"
 const ON = "on"
@@ -29,7 +30,7 @@ const TONE_CLASSES = {
 
 const PULSE_CLASS = "[&_svg]:motion-safe:animate-pulse"
 
-const CONTROL_CLASS = "inline-flex h-full items-center px-1 transition-colors hover:bg-accent hover:text-foreground max-sm:px-2 [&_svg]:size-2.5 max-sm:[&_svg]:size-3.5"
+const CONTROL_CLASS = `inline-flex h-full items-center px-1 ${HOVER} max-sm:px-2 [&_svg]:size-2.5 max-sm:[&_svg]:size-3.5`
 
 const portOf = (address) => {
   try {
@@ -227,7 +228,7 @@ function TrayItem({ item, isFront, isMinimized, onStop }) {
   }
 
   return (
-    <span className={cn("relative inline-flex h-full items-center", TONE_CLASSES[item.tone], pulses && PULSE_CLASS, item.isOpen && !isMinimized && "bg-accent/60")}>
+    <span className={cn("relative inline-flex h-full items-center", TONE_CLASSES[item.tone], pulses && PULSE_CLASS, item.isOpen && !isMinimized && HIGHLIGHT)}>
       <button type="button" title={hides ? TEXT.minimizeTool(item.name) : TEXT.showTool(item.name)} className={STATUS_ITEM_CLASS} {...trayProps(item.id)} onClick={toggle}>
         <item.icon aria-hidden="true" />
         <span className="max-lg:sr-only">{item.name}</span>

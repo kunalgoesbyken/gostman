@@ -6,8 +6,8 @@ import { parseRows, rowName } from "../../lib/request/rows"
 import { VARS_PANEL } from "../../lib/request/requestSections"
 import { UNRESOLVED_TEXT } from "../../lib/response/unresolvedText"
 import { parseExtractors } from "../../lib/request/chaining"
+import { LINK_BUTTON } from "../ui/interactive"
 
-const LINK_BUTTON = "font-medium text-primary underline-offset-2 hover:underline"
 const NAME_BUTTON = "me-1.5 rounded-sm font-mono text-foreground underline-offset-2 hover:underline"
 
 const describe = (isFailed, count) => (isFailed ? UNRESOLVED_TEXT.notDefined(count) : UNRESOLVED_TEXT.sentAsWritten(count))

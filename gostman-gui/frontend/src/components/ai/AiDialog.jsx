@@ -17,6 +17,7 @@ import {
 } from "../../lib/ai/session"
 import { SCRIPT_POST, SCRIPT_PRE, taskById } from "../../lib/ai/tasks"
 import { cn } from "../../lib/utils"
+import { HOVER_FILL } from "../ui/interactive"
 
 const AI_WINDOW = toolWindow("ai")
 
@@ -133,7 +134,7 @@ function Links({ links, onOpen }) {
     <ul className="flex flex-col gap-1">
       {links.map((link) => (
         <li key={link.label}>
-          <button type="button" onClick={() => onOpen(link)} className="w-full rounded px-2 py-1.5 text-start hover:bg-accent">
+          <button type="button" onClick={() => onOpen(link)} className={`w-full rounded px-2 py-1.5 text-start ${HOVER_FILL}`}>
             <span className="block truncate text-sm">{link.label}</span>
             <span className="block text-xs text-muted-foreground">{link.detail}</span>
           </button>

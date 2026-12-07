@@ -7,6 +7,7 @@ import { useFocusReturn } from "../../hooks/useFocusReturn"
 import { CLOSING_KEYS, menuTargetIndex } from "../../lib/tree/menuKeys"
 import { isOpenMenuOpener } from "../../lib/tree/menuOpener"
 import { cn } from "../../lib/utils"
+import { HOVER_FILL } from "./interactive"
 
 const VIEWPORT_MARGIN = 8
 const INDENT_STEP_PX = 12
@@ -42,7 +43,7 @@ function MenuItem({ item, onClose }) {
         title={item.label}
         style={{ paddingInlineStart: BASE_PADDING_PX + Math.min(item.indent || 0, MAX_INDENT_LEVELS) * INDENT_STEP_PX }}
         className={cn(
-          "flex h-7 w-full items-center gap-2 pe-3 text-start text-xs hover:bg-accent disabled:pointer-events-none disabled:opacity-40",
+          `flex h-7 w-full items-center gap-2 pe-3 text-start text-xs ${HOVER_FILL} disabled:pointer-events-none disabled:opacity-40`,
           item.destructive && "text-destructive",
           item.separated && "mt-1 border-t border-border"
         )}

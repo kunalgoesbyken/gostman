@@ -18,6 +18,7 @@ import { codeHostOf, pullRequestRemote } from "../../lib/codegen/codeHost"
 import { formatDateTime } from "../../lib/i18n/format"
 import { GIT_TEXT as TEXT } from "../../lib/git/gitText"
 import { reviewLines } from "../../lib/git/reviewText"
+import { HOVER_FILL_ENABLED } from "../ui/interactive"
 
 const ROW_CLASS = "flex min-h-9 items-center gap-2 border-b border-border px-3 text-xs"
 const FORM_CLASS = "flex shrink-0 items-center gap-2 border-b border-border px-3 py-2"
@@ -155,7 +156,7 @@ export function HistoryTab({ history, isReadOnly, actions }) {
               disabled={!history.path}
               onClick={() => actions.showVersion(commit)}
               style={{ height: ROW_HEIGHT }}
-              className="flex w-full items-center gap-2 border-b border-border pe-3 text-start text-xs enabled:hover:bg-accent"
+              className={`flex w-full items-center gap-2 border-b border-border pe-3 text-start text-xs ${HOVER_FILL_ENABLED}`}
             >
               {graph && <CommitGraphCell row={graph.rows[index]} width={graph.width} />}
               <span className={cn("min-w-0 flex-1", !graph && "px-3")}>

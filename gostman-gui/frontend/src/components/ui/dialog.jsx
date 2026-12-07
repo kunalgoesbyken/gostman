@@ -10,6 +10,7 @@ import { focusOrigin } from "../../lib/shell/panes"
 import { APP_TEXT } from "../../lib/appText"
 import { cn } from "../../lib/utils"
 import { closeChainFrom, dropWindow, hasModal, holdModal, isCovered, isTopModal, minimizedWindows, minimizeWindow, modalStack, openWindows, parentOf, raiseWindow, subscribeToWindows, takeResumeFocus, windowLayer, windowProps } from "../../lib/shell/windowLayers"
+import { HOVER } from "./interactive"
 
 const DIM = "bg-black/60"
 const DIALOG_OVERLAY = `fixed inset-0 z-50 flex items-center justify-center p-4 max-sm:p-2 ${DIM}`
@@ -229,7 +230,7 @@ export function WindowGrip({ frame }) {
         aria-label={DIALOG_TEXT.moveWindow}
         aria-describedby={hintId}
         title={DIALOG_TEXT.moveHint}
-        className="-ms-2 flex h-6 w-5 shrink-0 cursor-grab items-center justify-center rounded text-muted-foreground hover:text-foreground active:cursor-grabbing"
+        className={`-ms-2 flex h-6 w-5 shrink-0 cursor-grab items-center justify-center rounded text-muted-foreground ${HOVER} active:cursor-grabbing`}
         {...frame.gripProps}
       >
         <GripVertical className="h-3.5 w-3.5" />

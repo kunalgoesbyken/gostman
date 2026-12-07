@@ -15,6 +15,7 @@ import restVideo from "../../assets/landing/showcase-rest.mp4"
 import restPoster from "../../assets/landing/showcase-rest-poster.webp"
 import websocketVideo from "../../assets/landing/showcase-websocket.mp4"
 import websocketPoster from "../../assets/landing/showcase-websocket-poster.webp"
+import { MUTED_LINK } from "../ui/interactive"
 
 const VIEWS = [
   {
@@ -86,8 +87,8 @@ function ViewTab({ view, isActive, onSelect }) {
       tabIndex={isActive ? 0 : -1}
       onClick={onSelect}
       className={cn(
-        "relative shrink-0 whitespace-nowrap rounded-md px-3 py-2 text-sm font-medium transition-colors max-sm:px-1.5 max-sm:text-[13px] sm:px-4",
-        isActive ? "text-foreground" : "text-muted-foreground hover:text-foreground"
+        "relative shrink-0 whitespace-nowrap rounded-md px-3 py-2 text-sm font-medium max-sm:px-1.5 max-sm:text-[13px] sm:px-4",
+        isActive ? "text-foreground" : MUTED_LINK
       )}
     >
       {isActive && <m.span layoutId="activeShowcaseTab" className="absolute inset-0 -z-10 rounded-md bg-muted" transition={springLayout} />}

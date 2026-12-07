@@ -18,6 +18,7 @@ import { SOCKET_IDLE } from "../../lib/realtime/socketSessions"
 import { VIEW_FULL, VIEW_VARIABLES } from "../../lib/request/requestView"
 import { VARIABLES_VIEW_TEXT } from "../../lib/variables/variablesPanelText"
 import { isCurlPaste } from "../../lib/request/curlPaste"
+import { HOVER_FILL } from "../ui/interactive"
 
 const asOption = (method) => ({ value: method, label: method })
 
@@ -158,7 +159,7 @@ export const RequestBar = memo(function RequestBar({
           title={activeRequest.name}
           onChange={(event) => onNameChange(event.target.value)}
           aria-label={TEXT.name}
-          className="-ms-2 flex-1 border-0 text-sm font-medium hover:ring-1 hover:ring-inset hover:ring-border focus:ring-1 focus:ring-inset focus:ring-border"
+          className={`-ms-2 flex-1 border-0 text-sm font-medium ${HOVER_FILL} focus:bg-transparent focus:ring-1 focus:ring-inset focus:ring-border`}
         />
         {detected && <Badge role="status" className="shrink-0">{TEXT.detected(TEXT.protocols[detected])}</Badge>}
         {onViewChange && <ViewSwitch view={view} onChange={onViewChange} />}

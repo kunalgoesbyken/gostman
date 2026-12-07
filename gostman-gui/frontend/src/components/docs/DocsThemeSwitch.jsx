@@ -24,7 +24,7 @@ export function DocsThemeSwitch({ name }) {
                 onChange={() => writeTheme(choice)}
                 className="peer sr-only"
               />
-              <span className="flex h-7 w-7 cursor-pointer items-center justify-center rounded text-muted-foreground transition-colors hover:text-foreground peer-checked:bg-muted peer-checked:text-foreground peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-ring">
+              <span className="flex h-7 w-7 cursor-pointer items-center justify-center rounded text-muted-foreground hover:text-foreground peer-checked:bg-muted peer-checked:text-foreground peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-ring">
                 <Icon className="h-4 w-4" />
               </span>
               <span className="sr-only">{DOCS_TEXT.theme[choice]}</span>

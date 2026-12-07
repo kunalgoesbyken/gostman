@@ -15,6 +15,7 @@ import { SearchField } from "../sidebar/SearchField"
 import { SpecLint } from "./SpecLint"
 import { SPEC_TEXT } from "../../lib/specs/specText"
 import { cn } from "../../lib/utils"
+import { RowButton } from "../ui/interactive"
 
 const ROW_HEIGHT_PX = 28
 const TAB_OPERATIONS = "operations"
@@ -49,16 +50,16 @@ function OperationRow({ row, isActive, onSelect }) {
   }
   const { operation } = row
   return (
-    <button
-      type="button"
+    <RowButton
+      selected={isActive}
       style={{ height: ROW_HEIGHT_PX }}
       onClick={() => onSelect(operation)}
       title={operation.summary || operation.key}
-      className={cn("flex w-full items-center gap-2 text-start text-xs", ROW_INSET, isActive ? "bg-accent text-foreground" : "text-muted-foreground hover:bg-accent hover:text-foreground")}
+      className={cn("gap-2 text-xs", ROW_INSET)}
     >
       <MethodTag method={operation.method} className="w-12" />
       <span dir="ltr" className={cn("truncate", operation.deprecated && "line-through")}>{operation.path}</span>
-    </button>
+    </RowButton>
   )
 }
 
@@ -165,15 +166,15 @@ function ModelList({ names, query, selected, onSelect }) {
   const shown = names.filter((name) => needle === "" || name.toLocaleLowerCase().includes(needle))
   if (shown.length === 0) return <EmptyState icon={Search} title={SPEC_TEXT.noModels} />
   const renderRow = (name) => (
-    <button
+    <RowButton
       key={name}
-      type="button"
+      selected={name === selected}
       style={{ height: ROW_HEIGHT_PX }}
       onClick={() => onSelect(name)}
-      className={cn("flex w-full items-center text-start font-mono text-xs", ROW_INSET, name === selected ? "bg-accent text-foreground" : "text-muted-foreground hover:bg-accent hover:text-foreground")}
+      className={cn("font-mono text-xs", ROW_INSET)}
     >
       <span dir="ltr" className="truncate">{name}</span>
-    </button>
+    </RowButton>
   )
   return <VirtualList items={shown} rowHeight={ROW_HEIGHT_PX} renderRow={renderRow} className="h-full py-1" />
 }

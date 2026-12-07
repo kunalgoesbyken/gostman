@@ -73,6 +73,7 @@ import {
   BODY_KINDS, ERROR_TITLES, RESTRICTED_ERROR, bodyBytes, bodyKind, dataUrl, isScriptableImage, looksLikeJson, mimeType, parseJsonBody, statusVariant, textBody,
 } from "../../lib/response/response"
 import { lazyNamed } from '../../lib/shell/lazyNamed'
+import { LINK_BUTTON } from "../ui/interactive"
 
 const TAB_HEADERS = 'headers'
 const TAB_COOKIES = 'cookies'
@@ -87,7 +88,6 @@ const SEARCH_DEBOUNCE_MS = 200
 
 const NO_HISTORY = []
 const MENU_GAP_PX = 4
-const LINK_BUTTON = 'font-medium text-primary underline-offset-2 hover:underline'
 const TOOLBAR_ROW = 'h-[calc(2.5rem-1px)]'
 const TIMING_VISIBILITY = 'max-md:hidden [html[data-response-layout=right]_&]:max-2xl:hidden'
 
@@ -736,7 +736,7 @@ export const ResponsePanel = memo(function ResponsePanel({ tabId, response, hist
           className={cn(
             'relative shrink-0 touch-none border-border',
             isBeside ? 'z-10 w-1 cursor-col-resize border-s after:absolute after:inset-y-0 after:-inset-x-1' : 'h-1 cursor-row-resize border-t max-sm:after:absolute max-sm:after:inset-x-0 max-sm:after:-inset-y-2.5',
-            isDragging ? 'bg-border' : 'hover:bg-border',
+            isDragging ? 'bg-ring' : 'hover:bg-ring',
           )}
         />
       )}

@@ -12,6 +12,7 @@ import { ORIENTATION, moveFocus } from "../../lib/tree/rovingFocus"
 import { isRemoveKey } from "../../lib/shell/shortcuts"
 import { cn } from "../../lib/utils"
 import { selectActiveTab, useAppStore } from "../../store/appStore"
+import { rowClass } from "../ui/interactive"
 
 const ROW_KEYS = { selector: "[data-flow-row]", orientation: ORIENTATION.vertical }
 
@@ -35,8 +36,8 @@ function FlowRow({ flow, isActive, actions, onMenu }) {
         onClick={() => actions.open(flow.id)}
         onKeyDown={handleKeyDown}
         className={cn(
-          "flex h-7 min-w-0 flex-1 items-center gap-2 ps-3 pe-9 text-start text-xs hover:bg-accent",
-          isActive ? "bg-accent text-foreground" : "text-muted-foreground"
+          "flex h-7 min-w-0 flex-1 items-center gap-2 ps-3 pe-9 text-start text-xs",
+          rowClass(isActive)
         )}
       >
         <Workflow aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />

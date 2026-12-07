@@ -9,6 +9,7 @@ import { WEB_APP_URL } from "../../lib/constants"
 import { PRIVACY_TEXT as TEXT } from "../../lib/privacyText"
 import { RELAY_LOCAL, RELAY_MODES, RelayUnreachableError, relayOrigin, updateRelay, useRelayStore } from "../../lib/storage/relay"
 import { cn } from "../../lib/utils"
+import { TEXT_LINK } from "../ui/interactive"
 
 const PRIVACY_DOCS_URL = `${WEB_APP_URL}/docs/getting-started#what-gostman-connects-to`
 const IDLE = { state: "idle", message: "" }
@@ -77,7 +78,7 @@ export function PrivacySection({ relay }) {
   return (
     <>
       <PreferenceRow label={TEXT.telemetryLabel} hint={TEXT.telemetryHint}>
-        <a href={PRIVACY_DOCS_URL} target="_blank" rel="noreferrer" onClick={(event) => openExternal(event, PRIVACY_DOCS_URL)} className="text-xs text-primary hover:underline">
+        <a href={PRIVACY_DOCS_URL} target="_blank" rel="noreferrer" onClick={(event) => openExternal(event, PRIVACY_DOCS_URL)} className={`text-xs ${TEXT_LINK}`}>
           {TEXT.docsLink}
         </a>
       </PreferenceRow>

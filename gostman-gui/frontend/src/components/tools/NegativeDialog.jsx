@@ -15,6 +15,7 @@ import { DEFAULT_LIMIT, DEFAULT_RATE, hostsOfPlan, planNegative, variantCount } 
 import { NEGATIVE_TEXT as TEXT } from "../../lib/run/negativeText"
 import { DONE, RUNNING, useNegativeStore } from "../../lib/run/negativeSession"
 import { useAppStore } from "../../store/appStore"
+import { HOVER_FILL } from "../ui/interactive"
 
 const NEGATIVE_WINDOW = MODELESS_WINDOWS.negative
 const PATH_SEPARATOR = " / "
@@ -41,7 +42,7 @@ function SeverityBadge({ severity }) {
 function VariantList({ plan }) {
   return (
     <details className="border-b border-border">
-      <summary className="flex min-h-9 cursor-pointer items-center px-4 text-xs font-medium text-foreground hover:bg-accent">{TEXT.variantsTitle}</summary>
+      <summary className={`flex min-h-9 cursor-pointer items-center px-4 text-xs font-medium text-foreground ${HOVER_FILL}`}>{TEXT.variantsTitle}</summary>
       <ul className="pb-2">
         {plan.map(({ request, variants }) => (
           <li key={request.id} className="px-4 py-1 text-xs">

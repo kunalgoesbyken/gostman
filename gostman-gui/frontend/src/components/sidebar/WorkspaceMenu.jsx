@@ -11,6 +11,7 @@ import { isOpenMenuOpener } from "../../lib/tree/menuOpener"
 import { APP_TEXT } from "../../lib/appText"
 import { WORKSPACE_TEXT as TEXT } from "../../lib/storage/workspaceText"
 import { cn } from "../../lib/utils"
+import { HOVER_FILL, RowButton, SELECTED } from "../ui/interactive"
 
 const VIEWPORT_MARGIN = 8
 
@@ -27,7 +28,7 @@ function WorkspaceRow({ entry, storage, onClose }) {
     run()
   }
   return (
-    <div role="presentation" className={cn("group flex items-center gap-1 ps-3 pe-1 hover:bg-accent", entry.current && "bg-accent/60")}>
+    <div role="presentation" className={cn(`group flex items-center gap-1 ps-3 pe-1 ${HOVER_FILL}`, entry.current && SELECTED)}>
       <button
         type="button"
         role="menuitem"
@@ -64,17 +65,18 @@ function ComputerRow({ isCurrent, storage, onClose }) {
     if (!isCurrent) storage.close()
   }
   return (
-    <button
-      type="button"
+    <RowButton
+      selected={isCurrent}
+      muted={false}
       role="menuitem"
       title={TEXT.localHint}
       aria-current={isCurrent ? "true" : undefined}
       onClick={select}
-      className={cn("flex h-10 w-full items-center gap-2 px-3 text-start hover:bg-accent", isCurrent && "bg-accent/60")}
+      className="h-10 gap-2 px-3"
     >
       {isCurrent ? <Check className="h-3.5 w-3.5 shrink-0 text-muted-foreground" /> : <HardDrive className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />}
       <span className="truncate text-xs font-medium">{TEXT.thisComputer}</span>
-    </button>
+    </RowButton>
   )
 }
 
@@ -85,10 +87,10 @@ function ActionRow({ action, onClose }) {
     action.run()
   }
   return (
-    <button type="button" role="menuitem" disabled={action.disabled} onClick={run} className="flex h-8 w-full items-center gap-2 px-3 text-start text-xs hover:bg-accent disabled:pointer-events-none disabled:opacity-40">
+    <RowButton muted={false} role="menuitem" disabled={action.disabled} onClick={run} className="h-8 gap-2 px-3 text-xs disabled:pointer-events-none disabled:opacity-40">
       <Icon className="h-3.5 w-3.5 shrink-0" />
       <span className="truncate">{action.label}</span>
-    </button>
+    </RowButton>
   )
 }
 

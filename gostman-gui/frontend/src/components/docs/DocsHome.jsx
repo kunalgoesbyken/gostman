@@ -2,17 +2,18 @@ import { ArrowRight } from "../landing/icons"
 import { FeatureIndex } from "../landing/FeatureIndex"
 import { DOCS_TEXT } from "../../lib/docsText"
 import { REPOSITORY_URL } from "../../lib/siteLinks"
+import { HOVER_FILL, MUTED_LINK } from "../ui/interactive"
 
 const EXAMPLES_URL = `${REPOSITORY_URL}/blob/main/examples/README.md`
 const HEADING = "text-xl font-semibold tracking-tight text-foreground"
-const LINK = "text-sm text-muted-foreground transition-colors hover:text-foreground"
+const LINK = `text-sm ${MUTED_LINK}`
 
 function StartCard({ item }) {
   return (
-    <a href={item.href} className="group flex flex-col rounded-lg border border-border p-4 transition-colors hover:border-input hover:bg-muted/30">
+    <a href={item.href} className={`group flex flex-col rounded-lg border border-border p-4 ${HOVER_FILL}`}>
       <span className="flex items-center justify-between gap-2 font-medium text-foreground">
         {item.label}
-        <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground transition-colors group-hover:text-foreground" />
+        <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground group-hover:text-foreground" />
       </span>
       <span className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{item.description}</span>
     </a>

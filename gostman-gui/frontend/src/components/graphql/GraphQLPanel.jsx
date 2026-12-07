@@ -17,6 +17,7 @@ import { GRAPHQL_METHOD } from "../../lib/graphql/graphqlSchema"
 import { GRAPHQL_TEXT as TEXT } from "../../lib/graphql/graphqlText"
 import { parseVariableMap, substitutePlaceholders } from "../../lib/variables/placeholders"
 import { cn } from "../../lib/utils"
+import { RowButton } from "../ui/interactive"
 
 const EMPTY_VARIABLES = ["", "{}"]
 const SHOWN_TYPE_LIMIT = 100
@@ -83,17 +84,17 @@ function SchemaType({ type, hits, isOpen, onToggle }) {
   const members = isOpen ? type.members : hits
   return (
     <li>
-      <button
-        type="button"
+      <RowButton
+        muted={false}
         onClick={onToggle}
         aria-expanded={isOpen}
         title={type.description ? `${type.name}\n${type.description}` : type.name}
-        className="flex h-7 w-full items-center gap-1.5 rounded px-1 text-start text-xs hover:bg-accent"
+        className="h-7 gap-1.5 rounded px-1 text-xs"
       >
         <Chevron className="h-3.5 w-3.5 shrink-0 text-muted-foreground rtl:-scale-x-100" />
         <span className="min-w-0 flex-1 truncate font-mono text-foreground">{type.name}</span>
         <span className="shrink-0 text-2xs text-muted-foreground">{type.label}</span>
-      </button>
+      </RowButton>
       {(isOpen || hits.length > 0) && <SchemaMembers members={members} />}
     </li>
   )

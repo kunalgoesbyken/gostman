@@ -3,10 +3,11 @@ import { ArrowLeft, ArrowRight, ChevronDown, List, Pen } from "../landing/icons"
 import { DocsHome } from "./DocsHome"
 import { DOCS_TEXT } from "../../lib/docsText"
 import { docPath } from "../../docs/manifest"
+import { HOVER_FILL, HOVER_TEXT, MUTED_LINK } from "../ui/interactive"
 
 const MOBILE_TOC_MIN = 2
-const CRUMB = "transition-colors hover:text-foreground"
-const NEIGHBOUR = "group flex flex-col gap-1 rounded-lg border border-border px-4 py-3 transition-colors hover:border-input hover:bg-muted/30"
+const CRUMB = HOVER_TEXT
+const NEIGHBOUR = `group flex flex-col gap-1 rounded-lg border border-border px-4 py-3 ${HOVER_FILL}`
 
 function Breadcrumbs({ page }) {
   return (
@@ -39,7 +40,7 @@ function MobileToc({ toc }) {
         <ul className="space-y-1.5 text-sm">
           {toc.map((entry) => (
             <li key={entry.id} className={entry.depth > 2 ? "pl-4" : undefined}>
-              <a href={`#${entry.id}`} className="text-muted-foreground transition-colors hover:text-foreground">{entry.text}</a>
+              <a href={`#${entry.id}`} className={MUTED_LINK}>{entry.text}</a>
             </li>
           ))}
         </ul>
@@ -82,7 +83,7 @@ function RelatedGuides({ guides }) {
 function PageFooter({ page }) {
   return (
     <footer className="mt-16 border-t border-border pt-6">
-      <a href={page.editUrl} rel="noopener" className="inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground">
+      <a href={page.editUrl} rel="noopener" className={`inline-flex items-center gap-2 text-sm ${MUTED_LINK}`}>
         <Pen className="h-4 w-4" />
         {DOCS_TEXT.editPage}
       </a>

@@ -24,7 +24,7 @@ export function DataTable({ columns, rows }) {
       </thead>
       <tbody>
         {rows.map((row, index) => (
-          <tr key={index} className="border-b border-border hover:bg-accent">
+          <tr key={index} className="border-b border-border">
             {columns.map((column) => (
               <td key={column.header} title={textOf(column, row)} className={cn(CELL, "font-mono text-muted-foreground", column.cellClassName)}>
                 {textOf(column, row)}

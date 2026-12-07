@@ -33,6 +33,7 @@ import { collectTags } from "../../lib/request/tags"
 import { endSummary } from "../../lib/realtime/sse"
 import { cn } from "../../lib/utils"
 import { useAppStore } from "../../store/appStore"
+import { HOVER_FILL, HOVER_FILL_ENABLED } from "../ui/interactive"
 
 const PATH_SEPARATOR = " / "
 const CHOICE_HEIGHT_PX = 36
@@ -125,7 +126,7 @@ export const ResultRow = memo(function ResultRow({ result }) {
         disabled={!canExpand}
         aria-expanded={canExpand ? isOpen : undefined}
         onClick={() => setIsOpen(!isOpen)}
-        className="flex min-h-9 w-full flex-wrap items-center gap-x-2 gap-y-0.5 px-4 py-1 text-start hover:bg-accent disabled:cursor-default disabled:hover:bg-transparent"
+        className={`flex min-h-9 w-full flex-wrap items-center gap-x-2 gap-y-0.5 px-4 py-1 text-start ${HOVER_FILL_ENABLED} disabled:cursor-default`}
       >
         <Icon aria-hidden="true" className={cn("h-3.5 w-3.5 shrink-0", tone)} />
         <span className="sr-only">{label}</span>
@@ -171,7 +172,7 @@ function describeRun(results, { selected, scoped }, isRunning, iterations) {
 function RequestChoice({ request, index, path, isChecked, onToggle }) {
   return (
     <div role="listitem" className="border-b border-border" style={{ height: CHOICE_HEIGHT_PX }}>
-      <label className="flex h-full cursor-pointer items-center gap-2 px-4 hover:bg-accent">
+      <label className={`flex h-full cursor-pointer items-center gap-2 px-4 ${HOVER_FILL}`}>
         <input type="checkbox" checked={isChecked} aria-label={RUNNER_TEXT.includeRequest(request.name)} onChange={onToggle} data-choice={index} className="h-3.5 w-3.5 shrink-0 accent-primary" />
         <MethodTag method={shownMethod(request)} className="w-12" />
         <span title={`${request.name}
@@ -238,7 +239,7 @@ function CoverageSection({ coverage }) {
 
   return (
     <details className="border-b border-border">
-      <summary className="flex min-h-9 cursor-pointer flex-wrap items-center gap-x-3 px-4 py-1 text-xs hover:bg-accent">
+      <summary className={`flex min-h-9 cursor-pointer flex-wrap items-center gap-x-3 px-4 py-1 text-xs ${HOVER_FILL}`}>
         <span className="font-medium text-foreground">{RUNNER_TEXT.coverageTitle}</span>
         <span className="text-muted-foreground">{RUNNER_TEXT.coverageOperations({ covered: coverage.operations.covered, total: coverage.operations.total, percent: coverage.operations.percent })}</span>
         <span className="text-muted-foreground">{RUNNER_TEXT.coverageResponses({ covered: coverage.responses.covered, total: coverage.responses.total, percent: coverage.responses.percent })}</span>

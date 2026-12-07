@@ -20,6 +20,7 @@ import { HISTORY_TEXT } from "../../lib/tree/sidebarText"
 import { cn } from "../../lib/utils"
 import { useElementWidth } from "../../hooks/useElementWidth"
 import { textWidth } from "../../hooks/useFittingText"
+import { HIGHLIGHT, LINK_BUTTON } from "../ui/interactive"
 
 const TEXT = HISTORY_TEXT.calls
 const HEIGHT = 200
@@ -338,7 +339,7 @@ function CallsTable({ calls, limit, selected, rowRefs, onLeaveRow, onShowMore, o
               tabIndex={-1}
               onKeyDown={call === selected ? onLeaveRow : undefined}
               aria-current={call === selected || undefined}
-              className={cn("border-t border-border", call === selected && "bg-accent")}
+              className={cn("border-t border-border", call === selected && HIGHLIGHT)}
             >
               <td className="py-1">{momentText(timeOf(call))}</td>
               <td className="py-1"><CallStatus call={call} />{call.source && <span className="ms-1.5 font-sans text-2xs text-muted-foreground">{sourceText(call.source)}</span>}</td>
@@ -347,7 +348,7 @@ function CallsTable({ calls, limit, selected, rowRefs, onLeaveRow, onShowMore, o
               {onShowResponse && (
                 <td className="py-1 text-end font-sans">
                   {call.responseId && (
-                    <button type="button" className="font-medium text-primary underline-offset-2 hover:underline" onClick={() => onShowResponse(call)}>
+                    <button type="button" className={LINK_BUTTON} onClick={() => onShowResponse(call)}>
                       {TEXT.showResponse}
                     </button>
                   )}

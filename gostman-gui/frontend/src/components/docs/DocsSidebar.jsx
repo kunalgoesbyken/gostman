@@ -3,14 +3,15 @@ import { ChevronDown, ChevronRight } from "../landing/icons"
 import { DOCS_TEXT } from "../../lib/docsText"
 import { classes, keepVisible } from "../../docs/classes"
 import { parseNavState, readNavState, serverNavState, subscribeNavState, toggleNavEntry } from "../../docs/navState"
+import { HOVER, MUTED_LINK, SELECTED } from "../ui/interactive"
 
-const ROW = "flex items-center rounded-md text-sm transition-colors"
-const IDLE = "text-muted-foreground hover:bg-muted/40 hover:text-foreground"
-const CURRENT = "bg-muted/50 font-medium text-foreground"
+const ROW = "flex items-center rounded-md text-sm"
+const IDLE = `text-muted-foreground ${HOVER}`
+const CURRENT = `font-medium ${SELECTED}`
 const LINK = "flex min-w-0 flex-1 items-center rounded-md px-3 py-1.5"
 const TOGGLE = "flex h-8 w-8 shrink-0 items-center justify-center rounded-md"
 const CHEVRON = "h-4 w-4 transition-transform"
-const OUTLINE_LINK = "block py-1 pl-3 pr-2 text-[0.8125rem] leading-snug text-muted-foreground transition-colors hover:text-foreground"
+const OUTLINE_LINK = `block py-1 pl-3 pr-2 text-[0.8125rem] leading-snug ${MUTED_LINK}`
 
 function useNavState() {
   const text = useSyncExternalStore(subscribeNavState, readNavState, serverNavState)
@@ -71,7 +72,7 @@ function Group({ group, currentHref, state, id }) {
         aria-expanded={open}
         aria-controls={listId}
         onClick={() => toggleNavEntry("groups", group.title, !open)}
-        className="flex w-full items-center justify-between rounded-md py-1.5 ps-3 pe-2 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+        className={`flex w-full items-center justify-between rounded-md py-1.5 ps-3 pe-2 text-xs font-medium ${MUTED_LINK}`}
       >
         {group.title}
         <ChevronDown className={classes(CHEVRON, !open && "-rotate-90")} />

@@ -16,6 +16,7 @@ import { tabMenuItems } from "../../lib/tabs/tabMenu"
 import { cn } from "../../lib/utils"
 import { isTabDirty, savedForTab, tabHint, tabTitle } from "../../lib/tabs/tabDisplay"
 import { useAppStore } from "../../store/appStore"
+import { HOVER } from "../ui/interactive"
 
 const MIDDLE_MOUSE_BUTTON = 1
 const STEP_KEYS = { ArrowLeft: -1, ArrowRight: 1 }
@@ -66,7 +67,7 @@ const Tab = memo(function Tab({ tab, saved, isActive, dropPlace, isDragged, onSe
       onContextMenu={openMenuAtPointer}
       className={cn(
         "group relative flex w-44 shrink-0 select-none items-center border-b-2 border-e border-e-border pe-1.5 text-xs [-webkit-touch-callout:none]",
-        isActive ? "border-b-primary text-foreground" : "border-b-transparent text-muted-foreground hover:bg-accent hover:text-foreground",
+        isActive ? "border-b-primary text-foreground" : `border-b-transparent text-muted-foreground ${HOVER}`,
         isDragged && "opacity-50"
       )}
     >
@@ -87,7 +88,7 @@ const Tab = memo(function Tab({ tab, saved, isActive, dropPlace, isDragged, onSe
         <span className={cn("truncate", tab.isPreview && "italic")}>{title}</span>
         {isDirty && <span role="img" aria-label={TEXT.unsaved} className="h-1.5 w-1.5 shrink-0 rounded-full bg-muted-foreground" />}
       </button>
-      <IconButton label={TEXT.close(title)} icon={X} size="icon-xs" tabIndex={-1} onClick={() => onClose(tab.id)} className="hover:bg-muted" />
+      <IconButton label={TEXT.close(title)} icon={X} size="icon-xs" tabIndex={-1} onClick={() => onClose(tab.id)} />
     </div>
   )
 })

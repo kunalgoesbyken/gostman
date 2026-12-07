@@ -4,11 +4,12 @@ import { MarkdownView } from "../MarkdownView"
 import { FLOW_CANVAS_TEXT as TEXT } from "../../lib/flows/flowsText"
 import { formatPercent } from "../../lib/i18n/format"
 import { cn } from "../../lib/utils"
+import { HOVER } from "../ui/interactive"
 
 const NOTE_WIDTH = 320
 const NOTE_GAP = 8
 const HIDDEN_LEFT = -9999
-const CONTROL = "flex h-7 min-w-7 items-center justify-center rounded px-1.5 text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+const CONTROL = `flex h-7 min-w-7 items-center justify-center rounded px-1.5 text-muted-foreground ${HOVER} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`
 
 function notePlace(anchor, height) {
   const rect = anchor.getBoundingClientRect()

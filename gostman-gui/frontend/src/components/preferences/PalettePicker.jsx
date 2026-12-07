@@ -6,6 +6,7 @@ import { PREFERENCES_TEXT } from "../../lib/appearance/preferencesText"
 import { moveFocus, tabStopOf } from "../../lib/tree/rovingFocus"
 import { EMPTY_CUSTOM_COLORS, MODES, PALETTE_IDS, effectiveColors } from "../../lib/appearance/themes"
 import { cn } from "../../lib/utils"
+import { HOVER_FILL } from "../ui/interactive"
 
 const TEXT = PREFERENCES_TEXT.theme
 
@@ -35,7 +36,7 @@ function PaletteOption({ palette, isSelected, isTabStop }) {
       onClick={() => updatePreferences({ palette })}
       className={cn(
         "flex min-w-0 flex-col gap-1.5 rounded-md border p-1.5 text-start",
-        isSelected ? "border-primary" : "border-border hover:bg-accent"
+        isSelected ? "border-primary" : `border-border ${HOVER_FILL}`
       )}
     >
       <span aria-hidden="true" className="flex h-10 overflow-hidden rounded border border-border">

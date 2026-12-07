@@ -13,7 +13,7 @@ export function FeatureGroup({ group, number }) {
         {group.rows.map((row) => (
           <div key={row.term} className="grid gap-1 border-t border-border/30 py-4 first:border-t-0 md:grid-cols-[13rem_1fr] md:gap-8">
             <dt className="text-sm font-medium">
-              <a href={row.href} className="underline-offset-4 hover:text-primary hover:underline">{row.term}</a>
+              <a href={row.href} className={`underline-offset-4 hover:text-primary hover:underline`}>{row.term}</a>
             </dt>
             <dd className="text-sm leading-relaxed text-muted-foreground">
               {row.text}

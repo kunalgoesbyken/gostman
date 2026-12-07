@@ -5,6 +5,7 @@ import { TagBadge } from "../request/TagBadge"
 import { normalizeTags, splitTags } from "../../lib/request/tags"
 import { LABEL_TEXT } from "../../lib/tree/treeText"
 import { cn } from "../../lib/utils"
+import { HOVER } from "./interactive"
 
 const PICKED_SUGGESTION = "insertReplacementText"
 const SEPARATOR = ","
@@ -17,7 +18,7 @@ function TagChip({ tag, disabled, onRemove }) {
         disabled={disabled}
         aria-label={LABEL_TEXT.removeTag(tag)}
         onClick={onRemove}
-        className="shrink-0 rounded p-0.5 text-muted-foreground hover:text-foreground disabled:pointer-events-none"
+        className={`shrink-0 rounded p-0.5 text-muted-foreground ${HOVER} disabled:pointer-events-none`}
       >
         <X className="h-3 w-3" />
       </button>

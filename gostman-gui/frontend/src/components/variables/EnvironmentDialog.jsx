@@ -21,11 +21,11 @@ import { SECRETS_TEXT } from "../../lib/secrets/secretsText"
 import { isDesktopShell } from "../../lib/shell/windowControls"
 import { SCOPE_COLLECTION, SCOPE_GLOBAL, dotEnvEntries, environmentEntries, inheritedEntries, sessionEntries, withEntries } from "../../lib/variables/variableScopes"
 import { extendCandidates, resolveChain } from "../../lib/variables/environmentChain"
-import { cn } from "../../lib/utils"
 import { collectionFolders, environmentGroups, holdsCollections, scopeForNew, variableHolderFor } from "../../lib/variables/environmentScope"
 import { useEnvironmentChoice } from "../../hooks/useEnvironmentChoice"
 import { keepEnvironment } from "../../lib/tree/trashSession"
 import { createEnvironment, useAppStore } from "../../store/appStore"
+import { RowButton } from "../ui/interactive"
 
 const COLLECTION_VARIABLES_ID = "collection-variables"
 const SHARED_VARIABLES_ID = "shared-collection-variables"
@@ -57,16 +57,16 @@ function ListMarker({ icon: Icon, color }) {
 
 function ListItem({ label, color, icon, isSelected, isActive, onSelect }) {
   return (
-    <button
-      type="button"
+    <RowButton
+      selected={isSelected}
       onClick={onSelect}
       aria-current={isSelected}
-      className={cn("flex h-8 w-full items-center gap-2 px-4 text-start text-xs", isSelected ? "bg-muted text-foreground" : "text-muted-foreground hover:bg-accent")}
+      className="h-8 gap-2 px-4 text-xs"
     >
       <ListMarker icon={icon} color={color} />
       <span className="min-w-0 flex-1 truncate">{label}</span>
       {isActive && <Check className="h-3.5 w-3.5 shrink-0" aria-label={TEXT.isActive} />}
-    </button>
+    </RowButton>
   )
 }
 

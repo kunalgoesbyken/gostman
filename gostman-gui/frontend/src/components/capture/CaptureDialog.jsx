@@ -33,6 +33,7 @@ import { RESPONSE_TEXT } from "../../lib/response/responseText"
 import { TREE_TEXT } from "../../lib/tree/treeText"
 import { cn } from "../../lib/utils"
 import { lazyNamed } from "../../lib/shell/lazyNamed"
+import { SELECTED } from "../ui/interactive"
 
 const ResponseCompareDialog = lazyNamed(() => import("../response/ResponseCompareDialog"), "ResponseCompareDialog")
 
@@ -121,7 +122,7 @@ function StatusBadge({ exchange }) {
 
 const ExchangeRow = memo(function ExchangeRow({ exchange, isChecked, isCurrent, onToggle, onInspect }) {
   return (
-    <div className={cn("flex h-7 items-center gap-2 border-b border-border px-4", isCurrent && "bg-accent")}>
+    <div className={cn("flex h-7 items-center gap-2 border-b border-border px-4", isCurrent && SELECTED)}>
       <Checkbox className="justify-start" label={CAPTURE_TEXT.selectExchange(titleOf(exchange))} checked={isChecked} onChange={() => onToggle(exchange.id)} />
       <button type="button" aria-current={isCurrent} onClick={() => onInspect(exchange.id)} className={cn(COLUMNS, "h-full text-start")}>
         <span className={`${CELL} text-muted-foreground`}>{formatTime(exchange.time, CLOCK_OPTIONS)}</span>

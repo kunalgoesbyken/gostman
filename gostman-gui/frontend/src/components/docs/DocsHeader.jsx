@@ -6,9 +6,10 @@ import { Menu, Search } from "../landing/icons"
 import { DOCS_TEXT } from "../../lib/docsText"
 import { docPath } from "../../docs/manifest"
 import { RELEASES_URL, REPOSITORY_URL } from "../../lib/siteLinks"
+import { HOVER } from "../ui/interactive"
 
-const LINK = "inline-flex h-8 items-center gap-2 rounded-md px-3 text-sm text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
-const ICON_BUTTON = "inline-flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground lg:hidden"
+const LINK = `inline-flex h-8 items-center gap-2 rounded-md px-3 text-sm text-muted-foreground ${HOVER}`
+const ICON_BUTTON = `inline-flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground ${HOVER} lg:hidden`
 
 export function DocsHeader({ onSearch, onMenu }) {
   return (

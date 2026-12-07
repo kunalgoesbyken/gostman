@@ -12,6 +12,7 @@ import { STEP_IF, STEP_PARALLEL, STEP_REPEAT, STEP_SWITCH } from "../../lib/flow
 import { RUN_RUNNING, runResults } from "../../lib/flows/flowRunner"
 import { isSensitiveName } from "../../lib/secrets/sensitiveNames"
 import { cn } from "../../lib/utils"
+import { RowButton } from "../ui/interactive"
 
 const STATUS_TONES = { passed: "text-success", failed: "text-destructive", running: "text-primary", stopped: "text-muted-foreground" }
 
@@ -107,11 +108,11 @@ const StepEntry = memo(function StepEntry({ entry, onSelectStep }) {
   const isFailed = entry.event.status === EVENT_FAILED
   return (
     <li className="border-b border-border">
-      <button type="button" onClick={() => onSelectStep(entry.root || entry.step)} className="flex min-h-9 w-full items-center gap-2 px-3 py-1.5 text-start hover:bg-accent">
+      <RowButton muted={false} onClick={() => onSelectStep(entry.root || entry.step)} className="min-h-9 gap-2 px-3 py-1.5">
         <Icon aria-hidden="true" className={cn("h-3.5 w-3.5 shrink-0", isFailed ? "text-destructive" : "text-muted-foreground")} />
         <span className="shrink-0 text-xs text-foreground">{entry.title}</span>
         <span className={cn("min-w-0 flex-1 truncate text-2xs", isFailed ? "text-destructive" : "text-muted-foreground")} title={entry.event.summary}>{entry.event.summary}</span>
-      </button>
+      </RowButton>
       {entry.event.writes && <Writes writes={entry.event.writes} />}
       {TABLE_KINDS.includes(entry.event.kind) && entry.event.checks?.length > 0 && <TruthTable checks={entry.event.checks} />}
     </li>

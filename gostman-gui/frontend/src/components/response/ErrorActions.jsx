@@ -8,6 +8,7 @@ import { openRelaySettings, switchToHostedRelay } from "../../lib/storage/relayS
 import { SETTINGS_PANEL } from "../../lib/request/requestSections"
 import { RESPONSE_TEXT as TEXT } from "../../lib/response/responseText"
 import { cn } from "../../lib/utils"
+import { TEXT_LINK } from "../ui/interactive"
 
 export function DesktopAppLink({ inline = false }) {
   return (
@@ -16,7 +17,7 @@ export function DesktopAppLink({ inline = false }) {
       target="_blank"
       rel="noreferrer"
       onClick={(event) => openExternal(event, DESKTOP_DOWNLOADS_URL)}
-      className={inline ? "text-primary hover:underline" : cn(buttonVariants({ size: "sm", variant: "outline" }), "text-foreground")}
+      className={inline ? TEXT_LINK : cn(buttonVariants({ size: "sm", variant: "outline" }), "text-foreground")}
     >
       {TEXT.getDesktopApp}
     </a>

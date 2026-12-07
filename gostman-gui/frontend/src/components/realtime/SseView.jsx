@@ -9,7 +9,6 @@ import { Select } from "../ui/select"
 import { VirtualList } from "../ui/VirtualList"
 import { useClipboardCopy } from "../../hooks/useClipboardCopy"
 import { useDebouncedValue } from "../../hooks/useDebouncedValue"
-import { cn } from "../../lib/utils"
 import { compareText } from "../../lib/i18n/format"
 import {
   STREAM_ENDED, STREAM_RECONNECTING,
@@ -17,6 +16,7 @@ import {
 } from "../../lib/realtime/sse"
 import { SSE_TEXT, STATUS_TEXT } from "../../lib/realtime/sseText"
 import { clearEvents, selectSession, useSseStore } from "../../lib/realtime/sseSessions"
+import { RowButton } from "../ui/interactive"
 
 const ROW_HEIGHT_PX = 28
 const PREVIEW_LIMIT = 240
@@ -49,22 +49,20 @@ function CopyShown({ events }) {
 
 function EventRow({ event, isSelected, onSelect }) {
   return (
-    <button
-      type="button"
+    <RowButton
+      selected={isSelected}
+      muted={false}
       onClick={() => onSelect(event.index)}
       aria-pressed={isSelected}
       style={{ height: ROW_HEIGHT_PX }}
-      className={cn(
-        "flex w-full items-center gap-2 px-3 text-start text-xs hover:bg-accent",
-        isSelected && "bg-accent"
-      )}
+      className="gap-2 px-3 text-xs"
     >
       <span className="w-12 shrink-0 text-end font-mono text-muted-foreground">{event.index}</span>
       <span className="w-24 shrink-0 font-mono text-muted-foreground">{formatEventTime(event.time)}</span>
       <Badge variant="outline" className="max-w-[8rem] shrink-0"><span className="truncate">{event.type}</span></Badge>
       {event.id && <span className="max-w-[6rem] shrink-0 truncate font-mono text-muted-foreground" title={event.id}>{event.id}</span>}
       <span className="min-w-0 flex-1 truncate font-mono text-foreground">{firstLine(event.data)}</span>
-    </button>
+    </RowButton>
   )
 }
 

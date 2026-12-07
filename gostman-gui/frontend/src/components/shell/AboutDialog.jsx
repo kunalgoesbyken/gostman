@@ -11,6 +11,7 @@ import { usePreferences } from "../../lib/appearance/preferences"
 import { SPONSOR_URL } from "../../lib/siteLinks"
 import { useAppStore } from "../../store/appStore"
 import { Logo } from "../ui/logo"
+import { HOVER, TEXT_LINK } from "../ui/interactive"
 
 export function AboutDialog({ onClose }) {
   const requests = useAppStore((s) => s.requests)
@@ -38,7 +39,7 @@ export function AboutDialog({ onClose }) {
         <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs">
           {ABOUT_LINKS.map((link) => (
             <li key={link.id}>
-              <a href={link.url} target="_blank" rel="noopener noreferrer" onClick={(event) => openExternal(event, link.url)} className="inline-flex items-center gap-1 text-primary underline-offset-2 hover:underline">
+              <a href={link.url} target="_blank" rel="noopener noreferrer" onClick={(event) => openExternal(event, link.url)} className={`inline-flex items-center gap-1 ${TEXT_LINK}`}>
                 <BrandIcon brand={codeHostOf(link.url)} fallback={Globe} />
                 {TEXT.links[link.id]}
               </a>
@@ -55,7 +56,7 @@ export function AboutDialog({ onClose }) {
           onClick={(event) => openExternal(event, SPONSOR_URL)}
           aria-label={TEXT.links.sponsor}
           title={TEXT.links.sponsor}
-          className="me-auto rounded-sm p-1 text-muted-foreground transition-colors hover:text-foreground"
+          className={`me-auto rounded-sm p-1 text-muted-foreground ${HOVER}`}
         >
           <Heart className="h-4 w-4" />
         </a>

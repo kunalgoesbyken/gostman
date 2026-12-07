@@ -8,6 +8,7 @@ import { PageShell } from "../PageShell"
 import { FeatureItem } from "../FeatureItem"
 import { SectionHeader } from "../SectionHeader"
 import { featureHub } from "./featureHub"
+import { MUTED_LINK } from "../../ui/interactive"
 
 function Highlight({ entry }) {
   return (
@@ -20,7 +21,7 @@ function Highlight({ entry }) {
 function FeatureLink({ entry }) {
   return (
     <li>
-      <a href={entry.href} title={entry.blurb} className="flex items-baseline justify-between gap-3 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground">
+      <a href={entry.href} title={entry.blurb} className={`flex items-baseline justify-between gap-3 py-1.5 ${MUTED_LINK}`}>
         <span className="min-w-0">{entry.title}</span>
         {entry.availability ? <span className="max-w-[45%] shrink-0 text-right text-[0.6875rem] text-muted-foreground/70">{entry.availability}</span> : null}
       </a>

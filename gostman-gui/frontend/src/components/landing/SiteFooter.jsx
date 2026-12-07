@@ -4,8 +4,9 @@ import { WEB_APP_URL } from "../../lib/constants"
 import { ALTERNATIVETO_BADGE_URL, ALTERNATIVETO_URL, CAPYLAUNCH_BADGE_DARK_URL, CAPYLAUNCH_URL, EASYLAUNCH_BADGE_DARK_URL, EASYLAUNCH_URL, FAZIER_BADGE_DARK_URL, FAZIER_URL, NICKLAUNCHES_BADGE_DARK_URL, NICKLAUNCHES_URL, SPONSOR_URL, USEFULSHELF_BADGE_URL, USEFULSHELF_URL } from "../../lib/siteLinks"
 import { Brand } from "./Brand"
 import { FOOTER_COLUMNS } from "./footerLinks"
+import { HOVER_TEXT, MUTED_LINK } from "../ui/interactive"
 
-const FOOTER_LINK = "inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
+const FOOTER_LINK = `inline-flex items-center gap-2 text-sm ${MUTED_LINK}`
 
 function FooterLink({ link }) {
   const target = link.external ? { target: "_blank", rel: "noopener noreferrer" } : {}
@@ -36,7 +37,7 @@ function AskAssistants() {
           rel="noopener noreferrer"
           aria-label={`Ask ${assistant.name} about Gostman`}
           title={assistant.name}
-          className="rounded-sm text-muted-foreground transition-colors hover:text-foreground"
+          className={`rounded-sm ${MUTED_LINK}`}
         >
           <BrandIcon brand={assistant.brand} className="h-4 w-4" />
         </a>
@@ -99,7 +100,7 @@ export function SiteFooter() {
       <div className="mx-auto mt-8 flex max-w-6xl flex-col gap-4 border-t border-border/40 pt-5 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-4">
           <AskAssistants />
-          <a href={SPONSOR_URL} target="_blank" rel="noopener noreferrer" aria-label="Sponsor" title="Sponsor" className="rounded-sm transition-colors hover:text-foreground">
+          <a href={SPONSOR_URL} target="_blank" rel="noopener noreferrer" aria-label="Sponsor" title="Sponsor" className={`rounded-sm ${HOVER_TEXT}`}>
             <Heart className="h-4 w-4" />
           </a>
         </div>

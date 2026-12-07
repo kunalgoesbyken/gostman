@@ -19,6 +19,7 @@ import { RELEASES_URL } from "../../lib/siteLinks"
 import { formatList } from "../../lib/i18n/format"
 import { cn } from "../../lib/utils"
 import { useAppStore } from "../../store/appStore"
+import { HIGHLIGHT } from "../ui/interactive"
 
 const EXPLORE_WINDOW = toolWindow("explore")
 
@@ -44,7 +45,7 @@ function FeatureRow({ feature, isFocused, scrollsToFocus, seenVersion, canTry, o
     if (isFocused && scrollsToFocus) ref.current?.scrollIntoView({ block: "center" })
   }, [isFocused, scrollsToFocus])
   return (
-    <li ref={ref} data-feature={feature.id} className={cn("flex items-center gap-3 rounded-md border border-transparent px-2 py-2", isFocused && "border-border bg-accent")}>
+    <li ref={ref} data-feature={feature.id} className={cn("flex items-center gap-3 rounded-md border border-transparent px-2 py-2", isFocused && cn("border-border", HIGHLIGHT))}>
       <Icon aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1.5">
         <div className="min-w-0 flex-1 basis-60">

@@ -1,6 +1,7 @@
 import { useBrowserOs } from "../../hooks/useBrowserOs"
 import { Search } from "../landing/icons"
 import { DOCS_TEXT } from "../../lib/docsText"
+import { HOVER } from "../ui/interactive"
 
 function useShortcutLabel() {
   const os = useBrowserOs()
@@ -17,7 +18,7 @@ export function DocsSearchButton({ onOpen }) {
       onClick={onOpen}
       aria-haspopup="dialog"
       aria-keyshortcuts="Control+K Meta+K"
-      className="flex h-9 w-full items-center gap-2 rounded-md border border-border bg-background px-3 text-sm text-muted-foreground transition-colors hover:border-input hover:text-foreground"
+      className={`flex h-9 w-full items-center gap-2 rounded-md border border-border bg-background px-3 text-sm text-muted-foreground ${HOVER}`}
     >
       <Search className="h-4 w-4 shrink-0" />
       <span className="truncate">{DOCS_TEXT.search.open}</span>

@@ -9,6 +9,7 @@ import {
 } from "../../lib/storage/updates"
 import { UPDATES_TEXT as TEXT } from "../../lib/storage/updatesText"
 import { cn } from "../../lib/utils"
+import { TEXT_LINK } from "../ui/interactive"
 
 function checkStatus(state) {
   if (state.checkedFor !== __APP_VERSION__ || !state.checkedAt) return TEXT.neverChecked
@@ -45,7 +46,7 @@ function ProgressBar({ received, total }) {
 function releaseLink(release, label) {
   const address = release?.download || release?.url || RELEASES_URL
   return (
-    <a href={address} target="_blank" rel="noreferrer" onClick={(event) => openExternal(event, address)} className="text-xs text-primary hover:underline">
+    <a href={address} target="_blank" rel="noreferrer" onClick={(event) => openExternal(event, address)} className={`text-xs ${TEXT_LINK}`}>
       {label}
     </a>
   )

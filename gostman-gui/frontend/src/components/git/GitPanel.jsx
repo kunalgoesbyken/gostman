@@ -22,6 +22,7 @@ import { EDGE_END } from "../../hooks/usePaneResize"
 import { GIT_CHANGES_PANE } from "../../lib/shell/layout"
 import { cn } from "../../lib/utils"
 import { WORKSPACE_TEXT } from "../../lib/storage/workspaceText"
+import { HOVER_FILL, SELECTED } from "../ui/interactive"
 
 const GIT_WINDOW = toolWindow("git", "wide")
 
@@ -43,7 +44,7 @@ function ChangeRow({ change, staged, isSelected, isReadOnly, actions }) {
   const lines = reviewLines(change)
   const isActive = hasActiveChange(change)
   return (
-    <div className={`group flex items-center gap-2 border-b border-border px-3 py-1.5 text-xs ${isSelected ? "bg-muted" : "hover:bg-accent"}`}>
+    <div className={`group flex items-center gap-2 border-b border-border px-3 py-1.5 text-xs ${isSelected ? SELECTED : HOVER_FILL}`}>
       <button type="button" onClick={() => actions.select(change, staged)} className="flex min-w-0 flex-1 flex-col text-start">
         <span className="flex min-w-0 items-center gap-2">
           <span title={change.conflict ? TEXT.conflictLabel : TEXT.statusLabels[letter]} className="w-3 shrink-0 font-mono font-medium text-muted-foreground">{letter}</span>

@@ -1,6 +1,7 @@
 import { cn } from "../../lib/utils"
 import { BrandIcon } from "../ui/brandIcon"
 import { Logo } from "../ui/logo"
+import { HOVER } from "../ui/interactive"
 
 const TILE = "flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl border"
 
@@ -10,7 +11,7 @@ function ToolTile({ tool, active, tileProps }) {
     <a
       href={tool.href}
       aria-describedby={descriptionId}
-      className={cn(TILE, "border-border/50 bg-card text-muted-foreground transition-colors hover:border-border hover:text-foreground focus-visible:border-border focus-visible:text-foreground", active && "border-border text-foreground")}
+      className={cn(TILE, `border-border/50 bg-card text-muted-foreground ${HOVER} focus-visible:border-border focus-visible:text-foreground`, active && "border-border text-foreground")}
       {...tileProps(tool)}
     >
       <BrandIcon brand={tool.brand} className="h-7 w-7" />

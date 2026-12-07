@@ -11,6 +11,7 @@ import { TIMED_OUT, searchInWorker } from "../../lib/tree/globalSearchTask"
 import { KIND_HISTORY, KIND_REQUEST, KIND_RESPONSE, buildDocuments } from "../../lib/tree/searchDocuments"
 import { SEARCH_TEXT } from "../../lib/tree/searchText"
 import { useAppStore } from "../../store/appStore"
+import { HOVER_FILL } from "../ui/interactive"
 
 const IDLE = { status: "idle" }
 const WORKING = { status: "working" }
@@ -54,7 +55,7 @@ function Snippet({ hit }) {
 function ResultRow({ result, onOpen }) {
   return (
     <li>
-      <button type="button" data-search-result={result.key} onClick={() => onOpen(result)} className="flex w-full min-w-0 flex-col gap-0.5 border-b border-border px-3 py-2 text-start hover:bg-accent">
+      <button type="button" data-search-result={result.key} onClick={() => onOpen(result)} className={`flex w-full min-w-0 flex-col gap-0.5 border-b border-border px-3 py-2 text-start ${HOVER_FILL}`}>
         <span className="flex min-w-0 items-center gap-1.5 text-xs">
           <Badge variant="outline" className="shrink-0 px-1 py-0">{SEARCH_TEXT.kinds[result.kind]}</Badge>
           <span className="shrink-0 font-mono text-2xs text-muted-foreground">{result.subtitle}</span>

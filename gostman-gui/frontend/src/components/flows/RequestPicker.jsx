@@ -8,6 +8,7 @@ import { toolWindow } from "../../lib/shell/dialogWindows"
 import { FLOW_PICKER_TEXT as TEXT } from "../../lib/flows/flowsText"
 import { fuzzyScore } from "../../lib/tree/fuzzy"
 import { cn } from "../../lib/utils"
+import { rowClass } from "../ui/interactive"
 
 const STEPS = { ArrowDown: 1, ArrowUp: -1 }
 const REQUEST_WINDOW = toolWindow("flow-request-picker", "compact")
@@ -85,7 +86,7 @@ function Picker({ words, items, searchText, groupOf, renderItem, floating, onCho
                         tabIndex={-1}
                         onMouseMove={() => setActive(ordered.indexOf(item))}
                         onClick={() => onChoose(item)}
-                        className={cn("flex h-9 w-full items-center gap-2 px-4 text-start", group.label && "ps-7", item === chosen && "bg-accent")}
+                        className={cn("flex h-9 w-full items-center gap-2 px-4 text-start", group.label && "ps-7", rowClass(item === chosen, false))}
                       >
                         {renderItem(item)}
                       </button>

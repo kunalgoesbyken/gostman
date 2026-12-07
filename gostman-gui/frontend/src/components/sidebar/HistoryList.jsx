@@ -25,6 +25,7 @@ import { isRemoveKey, isUndoKey } from "../../lib/shell/shortcuts"
 import { HISTORY_TEXT, SIDEBAR_TEXT } from "../../lib/tree/sidebarText"
 import { TREE_TEXT } from "../../lib/tree/treeText"
 import { cn } from "../../lib/utils"
+import { HIGHLIGHT, rowClass } from "../ui/interactive"
 
 const MINUTE_MS = 60 * 1000
 const HOUR_MS = 60 * MINUTE_MS
@@ -97,7 +98,7 @@ function HistoryRow({ entry, isTabStop, isMenuOpen, onOpen, onDelete, onFocus, o
   return (
     <li
       onContextMenu={openMenu}
-      className={cn("group flex h-7 items-center pe-1.5 text-xs hover:bg-accent hover:text-foreground", isMenuOpen ? "bg-accent text-foreground" : "text-muted-foreground")}
+      className={cn("group flex h-7 items-center pe-1.5 text-xs", isMenuOpen ? HIGHLIGHT : rowClass(false))}
     >
       <button
         type="button"

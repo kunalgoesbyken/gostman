@@ -16,6 +16,7 @@ import { isRtl } from "../../hooks/direction"
 import { usePopoverDismiss } from "../../hooks/usePopoverDismiss"
 import { wrapTab } from "../../hooks/useFocusTrap"
 import "../variables.css"
+import { TEXT_LINK } from "../ui/interactive"
 
 const TUTORIAL_URL = `${WEB_APP_URL}${docPath(docSlug("tutorial-first-collection.md"))}`
 const VIEWPORT_MARGIN = 8
@@ -138,7 +139,7 @@ function TutorialLink() {
       target="_blank"
       rel="noopener noreferrer"
       onClick={(event) => openExternal(event, TUTORIAL_URL)}
-      className="inline-flex items-center gap-1 text-xs text-primary underline-offset-2 hover:underline"
+      className={`inline-flex items-center gap-1 text-xs ${TEXT_LINK}`}
     >
       {TEXT.tutorial}
       <ExternalLink className="h-3 w-3" />

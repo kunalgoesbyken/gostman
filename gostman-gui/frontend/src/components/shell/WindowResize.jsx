@@ -3,6 +3,7 @@ import { resizeWindowFrom } from "../../lib/shell/windowControls"
 import { APP_TEXT } from "../../lib/appText"
 import { useIsMaximised } from "../../hooks/useIsMaximised"
 import { useWindowFrame } from "../../hooks/useWindowFrame"
+import { HOVER_TEXT } from "../ui/interactive"
 
 const EDGES = [
   { edge: "n-resize", className: "inset-x-3 top-0 h-1.5 cursor-n-resize" },
@@ -41,7 +42,7 @@ export function ResizeGrip() {
       tabIndex={-1}
       title={APP_TEXT.window.resize}
       aria-label={APP_TEXT.window.resize}
-      className="flex h-full w-5 shrink-0 cursor-se-resize items-end justify-end p-0.5 text-muted-foreground/60 hover:text-foreground"
+      className={`flex h-full w-5 shrink-0 cursor-se-resize items-end justify-end p-0.5 text-muted-foreground/60 ${HOVER_TEXT}`}
       onMouseDown={startResize("se-resize")}
     >
       <svg viewBox="0 0 10 10" className="size-2.5" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round">

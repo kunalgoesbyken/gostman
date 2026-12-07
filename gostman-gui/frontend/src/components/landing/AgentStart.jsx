@@ -1,6 +1,7 @@
 import { useClipboardCopy } from "../../hooks/useClipboardCopy"
 import { BrandStrip } from "../ui/brandIcon"
 import { Check, Copy } from "./icons"
+import { HOVER_TEXT } from "../ui/interactive"
 
 const AGENT_BRANDS = ["claude", "openai", "gemini", "cursor", "vscode"]
 const SETUP_COMMAND = "gostman init --skill"
@@ -11,7 +12,7 @@ export function AgentStart({ className }) {
   return (
     <div className={`flex flex-wrap items-center justify-center gap-x-4 gap-y-3 ${className ?? ""}`}>
       <BrandStrip brands={AGENT_BRANDS} className="gap-4" />
-      <a href="/ai-agents" className="landing-eyebrow hover:text-foreground">
+      <a href="/ai-agents" className={`landing-eyebrow ${HOVER_TEXT}`}>
         For your coding agent
       </a>
       <button type="button" onClick={copy} aria-label={`Copy ${SETUP_COMMAND}`} className="inline-flex items-center gap-2 font-mono text-sm text-foreground">

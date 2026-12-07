@@ -13,6 +13,7 @@ import { TYPE_STRING, VARIABLE_TYPES } from "../../lib/flows/declared"
 import { MAX_SENDS_CAP, normalizeFlow } from "../../lib/flows/model"
 import { stepTitle } from "../../lib/flows/validate"
 import { cn } from "../../lib/utils"
+import { HOVER_FILL_ENABLED } from "../ui/interactive"
 
 const BLANK_VARIABLE = { name: "", type: TYPE_STRING, value: "" }
 
@@ -88,7 +89,7 @@ function Problems({ problems, index, requests, flows, onSelectStep }) {
       <ul className="flex flex-col">
         {problems.map(({ step, message }, position) => (
           <li key={position}>
-            <button type="button" disabled={!step} onClick={() => onSelectStep(step)} className="flex w-full items-center gap-1 rounded px-1 py-0.5 text-start text-xs text-foreground enabled:cursor-pointer enabled:hover:bg-accent enabled:hover:underline">
+            <button type="button" disabled={!step} onClick={() => onSelectStep(step)} className={`flex w-full items-center gap-1 rounded px-1 py-0.5 text-start text-xs text-foreground enabled:cursor-pointer ${HOVER_FILL_ENABLED} enabled:hover:underline`}>
               <span className="min-w-0 flex-1">{step && index.get(step) ? `${stepTitle(index.get(step).step, requests, flows)}: ` : ""}{message}</span>
               {step && <ChevronRight aria-hidden="true" className="h-3 w-3 shrink-0 text-muted-foreground rtl:rotate-180" />}
             </button>

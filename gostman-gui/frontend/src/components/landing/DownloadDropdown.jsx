@@ -5,12 +5,13 @@ import { Download, ChevronDown, ArrowUpRight } from "./icons"
 import { BrandIcon } from "../ui/brandIcon"
 import { DOWNLOADS, downloadUrl, groupByOs, isExternal } from "./downloads"
 import { usePopoverDismiss } from "../../hooks/usePopoverDismiss"
+import { HOVER_FILL } from "../ui/interactive"
 
 const GROUPS = groupByOs(DOWNLOADS)
 
 const LARGE = "gap-3 text-lg py-6"
 
-const ROW = "flex items-center gap-3 px-4 hover:bg-muted/40 transition-colors"
+const ROW = `flex items-center gap-3 px-4 ${HOVER_FILL}`
 
 function DownloadLink({ download, onClose, className, children }) {
   const external = isExternal(download)

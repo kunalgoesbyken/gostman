@@ -9,6 +9,7 @@ import { DocsThemeSwitch } from "./DocsThemeSwitch"
 import { DOCS_TEXT } from "../../lib/docsText"
 import { watchCodeCopy } from "../../docs/copyCode"
 import { watchSearchShortcut } from "../../docs/shortcuts"
+import { HOVER } from "../ui/interactive"
 
 const DocsSearch = lazy(() => import("./DocsSearch"))
 
@@ -31,7 +32,7 @@ function Drawer({ nav, page, onClose, onSearch }) {
           type="button"
           onClick={onClose}
           aria-label={DOCS_TEXT.closeMenu}
-          className="flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          className={`flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground ${HOVER}`}
         >
           <Close className="h-5 w-5" />
         </button>

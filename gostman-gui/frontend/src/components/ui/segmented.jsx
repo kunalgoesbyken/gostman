@@ -3,6 +3,7 @@ import { ORIENTATION, moveFocus, tabStopOf } from "../../lib/tree/rovingFocus"
 import { cn } from "../../lib/utils"
 import { BrandIcon } from "./brandIcon"
 import { Select } from "./select"
+import { MUTED_LINK } from "./interactive"
 
 export const RADIO_KEYS = { selector: "[role=radio]", orientation: ORIENTATION.both, activate: true }
 
@@ -55,7 +56,7 @@ function Segments({ label, options, value, onChange, stretch }) {
           aria-checked={option.value === value}
           tabIndex={option.value === tabStop ? 0 : -1}
           onClick={() => onChange(option.value)}
-          className={cn(OPTION_CLASS, stretch && "flex-1 justify-center", option.value === value ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground")}
+          className={cn(OPTION_CLASS, stretch && "flex-1 justify-center", option.value === value ? "bg-muted text-foreground" : MUTED_LINK)}
         >
           <Mark option={option} />
           {option.label}

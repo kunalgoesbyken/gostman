@@ -18,7 +18,7 @@ import { exampleSize, isBinaryExample, parseExamples, servedByDefault } from "..
 import { EXAMPLES_TEXT } from "../../lib/request/examplesText"
 import { statusVariant } from "../../lib/response/response"
 import { RESPONSE_TEXT } from "../../lib/response/responseText"
-import { cn } from "../../lib/utils"
+import { RowButton } from "../ui/interactive"
 
 const EXAMPLES_WINDOW = toolWindow("examples")
 
@@ -41,20 +41,17 @@ function StatusBadge({ status }) {
 function ExampleRow({ example, isSelected, isDefault, onSelect }) {
   return (
     <li>
-      <button
-        type="button"
+      <RowButton
+        selected={isSelected}
         aria-current={isSelected}
         title={example.name}
         onClick={onSelect}
-        className={cn(
-          "flex h-8 w-full items-center gap-2 px-3 text-start text-xs",
-          isSelected ? "bg-accent text-foreground" : "text-muted-foreground hover:bg-accent hover:text-foreground"
-        )}
+        className="h-8 gap-2 px-3 text-xs"
       >
         <StatusBadge status={example.status} />
         <span className="min-w-0 flex-1 truncate">{example.name}</span>
         {isDefault && <Star aria-label={EXAMPLES_TEXT.servedByDefault} className="h-3 w-3 shrink-0" />}
-      </button>
+      </RowButton>
     </li>
   )
 }

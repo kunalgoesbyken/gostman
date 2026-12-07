@@ -16,6 +16,7 @@ import { RUNNER_TEXT } from "../../lib/run/runnerText"
 import { formatDateTime, formatPercent, formatTime } from "../../lib/i18n/format"
 import { cn } from "../../lib/utils"
 import { useAppStore } from "../../store/appStore"
+import { HOVER_FILL_ENABLED, RowButton } from "../ui/interactive"
 
 const WINDOW = MODELESS_WINDOWS.monitors
 const SHOWN_RUNS = 30
@@ -31,16 +32,17 @@ function MonitorRow({ monitor, isSelected, isRunning, history, onSelect }) {
   const last = history.at(-1)
   return (
     <li>
-      <button
-        type="button"
+      <RowButton
+        selected={isSelected}
+        muted={false}
         aria-current={isSelected ? "true" : undefined}
         onClick={onSelect}
-        className={cn("flex min-h-9 w-full items-center gap-2 border-b border-border px-4 py-1.5 text-start hover:bg-accent", isSelected && "bg-accent")}
+        className="min-h-9 gap-2 border-b border-border px-4 py-1.5"
       >
         <LastOutcome monitor={monitor} isRunning={isRunning} lastPassed={last?.passed} />
         <span className="min-w-0 flex-1 truncate text-xs text-foreground">{monitor.name}</span>
         {monitor.paused && <span className="shrink-0 text-2xs text-muted-foreground">{TEXT.paused}</span>}
-      </button>
+      </RowButton>
     </li>
   )
 }
@@ -51,7 +53,7 @@ function RunRow({ record }) {
   const Chevron = isOpen ? ChevronDown : ChevronRight
   return (
     <li className="border-b border-border">
-      <button type="button" aria-expanded={isOpen} disabled={failures.length === 0} onClick={() => setIsOpen(!isOpen)} className="flex min-h-9 w-full flex-wrap items-center gap-x-3 gap-y-0.5 px-4 py-1 text-start hover:bg-accent disabled:cursor-default disabled:hover:bg-transparent">
+      <button type="button" aria-expanded={isOpen} disabled={failures.length === 0} onClick={() => setIsOpen(!isOpen)} className={`flex min-h-9 w-full flex-wrap items-center gap-x-3 gap-y-0.5 px-4 py-1 text-start ${HOVER_FILL_ENABLED} disabled:cursor-default`}>
         <span className={cn("w-12 shrink-0 text-2xs font-medium uppercase", record.passed ? "text-success" : "text-destructive")}>{record.passed ? TEXT.passed : TEXT.failed}</span>
         <span className="shrink-0 font-mono text-2xs text-muted-foreground">{formatDateTime(new Date(record.startedAt))}</span>
         <span className="min-w-0 flex-1 truncate text-xs text-foreground">{TEXT.runLine({ passed: record.summary.passed, failed: record.summary.failed })}</span>

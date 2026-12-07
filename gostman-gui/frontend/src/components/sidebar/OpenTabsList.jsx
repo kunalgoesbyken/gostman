@@ -9,6 +9,7 @@ import { TAB_BAR_TEXT as TEXT } from "../../lib/tabs/tabBarText"
 import { tabMenuItems } from "../../lib/tabs/tabMenu"
 import { cn } from "../../lib/utils"
 import { useAppStore } from "../../store/appStore"
+import { rowClass } from "../ui/interactive"
 
 const ROW_KEYS = { selector: "[data-open-tab]", orientation: ORIENTATION.vertical }
 
@@ -23,7 +24,7 @@ function OpenTabRow({ tab, saved, isActive, onSelect, onClose, onOpenMenu }) {
         event.preventDefault()
         onOpenMenu(tab.id, { x: event.clientX, y: event.clientY })
       }}
-      className={cn("group flex items-center pe-1 text-xs", isActive ? "bg-accent text-foreground" : "text-muted-foreground hover:bg-accent hover:text-foreground")}
+      className={cn("group flex items-center pe-1 text-xs", rowClass(isActive))}
     >
       <button
         type="button"
@@ -39,7 +40,7 @@ function OpenTabRow({ tab, saved, isActive, onSelect, onClose, onOpenMenu }) {
         <span className={cn("truncate", tab.isPreview && "italic")}>{title}</span>
         {isDirty && <span role="img" aria-label={TEXT.unsaved} className="h-1.5 w-1.5 shrink-0 rounded-full bg-muted-foreground" />}
       </button>
-      <IconButton label={TEXT.close(title)} icon={X} size="icon-xs" tabIndex={-1} onClick={() => onClose(tab.id)} className="hover:bg-muted" />
+      <IconButton label={TEXT.close(title)} icon={X} size="icon-xs" tabIndex={-1} onClick={() => onClose(tab.id)} />
     </li>
   )
 }

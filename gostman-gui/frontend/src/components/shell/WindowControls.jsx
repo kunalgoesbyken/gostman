@@ -4,8 +4,9 @@ import { useIsMaximised } from "../../hooks/useIsMaximised"
 import { windowControls } from "../../lib/shell/windowControls"
 import { APP_TEXT } from "../../lib/appText"
 import { DIALOG_TEXT } from "../../lib/shell/dialogText"
+import { HOVER } from "../ui/interactive"
 
-const BUTTON_CLASS = "inline-flex h-full w-11 items-center justify-center text-muted-foreground transition-colors hover:bg-accent hover:text-foreground [&_svg]:size-3.5"
+const BUTTON_CLASS = `inline-flex h-full w-11 items-center justify-center text-muted-foreground ${HOVER} [&_svg]:size-3.5`
 const NO_DRAG = { "--wails-draggable": "no-drag" }
 
 export function WindowControls() {

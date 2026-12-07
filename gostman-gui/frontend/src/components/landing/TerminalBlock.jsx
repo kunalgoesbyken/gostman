@@ -2,6 +2,7 @@ import { Check, Copy } from "./icons"
 import { useClipboardCopy } from "../../hooks/useClipboardCopy"
 import { cn } from "../../lib/utils"
 import { MockFrame, lineStyle } from "./MockFrame"
+import { HOVER } from "../ui/interactive"
 
 const LINE_TONES = {
   command: "text-foreground",
@@ -18,7 +19,7 @@ function CopyControl({ text, label, className }) {
       aria-label={copied ? "Copied" : label}
       title={copied ? "Copied" : label}
       className={cn(
-        "inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted/40 hover:text-foreground",
+        `inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground ${HOVER}`,
         className
       )}
     >

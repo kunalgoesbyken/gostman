@@ -37,6 +37,7 @@ import { AUTHOR_LIMIT } from "../../lib/request/notes"
 import { PREFERENCES_TEXT } from "../../lib/appearance/preferencesText"
 import { TRANSLATE_URL, TRANSLATIONS_ISSUE_URL } from "../../lib/siteLinks"
 import { cn } from "../../lib/utils"
+import { TEXT_LINK, rowClass } from "../ui/interactive"
 
 const { fields, sections } = PREFERENCES_TEXT
 
@@ -279,7 +280,7 @@ function RequestsSection({ preferences }) {
 
 function ExternalLink({ href, children }) {
   return (
-    <a href={href} target="_blank" rel="noopener noreferrer" onClick={(event) => openExternal(event, href)} className="text-primary underline-offset-2 hover:underline">
+    <a href={href} target="_blank" rel="noopener noreferrer" onClick={(event) => openExternal(event, href)} className={TEXT_LINK}>
       {children}
     </a>
   )
@@ -370,7 +371,7 @@ function SectionTab({ section, isSelected, tabId, panelId, onSelect }) {
       onClick={onSelect}
       className={cn(
         "flex h-8 shrink-0 items-center whitespace-nowrap rounded-md px-2.5 text-start text-xs",
-        isSelected ? "bg-muted font-medium text-foreground" : "text-muted-foreground hover:bg-accent hover:text-foreground"
+        rowClass(isSelected)
       )}
     >
       {section.title}

@@ -6,6 +6,7 @@ import { CONTROL_BASE, CONTROL_SIZES } from "./input"
 import { SectionLabel } from "./panel"
 import { findByPrefix, isTypedCharacter } from "../../lib/tree/typeahead"
 import { useTypeahead } from "../../hooks/useTypeahead"
+import { HIGHLIGHT } from "./interactive"
 
 const VIEWPORT_MARGIN = 8
 const LIST_GAP = 4
@@ -85,7 +86,7 @@ export function OptionRow({ id, entry, isSelected, isActive, hasIcons = false, o
       className={cn(
         "flex h-7 cursor-default items-center gap-2 ps-2 pe-3 text-xs",
         entry.disabled ? "opacity-40" : "text-foreground",
-        isActive && !entry.disabled && "bg-accent"
+        isActive && !entry.disabled && HIGHLIGHT
       )}
     >
       <Check className={cn("h-3.5 w-3.5 shrink-0", !isSelected && "invisible")} />

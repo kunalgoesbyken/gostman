@@ -17,12 +17,12 @@ import { requestNameOf, shortMomentText, statusText } from "../../lib/response/c
 import { formatList } from "../../lib/i18n/format"
 import { shownUrl } from "../../lib/shownUrl"
 import { useAppStore } from "../../store/appStore"
+import { HOVER_FILL, LINK_BUTTON, RowButton } from "../ui/interactive"
 
 const WINDOW = MODELESS_WINDOWS.agents
 const NO_VARIABLES = new Map()
 const NAMES_SHOWN = 5
 const REQUESTS_SHOWN = 20
-const LINK_BUTTON = "font-medium text-primary underline-offset-2 hover:underline"
 
 const sessionName = (session) => session.name || TEXT.unnamedSession
 
@@ -38,7 +38,7 @@ function CallRow({ row, onOpen }) {
   const isNamed = name !== entry.url
   return (
     <li>
-      <button type="button" title={TEXT.openCall(isNamed ? name : address)} onClick={() => onOpen(entry, call)} className="flex w-full min-w-0 flex-col gap-0.5 border-b border-border px-4 py-1.5 text-start text-xs hover:bg-accent">
+      <button type="button" title={TEXT.openCall(isNamed ? name : address)} onClick={() => onOpen(entry, call)} className={`flex w-full min-w-0 flex-col gap-0.5 border-b border-border px-4 py-1.5 text-start text-xs ${HOVER_FILL}`}>
         <span className="flex min-w-0 items-center gap-2">
           <span className="shrink-0 font-mono text-2xs tabular-nums text-muted-foreground">{shortMomentText(time)}</span>
           <MethodTag compact method={entry.method} className="w-10" />
@@ -61,7 +61,7 @@ function ChangeRow({ change, request, onOpen }) {
   return (
     <li className="border-b border-border">
       {request ? (
-        <button type="button" onClick={() => onOpen(request)} className="flex w-full min-w-0 items-center gap-2 px-4 py-1.5 text-start text-xs hover:bg-accent">{line}</button>
+        <RowButton muted={false} onClick={() => onOpen(request)} className="min-w-0 gap-2 px-4 py-1.5 text-xs">{line}</RowButton>
       ) : (
         <div className="flex min-w-0 items-center gap-2 px-4 py-1.5 text-xs">{line}</div>
       )}
@@ -113,12 +113,12 @@ function SessionCard({ session, isFirst, reached, keptUrls, requestsById, action
   const Chevron = isOpen ? ChevronDown : ChevronRight
   return (
     <section aria-label={name} className="border-b border-border">
-      <button type="button" aria-expanded={isOpen} title={isOpen ? TEXT.collapseSession(name) : TEXT.expandSession(name)} onClick={() => setIsOpen(!isOpen)} className="flex min-h-10 w-full items-center gap-2 px-4 py-1.5 text-start hover:bg-accent">
+      <RowButton muted={false} aria-expanded={isOpen} title={isOpen ? TEXT.collapseSession(name) : TEXT.expandSession(name)} onClick={() => setIsOpen(!isOpen)} className="min-h-10 gap-2 px-4 py-1.5">
         <Chevron aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-muted-foreground rtl:-scale-x-100" />
         <span className="min-w-0 flex-1 truncate text-xs font-medium text-foreground">{name}</span>
         <span className="shrink-0 text-2xs text-muted-foreground">{TEXT.callCount(session.rows.length)}</span>
         <span className="shrink-0 font-mono text-2xs tabular-nums text-muted-foreground max-sm:hidden">{TEXT.lastCall({ time: shortMomentText(session.lastTime) })}</span>
-      </button>
+      </RowButton>
       {isOpen && <SessionDetails session={session} hosts={hosts} unknown={unknown} requestsById={requestsById} actions={actions} />}
     </section>
   )

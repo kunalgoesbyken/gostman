@@ -5,8 +5,9 @@ import { Brand } from "./Brand"
 import { NavBar, PHONE_TOUCH_TARGET } from "./NavBar"
 import { docPath } from "../../docs/manifest"
 import { RELEASES_URL, REPOSITORY_URL } from "../../lib/siteLinks"
+import { HOVER_FILL } from "../ui/interactive"
 
-const NAV_LINK = cn(buttonVariants({ variant: "ghost", size: "sm" }), "gap-2 text-sm hover:bg-muted/50", PHONE_TOUCH_TARGET)
+const NAV_LINK = cn(buttonVariants({ variant: "ghost", size: "sm" }), `gap-2 text-sm ${HOVER_FILL}`, PHONE_TOUCH_TARGET)
 
 export function SiteHeader() {
   return (

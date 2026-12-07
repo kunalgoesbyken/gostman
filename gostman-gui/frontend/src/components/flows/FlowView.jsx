@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react"
 import { PanelRight, PictureInPicture2, Play, Redo2, Save, Settings2, Square, Undo2, Workflow, X } from "lucide-react"
 import { Button, IconButton } from "../ui/button"
 import { ResizeHandles, WindowGrip } from "../ui/dialog"
-import { Input } from "../ui/input"
+import { INLINE_INPUT, Input } from "../ui/input"
 import { PANE_WIDTH, ResizablePane, SPLIT_PANES } from "../ui/panel"
 import { EDGE_START } from "../../hooks/usePaneResize"
 import { FLOW_PANE } from "../../lib/shell/layout"
@@ -86,7 +86,7 @@ function FlowToolbar({ flow, problemCount, isDirty, isRunning, history, panel, o
   return (
     <div className="flex h-11 shrink-0 items-center gap-2 border-b border-border px-3">
       <Workflow aria-hidden="true" className="h-4 w-4 shrink-0 text-muted-foreground" />
-      <Input value={flow.name} aria-label={TEXT.nameLabel} onChange={(event) => onRename(event.target.value)} className="h-7 max-w-xs border-transparent text-sm font-medium hover:border-input focus:border-input" />
+      <Input value={flow.name} aria-label={TEXT.nameLabel} onChange={(event) => onRename(event.target.value)} className={cn("h-7 max-w-xs text-sm font-medium", INLINE_INPUT)} />
       {isDirty && <span role="img" aria-label={TEXT.unsaved} title={TEXT.unsaved} className="h-1.5 w-1.5 shrink-0 rounded-full bg-muted-foreground" />}
       <div className="ms-auto flex shrink-0 items-center gap-1">
         <PanelControls {...panel} />

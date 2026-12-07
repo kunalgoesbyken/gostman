@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from "react"
 import { AlertTriangle, BookOpen, FileCode, FilePlus, GitCompare, PanelRight, PanelRightClose, Save, Server, ShieldCheck } from "lucide-react"
 import { Button, IconButton } from "../ui/button"
-import { Input } from "../ui/input"
+import { INLINE_INPUT, Input } from "../ui/input"
 import { ResizablePane } from "../ui/panel"
 import { SegmentedControl } from "../ui/segmented"
 import { CodeEditor } from "../request/CodeEditor"
@@ -44,7 +44,7 @@ function SpecToolbar({ tab, spec, isDirty, isLinked, isPreviewOpen, actions, onT
   return (
     <div className="flex min-h-11 shrink-0 items-center gap-2 border-b border-border px-3 py-1 max-sm:flex-wrap">
       <FileCode aria-hidden="true" className="h-4 w-4 shrink-0 text-muted-foreground" />
-      <Input value={spec.name} aria-label={TEXT.nameLabel} onChange={rename} className="h-7 max-w-xs flex-1 border-transparent text-sm font-medium hover:border-input focus:border-input" />
+      <Input value={spec.name} aria-label={TEXT.nameLabel} onChange={rename} className={cn("h-7 max-w-xs flex-1 text-sm font-medium", INLINE_INPUT)} />
       <span role="img" aria-label={TEXT.unsaved} title={TEXT.unsaved} className={cn("h-1.5 w-1.5 shrink-0 rounded-full bg-muted-foreground", !isDirty && "invisible")} />
       <SegmentedControl label={TEXT.formatLabel} options={formatOptions()} value={spec.format} onChange={(format) => actions.convert(tab.id, format)} />
       <div className="ms-auto flex shrink-0 flex-wrap items-center gap-1">

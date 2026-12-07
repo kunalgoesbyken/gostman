@@ -12,6 +12,7 @@ import { STATUS_BAR_TEXT as TEXT } from "../../lib/shell/statusBarText"
 import { tabTitle } from "../../lib/tabs/tabDisplay"
 import { cn } from "../../lib/utils"
 import { useAppStore } from "../../store/appStore"
+import { HIGHLIGHT, HOVER_FILL } from "../ui/interactive"
 
 const VIEWPORT_MARGIN = 8
 const ANCHOR_GAP = 4
@@ -32,7 +33,7 @@ function kindLabel(tab, activity) {
 function LiveRow({ tab, activity, actions, onShow }) {
   const name = tabTitle(tab)
   return (
-    <div role="presentation" className="flex items-center gap-1 ps-3 pe-1 hover:bg-accent">
+    <div role="presentation" className={`flex items-center gap-1 ps-3 pe-1 ${HOVER_FILL}`}>
       <button type="button" role="menuitem" title={TEXT.liveShow(name)} onClick={() => onShow(tab.id)} className="min-w-0 flex-1 py-1.5 text-start">
         <span dir="auto" className="block truncate text-xs font-medium">{name}</span>
         <span className="block truncate text-2xs text-muted-foreground">{kindLabel(tab, activity)} · {statusLabel(activity)}</span>
@@ -120,7 +121,7 @@ function LiveChip({ activities, actions }) {
         aria-expanded={isOpen}
         title={TEXT.liveLabel}
         onClick={() => setIsOpen(!isOpen)}
-        className={cn(STATUS_ITEM_CLASS, "text-success", isOpen && "bg-accent/60")}
+        className={cn(STATUS_ITEM_CLASS, "text-success", isOpen && HIGHLIGHT)}
       >
         <Cable aria-hidden="true" className={cn(!isSteady && "motion-safe:animate-pulse")} />
         <span className="max-sm:sr-only">{TEXT.liveCount(activities.size)}</span>

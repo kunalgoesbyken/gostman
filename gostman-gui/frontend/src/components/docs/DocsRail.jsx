@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from "react"
 import { DOCS_TEXT } from "../../lib/docsText"
 import { classes, keepVisible } from "../../docs/classes"
 import { useActiveHeading } from "../../docs/useActiveHeading"
+import { MUTED_LINK } from "../ui/interactive"
 
 export function DocsRail({ toc }) {
   const ids = useMemo(() => toc.map((entry) => entry.id), [toc])
@@ -24,9 +25,9 @@ export function DocsRail({ toc }) {
               href={`#${entry.id}`}
               aria-current={entry.id === active ? "true" : undefined}
               className={classes(
-                "-ml-px block border-l py-1 leading-snug transition-colors",
+                "-ml-px block border-l py-1 leading-snug",
                 entry.depth > 2 ? "pl-6" : "pl-3",
-                entry.id === active ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground",
+                entry.id === active ? "border-primary text-foreground" : `border-transparent ${MUTED_LINK}`,
               )}
             >
               {entry.text}

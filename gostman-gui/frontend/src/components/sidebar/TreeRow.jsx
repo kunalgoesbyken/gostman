@@ -13,6 +13,7 @@ import { normalizeTags } from "../../lib/request/tags"
 import { colorHex } from "../../lib/appearance/swatches"
 import { TREE_TEXT } from "../../lib/tree/treeText"
 import { cn } from "../../lib/utils"
+import { HIGHLIGHT, SELECTED, rowClass } from "../ui/interactive"
 
 export const ROW_HEIGHT_PX = 28
 const INDENT_STEP_PX = 12
@@ -98,7 +99,7 @@ export const TreeRow = memo(function TreeRow({ row, search, isActive, isTabStop,
       style={{ height: ROW_HEIGHT_PX }}
       className={cn(
         "group relative flex select-none items-center pe-1.5 text-xs [-webkit-touch-callout:none]",
-        isSelected ? "bg-primary/15 text-foreground" : isActive || isMenuOpen || dropPlace === PLACE_INSIDE ? "bg-accent text-foreground" : "text-muted-foreground hover:bg-accent hover:text-foreground",
+        isSelected || isActive ? SELECTED : isMenuOpen || dropPlace === PLACE_INSIDE ? HIGHLIGHT : rowClass(false),
         dropPlace === PLACE_INSIDE && "ring-1 ring-inset ring-primary",
         isMoving && "opacity-50"
       )}
@@ -146,7 +147,7 @@ export const TreeRow = memo(function TreeRow({ row, search, isActive, isTabStop,
         aria-haspopup="menu"
         aria-expanded={isMenuOpen}
         onClick={toggleMenuBelowButton}
-        className={cn("hover:bg-muted", !isMenuOpen && "opacity-0 focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100")}
+        className={cn(!isMenuOpen && "opacity-0 focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100")}
       />
     </div>
   )

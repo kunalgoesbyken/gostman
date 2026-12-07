@@ -7,6 +7,7 @@ import { localizedText } from "../../lib/data/localized"
 import { SPEC_TEXT } from "../../lib/specs/specText"
 import { LINT_SEVERITIES, groupFindings } from "../../lib/data/lintFindings"
 import { cn } from "../../lib/utils"
+import { HOVER_FILL } from "../ui/interactive"
 
 const ROW_HEIGHT_PX = 52
 const BADGE_VARIANTS = { error: "serverError", warning: "clientError", info: "redirect" }
@@ -49,7 +50,7 @@ function FindingRow({ row, onOpenOperation, onSelectFinding }) {
     return <div style={style} title={finding.path} className={className}><FindingBody finding={finding} /></div>
   }
   return (
-    <button type="button" style={style} title={finding.path} onClick={select} className={cn(className, "hover:bg-accent")}>
+    <button type="button" style={style} title={finding.path} onClick={select} className={cn(className, HOVER_FILL)}>
       <FindingBody finding={finding} />
     </button>
   )

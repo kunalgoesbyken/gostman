@@ -28,6 +28,7 @@ import { GlyphWordmark } from "./landing/GlyphWordmark"
 import { revealStep } from "./landing/revealStep"
 import { whenLoadedAndIdle } from "../lib/idle"
 import { ROUTE_INTENT, prefetchRoutes } from "../lib/routePrefetch"
+import { HOVER_FILL } from "./ui/interactive"
 
 const loadMotionFeatures = () => import("../lib/motionFeatures").then((module) => module.default)
 
@@ -54,7 +55,7 @@ const WEB_REACH = "The web version calls public APIs. For localhost and private 
 
 const introStep = (step) => ({ "--intro-step": step })
 
-const NAV_LINK = cn(buttonVariants({ variant: "ghost", size: "sm" }), "gap-2 text-sm hover:bg-muted/50", PHONE_TOUCH_TARGET)
+const NAV_LINK = cn(buttonVariants({ variant: "ghost", size: "sm" }), `gap-2 text-sm ${HOVER_FILL}`, PHONE_TOUCH_TARGET)
 
 const isJsonResponse = (response) => response.ok && (response.headers.get("content-type") ?? "").includes("application/json")
 
@@ -102,7 +103,7 @@ function TryWebButton({ onClick, isPrimary }) {
     <Button
       size="lg"
       variant={isPrimary ? "default" : "outline"}
-      className={cn("gap-2 px-6 py-5.5 text-base", !isPrimary && "border-border/60 hover:bg-muted/50")}
+      className={cn("gap-2 px-6 py-5.5 text-base", !isPrimary && `border-border/60 ${HOVER_FILL}`)}
       onClick={onClick}
       {...ROUTE_INTENT}
     >

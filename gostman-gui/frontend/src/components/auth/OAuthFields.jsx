@@ -24,6 +24,7 @@ import {
 import { OAUTH_TEXT as TEXT } from "../../lib/auth/oauthText"
 import { cn } from "../../lib/utils"
 import { findActiveEnvironment, useAppStore } from "../../store/appStore"
+import { TEXT_LINK } from "../ui/interactive"
 
 const CREDENTIALS_IN_HEADER = "header"
 const CREDENTIALS_IN_BODY = "body"
@@ -57,7 +58,7 @@ function DeviceCode({ device }) {
         target="_blank"
         rel="noopener noreferrer"
         onClick={(event) => openExternal(event, device.verificationUri)}
-        className="self-start text-primary underline-offset-2 hover:underline"
+        className={`self-start ${TEXT_LINK}`}
       >
         {TEXT.openSignInPage}
       </a>}

@@ -6,6 +6,7 @@ import {
 } from "../lib/markdown/nodes"
 import { isAnchor } from "../lib/markdown/urls"
 import { MARKDOWN_TEXT } from "../lib/markdownText"
+import { TEXT_LINK } from "./ui/interactive"
 
 const LINK_RELATIONSHIP = "noopener noreferrer nofollow"
 const FIRST_NUMBER = 1
@@ -19,7 +20,7 @@ function Link({ node }) {
       target="_blank"
       rel={LINK_RELATIONSHIP}
       onClick={(event) => openExternal(event, node.href)}
-      className="text-primary underline-offset-2 hover:underline"
+      className={TEXT_LINK}
     >
       {inlines(node.children)}
     </a>

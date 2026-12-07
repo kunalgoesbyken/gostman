@@ -3,6 +3,7 @@ import { Close, Search } from "../landing/icons"
 import { DOCS_TEXT } from "../../lib/docsText"
 import { classes } from "../../docs/classes"
 import { highlight, prepareIndex, searchIndex, snippet, termsOf } from "../../docs/search"
+import { HIGHLIGHT, HOVER } from "../ui/interactive"
 
 let indexRequest = null
 
@@ -58,7 +59,7 @@ function Option({ result, id, active, terms, onPick, onHover }) {
       aria-labelledby={result.section ? `${id}-heading ${id}-page` : `${id}-heading`}
       onClick={() => onPick(result)}
       onMouseMove={onHover}
-      className={classes("cursor-pointer rounded-md px-3 py-2", active && "bg-muted")}
+      className={classes("cursor-pointer rounded-md px-3 py-2", active && HIGHLIGHT)}
     >
       {result.section ? <p id={`${id}-page`} className="truncate text-xs text-muted-foreground">{result.title}</p> : null}
       <p id={`${id}-heading`} className="truncate text-sm font-medium text-foreground">
@@ -149,7 +150,7 @@ export default function DocsSearch({ url, nav, onClose }) {
           type="button"
           onClick={onClose}
           aria-label={DOCS_TEXT.search.close}
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground ${HOVER}`}
         >
           <Close className="h-4 w-4" />
         </button>

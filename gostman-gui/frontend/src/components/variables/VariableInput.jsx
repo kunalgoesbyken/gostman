@@ -9,6 +9,7 @@ import { useVariableMap } from "../../hooks/useVariableMap"
 import { SECRET_TINT, applyCompletion, describeReference, findReferences, referenceAtCaret, referenceLook, suggestNames } from "../../lib/variables/variables"
 import { cn } from "../../lib/utils"
 import "../variables.css"
+import { HIGHLIGHT } from "../ui/interactive"
 
 const STEPS = { ArrowDown: 1, ArrowUp: -1 }
 const NOTHING_ACTIVE = -1
@@ -81,7 +82,7 @@ function Suggestions({ id, names, detail, scopeOf, active, placement, listRef, o
             event.preventDefault()
             onPick(name)
           }}
-          className={cn("flex cursor-pointer items-center justify-between gap-3 px-2 py-1 font-mono", index === active && "bg-accent")}
+          className={cn("flex cursor-pointer items-center justify-between gap-3 px-2 py-1 font-mono", index === active && HIGHLIGHT)}
         >
           <span className="flex min-w-0 items-center gap-1.5 text-foreground">
             <ScopeMark source={scopeOf(name)} />

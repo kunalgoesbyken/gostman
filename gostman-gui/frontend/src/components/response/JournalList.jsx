@@ -8,6 +8,7 @@ import { formatDate, formatTime } from "../../lib/i18n/format"
 import { isRemoveKey } from "../../lib/shell/shortcuts"
 import { HISTORY_TEXT } from "../../lib/tree/sidebarText"
 import { cn } from "../../lib/utils"
+import { HIGHLIGHT, rowClass } from "../ui/interactive"
 
 const DAY_OPTIONS = { weekday: "short", day: "numeric", month: "short" }
 
@@ -24,7 +25,7 @@ function JournalRow({ row, isTabStop, isMenuOpen, onOpen, onDelete, onFocus, onO
   return (
     <li
       onContextMenu={openMenu}
-      className={cn("group flex h-12 items-center pe-1.5 text-xs hover:bg-accent hover:text-foreground", isMenuOpen ? "bg-accent text-foreground" : "text-muted-foreground")}
+      className={cn("group flex h-12 items-center pe-1.5 text-xs", isMenuOpen ? HIGHLIGHT : rowClass(false))}
     >
       <button
         type="button"

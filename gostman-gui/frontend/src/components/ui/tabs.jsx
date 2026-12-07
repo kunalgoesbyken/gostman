@@ -6,11 +6,12 @@ import { ORIENTATION, moveFocus } from "../../lib/tree/rovingFocus"
 import { scrollIntoStrip } from "../../lib/tabs/scrollIntoStrip"
 import { visibleIndexes } from "../../lib/tabs/tabOverflow"
 import { cn } from "../../lib/utils"
+import { MUTED_LINK } from "./interactive"
 
 export const TAB_KEYS = { selector: "[role=tab]", orientation: ORIENTATION.horizontal, activate: true }
 
 const TRIGGER_CLASS = "inline-flex min-w-6 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap border-b-2 px-0.5 pt-0.5 text-xs font-medium"
-const IDLE_TRIGGER_CLASS = "border-transparent text-muted-foreground hover:text-foreground"
+const IDLE_TRIGGER_CLASS = `border-transparent ${MUTED_LINK}`
 const STRIP_GAP_PX = 16
 
 const TabsContext = React.createContext({ value: "", setValue: () => {}, idOf: () => undefined })

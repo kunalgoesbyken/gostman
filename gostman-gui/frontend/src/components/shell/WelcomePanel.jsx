@@ -14,6 +14,7 @@ import { WELCOME_TEXT as TEXT } from "../../lib/features/welcomeText"
 import { shownFeatures } from "../../lib/features/featureIndex"
 import { FEATURES_TEXT } from "../../lib/features/featuresText"
 import { useAppStore } from "../../store/appStore"
+import { HOVER_FILL } from "../ui/interactive"
 
 const BLOCK = "py-4"
 const COLUMNS = "grid grid-cols-[repeat(auto-fit,minmax(min(100%,19rem),1fr))] gap-x-10 gap-y-6"
@@ -30,7 +31,7 @@ function Section({ title, className, children }) {
 function ActionRow({ icon: Icon, title, hint, onClick }) {
   return (
     <li>
-      <button type="button" onClick={onClick} className="flex w-full items-start gap-3 rounded-md px-2 py-1 text-start transition-colors hover:bg-accent">
+      <button type="button" onClick={onClick} className={`flex w-full items-start gap-3 rounded-md px-2 py-1 text-start ${HOVER_FILL}`}>
         <span className="flex h-5 w-5 shrink-0 items-center justify-center text-muted-foreground">
           <Icon className="h-4 w-4" />
         </span>
