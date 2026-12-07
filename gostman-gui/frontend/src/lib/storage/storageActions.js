@@ -64,21 +64,24 @@ export function createStorageActions(backend) {
 
   const git = createGitActions(storage.git)
 
-  const trust = attempt(TEXT.trustFailed, async () => {
+  const trustThen = (afterTrust) => attempt(TEXT.trustFailed, async () => {
     await storage.trust()
     store().liftRestriction()
     store().showNotice(TEXT.trusted)
+    afterTrust?.()
     await git.refreshState()
   })
 
-  const confirmTrust = () => store().showConfirm(
+  const confirmTrustThen = (afterTrust) => store().showConfirm(
     STORAGE_ACTIONS_TEXT.trustTitle,
     STORAGE_ACTIONS_TEXT.trustMessage,
-    trust,
+    trustThen(afterTrust),
     null,
     'default',
     STORAGE_ACTIONS_TEXT.trustConfirm,
   )
+
+  const confirmTrust = () => confirmTrustThen()
 
   const adopt = (status) => store().adoptWorkspaceStatus(status)
 
@@ -141,6 +144,7 @@ export function createStorageActions(backend) {
     cycle,
     openSwitcher: () => store().setWorkspaceMenuOpen(true),
     confirmTrust,
+    confirmTrustThen,
     git,
     promptClone,
     showProblems,

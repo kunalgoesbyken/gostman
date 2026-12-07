@@ -7,7 +7,7 @@ import { LOCAL_COMMAND_TEXT, needsApproval } from '../secrets/localCommands'
 import { isLocalCommand, isMcpRequest } from '../mcp/mcp'
 import { mcpOutputChecks } from '../mcp/mcpOutput'
 import { withFreshToken } from '../auth/oauth'
-import { failureResponse } from '../response/response'
+import { RESTRICTED_ERROR, failureResponse } from '../response/response'
 import { isStreamRequest } from '../realtime/sse'
 import { transmitStream } from '../realtime/sseTransport'
 import { countActiveAssertions } from '../scripting/assertions'
@@ -42,7 +42,6 @@ import { environmentFor, scriptLayersFor, selectScriptHosts, useAppStore, variab
 const CONFIG_ERROR = 'config'
 const CANCELLED_ERROR = 'cancelled'
 const SCRIPT_ERROR = 'script'
-export const RESTRICTED_ERROR = 'restricted'
 
 const store = () => useAppStore.getState()
 const variablesText = (request, referenced) => variableTextFor(store(), request, referenced)

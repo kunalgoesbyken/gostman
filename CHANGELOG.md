@@ -4,6 +4,10 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 
 ## [Unreleased]
 
+### Fixed
+
+- After you trusted a folder, the response panel kept showing "Folder not trusted" with its Trust button, and a closed tab showed it again when reopened. Trusting a folder now clears that error from every open tab (the response, its list in the response history, the OAuth 2.0 and MCP messages), and **Trust this folder** in the response panel sends the request again once you confirm.
+
 ## [1.26.0] - 2026-12-01
 
 ### Added

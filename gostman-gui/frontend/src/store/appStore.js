@@ -24,6 +24,8 @@ import { isBlankRequest, isRequestDirty } from '../lib/request/requestChanges'
 import { rememberResponse } from '../lib/response/responseHistory'
 import { forgetLastResponses, keepLastResponse, lastResponseOf } from '../lib/response/lastResponses'
 import { reconcileTabs } from '../lib/tabs/tabReconcile'
+import { withoutRestrictedTabResults } from '../lib/tabs/restrictedResults'
+import { isRestrictedResponse } from '../lib/response/response'
 import { isNarrowViewport, rememberSidebarOpen, rememberedSidebarOpen } from '../lib/shell/layout'
 import { reorderTabs, stepTab } from '../lib/tabs/tabOrder'
 import { SCOPE_COLLECTION, SCOPE_ENVIRONMENT, SCOPE_GLOBAL, SCOPE_SESSION } from '../lib/scripting/scopes'
@@ -462,7 +464,8 @@ export const useAppStore = create(
           const folders = asArray(data.folders).map(normalizeFolder)
           const flows = asArray(data.flows).map(normalizeFlow)
           const specs = asArray(data.specs).map(normalizeSpec)
-          const tabs = withSavedExamples(reconcileTabs(state.tabs, state.requests, requests, folders, state.isRestricted), requests)
+          const reconciled = withSavedExamples(reconcileTabs(state.tabs, state.requests, requests, folders, state.isRestricted), requests)
+          const tabs = data.restricted ? reconciled : withoutRestrictedTabResults(reconciled)
           return {
             hydrated: true,
             isRestricted: Boolean(data.restricted),
@@ -519,7 +522,7 @@ export const useAppStore = create(
           set((state) => leaveWorkspace(state, path))
         },
         setWorkspaceMenuOpen: (workspaceMenuOpen) => set({ workspaceMenuOpen, commandPaletteOpen: false }),
-        liftRestriction: () => set({ isRestricted: false }),
+        liftRestriction: () => set((state) => ({ isRestricted: false, tabs: withoutRestrictedTabResults(state.tabs) })),
         setSecretConnections: (secretConnections) => set({ secretConnections }),
 
         upsertRequests: (requests) => set((state) => {
@@ -709,7 +712,7 @@ export const useAppStore = create(
           mapTab(state, tabId, (tab) => {
             if (tab.pendingId !== pendingId) return tab
             const responses = rememberResponse(tab.responses, response, Date.now())
-            if (responses[0]?.response === response) keepLastResponse(tab.request.id, responses[0])
+            if (responses[0]?.response === response && !isRestrictedResponse(response)) keepLastResponse(tab.request.id, responses[0])
             return { ...tab, ...outcome, pendingId: null, response, responses }
           })
         )),

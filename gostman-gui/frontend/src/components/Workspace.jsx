@@ -534,7 +534,7 @@ export function LoadedWorkspace({ backend, onBack }) {
                     onOpenSent={actions.openSentRequest}
                     onSaveExample={actions.examples.saveResponse}
                     onExplain={isAiOn ? () => actions.ai.start(TASK_EXPLAIN) : null}
-                    onTrust={actions.storage?.confirmTrust}
+                    onTrust={actions.storage?.confirmTrustAndSend}
                     onRetry={actions.send}
                   />}
                 </div>
