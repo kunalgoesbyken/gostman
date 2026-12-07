@@ -68,7 +68,7 @@ export const AppHeader = memo(function AppHeader({ storage, windowFrame, onImpor
   const isBasic = useIsBasicInterface()
 
   return (
-    <header className="relative flex h-12 shrink-0 items-center gap-3 border-b border-border bg-background px-3 max-sm:gap-2" style={drawsTitleBar ? DRAG : undefined} onDoubleClick={drawsTitleBar ? toggleMaximiseOnDragRegion : undefined}>
+    <header className="relative flex h-12 shrink-0 select-none items-center gap-3 border-b border-border bg-background px-3 max-sm:gap-2" style={drawsTitleBar ? DRAG : undefined} onDoubleClick={drawsTitleBar ? toggleMaximiseOnDragRegion : undefined}>
       <IconButton label={hintWithShortcut(SIDEBAR_TEXT.toggle, sidebarShortcut)} icon={PanelLeft} mirrored size="icon" aria-expanded={isSidebarOpen} onClick={onToggleSidebar} style={drawsTitleBar ? NO_DRAG : undefined} />
       {onBack && <IconButton label={APP_TEXT.backToLanding} icon={ArrowLeft} mirrored size="icon" onClick={onBack} className="max-sm:hidden" />}
 
