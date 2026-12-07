@@ -1,0 +1,52 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "em-dash-overuse",
+        "value": "*",
+        "files": [
+          "dist-web/api-tests-in-ci/index.html",
+          "dist-web/docs/agents/index.html",
+          "dist-web/docs/ci/index.html",
+          "dist-web/docs/cli/index.html",
+          "dist-web/docs/coming-from-bruno/index.html",
+          "dist-web/docs/coming-from-postman/index.html",
+          "dist-web/docs/guides/index.html"
+        ],
+        "createdAt": "2026-12-07T18:32:46.313Z",
+        "reason": "detector counts the double hyphen of CLI flags (--flag) as em-dashes; docs/*.md hold zero real em-dashes"
+      },
+      {
+        "rule": "aphoristic-cadence",
+        "value": "*",
+        "files": [
+          "dist-web/docs/gostman-vs-insomnia/index.html",
+          "dist-web/docs/gostman-vs-postman/index.html",
+          "dist-web/docs/requests-and-responses/index.html"
+        ],
+        "createdAt": "2026-12-07T18:32:46.452Z",
+        "reason": "matches factual table cells and option names (No live sync. / No auth), not marketing cadence"
+      },
+      {
+        "rule": "border-accent-on-rounded",
+        "value": "*",
+        "files": [
+          "dist-web/assets/*.js"
+        ],
+        "createdAt": "2026-12-07T18:32:46.569Z",
+        "reason": "minified bundles: the heuristic pairs border-b-2 with a rounded class elsewhere on one line; source tabs have no rounded corners on the underlined trigger"
+      },
+      {
+        "rule": "repeating-stripes-gradient",
+        "value": "*",
+        "files": [
+          "dist-web/**/*.html"
+        ],
+        "createdAt": "2026-12-07T18:33:35.194Z",
+        "reason": "documented design: AGENTS.md keeps hatching on tinted landing bands (.landing-gutter-tinted); advisory only; the shared stylesheet puts the rule on every built page"
+      }
+    ]
+  }
+}

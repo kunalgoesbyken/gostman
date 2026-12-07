@@ -11,7 +11,7 @@ export function DocsThemeSwitch({ name }) {
   return (
     <fieldset className="flex items-center justify-between gap-3">
       <legend className="float-left text-xs text-muted-foreground">{DOCS_TEXT.theme.label}</legend>
-      <div className="flex rounded-md border border-border p-0.5">
+      <div className="flex gap-0.5">
         {THEME_CHOICES.map((choice) => {
           const Icon = ICONS[choice]
           return (

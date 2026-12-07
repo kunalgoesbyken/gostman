@@ -163,7 +163,7 @@ export function LandingPage({ onGetStarted }) {
           <section className="relative px-6 pb-16 pt-28 sm:pt-36">
             <div className="relative max-w-4xl mx-auto">
               <div className="text-center space-y-6">
-                <h1 className="text-5xl md:text-6xl lg:text-7xl font-semibold tracking-tight leading-[1.1] [text-wrap:balance]">
+                <h1 className="text-5xl md:text-6xl font-semibold tracking-tight leading-[1.1] [text-wrap:balance]">
                   <span className="block">Gostman, the open source API client.</span>
                   <span className="block mt-2 text-muted-foreground">No account. No paid tier.</span>
                 </h1>
