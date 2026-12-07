@@ -1,4 +1,4 @@
-import { createContext, Suspense, useContext, useEffect, useId, useRef, useSyncExternalStore } from "react"
+import { createContext, Suspense, useContext, useEffect, useId, useRef, useState, useSyncExternalStore } from "react"
 import { createPortal } from "react-dom"
 import { GripVertical, Minus, X } from "lucide-react"
 import { IconButton } from "./button"
@@ -16,6 +16,8 @@ const FLOATING_PANEL = "fixed max-h-none max-w-none shadow-2xl ring-1 ring-foreg
 const MODELESS_LAYER = "pointer-events-none fixed inset-0"
 const MODELESS_PANEL = "pointer-events-auto"
 const DIALOG_PANEL = "flex max-h-full w-full flex-col overflow-hidden rounded-lg border border-border bg-background shadow-lg focus:outline-none"
+
+const PENDING_GRACE_MS = 150
 
 const DIALOG_SIZES = {
   sm: "max-w-md",
@@ -152,11 +154,21 @@ export function Dialog({ label, size = "sm", floating, closesFromEditor = false,
   return isInsideWindow ? createPortal(<WindowContext.Provider value={false}>{modal}</WindowContext.Provider>, document.body) : modal
 }
 
+function useElapsed(ms) {
+  const [elapsed, setElapsed] = useState(false)
+  useEffect(() => {
+    const timer = setTimeout(() => setElapsed(true), ms)
+    return () => clearTimeout(timer)
+  }, [ms])
+  return elapsed
+}
+
 export function DialogPending() {
   const overlayRef = useRef(null)
+  const isVisible = useElapsed(PENDING_GRACE_MS)
   useOpenDialog(overlayRef)
   return (
-    <div ref={overlayRef} className={DIALOG_OVERLAY}>
+    <div ref={overlayRef} className={cn(DIALOG_OVERLAY, !isVisible && "opacity-0")}>
       <div role="status" aria-label={APP_TEXT.loading} className={cn("flex w-full flex-col overflow-hidden rounded-lg border border-border bg-background shadow-lg", DIALOG_SIZES.lg)}>
         <div className="flex h-10 shrink-0 items-center border-b border-border px-4">
           <Skeleton className="h-3 w-32" />

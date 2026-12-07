@@ -9,18 +9,18 @@ import { useTrashStore } from "../../lib/tree/trashSession"
 import { useAppStore } from "../../store/appStore"
 import { useEnvironmentChoice } from "../../hooks/useEnvironmentChoice"
 import { holdsCollections } from "../../lib/variables/environmentScope"
-import { lazyNamed } from "../../lib/shell/lazyNamed"
+import { lazyDialog, lazyNamed, warmDialogs } from "../../lib/shell/lazyNamed"
 
 const loadCommandPalette = () => import("../ui/CommandPalette")
 const CommandPalette = lazyNamed(loadCommandPalette, "CommandPalette")
-const AboutDialog = lazyNamed(() => import("./AboutDialog"), "AboutDialog")
-const ExploreDialog = lazyNamed(() => import("./ExploreDialog"), "ExploreDialog")
-const WhatsNewDialog = lazyNamed(() => import("./WhatsNewDialog"), "WhatsNewDialog")
-const PreferencesDialog = lazyNamed(() => import("../preferences/PreferencesDialog"), "PreferencesDialog")
-const ShortcutsDialog = lazyNamed(() => import("./ShortcutsDialog"), "ShortcutsDialog")
-const EnvironmentDialog = lazyNamed(() => import("../variables/EnvironmentDialog"), "EnvironmentDialog")
-const DeleteDataDialog = lazyNamed(() => import("../data/DeleteDataDialog"), "DeleteDataDialog")
-const TrashDialog = lazyNamed(() => import("../sidebar/TrashDialog"), "TrashDialog")
+const AboutDialog = lazyDialog(() => import("./AboutDialog"), "AboutDialog")
+const ExploreDialog = lazyDialog(() => import("./ExploreDialog"), "ExploreDialog")
+const WhatsNewDialog = lazyDialog(() => import("./WhatsNewDialog"), "WhatsNewDialog")
+const PreferencesDialog = lazyDialog(() => import("../preferences/PreferencesDialog"), "PreferencesDialog")
+const ShortcutsDialog = lazyDialog(() => import("./ShortcutsDialog"), "ShortcutsDialog")
+const EnvironmentDialog = lazyDialog(() => import("../variables/EnvironmentDialog"), "EnvironmentDialog")
+const DeleteDataDialog = lazyDialog(() => import("../data/DeleteDataDialog"), "DeleteDataDialog")
+const TrashDialog = lazyDialog(() => import("../sidebar/TrashDialog"), "TrashDialog")
 
 export function AppDialogs({ onCommand, secrets, listFonts, windowFrame, hasWorkspaces, isAiOn, ai, trash, backups, relay, updates }) {
   const isTrashOpen = useTrashStore((s) => s.isOpen)
@@ -58,6 +58,7 @@ export function AppDialogs({ onCommand, secrets, listFonts, windowFrame, hasWork
   const closeCommandPalette = useAppStore((s) => s.closeCommandPalette)
 
   useEffect(() => whenIdle(loadCommandPalette), [])
+  useEffect(() => warmDialogs(), [])
 
   return (
     <>
