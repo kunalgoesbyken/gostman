@@ -5,6 +5,7 @@
     "minimize": "Minimize",
     "minimizeHint": "Minimize to the status bar",
     "close": "Close",
+    "backTo": "Back to {{name}}",
     "cancel": "Cancel",
     "save": "Save",
     "rename": "Rename",

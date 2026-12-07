@@ -1,4 +1,4 @@
-import { memo, useEffect, useState } from "react"
+import { memo, useEffect, useState, useSyncExternalStore } from "react"
 import { Button } from "../ui/button"
 import { TOUR_FINISHED, TOUR_STEP_IDS, endTourReplay, nextTourStep, shownTourStep, tourStepIdsFor, useTourStore } from "../../lib/features/tour"
 import { TOUR_TEXT as TEXT } from "../../lib/features/tourText"
@@ -6,6 +6,7 @@ import { updatePreferences, useIsBasicInterface, usePreferences } from "../../li
 import { useShortcutLabel } from "../../hooks/useShortcuts"
 import { useAppStore } from "../../store/appStore"
 import { EXAMPLE_VARIABLE } from "../../lib/variables/variableExample"
+import { hasOpenDialog, subscribeToWindows } from "../../lib/shell/windowLayers"
 
 const SEND_STEP = TOUR_STEP_IDS.indexOf("send")
 
@@ -24,9 +25,10 @@ export const TourCard = memo(function TourCard({ isHidden = false }) {
   const isTriggered = useTourTrigger()
   const hasSent = useAppStore((s) => s.requestHistory.length > 0)
   const paletteShortcut = useShortcutLabel("commandPalette")
+  const isDialogShown = useSyncExternalStore(subscribeToWindows, hasOpenDialog, () => false)
   const [replayStep, setReplayStep] = useState(0)
   const step = shownTourStep(isReplaying ? replayStep : Math.max(tourStep, hasSent ? SEND_STEP + 1 : SEND_STEP), isBasic)
-  const isShown = !isHidden && (isReplaying || (isTriggered && step < TOUR_FINISHED))
+  const isShown = !isHidden && !isDialogShown && (isReplaying || (isTriggered && step < TOUR_FINISHED))
 
   const finish = () => {
     updatePreferences({ tourStep: TOUR_FINISHED })

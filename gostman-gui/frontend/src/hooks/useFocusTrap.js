@@ -16,8 +16,8 @@ export function wrapTab(event, container) {
 
 const isFocusLost = () => !document.activeElement || document.activeElement === document.body
 
-export function useFocusTrap(ref, isTrapped = true) {
-  const [origin] = useState(focusOrigin)
+export function useFocusTrap(ref, isTrapped = true, heldOrigin = null) {
+  const [origin] = useState(() => heldOrigin ?? focusOrigin())
 
   useEffect(() => {
     const container = ref.current

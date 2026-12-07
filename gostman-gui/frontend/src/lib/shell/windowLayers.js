@@ -3,21 +3,61 @@ const WINDOW_SELECTOR = `[${WINDOW_ATTRIBUTE}]`
 const TRAY_ATTRIBUTE = 'data-tray-item'
 const FIRST_WINDOW_LAYER = 31
 
-const modals = []
+let modals = []
+let resumeFocus = null
 const listeners = new Set()
 let windowOrder = []
 let minimizedOrder = []
 
-export function holdModal(ref) {
-  modals.push(ref)
-  return () => modals.splice(modals.indexOf(ref), 1)
+const notify = () => listeners.forEach((listener) => listener())
+
+export function holdModal(ref, details = {}) {
+  const entry = { ref, ...details }
+  modals = [...modals, entry]
+  notify()
+  return () => {
+    const index = modals.indexOf(entry)
+    if (index < 0) return
+    resumeFocus = index > 0 && index === modals.length - 1 ? entry.opener ?? null : null
+    modals = modals.filter((held) => held !== entry)
+    notify()
+  }
 }
 
-export const isTopModal = (ref) => modals[modals.length - 1] === ref
+export const modalStack = () => modals
+
+export const isTopModal = (ref) => modals[modals.length - 1]?.ref === ref
 
 export const hasModal = () => modals.length > 0
 
-const notify = () => listeners.forEach((listener) => listener())
+export const hasOpenDialog = () => modals.length > 0 || frontWindow() !== undefined
+
+const coversBelow = (entry) => entry.covers !== false
+
+const indexOfRef = (ref) => modals.findIndex((entry) => entry.ref === ref)
+
+export const isCovered = (ref) => {
+  const index = indexOfRef(ref)
+  return index >= 0 && modals.slice(index + 1).some(coversBelow)
+}
+
+export const parentOf = (ref) => {
+  const index = indexOfRef(ref)
+  const parent = index > 0 ? modals[index - 1] : null
+  return parent?.labelOf ? parent : null
+}
+
+export function closeChainFrom(ref) {
+  const index = indexOfRef(ref)
+  if (index < 0) return
+  for (const entry of modals.slice(0, index + 1).reverse()) entry.close?.()
+}
+
+export function takeResumeFocus() {
+  const target = resumeFocus
+  resumeFocus = null
+  return target
+}
 
 export function subscribeToWindows(listener) {
   listeners.add(listener)

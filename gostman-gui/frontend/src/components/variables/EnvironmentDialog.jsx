@@ -301,10 +301,6 @@ export function EnvironmentDialog({ secrets, onClose }) {
     setSelectedId(environment.id)
   }
 
-  const closeUnlessCovered = () => {
-    if (!isManagingSecrets) onClose()
-  }
-
   const sections = [
     ...groups.map((group) => ({
       key: group.id || SHARED_SECTION,
@@ -333,7 +329,7 @@ export function EnvironmentDialog({ secrets, onClose }) {
 
   return (
     <>
-      <Dialog label={TEXT.title} size="lg" floating={ENVIRONMENTS_WINDOW} onClose={closeUnlessCovered} className="max-w-5xl">
+      <Dialog label={TEXT.title} size="lg" floating={ENVIRONMENTS_WINDOW} onClose={onClose} className="max-w-5xl">
         <ToolDialogHeader featureId="environments" onClose={onClose}>
           <SegmentedControl label={TEXT.scope} options={SCOPE_OPTIONS} value={scope} onChange={changeScope} className="ms-2" />
           <Button variant="ghost" size="sm" className="ms-auto" onClick={() => setIsManagingSecrets(true)}>
