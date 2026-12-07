@@ -20,7 +20,7 @@ Open it with the **Import** button in the header and the **Share** tab, with the
 
 A request whose Auth tab holds a typed-in password, token or key is flagged under the settings: that value belongs to the request and is shared with it. Use a `{{variable}}` instead to keep it out.
 
-### Opening a share
+## Opening a share
 
 Opening a link shows **Shared with you**. Nothing is added until you choose **Import**:
 

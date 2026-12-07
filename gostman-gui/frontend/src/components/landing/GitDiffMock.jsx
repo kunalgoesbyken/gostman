@@ -68,8 +68,8 @@ export function GitDiffMock() {
     >
       <div className="flex-1 overflow-x-auto py-3 font-mono text-xs leading-relaxed sm:text-[0.8125rem]">
         {DIFF.map((line, index) => (
-          <div key={index} style={lineMotion(line, index)} className={cn("mock-line grid grid-cols-[2.75rem_1.25rem_1fr] pe-4", KINDS[line.kind].className)}>
-            <span className="select-none pe-3 text-end text-muted-foreground/50">{line.number}</span>
+          <div key={index} style={lineMotion(line, index)} className={cn("mock-line grid grid-cols-[2.75rem_1.25rem_1fr] py-1 pe-4 ps-3", KINDS[line.kind].className)}>
+            <span className="select-none pe-3 text-end text-muted-foreground">{line.number}</span>
             <span className="select-none">{KINDS[line.kind].mark}</span>
             <span className={cn("justify-self-start whitespace-pre", KINDS[line.kind].textClassName)}>{line.text}</span>
           </div>

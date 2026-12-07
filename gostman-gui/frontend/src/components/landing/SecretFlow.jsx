@@ -47,7 +47,7 @@ function Diagram() {
     >
       <Card ref={fileRef} title="request.yaml" value={`Bearer {{token}}`} className="[grid-area:file]" />
       <div className="flex flex-col items-center gap-10 justify-self-center rounded-lg border border-dashed border-primary/40 px-4 pb-4 pt-3 [grid-area:machine]">
-        <span className="landing-eyebrow self-start text-3xs">Your machine</span>
+        <span className="landing-eyebrow self-start">Your machine</span>
         <Circle ref={gostmanRef} className="size-16 text-primary">
           <Logo className="h-8 w-8" />
         </Circle>

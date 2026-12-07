@@ -123,7 +123,7 @@ ${stylesheets.map((href) => `<link rel="stylesheet" href="${href}">`).join('')}
 <style>
 .nf{min-height:100dvh;display:grid;align-items:center;padding:clamp(1.5rem,6vw,5rem)}
 .nf main{width:100%;max-width:42rem;margin:0 auto}
-.nf .code{margin:0;font-size:clamp(5rem,22vw,11rem);font-weight:700;letter-spacing:-.06em;line-height:.9;color:hsl(var(--border))}
+.nf .code{margin:0;font-size:clamp(4rem,16vw,8rem);font-weight:700;letter-spacing:-.06em;line-height:.9;color:hsl(var(--muted-foreground))}
 .nf h1{margin:1.5rem 0 .5rem;font-size:1.5rem;font-weight:600;letter-spacing:-.02em}
 .nf p{margin:0 0 2rem;max-width:36ch;line-height:1.6;color:hsl(var(--muted-foreground))}
 .nf nav{display:flex;flex-wrap:wrap;gap:.75rem}

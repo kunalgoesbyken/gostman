@@ -5,7 +5,7 @@ export function TerminalTabs({ label, value, onChange, items }) {
     <Tabs value={value} onValueChange={onChange} className="h-full min-w-0">
       <TabsList label={label} className="gap-2">
         {items.map((item) => (
-          <TabsTrigger key={item.id} value={item.id} className="rounded-md px-1.5">
+          <TabsTrigger key={item.id} value={item.id} className="px-1.5">
             {item.content}
           </TabsTrigger>
         ))}

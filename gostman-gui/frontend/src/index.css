@@ -347,7 +347,7 @@
 
   .docs-lead code,
   .docs-prose :not(pre) > code {
-    @apply rounded border border-border bg-muted/50 px-1 py-px font-mono text-[0.85em] text-foreground;
+    @apply rounded bg-muted/70 px-1 py-0.5 font-mono text-[0.85em] text-foreground;
   }
 
   .docs-lead,
@@ -361,6 +361,13 @@
 
   .docs-prose > :first-child {
     @apply mt-0;
+  }
+
+  .docs-lead,
+  .docs-prose > p,
+  .docs-prose > ul,
+  .docs-prose > ol {
+    @apply max-w-[60ch];
   }
 
   .docs-prose h2,
@@ -468,7 +475,7 @@
   }
 
   .docs-table {
-    @apply overflow-x-auto rounded-lg border border-border;
+    @apply overflow-x-auto;
     overflow-wrap: normal;
   }
 
@@ -477,19 +484,25 @@
   }
 
   .docs-table th {
-    @apply border-b border-border bg-muted/40 px-3 py-2 text-left font-medium text-foreground;
+    @apply border-b border-border px-4 py-2.5 text-left font-medium text-foreground;
   }
 
   .docs-table td {
-    @apply border-b border-border/60 px-3 py-2 align-top;
+    @apply border-b border-border/60 px-4 py-2.5 align-top;
+  }
+
+  .docs-table th:first-child,
+  .docs-table td:first-child {
+    @apply pl-0;
+  }
+
+  .docs-table th:last-child,
+  .docs-table td:last-child {
+    @apply pr-0;
   }
 
   .docs-table code {
     @apply whitespace-nowrap;
-  }
-
-  .docs-table tr:last-child td {
-    @apply border-b-0;
   }
 
   .docs-callout {
