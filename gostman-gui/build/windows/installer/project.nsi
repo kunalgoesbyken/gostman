@@ -161,7 +161,7 @@ ShowInstDetails show # This will always show the installation details.
     DeleteRegKey ${UNINST_ROOT} "${CLASSES_KEY}\Directory\Background\shell\${EXPLORER_VERB}"
 !macroend
 
-!define WEBVIEW2_CLIENT_KEY "Software\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
+!define WEBVIEW2_CLIENT_KEY "Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
 !define WEBVIEW2_DOWNLOAD_URL "https://developer.microsoft.com/microsoft-edge/webview2/"
 
 !macro gostman.waitForClose PREFIX
@@ -206,7 +206,7 @@ Function gostmanWebView2Version
     ${If} $0 != ""
         Return
     ${EndIf}
-    ReadRegStr $0 HKCU "${WEBVIEW2_CLIENT_KEY}" "pv"
+    ReadRegStr $0 HKCU "Software\${WEBVIEW2_CLIENT_KEY}" "pv"
     ${If} $0 == "0.0.0.0"
         StrCpy $0 ""
     ${EndIf}
