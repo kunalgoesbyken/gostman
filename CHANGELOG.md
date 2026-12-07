@@ -11,6 +11,8 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 ### Fixed
 
 - After you trusted a folder, the response panel kept showing "Folder not trusted" with its Trust button, and a closed tab showed it again when reopened. Trusting a folder now clears that error from every open tab (the response, its list in the response history, the OAuth 2.0 and MCP messages), and **Trust this folder** in the response panel sends the request again once you confirm.
+- A dialog no longer opens on top of another dialog. A confirmation, a rename prompt, a message, the variable prompt or a second dialog (Secret managers or the value editor from Environments, Keyboard shortcuts or Delete all data from Preferences, What's new from About) now takes the place of the one it was opened from, so only one dimmed layer is on screen, down from three in a chain such as Environments, Value editor, confirmation. The first dialog stays as it was underneath and comes back with the same tab or section, scroll position, filter text, selected row and unsaved edits, and focus on the button that opened the next one. The new dialog has a **Back** button with the name of the previous one in its header; Esc and a click outside also go back one step, and the close button closes the whole chain. A confirmation that used to open hidden behind the value editor is now always visible.
+- The onboarding tour card hides while any dialog or tool window is open, not only the dialogs from a fixed list, and returns when it closes. A message such as "Request deleted" with Undo now shows above an open dialog instead of behind its dimmed layer, and stays above the tour card.
 
 ## [1.26.0] - 2026-12-01
 

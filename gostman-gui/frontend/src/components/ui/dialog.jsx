@@ -1,14 +1,15 @@
 import { createContext, Suspense, useContext, useEffect, useId, useRef, useState, useSyncExternalStore } from "react"
 import { createPortal } from "react-dom"
-import { GripVertical, Minus, X } from "lucide-react"
-import { IconButton } from "./button"
+import { ChevronLeft, GripVertical, Minus, X } from "lucide-react"
+import { Button, IconButton } from "./button"
 import { Skeleton, SkeletonLines } from "./skeleton"
 import { RESIZE_EDGES, useFloatingWindow } from "../../hooks/useFloatingWindow"
 import { useFocusTrap } from "../../hooks/useFocusTrap"
 import { DIALOG_TEXT } from "../../lib/shell/dialogText"
+import { focusOrigin } from "../../lib/shell/panes"
 import { APP_TEXT } from "../../lib/appText"
 import { cn } from "../../lib/utils"
-import { dropWindow, hasModal, holdModal, isTopModal, minimizedWindows, minimizeWindow, openWindows, raiseWindow, subscribeToWindows, windowLayer, windowProps } from "../../lib/shell/windowLayers"
+import { closeChainFrom, dropWindow, hasModal, holdModal, isCovered, isTopModal, minimizedWindows, minimizeWindow, modalStack, openWindows, parentOf, raiseWindow, subscribeToWindows, takeResumeFocus, windowLayer, windowProps } from "../../lib/shell/windowLayers"
 
 const DIALOG_OVERLAY = "fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 max-sm:p-2"
 const FLOATING_LAYER = "fixed inset-0 z-50"
@@ -41,6 +42,8 @@ const WindowContext = createContext(false)
 
 const ToolWindowContext = createContext(null)
 
+const ChainContext = createContext(null)
+
 const keepFocusInDialog = (event) => event.preventDefault()
 
 const stopMouseDown = (event) => event.stopPropagation()
@@ -54,8 +57,35 @@ const isInEditor = (event) => {
   return Boolean(editor) && editor.dataset.vimMode !== VIM_NORMAL_MODE
 }
 
-function useOpenDialog(ref, isModal = true) {
-  useEffect(() => (isModal ? holdModal(ref) : undefined), [ref, isModal])
+function useModalChain(ref, isModal, { label, onClose, origin }) {
+  useSyncExternalStore(subscribeToWindows, modalStack, modalStack)
+  const labelRef = useRef(label)
+  const closeRef = useRef(onClose)
+  labelRef.current = label
+  closeRef.current = onClose
+  const [entersOverParent] = useState(hasModal)
+  useEffect(() => {
+    if (!isModal) return undefined
+    return holdModal(ref, { labelOf: () => labelRef.current, close: () => closeRef.current(), opener: origin?.element })
+  }, [ref, isModal, origin])
+  const parent = isModal ? parentOf(ref) : null
+  return {
+    isCovered: isModal && isCovered(ref),
+    entersOverParent,
+    chain: parent && { label: parent.labelOf(), back: onClose, closeAll: () => closeChainFrom(ref) },
+  }
+}
+
+function useResumeFocus(ref, isCovered) {
+  const wasCovered = useRef(false)
+  useEffect(() => {
+    if (wasCovered.current && !isCovered) {
+      const target = takeResumeFocus()
+      const opener = target?.isConnected && ref.current.contains(target) ? target : ref.current
+      opener.focus()
+    }
+    wasCovered.current = isCovered
+  }, [ref, isCovered])
 }
 
 function useWindowLayer(id, isToolWindow, isModeless) {
@@ -100,8 +130,10 @@ export function Dialog({ label, size = "sm", floating, closesFromEditor = false,
   const { layer, isMinimized } = useWindowLayer(floating?.id, isToolWindow, isModeless)
   const isInsideWindow = useContext(WindowContext)
   const isBlocking = !isModeless && !isMinimized
-  useFocusTrap(dialogRef, isBlocking)
-  useOpenDialog(dialogRef, isBlocking)
+  const [origin] = useState(focusOrigin)
+  const { isCovered: isHidden, entersOverParent, chain } = useModalChain(dialogRef, isBlocking, { label, onClose, origin })
+  useFocusTrap(dialogRef, isBlocking && !isHidden, origin)
+  useResumeFocus(dialogRef, isHidden)
   useFocusOnRestore(dialogRef, isMinimized)
 
   useEffect(() => {
@@ -128,9 +160,11 @@ export function Dialog({ label, size = "sm", floating, closesFromEditor = false,
       {...(!isModeless && { onMouseDown: stopMouseDown })}
       className={cn(DIALOG_PANEL, DIALOG_SIZES[size], className, frame && FLOATING_PANEL, isModeless && MODELESS_PANEL)}
     >
-      <FloatingContext.Provider value={frame}>
-        <ToolWindowContext.Provider value={isToolWindow ? floating.id : null}>{children}</ToolWindowContext.Provider>
-      </FloatingContext.Provider>
+      <ChainContext.Provider value={chain}>
+        <FloatingContext.Provider value={frame}>
+          <ToolWindowContext.Provider value={isToolWindow ? floating.id : null}>{children}</ToolWindowContext.Provider>
+        </FloatingContext.Provider>
+      </ChainContext.Provider>
     </div>
   )
 
@@ -146,7 +180,7 @@ export function Dialog({ label, size = "sm", floating, closesFromEditor = false,
   }
 
   const modal = (
-    <div className={cn(frame ? FLOATING_LAYER : DIALOG_OVERLAY, isMinimized && "hidden")} onMouseDown={frame ? keepFocusInDialog : onClose}>
+    <div className={cn(frame ? FLOATING_LAYER : DIALOG_OVERLAY, isMinimized && "hidden", isHidden && "invisible", entersOverParent && "hint-pop")} onMouseDown={frame ? keepFocusInDialog : onClose}>
       {panel}
       {frame && <ResizeHandles frame={frame} />}
     </div>
@@ -166,7 +200,7 @@ function useElapsed(ms) {
 export function DialogPending() {
   const overlayRef = useRef(null)
   const isVisible = useElapsed(PENDING_GRACE_MS)
-  useOpenDialog(overlayRef)
+  useEffect(() => holdModal(overlayRef, { covers: isVisible }), [isVisible])
   return (
     <div ref={overlayRef} className={cn(DIALOG_OVERLAY, !isVisible && "opacity-0")}>
       <div role="status" aria-label={APP_TEXT.loading} className={cn("flex w-full flex-col overflow-hidden rounded-lg border border-border bg-background shadow-lg", DIALOG_SIZES.lg)}>
@@ -203,16 +237,27 @@ export function WindowGrip({ frame }) {
   )
 }
 
+function BackButton({ label, onClick }) {
+  return (
+    <Button variant="ghost" size="sm" aria-label={DIALOG_TEXT.backTo(label)} title={DIALOG_TEXT.backTo(label)} onClick={onClick} className="-ms-2 max-w-[10rem] px-1.5 max-sm:mt-0.5 rtl:[&_svg]:-scale-x-100">
+      <ChevronLeft aria-hidden="true" />
+      <span className="truncate">{label}</span>
+    </Button>
+  )
+}
+
 export function DialogHeader({ onClose, children }) {
   const frame = useContext(FloatingContext)
   const toolWindow = useContext(ToolWindowContext)
+  const chain = useContext(ChainContext)
 
   return (
     <div className={cn("flex h-10 shrink-0 items-center gap-2 border-b border-border ps-4 pe-2 max-sm:h-auto max-sm:min-h-10 max-sm:items-start max-sm:py-1.5 max-sm:[&_h2]:leading-7", frame && "touch-none select-none")} {...frame?.headerProps}>
       {frame && <WindowGrip frame={frame} />}
+      {chain && <BackButton label={chain.label} onClick={chain.back} />}
       <div className="flex h-full min-w-0 flex-1 items-center gap-2 max-sm:h-auto max-sm:flex-wrap">{children}</div>
       {toolWindow && <IconButton label={DIALOG_TEXT.minimize} title={DIALOG_TEXT.minimizeHint} icon={Minus} onClick={() => minimizeWindow(toolWindow)} />}
-      {onClose && <IconButton label={DIALOG_TEXT.close} icon={X} onClick={onClose} />}
+      {onClose && <IconButton label={DIALOG_TEXT.close} icon={X} onClick={chain ? chain.closeAll : onClose} />}
     </div>
   )
 }
