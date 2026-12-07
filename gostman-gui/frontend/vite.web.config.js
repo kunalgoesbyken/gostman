@@ -6,7 +6,7 @@ import { createHash } from 'crypto'
 import { readFileSync, writeFileSync } from 'fs'
 import { LOCALE_CHUNK_PREFIX, localesPlugin } from './i18n/plugin.js'
 import { EDITOR_PREFETCH_ID, ROUTE_PREFETCH_ID } from './src/lib/routePrefetch.js'
-import { CLIENT_ROUTE, DOCS_ENTRY, PAGE_ENTRIES, SITE_ENTRY, chunkClosure, siteDefine, siteMeta, workerOptions } from './site.config.js'
+import { CLIENT_ROUTE, DOCS_ENTRY, PAGE_ENTRIES, SITE_ENTRY, TOOLS_ENTRY, chunkClosure, siteDefine, siteMeta, workerOptions } from './site.config.js'
 import { installScripts } from './install-scripts.js'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
@@ -221,7 +221,7 @@ export default defineConfig({
     target: 'es2022',
     assetsInlineLimit: 0,
     rollupOptions: {
-      input: { index: resolve(__dirname, 'index-web.html'), [DOCS_ENTRY]: resolve(__dirname, 'src/docs-main.jsx'), [SITE_ENTRY]: resolve(__dirname, 'src/site-main.js') },
+      input: { index: resolve(__dirname, 'index-web.html'), [DOCS_ENTRY]: resolve(__dirname, 'src/docs-main.jsx'), [SITE_ENTRY]: resolve(__dirname, 'src/site-main.js'), [TOOLS_ENTRY]: resolve(__dirname, 'src/tools-main.jsx') },
       output: {
         entryFileNames: (chunk) => (PAGE_ENTRIES.includes(chunk.name) ? `assets/${chunk.name}.[hash].js` : 'assets/index.[hash].js'),
         chunkFileNames: chunkFileName,

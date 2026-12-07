@@ -336,3 +336,16 @@ A link can ask Gostman to download a published collection or spec and import it.
 The builder refuses addresses that are not valid web addresses, are longer than 2,048 characters, contain a user name or password, or do not use `https`.
 
 When someone opens the link, the **Open from a link** dialog shows the source host and address and a warning to continue only if they trust the sender. Nothing is downloaded until they choose **Download**, and nothing is imported until they choose **Import**. After the download, the dialog shows the detected format, the counts, how many items carry scripts, OAuth 2.0 settings, local MCP commands or file reads, and the files it would read. Those items are asked about before import, and imported folders stay restricted until you trust them. The link formats, size limits and restrictions are in [Sharing and documentation](sharing-and-docs.md).
+
+### Free tools on gostman.com
+
+[gostman.com/tools](https://gostman.com/tools) has free tools that need no account and end in an **Open in Gostman** button:
+
+- **curl to code**: a curl command to Python, JavaScript, Node.js, Go, Java, Kotlin, C#, PHP, Ruby, Swift, Rust, Dart, PowerShell, HTTPie or wget, using the same code generator as **Generate code** in the app.
+- **HAR viewer, sanitizer and converters**: read a HAR file, redact cookies, tokens and other secrets before you share it, turn its entries into curl commands or a Postman collection.
+- **HTTP header inspector and Set-Cookie parser**: what each header means, which security headers are missing, and what each cookie attribute does.
+- **JWT decoder**: the header, the claims with their times, and signature checks.
+- **OpenAPI viewer**: the operations of an OpenAPI 3 or Swagger 2.0 file with their parameters and schemas.
+
+**Open in Gostman** puts the result in an encrypted share link (see [Share links](#share-links)) and opens the web app, which shows what it would import and waits for you. When the result is too large for a link, it is downloaded as a Gostman export file that you can import instead. Each tool page says where its data goes: the HAR, header, cookie and JWT tools read your input in the browser, while the curl converter, **Check a URL**, converting a pasted OpenAPI file for **Open in Gostman** and loading a spec address that refuses browser requests use the same stateless engine function as the web app, which stores nothing.
+

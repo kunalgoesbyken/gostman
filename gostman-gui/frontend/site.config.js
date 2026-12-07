@@ -7,6 +7,7 @@ import { tmpdir } from 'os'
 import { join, relative, resolve, sep } from 'path'
 import { guidePages } from './src/guides/pages.js'
 import { productPages } from './src/guides/productPages.js'
+import { relatedTools, toolGroups, toolPages, toolsIndexPage } from './src/apiTools/toolPages.js'
 import { docFiles, docOutputFile, docPath, docSlug } from './src/docs/manifest.js'
 import { loadDocs, loadImage } from './site-docs.js'
 import { CLIENT_METADATA_PATH, clientMetadata } from './src/lib/mcp/mcpClientMetadata.js'
@@ -26,7 +27,8 @@ const IMAGE_FILES = /\.(png|jpe?g|webp|svg|mp4)$/
 const STARS_TIMEOUT_MS = 4000
 export const DOCS_ENTRY = 'docs'
 export const SITE_ENTRY = 'site'
-export const PAGE_ENTRIES = [DOCS_ENTRY, SITE_ENTRY]
+export const TOOLS_ENTRY = 'tools'
+export const PAGE_ENTRIES = [DOCS_ENTRY, SITE_ENTRY, TOOLS_ENTRY]
 export const CLIENT_ROUTE = 'web'
 
 export const siteUrl = (process.env.SITE_URL || DEFAULT_SITE_URL).replace(/\/+$/, '')
@@ -36,6 +38,7 @@ const appVersion = JSON.parse(readFileSync(resolve('../wails.json'), 'utf8')).in
 const LANDING_SOURCE = resolve('src/components/LandingPage.jsx')
 const GUIDES_SOURCE = resolve('src/guides/pages.js')
 const PRODUCT_PAGES_SOURCE = resolve('src/guides/productPages.js')
+const TOOLS_SOURCE = resolve('src/apiTools')
 
 const lastCommitDate = (file) => {
   try {
@@ -49,6 +52,7 @@ const sitemapPages = () => [
   { path: '', source: LANDING_SOURCE },
   ...productPages.map((page) => ({ path: page.path, source: PRODUCT_PAGES_SOURCE })),
   ...guidePages.map((page) => ({ path: page.path, source: GUIDES_SOURCE })),
+  ...[toolsIndexPage, ...toolPages].map((page) => ({ path: page.path, source: TOOLS_SOURCE })),
   ...docFiles.map((file) => ({ path: docPath(docSlug(file)).slice(1), source: join(DOCS_DIR, file) })),
 ]
 
@@ -85,6 +89,9 @@ function llmsTxt(url, docs) {
     '',
     '## Guides',
     ...[...productPages, ...guidePages].map((page) => llmsLink(url, `/${page.path}`, page.heading, page.description)),
+    '',
+    '## Tools',
+    ...[toolsIndexPage, ...toolPages].map((page) => llmsLink(url, `/${page.path}`, page.heading, page.description)),
     '',
     '## Docs',
     ...docs.nav.flatMap((section) => ['', `### ${section.title}`, ...section.items.map((item) => docLink(item.href))]),
@@ -146,7 +153,7 @@ ${stylesheets.map((href) => `<link rel="stylesheet" href="${href}">`).join('')}
 </html>
 `
 
-const landingPages = () => [...guidePages, ...productPages]
+const landingPages = () => [...guidePages, ...productPages, toolsIndexPage, ...toolPages]
 
 const linkTargets = (node) =>
   node && typeof node === 'object'
@@ -211,13 +218,13 @@ async function buildGuideRenderer(bundle) {
   const script = outputFiles.find((file) => file.path.endsWith('.js'))
   const scriptPath = join(outdir, 'render.cjs')
   writeFileSync(scriptPath, script.text)
-  const { renderGuidePage, renderProductPage, renderDocsPage, renderLandingMarkup, renderAppSkeletonMarkup } = createRequire(scriptPath)(scriptPath)
+  const { renderGuidePage, renderProductPage, renderToolPage, renderToolsIndex, renderDocsPage, renderLandingMarkup, renderAppSkeletonMarkup } = createRequire(scriptPath)(scriptPath)
   rmSync(outdir, { recursive: true, force: true })
 
   const assets = outputFiles
     .filter((file) => file !== script)
     .map((file) => ({ fileName: relative(outdir, file.path).split(sep).join('/'), source: file.contents }))
-  return { renderGuidePage, renderProductPage, renderDocsPage, renderLandingMarkup, renderAppSkeletonMarkup, assets }
+  return { renderGuidePage, renderProductPage, renderToolPage, renderToolsIndex, renderDocsPage, renderLandingMarkup, renderAppSkeletonMarkup, assets }
 }
 
 const RAW_IMPORT = /\?raw$/
@@ -315,7 +322,7 @@ export function siteMeta() {
       this.emitFile({ type: 'asset', fileName: 'robots.txt', source: robotsTxt(siteUrl) })
       this.emitFile({ type: 'asset', fileName: CLIENT_METADATA_PATH.slice(1), source: JSON.stringify(clientMetadata(siteUrl), null, 2) })
 
-      const { renderGuidePage, renderProductPage, renderDocsPage, renderLandingMarkup, renderAppSkeletonMarkup, assets } = await buildGuideRenderer(bundle)
+      const { renderGuidePage, renderProductPage, renderToolPage, renderToolsIndex, renderDocsPage, renderLandingMarkup, renderAppSkeletonMarkup, assets } = await buildGuideRenderer(bundle)
       const stylesheets = stylesheetsOf(bundle)
       const emit = (fileName, source) => this.emitFile({ type: 'asset', fileName, source })
       emit('llms.txt', llmsTxt(siteUrl, docs))
@@ -326,6 +333,9 @@ export function siteMeta() {
       guidePages.forEach((page) => emit(`${page.path}/index.html`, renderGuidePage(withShots(page, images), { siteUrl, stylesheets })))
       images.forEach((source, fileName) => emit(fileName, source))
       productPages.forEach((page) => emit(`${page.path}/index.html`, renderProductPage(page, { siteUrl, stylesheets, scripts: entryScripts(bundle, SITE_ENTRY) })))
+      emit(`${toolsIndexPage.path}/index.html`, renderToolsIndex(toolsIndexPage, { siteUrl, stylesheets }, toolGroups))
+      const toolScripts = entryScripts(bundle, TOOLS_ENTRY)
+      for (const page of toolPages) emit(`${page.path}/index.html`, await renderToolPage(page, { siteUrl, stylesheets, scripts: toolScripts }, relatedTools(page)))
       const searchRef = this.emitFile({ type: 'asset', name: 'docs-search.json', source: JSON.stringify(docs.search) })
       const searchUrl = `/${this.getFileName(searchRef)}`
       const scripts = entryScripts(bundle, DOCS_ENTRY)
