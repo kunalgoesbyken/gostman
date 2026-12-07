@@ -14,9 +14,9 @@ import { ENVIRONMENT_TEXT as TEXT } from "../../lib/variables/environmentText"
 import { REFERENCE_TEXT } from "../../lib/secrets/secretsText"
 import { asText } from "../../lib/variables/variableScopes"
 import { cn } from "../../lib/utils"
-import { lazyNamed } from "../../lib/shell/lazyNamed"
+import { lazyDialog } from "../../lib/shell/lazyNamed"
 
-const VariableValueDialog = lazyNamed(() => import("./VariableValueDialog"), "VariableValueDialog")
+const VariableValueDialog = lazyDialog(() => import("./VariableValueDialog"), "VariableValueDialog")
 
 const COLUMNS = "grid grid-cols-[1.5rem_minmax(0,1fr)_minmax(0,1.5fr)_1.5rem_1.5rem_1.5rem] items-center gap-x-2 px-4"
 const REFERENCE_COLUMNS = "grid grid-cols-[1.5rem_minmax(0,1fr)_minmax(0,1.5fr)_1.5rem_1.5rem_1.5rem_1.5rem] items-center gap-x-2 px-4"

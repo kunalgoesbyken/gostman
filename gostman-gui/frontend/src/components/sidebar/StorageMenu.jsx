@@ -11,9 +11,9 @@ import { WORKSPACE_TEXT as TEXT } from "../../lib/storage/workspaceText"
 import { useAppStore } from "../../store/appStore"
 import { useGitStore } from "../../lib/git/gitSession"
 import { cn } from "../../lib/utils"
-import { lazyNamed } from "../../lib/shell/lazyNamed"
+import { lazyDialog } from "../../lib/shell/lazyNamed"
 
-const GitPanel = lazyNamed(() => import("../git/GitPanel"), "GitPanel")
+const GitPanel = lazyDialog(() => import("../git/GitPanel"), "GitPanel")
 
 const BUTTON_CLASS = "min-w-0 max-w-[14rem] shrink"
 
