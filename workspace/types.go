@@ -60,6 +60,10 @@ type Settings struct {
 	Conditions         engine.Conditions `json:"conditions,omitzero"`
 }
 
+func (s Settings) Layer() engine.Layer {
+	return engine.Layer{Headers: s.Headers, Auth: s.Auth, GrpcImportRoots: s.GrpcImportRoots, GrpcUploadedProtos: s.GrpcUploadedProtos, Conditions: s.Conditions}
+}
+
 type Folder struct {
 	Id        string   `json:"id"`
 	Name      string   `json:"name"`

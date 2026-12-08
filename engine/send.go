@@ -2,6 +2,7 @@ package engine
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/base64"
 	"errors"
@@ -113,10 +114,7 @@ func (s *exchangeSetup) perform(ctx context.Context, limit int64) Response {
 }
 
 func setupFailure(err error) Response {
-	kind := ErrorConfig
-	if errors.Is(err, errFilesUnavailable) || errors.Is(err, errAttachmentsUnavailable) || errors.Is(err, errKerberosUnavailable) {
-		kind = ErrorUnavailable
-	}
+	kind := cmp.Or(KindOf(err), ErrorConfig)
 	failure := withLocalized(Failure(kind, err.Error()), locales.Whole(err))
 	failure.Unresolved = UnresolvedIn(err)
 	return failure
@@ -175,11 +173,10 @@ func newExchange(ctx context.Context, r Request, policy Policy, timeline *record
 	if err := policy.checkKerberos(r); err != nil {
 		return nil, err
 	}
-	profile, err := r.Options.Conditions.Profile()
+	profile, err := ProfileFor(r.Options.Conditions, nil)
 	if err != nil {
 		return nil, err
 	}
-	profile = profile.normalized()
 	current := newSimulation(profile)
 	prepared, err := prepare(r, policy.fileReader(), policy.fileOpener())
 	if err != nil {

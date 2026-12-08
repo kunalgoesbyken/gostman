@@ -2,7 +2,6 @@ package engine
 
 import (
 	"encoding/base64"
-	"errors"
 	"io"
 	"net"
 	"net/http"
@@ -47,10 +46,18 @@ type KerberosSession interface {
 type KerberosProvider func(KerberosSpec) (KerberosSession, error)
 
 var (
-	errKerberosUnavailable = errors.New("kerberos unavailable")
+	errKerberosUnavailable = markUnavailable(locales.Errorf(locales.EngineKerberosUnavailable, nil))
 
 	ErrKerberosUntrusted = locales.Errorf(locales.EngineKerberosUntrusted, nil)
 )
+
+func NegotiateAuth(basic Auth) Auth {
+	auth := Auth{Type: authKerberos}
+	if basic.Type == authBasic {
+		auth.Kerberos = KerberosAuth{Username: basic.Username, Password: basic.Password}
+	}
+	return auth
+}
 
 type negotiateFailure struct {
 	err error
@@ -75,7 +82,7 @@ func (p Policy) checkKerberos(r Request) error {
 	if r.Auth.Type != authKerberos || p.Kerberos != nil {
 		return nil
 	}
-	return locales.Caused(locales.EngineKerberosUnavailable, nil, errKerberosUnavailable)
+	return errKerberosUnavailable
 }
 
 func negotiateRoute(config KerberosAuth, policy Policy, base http.RoundTripper) http.RoundTripper {

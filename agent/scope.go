@@ -81,7 +81,7 @@ func settingsOf(files workspace.Collection, folderID string) []workspace.Setting
 func layersOf(chain []workspace.Settings) []engine.Layer {
 	layers := make([]engine.Layer, len(chain))
 	for index, settings := range chain {
-		layers[index] = engine.Layer{Headers: settings.Headers, Auth: settings.Auth}
+		layers[index] = settings.Layer()
 	}
 	return layers
 }

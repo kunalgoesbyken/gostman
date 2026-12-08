@@ -5,7 +5,6 @@ import (
 	"errors"
 	"sync/atomic"
 
-	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/redact"
 	"github.com/kunalgoesbyken/gostman/runner"
 	"github.com/kunalgoesbyken/gostman/workspace"
@@ -20,7 +19,7 @@ type Recorded struct {
 var errUncleaned = errors.New("the output could not be cleaned of secret values, so it was withheld")
 
 func NewRecorded(stored runner.Collection, folder string, options runner.Options, hideInReport bool) (*Recorded, error) {
-	client, err := NewScopedClient(engine.Policy{Network: options.Network, ReadFile: options.Files}, redact.AllValues)
+	client, err := NewScopedClient(options.Policy(), redact.AllValues)
 	if err != nil {
 		return nil, err
 	}

@@ -91,12 +91,14 @@ type curlResult struct {
 type describeResult struct {
 	Schema    *rpc.Schema      `json:"schema,omitempty"`
 	Error     string           `json:"error,omitempty"`
+	Kind      string           `json:"kind,omitempty"`
 	Localized *locales.Message `json:"localized,omitempty"`
 }
 
 type catalogResult struct {
 	Catalog   *mcpclient.Catalog `json:"catalog,omitempty"`
 	Error     string             `json:"error,omitempty"`
+	Kind      string             `json:"kind,omitempty"`
 	Localized *locales.Message   `json:"localized,omitempty"`
 }
 
@@ -368,7 +370,7 @@ func describeGrpc(r *http.Request) describeResult {
 	}
 	schema, err := rpc.Describe(r.Context(), target, Policy)
 	if err != nil {
-		return describeResult{Error: err.Error(), Localized: locales.Whole(err)}
+		return describeResult{Error: err.Error(), Kind: engine.KindOf(err), Localized: locales.Whole(err)}
 	}
 	return describeResult{Schema: &schema}
 }
@@ -388,7 +390,7 @@ func describeMcp(r *http.Request) catalogResult {
 	}
 	catalog, err := mcpclient.Describe(r.Context(), target, Policy)
 	if err != nil {
-		return catalogResult{Error: err.Error(), Localized: locales.Whole(err)}
+		return catalogResult{Error: err.Error(), Kind: engine.KindOf(err), Localized: locales.Whole(err)}
 	}
 	return catalogResult{Catalog: &catalog}
 }

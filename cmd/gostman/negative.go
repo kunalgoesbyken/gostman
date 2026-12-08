@@ -12,7 +12,6 @@ import (
 	"os/signal"
 	"strings"
 
-	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/runner"
 	"github.com/kunalgoesbyken/gostman/runner/report"
 )
@@ -146,7 +145,7 @@ func negativeCommand(arguments []string, stdout, stderr *os.File) int {
 	if err != nil {
 		return complain(stderr, err)
 	}
-	session, err := runner.NewSession(engine.Policy{Network: network, Permit: parsed.permits})
+	session, err := runner.NewSession(runner.Options{Network: network, Permit: parsed.permits}.Policy())
 	if err != nil {
 		return complain(stderr, err)
 	}

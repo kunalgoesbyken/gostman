@@ -387,7 +387,7 @@ func (c *curlCommand) build() (Request, error) {
 		request.Method = c.impliedMethod()
 	}
 	if c.negotiate && (request.Auth.Type == "" || request.Auth.Type == authBasic) {
-		request.Auth = Auth{Type: authKerberos, Kerberos: KerberosAuth{Username: request.Auth.Username, Password: request.Auth.Password}}
+		request.Auth = NegotiateAuth(request.Auth)
 	}
 	request.Headers = encodeRows(c.headers)
 	return request, nil

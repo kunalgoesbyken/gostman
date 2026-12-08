@@ -76,10 +76,11 @@ func ntlmAuth(username, password, domain string) engine.Auth {
 }
 
 func kerberosFrom(basic *engine.Auth) *engine.Auth {
-	auth := engine.Auth{Type: authKerberos}
-	if basic != nil && basic.Type == authBasic {
-		auth.Kerberos = engine.KerberosAuth{Username: basic.Username, Password: basic.Password}
+	var current engine.Auth
+	if basic != nil {
+		current = *basic
 	}
+	auth := engine.NegotiateAuth(current)
 	return &auth
 }
 

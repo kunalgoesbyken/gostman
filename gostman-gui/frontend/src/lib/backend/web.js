@@ -12,6 +12,7 @@ import { toMcpCall, toMcpTarget } from '../mcp/mcp'
 import { withPreferredTimeout } from '../appearance/preferences'
 import { compactRequest, toEngineRequest } from '../request/request'
 import { failureResponse } from '../response/response'
+import { resultFailure } from '../response/responseError'
 import { DATA_TEXT } from '../dataText'
 import { PRIVACY_TEXT } from '../privacyText'
 import { RelayError, currentRelay } from '../storage/relay'
@@ -180,7 +181,7 @@ async function postJSON(query, payload, signal) {
 
 async function postForResult(query, payload, field) {
   const result = await postJSON(query, payload)
-  if (result.error) throw Object.assign(new Error(result.error), { localized: result.localized })
+  if (result.error) throw resultFailure(result)
   return result[field]
 }
 

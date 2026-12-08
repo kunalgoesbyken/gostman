@@ -59,7 +59,7 @@ func openWith(target Target, expansion *engine.Expansion, policy engine.Policy) 
 	if err := expansion.Err(); err != nil {
 		return nil, configError("%v", err)
 	}
-	profile, err := engine.InheritedConditions(target.Options.Conditions, target.Inherited).Profile()
+	profile, err := engine.ProfileFor(target.Options.Conditions, target.Inherited)
 	if err != nil {
 		return nil, configError("%v", err)
 	}

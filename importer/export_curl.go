@@ -72,16 +72,12 @@ func folderLayers(collection workspace.Collection) func(folderID string) []engin
 				break
 			}
 			visited[id] = true
-			chain = append(chain, settingsLayer(folder.Settings))
+			chain = append(chain, folder.Settings.Layer())
 			id = folder.ParentId
 		}
 		slices.Reverse(chain)
-		return append([]engine.Layer{settingsLayer(collection.Settings)}, chain...)
+		return append([]engine.Layer{collection.Settings.Layer()}, chain...)
 	}
-}
-
-func settingsLayer(settings workspace.Settings) engine.Layer {
-	return engine.Layer{Headers: settings.Headers, Auth: settings.Auth}
 }
 
 func withInherited(request workspace.Request, layers []engine.Layer) workspace.Request {

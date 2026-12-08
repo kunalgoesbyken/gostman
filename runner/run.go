@@ -38,13 +38,14 @@ type Options struct {
 	Files           engine.FileReader
 	AWSProfiles     engine.AWSProfiles
 	Kerberos        engine.KerberosProvider
+	Permit          func(host string) bool
 	Contract        *openapi.Contract
 	OnPlanned       func(requests int)
 	Keep            func(Request, engine.Response)
 }
 
 func (o Options) Policy() engine.Policy {
-	return engine.Policy{Network: o.Network, ReadFile: o.Files, AWSProfiles: o.AWSProfiles, Kerberos: o.Kerberos, Chance: o.Chance}
+	return engine.Policy{Network: o.Network, ReadFile: o.Files, AWSProfiles: o.AWSProfiles, Kerberos: o.Kerberos, Permit: o.Permit, Chance: o.Chance}
 }
 
 func identify(request Request, folder string) Result {

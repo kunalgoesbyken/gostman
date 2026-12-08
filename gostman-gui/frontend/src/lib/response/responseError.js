@@ -13,18 +13,12 @@ const BLOCKED_NAMESPACE = 'engineMessages.blocked.'
 const TIMEOUT_CAPPED_CODE = 'engineMessages.failure.timeoutCapped'
 const FILES_UNAVAILABLE_CODE = 'engineMessages.files.unavailable'
 const ATTACHMENTS_UNAVAILABLE_CODE = 'engineMessages.attachments.unavailable'
-const UNAVAILABLE_CODES = new Set([
-  FILES_UNAVAILABLE_CODE,
-  ATTACHMENTS_UNAVAILABLE_CODE,
-  'engineMessages.request.rawSocketsUnavailable',
-  'engineMessages.mcp.commandsOff',
-])
 
 const isBlockedMessage = (localized) => typeof localized?.code === 'string' && localized.code.startsWith(BLOCKED_NAMESPACE)
 
 export const isBlocked = (failure) => failure?.error === BLOCKED_ERROR || isBlockedMessage(failure?.localized)
 
-const isUnavailable = (failure) => failure?.error === UNAVAILABLE_ERROR || UNAVAILABLE_CODES.has(failure?.localized?.code)
+const isUnavailable = (failure) => failure?.error === UNAVAILABLE_ERROR || failure?.kind === UNAVAILABLE_ERROR
 
 export const failureKindOf = (failure) => {
   if (isBlocked(failure)) return BLOCKED_ERROR
@@ -41,7 +35,7 @@ export const failureText = (error) => asSentence(errorMessageOf(error))
 
 export const failureState = (error) => ({ error: failureText(error), kind: failureKindOf(error) })
 
-export const resultFailure = (result) => Object.assign(new Error(result.error), { localized: result.localized })
+export const resultFailure = (result) => Object.assign(new Error(result.error), { localized: result.localized, kind: result.kind })
 
 export const blockedHint = () => (isHostedSite() ? RESPONSE_TEXT.blockedHint : RESPONSE_TEXT.blockedHintSelfHosted)
 
