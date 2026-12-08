@@ -46,9 +46,12 @@ type invocation struct {
 	aws      awsAccess
 	contract string
 	network  *networkSettings
+	netsim   conditionFlags
 	monitor  monitorFlags
 	command  string
 	keep     bool
+
+	netsimSeed uint64
 
 	coverage    bool
 	minCoverage float64
@@ -102,6 +105,7 @@ func newRunFlags(name string) (*flag.FlagSet, *runFlags) {
 	flags.Float64Var(&parsed.minCoverage, "min-coverage", 0, "")
 	parsed.extras.register(flags, &parsed.options)
 	parsed.network = networkFlags(flags)
+	parsed.netsim.register(flags)
 	state.signIn.register(flags)
 	parsed.monitor.register(flags)
 	keepFlag(flags, &parsed.keep, false)
@@ -146,6 +150,15 @@ func (r *runFlags) finish(path string) (invocation, error) {
 	}
 	if err := parsed.network.check(); err != nil {
 		return parsed, err
+	}
+	if parsed.monitor.repeating() && parsed.netsim.any() {
+		return parsed, errors.New("--network, --latency, --down, --up, --drop-rate and --seed do not apply to a monitor: simulated slowness or drops would show up as real failures in its history and notifications")
+	}
+	if parsed.options.Conditions, parsed.options.Chance, parsed.netsimSeed, err = parsed.netsim.resolve(); err != nil {
+		return parsed, err
+	}
+	if parsed.monitor.repeating() {
+		parsed.options.Conditions = engine.ConditionsNone()
 	}
 	if parsed.options.SignIn, err = r.signIn.token(); err != nil {
 		return parsed, err
@@ -203,6 +216,9 @@ func (i invocation) launch(stdout, stderr *os.File) int {
 		fmt.Fprintf(stderr, "warning: %s\n", warning)
 	}
 	warnShortData(stderr, i.options)
+	if i.options.Conditions.Set() {
+		describeConditions(i.options.Conditions, i.netsimSeed, stderr)
+	}
 	if i.options.Network, err = i.network.network(stored); err != nil {
 		return complain(stderr, err)
 	}

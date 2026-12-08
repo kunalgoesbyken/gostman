@@ -27,6 +27,17 @@
     "timeoutAfter": "no answer within {{seconds}} s",
     "timeoutCapped": "no answer within {{seconds}} s, the longest this server waits for one request"
   },
+  "conditions": {
+    "unknownPreset": "unknown network preset \"{{preset}}\", use {{presets}}",
+    "latencyRange": "the simulated latency must be between 0 and {{max}} ms",
+    "downRange": "the simulated download speed must be between 0 and {{max}} kbit/s",
+    "upRange": "the simulated upload speed must be between 0 and {{max}} kbit/s",
+    "dropRange": "the simulated drop rate must be between 0 and {{max}} percent",
+    "offline": "Simulated offline: the network conditions are set to Offline, so nothing was sent.",
+    "dropped": "Simulated dropped connection: the network conditions drop {{rate}} percent of connections, and this request was dropped before it was sent.",
+    "reset": "Simulated connection reset: the network conditions drop {{rate}} percent of connections, and this connection was reset after the request was sent.",
+    "timeout": "{{timeout}}. A simulated network was on for this request and adds delay, so check its network conditions before blaming the server."
+  },
   "blocked": {
     "address": "private and local addresses are blocked",
     "addressResolved": "private and local addresses are blocked: {{host}} resolves to {{address}}",

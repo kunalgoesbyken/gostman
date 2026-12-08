@@ -59,7 +59,11 @@ func openWith(target Target, expansion *engine.Expansion, policy engine.Policy) 
 	if err := expansion.Err(); err != nil {
 		return nil, configError("%v", err)
 	}
-	conn, err := dial(address, target.Options, policy)
+	profile, err := engine.InheritedConditions(target.Options.Conditions, target.Inherited).Profile()
+	if err != nil {
+		return nil, configError("%v", err)
+	}
+	conn, err := dial(address, target.Options, profile, policy)
 	if err != nil {
 		return nil, err
 	}

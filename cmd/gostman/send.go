@@ -37,6 +37,9 @@ type requestFlags struct {
 	files          fileAccess
 	aws            awsAccess
 	network        *networkSettings
+	netsim         conditionFlags
+	conditions     engine.Conditions
+	chance         *engine.Chance
 	reveal         bool
 }
 
@@ -99,7 +102,7 @@ func (r requestFlags) open(stored runner.Collection, fileRoot string) (*agent.Cl
 	if err != nil {
 		return nil, err
 	}
-	client, err := agent.NewScopedClient(engine.Policy{Network: network, ReadFile: r.files.beside(fileRoot), AWSProfiles: r.aws.profiles(network), Kerberos: kerberos.Open}, r.scope())
+	client, err := agent.NewScopedClient(engine.Policy{Network: network, ReadFile: r.files.beside(fileRoot), AWSProfiles: r.aws.profiles(network), Kerberos: kerberos.Open, Chance: r.chance}, r.scope())
 	if err != nil {
 		return nil, err
 	}
@@ -130,6 +133,9 @@ func (r requestFlags) adjusted(target runner.Listed) runner.Listed {
 	if r.insecure {
 		target.Request.Options.InsecureTLS = true
 	}
+	if r.conditions.Set() {
+		target.Request.Options.Conditions = r.conditions
+	}
 	return target
 }
 
@@ -138,6 +144,7 @@ func parseSending(arguments []string) (sending, error) {
 	flags := flag.NewFlagSet("send", flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
 	parsed.register(flags)
+	parsed.netsim.register(flags)
 	flags.StringVar(&parsed.workspace, "workspace", "", "")
 	flags.StringVar(&parsed.view.Select, "select", "", "")
 	flags.IntVar(&parsed.view.MaxBodyBytes, "max-body", agent.DefaultBodyBytes, "")
@@ -163,6 +170,9 @@ func parseSending(arguments []string) (sending, error) {
 	parsed.positional = positional
 	parsed.view.IncludeBinary = parsed.asJSON
 	parsed.view.Revealable = true
+	if parsed.conditions, parsed.chance, _, err = parsed.netsim.resolve(); err != nil {
+		return parsed, err
+	}
 	return parsed, parsed.finish()
 }
 

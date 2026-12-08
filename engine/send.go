@@ -44,6 +44,7 @@ type Policy struct {
 	RecordBody        bool
 	AWSProfiles       AWSProfiles
 	Kerberos          KerberosProvider
+	Chance            *Chance
 }
 
 func (p Policy) fileOpener() FileOpener {
@@ -92,9 +93,13 @@ func exchange(ctx context.Context, r Request, policy Policy, timeline *recorder)
 	if err != nil {
 		return setupFailure(err)
 	}
+	if setup.simulation != nil {
+		ctx = context.WithValue(ctx, simulationKey{}, setup.simulation)
+	}
 	response := setup.perform(ctx, policy.ResponseLimit())
 	response.Unresolved = setup.unresolved
 	response.Sent = setup.sent
+	response.Simulated = setup.simulation.report()
 	return response
 }
 
@@ -153,6 +158,7 @@ type exchangeSetup struct {
 	cookies    *cookieLog
 	unresolved []string
 	sent       *SentBody
+	simulation *simulation
 }
 
 func newExchange(ctx context.Context, r Request, policy Policy, timeline *recorder) (*exchangeSetup, error) {
@@ -169,6 +175,12 @@ func newExchange(ctx context.Context, r Request, policy Policy, timeline *record
 	if err := policy.checkKerberos(r); err != nil {
 		return nil, err
 	}
+	profile, err := r.Options.Conditions.Profile()
+	if err != nil {
+		return nil, err
+	}
+	profile = profile.normalized()
+	current := newSimulation(profile)
 	prepared, err := prepare(r, policy.fileReader(), policy.fileOpener())
 	if err != nil {
 		return nil, err
@@ -194,7 +206,7 @@ func newExchange(ctx context.Context, r Request, policy Policy, timeline *record
 	cookies := &cookieLog{now: time.Now()}
 	client := &http.Client{
 		Jar:       newJar(sentCookies(r), cookies.now),
-		Transport: authRoute(r, outgoing.URL, policy, timeline.wrap(policy.route(r.Options))),
+		Transport: authRoute(r, outgoing.URL, policy, timeline.wrap(policy.simulatedRoute(r.Options, profile, current))),
 		CheckRedirect: func(next *http.Request, via []*http.Request) error {
 			if r.Options.NoFollowRedirects {
 				return http.ErrUseLastResponse
@@ -209,7 +221,7 @@ func newExchange(ctx context.Context, r Request, policy Policy, timeline *record
 			return nil
 		},
 	}
-	setup := &exchangeSetup{request: outgoing, client: client, cookies: cookies, unresolved: prepared.Unresolved}
+	setup := &exchangeSetup{request: outgoing, client: client, cookies: cookies, unresolved: prepared.Unresolved, simulation: current}
 	if policy.RecordBody {
 		setup.sent = sentBody(prepared.body, outgoing.Header.Get(headerContentType))
 	}
@@ -290,15 +302,20 @@ func withLocalized(response Response, said *locales.Message) Response {
 
 func classify(ctx context.Context, err error) Response {
 	var negotiated negotiateFailure
+	var simulated *simulatedError
 	switch {
 	case errors.Is(err, errBlockedAddress), errors.Is(err, errHostNotPermitted):
 		return withLocalized(Failure(ErrorBlocked, err.Error()), locales.Find(err))
+	case errors.Is(ctx.Err(), context.DeadlineExceeded) && simulationFrom(ctx) != nil:
+		return Failed(ErrorTimeout, locales.New(locales.EngineConditionsTimeout, locales.Params{"timeout": TimeoutMessage(ctx)}))
 	case errors.Is(ctx.Err(), context.DeadlineExceeded):
 		return Failed(ErrorTimeout, TimeoutMessage(ctx))
 	case errors.Is(ctx.Err(), context.Canceled):
 		return Failed(ErrorCancelled, locales.New(locales.EngineFailureCancelled, nil))
 	case errors.As(err, &negotiated):
 		return withLocalized(Failure(ErrorConfig, err.Error()), locales.Find(err))
+	case errors.As(err, &simulated):
+		return Failed(ErrorNetwork, simulated.message())
 	default:
 		return networkFailure(err)
 	}

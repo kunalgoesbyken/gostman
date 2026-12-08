@@ -32,6 +32,7 @@ func Run(ctx context.Context, plan Plan, observe func(Snapshot)) (Report, error)
 	if err := plan.Config.Validate(); err != nil {
 		return Report{}, err
 	}
+	plan.Request.Options.Conditions = engine.ConditionsNone()
 	if _, err := engine.Prepare(plan.Request); err != nil {
 		return Report{}, err
 	}

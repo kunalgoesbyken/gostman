@@ -2,6 +2,7 @@ import { useMemo } from "react"
 import { AiButton } from "../ai/AiButton"
 import { AI_TEXT } from "../../lib/ai/aiText"
 import { MarkdownField } from "../MarkdownField"
+import { ConditionsFields } from "../conditions/ConditionsFields"
 import { Checkbox } from "../ui/checkbox"
 import { Field } from "../ui/field"
 import { Input } from "../ui/input"
@@ -10,9 +11,11 @@ import { FORM_COLUMN, PanelBody } from "../ui/panel"
 import { TagsInput } from "../ui/tagsInput"
 import { SSE_SETTINGS_TEXT } from "../../lib/realtime/sseText"
 import { BUILT_IN_TIMEOUT_SECONDS, usePreferences } from "../../lib/appearance/preferences"
+import { optionsWithConditions } from "../../lib/conditions/conditions"
+import { CONDITIONS_TEXT } from "../../lib/conditions/conditionsText"
 import { REQUEST_SETTINGS_TEXT as TEXT } from "../../lib/request/requestSettingsText"
 import { HTTP_VERSION_CHOICES, RPC_TRANSPORT_CHOICES } from "../../lib/request/requestTransports"
-import { SETTING_HTTP_VERSION, SETTING_REDIRECTS, SETTING_RPC_TRANSPORT, SETTING_SEND_COOKIES, SETTING_STORE_COOKIES, SETTING_STREAM, SETTING_TIMEOUT, SETTING_TLS } from "../../lib/request/requestSections"
+import { SETTING_HTTP_VERSION, SETTING_NETWORK, SETTING_REDIRECTS, SETTING_RPC_TRANSPORT, SETTING_SEND_COOKIES, SETTING_STORE_COOKIES, SETTING_STREAM, SETTING_TIMEOUT, SETTING_TLS } from "../../lib/request/requestSections"
 import { collectTags } from "../../lib/request/tags"
 import { DEPTH_SETTINGS, depthLabel, isDepthSetting } from "../../lib/json/jsonDepth"
 import { VIEW_FULL, VIEW_VARIABLES } from "../../lib/request/requestView"
@@ -72,6 +75,13 @@ export function SettingsPanel({ options, settings, description, tags, defaultVie
               ))}
             </Select>
           </Field>
+        )}
+        {settings.has(SETTING_NETWORK) && (
+          <ConditionsFields
+            value={options.conditions}
+            unsetLabel={CONDITIONS_TEXT.inherit}
+            onChange={(conditions) => onChange(optionsWithConditions(options, conditions))}
+          />
         )}
         {SWITCHES.filter(({ setting }) => settings.has(setting)).map(({ setting, field, label, inverted }) => (
           <Checkbox

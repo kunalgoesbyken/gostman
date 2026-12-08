@@ -4,6 +4,7 @@ import { STEP_RUN } from '../features/onboarding'
 import { iterationCount, iterationVariables, withdrawnValues } from './runData'
 import { createFlowFollower } from './runFlow'
 import { sizeSandboxPool } from '../scripting/sandbox'
+import { applyConditionsOverride, NO_CONDITIONS } from '../conditions/conditions'
 import { withRunStreamBudget } from './runStream'
 import { isSocketAddress } from '../realtime/socketSessions'
 import { matchesTags } from '../request/tags'
@@ -158,10 +159,10 @@ export function createRunner(backend, execute, sink = STORE_SINK) {
     })
   }
 
-  async function start({ folderId, delayMs, stopOnFailure, parallel = 1, rows = [], iterations = 0, tagFilter = NO_TAG_FILTER }) {
+  async function start({ folderId, delayMs, stopOnFailure, parallel = 1, rows = [], iterations = 0, tagFilter = NO_TAG_FILTER, conditions = NO_CONDITIONS }) {
     const run = { isStopped: false, isHalted: false, sendIds: new Set(), prompts: rememberPrompts(), giveSession: sessionGiver(store().sessionVariables) }
     current = run
-    const requests = requestsToRun(store(), folderId, tagFilter).map(inStartingEnvironment)
+    const requests = requestsToRun(store(), folderId, tagFilter).map(inStartingEnvironment).map((request) => applyConditionsOverride(request, conditions))
     const count = iterationCount(rows, iterations)
     const isIterating = rows.length > 0 || count > 1
     sizeSandboxPool(parallel)

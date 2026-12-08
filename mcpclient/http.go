@@ -31,8 +31,8 @@ type httpLink struct {
 	limit   int64
 }
 
-func newClient(options engine.Options, policy engine.Policy) *http.Client {
-	client := &http.Client{Transport: policy.Transport(options.InsecureTLS)}
+func newClient(options engine.Options, layers []engine.Layer, policy engine.Policy) *http.Client {
+	client := &http.Client{Transport: policy.TransportFor(options, layers)}
 	if options.NoFollowRedirects {
 		client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 	}

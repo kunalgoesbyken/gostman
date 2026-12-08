@@ -5,6 +5,7 @@ import { Button } from "../ui/button"
 import { Checkbox } from "../ui/checkbox"
 import { CopyTextButton } from "../request/CopyTextButton"
 import { CliInstallHint } from "../CliInstallHint"
+import { ConditionsBar } from "../conditions/ConditionsFields"
 import { FEATURES_TEXT } from "../../lib/features/featuresText"
 import { MODELESS_WINDOWS } from "../../lib/shell/dialogWindows"
 import { Dialog } from "../ui/dialog"
@@ -23,6 +24,8 @@ import { DATA_ACCEPT, DATA_FILE_ERROR, dataColumns, iterationCount, MAX_ITERATIO
 import { parseJsonBody, statusVariant } from "../../lib/response/response"
 import { shownMethod } from "../../lib/request/methodLabel"
 import { requestsInScope } from "../../lib/run/runner"
+import { NO_CONDITIONS } from "../../lib/conditions/conditions"
+import { CONDITIONS_TEXT } from "../../lib/conditions/conditionsText"
 import { runCommandLines } from "../../lib/run/runCommand"
 import { REPORT_FORMAT_IDS } from "../../lib/run/runReportFormats"
 import { isDesktopApp } from "../../lib/shell/platform"
@@ -271,6 +274,7 @@ export function RunnerDialog({ folders, requests, actions }) {
   const [rows, setRows] = useState([])
   const [dataName, setDataName] = useState("")
   const [dataError, setDataError] = useState("")
+  const [conditions, setConditions] = useState(NO_CONDITIONS)
   const [includeTags, setIncludeTags] = useState([])
   const [excludeTags, setExcludeTags] = useState([])
 
@@ -300,7 +304,7 @@ export function RunnerDialog({ folders, requests, actions }) {
   const total = requestCount * iterations
   const showsTerminal = !isDesktopApp() && results.length > 0 && !isRunning
   const terminalCommands = showsTerminal
-    ? runCommandLines({ folderName: scopes.find((scope) => scope.folder.id === folderId)?.folder.name ?? ROOT_ID, dataName, iterations: iterationLimit, parallel, format: reportFormat })
+    ? runCommandLines({ folderName: scopes.find((scope) => scope.folder.id === folderId)?.folder.name ?? ROOT_ID, dataName, iterations: iterationLimit, parallel, conditions, format: reportFormat })
     : null
   const isChoosing = scoped.length > 0 && !isRunning && (results.length === 0 || showChoices)
 
@@ -355,7 +359,7 @@ export function RunnerDialog({ folders, requests, actions }) {
               {RUNNER_TEXT.stop}
             </Button>
           ) : (
-            <Button size="sm" disabled={total === 0} onClick={() => { setShowChoices(false); actions.startRun({ folderId, delayMs, stopOnFailure, parallel, rows, iterations: iterationLimit, tagFilter }) }}>
+            <Button size="sm" disabled={total === 0} onClick={() => { setShowChoices(false); actions.startRun({ folderId, delayMs, stopOnFailure, parallel, rows, iterations: iterationLimit, tagFilter, conditions }) }}>
               <Play />
               {RUNNER_TEXT.run}
             </Button>
@@ -393,6 +397,9 @@ export function RunnerDialog({ folders, requests, actions }) {
             onChange={(event) => setParallel(Math.max(1, toCount(event.target.value)))}
           />
         </div>
+      </Toolbar>
+      <Toolbar className="h-auto flex-wrap py-1.5">
+        <ConditionsBar value={conditions} unsetLabel={CONDITIONS_TEXT.saved} label={CONDITIONS_TEXT.runLabel} disabled={isRunning} onChange={setConditions} />
       </Toolbar>
       {knownTags.length > 0 && (
         <Toolbar className="h-auto flex-wrap py-1.5">

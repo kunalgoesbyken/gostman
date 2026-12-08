@@ -76,6 +76,22 @@ run
   --delay <ms>          wait between requests
   --timeout <ms>        timeout for requests that do not set their own
   --insecure            skip TLS certificate verification
+  --network <preset>    send every request on a simulated network, whatever its
+                        own or its folder's setting: fast3g, slow3g, latency,
+                        flaky or offline; none turns simulation off. The report
+                        timings include the added delay
+  --latency <ms>        custom conditions: delay added to every round trip
+                        (connect, TLS, request to first byte)
+  --down <kbit/s>       custom conditions: download speed limit (0 = unlimited)
+  --up <kbit/s>         custom conditions: upload speed limit (0 = unlimited)
+  --drop-rate <pct>     custom conditions: percentage of requests lost, half
+                        refused before they are sent and half reset after
+  --seed <n>            seed for the drops; without it a seed is picked and
+                        printed, so the same run can be repeated. Parallel
+                        runs draw from one seeded sequence in send order
+                        (--network takes a preset on its own; the four custom
+                        flags do not combine with it, and none of these flags
+                        apply to a monitor started with --every)
   --allow-files         let {{$file(path)}} and {{$fileBase64(path)}} read
                         files; relative paths start at the workspace folder or
                         the folder of the export file; off by default so that
@@ -224,7 +240,8 @@ flow
   --env, --allow-protected, --var, --var-from-env, --env-file, --secrets,
   --secrets-env-file, --timeout, --insecure, --allow-files,
   --allow-aws-profiles, --stream-timeout, --reporter, --output,
-  --redact, --contract  as for run
+  --redact, --contract, --network, --latency, --down, --up, --drop-rate, --seed
+                        as for run
   --every, --times, --until-fail, --record, --no-record, --keep, --notify,
   --notify-env, --notify-on, --keep-responses
                         as for run
@@ -258,6 +275,9 @@ send
   --env, --allow-protected, --var, --var-from-env, --env-file, --timeout,
   --insecure, --allow-files, --allow-aws-profiles
                         as for run
+  --network, --latency, --down, --up, --drop-rate, --seed
+                        as for run; the JSON summary gets a simulated object
+                        with the conditions, the delay they added and the seed
   --cacert, --client-cert, --client-key, --client-cert-pass-env, --proxy,
   --noproxy             as for run
   --oauth-token-env, --oauth-refresh-token-env

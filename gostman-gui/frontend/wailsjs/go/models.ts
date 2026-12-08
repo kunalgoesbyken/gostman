@@ -1117,6 +1117,26 @@ export namespace engine {
 	        this.ca = source["ca"];
 	    }
 	}
+	export class Conditions {
+	    preset?: string;
+	    latencyMs?: number;
+	    downKbps?: number;
+	    upKbps?: number;
+	    dropRate?: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new Conditions(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.preset = source["preset"];
+	        this.latencyMs = source["latencyMs"];
+	        this.downKbps = source["downKbps"];
+	        this.upKbps = source["upKbps"];
+	        this.dropRate = source["dropRate"];
+	    }
+	}
 	export class CookieInfo {
 	    name: string;
 	    value: string;
@@ -1241,6 +1261,7 @@ export namespace engine {
 	    discardCookies: boolean;
 	    httpVersion: string;
 	    rpcTransport: string;
+	    conditions: Conditions;
 	    socketIoPath: string;
 	    socketIoAuth: string;
 	
@@ -1261,9 +1282,28 @@ export namespace engine {
 	        this.discardCookies = source["discardCookies"];
 	        this.httpVersion = source["httpVersion"];
 	        this.rpcTransport = source["rpcTransport"];
+	        this.conditions = this.convertValues(source["conditions"], Conditions);
 	        this.socketIoPath = source["socketIoPath"];
 	        this.socketIoAuth = source["socketIoAuth"];
 	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
 	}
 	export class DiscoveryQuery {
 	    issuer: string;
@@ -1461,6 +1501,7 @@ export namespace engine {
 	    auth: Auth;
 	    grpcImportRoots?: string;
 	    grpcUploadedProtos?: string;
+	    conditions: Conditions;
 	
 	    static createFrom(source: any = {}) {
 	        return new Layer(source);
@@ -1472,6 +1513,7 @@ export namespace engine {
 	        this.auth = this.convertValues(source["auth"], Auth);
 	        this.grpcImportRoots = source["grpcImportRoots"];
 	        this.grpcUploadedProtos = source["grpcUploadedProtos"];
+	        this.conditions = this.convertValues(source["conditions"], Conditions);
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -1629,6 +1671,34 @@ export namespace engine {
 		    return a;
 		}
 	}
+	export class Simulated {
+	    preset: string;
+	    latencyMs: number;
+	    downKbps: number;
+	    upKbps: number;
+	    dropRate: number;
+	    offline?: boolean;
+	    addedMs: number;
+	    dropped?: string;
+	    seed?: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new Simulated(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.preset = source["preset"];
+	        this.latencyMs = source["latencyMs"];
+	        this.downKbps = source["downKbps"];
+	        this.upKbps = source["upKbps"];
+	        this.dropRate = source["dropRate"];
+	        this.offline = source["offline"];
+	        this.addedMs = source["addedMs"];
+	        this.dropped = source["dropped"];
+	        this.seed = source["seed"];
+	    }
+	}
 	export class SentBody {
 	    body: string;
 	    bodyEncoding: string;
@@ -1702,6 +1772,7 @@ export namespace engine {
 	    streamEnd?: string;
 	    timeline?: Timeline;
 	    sent?: SentBody;
+	    simulated?: Simulated;
 	    failed?: boolean;
 	    notifications?: Notification[];
 	    unresolved?: string[];
@@ -1730,6 +1801,7 @@ export namespace engine {
 	        this.streamEnd = source["streamEnd"];
 	        this.timeline = this.convertValues(source["timeline"], Timeline);
 	        this.sent = this.convertValues(source["sent"], SentBody);
+	        this.simulated = this.convertValues(source["simulated"], Simulated);
 	        this.failed = source["failed"];
 	        this.notifications = this.convertValues(source["notifications"], Notification);
 	        this.unresolved = source["unresolved"];
@@ -1755,6 +1827,7 @@ export namespace engine {
 		    return a;
 		}
 	}
+	
 	
 	
 	
@@ -3054,6 +3127,7 @@ export namespace main {
 	    assertions: string;
 	    scriptTimeoutMs?: number;
 	    notes?: string;
+	    conditions: engine.Conditions;
 	    collectionVariables?: string;
 	    collectionVariablesMeta?: string;
 	
@@ -3082,6 +3156,7 @@ export namespace main {
 	        this.assertions = source["assertions"];
 	        this.scriptTimeoutMs = source["scriptTimeoutMs"];
 	        this.notes = source["notes"];
+	        this.conditions = this.convertValues(source["conditions"], engine.Conditions);
 	        this.collectionVariables = source["collectionVariables"];
 	        this.collectionVariablesMeta = source["collectionVariablesMeta"];
 	    }
@@ -6410,6 +6485,7 @@ export namespace workspace {
 	    assertions: string;
 	    scriptTimeoutMs?: number;
 	    notes?: string;
+	    conditions: engine.Conditions;
 	
 	    static createFrom(source: any = {}) {
 	        return new Settings(source);
@@ -6428,6 +6504,7 @@ export namespace workspace {
 	        this.assertions = source["assertions"];
 	        this.scriptTimeoutMs = source["scriptTimeoutMs"];
 	        this.notes = source["notes"];
+	        this.conditions = this.convertValues(source["conditions"], engine.Conditions);
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -6493,6 +6570,7 @@ export namespace workspace {
 	    assertions: string;
 	    scriptTimeoutMs?: number;
 	    notes?: string;
+	    conditions: engine.Conditions;
 	    collectionVariables?: string;
 	    collectionVariablesMeta?: string;
 	
@@ -6520,6 +6598,7 @@ export namespace workspace {
 	        this.assertions = source["assertions"];
 	        this.scriptTimeoutMs = source["scriptTimeoutMs"];
 	        this.notes = source["notes"];
+	        this.conditions = this.convertValues(source["conditions"], engine.Conditions);
 	        this.collectionVariables = source["collectionVariables"];
 	        this.collectionVariablesMeta = source["collectionVariablesMeta"];
 	    }

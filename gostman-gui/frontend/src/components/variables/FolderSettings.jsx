@@ -7,7 +7,7 @@ import { formatDate } from "../../lib/i18n/format"
 import { Dialog, DialogHeader, DialogTitle } from "../ui/dialog"
 import { InfoTip } from "../ui/infoTip"
 import { Input } from "../ui/input"
-import { Notice, Panel, PanelBody, Toolbar } from "../ui/panel"
+import { FORM_COLUMN, Notice, Panel, PanelBody, Toolbar } from "../ui/panel"
 import { NotesPanel } from "../request/NotesPanel"
 import { CommentsPanel } from "../comments/CommentsPanel"
 import { LastChangeLine } from "../git/LastChangeLine"
@@ -15,6 +15,7 @@ import { TARGET_FOLDER, useCommentsStore, useOpenThreadCount } from "../../lib/c
 import { SegmentedControl } from "../ui/segmented"
 import { OverflowTabsList, Tabs, TabsContent } from "../ui/tabs"
 import { AuthPanel } from "../auth/AuthPanel"
+import { ConditionsFields } from "../conditions/ConditionsFields"
 import { CollectionVariablesTable } from "./CollectionVariablesTable"
 import { EnvironmentTable } from "./EnvironmentTable"
 import { KeyValueEditor } from "../request/KeyValueEditor"
@@ -24,6 +25,7 @@ import { AssertionEditor, ScriptEditor } from "../request/TestsPanel"
 import { isPlainObject, parseJSON } from "../../lib/dataUtils"
 import { ENVIRONMENT_TEXT } from "../../lib/variables/environmentText"
 import { hasCollectionLists, holdsCollections, isCollectionFolder, ownsCollectionVariables } from "../../lib/variables/environmentScope"
+import { CONDITIONS_TEXT } from "../../lib/conditions/conditionsText"
 import { FOLDER_SETTINGS_TEXT as TEXT } from "../../lib/request/folderSettingsText"
 import { AUTH_INHERIT, AUTH_NONE, ROOT_SETTINGS_ID, hasActiveSettings, inheritedAuthLayer, normalizeScopeSettings, settingsTitle } from "../../lib/request/inheritance"
 import { cancelSignIn, clearToken, discoverIssuer, obtainToken } from "../../lib/auth/oauth"
@@ -42,6 +44,7 @@ const TAB_VARS = "vars"
 const TAB_PROTOBUF = "protobuf"
 const TAB_SCRIPT = "script"
 const TAB_TESTS = "tests"
+const TAB_NETWORK = "network"
 const TAB_DOCS = "docs"
 const TAB_NOTES = "notes"
 const TAB_COMMENTS = "comments"
@@ -292,6 +295,7 @@ function tabNote(tab) {
   if (tab === TAB_AUTH) return TEXT.authNote
   if (tab === TAB_SCRIPT) return TEXT.scriptNote
   if (tab === TAB_TESTS) return TEXT.testsNote
+  if (tab === TAB_NETWORK) return CONDITIONS_TEXT.scopeNote
   if (tab === TAB_DOCS) return TEXT.docsNote
   return ""
 }
@@ -368,6 +372,15 @@ export function FolderSettings({ backend, git, comments, scope, EditorComponent,
           <TabsContent value={TAB_TESTS} className="h-full min-h-0">
             <Panel>
               <AssertionEditor assertions={settings.assertions} onChange={(assertions) => patch({ assertions })} EditorComponent={EditorComponent} />
+            </Panel>
+          </TabsContent>
+          <TabsContent value={TAB_NETWORK} className="h-full min-h-0">
+            <Panel>
+              <PanelBody>
+                <div className={FORM_COLUMN}>
+                  <ConditionsFields value={settings.conditions} unsetLabel={CONDITIONS_TEXT.inherit} onChange={(conditions) => patch({ conditions })} />
+                </div>
+              </PanelBody>
             </Panel>
           </TabsContent>
           <TabsContent value={TAB_DOCS} className="h-full min-h-0">

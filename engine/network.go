@@ -56,6 +56,7 @@ type transportKey struct {
 	insecureTLS  bool
 	certificate  int
 	version      HTTPVersion
+	profile      Profile
 }
 
 type Network struct {
@@ -69,6 +70,9 @@ type Network struct {
 
 	mu         sync.Mutex
 	transports map[transportKey]*http.Transport
+
+	shapersMu sync.Mutex
+	shapers   map[Profile]*shaper
 }
 
 const environmentProxySource = "the HTTPS_PROXY and HTTP_PROXY environment variables"
@@ -221,7 +225,7 @@ func (n *Network) transport(key transportKey) *http.Transport {
 	}
 	transport := &http.Transport{
 		Proxy:                 n.proxy,
-		DialContext:           n.dialFunc(key.blockPrivate),
+		DialContext:           n.shapedFor(n.dialFunc(key.blockPrivate), key.profile),
 		MaxIdleConns:          idleConnections,
 		MaxIdleConnsPerHost:   idleConnectionsPerHost,
 		IdleConnTimeout:       90 * time.Second,
@@ -243,14 +247,25 @@ type route struct {
 	insecureTLS  bool
 	httpVersion  HTTPVersion
 	refusal      func(host string) error
+	profile      Profile
+	simulation   *simulation
+	chance       *Chance
 }
 
 func (r route) RoundTrip(request *http.Request) (*http.Response, error) {
 	if err := r.refusal(request.URL.Hostname()); err != nil {
 		return nil, err
 	}
-	key := transportKey{r.blockPrivate, r.insecureTLS, r.network.certificateFor(request.URL.Hostname()), r.httpVersion}
-	response, err := r.network.transport(key).RoundTrip(request)
+	reset, err := r.fate()
+	if err != nil {
+		return nil, err
+	}
+	key := transportKey{r.blockPrivate, r.insecureTLS, r.network.certificateFor(request.URL.Hostname()), r.httpVersion, r.profile}
+	response, err := r.network.transport(key).RoundTrip(r.attached(request))
+	if err == nil && reset != nil {
+		response.Body.Close()
+		return nil, reset
+	}
 	if err == nil {
 		return response, nil
 	}
@@ -282,7 +297,7 @@ func (p Policy) network() *Network {
 }
 
 func (p Policy) route(options Options) route {
-	return route{p.network(), p.BlockPrivate, options.InsecureTLS, options.HTTPVersion, p.refusal}
+	return route{network: p.network(), blockPrivate: p.BlockPrivate, insecureTLS: options.InsecureTLS, httpVersion: options.HTTPVersion, refusal: p.refusal}
 }
 
 func (p Policy) Transport(insecureTLS bool) http.RoundTripper {
@@ -291,7 +306,7 @@ func (p Policy) Transport(insecureTLS bool) http.RoundTripper {
 
 func (p Policy) TLSConfig(host string, insecureTLS bool) *tls.Config {
 	network := p.network()
-	return network.tlsConfig(transportKey{p.BlockPrivate, insecureTLS, network.certificateFor(host), ""})
+	return network.tlsConfig(transportKey{p.BlockPrivate, insecureTLS, network.certificateFor(host), "", Profile{}})
 }
 
 func protocolsFor(version HTTPVersion, transport *http.Transport) {

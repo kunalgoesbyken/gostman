@@ -157,6 +157,7 @@
       "grpcUploadedProtos": "Uploaded proto files",
       "grpcUploadedAt": "Proto files uploaded at",
       "scriptTimeoutMs": "Script time limit",
+      "conditions": "Network conditions",
       "jsonDepth": "JSON depth",
       "defaultView": "Default view"
     },
