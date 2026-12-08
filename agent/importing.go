@@ -281,7 +281,7 @@ func (d *Desk) storeEnvironments(current scene, imported []workspace.Environment
 	for _, environment := range imported {
 		position := environmentNamed(environments, environment.Name)
 		if position < 0 {
-			environments = append(environments, workspace.Environment{Id: environment.Id, Name: environment.Name, Variables: emptyObject, Meta: withoutReferences(environment.Meta), Color: environment.Color, Extends: environment.Extends})
+			environments = append(environments, workspace.Environment{Id: environment.Id, Name: environment.Name, Variables: emptyObject, Meta: withoutReferences(environment.Meta), Color: environment.Color, Extends: environment.Extends, Protected: environment.Protected})
 			position = len(environments) - 1
 		}
 		target := &environments[position]

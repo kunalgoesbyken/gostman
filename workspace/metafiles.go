@@ -15,7 +15,7 @@ const (
 var (
 	manifestKeys    = []string{"format", "version"}
 	folderKeys      = append([]string{"id", "name", "order", "color", "tags", "variables", "collectionVariables", "collectionVariablesMeta"}, settingsKeys...)
-	environmentKeys = []string{"id", "name", "order", "color", "extends", "variables", "meta"}
+	environmentKeys = []string{"id", "name", "order", "color", "extends", "variables", "meta", "protected"}
 )
 
 type folderContent struct {
@@ -141,6 +141,7 @@ func (b nodeBuilder) environment(document environmentDocument) *yaml.Node {
 	setField(root, "extends", b.text(document.environment.Extends))
 	setField(root, "variables", b.variables(document.environment.Variables))
 	setField(root, "meta", b.variables(document.environment.Meta))
+	setField(root, "protected", setFlagNode(document.environment.Protected))
 	root.Content = append(root.Content, document.extras...)
 	return root
 }
@@ -166,6 +167,7 @@ func readEnvironment(root *yaml.Node) (environmentDocument, error) {
 		environment: Environment{
 			Id: fields.text("id"), Name: fields.text("name"), Variables: fields.variables(),
 			Color: fields.text("color"), Extends: fields.text("extends"), Meta: fields.metaVariables(),
+			Protected: fields.flag("protected", false),
 		},
 		order: fields.integer("order"),
 	}

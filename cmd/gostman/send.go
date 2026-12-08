@@ -24,17 +24,18 @@ const currentFolder = "."
 type headerFlags []engine.HeaderEntry
 
 type requestFlags struct {
-	environment string
-	variables   map[string]string
-	secrets     map[string]bool
-	headers     headerFlags
-	data        string
-	timeoutMs   int
-	insecure    bool
-	envFile     string
-	files       fileAccess
-	network     *networkSettings
-	reveal      bool
+	environment    string
+	allowProtected bool
+	variables      map[string]string
+	secrets        map[string]bool
+	headers        headerFlags
+	data           string
+	timeoutMs      int
+	insecure       bool
+	envFile        string
+	files          fileAccess
+	network        *networkSettings
+	reveal         bool
 }
 
 type sending struct {
@@ -63,6 +64,7 @@ func (h *headerFlags) Set(line string) error {
 func (r *requestFlags) register(flags *flag.FlagSet) {
 	r.variables = map[string]string{}
 	flags.StringVar(&r.environment, "env", "", "")
+	flags.BoolVar(&r.allowProtected, "allow-protected", false, "")
 	r.secrets = variableFlags(flags, r.variables)
 	flags.Var(&r.headers, "H", "")
 	flags.Var(&r.headers, "header", "")
@@ -99,6 +101,7 @@ func (r requestFlags) open(stored runner.Collection, fileRoot string) (*agent.Cl
 		return nil, err
 	}
 	client.MarkSecret(r.secrets)
+	client.AllowProtected(r.allowProtected)
 	if err := client.Enter(stored, r.environment, r.variables); err != nil {
 		return nil, err
 	}

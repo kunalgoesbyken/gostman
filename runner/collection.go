@@ -53,6 +53,7 @@ type Environment struct {
 	Extends   string `json:"extends"`
 	Meta      string `json:"meta"`
 	FolderID  string `json:"folderId"`
+	Protected bool   `json:"protected"`
 }
 
 type Request struct {

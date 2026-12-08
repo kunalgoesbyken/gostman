@@ -19,6 +19,7 @@ type Options struct {
 	Delay           time.Duration
 	Timeout         time.Duration
 	Insecure        bool
+	AllowProtected  bool
 	UpdateSnapshots bool
 	Data            []Row
 	Rows            []int
@@ -118,6 +119,7 @@ func Run(ctx context.Context, stored Collection, options Options, observe func(R
 	if err != nil {
 		return Report{}, err
 	}
+	session.AllowProtected(options.AllowProtected)
 	if err := session.Enter(stored, options.Folder, options.Environment, options.Variables); err != nil {
 		return Report{}, err
 	}

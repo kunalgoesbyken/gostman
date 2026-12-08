@@ -37,6 +37,7 @@ func parseServing(arguments []string) (serving, error) {
 	flags.SetOutput(io.Discard)
 	flags.StringVar(&settings.Root, "workspace", currentFolder, "")
 	flags.StringVar(&settings.Environment, "env", "", "")
+	flags.BoolVar(&settings.AllowProtected, "allow-protected", false, "")
 	settings.Secrets = variableFlags(flags, settings.Variables)
 	flags.StringVar(&envFile, "env-file", "", "")
 	flags.BoolVar(&settings.Policy.BlockPrivate, "block-private", false, "")

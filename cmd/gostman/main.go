@@ -55,6 +55,9 @@ run
                         collection uses its own environment of that name or
                         the shared one; with --folder, one environment, which
                         can be named Collection/Name
+  --allow-protected     send to an environment marked protected in the app
+                        (without it such an environment is refused, exit 2;
+                        environments that are not marked are unaffected)
   --folder <name|path>  run only this folder, for example auth or auth/tokens
   --var <key=value>     set a variable; it wins over the environment, folder
                         and request variables (repeatable)
@@ -211,9 +214,9 @@ flow
   list                  print the flows with their number of steps and ids
   --workspace <path>    workspace folder or export file (default: the current
                         folder, or the workspace that holds the flow file)
-  --env, --var, --var-from-env, --env-file, --secrets, --secrets-env-file,
-  --timeout, --insecure, --allow-files, --stream-timeout, --reporter, --output,
-  --redact, --contract  as for run
+  --env, --allow-protected, --var, --var-from-env, --env-file, --secrets,
+  --secrets-env-file, --timeout, --insecure, --allow-files, --stream-timeout,
+  --reporter, --output, --redact, --contract  as for run
   --every, --times, --until-fail, --record, --no-record, --keep, --notify,
   --notify-env, --notify-on, --keep-responses
                         as for run
@@ -244,8 +247,8 @@ send
   <METHOD> <url>        a request that is not saved
   --workspace <path>    workspace folder or export file (default: the current
                         folder when it is a workspace)
-  --env, --var, --var-from-env, --env-file, --timeout, --insecure,
-  --allow-files         as for run
+  --env, --allow-protected, --var, --var-from-env, --env-file, --timeout,
+  --insecure, --allow-files as for run
   --cacert, --client-cert, --client-key, --client-cert-pass-env, --proxy,
   --noproxy             as for run
   --oauth-token-env, --oauth-refresh-token-env
@@ -297,8 +300,8 @@ mcp
   stdin and stdout. Variable values never leave the process.
 
   --workspace <folder>  workspace folder (default: the current folder)
-  --env, --var, --var-from-env, --env-file, --secrets, --secrets-env-file,
-  --timeout, --insecure as for run
+  --env, --allow-protected, --var, --var-from-env, --env-file, --secrets,
+  --secrets-env-file, --timeout, --insecure as for run
   --cacert, --client-cert, --client-key, --client-cert-pass-env, --proxy,
   --noproxy             as for run
   --oauth-token-env, --oauth-refresh-token-env
@@ -458,8 +461,8 @@ negative
   --max-requests <n>    stop after n requests (default 300)
   --only <request>      limit to this request name or id (repeatable)
   --folder <name>       limit to a folder
-  --env, --var, --var-from-env, --cacert, --client-cert, --client-key, --proxy
-                        as for run
+  --env, --allow-protected, --var, --var-from-env, --cacert, --client-cert,
+  --client-key, --proxy as for run
   --reporter text|json  how to print the result (default text)
   --fail-on <level>     exit 1 for findings of this severity or higher: low,
                         medium (default), high or none
