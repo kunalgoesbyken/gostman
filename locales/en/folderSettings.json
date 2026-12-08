@@ -16,6 +16,7 @@
       "tests": "Checks",
       "docs": "Docs",
       "notes": "Notes",
+      "comments": "Comments",
       "protobuf": "Protobuf"
     },
     "more": "More",

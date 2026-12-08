@@ -17,6 +17,7 @@ const (
 	KindEnvironment = "environment"
 	KindFolder      = "folder"
 	KindWorkspace   = "workspace"
+	KindComment     = "comment"
 	KindOther       = "other"
 
 	StatusAdded    = "added"
@@ -53,6 +54,7 @@ type Review struct {
 	Name   string      `json:"name"`
 	Status string      `json:"status"`
 	Active bool        `json:"active"`
+	Event  string      `json:"event,omitempty"`
 	Fields []FieldNote `json:"fields"`
 }
 
@@ -81,6 +83,8 @@ func kindOf(file string) string {
 	base := path.Base(clean)
 	isYAML := strings.HasSuffix(base, ".yaml") || strings.HasSuffix(base, ".yml")
 	switch {
+	case strings.HasPrefix(clean, workspace.CommentsDirectory+"/"):
+		return KindComment
 	case !isYAML:
 		return KindOther
 	case clean == "gostman.yaml":
@@ -268,6 +272,9 @@ type examined struct {
 
 func examine(file string, before, after []byte, withViews bool) *examined {
 	kind := kindOf(file)
+	if kind == KindComment {
+		return examineComment(before, after, withViews)
+	}
 	format, known := codecs[kind]
 	if !known {
 		return nil

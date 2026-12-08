@@ -1,4 +1,5 @@
 import { DIALOG_TEXT } from '../shell/dialogText'
+import { createCommentActions } from '../comments/commentsSession'
 import { createGitActions } from '../git/gitSession'
 import { STORAGE_ACTIONS_TEXT, WORKSPACE_TEXT as TEXT } from './workspaceText'
 import { TREE_TEXT } from '../tree/treeText'
@@ -63,6 +64,7 @@ export function createStorageActions(backend) {
   }, STORAGE_ACTIONS_TEXT.cloneConfirm)
 
   const git = createGitActions(storage.git)
+  const comments = createCommentActions(storage)
 
   const refreshProcessEnv = async () => {
     if (backend.processEnv) store().setProcessEnv(await backend.processEnv.read())
@@ -151,6 +153,7 @@ export function createStorageActions(backend) {
     confirmTrust,
     confirmTrustThen,
     git,
+    comments,
     promptClone,
     showProblems,
     pin,

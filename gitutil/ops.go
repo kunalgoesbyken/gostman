@@ -277,12 +277,8 @@ func (r Repo) Discard(file string, untracked bool) error {
 }
 
 func (r Repo) hasIdentity() bool {
-	for _, key := range []string{"user.name", "user.email"} {
-		if out, err := r.run("config", "--get", key); err != nil || strings.TrimSpace(out) == "" {
-			return false
-		}
-	}
-	return true
+	identity := r.Identity()
+	return identity.Name != "" && identity.Email != ""
 }
 
 func (r Repo) Commit(message string) (string, error) {

@@ -12,7 +12,9 @@ import {
   GitDiff,
   GitDiscard,
   GitFetch,
+  GitIdentity,
   GitInit,
+  GitLastChange,
   GitLog,
   GitOpenPullRequest,
   GitPull,
@@ -62,4 +64,6 @@ export const desktopGit = {
   openPullRequest: () => GitOpenPullRequest(),
   branchChanges: () => GitBranchChanges(),
   createRepository: (name, isPrivate) => GitCreateRepository(name, isPrivate),
+  identity: () => GitIdentity(),
+  lastChange: (kind, id) => GitLastChange(kind, id),
 }

@@ -9,6 +9,9 @@ import { InfoTip } from "../ui/infoTip"
 import { Input } from "../ui/input"
 import { Notice, Panel, PanelBody, Toolbar } from "../ui/panel"
 import { NotesPanel } from "../request/NotesPanel"
+import { CommentsPanel } from "../comments/CommentsPanel"
+import { LastChangeLine } from "../git/LastChangeLine"
+import { TARGET_FOLDER, useCommentsStore, useOpenThreadCount } from "../../lib/comments/commentsSession"
 import { SegmentedControl } from "../ui/segmented"
 import { OverflowTabsList, Tabs, TabsContent } from "../ui/tabs"
 import { AuthPanel } from "../auth/AuthPanel"
@@ -41,9 +44,12 @@ const TAB_SCRIPT = "script"
 const TAB_TESTS = "tests"
 const TAB_DOCS = "docs"
 const TAB_NOTES = "notes"
+const TAB_COMMENTS = "comments"
 const VIEW_PRE = "preScript"
 const VIEW_POST = "postScript"
-const tabItems = () => Object.entries(TEXT.tabs).map(([value, label]) => ({ value, label, content: label }))
+const tabItems = (hasComments) => Object.entries(TEXT.tabs)
+  .filter(([value]) => value !== TAB_COMMENTS || hasComments)
+  .map(([value, label]) => ({ value, label, content: label }))
 function WebProtoUpload({ settings, patch }) {
   const inputRef = useRef(null)
   const [error, setError] = useState("")
@@ -292,7 +298,7 @@ function tabNote(tab) {
 
 const SETTINGS_WINDOW = toolWindow("folder-settings")
 
-export function FolderSettings({ backend, scope, EditorComponent, onClose }) {
+export function FolderSettings({ backend, git, comments, scope, EditorComponent, onClose }) {
   const [tab, setTab] = useState(TAB_HEADERS)
   const { source, folder, isCollection, ownsCollectionList, rootNote, parentSource, parentSourceType, title } = useScope(scope)
   const isRestricted = useAppStore((state) => state.isRestricted)
@@ -300,6 +306,9 @@ export function FolderSettings({ backend, scope, EditorComponent, onClose }) {
   const settings = useMemo(() => normalizeScopeSettings(source), [source])
   const patch = (changes) => update(scope.folderId, changes)
   const note = tabNote(tab)
+  const isSupported = useCommentsStore((state) => state.supported)
+  const hasComments = isSupported && Boolean(comments) && Boolean(scope.folderId)
+  const openThreads = useOpenThreadCount(TARGET_FOLDER, scope.folderId)
 
   useEffect(() => {
     if (!source) onClose()
@@ -314,8 +323,9 @@ export function FolderSettings({ backend, scope, EditorComponent, onClose }) {
         <DialogHeader onClose={onClose}>
           <DialogTitle>{title}</DialogTitle>
           <span className="size-7 shrink-0 max-sm:empty:hidden">{note && <InfoTip text={note} />}</span>
-          <OverflowTabsList label={title} items={tabItems()} moreLabel={TEXT.more} moreHint={TEXT.moreHint} className="ms-4 max-sm:ms-0" />
+          <OverflowTabsList label={title} items={tabItems(hasComments)} moreLabel={TEXT.more} moreHint={TEXT.moreHint} className="ms-4 max-sm:ms-0" />
         </DialogHeader>
+        {scope.folderId && <LastChangeLine git={git} kind={TARGET_FOLDER} id={scope.folderId} className="border-b border-border px-4 py-1" />}
         {isRestricted && hasActiveSettings(settings) && <Notice tone="warning">{TEXT.restrictedNote}</Notice>}
         <div className="min-h-0 flex-1 overflow-hidden">
           <TabsContent value={TAB_HEADERS} className="h-full min-h-0">
@@ -366,6 +376,11 @@ export function FolderSettings({ backend, scope, EditorComponent, onClose }) {
           <TabsContent value={TAB_NOTES} className="h-full min-h-0">
             <NotesPanel notes={settings.notes} onChange={(notes) => patch({ notes })} />
           </TabsContent>
+          {hasComments && (
+            <TabsContent value={TAB_COMMENTS} className="h-full min-h-0">
+              <CommentsPanel key={scope.folderId} kind={TARGET_FOLDER} id={scope.folderId} comments={comments} />
+            </TabsContent>
+          )}
         </div>
       </Tabs>
     </Dialog>

@@ -121,6 +121,7 @@ export function createGitActions(backend) {
     refresh: () => refresh().catch((error) => alertFailure(error)),
     close: () => patch({ isOpen: false, selection: null, diff: null, conflict: null }),
     refreshState,
+    lastChange: (kind, id) => backend.lastChange(kind, id),
     setTab: async (tab) => {
       patch({ tab })
       await loadTab(tab).catch((error) => alertFailure(error))

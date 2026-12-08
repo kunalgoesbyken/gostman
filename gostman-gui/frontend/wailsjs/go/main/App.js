@@ -106,6 +106,26 @@ export function CollectionNetwork() {
   return window['go']['main']['App']['CollectionNetwork']();
 }
 
+export function CommentsAdd(arg1, arg2, arg3, arg4) {
+  return window['go']['main']['App']['CommentsAdd'](arg1, arg2, arg3, arg4);
+}
+
+export function CommentsDelete(arg1) {
+  return window['go']['main']['App']['CommentsDelete'](arg1);
+}
+
+export function CommentsLoad() {
+  return window['go']['main']['App']['CommentsLoad']();
+}
+
+export function CommentsReply(arg1, arg2, arg3) {
+  return window['go']['main']['App']['CommentsReply'](arg1, arg2, arg3);
+}
+
+export function CommentsResolve(arg1, arg2, arg3) {
+  return window['go']['main']['App']['CommentsResolve'](arg1, arg2, arg3);
+}
+
 export function DeleteMonitorWebhook(arg1) {
   return window['go']['main']['App']['DeleteMonitorWebhook'](arg1);
 }
@@ -222,8 +242,16 @@ export function GitFetch() {
   return window['go']['main']['App']['GitFetch']();
 }
 
+export function GitIdentity() {
+  return window['go']['main']['App']['GitIdentity']();
+}
+
 export function GitInit() {
   return window['go']['main']['App']['GitInit']();
+}
+
+export function GitLastChange(arg1, arg2) {
+  return window['go']['main']['App']['GitLastChange'](arg1, arg2);
 }
 
 export function GitLog(arg1) {

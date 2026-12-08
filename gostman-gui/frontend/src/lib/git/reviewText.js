@@ -4,6 +4,7 @@ import { formatList } from '../i18n/format'
 export const STATUS_ADDED = 'added'
 export const STATUS_DELETED = 'deleted'
 export const STATUS_CONFLICT = 'conflict'
+export const KIND_COMMENT = 'comment'
 
 const MAX_NAMES = 8
 
@@ -44,10 +45,18 @@ function noteLine(note) {
   return valueLine(note)
 }
 
+function commentLine(review) {
+  const name = review.name || TEXT.review.unnamedTarget
+  if (review.status === STATUS_ADDED) return TEXT.review.commentAdded[review.event]({ name })
+  if (review.status === STATUS_DELETED) return TEXT.review.commentRemoved[review.event]({ name })
+  return TEXT.review.commentEdited({ name })
+}
+
 export function reviewLines(change) {
   const review = change?.review
   if (!review) return []
   if (review.status === STATUS_CONFLICT) return [TEXT.review.conflict]
+  if (review.kind === KIND_COMMENT) return [commentLine(review)]
   const kind = TEXT.review.kinds[review.kind] ?? review.kind
   const lines = [placeLine(change)]
   if (review.status === STATUS_ADDED) lines.push(TEXT.review.added({ kind, name: review.name }))
