@@ -73,6 +73,38 @@ Inside each folder, requests and subfolders share one order, as in Postman and I
 
 Collections from older versions show folders first, exactly as before, and nothing moves when you open them. The first time you move, copy, duplicate or import something, Gostman numbers every folder's contents in the order they already show, so nothing changes position, and from then on every folder keeps the order you give it. Exports carry this too: a Gostman export from an older version still runs folders first.
 
+### Sort A to Z
+
+**Sort A to Z** and **Sort Z to A** put the direct children of a folder in name order, once. They are in a folder's **More** menu (a top-level folder is a collection, so this sorts a collection too) and in the **Sort the top level** button next to the sidebar search for the top level. Subfolders keep their own order; sort each one the same way.
+
+- It is an action, not a view. The new order is written like any move: it is saved with the collection, survives a reload and shows up in Git as changed `order` values. Nothing sorts by itself afterwards, so a request you add or move lands where you put it.
+- Folders stay first, then requests, each group by name. Names are compared the way your language sorts them, and numbers count by value, so `Request 2` comes before `Request 10`. Capital letters do not jump ahead of lower case.
+- Like a move, it shows a notice with **Undo**, and Ctrl+Z and Ctrl+Shift+Z step through it. An already sorted folder has its entry disabled.
+- It works in the app's own storage and in a workspace folder, where the files keep their names and only the `order` in each file changes.
+
+### Link a request in another place
+
+A link shows one request in a second folder or collection, so you keep one definition. The link sends the request's current definition: change the source and every link follows.
+
+1. Right-click the request and choose **Copy as link**.
+2. Right-click a folder, or a request in the folder you want, and choose **Paste** (Ctrl+V). The link is added there with the same name; rename it if you like.
+
+A link row has a link icon instead of a method. Clicking it, or choosing **Open source request**, opens the source request in a tab, because that is the one place its definition is edited. A link has no body, headers or scripts of its own; **Rename**, **Move**, **Cut**, **Copy**, **Duplicate** and **Delete** work on the link alone, and **Undo** covers them.
+
+What a link takes from where:
+
+| From the source request | From the folder the link sits in |
+| --- | --- |
+| Method, address, parameters, headers, body, authentication, options, scripts, checks, extract rules, request variables, examples and tags | Folder and collection settings (inherited authentication, headers and scripts), collection variables, the environment, and the order in the tree |
+
+So a request can run under another collection's base URL and credentials without a copy. The collection runner, monitors, flows, the mock server, `gostman run`, `gostman send`, the dependency graph, the documentation generator and agent tools all send the source's definition under the link's name.
+
+A link must point at a real request. If its source was deleted, or points at another link, or at itself, the link stays in the tree, opening it explains the problem, and a run, a flow step or `gostman run` reports that request as failed with the same message while the rest carry on. Linking a link makes a link to its source, so chains do not form.
+
+Deleting a request that has links asks you first and says how many links point at it. The links stay and report that their source is missing until you restore the request from **Recently deleted** or delete the links. Deleting a folder moves its requests up a level, so it never breaks a link.
+
+Exports keep your data usable elsewhere. The Gostman format keeps links when their source is in the same export; for a single request, a shared folder or a collection that leaves the source outside, the link is written as a full copy of the request. Every other format (Postman, OpenAPI, Markdown, curl, HAR, `.http`, Hurl, Bruno, the documentation page) writes each link as a full copy under the link's name; a link that cannot be resolved is left out and the export says so. Importing a Gostman export brings links back with their new ids; a link whose source is not in the file is left out and reported.
+
 ### Context menu
 
 Right-click a row, or use the actions button that appears when you hover it, to open the menu.
@@ -83,8 +115,10 @@ For a request:
 - **Tags…**, see [Folder colours and tags](#folder-colours-and-tags)
 - **Share request**, which opens the Share tab, see [Sharing and documentation](sharing-and-docs.md)
 - **Move up**, **Move down**, **Move to folder**
-- **Cut**, **Copy**, **Paste**, **Duplicate**
+- **Cut**, **Copy**, **Copy as link**, **Paste**, **Duplicate**
 - **Delete**
+
+A link has **Open source request**, **Rename**, the move and copy entries and **Delete**; see [Link a request in another place](#link-a-request-in-another-place).
 
 **Move to folder** lists **Top level** and every folder as a target. The current location and folders that would nest a folder inside itself are disabled.
 
@@ -96,6 +130,7 @@ For a folder, the menu adds these entries before the move and copy entries:
 - **Check for spec updates**, **Browse API spec** and **Check responses against the spec** (or **Stop checking responses against the spec**), only for a folder linked to an OpenAPI spec (**Check for spec updates** only when the spec has an address to sync from); any other folder has **Check responses against a spec…**, which links one. See [Import, export and OpenAPI specs](import-export-and-specs.md)
 - **Settings**, the folder settings described in [Folder and collection settings](folder-settings.md); on a top-level folder in the app's own storage it is **Collection settings**, because that folder is a collection
 - **Colour and tags…**, see [Folder colours and tags](#folder-colours-and-tags)
+- **Sort A to Z** and **Sort Z to A**, see [Sort A to Z](#sort-a-to-z)
 
 A folder also has **Rename** and **Delete**.
 

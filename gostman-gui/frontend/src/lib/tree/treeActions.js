@@ -1,8 +1,8 @@
 import { ROOT_ID, ROW_FOLDER, ROW_REQUEST } from './collectionTree'
 import { PLACE_AFTER, PLACE_INSIDE } from './dropPlace'
 import { normalizeRequest } from '../request/request'
-import { TREE_TEXT } from './treeText'
-import { TARGET_ROOT, cloneDestination, pasteDestination, planClone, planMove, planStep, sharingPatches } from './treeMoves'
+import { LINK_TEXT, TREE_TEXT } from './treeText'
+import { TARGET_ROOT, cloneDestination, pasteDestination, planClone, planMove, planSort, planStep, sharingPatches } from './treeMoves'
 import { useAppStore } from '../../store/appStore'
 
 const store = () => useAppStore.getState()
@@ -69,11 +69,11 @@ export function createTreeActions(backend, attempt) {
     store().showNotice(step.message, undoLatest)
   }
 
-  async function relocate(planner) {
+  async function relocate(planner, messageOf = (plan) => TREE_TEXT.moved(plan.subject.name)) {
     const plan = await planShared(planner)
     if (!plan) return false
     await applyPatches(plan.patches)
-    record({ message: TREE_TEXT.moved(plan.subject.name), undo: () => applyPatches(plan.undo), redo: () => applyPatches(plan.patches) })
+    record({ message: messageOf(plan), undo: () => applyPatches(plan.undo), redo: () => applyPatches(plan.patches) })
     return true
   }
 
@@ -105,6 +105,12 @@ export function createTreeActions(backend, attempt) {
 
   const stepItem = attempt(TREE_TEXT.moveFailed, (source, direction) => relocate((state) => planStep(state, source, direction)))
 
+  const sortedMessage = (plan) => (plan.subject ? TREE_TEXT.sorted(plan.subject.name) : TREE_TEXT.sortedTopLevel)
+
+  const sortChildren = attempt(TREE_TEXT.sortFailed, (containerId, direction) => relocate((state) => planSort(state, containerId, direction), sortedMessage))
+
+  const canSort = (containerId, direction) => planSort(snapshot(), containerId, direction) !== null
+
   const canStep = (source, direction) => planStep(snapshot(), source, direction) !== null
 
   const moveToFolder = (source, folderId) => moveItem(source, targetFor(folderId))
@@ -128,8 +134,8 @@ export function createTreeActions(backend, attempt) {
     await applyPatches(patches)
   }
 
-  async function cloneInto(source, destination, label) {
-    const plan = await planShared((state) => planClone(state, source, destination, idFactoryFor(source.kind)))
+  async function cloneInto(source, destination, label, asLink = false) {
+    const plan = await planShared((state) => planClone(state, source, destination, idFactoryFor(source.kind), asLink))
     if (!plan) return
     await persistClone(plan)
     record({ message: label(plan.root.name), undo: () => discard(plan.created), redo: () => persistClone(plan) })
@@ -142,9 +148,13 @@ export function createTreeActions(backend, attempt) {
 
   const copyItem = (source) => store().setTreeClipboard(source)
 
+  const copyLink = (source) => store().setTreeClipboard({ ...source, link: true })
+
   const cutItem = (source) => store().setTreeClipboard({ ...source, cut: true })
 
-  const pasteCopy = attempt(TREE_TEXT.cloneFailed, (clip, row) => cloneInto(clip, pasteDestination(snapshot(), row), TREE_TEXT.pasted))
+  const pasteCopy = attempt(TREE_TEXT.cloneFailed, (clip, row) => (
+    cloneInto(clip, pasteDestination(snapshot(), row), clip.link ? LINK_TEXT.linked : TREE_TEXT.pasted, Boolean(clip.link))
+  ))
 
   const pasteCut = attempt(TREE_TEXT.moveFailed, async (clip, row) => {
     const moved = await relocate((state) => planMove(state, clip, pasteTarget(pasteDestination(state, row))))
@@ -157,5 +167,5 @@ export function createTreeActions(backend, attempt) {
     return clip.cut ? pasteCut(clip, row) : pasteCopy(clip, row)
   }
 
-  return { moveItem, moveItems, moveItemsToFolder, stepItem, canStep, moveToFolder, duplicateItem, copyItem, cutItem, pasteItem, undo: undoLatest, redo: redoLatest, shareOrder }
+  return { moveItem, moveItems, moveItemsToFolder, stepItem, canStep, sortChildren, canSort, moveToFolder, duplicateItem, copyItem, copyLink, cutItem, pasteItem, undo: undoLatest, redo: redoLatest, shareOrder }
 }

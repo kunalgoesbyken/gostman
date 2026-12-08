@@ -137,6 +137,7 @@ type Request struct {
 	DefaultView      string         `json:"defaultView"`
 	Timestamp        string         `json:"timestamp"`
 	SortOrder        int64          `json:"sortOrder"`
+	LinkedTo         string         `json:"linkedTo,omitempty"`
 }
 
 type HistoryEntry struct {

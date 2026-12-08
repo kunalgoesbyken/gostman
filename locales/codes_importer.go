@@ -52,6 +52,7 @@ const (
 	ImporterInsomniaSpec                 Code = "importerMessages.insomniaSpec"
 	ImporterInsomniaSpecFile             Code = "importerMessages.insomniaSpecFile"
 	ImporterInsomniaVault                Code = "importerMessages.insomniaVault"
+	ImporterLinkWithoutSource            Code = "importerMessages.linkWithoutSource"
 	ImporterLiquidFilters                Code = "importerMessages.liquidFilters"
 	ImporterMaxRedirects                 Code = "importerMessages.maxRedirects"
 	ImporterNotFormat                    Code = "importerMessages.notFormat"

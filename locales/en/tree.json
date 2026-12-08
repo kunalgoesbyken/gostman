@@ -19,6 +19,12 @@
     "duplicated": "Duplicated \"{{name}}\"",
     "undo": "Undo",
     "dismiss": "Dismiss",
+    "sortMenu": "Sort the top level",
+    "sortAscending": "Sort A to Z",
+    "sortDescending": "Sort Z to A",
+    "sorted": "Sorted \"{{name}}\"",
+    "sortedTopLevel": "Sorted the top level",
+    "sortFailed": "Could not sort",
     "moveTitle": "Move \"{{name}}\" to",
     "moveFailed": "Could not move the item",
     "undoFailed": "Could not undo",
@@ -65,6 +71,19 @@
     "deleteManyFailed": "Could not delete the selected items",
     "moreTags": "+{{count}}",
     "more": "More"
+  },
+  "link": {
+    "copyAsLink": "Copy as link",
+    "openSource": "Open source request",
+    "linked": "Linked \"{{name}}\"",
+    "rowLabel": "{{name}} (link)",
+    "self": "Link \"{{name}}\" points at itself.",
+    "missing": "Link \"{{name}}\" points at the request \"{{id}}\", which does not exist.",
+    "chained": "Link \"{{name}}\" points at \"{{source}}\", which is itself a link. Point it at the real request.",
+    "openFailed": "Could not open the link",
+    "deleteNote_one": "{{count}} linked request points at it. The link stays where it is and reports that its source is missing until you restore the request or delete the link.",
+    "deleteNote_other": "{{count}} linked requests point at it. The links stay where they are and report that their source is missing until you restore the request or delete the links.",
+    "exportSkipped": "{{message}} It was left out of the export."
   },
   "label": {
     "folderTitle": "Colour and tags: {{name}}",

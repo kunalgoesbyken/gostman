@@ -33,7 +33,7 @@ const (
 var (
 	ignoredKeys    = map[string]bool{"id": true, "timestamp": true, "folderId": true, "parentId": true}
 	activeKeys     = []string{"preScript", "postScript"}
-	headlineKeys   = []string{"name", "method", "url", "bodyType"}
+	headlineKeys   = []string{"name", "method", "url", "bodyType", "linkedTo"}
 	objectTables   = []string{"vars", "variables", "collectionVariables", "meta", "collectionVariablesMeta"}
 	unnamedOnAdded = []string{"name", orderKey}
 	blankTexts     = []string{"", "{}", "[]"}

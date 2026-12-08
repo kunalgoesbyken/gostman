@@ -6,6 +6,7 @@ import (
 )
 
 const (
+	linkKey      = "link"
 	emptyObject  = "{}"
 	emptyList    = "[]"
 	defaultGrant = "client_credentials"
@@ -13,11 +14,12 @@ const (
 
 var (
 	requestKeys = []string{
-		"id", "name", "description", "tags", "order", "method", "url", "queryParams", "headers", "auth", "bodyType", "body",
+		"id", "name", "link", "description", "tags", "order", "method", "url", "queryParams", "headers", "auth", "bodyType", "body",
 		"graphqlQuery", "graphqlVariables", "grpcMethod", "grpcMessage", "grpcProtos", "grpcImportRoots", "mcpMethod", "mcpTool", "mcpArguments", "socketProtocol", "socketMessages", "vars", "options",
 		"extractors", "assertions", "preScript", "postScript", "examples", "notes", "jsonDepth", "defaultView", "timestamp",
 	}
-	requestMarkers = []string{"method", "url"}
+	requestMarkers = []string{"method", "url", linkKey}
+	linkKeys       = []string{"id", "name", linkKey, "order"}
 	authKeys       = []string{"type", "username", "password", "token", "key", "value", "in", "oauth2", "domain", "aws", "oauth1", "edgegrid", "jwt", "asap", "hawk", "wssecurity"}
 	oauth2Keys     = []string{
 		"grant", "authUrl", "tokenUrl", "clientId", "clientSecret", "scope", "username", "password",
@@ -151,8 +153,22 @@ func (b nodeBuilder) options(options engine.Options, extras []*yaml.Node) *yaml.
 	return filledMapping(node)
 }
 
+func (b nodeBuilder) link(document requestDocument) *yaml.Node {
+	request := document.request
+	root := mappingNode()
+	setField(root, "id", b.text(request.Id))
+	setField(root, "name", b.text(request.Name))
+	setField(root, linkKey, b.text(request.LinkedTo))
+	setField(root, "order", integerNode(document.order))
+	root.Content = append(root.Content, document.extras.request...)
+	return root
+}
+
 func (b nodeBuilder) request(document requestDocument) *yaml.Node {
 	request := document.request
+	if request.LinkedTo != "" {
+		return b.link(document)
+	}
 	root := mappingNode()
 	setField(root, "id", b.text(request.Id))
 	setField(root, "name", b.text(request.Name))
@@ -289,11 +305,37 @@ func readOptions(node *yaml.Node, extras *requestExtras, failure *error) engine.
 	return options
 }
 
+func (r *fieldReader) link() string {
+	if !r.has(linkKey) {
+		return ""
+	}
+	target := r.text(linkKey)
+	if target == "" {
+		r.fail(failAt(r.fields[linkKey], "link must name the id of the request it points to"))
+		return ""
+	}
+	for _, key := range requestKeys {
+		if r.has(key) && !isKnownKey(linkKeys, key) {
+			r.fail(failAt(r.fields[key], "a link holds only id, name, link and order, so remove "+key))
+		}
+	}
+	return target
+}
+
+func readLink(fields *fieldReader, document requestDocument) requestDocument {
+	document.request = Request{Id: fields.text("id"), Name: fields.text("name"), LinkedTo: fields.link()}
+	return document
+}
+
 func readRequest(root *yaml.Node) (requestDocument, error) {
 	var failure error
 	fields := readFields(root, requestKeys, &failure)
 	document := requestDocument{order: fields.integer("order")}
 	document.extras.request = fields.extras
+	if fields.has(linkKey) {
+		document = readLink(fields, document)
+		return document, failure
+	}
 	bodyType := fields.text("bodyType")
 	document.request = Request{
 		Id:               fields.text("id"),

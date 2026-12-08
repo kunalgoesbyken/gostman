@@ -1,4 +1,4 @@
-import { Activity, ArrowDown, ArrowUp, Bug, CheckSquare, ClipboardPaste, Copy, Eye, FileCheck, FileSearch, Folder, FolderInput, FolderPlus, ListChecks, MoreHorizontal, Palette, Pencil, Plus, RefreshCw, Scissors, Settings2, Share2, Tag, Trash2, Workflow, X } from "lucide-react"
+import { Activity, ArrowDown, ArrowDownAZ, ArrowDownZA, ArrowUp, Bug, CheckSquare, ClipboardPaste, Copy, Eye, FileCheck, FileSearch, Folder, FolderInput, FolderPlus, Link2, ListChecks, MoreHorizontal, Palette, Pencil, Plus, RefreshCw, Scissors, Settings2, Share2, Tag, Trash2, Workflow, X } from "lucide-react"
 import { CONTRACT_TEXT } from "../request/checksText"
 import { DEPENDENCIES_TEXT } from "../dependencies/dependenciesText"
 import { DIALOG_TEXT } from "../shell/dialogText"
@@ -6,15 +6,17 @@ import { ROOT_ID, ROW_FOLDER, ROW_REQUEST, listFolders } from "./collectionTree"
 import { FOLDER_SETTINGS_TEXT } from "../request/folderSettingsText"
 import { SPEC_TEXT } from "../specs/specText"
 import { TREE_CHORDS, bindingLabel } from "../shell/shortcuts"
-import { STEP_DOWN, STEP_UP, canDropFolder } from "./treeMoves"
+import { SORT_ASCENDING, SORT_DESCENDING, STEP_DOWN, STEP_UP, canDropFolder } from "./treeMoves"
 import { outermostEntries } from "./treeSelection"
-import { TREE_TEXT } from "./treeText"
+import { LINK_TEXT, TREE_TEXT } from "./treeText"
+import { isLink } from "../request/links"
 import { MONITORS_TEXT } from "../monitors/monitorsText"
 
 export const MENU_ACTIONS = "actions"
 export const MENU_MOVE = "move"
 
 export const MENU_OWNER_SELECTION = "selection"
+export const MENU_OWNER_ROOT = "root"
 
 function specSyncItems(folder, actions, watchesSpec) {
   return [
@@ -40,8 +42,16 @@ function arrangeItems(source, context) {
     { id: "move", label: TREE_TEXT.moveToFolder, icon: FolderInput, keepOpen: true, onSelect: showMoveTargets },
     { id: "cut", label: TREE_TEXT.cut, icon: Scissors, shortcut: bindingLabel(TREE_CHORDS.cut), onSelect: () => actions.tree.cutItem(source) },
     { id: "copy", label: TREE_TEXT.copy, icon: Copy, shortcut: bindingLabel(TREE_CHORDS.copy), onSelect: () => actions.tree.copyItem(source) },
+    ...(source.kind === ROW_REQUEST ? [{ id: "copy-link", label: LINK_TEXT.copyAsLink, icon: Link2, onSelect: () => actions.tree.copyLink(source) }] : []),
     { id: "paste", label: TREE_TEXT.paste, icon: ClipboardPaste, shortcut: bindingLabel(TREE_CHORDS.paste), disabled: !hasClipboard, onSelect: () => actions.tree.pasteItem(pasteRow) },
     { id: "duplicate", label: TREE_TEXT.duplicate, icon: Copy, shortcut: bindingLabel(TREE_CHORDS.duplicate), onSelect: () => actions.tree.duplicateItem(source) },
+  ]
+}
+
+function sortItems(containerId, actions) {
+  return [
+    { id: "sort-ascending", label: TREE_TEXT.sortAscending, icon: ArrowDownAZ, disabled: !actions.tree.canSort(containerId, SORT_ASCENDING), onSelect: () => actions.tree.sortChildren(containerId, SORT_ASCENDING) },
+    { id: "sort-descending", label: TREE_TEXT.sortDescending, icon: ArrowDownZA, disabled: !actions.tree.canSort(containerId, SORT_DESCENDING), onSelect: () => actions.tree.sortChildren(containerId, SORT_DESCENDING) },
   ]
 }
 
@@ -64,6 +74,7 @@ function folderMenuItems(folder, context) {
         { id: "negative", label: TREE_TEXT.negativeFolder, icon: Bug, onSelect: () => actions.negative.open(folder.id) },
         ...(isLinked ? specMenuItems(folder, actions, context) : [{ id: "spec-link", label: CONTRACT_TEXT.link, icon: FileCheck, onSelect: () => actions.openapi.linkFolder(folder) }]),
         { id: "labels", label: TREE_TEXT.editLabels, icon: Palette, onSelect: () => editLabels(source) },
+        ...sortItems(folder.id, actions),
         ...arrangeItems(source, { ...context, pasteRow: source }),
         { id: "rename", label: DIALOG_TEXT.rename, icon: Pencil, onSelect: () => actions.renameFolder(folder) },
         { id: "delete", label: TREE_TEXT.delete, icon: Trash2, destructive: true, onSelect: () => actions.deleteFolder(folder) },
@@ -72,7 +83,19 @@ function folderMenuItems(folder, context) {
   ]
 }
 
+function linkMenuItems(request, context) {
+  const { actions } = context
+  const source = { kind: ROW_REQUEST, id: request.id }
+  return [
+    { id: "open-source", label: LINK_TEXT.openSource, icon: Link2, onSelect: () => actions.openRequest(request) },
+    { id: "rename", label: DIALOG_TEXT.rename, icon: Pencil, onSelect: () => actions.renameRequest(request) },
+    ...arrangeItems(source, { ...context, pasteRow: source }),
+    { id: "delete", label: TREE_TEXT.delete, icon: Trash2, destructive: true, onSelect: () => actions.deleteRequest(request) },
+  ]
+}
+
 function requestMenuItems(request, context) {
+  if (isLink(request)) return linkMenuItems(request, context)
   const { actions, editLabels } = context
   const source = { kind: ROW_REQUEST, id: request.id }
   return [
@@ -134,7 +157,10 @@ function selectionMoveItems(context) {
   return [topLevel, ...targets]
 }
 
+export const rootMenuItems = (actions) => sortItems(ROOT_ID, actions)
+
 export function menuItemsFor(menu, context) {
+  if (menu.owner === MENU_OWNER_ROOT) return rootMenuItems(context.actions)
   if (menu.owner === MENU_OWNER_SELECTION) return menu.view === MENU_MOVE ? selectionMoveItems(context) : selectionActionItems(context)
   const { row } = menu
   if (menu.view === MENU_MOVE) {

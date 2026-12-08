@@ -165,16 +165,26 @@ func (c *collector) gostmanFolders(raw []json.RawMessage, ids idMap) {
 }
 
 func (c *collector) gostmanRequests(raw []json.RawMessage, folders, requests idMap) {
+	decoded := make([]workspace.Request, 0, len(raw))
 	for _, item := range raw {
 		var request workspace.Request
 		if err := json.Unmarshal(item, &request); err != nil {
 			c.skip(locales.ImporterGostmanItemRequest, nil)
 			continue
 		}
-		request.Id = requests.fresh(request.Id)
+		decoded = append(decoded, request)
+	}
+	for index := range decoded {
+		decoded[index].Id = requests.fresh(decoded[index].Id)
+	}
+	for _, request := range decoded {
 		request.Name = cleanName(request.Name, untitledRequest)
-		request.Method = cleanMethod(request.Method)
 		request.FolderId = folders.resolve(request.FolderId)
+		if request.IsLink() {
+			c.gostmanLink(request, requests)
+			continue
+		}
+		request.Method = cleanMethod(request.Method)
 		request.Options.InsecureTLS = false
 		request.Auth = withoutTokens(request.Auth)
 		request.Timestamp = ""
@@ -184,6 +194,15 @@ func (c *collector) gostmanRequests(raw []json.RawMessage, folders, requests idM
 		}
 		c.keepRequest(request)
 	}
+}
+
+func (c *collector) gostmanLink(link workspace.Request, requests idMap) {
+	source := requests.resolve(link.LinkedTo)
+	if source == "" || source == link.Id {
+		c.skip(locales.ImporterLinkWithoutSource, locales.Params{"name": link.Name})
+		return
+	}
+	c.keepRequest(workspace.Request{Id: link.Id, Name: link.Name, FolderId: link.FolderId, SortOrder: link.SortOrder, LinkedTo: source})
 }
 
 func (c *collector) gostmanGlobals(raw []json.RawMessage) {

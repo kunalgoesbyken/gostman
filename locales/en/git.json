@@ -117,6 +117,8 @@
     },
     "fields": {
       "name": "Name",
+      "link": "Links to request",
+      "linkedTo": "Links to request",
       "method": "Method",
       "url": "URL",
       "queryParams": "Query parameters",

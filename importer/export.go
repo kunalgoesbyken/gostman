@@ -42,6 +42,8 @@ func Export(format string, collection workspace.Collection, options Options) ([]
 	var files []File
 	var report Report
 	var err error
+	var problems []workspace.LinkProblem
+	collection.Requests, problems = workspace.ResolveLinks(collection.Requests)
 	switch format {
 	case ExportBruno:
 		_, draft := adaptCollection(brunoTarget, collection)
@@ -64,11 +66,20 @@ func Export(format string, collection workspace.Collection, options Options) ([]
 	if err != nil {
 		return nil, "", report, err
 	}
+	report.Warnings = append(report.Warnings, SkippedLinks(problems)...)
 	if len(files) <= 1 {
 		return files, "", report, nil
 	}
 	archive, err := zipFiles(files)
 	return files, archive, report, err
+}
+
+func SkippedLinks(problems []workspace.LinkProblem) []string {
+	warnings := make([]string, len(problems))
+	for index, problem := range problems {
+		warnings[index] = problem.Message + " It was left out of the export."
+	}
+	return warnings
 }
 
 func zipFiles(files []File) (string, error) {

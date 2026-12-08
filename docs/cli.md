@@ -41,6 +41,8 @@ gostman export orders-api --format openapi --out openapi.json
 
 ## Flags for run and send
 
+A [linked request](collections-and-git.md#link-a-request-in-another-place) runs as the request it points at, under the link's own name and folder, in `run`, `send`, `flow`, `mock`, `docs`, `export` and the agent tools. A link whose source is missing, is itself a link, or points at itself is reported as a failed request with a message that names it; the rest of the run carries on.
+
 `gostman help` lists every command and flag; `gostman help run` or `gostman run --help` shows one command.
 
 ### Variables

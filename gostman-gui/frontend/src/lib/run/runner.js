@@ -7,6 +7,7 @@ import { sizeSandboxPool } from '../scripting/sandbox'
 import { withRunStreamBudget } from './runStream'
 import { isSocketAddress } from '../realtime/socketSessions'
 import { matchesTags } from '../request/tags'
+import { resolveLinks } from '../request/links'
 import { folderChain } from '../variables/variableScopes'
 import { RUNNER_TEXT } from './runnerText'
 import { environmentFor, useAppStore, variableTextFor } from '../../store/appStore'
@@ -25,6 +26,22 @@ const identify = ({ id, name, method, url, folderId, givenEnvironmentId }) => ({
 const flagged = (result, problem) => ({ ...result, error: [result.error, problem].filter(Boolean).join('\n'), hasFailed: true })
 
 export const skipped = (request, reason, flow = { action: '' }) => ({ ...identify(request), skipped: reason, tests: [], logs: [], flow, hasFailed: false })
+
+const brokenLink = (request, iteration) => ({
+  ...identify(request),
+  iteration,
+  resolvedUrl: '',
+  status: '',
+  statusCode: 0,
+  isAnswered: false,
+  error: request.linkProblem,
+  unresolved: [],
+  durationMs: 0,
+  tests: [],
+  logs: [],
+  flow: { action: '' },
+  hasFailed: true,
+})
 
 function capture(request, response) {
   const isBinary = response.bodyEncoding === BASE64
@@ -71,7 +88,7 @@ export const NO_TAG_FILTER = { include: [], exclude: [] }
 const filtersTags = ({ include = [], exclude = [] }) => include.length > 0 || exclude.length > 0
 
 export function requestsInScope({ folders, requests, sharedOrder }, folderId, tagFilter) {
-  const scoped = collectRequests(buildCollectionTree(folders, requests, sharedOrder), folderId)
+  const scoped = resolveLinks(collectRequests(buildCollectionTree(folders, requests, sharedOrder), folderId), requests)
   if (!filtersTags(tagFilter)) return scoped
   const tagsOf = inheritedTags(folders)
   return scoped.filter((request) => matchesTags(tagsOf(request), tagFilter))
@@ -105,6 +122,7 @@ export function createRunner(backend, execute, sink = STORE_SINK) {
   let lastRun = null
 
   async function runOne(run, request, iteration) {
+    if (request.linkProblem) return brokenLink(request, iteration)
     if (isSocketAddress(request.url, variableTextFor(store(), request))) return skipped(request, RUNNER_TEXT.socketSkipped)
     sequence += 1
     const sendId = `run-${sequence}`

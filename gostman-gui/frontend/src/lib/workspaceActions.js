@@ -62,7 +62,8 @@ import { placedAfterRoot } from './tree/treeMoves'
 import { focusAddressSoon } from './shell/panes'
 import { ROW_FOLDER, ROW_REQUEST, folderDepth } from './tree/collectionTree'
 import { countKinds } from './tree/treeSelection'
-import { TREE_TEXT } from './tree/treeText'
+import { LINK_TEXT, TREE_TEXT } from './tree/treeText'
+import { linksTo } from './request/links'
 import { describeCounts } from './data/importCounts'
 import { DATA_TEXT } from './dataText'
 import { markDataDeleted } from './storage/storage'
@@ -113,6 +114,14 @@ function promptForName(title, message, currentName, onName, confirmText = DIALOG
     const trimmed = name?.trim()
     if (trimmed && trimmed !== currentName) onName(trimmed)
   }, confirmText)
+}
+
+const joinedNotes = (...notes) => notes.filter(Boolean).join(' ')
+
+function linkNote(ids) {
+  const deleting = new Set(ids)
+  const count = linksTo(store().requests, ids).filter((link) => !deleting.has(link.id)).length
+  return count > 0 ? LINK_TEXT.deleteNote(count) : ''
 }
 
 function folderDeletionMessage(folder) {
@@ -573,7 +582,7 @@ export function createWorkspaceActions(backend) {
   function deleteRequest(request) {
     store().showConfirm(
       TEXT.deleteRequest,
-      TEXT.deleteRequestMessage(request.name),
+      joinedNotes(TEXT.deleteRequestMessage(request.name), linkNote([request.id])),
       () => removeRequest(request.id),
       null,
       DESTRUCTIVE,
@@ -608,9 +617,10 @@ export function createWorkspaceActions(backend) {
 
   function deleteItems(entries, onDone) {
     const { requests, folders } = countKinds(entries)
+    const requestIds = entries.filter((entry) => entry.kind === ROW_REQUEST).map((entry) => entry.id)
     store().showConfirm(
       TREE_TEXT.deleteManyTitle,
-      TREE_TEXT.deleteManyMessage(requests, folders),
+      joinedNotes(TREE_TEXT.deleteManyMessage(requests, folders), linkNote(requestIds)),
       async () => {
         await removeItems(entries)
         onDone?.()

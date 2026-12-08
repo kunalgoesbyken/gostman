@@ -1,11 +1,15 @@
 import { MAX_FOLDER_DEPTH, ROOT_ID, ROW_FOLDER, ROW_REQUEST, buildCollectionTree, folderDepth, foldersIn, requestsIn, siblingsIn } from './collectionTree.js'
 import { PLACE_AFTER, PLACE_BEFORE, PLACE_INSIDE } from './dropPlace.js'
 import { cleanOrder } from './sortOrder.js'
+import { naturalCompare } from '../i18n/format.js'
 
 export const TARGET_ROOT = 'root'
 
 export const STEP_UP = -1
 export const STEP_DOWN = 1
+
+export const SORT_ASCENDING = 'ascending'
+export const SORT_DESCENDING = 'descending'
 
 const MAX_CLONED_ITEMS = 5000
 const COPY_SUFFIX = 'copy'
@@ -154,6 +158,21 @@ export function planMove({ folders, requests, sharedOrder }, source, target) {
   return { patches, undo: restoringPatches(patches, lookups.items), subject, containerId }
 }
 
+const kindRank = (kind) => (kind === ROW_FOLDER ? 0 : 1)
+
+export function planSort({ folders, requests, sharedOrder }, containerId, direction) {
+  const lookups = lookupsOf(folders, requests)
+  if (containerId !== ROOT_ID && !lookups.parents.has(containerId)) return null
+  const sign = direction === SORT_DESCENDING ? -1 : 1
+  const tree = buildCollectionTree(folders, requests, sharedOrder)
+  const ordered = [...siblingsIn(tree, containerId)].sort((first, second) => (
+    kindRank(first.kind) - kindRank(second.kind) || sign * naturalCompare(first.item.name, second.item.name)
+  ))
+  const patches = listPatches(containerId, ordered.map(({ kind, item }) => ({ kind, id: item.id })), lookups.items)
+  if (isEmpty(patches)) return null
+  return { patches, undo: restoringPatches(patches, lookups.items), containerId, subject: lookups.items[ROW_FOLDER].get(containerId) ?? null }
+}
+
 export function planStep(state, source, direction) {
   const lookups = lookupsOf(state.folders, state.requests)
   const subject = lookups.items[source.kind].get(source.id)
@@ -188,16 +207,21 @@ function cloneSubtree(tree, folder, parentId, newId, created) {
   }
 }
 
-function clonedItems(tree, source, subject, containerId, name, newId) {
+const linkTo = (subject, containerId, name, newId) => ({
+  id: newId(), name, folderId: containerId, linkedTo: subject.linkedTo || subject.id, timestamp: '',
+})
+
+function clonedItems(tree, source, subject, containerId, name, newId, asLink) {
   if (source.kind === ROW_REQUEST) {
-    return { folders: [], requests: [{ ...subject, id: newId(), folderId: containerId, name, timestamp: '' }] }
+    const created = asLink ? linkTo(subject, containerId, name, newId) : { ...subject, id: newId(), folderId: containerId, name, timestamp: '' }
+    return { folders: [], requests: [created] }
   }
   const created = { folders: [], requests: [] }
   cloneSubtree(tree, { ...subject, name }, containerId, newId, created)
   return created
 }
 
-export function planClone({ folders, requests, sharedOrder }, source, destination, newId) {
+export function planClone({ folders, requests, sharedOrder }, source, destination, newId, asLink = false) {
   const lookups = lookupsOf(folders, requests)
   const subject = lookups.items[source.kind].get(source.id)
   if (!subject) return null
@@ -206,7 +230,7 @@ export function planClone({ folders, requests, sharedOrder }, source, destinatio
   if (source.kind === ROW_FOLDER && !fitsDepth(tree, lookups.parents, source.id, containerId)) return null
   const namesakes = listerFor(source.kind)(tree, containerId)
   const name = uniqueName(subject.name, new Set(namesakes.map((sibling) => sibling.name)))
-  const created = clonedItems(tree, source, subject, containerId, name, newId)
+  const created = clonedItems(tree, source, subject, containerId, name, newId, asLink)
   const root = source.kind === ROW_FOLDER ? created.folders[0] : created.requests[0]
   const entries = insertEntry(siblingEntries(tree, containerId), { kind: source.kind, id: root.id }, destination.anchor, PLACE_AFTER)
   const patches = listPatches(containerId, entries, lookups.items)

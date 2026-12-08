@@ -12,6 +12,7 @@ import { GAP_PX, NODE_WIDTH_PX, PADDING_PX } from "../../lib/dependencies/layout
 import { DEPENDENCIES_TEXT } from "../../lib/dependencies/dependenciesText"
 import { formatList } from "../../lib/i18n/format"
 import { NO_TAG_FILTER, requestsInScope } from "../../lib/run/runner"
+import { resolveLinks, withoutBrokenLinks } from "../../lib/request/links"
 import { useAppStore } from "../../store/appStore"
 
 const REFERENCE_EXAMPLE = "{{name}}"
@@ -25,7 +26,7 @@ function useDependencyGraph(folders, requests, folderId, showInputs) {
   return useMemo(() => {
     const scopeIds = new Set(requestsInScope({ folders, requests, sharedOrder }, folderId, NO_TAG_FILTER).map((request) => request.id))
     const defined = definedVariableNames({ environments, globalEnvironments, collectionVariables, folders })
-    const graph = buildDependencyGraph({ requests, defined, scopeIds })
+    const graph = buildDependencyGraph({ requests: withoutBrokenLinks(resolveLinks(requests)), defined, scopeIds })
     return { ...graph, shown: graph.variables.filter((variable) => showInputs || variable.status !== STATUS_DEFINED) }
   }, [folders, requests, folderId, showInputs, environments, globalEnvironments, collectionVariables, sharedOrder])
 }
