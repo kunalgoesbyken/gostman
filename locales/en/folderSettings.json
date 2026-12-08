@@ -14,6 +14,7 @@
       "vars": "Vars",
       "script": "Script",
       "tests": "Checks",
+    "network": "Network",
       "docs": "Docs",
       "notes": "Notes",
       "protobuf": "Protobuf"

@@ -73,13 +73,6 @@ func (c conditionFlags) conditions() (engine.Conditions, error) {
 	return chosen, nil
 }
 
-func (c conditionFlags) chance() *engine.Chance {
-	if c.seed.given {
-		return engine.NewChance(c.seed.value)
-	}
-	return nil
-}
-
 func (c conditionFlags) drawn() uint64 {
 	if c.seed.given {
 		return c.seed.value
@@ -102,8 +95,11 @@ func describeConditions(chosen engine.Conditions, seed uint64, out io.Writer) {
 		fmt.Fprintf(out, "network conditions: %s (every request fails at once)\n", profile.Preset)
 		return
 	}
-	fmt.Fprintf(out, "network conditions: %s (latency %d ms, down %s, up %s, drop rate %d%%), seed %d; repeat the same drops with --seed %d\n",
-		profile.Preset, profile.LatencyMs, speedText(profile.DownKbps), speedText(profile.UpKbps), profile.DropRate, seed, seed)
+	fmt.Fprintf(out, "network conditions: %s (latency %d ms, down %s, up %s, drop rate %d%%)", profile.Preset, profile.LatencyMs, speedText(profile.DownKbps), speedText(profile.UpKbps), profile.DropRate)
+	if profile.DropRate > 0 {
+		fmt.Fprintf(out, ", seed %d; repeat the same drops with --seed %d", seed, seed)
+	}
+	fmt.Fprintln(out)
 }
 
 func speedText(kbps int) string {

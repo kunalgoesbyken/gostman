@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ChevronDown, ChevronRight, Eye, EyeOff, FileCode, KeyRound } from 'lucide-react'
+import { SimulationSummary } from '../conditions/SimulationMarker'
 import { CertificateChain } from './CertificateChain'
 import { ConsoleLine } from './ConsolePanel'
 import { TestRow, countPassed } from './TestResults'
@@ -273,7 +274,7 @@ function TimelineRow({ row, scale }) {
   return <PlainRow entry={row.entry} number={row.number} />
 }
 
-export function TimelineTab({ timeline }) {
+export function TimelineTab({ timeline, simulated }) {
   const scale = timelineScale(timeline)
   const hops = timelineHops(timeline)
   const rows = timelineRows(timeline)
@@ -288,6 +289,7 @@ export function TimelineTab({ timeline }) {
         {scripts > 0 && <span className="text-muted-foreground">{TIMELINE_TEXT.scripts(scripts)}</span>}
         {timeline.proxied && <InfoTip text={TIMELINE_TEXT.proxied} />}
       </div>
+      <SimulationSummary simulated={simulated} />
       {hops.length > 0 && <Legend hops={hops} />}
       <RedirectChain hops={hops} />
       <ol>

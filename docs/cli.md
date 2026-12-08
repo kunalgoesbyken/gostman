@@ -105,6 +105,24 @@ The JSON report has a `coverage` object (`operations` and `responses` with `tota
 
 `run`, `send`, `load` and `mcp` take `--cacert ca.pem` (PEM or DER, trusted as well as the system's certificates; repeatable), `--client-cert cert.pem --client-key key.pem` (presented to every host), `--client-cert client.p12` or a PEM file that holds the key (no `--client-key`), `--client-cert api.example.com=cert.pem,key.pem` or `api.example.com=client.p12` (presented to that host only; `*.example.com` covers subdomains; repeatable), `--client-cert-pass-env NAME` (the passphrase of encrypted keys and PFX/P12 files, read from that environment variable), `--proxy http://user:pass@proxy:8080` (`http`, `https` or `socks5`) and `--noproxy localhost,*.internal.example.com` (hosts that skip `--proxy`), `--resolve api.example.com:443:203.0.113.10` (connect that host and port to that address; repeatable) and `-4` or `-6` (IPv4 or IPv6 only). Without `--proxy`, the standard `HTTPS_PROXY`, `HTTP_PROXY` and `NO_PROXY` variables are used; Go never sends `localhost` or `127.0.0.1` through them. A workspace folder's `network` section in `gostman.yaml` is applied first and the flags win over it; see [Network settings for a collection](secrets-and-network.md#network-settings-for-a-collection). The same settings apply to gRPC, OAuth 2 token requests and `sendRequest` in scripts. A missing file, a file that is not a certificate, or a wrong or missing passphrase exits 2 before anything is sent.
 
+### Simulating a network
+
+`run`, `flow run` and `send` take flags that send every request over a slower or less reliable link. They override what requests and folders save, so one command can test the same collection on a good and a bad connection.
+
+```bash
+gostman run orders-api --network slow3g
+gostman run orders-api --latency 500 --down 100 --up 50
+gostman run orders-api --drop-rate 20 --seed 42
+gostman send --network offline GET https://example.com/health
+```
+
+- `--network <preset>` is `fast3g`, `slow3g`, `latency`, `flaky` or `offline`; `none` turns a saved simulation off for this run.
+- `--latency <ms>` adds that much to every round trip, `--down <kbit/s>` and `--up <kbit/s>` limit the speed (0 is unlimited) and `--drop-rate <percent>` drops that share of requests. Giving any of them is custom conditions.
+- `--seed <number>` makes the drops repeat. Without it a seed is chosen and printed to stderr with the conditions, so a failing run can be repeated with `--seed`. With `--parallel`, requests draw from one seeded sequence in the order they are sent.
+- `--network` takes a preset on its own: combining it with `--latency`, `--down`, `--up` or `--drop-rate`, an unknown preset, a value out of range, or `--seed` without any conditions exits with status 2. So does any of these flags with `--every`, because a monitor must not report simulated failures.
+- The names follow `gostman mock`, whose `--delay` and `--error-rate` add latency and failures on the server side; `--delay` of `run` is the pause between requests and is unrelated.
+- A request's timeline and its `simulated` object in `send --json` show what the simulation added. What is covered and why load tests ignore it: [Simulating a slow or flaky network](secrets-and-network.md#simulating-a-slow-or-flaky-network).
+
 ### OAuth 2 sign-ins
 
 The authorization code and device code grants need a person in a browser, so `run`, `send` and `mcp` cannot get their first token. Pass one with `--oauth-token-env NAME` (an access token) or `--oauth-refresh-token-env NAME` (a refresh token that the run exchanges at the request's token URL, with its client ID and secret). They are used for every request with those grants that has no token yet (for `mcp`, also by the agent's requests, with the tokens hidden from it like any credential), are kept in memory only and are never written to a workspace file. Client credentials and password grants fetch their own tokens as before.
@@ -197,6 +215,7 @@ gostman load --concurrency 50 --requests 5000 GET https://example.com/health
 - `--max-p95 500ms` and `--max-error-rate 1%` are shorthand for `--threshold p95<=500ms` and `--threshold errors<=1%`; the command exits 1 when a threshold is breached. Exit 1 also follows an interrupt and a run in which no request succeeded; 2 means bad input.
 - Dynamic variables such as `{{$guid}}` are generated again for every request. Pre-request scripts and checks are not part of a load test, and cookies are not shared between workers.
 - Load testing is not available in the web version, so the hosted proxy cannot be used to generate load.
+- [Network conditions](secrets-and-network.md#simulating-a-slow-or-flaky-network) saved on the request or its folders are ignored, so the numbers describe the target and not the simulation.
 
 ## Secret scanner
 

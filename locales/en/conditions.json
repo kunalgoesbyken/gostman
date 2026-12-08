@@ -1,0 +1,38 @@
+{
+  "conditions": {
+    "label": "Network conditions",
+    "inherit": "Inherit",
+    "saved": "Saved settings",
+    "none": "No simulation",
+    "custom": "Custom",
+    "presets": {
+      "fast3g": "Fast 3G",
+      "slow3g": "Slow 3G",
+      "latency": "High latency",
+      "flaky": "Flaky",
+      "offline": "Offline"
+    },
+    "latency": "Latency (ms)",
+    "download": "Download (kbit/s)",
+    "upload": "Upload (kbit/s)",
+    "dropRate": "Dropped requests (%)",
+    "unlimited": "Unlimited",
+    "summary": "{{latency}} ms per round trip, download {{down}}, upload {{up}}, {{drop}}% dropped",
+    "speed": "{{value}} kbit/s",
+    "offlineSummary": "Every request fails at once with a simulated offline error.",
+    "scopeNote": "Slows down, drops or cuts off every request below, in the engine rather than in the app. A request or inner folder can set its own, and a run can override it. Applies to HTTP, GraphQL, server-sent events, gRPC and MCP; WebSocket, Socket.IO, raw sockets and the hosted proxy are not covered.",
+    "runLabel": "Network",
+    "marker": "Simulated: {{preset}}",
+    "markerTitle": "Network simulation was on: {{summary}}. It added {{added}} to this response.",
+    "markerFailedTitle": "Network simulation was on: {{summary}}.",
+    "timeline": "Simulated network",
+    "timelineAdded": "Added {{added}}",
+    "timelineOffline": "Offline: nothing was sent",
+    "timelineSeed": "Seed {{seed}}",
+    "timelineNote": "Simulated delay is inside the phase times above, so they are slower than the real network.",
+    "drops": {
+      "refused": "Dropped before it was sent",
+      "reset": "Reset after it was sent"
+    }
+  }
+}

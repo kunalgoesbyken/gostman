@@ -2,6 +2,7 @@ import { GRAPHQL_METHOD } from '../graphql/graphqlSchema'
 import { GRPC_METHOD, GRPC_PANEL } from '../grpc/grpc'
 import { MCP_METHOD, MCP_PANEL, isLocalCommand } from '../mcp/mcp'
 import { SOCKET_PANEL } from '../realtime/socketSessions'
+import { isConditionsSet } from '../conditions/conditions'
 import { REQUEST_SETTINGS_TEXT as TEXT } from './requestSettingsText'
 
 export const PARAMS_PANEL = 'params'
@@ -73,6 +74,7 @@ export const SETTING_STORE_COOKIES = 'storeCookies'
 export const SETTING_STREAM = 'stream'
 export const SETTING_HTTP_VERSION = 'httpVersion'
 export const SETTING_RPC_TRANSPORT = 'rpcTransport'
+export const SETTING_NETWORK = 'network'
 
 const IS_CHANGED = {
   [SETTING_TIMEOUT]: (options) => options.timeoutMs > 0,
@@ -83,11 +85,12 @@ const IS_CHANGED = {
   [SETTING_STREAM]: (options) => options.stream,
   [SETTING_HTTP_VERSION]: (options) => Boolean(options.httpVersion),
   [SETTING_RPC_TRANSPORT]: (options) => Boolean(options.rpcTransport),
+  [SETTING_NETWORK]: (options) => isConditionsSet(options.conditions),
 }
 
 const SETTING_ORDER = Object.keys(IS_CHANGED)
 const HTTP_SETTINGS = SETTING_ORDER.filter((setting) => setting !== SETTING_RPC_TRANSPORT)
-const CONNECTION_SETTINGS = [SETTING_TIMEOUT, SETTING_TLS]
+const CONNECTION_SETTINGS = [SETTING_TIMEOUT, SETTING_TLS, SETTING_NETWORK]
 
 const SETTINGS_BY_KIND = {
   [KIND_HTTP]: HTTP_SETTINGS,

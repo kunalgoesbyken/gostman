@@ -2,6 +2,7 @@ import { NO_AUTH, NO_SCRIPTS, activeKinds, hasActiveContent, withoutFileContent 
 import { FOLDER_SETTINGS_TEXT as TEXT } from './folderSettingsText'
 import { AUTH_OAUTH2, normalizeAuth } from './request'
 import { parseRows } from './rows'
+import { normalizeConditions } from '../conditions/conditions'
 import { cleanOrder } from '../tree/sortOrder.js'
 import { cleanColorChoice } from '../appearance/swatches.js'
 import { normalizeTags } from './tags.js'
@@ -27,6 +28,7 @@ export const normalizeScopeSettings = (raw) => ({
   grpcUploadedProtos: textOf(raw?.grpcUploadedProtos),
   grpcUploadedAt: textOf(raw?.grpcUploadedAt),
   scriptTimeoutMs: Math.max(0, Math.trunc(Number(raw?.scriptTimeoutMs)) || 0),
+  conditions: normalizeConditions(raw?.conditions),
 })
 
 export const normalizeFolder = (raw) => ({
@@ -65,7 +67,7 @@ export const collectionSettingsTarget = (state, folderId) => (
   holdsCollections(state.workspaceStatus.path) ? collectionIdOf(state.folders, folderId) : ROOT_SETTINGS_ID
 )
 
-export const layersOf = (lineage) => lineage.map(({ settings }) => ({ headers: settings.headers, auth: settings.auth, grpcImportRoots: settings.grpcImportRoots, grpcUploadedProtos: settings.grpcUploadedProtos }))
+export const layersOf = (lineage) => lineage.map(({ settings }) => ({ headers: settings.headers, auth: settings.auth, grpcImportRoots: settings.grpcImportRoots, grpcUploadedProtos: settings.grpcUploadedProtos, conditions: settings.conditions }))
 
 export const HEADER_SENT = 'sent'
 const HEADER_REPLACED = 'replaced'

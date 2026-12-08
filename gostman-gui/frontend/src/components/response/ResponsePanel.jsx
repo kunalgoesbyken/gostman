@@ -56,6 +56,7 @@ import { LARGE_BODY_CHARS } from "../../lib/response/largeText"
 import { PREVIEW_TEXT, RESPONSE_TEXT } from "../../lib/response/responseText"
 import { previewDocument } from "../../lib/response/visualizeFrame"
 import { breakdownTitle } from "../../lib/response/timeline"
+import { SimulationMarker } from "../conditions/SimulationMarker"
 import { canProposeChecks } from "../../lib/response/responseChecks"
 import { formatTime, sourceText } from "../../lib/response/responseHistory"
 import { historyCallOf } from "../../lib/response/keptResponses"
@@ -348,7 +349,12 @@ function ErrorBody({ response, onExplain, onTrust, onRetry }) {
 function StatusSummary({ response }) {
   if (response.error) {
     const label = response.error === RESTRICTED_ERROR ? RESPONSE_TEXT.error : lookup(ERROR_TITLES, response.error) || RESPONSE_TEXT.error
-    return <Badge variant="serverError">{label}</Badge>
+    return (
+      <>
+        <Badge variant="serverError">{label}</Badge>
+        <SimulationMarker response={response} />
+      </>
+    )
   }
   const timing = `${RESPONSE_TEXT.milliseconds(response.durationMs)} · ${formatBytes(response.size)}`
   const detail = [timing, breakdownTitle(response.timeline)].filter(Boolean).join('\n\n')
@@ -358,6 +364,7 @@ function StatusSummary({ response }) {
         <span className="truncate">{response.status}</span>
       </Badge>
       <span title={detail} className={cn('min-w-0 truncate font-mono text-2xs text-muted-foreground', TIMING_VISIBILITY)}>{timing}</span>
+      <SimulationMarker response={response} />
     </>
   )
 }
@@ -689,7 +696,7 @@ export const ResponsePanel = memo(function ResponsePanel({ tabId, response, hist
     if (past?.gone) return <EmptyState icon={FileX} title={HISTORY_TEXT.gone} description={HISTORY_TEXT.goneDescription} />
     if (!shown) return <FeatureEmpty surface="response" icon={FileText} title={RESPONSE_TEXT.noResponseTitle} description={RESPONSE_TEXT.noResponseDescription} />
     if (activeTab === TAB_REQUEST && hasSent) return <Suspense fallback={null}><RequestBodyTab sent={shown.sent} onSave={past ? undefined : onSaveSent} /></Suspense>
-    if (activeTab === TAB_TIMELINE && hasTimeline) return <Suspense fallback={null}><TimelineTab timeline={shown.timeline} /></Suspense>
+    if (activeTab === TAB_TIMELINE && hasTimeline) return <Suspense fallback={null}><TimelineTab timeline={shown.timeline} simulated={shown.simulated} /></Suspense>
     if (shown.error) return <ErrorBody response={shown} onExplain={onExplain} onTrust={onTrust} onRetry={onRetry} />
     if (activeTab === TAB_TESTS && showsTests) return <TestResults tests={tests} />
     if (activeTab === TAB_CONSOLE) return <ConsolePanel />

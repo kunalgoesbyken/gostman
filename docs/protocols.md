@@ -428,3 +428,7 @@ Select Sign in to get a token for a remote server that uses OAuth. Gostman follo
 9. **Call the server with the token** by loading it again.
 
 The token and the settings found during sign-in are stored on the request's Auth tab as an OAuth 2.0 authorization code configuration, like any other OAuth 2.0 token, and renewed with the refresh token when the server issues one. Tokens never go into collection files or folders. In a folder you have not trusted, sign-in is switched off like other OAuth 2.0 settings. Local servers started with `stdio:` take their credentials from environment variables instead.
+
+## Network conditions
+
+A request can be sent over a simulated slow, flaky or offline network, set on the request, its folders or a run. REST and other HTTP requests (HTTP/1.1 and HTTP/2), GraphQL, server-sent events, gRPC, gRPC-Web, Connect and remote MCP servers are simulated. WebSocket, Socket.IO, GraphQL subscriptions over WebSocket, raw sockets and local `stdio:` MCP servers are not. See [Simulating a slow or flaky network](secrets-and-network.md#simulating-a-slow-or-flaky-network).

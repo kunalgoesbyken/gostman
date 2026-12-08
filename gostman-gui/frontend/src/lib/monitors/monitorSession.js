@@ -4,6 +4,7 @@ import { createFlowRunner, runResults, useFlowRunStore } from '../flows/flowRunn
 import { normalizeFlow } from '../flows/model'
 import { MONITORS_TEXT } from './monitorsText'
 import { createRunner, requestsToRun } from '../run/runner'
+import { applyConditionsOverride, CONDITIONS_NONE } from '../conditions/conditions'
 import { iterationCount } from '../run/runData'
 import { readStored } from '../storage/storage'
 import { useAppStore } from '../../store/appStore'
@@ -119,7 +120,9 @@ export const nameOfTarget = (monitor, appState) => {
 
 const rowsFor = new Map()
 
-const inEnvironment = (environmentId) => (request) => (environmentId ? { ...request, givenEnvironmentId: environmentId } : request)
+const WITHOUT_SIMULATION = { preset: CONDITIONS_NONE }
+
+const pinnedFor = (environmentId) => (request) => applyConditionsOverride(environmentId ? { ...request, givenEnvironmentId: environmentId } : request, WITHOUT_SIMULATION)
 
 export function createMonitorActions(backend, { execute }) {
   const history = backend.monitors
@@ -127,7 +130,7 @@ export function createMonitorActions(backend, { execute }) {
   let queue = Promise.resolve()
 
   const executeIn = (environmentId) => {
-    const pin = inEnvironment(environmentId)
+    const pin = pinnedFor(environmentId)
     return (request, ...rest) => execute(pin(request), ...rest)
   }
 
@@ -172,7 +175,7 @@ export function createMonitorActions(backend, { execute }) {
     const startedAt = new Date()
     const ran = monitor.kind === KIND_FLOW ? await runFlow(monitor) : await runFolder(monitor, rows)
     const appState = app()
-    const inScope = (monitor.kind === KIND_FLOW ? appState.requests : requestsToRun(appState, monitor.targetId, NO_TAGS)).map(inEnvironment(monitor.environmentId))
+    const inScope = (monitor.kind === KIND_FLOW ? appState.requests : requestsToRun(appState, monitor.targetId, NO_TAGS)).map(pinnedFor(monitor.environmentId))
     const environmentId = monitor.environmentId || appState.activeEnvironmentId
     return buildRecord({
       monitor,

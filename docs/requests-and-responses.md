@@ -230,6 +230,7 @@ Each assertion row has a checkbox that turns it on or off, an Expression, a Chec
 | Follow redirects | On by default. |
 | HTTP version | Automatic by default: HTTP/2 when an HTTPS server offers it, HTTP/1.1 otherwise. **HTTP/1.1** never uses HTTP/2. **HTTP/2** sends HTTP/2 only: an HTTPS server that does not offer it fails the request, and a plain `http://` URL uses HTTP/2 with prior knowledge (cURL's `--http2-prior-knowledge`). The Timeline shows the protocol that was used. |
 | Verify TLS certificates | On by default. Clear it to accept certificates that fail verification. |
+| Network | **Inherit** by default. Choose a preset (Fast 3G, Slow 3G, High latency, Flaky, Offline), **Custom** latency, download and upload speed and drop rate, or **No simulation**. See [Simulating a slow or flaky network](secrets-and-network.md#simulating-a-slow-or-flaky-network). |
 | Send cookies from the cookie jar | On by default. Clear it to send the request without stored cookies. |
 | Store cookies the response sets | On by default. Clear it to leave the cookie jar unchanged. |
 | Stream as server-sent events | Streams the response as events. Adds Reconnect when the server closes the stream, Max events (default 10000) and Max seconds (default 300). |
@@ -238,9 +239,9 @@ Each assertion row has a checkbox that turns it on or off, an Expression, a Chec
 | Expand JSON responses | How many levels of a JSON response are open when it arrives: **App default** (level 2, or level 3 for MCP and GraphQL, one more for each single-key wrapper; the list shows the starting level), Level 1 to Level 4, or All levels. See [Expanding the JSON tree](#expanding-the-json-tree). |
 | Description | Markdown shown in generated documentation. |
 
-The tab shows only the settings that apply to the request: gRPC and remote MCP requests have Timeout (ms) and Verify TLS certificates, a local `stdio:` MCP server has Timeout (ms), and WebSocket requests have only Tags and Description. A setting you changed stays visible even when it does not apply.
+The tab shows only the settings that apply to the request: gRPC and remote MCP requests have Timeout (ms), Verify TLS certificates and Network, a local `stdio:` MCP server has Timeout (ms), and WebSocket requests have only Tags and Description. A setting you changed stays visible even when it does not apply.
 
-A dot on the Settings tab means one of the connection settings differs from its default: a timeout is set, redirects, TLS verification or one of the cookie options is turned off, or streaming is on. Opens in, Expand JSON responses, Tags and Description do not light it.
+A dot on the Settings tab means one of the connection settings differs from its default: a timeout is set, redirects, TLS verification or one of the cookie options is turned off, streaming is on, or the request sets its own network conditions. Opens in, Expand JSON responses, Tags and Description do not light it.
 
 ### Notes
 
@@ -369,6 +370,8 @@ The Timeline tab shows the total time and the number of requests, then a legend 
 - Request headers and Response headers. A masked header has a button to reveal its value.
 
 When the request has scripts, the timeline lists everything the send did, in order: the pre-request script, each request a script sent with `sendRequest` (indented below its script, with the same bar and details), the request itself, and the post-response script. A script row shows how long it ran, its number of console lines, and how many tests and assertions passed or failed; open it to read its console lines and test results. The total then covers the scripts and the requests. The Console tab keeps showing the same lines.
+
+When a network simulation was on, a **Simulated network** row above the legend names the preset, the time it added, what was dropped and the seed; the phase times include the simulated delay, and a **Simulated** badge next to the status shows it in the response toolbar too. See [Simulating a slow or flaky network](secrets-and-network.md#simulating-a-slow-or-flaky-network).
 
 On the web app, the timings were measured by the Gostman proxy, from the proxy to the target, and a notice in the tab says so.
 

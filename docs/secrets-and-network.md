@@ -274,3 +274,70 @@ A folder you did not create opens as restricted, and its `network` section is no
 ### In the command line
 
 The command line does not read the desktop settings. `gostman run`, `send`, `load` and `mcp` take the same proxy and certificates as flags: `--cacert`, `--client-cert` with `--client-key`, as `host=cert,key` or `host=file.p12`, `--client-cert-pass-env NAME` for passphrases, `--proxy` and `--noproxy`, `--resolve host:port:address` (repeatable) and `-4` or `-6`. Without `--proxy` they use the `HTTPS_PROXY`, `HTTP_PROXY` and `NO_PROXY` environment variables. A workspace folder's `network` section is applied as well, and the flags win over it. See [Proxies and certificates](ci.md#proxies-and-certificates).
+
+## Simulating a slow or flaky network
+
+Network conditions make the Go engine behave as if the request travelled over a worse link than yours. They are applied in the engine's connection layer, so they work the same in the desktop app, the web app's local relay, `gostman run`, `send` and `flow run`, and the frontend only passes the setting. Use them to see how an app copes with a slow phone connection, a dropped request or no network at all, without throttling the whole computer.
+
+| Preset | Latency per round trip | Download | Upload | Dropped |
+| --- | --- | --- | --- | --- |
+| Fast 3G | 563 ms | 1440 kbit/s | 675 kbit/s | none |
+| Slow 3G | 2000 ms | 400 kbit/s | 400 kbit/s | none |
+| High latency | 800 ms | unlimited | unlimited | none |
+| Flaky | 150 ms | 2000 kbit/s | 1000 kbit/s | 20% |
+| Offline | none | none | none | every request fails at once |
+
+The 3G presets use the values of Chrome DevTools and Lighthouse. **Custom** sets the latency (0 to 60000 ms), the download and upload speed (0 to 1000000 kbit/s, 0 means unlimited) and the share of requests dropped (0 to 100%). **No simulation** switches it off where an outer level turned it on.
+
+What each number does:
+
+- **Latency** is added to every round trip: the DNS lookup, the TCP connect, each TLS handshake step, and the wait between sending the request and the first byte coming back. A request on a new HTTPS connection therefore pays it several times, and a request on a reused connection pays it once. The Timeline shows the added time inside the DNS, Connect, TLS, TTFB and Download phases, so the phases are slower than the real network.
+- **Download** and **Upload** limit how fast the response is read and the request is written. A 50 KB response at 100 kbit/s takes about four seconds on top of the latency. Requests that run at the same time share one link, so ten parallel requests each get a tenth of the speed, as they would on a real connection.
+- **Dropped** is decided once per request, and again for each redirect it follows. Half of the dropped requests are refused before anything is sent, the other half are reset after the request was sent, so a check that a retry is safe sees both. A request that was dropped fails with a clear message, for example `Simulated connection reset: the network conditions drop 20% of requests.`, and its response carries `simulated.dropped`.
+- **Offline** fails the request at once with `Simulated offline: the network conditions are set to Offline, so nothing was sent.` Nothing is resolved, connected or sent.
+- A request that runs out of time while a simulation was on says so in its timeout message, so a slow simulated link is not mistaken for a slow server.
+
+### Where to set it
+
+The nearest setting wins: a run override, then the request, then its folders from the inside out, then the collection.
+
+- **A request**: the **Network** setting on its Settings tab. **Inherit** is the default.
+- **A folder or collection**: the **Network** tab of its settings; every request below inherits it. See [Folder and collection settings](folder-settings.md).
+- **A run**: the **Network** control of the Run requests dialog (**Saved settings** by default) and the `--network`, `--latency`, `--down`, `--up`, `--drop-rate` and `--seed` flags of `gostman run`, `flow run` and `send`. See [Simulating a network in the command line](ci.md#simulating-a-network).
+
+Saved settings are kept in the YAML files:
+
+```yaml
+conditions:
+  preset: custom
+  latencyMs: 500
+  downKbps: 100
+  dropRate: 10
+```
+
+`preset` is `none`, `fast3g`, `slow3g`, `latency`, `flaky`, `offline` or `custom`; the numbers are read only for `custom`. A request keeps the block under `options:`; a folder keeps it in `folder.yaml` and the collection in `gostman.yaml`. Gostman exports and share links carry it with the request or folder.
+
+### How you can tell it was on
+
+A response that went through a simulation shows a **Simulated: Slow 3G** badge next to its status. Its tooltip names the numbers and how much time the simulation added. The Timeline tab opens with a **Simulated network** row: the preset, the time added, what was dropped, and the seed. The JSON that `gostman send` prints has the same facts in a `simulated` object (`preset`, `latencyMs`, `downKbps`, `upKbps`, `dropRate`, `offline`, `addedMs`, `dropped`, `seed`).
+
+### Which protocols it covers
+
+| Protocol | Simulated |
+| --- | --- |
+| REST and other HTTP requests, over HTTP/1.1 and HTTP/2 | Yes, including redirects (each hop is a round trip with its own drop roll) and requests through a proxy (the link to the proxy is simulated) |
+| GraphQL queries and mutations | Yes, they are HTTP requests |
+| Server-sent events | Yes: latency and speed apply while the stream is read, and a drop resets the connection before the first event; there is no Timeline for a stream, so the badge and the `simulated` object carry the numbers |
+| gRPC, gRPC-Web and Connect | Yes, on the connection and the HTTP/2 or HTTP/1.1 exchange |
+| Remote MCP servers over HTTP | Yes |
+| WebSocket, Socket.IO, GraphQL subscriptions over WebSocket, raw TCP and UDP, NATS, local `stdio:` MCP servers | No: these connect outside the request options, so the setting is not offered for them |
+| Hosted proxy of the web app | Yes, inside its 30 second limit (see below) |
+| Load tests and monitors | No, on purpose (see below) |
+
+### Limits and decisions
+
+- **Random drops can be repeated.** Every drop is drawn from one seeded sequence. `--seed 42` gives the same drops in the same order every time; without it the command prints the seed it chose, so a failure can be repeated. The sequence is shared by parallel requests, so with `--parallel` the order in which they ask decides who is dropped.
+- **The hosted web app** accepts the setting, but the simulated link is the one between the proxy and the target, not between your browser and the proxy, and the proxy still ends every request after 30 seconds. A request that needs longer because of the simulation times out and says so. Run Gostman locally (the desktop app, or `gostman relay`) to simulate a longer or browser-side delay. See [Limits of the web version](getting-started.md#limits-of-the-web-version).
+- **Load tests ignore it.** `gostman load` and the load test dialog measure the target, and added delay or drops would measure the simulation instead. They run with the simulation off whatever the request or its folders say.
+- **Monitors refuse it.** A monitor sends its requests with the simulation off, and `gostman run --every` exits with status 2 when given a network flag, because simulated drops would show up as real failures in the history and in notifications.
+- **The delay is not exact.** Waits are timed on the computer's clock, so a result can be a few milliseconds off. The simulation delays and paces what the connection carries; it does not model packet loss inside a connection, congestion or jitter.
