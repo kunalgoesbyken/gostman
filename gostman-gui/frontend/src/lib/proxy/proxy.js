@@ -35,4 +35,14 @@ export function optionsWithProxy(options, proxy) {
   return isProxySet(proxy) ? { ...kept, [OPTION_KEY]: normalizeProxy(proxy) } : kept
 }
 
+const proxyOf = (holder) => normalizeProxy(holder?.proxy)
+
+export const hasProxySetting = (request) => isProxySet(request.options?.proxy) || (request.inherited ?? []).some((layer) => isProxySet(layer.proxy))
+
+export const socketRoute = (request, variables) => ({
+  options: { proxy: proxyOf(request.options) },
+  inherited: (request.inherited ?? []).map((layer) => ({ name: layer.name, proxy: proxyOf(layer) })),
+  variables,
+})
+
 export const isProxyNotable = (decision) => Boolean(decision && (decision.via || decision.withheld || decision.level !== PROXY_SYSTEM))

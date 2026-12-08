@@ -674,8 +674,8 @@ export function WSClose(arg1) {
   return window['go']['main']['App']['WSClose'](arg1);
 }
 
-export function WSConnect(arg1, arg2) {
-  return window['go']['main']['App']['WSConnect'](arg1, arg2);
+export function WSConnect(arg1, arg2, arg3) {
+  return window['go']['main']['App']['WSConnect'](arg1, arg2, arg3);
 }
 
 export function WSSend(arg1, arg2) {

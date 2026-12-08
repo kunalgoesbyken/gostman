@@ -1,11 +1,9 @@
 package main
 
 import (
-	"context"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
-	"net"
 	"net/http"
 	"net/url"
 	"sync"
@@ -25,6 +23,11 @@ type WSStateEvent struct {
 	ConnectionId string `json:"connectionId"`
 	State        string `json:"state"`
 	Detail       string `json:"detail"`
+}
+
+type WSOpened struct {
+	ConnectionId string                `json:"connectionId"`
+	Proxy        *engine.ProxyDecision `json:"proxy,omitempty"`
 }
 
 type WSMessageEvent struct {
@@ -68,19 +71,23 @@ var (
 	wsConnections = map[string]*wsConn{}
 )
 
-func (a *App) WSConnect(urlStr, headersJSON string) (string, error) {
+func (a *App) WSConnect(urlStr, headersJSON string, route engine.SocketRoute) (WSOpened, error) {
 	header, err := parseWSHeaders(headersJSON)
 	if err != nil {
-		return "", err
+		return WSOpened{}, err
+	}
+	use, err := a.policy().ProxyUseFor(route.Options, route.Inherited, route.Variables)
+	if err != nil {
+		return WSOpened{}, err
 	}
 
 	id := uuid.NewString()
 	a.emitWSState(id, "connecting", urlStr)
 
-	pipe, detail, err := a.dialPipe(urlStr, header)
+	pipe, detail, err := a.dialPipe(urlStr, header, use)
 	if err != nil {
 		a.emitWSState(id, "error", detail)
-		return "", err
+		return WSOpened{}, viaProxy(err, use)
 	}
 
 	c := &wsConn{pipe: pipe}
@@ -91,20 +98,27 @@ func (a *App) WSConnect(urlStr, headersJSON string) (string, error) {
 	a.emitWSState(id, "open", urlStr)
 	go a.readLoop(id, c)
 
-	return id, nil
+	return WSOpened{ConnectionId: id, Proxy: use.Decision()}, nil
 }
 
-func (a *App) dialPipe(address string, header http.Header) (socketPipe, string, error) {
+func viaProxy(err error, use *engine.ProxyUse) error {
+	if decision := use.Decision(); decision != nil && decision.Via != "" {
+		return fmt.Errorf("%w (%s)", err, decision.Text)
+	}
+	return err
+}
+
+func (a *App) dialPipe(address string, header http.Header, use *engine.ProxyUse) (socketPipe, string, error) {
 	if target, err := url.Parse(address); err == nil && engine.IsSocketScheme(target.Scheme) {
-		pipe, err := a.dialTCP(target)
+		pipe, err := a.dialTCP(target, use)
 		if err != nil {
-			return nil, err.Error(), err
+			return nil, viaProxy(err, use).Error(), err
 		}
 		return pipe, "", nil
 	}
-	conn, resp, err := a.socketDialer(address).DialContext(a.ctx, address, header)
+	conn, resp, err := a.socketDialer(address, use).DialContext(a.ctx, address, header)
 	if err != nil {
-		detail := err.Error()
+		detail := viaProxy(err, use).Error()
 		if resp != nil {
 			resp.Body.Close()
 			detail = fmt.Sprintf("%s (HTTP %s)", detail, resp.Status)
@@ -114,15 +128,14 @@ func (a *App) dialPipe(address string, header http.Header) (socketPipe, string, 
 	return webSocketPipe{conn}, "", nil
 }
 
-func (a *App) socketDialer(address string) *websocket.Dialer {
+func (a *App) socketDialer(address string, use *engine.ProxyUse) *websocket.Dialer {
 	target, err := url.Parse(address)
 	if err != nil {
 		return websocket.DefaultDialer
 	}
 	policy := a.policy()
-	dial := policy.Dialer(target.Scheme == "wss")
 	return &websocket.Dialer{
-		NetDialContext:   func(ctx context.Context, _, address string) (net.Conn, error) { return dial(ctx, address) },
+		NetDialContext:   policy.DialerFor(target.Scheme == "wss", engine.Profile{}, use),
 		TLSClientConfig:  policy.TLSConfig(target.Hostname(), false),
 		HandshakeTimeout: websocket.DefaultDialer.HandshakeTimeout,
 	}

@@ -29,20 +29,20 @@ function subscribe() {
   EventsOn(STATE_EVENT, (event) => route(STATE_EVENT, event))
 }
 
-async function dial(url, headers) {
+async function dial(url, headers, route) {
   const earlyEvents = []
   dialBuffers.add(earlyEvents)
   try {
-    const connectionId = await WSConnect(url, JSON.stringify(Object.fromEntries(headers)))
-    return { connectionId, earlyEvents }
+    const { connectionId, proxy } = await WSConnect(url, JSON.stringify(Object.fromEntries(headers)), route)
+    return { connectionId, proxy, earlyEvents }
   } finally {
     dialBuffers.delete(earlyEvents)
   }
 }
 
-export async function openDesktopSocket(url, headers, handlers) {
+export async function openDesktopSocket(url, headers, handlers, route) {
   subscribe()
-  const { connectionId, earlyEvents } = await dial(url, headers)
+  const { connectionId, proxy, earlyEvents } = await dial(url, headers, route)
 
   const receive = (eventName, event) => {
     if (eventName === MESSAGE_EVENT) {
@@ -56,6 +56,7 @@ export async function openDesktopSocket(url, headers, handlers) {
   }
 
   receivers.set(connectionId, receive)
+  handlers.onProxy?.(proxy)
   handlers.onOpen()
   earlyEvents
     .filter(([, event]) => event?.connectionId === connectionId)

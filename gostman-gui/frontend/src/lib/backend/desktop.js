@@ -218,6 +218,7 @@ export const desktopBackend = {
   windowFrame: desktopWindowFrame,
   webAppUrl: WEB_APP_URL,
   openSocket: openDesktopSocket,
+  proxiesSockets: true,
   openGrpcStream: openDesktopGrpcStream,
   sendGrpcMessage: sendDesktopGrpcMessage,
   endGrpcStream: endDesktopGrpcStream,
