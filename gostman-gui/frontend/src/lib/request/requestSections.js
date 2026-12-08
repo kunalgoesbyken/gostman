@@ -3,6 +3,7 @@ import { GRPC_METHOD, GRPC_PANEL } from '../grpc/grpc'
 import { MCP_METHOD, MCP_PANEL, isLocalCommand } from '../mcp/mcp'
 import { SOCKET_PANEL } from '../realtime/socketSessions'
 import { isConditionsSet } from '../conditions/conditions'
+import { isProxySet } from '../proxy/proxy'
 import { REQUEST_SETTINGS_TEXT as TEXT } from './requestSettingsText'
 
 export const PARAMS_PANEL = 'params'
@@ -86,7 +87,7 @@ const IS_CHANGED = {
   [SETTING_STREAM]: (options) => options.stream,
   [SETTING_HTTP_VERSION]: (options) => Boolean(options.httpVersion),
   [SETTING_RPC_TRANSPORT]: (options) => Boolean(options.rpcTransport),
-  [SETTING_NETWORK]: (options) => isConditionsSet(options.conditions),
+  [SETTING_NETWORK]: (options) => isConditionsSet(options.conditions) || isProxySet(options.proxy),
 }
 
 const SETTING_ORDER = Object.keys(IS_CHANGED)

@@ -407,6 +407,7 @@ export const RequestTabs = memo(function RequestTabs({
             <SettingsPanel
               options={options}
               settings={requestSettings(kind, options)}
+              address={activeRequest.url}
               description={activeRequest.description}
               tags={activeRequest.tags}
               defaultView={activeRequest.defaultView}
@@ -419,6 +420,7 @@ export const RequestTabs = memo(function RequestTabs({
               onDescriptionChange={(description) => onUpdateRequest({ description })}
               onTagsChange={(tags) => onUpdateRequest({ tags })}
               onDocument={isAiOn ? () => actions.ai.start(TASK_DOCS) : null}
+              onTestProxy={actions.testProxy}
             />
           </Suspense>
         </TabsContent>

@@ -1,6 +1,7 @@
 import { powershellQuote, shellQuote, shellWord } from './shellWords'
 import { UNSAFE_REQUEST_SNIPPET, isSafeRequest, readsFromFile } from './snippetSafety'
 import { readStored, writeStored } from '../storage/storage'
+import { PROXY_NONE } from '../auth/network'
 import { DEFAULT_PART_TYPE, formContentType, formSegments, isContentType, uploadOf } from '../request/uploadParts'
 
 const CONTENT_TYPE = 'content-type'
@@ -76,11 +77,20 @@ function curlVersionFlag(httpVersion, url) {
   return url.startsWith('http://') ? ' --http2-prior-knowledge' : ' --http2'
 }
 
+const CURL_NO_PROXY_ALL = '*'
+
+function curlProxyArguments(proxy) {
+  if (!proxy) return []
+  if (proxy.mode === PROXY_NONE) return [`--noproxy ${shellQuote(CURL_NO_PROXY_ALL)}`]
+  return [`-x ${shellQuote(proxy.address)}`, ...(proxy.bypass ? [`--noproxy ${shellQuote(proxy.bypass)}`] : [])]
+}
+
 function generateCurl(request) {
   const { method, url, headers, body } = request
   const methodFlag = method === 'HEAD' ? '--head' : `-X ${shellWord(method)}`
   return [
     `curl ${methodFlag}${CURL_GLOB_CHARACTERS.test(url) ? ' --globoff' : ''}${curlVersionFlag(request.httpVersion, url)} ${shellQuote(url)}`,
+    ...curlProxyArguments(request.proxy),
     ...(request.negotiate ? [CURL_NEGOTIATE] : []),
     ...curlHeaderLines(headers, body).map((line) => `-H ${shellQuote(line)}`),
     ...curlBody(request),

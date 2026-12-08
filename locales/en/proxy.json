@@ -1,0 +1,32 @@
+{
+  "proxy": {
+    "label": "Proxy",
+    "inherit": "Inherit",
+    "modes": {
+      "system": "System proxy",
+      "none": "No proxy",
+      "custom": "Custom proxy",
+      "pac": "PAC script"
+    },
+    "address": "Proxy address",
+    "addressPlaceholder": "http://user:password@proxy.example.com:8080 or {{proxyUrl}}",
+    "pacAddress": "PAC script address",
+    "pacPlaceholder": "http://wpad.example.com/proxy.pac",
+    "bypass": "Bypass for hosts",
+    "bypassPlaceholder": "localhost, *.internal.example.com",
+    "negotiate": "Sign in to the proxy with Kerberos (Negotiate)",
+    "scopeNote": "Sends this and everything below it through one proxy, decided by the engine. The nearest setting wins: the --proxy flag, then the request, its folders, the workspace network settings, the app's network settings and last the system proxy. It covers HTTP, GraphQL, server-sent events, gRPC and MCP over HTTP, and OAuth 2 token requests. WebSocket and raw sockets use the app's proxy.",
+    "hostedNote": "The hosted web app cannot use a proxy from your machine. Use the desktop app, or run the relay on your own machine with gostman relay.",
+    "restrictedNote": "This workspace is restricted, so a proxy set on a request or folder is not used until you trust it.",
+    "testAddress": "Address to test",
+    "testAddressPlaceholder": "https://api.example.com",
+    "test": "Test proxy",
+    "testing": "Testing",
+    "testFailed": "The test could not be run.",
+    "reachable": "Reachable in {{time}}",
+    "tunnel": "Tunnel opened in {{time}}",
+    "marker": "Proxy: {{name}}",
+    "timeline": "Proxy",
+    "negotiated": "Signed in with Negotiate"
+  }
+}

@@ -7,8 +7,12 @@
     "proxyModes": {
       "system": "Use the system proxy",
       "none": "No proxy",
-      "custom": "Custom proxy"
+      "custom": "Custom proxy",
+      "pac": "PAC script"
     },
+    "pacAddress": "PAC script address",
+    "pacAddressPlaceholder": "http://wpad.example.com/proxy.pac",
+    "negotiate": "Sign in to the proxy with Kerberos (Negotiate)",
     "mode": "Mode",
     "proxyAddress": "Proxy address",
     "proxyAddressPlaceholder": "http://user:password@proxy.example.com:8080",

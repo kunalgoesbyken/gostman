@@ -343,6 +343,8 @@ export function TakeOpenLinks():Promise<Array<main.OpenLink>>;
 
 export function TakeOpenPaths():Promise<Array<main.OpenPath>>;
 
+export function TestProxy(arg1:engine.Proxy,arg2:string,arg3:string):Promise<engine.ProxyProbe>;
+
 export function TestSecretReference(arg1:secrets.Ref):Promise<number>;
 
 export function TrustWorkspace():Promise<void>;

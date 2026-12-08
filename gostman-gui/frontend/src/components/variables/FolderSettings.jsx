@@ -16,6 +16,7 @@ import { SegmentedControl } from "../ui/segmented"
 import { OverflowTabsList, Tabs, TabsContent } from "../ui/tabs"
 import { AuthPanel } from "../auth/AuthPanel"
 import { ConditionsFields } from "../conditions/ConditionsFields"
+import { ProxyFields } from "../proxy/ProxyFields"
 import { CollectionVariablesTable } from "./CollectionVariablesTable"
 import { EnvironmentTable } from "./EnvironmentTable"
 import { KeyValueEditor } from "../request/KeyValueEditor"
@@ -302,7 +303,7 @@ function tabNote(tab) {
 
 const SETTINGS_WINDOW = toolWindow("folder-settings")
 
-export function FolderSettings({ backend, git, comments, scope, EditorComponent, onClose }) {
+export function FolderSettings({ backend, onTestProxy, git, comments, scope, EditorComponent, onClose }) {
   const [tab, setTab] = useState(TAB_HEADERS)
   const { source, folder, isCollection, ownsCollectionList, rootNote, parentSource, parentSourceType, title } = useScope(scope)
   const isRestricted = useAppStore((state) => state.isRestricted)
@@ -378,6 +379,7 @@ export function FolderSettings({ backend, git, comments, scope, EditorComponent,
             <Panel>
               <PanelBody>
                 <div className={FORM_COLUMN}>
+                  <ProxyFields value={settings.proxy} unsetLabel={CONDITIONS_TEXT.inherit} onChange={(proxy) => patch({ proxy })} onTest={onTestProxy} />
                   <ConditionsFields value={settings.conditions} unsetLabel={CONDITIONS_TEXT.inherit} onChange={(conditions) => patch({ conditions })} />
                 </div>
               </PanelBody>

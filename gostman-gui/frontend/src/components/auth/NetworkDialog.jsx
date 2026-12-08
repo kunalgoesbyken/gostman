@@ -4,13 +4,14 @@ import { Button, IconButton } from "../ui/button"
 import { toolWindow } from "../../lib/shell/dialogWindows"
 import { Dialog, DialogBody, DialogFooter } from "../ui/dialog"
 import { ToolDialogHeader } from "../tools/ToolDialogHeader"
+import { Checkbox } from "../ui/checkbox"
 import { Field } from "../ui/field"
 import { Input } from "../ui/input"
 import { Textarea } from "../ui/textarea"
 import { SectionLabel } from "../ui/panel"
 import { Select } from "../ui/select"
 import { DesktopOnly } from "../DesktopOnly"
-import { BLANK_CERTIFICATE, IP_FAMILIES, PROXY_CUSTOM, PROXY_MODES, PROXY_NONE, hasCollectionNetwork } from "../../lib/auth/network"
+import { BLANK_CERTIFICATE, IP_FAMILIES, PROXY_CUSTOM, PROXY_MODES, PROXY_NONE, PROXY_PAC, hasCollectionNetwork } from "../../lib/auth/network"
 import { NETWORK_TEXT as TEXT } from "../../lib/auth/networkText"
 import { messageOf } from "../../lib/response/responseError"
 
@@ -103,17 +104,22 @@ function SettingsForm({ draft, onChange, onPick }) {
           ))}
         </Select>
       </Field>
-      {draft.proxyMode === PROXY_CUSTOM && (
-        <Field label={TEXT.proxyAddress}>
+      {(draft.proxyMode === PROXY_CUSTOM || draft.proxyMode === PROXY_PAC) && (
+        <Field label={draft.proxyMode === PROXY_PAC ? TEXT.pacAddress : TEXT.proxyAddress}>
           <Input
             value={draft.proxyUrl}
-            placeholder={TEXT.proxyAddressPlaceholder}
+            placeholder={draft.proxyMode === PROXY_PAC ? TEXT.pacAddressPlaceholder : TEXT.proxyAddressPlaceholder}
             spellCheck={false}
             onChange={(event) => update({ proxyUrl: event.target.value })}
             dir="ltr"
             className="font-mono"
           />
         </Field>
+      )}
+      {draft.proxyMode === PROXY_CUSTOM && (
+        <Checkbox checked={draft.proxyNegotiate} onChange={(event) => update({ proxyNegotiate: event.target.checked })} className="h-7 justify-start self-start">
+          {TEXT.negotiate}
+        </Checkbox>
       )}
       {draft.proxyMode !== PROXY_NONE && (
         <Field label={TEXT.bypass}>
