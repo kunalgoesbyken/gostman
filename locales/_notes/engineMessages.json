@@ -22,5 +22,8 @@
   "curl.needsValue": "{{option}} is a curl option as written in the command, for example -H or --data.",
   "curl.noUrlAfterOption": "{{option}} is an option as written in the command, for example --unknown-option. {{value}} is the word that came after it.",
   "grpc": "Errors about the .proto files added to a gRPC request. File names and import paths stay as written.",
-  "grpc.importConflict": "{{importer}} is the name of a .proto file, {{path}} is a path written in one of its import lines and {{file}} is the name of an added .proto file, for example validate.proto."
+  "grpc.importConflict": "{{importer}} is the name of a .proto file, {{path}} is a path written in one of its import lines and {{file}} is the name of an added .proto file, for example validate.proto.",
+  "aws": "Problems with AWS profiles used for AWS Signature V4 auth. Setting names such as aws_access_key_id, credential_process, role_arn and the SSO setting names are literal text and stay as they are.",
+  "aws.ssoLogin": "{{command}} is the literal command the person types, for example aws sso login --profile dev.",
+  "aws.ssoIncomplete": "{{missing}} is a list of setting names such as sso_account_id, sso_role_name and sso_region."
 }

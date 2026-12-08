@@ -42,6 +42,7 @@ type Policy struct {
 	OpenFile          FileOpener
 	RawSockets        bool
 	RecordBody        bool
+	AWSProfiles       AWSProfiles
 }
 
 func (p Policy) fileOpener() FileOpener {
@@ -159,6 +160,9 @@ func newExchange(ctx context.Context, r Request, policy Policy, timeline *record
 	}
 	r, err := Resolve(r)
 	if err != nil {
+		return nil, err
+	}
+	if r, err = withAWSProfile(ctx, r, policy); err != nil {
 		return nil, err
 	}
 	prepared, err := prepare(r, policy.fileReader(), policy.fileOpener())

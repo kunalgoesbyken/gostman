@@ -4,6 +4,7 @@ import { normalizeTags } from './tags'
 import { TAB_BAR_TEXT } from '../tabs/tabBarText'
 
 export const AUTH_OAUTH2 = 'oauth2'
+export const AUTH_AWS = 'awsv4'
 export const GRANT_CLIENT_CREDENTIALS = 'client_credentials'
 
 const DEFAULT_OAUTH2 = {

@@ -8,6 +8,7 @@ import { lookup } from "../../lib/dataUtils"
 import { FOLDER_SETTINGS_TEXT as TEXT } from "../../lib/request/folderSettingsText"
 import { AUTH_INHERIT } from "../../lib/request/inheritance"
 import { AUTH_OAUTH2 } from "../../lib/request/request"
+import { isDesktopApp } from "../../lib/shell/platform"
 import { FIELD_AREA, FIELD_SECRET, FIELD_SELECT, SCHEMES } from "../../lib/auth/authSchemes"
 import { AUTH_TEXT } from "../../lib/auth/authText"
 import { AUTH_API_KEY, AUTH_BASIC, AUTH_BEARER, AUTH_METHODS, AUTH_NONE } from "../../lib/auth/authTypes"
@@ -133,6 +134,7 @@ export function AuthPanel({ auth, tokenRequest, actions, inheritance, onChange }
           {authNote(auth, inheritance, Boolean(TypeFields || scheme))}
         </p>
         {scheme?.note && <p className="text-xs text-muted-foreground">{scheme.note}</p>}
+        {scheme?.webNote && !isDesktopApp() && <p className="text-xs text-muted-foreground">{scheme.webNote}</p>}
       </div>
     </PanelBody>
   )

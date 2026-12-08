@@ -33,6 +33,7 @@ type requestFlags struct {
 	insecure    bool
 	envFile     string
 	files       fileAccess
+	aws         awsAccess
 	network     *networkSettings
 	reveal      bool
 }
@@ -72,6 +73,7 @@ func (r *requestFlags) register(flags *flag.FlagSet) {
 	flags.BoolVar(&r.insecure, "insecure", false, "")
 	flags.StringVar(&r.envFile, "env-file", "", "")
 	r.files.register(flags)
+	r.aws.register(flags)
 	r.network = networkFlags(flags)
 }
 
@@ -94,7 +96,7 @@ func (r requestFlags) open(stored runner.Collection, fileRoot string) (*agent.Cl
 	if err != nil {
 		return nil, err
 	}
-	client, err := agent.NewScopedClient(engine.Policy{Network: network, ReadFile: r.files.beside(fileRoot)}, r.scope())
+	client, err := agent.NewScopedClient(engine.Policy{Network: network, ReadFile: r.files.beside(fileRoot), AWSProfiles: r.aws.profiles(network)}, r.scope())
 	if err != nil {
 		return nil, err
 	}

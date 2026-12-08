@@ -42,6 +42,7 @@ type invocation struct {
 	secrets  map[string]bool
 	extras   runExtras
 	files    fileAccess
+	aws      awsAccess
 	contract string
 	network  *networkSettings
 	monitor  monitorFlags
@@ -89,6 +90,7 @@ func newRunFlags(name string) (*flag.FlagSet, *runFlags) {
 	flags.IntVar(&state.timeoutMs, "timeout", 0, "")
 	flags.BoolVar(&parsed.options.Insecure, "insecure", false, "")
 	parsed.files.register(flags)
+	parsed.aws.register(flags)
 	flags.Var(&state.reporters, "reporter", "")
 	flags.StringVar(&state.output, "output", "", "")
 	flags.BoolVar(&parsed.redact, "redact", false, "")
@@ -201,6 +203,7 @@ func (i invocation) launch(stdout, stderr *os.File) int {
 	if i.options.Network, err = i.network.network(stored); err != nil {
 		return complain(stderr, err)
 	}
+	i.options.AWSProfiles = i.aws.profiles(i.options.Network)
 	if i.options.Contract, err = loadContract(i.contract, i.options.Network); err != nil {
 		return complain(stderr, err)
 	}

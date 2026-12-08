@@ -6,7 +6,7 @@ const SHOWN_PATHS = 10
 const COUNT_SEPARATOR = '; '
 const HTML_EXAMPLE = '{{name}}'
 const SECRET_EXAMPLE = '{{NAME}}'
-const ACTIVE_KINDS = ['scripts', 'oauth', 'commands', 'sockets', 'files']
+const ACTIVE_KINDS = ['scripts', 'oauth', 'commands', 'sockets', 'files', 'awsProfile']
 const WEB_LIMIT = '4.5 MB'
 
 const text = messages('import', english, (t) => {

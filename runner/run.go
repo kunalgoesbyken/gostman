@@ -33,6 +33,7 @@ type Options struct {
 	Network         *engine.Network
 	SignIn          engine.Token
 	Files           engine.FileReader
+	AWSProfiles     engine.AWSProfiles
 	Contract        *openapi.Contract
 	OnPlanned       func(requests int)
 	Keep            func(Request, engine.Response)
@@ -114,7 +115,7 @@ func pause(ctx context.Context, delay time.Duration) {
 }
 
 func Run(ctx context.Context, stored Collection, options Options, observe func(Result)) (Report, error) {
-	session, err := NewSession(engine.Policy{Network: options.Network, ReadFile: options.Files})
+	session, err := NewSession(engine.Policy{Network: options.Network, ReadFile: options.Files, AWSProfiles: options.AWSProfiles})
 	if err != nil {
 		return Report{}, err
 	}

@@ -17,6 +17,7 @@ func awsFields(config *engine.AWSAuth) []textField {
 		{"sessionToken", &config.SessionToken},
 		{"region", &config.Region},
 		{"service", &config.Service},
+		{"profile", &config.Profile},
 	}
 }
 

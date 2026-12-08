@@ -252,6 +252,9 @@ func (s *curlScript) authorization(request workspace.Request) (string, []string,
 		}
 		return address, nil, []row{{Key: auth.Key, Value: value, Enabled: true}}
 	case authAWS:
+		if auth.AWS.Profile != "" && auth.AWS.AccessKey == "" && auth.AWS.SecretKey == "" {
+			return address, nil, nil
+		}
 		argument := fmt.Sprintf("--aws-sigv4 %s --user %s", s.quote("aws:amz:"+auth.AWS.Region+":"+auth.AWS.Service), s.quote(auth.AWS.AccessKey+":"+s.secret("SECRET_KEY", auth.AWS.SecretKey)))
 		return address, []string{argument}, nil
 	}

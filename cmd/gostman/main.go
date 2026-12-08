@@ -78,6 +78,13 @@ run
                         the folder of the export file; off by default so that
                         a collection you did not write cannot send your files
                         (also for send and load)
+  --allow-aws-profiles  let AWS Signature V4 auth use a profile from your AWS
+                        files (~/.aws/credentials and ~/.aws/config, or
+                        AWS_SHARED_CREDENTIALS_FILE and AWS_CONFIG_FILE),
+                        with its keys, its SSO login from aws sso login or
+                        its credential_process command; off by default so
+                        that a collection you did not write cannot sign with
+                        your accounts (also for send, load and flow)
   --data <file>         run once per row of a CSV (header row), XLSX (first sheet,
                         header row) or JSON (array of
                         objects) file; a row's values win over --var and the
@@ -212,7 +219,8 @@ flow
   --workspace <path>    workspace folder or export file (default: the current
                         folder, or the workspace that holds the flow file)
   --env, --var, --var-from-env, --env-file, --secrets, --secrets-env-file,
-  --timeout, --insecure, --allow-files, --stream-timeout, --reporter, --output,
+  --timeout, --insecure, --allow-files, --allow-aws-profiles,
+  --stream-timeout, --reporter, --output,
   --redact, --contract  as for run
   --every, --times, --until-fail, --record, --no-record, --keep, --notify,
   --notify-env, --notify-on, --keep-responses
@@ -245,7 +253,8 @@ send
   --workspace <path>    workspace folder or export file (default: the current
                         folder when it is a workspace)
   --env, --var, --var-from-env, --env-file, --timeout, --insecure,
-  --allow-files         as for run
+  --allow-files, --allow-aws-profiles
+                        as for run
   --cacert, --client-cert, --client-key, --client-cert-pass-env, --proxy,
   --noproxy             as for run
   --oauth-token-env, --oauth-refresh-token-env
@@ -282,7 +291,8 @@ load
   --ramp <time>         start the workers one after another over this time
   --fail-status <code>  count this status and above as failed (default 500)
   --env, --var, --var-from-env, --env-file, --timeout, --insecure,
-  --allow-files         as for send
+  --allow-files, --allow-aws-profiles
+                        as for send
   --cacert, --client-cert, --client-key, --client-cert-pass-env, --proxy,
   --noproxy             as for run
   --reporter <format>   text or json (default text)

@@ -106,5 +106,19 @@
   },
   "mcp": {
     "commandsOff": "local MCP servers run only in the desktop app"
+  },
+  "aws": {
+    "unavailable": "AWS profiles are read from the AWS files on this computer, so they work in the desktop app (in a folder you trust) and in the command line with --allow-aws-profiles, not on the web",
+    "profileNotFound": "the AWS profile \"{{profile}}\" was not found in {{files}}",
+    "profileEmpty": "the AWS profile \"{{profile}}\" has no credentials; give it aws_access_key_id and aws_secret_access_key, an SSO login or a credential_process",
+    "roleUnsupported": "the AWS profile \"{{profile}}\" assumes a role with role_arn, which Gostman does not do yet; use a profile with keys, SSO or credential_process",
+    "ssoIncomplete": "the AWS profile \"{{profile}}\" needs {{missing}} to sign in with SSO",
+    "ssoLogin": "the SSO login of the AWS profile \"{{profile}}\" is missing or has expired; run {{command}}",
+    "ssoPortal": "the AWS SSO portal refused the credentials of the profile \"{{profile}}\": {{detail}}",
+    "fileUnreadable": "cannot read the AWS file \"{{path}}\": {{detail}}",
+    "commandsOff": "the AWS profile \"{{profile}}\" runs a credential_process command, and commands are off here; the desktop app runs them in a folder you trust, and the command line with --allow-aws-profiles",
+    "commandFailed": "the credential_process of the AWS profile \"{{profile}}\" failed: {{detail}}",
+    "commandOutput": "the credential_process of the AWS profile \"{{profile}}\" did not print credentials in the expected JSON format",
+    "credentialsExpired": "the credentials of the AWS profile \"{{profile}}\" had already expired when they arrived"
   }
 }

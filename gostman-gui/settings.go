@@ -250,6 +250,9 @@ func (a *App) sendPolicy() engine.Policy {
 	policy.ReadFile = workspaceFiles()
 	policy.OpenFile = workspaceAttachments()
 	policy.RawSockets = isTrustedHere()
+	if isTrustedHere() {
+		policy.AWSProfiles = awsSource(policy)
+	}
 	return policy
 }
 
