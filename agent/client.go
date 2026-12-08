@@ -161,12 +161,21 @@ func Redacting(secrets map[string]bool) func(context.Context, runner.Collection,
 	}
 }
 
+func redactedClient(options runner.Options, secrets map[string]bool) (*Client, error) {
+	client, err := NewScopedClient(options.Policy(), redact.SecretValues)
+	if err != nil {
+		return nil, err
+	}
+	client.MarkSecret(secrets)
+	client.AllowProtected(options.AllowProtected)
+	return client, nil
+}
+
 func runRedacted(ctx context.Context, stored runner.Collection, options runner.Options, observe func(runner.Result), secrets map[string]bool) (runner.Report, error) {
-	client, err := NewScopedClient(engine.Policy{Network: options.Network, ReadFile: options.Files, Kerberos: options.Kerberos, Chance: options.Chance}, redact.SecretValues)
+	client, err := redactedClient(options, secrets)
 	if err != nil {
 		return runner.Report{}, err
 	}
-	client.MarkSecret(secrets)
 	if err := client.EnterFolder(stored, options.Folder, options.Environment, options.Variables); err != nil {
 		return runner.Report{}, err
 	}
@@ -203,11 +212,10 @@ func (c *Client) RunFlow(ctx context.Context, stored runner.Collection, flow wor
 
 func RedactingFlow(secrets map[string]bool) func(context.Context, runner.Collection, workspace.Flow, runner.Options, runner.FlowWatch) (runner.Report, error) {
 	return func(ctx context.Context, stored runner.Collection, flow workspace.Flow, options runner.Options, watch runner.FlowWatch) (runner.Report, error) {
-		client, err := NewScopedClient(engine.Policy{Network: options.Network, ReadFile: options.Files, Kerberos: options.Kerberos, Chance: options.Chance}, redact.SecretValues)
+		client, err := redactedClient(options, secrets)
 		if err != nil {
 			return runner.Report{}, err
 		}
-		client.MarkSecret(secrets)
 		if err := client.EnterFolder(stored, "", options.Environment, options.Variables); err != nil {
 			return runner.Report{}, err
 		}

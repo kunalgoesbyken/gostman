@@ -43,6 +43,10 @@ type Options struct {
 	Keep            func(Request, engine.Response)
 }
 
+func (o Options) Policy() engine.Policy {
+	return engine.Policy{Network: o.Network, ReadFile: o.Files, AWSProfiles: o.AWSProfiles, Kerberos: o.Kerberos, Chance: o.Chance}
+}
+
 func identify(request Request, folder string) Result {
 	return Result{
 		ID:     request.ID,
@@ -119,7 +123,7 @@ func pause(ctx context.Context, delay time.Duration) {
 }
 
 func Run(ctx context.Context, stored Collection, options Options, observe func(Result)) (Report, error) {
-	session, err := NewSession(engine.Policy{Network: options.Network, ReadFile: options.Files, AWSProfiles: options.AWSProfiles, Kerberos: options.Kerberos, Chance: options.Chance})
+	session, err := NewSession(options.Policy())
 	if err != nil {
 		return Report{}, err
 	}

@@ -33,11 +33,11 @@ const (
 	commentFileLimit  = 5000
 	commentFileBytes  = 64 << 10
 	commentIdBytes    = 6
-	commentIdStamp    = "20060102T150405Z"
+	commentIdStamp    = "20060102T150405.000000Z"
 	segmentLimit      = 128
 	targetIdLimit     = 512
 	targetNameLimit   = 200
-	commentTimeLayout = time.RFC3339
+	commentTimeLayout = time.RFC3339Nano
 )
 
 var recordTypes = []string{RecordComment, RecordReply, RecordResolve, RecordReopen}
@@ -336,6 +336,10 @@ func (w *Workspace) targetName(kind, id string) (string, bool) {
 	case TargetFolder:
 		if entry := w.folders[id]; entry != nil {
 			return entry.folder.Name, true
+		}
+	case TargetEnvironment:
+		if entry := w.environments[id]; entry != nil {
+			return entry.environment.Name, true
 		}
 	}
 	return "", false

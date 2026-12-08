@@ -33,7 +33,7 @@ func quotedList(names []string) string {
 func (c Collection) isProtected(environment Environment) bool {
 	chain, err := c.EnvironmentChain(environment)
 	if err != nil {
-		chain = []Environment{environment}
+		return true
 	}
 	return slices.ContainsFunc(chain, func(link Environment) bool { return link.Protected })
 }
