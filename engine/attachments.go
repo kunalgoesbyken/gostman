@@ -15,7 +15,7 @@ import (
 const maxAttachedBytes = 1 << 30
 
 var (
-	errAttachmentsUnavailable = markUnavailable(locales.Errorf(locales.EngineAttachmentsUnavailable, nil))
+	errAttachmentsUnavailable = MarkUnavailable(locales.Errorf(locales.EngineAttachmentsUnavailable, nil))
 	errAttachmentsTooLarge    = locales.Errorf(locales.EngineAttachmentsTooLarge, locales.Params{"size": maxAttachedBytes >> 30})
 	errSignedAttachment       = locales.Errorf(locales.EngineAttachmentsSigned, locales.Params{"size": maxRequestBody >> 20})
 )

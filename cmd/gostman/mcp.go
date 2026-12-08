@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/kunalgoesbyken/gostman/agent"
+	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/kerberos"
 	"github.com/kunalgoesbyken/gostman/loopback"
 	"github.com/kunalgoesbyken/gostman/mcp"
@@ -91,6 +92,8 @@ func (s *serving) connect() error {
 	}
 	if s.kerberos {
 		s.settings.Policy.Kerberos = kerberos.Open
+	} else {
+		s.settings.Policy.KerberosRefusal = engine.ErrKerberosAgentOff
 	}
 	s.settings.Policy.ProxyOverrides = true
 	s.settings.Policy.Network, err = s.network.network(stored)

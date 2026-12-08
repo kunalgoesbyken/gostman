@@ -46,9 +46,11 @@ type KerberosSession interface {
 type KerberosProvider func(KerberosSpec) (KerberosSession, error)
 
 var (
-	errKerberosUnavailable = markUnavailable(locales.Errorf(locales.EngineKerberosUnavailable, nil))
+	errKerberosUnavailable = MarkUnavailable(locales.Errorf(locales.EngineKerberosUnavailable, nil))
 
 	ErrKerberosUntrusted = locales.Errorf(locales.EngineKerberosUntrusted, nil)
+
+	ErrKerberosAgentOff = MarkUnavailable(locales.Errorf(locales.EngineKerberosAgentOff, nil))
 )
 
 func NegotiateAuth(basic Auth) Auth {
@@ -81,6 +83,13 @@ func negotiateCause(err error) error {
 func (p Policy) checkKerberos(r Request) error {
 	if r.Auth.Type != authKerberos || p.Kerberos != nil {
 		return nil
+	}
+	return p.kerberosRefusal()
+}
+
+func (p Policy) kerberosRefusal() error {
+	if p.KerberosRefusal != nil {
+		return p.KerberosRefusal
 	}
 	return errKerberosUnavailable
 }

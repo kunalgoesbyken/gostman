@@ -18,7 +18,6 @@ const (
 	awsIssuedLabel = hiddenPrefix + "aws.profile"
 	queryPrefix    = hiddenPrefix + "query."
 	bodyPrefix     = hiddenPrefix + "body."
-	authPrefix     = hiddenPrefix + "auth."
 	schemeDivider  = " "
 	cookieDivider  = ";"
 	cookieHeader   = "cookie"
@@ -46,7 +45,7 @@ func hasPlaceholder(text string) bool {
 }
 
 func secretLabel(secret engine.AuthSecret) string {
-	return authPrefix + secret.Name
+	return hiddenPrefix + secret.Agent
 }
 
 func isLiteral(value string) bool {

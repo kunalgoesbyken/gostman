@@ -225,7 +225,7 @@ func concealURL(target string) string {
 
 func concealAuth(auth engine.Auth) engine.Auth {
 	for _, secret := range auth.Secrets() {
-		if hides(authLabelPrefix+secret.Name, *secret.Value) {
+		if hides(secret.Scan, *secret.Value) {
 			*secret.Value = hiddenValue(*secret.Value)
 		}
 	}
