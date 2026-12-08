@@ -6,6 +6,7 @@ const text = messages('proxy', english, (t) => ({
     reachable: (time) => t('proxy.reachable', { time }),
     tunnel: (time) => t('proxy.tunnel', { time }),
     marker: (name) => t('proxy.marker', { name }),
+    signedIn: (scheme) => t('proxy.signedIn', { scheme }),
   },
 }))
 

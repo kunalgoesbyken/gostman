@@ -78,11 +78,12 @@ function curlVersionFlag(httpVersion, url) {
 }
 
 const CURL_NO_PROXY_ALL = '*'
+const CURL_PROXY_AUTH = { negotiate: '--proxy-negotiate --proxy-user :', ntlm: '--proxy-ntlm' }
 
 function curlProxyArguments(proxy) {
   if (!proxy) return []
   if (proxy.mode === PROXY_NONE) return [`--noproxy ${shellQuote(CURL_NO_PROXY_ALL)}`]
-  return [`-x ${shellQuote(proxy.address)}`, ...(proxy.bypass ? [`--noproxy ${shellQuote(proxy.bypass)}`] : [])]
+  return [`-x ${shellQuote(proxy.address)}`, ...(proxy.bypass ? [`--noproxy ${shellQuote(proxy.bypass)}`] : []), ...(CURL_PROXY_AUTH[proxy.auth] ? [CURL_PROXY_AUTH[proxy.auth]] : [])]
 }
 
 function generateCurl(request) {
@@ -841,6 +842,7 @@ export function generateAllSnippets(prepared) {
     url: prepared.url,
     httpVersion: prepared.httpVersion,
     negotiate: prepared.negotiate === true,
+    proxy: prepared.proxy,
     headers: upload.parts ? headers.filter((header) => !isContentType(header)) : headers,
     body: upload.file || upload.parts ? '' : prepared.body || '',
     ...upload,

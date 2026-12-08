@@ -1,4 +1,4 @@
-import { PROXY_CUSTOM, PROXY_NONE, PROXY_PAC, PROXY_SYSTEM } from '../auth/network'
+import { PROXY_AUTHS, PROXY_AUTH_NONE, PROXY_CUSTOM, PROXY_NONE, PROXY_PAC, PROXY_SYSTEM, proxyAuthOf } from '../auth/network'
 import { PROXY_TEXT as TEXT } from './proxyText'
 
 export const PROXY_INHERIT = ''
@@ -6,7 +6,7 @@ const OPTION_KEY = 'proxy'
 const ADDRESSED_MODES = [PROXY_CUSTOM, PROXY_PAC]
 const SET_MODES = [PROXY_SYSTEM, PROXY_NONE, ...ADDRESSED_MODES]
 
-export const NO_PROXY_SETTING = Object.freeze({ mode: PROXY_INHERIT, url: '', bypass: '', negotiate: false })
+export const NO_PROXY_SETTING = Object.freeze({ mode: PROXY_INHERIT, url: '', bypass: '', auth: PROXY_AUTH_NONE })
 
 const textOf = (value) => (typeof value === 'string' ? value : '')
 
@@ -17,7 +17,7 @@ export function normalizeProxy(raw) {
     mode,
     url: ADDRESSED_MODES.includes(mode) ? textOf(raw.url) : '',
     bypass: mode === PROXY_NONE ? '' : textOf(raw.bypass),
-    negotiate: mode === PROXY_CUSTOM && raw.negotiate === true,
+    auth: mode === PROXY_CUSTOM ? proxyAuthOf(raw.auth, raw.negotiate) : PROXY_AUTH_NONE,
   }
 }
 
@@ -29,6 +29,8 @@ export const proxyChoices = (unsetLabel) => [
   { value: PROXY_INHERIT, label: unsetLabel },
   ...SET_MODES.map((mode) => ({ value: mode, label: TEXT.modes[mode] })),
 ]
+
+export const proxyAuthChoices = () => PROXY_AUTHS.map((auth) => ({ value: auth, label: TEXT.auths[auth || 'none'] }))
 
 export function optionsWithProxy(options, proxy) {
   const kept = Object.fromEntries(Object.entries(options).filter(([name]) => name !== OPTION_KEY))
