@@ -32,7 +32,7 @@ func IsSocketAddress(address string) bool {
 	return found && IsSocketScheme(strings.ToLower(scheme))
 }
 
-func (p Policy) DialSocket(ctx context.Context, address string) (net.Conn, error) {
+func (p Policy) DialSocket(ctx context.Context, use *ProxyUse, address string) (net.Conn, error) {
 	if !p.RawSockets {
 		return nil, errSocketsUntrusted
 	}
@@ -47,17 +47,17 @@ func (p Policy) DialSocket(ctx context.Context, address string) (net.Conn, error
 	}
 	hostPort := net.JoinHostPort(target.Hostname(), port)
 	if scheme.secure {
-		return p.dialTLS(ctx, hostPort)
+		return p.dialTLS(ctx, use, hostPort)
 	}
-	return p.Dialer(false)(ctx, hostPort)
+	return p.DialerFor(false, Profile{}, use)(ctx, "tcp", hostPort)
 }
 
-func (p Policy) dialTLS(ctx context.Context, address string) (net.Conn, error) {
+func (p Policy) dialTLS(ctx context.Context, use *ProxyUse, address string) (net.Conn, error) {
 	host, _, err := net.SplitHostPort(address)
 	if err != nil {
 		return nil, err
 	}
-	conn, err := p.Dialer(true)(ctx, address)
+	conn, err := p.DialerFor(true, Profile{}, use)(ctx, "tcp", address)
 	if err != nil {
 		return nil, err
 	}

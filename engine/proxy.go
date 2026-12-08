@@ -93,12 +93,18 @@ func (o Options) withProxyFrom(layers []Layer) Options {
 	return o
 }
 
-func (p Policy) useProxy(r Request, layers []Layer) (*ProxyUse, error) {
-	expansion, err := NewExpansion(r.Variables)
+type SocketRoute struct {
+	Options   Options `json:"options"`
+	Inherited []Layer `json:"inherited"`
+	Variables string  `json:"variables"`
+}
+
+func (p Policy) ProxyUseFor(options Options, layers []Layer, variables string) (*ProxyUse, error) {
+	expansion, err := NewExpansion(variables)
 	if err != nil {
 		return nil, err
 	}
-	return p.NewProxyUse(r.Options, layers, expansion)
+	return p.NewProxyUse(options, layers, expansion)
 }
 
 func (p Policy) resolveProxy(options Options, layers []Layer, expansion *Expansion) (ProxyChoice, error) {

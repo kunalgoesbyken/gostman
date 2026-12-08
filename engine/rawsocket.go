@@ -39,14 +39,24 @@ func sendRaw(ctx context.Context, r Request, policy Policy) Response {
 	}
 	ctx, cancel := policy.WithTimeout(ctx, r.Options)
 	defer cancel()
+	use, err := policy.ProxyUseFor(r.Options, r.Inherited, r.Variables)
+	if err != nil {
+		return setupFailure(err)
+	}
+	response := sendRawThrough(ctx, r, policy, use)
+	response.Proxy = use.Decision()
+	return response
+}
+
+func sendRawThrough(ctx context.Context, r Request, policy Policy, use *ProxyUse) Response {
 	if strings.EqualFold(strings.TrimSpace(r.Method), MethodNATS) {
-		return sendNATS(ctx, r, policy)
+		return sendNATS(ctx, r, policy, use)
 	}
 	target, err := newRawTarget(r)
 	if err != nil {
 		return Failure(ErrorConfig, err.Error())
 	}
-	conn, release, err := openRaw(ctx, target.network, target.address, policy)
+	conn, release, err := openRaw(ctx, target.network, target.address, policy, use)
 	if err != nil {
 		return classify(ctx, err)
 	}
@@ -54,12 +64,8 @@ func sendRaw(ctx context.Context, r Request, policy Policy) Response {
 	return exchangeRaw(ctx, conn, target, policy.ResponseLimit())
 }
 
-func openRaw(ctx context.Context, network, address string, policy Policy) (net.Conn, func(), error) {
-	host, _, _ := net.SplitHostPort(address)
-	if err := policy.refusal(host); err != nil {
-		return nil, nil, err
-	}
-	conn, err := policy.network().dialFunc(policy.BlockPrivate)(ctx, network, address)
+func openRaw(ctx context.Context, network, address string, policy Policy, use *ProxyUse) (net.Conn, func(), error) {
+	conn, err := policy.DialerFor(false, Profile{}, use)(ctx, network, address)
 	if err != nil {
 		return nil, nil, err
 	}

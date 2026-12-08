@@ -32,26 +32,25 @@ func proxyScheme(secure bool) string {
 	return "http"
 }
 
-func (p Policy) Dialer(secure bool) func(ctx context.Context, address string) (net.Conn, error) {
-	return p.DialerFor(secure, Profile{}, nil)
-}
-
-func (p Policy) DialerFor(secure bool, profile Profile, use *ProxyUse) func(ctx context.Context, address string) (net.Conn, error) {
+func (p Policy) DialerFor(secure bool, profile Profile, use *ProxyUse) func(ctx context.Context, network, address string) (net.Conn, error) {
 	scheme := proxyScheme(secure)
-	connect := p.network().shapedFor(func(ctx context.Context, _, address string) (net.Conn, error) {
+	connect := p.network().shapedFor(func(ctx context.Context, network, address string) (net.Conn, error) {
 		if p.BlockPrivate {
-			return p.network().dialFunc(true)(ctx, "tcp", address)
+			return p.network().dialFunc(true)(ctx, network, address)
 		}
 		via, err := p.network().proxyAddress(ctx, use, scheme, address)
 		if err != nil {
 			return nil, err
 		}
+		if isDatagram(network) {
+			return p.network().datagram(ctx, use, via, network, address)
+		}
 		if via == nil {
-			return p.network().dialFunc(false)(ctx, "tcp", address)
+			return p.network().dialFunc(false)(ctx, network, address)
 		}
 		return p.network().tunnel(use.attach(ctx), via, address)
 	}, profile.normalized())
-	return func(ctx context.Context, address string) (net.Conn, error) {
+	return func(ctx context.Context, network, address string) (net.Conn, error) {
 		host, _, err := net.SplitHostPort(address)
 		if err != nil {
 			return nil, err
@@ -62,7 +61,13 @@ func (p Policy) DialerFor(secure bool, profile Profile, use *ProxyUse) func(ctx 
 		if err := p.dialFate(profile); err != nil {
 			return nil, err
 		}
-		return connect(ctx, "tcp", address)
+		conn, err := connect(ctx, network, address)
+		if err != nil {
+			if source := p.network().errorSource(use); source != "" {
+				return nil, &proxySourceError{source, err}
+			}
+		}
+		return conn, err
 	}
 }
 
@@ -78,7 +83,7 @@ func (n *Network) tunnel(ctx context.Context, via *url.URL, address string) (net
 	}
 	conn, err := n.dialProxy(ctx, via)
 	if err != nil {
-		return nil, err
+		return nil, &net.OpError{Op: "proxyconnect", Net: "tcp", Err: err}
 	}
 	header, err := n.tunnelHeader(ctx, via, address)
 	if err != nil {
