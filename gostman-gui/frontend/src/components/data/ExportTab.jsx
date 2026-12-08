@@ -15,6 +15,8 @@ import { noteExport } from "../../lib/data/exportReminder"
 import { withoutSensitiveValues } from "../../lib/secrets/sensitiveNames"
 import { collectionFolders } from "../../lib/variables/environmentScope"
 import { collectionSelection } from "../../lib/data/shareContent"
+import { brokenLinks, resolveLinks, withoutBrokenLinks } from "../../lib/request/links"
+import { LINK_TEXT } from "../../lib/tree/treeText"
 import { cn } from "../../lib/utils"
 import {
   exportToGostman,
@@ -225,9 +227,12 @@ export function ExportTab({ requests, folders, environments, globals, collection
   const [includeSecrets, setIncludeSecrets] = useState(false)
 
   const format = formats.find((candidate) => candidate.value === formatId)
+  const resolvesHere = !format.backend && format.value !== BACKUP_FORMAT
+  const exported = useMemo(() => (resolvesHere ? withoutBrokenLinks(resolveLinks(scoped.requests)) : scoped.requests), [resolvesHere, scoped.requests])
+  const skippedLinks = useMemo(() => (resolvesHere ? brokenLinks(scoped.requests) : []), [resolvesHere, scoped.requests])
   const data = useMemo(
-    () => ({ ...scoped, globals, collectionVariables, variables: collectionId && variablesFor ? variablesFor(collectionId) : variables, settings, sharedOrder, flows: collectionId ? [] : flows }),
-    [scoped, globals, collectionId, collectionVariables, variables, variablesFor, settings, sharedOrder, flows]
+    () => ({ ...scoped, requests: exported, globals, collectionVariables, variables: collectionId && variablesFor ? variablesFor(collectionId) : variables, settings, sharedOrder, flows: collectionId ? [] : flows }),
+    [scoped, exported, globals, collectionId, collectionVariables, variables, variablesFor, settings, sharedOrder, flows]
   )
   const scripts = useAdaptedScripts(format, data, importer)
   const source = format.adapt ? scripts.adapted : data
@@ -239,6 +244,7 @@ export function ExportTab({ requests, folders, environments, globals, collection
   const content = format.backend ? (remote.reply ? previewOf(remote.reply.files) : "") : local.content
   const error = format.backend ? remote.error : local.error
   const report = format.backend ? { notes: remote.reply?.notes || [], warnings: remote.reply?.warnings || [] } : scripts
+  const warnings = [...report.warnings, ...skippedLinks.map((link) => LINK_TEXT.exportSkipped(link.linkProblem))]
   const save = () => {
     if (format.backend && remote.reply?.archive) onSaveBase64(`${fileStem(collection)}.zip`, remote.reply.archive, ZIP_MIME)
     else if (format.backend) onSaveFile(format.fileName, remote.reply.files[0].text, format.mime)
@@ -277,7 +283,7 @@ export function ExportTab({ requests, folders, environments, globals, collection
         {EXPORT_TEXT.summary(format.description, { ...scoped, environments: ENVIRONMENT_FORMATS.includes(format.value) ? scoped.environments : null, flows: format.value === BACKUP_FORMAT ? data.flows : null }, collection?.name)}
       </p>
 
-      <ExportReport notes={report.notes} warnings={report.warnings} tool={format.label} />
+      <ExportReport notes={report.notes} warnings={warnings} tool={format.label} />
 
       <ScanNotice state={scanState} advice={SCAN_TEXT.foundExport} onGoToRequest={onGoToRequest} />
 

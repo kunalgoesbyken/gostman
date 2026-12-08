@@ -1,4 +1,5 @@
 import { folderChain } from '../variables/variableScopes'
+import { resolveLinks, withoutBrokenLinks } from '../request/links'
 import { STEP_FLOW, STEP_REQUEST, mapSteps } from './model'
 import { resolveFlow, resolveRequest } from './validate'
 
@@ -24,7 +25,7 @@ function catalogEntry(request, folders) {
 }
 
 function buildCatalog(requests, folders) {
-  return requests.filter((request) => request.id).map((request) => catalogEntry(request, folders))
+  return withoutBrokenLinks(resolveLinks(requests)).filter((request) => request.id).map((request) => catalogEntry(request, folders))
 }
 
 export function requestCatalog(requests, folders) {

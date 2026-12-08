@@ -164,6 +164,8 @@ The **Export** tab previews the content, shows how many requests, folders and en
 | .http files | Requests for VS Code REST Client and JetBrains HTTP Client, one file per folder, with environments in `http-client.env.json` |
 | Hurl files | One `.hurl` file per folder. Assertion rows become `[Asserts]` after `HTTP *`, extract rules become `[Captures]`, forms and multipart bodies use `[Form]` and `[MultipartFormData]`, and a request that follows redirects gets `location: true`. Scripts, environments and rows Hurl cannot express are left out, with a comment for each left-out row |
 
+[Linked requests](collections-and-git.md#link-a-request-in-another-place) are written as links only by the Gostman format, and only when their source is in the same export. Every other format, and a Gostman export of one request, a shared folder or a collection that leaves the source outside, writes the link as a full copy of the source request under the link's name. A link whose source is missing is left out, and the export names it.
+
 Gostman, OpenAPI and Bruno exports keep request tags. Bruno only reads tags made of letters, digits, `_` and `-`, so other tags, such as ones with spaces, are left out of a Bruno export.
 
 Postman, curl script and HAR exports keep the order the sidebar shows, with requests above or between folders where you put them, and .http files list each folder's requests in that order. Bruno lists folders before requests, so the Bruno export keeps the order within each kind and the export summary names the requests that will run after a folder there. Imports keep the order of the source; see [Order of requests and folders](collections-and-git.md#order-of-requests-and-folders).

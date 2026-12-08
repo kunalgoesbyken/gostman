@@ -413,6 +413,10 @@ func (s *session) withTypedVariables(request Request) (Request, string, error) {
 
 func (s *session) execute(ctx context.Context, request Request) (exchange, error) {
 	var outcome exchange
+	if request.LinkProblem != "" {
+		outcome.stop(request.LinkProblem)
+		return outcome, nil
+	}
 	request, message, err := s.withTypedVariables(request)
 	if err != nil {
 		return outcome, err

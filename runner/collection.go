@@ -85,6 +85,8 @@ type Request struct {
 	SocketProtocol   string         `json:"socketProtocol"`
 	SocketMessages   string         `json:"socketMessages"`
 	Vars             string         `json:"vars"`
+	LinkedTo         string         `json:"linkedTo"`
+	LinkProblem      string         `json:"linkProblem,omitempty"`
 	Lineage          []Folder       `json:"-"`
 }
 

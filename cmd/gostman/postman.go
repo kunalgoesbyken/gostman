@@ -33,6 +33,9 @@ func exportPostmanCollection(source string, collection workspace.Collection, inc
 	if err != nil {
 		return nil, report, err
 	}
+	var skipped []workspace.LinkProblem
+	collection.Requests, skipped = workspace.ResolveLinks(collection.Requests)
+	report.Warnings = append(report.Warnings, importer.SkippedLinks(skipped)...)
 	options := postmanOptions{DefaultName: workspaceName(source), Variables: postmanVariables(placeholders, collection.Variables, soleCollectionList(collection)), Settings: collection.Settings, SharedOrder: collection.SharedOrder}
 	var exported json.RawMessage
 	if err := sandbox.Render(postmanBuilder, &exported, collection.Requests, collection.Folders, options); err != nil {

@@ -8,6 +8,7 @@ import { SCHEMES } from '../auth/authSchemes'
 import { AUTH_INHERIT, AUTH_NONE, activeSettingsKinds, hasActiveSettings, normalizeScopeSettings, withoutActiveSettings } from '../request/inheritance'
 import { clearToken } from '../auth/oauth'
 import { AUTH_OAUTH2, normalizeRequest } from '../request/request'
+import { isLink } from '../request/links'
 import { isFileRow, isSentRow } from '../request/rows'
 import { cleanOrder } from '../tree/sortOrder'
 import { rootNumbering, sharedNumbering } from '../tree/treeMoves'
@@ -454,6 +455,7 @@ const OAUTH_TEXT_FIELDS = ['grant', 'authUrl', 'tokenUrl', 'clientId', 'clientSe
 const AUTH_TEXT_FIELDS = ['username', 'password', 'token', 'key', 'value', 'domain']
 const SCHEME_SECTIONS = Object.values(SCHEMES).filter((scheme) => scheme.section)
 const REQUEST_TEXT_FIELDS = ['id', 'description', 'url', 'headers', 'body', 'queryParams', 'folderId', 'graphqlQuery', 'graphqlVariables', 'extractors', 'assertions', ...SCRIPT_FIELDS, 'grpcMethod', 'grpcMessage', 'grpcProtos', 'grpcImportRoots', 'mcpMethod', 'mcpTool', 'mcpArguments', 'socketProtocol', 'socketMessages', 'vars', 'notes', 'jsonDepth', 'defaultView']
+const LINK_TEXT_FIELDS = ['id', 'folderId', 'linkedTo']
 const SCOPE_TEXT_FIELDS = ['description', 'headers', 'assertions', 'notes', 'grpcImportRoots', 'grpcUploadedProtos', 'grpcUploadedAt', ...SCRIPT_FIELDS]
 const BODY_TYPE_VALUES = [...BODY_TYPES, ...RAW_SOCKET_BODY_TYPES].map((type) => type.value)
 
@@ -508,7 +510,16 @@ function sanitizeOptions(raw) {
   }
 }
 
+function sanitizeLink(raw) {
+  return normalizeRequest({
+    ...pickStrings(raw, LINK_TEXT_FIELDS),
+    name: cleanName(raw.name, UNTITLED_REQUEST),
+    sortOrder: cleanOrder(raw.sortOrder),
+  })
+}
+
 function sanitizeRequest(raw) {
+  if (stringOf(raw.linkedTo) !== '') return sanitizeLink(raw)
   return normalizeRequest({
     ...pickStrings(raw, REQUEST_TEXT_FIELDS),
     name: cleanName(raw.name, UNTITLED_REQUEST),
@@ -636,7 +647,11 @@ export function sanitizeImport(data, existing) {
   const flattenedCount = flattenedFolders.filter((folder, index) => folder.parentId !== linkedFolders[index].parentId).length
 
   const requestIds = assignFreshIds(rawRequests.map(sanitizeRequest), existing.requestIds)
-  const linkedRequests = requestIds.assigned.map((request) => ({ ...request, folderId: inImport(request.folderId), timestamp: '' }))
+  const placedRequests = requestIds.assigned.map((request) => ({ ...request, folderId: inImport(request.folderId), timestamp: '' }))
+  const sourceOf = (request) => requestIds.renamed.get(request.linkedTo)
+  const isOrphan = (request) => isLink(request) && (!sourceOf(request) || sourceOf(request) === request.id)
+  const orphanLinks = placedRequests.filter(isOrphan)
+  const linkedRequests = placedRequests.filter((request) => !isOrphan(request)).map((request) => (isLink(request) ? { ...request, linkedTo: sourceOf(request) } : request))
   const linked = { folders: flattenedFolders, requests: linkedRequests }
   const { folders, requests } = rootNumbering(data?.sharedOrder === true ? linked : sharedNumbering(linked))
   const flows = sanitizeFlows(data?.flows, requestIds.renamed, existing.flows)
@@ -653,6 +668,7 @@ export function sanitizeImport(data, existing) {
     remarks: [
       ...remarksOf(data),
       ...flows.remarks,
+      ...orphanLinks.map((link) => remark(IMPORT_EXPORT_TEXT.linkWithoutSource(link.name), true)),
       ...(requestsWithoutTls.length > 0 ? [remark(tlsWarning(requestsWithoutTls), true)] : []),
       ...(flattenedCount > 0 ? [remark(IMPORT_EXPORT_TEXT.flattened(flattenedCount, MAX_FOLDER_DEPTH), true)] : []),
     ],

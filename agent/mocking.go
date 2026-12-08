@@ -63,8 +63,9 @@ func (m *mocking) report() mockReport {
 }
 
 func MockSources(files workspace.Collection) []mock.Source {
-	sources := make([]mock.Source, 0, len(files.Requests))
-	for _, request := range files.Requests {
+	requests, _ := workspace.ResolveLinks(files.Requests)
+	sources := make([]mock.Source, 0, len(requests))
+	for _, request := range requests {
 		sources = append(sources, mock.Source{
 			ID:       request.Id,
 			Name:     request.Name,

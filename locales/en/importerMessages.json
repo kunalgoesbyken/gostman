@@ -51,6 +51,7 @@
     "globalEnvironment": "A global environment in the Gostman export could not be read and was left out.",
     "environment": "An environment in the Gostman export could not be read and was left out."
   },
+  "linkWithoutSource": "The link \"{{name}}\" points at a request that is not in the export, so it was left out.",
   "flowRequests": "Steps of the flow {{name}} send requests that are not in the export; choose them again before running it.",
   "flowFlows": "Steps of the flow {{name}} run flows that are not in the export; choose them again before running it.",
   "flowFlowsNamed_one": "The flow \"{{name}}\" runs the flow {{names}}, which is not in the export. Import that flow too, or choose another one in its Run flow step, before running \"{{name}}\".",

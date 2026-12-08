@@ -13,6 +13,7 @@
     "namesMore": "{{names}} and {{count}} more",
     "tlsKept": "TLS verification was disabled in the collection for {{names}}; it was kept enabled. Turn it off in the request's Settings tab if you trust these hosts.",
     "flattened_one": "{{count}} folder nested in a loop or deeper than {{levels}} levels moved to the top level.",
-    "flattened_other": "{{count}} folders nested in a loop or deeper than {{levels}} levels moved to the top level."
+    "flattened_other": "{{count}} folders nested in a loop or deeper than {{levels}} levels moved to the top level.",
+    "linkWithoutSource": "The link \"{{name}}\" points at a request that is not in this file, so it was left out."
   }
 }

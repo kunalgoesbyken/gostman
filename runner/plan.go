@@ -3,6 +3,7 @@ package runner
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/kunalgoesbyken/gostman/runner/sandbox"
@@ -155,8 +156,21 @@ func inFolder(scripts *sandbox.Sandbox, folders []Folder, requests []Request, fo
 	return ordered, nil
 }
 
+func resolveLinks(scripts *sandbox.Sandbox, requests []Request) ([]Request, error) {
+	if !slices.ContainsFunc(requests, func(request Request) bool { return request.LinkedTo != "" }) {
+		return requests, nil
+	}
+	var resolved []Request
+	err := scripts.Call("resolveLinks", &resolved, requests)
+	return resolved, err
+}
+
 func prepare(scripts *sandbox.Sandbox, stored Collection, options Options) (plan, error) {
-	requests, err := normalize(scripts, stored)
+	normalized, err := normalize(scripts, stored)
+	if err != nil {
+		return plan{}, err
+	}
+	requests, err := resolveLinks(scripts, normalized)
 	if err != nil {
 		return plan{}, err
 	}

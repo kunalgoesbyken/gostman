@@ -1,6 +1,6 @@
 import { memo, useLayoutEffect, useRef } from "react"
 import { inlineStart } from "../../hooks/direction"
-import { ChevronDown, ChevronRight, Folder, MoreHorizontal } from "lucide-react"
+import { ChevronDown, ChevronRight, Folder, Link2, MoreHorizontal } from "lucide-react"
 import { IconButton } from "../ui/button"
 import { MethodTag } from "../request/MethodTag"
 import { TagBadge } from "../request/TagBadge"
@@ -11,7 +11,8 @@ import { shownMethod } from "../../lib/request/methodLabel"
 import { PLACE_AFTER, PLACE_BEFORE, PLACE_INSIDE } from "../../lib/tree/dropPlace"
 import { normalizeTags } from "../../lib/request/tags"
 import { colorHex } from "../../lib/appearance/swatches"
-import { TREE_TEXT } from "../../lib/tree/treeText"
+import { isLink } from "../../lib/request/links"
+import { LINK_TEXT, TREE_TEXT } from "../../lib/tree/treeText"
 import { cn } from "../../lib/utils"
 import { HIGHLIGHT, SELECTED, rowClass } from "../ui/interactive"
 
@@ -68,6 +69,7 @@ export const TreeRow = memo(function TreeRow({ row, search, isActive, isTabStop,
   const isFolder = row.kind === ROW_FOLDER
   const item = isFolder ? row.folder : row.request
   const name = item.name || TREE_TEXT.untitled
+  const linked = !isFolder && isLink(item)
   const tags = matchingFirst(normalizeTags(item.tags), search)
   const Chevron = row.isOpen ? ChevronDown : ChevronRight
   const mainRef = useRef(null)
@@ -130,6 +132,8 @@ export const TreeRow = memo(function TreeRow({ row, search, isActive, isTabStop,
             <Chevron className="h-3.5 w-3.5 shrink-0 rtl:-scale-x-100" />
             <FolderIcon color={item.color} />
           </>
+        ) : linked ? (
+          <span className="flex w-10 shrink-0 justify-center"><Link2 aria-hidden className="h-3.5 w-3.5 text-muted-foreground" /></span>
         ) : (
           <MethodTag compact method={shownMethod(item)} className="w-10" />
         )}

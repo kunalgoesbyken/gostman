@@ -84,6 +84,7 @@ const DEFAULT_FIELDS = {
   defaultView: '',
   timestamp: '',
   sortOrder: 0,
+  linkedTo: '',
 }
 
 const DEFAULT_ENTRIES = Object.entries(DEFAULT_FIELDS)

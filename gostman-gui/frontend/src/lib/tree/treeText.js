@@ -12,5 +12,6 @@ const text = messages('tree', english, (t) => ({
 }))
 
 export const TREE_TEXT = text.tree
+export const LINK_TEXT = text.link
 export const LABEL_TEXT = text.label
 export const TAB_TEXT = text.tab

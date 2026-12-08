@@ -15,6 +15,7 @@ import { declaredTypes } from './declared'
 import { ACTION_DONE, ACTION_FLOW, ACTION_PARALLEL, ACTION_WAIT, EVENT_HANDLED } from './engine'
 import { forgetHistory } from './history'
 import { applyInputs } from './inputs'
+import { resolveLinks } from '../request/links'
 import { emptyMeter, finishMeter, isVisit, meterEvents, meterTiming, stepIndexOf } from './metrics'
 import { BRANCH_CANCELLED, BRANCH_FAILED, BRANCH_PASSED, OUTCOME_FAILED, OUTCOME_PASSED, STEP_FLOW, STEP_REQUEST, normalizeFlow } from './model'
 import { withoutNames } from './values'
@@ -200,7 +201,7 @@ export function createFlowRunner(execute, cancel) {
   async function send(tabId, run, action, scope) {
     if (action.delayMs > 0) await pause(run, scope, action.delayMs)
     if (run.isStopped || scope.isCancelled()) return {}
-    const request = store().requests.find((candidate) => candidate.id === action.requestId)
+    const [request] = resolveLinks([store().requests.find((candidate) => candidate.id === action.requestId)], store().requests)
     const filled = applyInputs(request, action.inputs)
     if (!filled.ok) return { unfilled: filled.message }
     markRunning(tabId, scope, action.step, { attempt: action.attempt, attempts: action.attempts })

@@ -25,6 +25,7 @@ type requestLine struct {
 	Tags        []string `json:"tags,omitempty"`
 	HasTests    bool     `json:"hasTests"`
 	HasExamples bool     `json:"hasExamples"`
+	Problem     string   `json:"problem,omitempty"`
 }
 
 type requestList struct {
@@ -91,13 +92,17 @@ func examplesOf(request workspace.Request) []exampleLine {
 	return examples
 }
 
-func storedRequest(files workspace.Collection, id string) workspace.Request {
+func ownRequest(files workspace.Collection, id string) workspace.Request {
 	for _, request := range files.Requests {
 		if request.Id == id {
 			return request
 		}
 	}
 	return workspace.Request{}
+}
+
+func storedRequest(files workspace.Collection, id string) workspace.Request {
+	return workspace.ResolvedRequest(files.Requests, ownRequest(files, id))
 }
 
 func describeLine(entry runner.Listed, files workspace.Collection) requestLine {
@@ -111,6 +116,7 @@ func describeLine(entry runner.Listed, files workspace.Collection) requestLine {
 		Tags:        request.Tags,
 		HasTests:    entry.Checks > 0 || hasText(request.PostScript),
 		HasExamples: len(examplesOf(storedRequest(files, request.ID))) > 0,
+		Problem:     request.LinkProblem,
 	}
 }
 
@@ -222,6 +228,9 @@ func (d *Desk) find(stored runner.Collection, reference string) (runner.Listed, 
 	found, err := d.client.Find(stored, reference)
 	if err != nil {
 		return found, fmt.Errorf("%w. list_requests shows the saved requests with their ids and folders.", err)
+	}
+	if found.Request.LinkProblem != "" {
+		return found, errors.New(found.Request.LinkProblem)
 	}
 	return found, nil
 }

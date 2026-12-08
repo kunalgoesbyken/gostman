@@ -90,9 +90,12 @@ func (d *Desk) blankRequest() (workspace.Request, error) {
 
 func (d *Desk) startingPoint(a saveArguments, files workspace.Collection) (revision, error) {
 	if a.ID != "" {
-		existing := storedRequest(files, a.ID)
+		existing := ownRequest(files, a.ID)
 		if existing.Id == "" {
 			return revision{}, fmt.Errorf("There is no request with the id %q. Leave id out to create a request.", a.ID)
+		}
+		if existing.IsLink() {
+			return revision{}, fmt.Errorf("The request %q is a link to the request with the id %q. Change that request instead.", existing.Name, existing.LinkedTo)
 		}
 		return revision{original: existing, request: existing}, nil
 	}

@@ -13,6 +13,8 @@ import { ENVIRONMENT_TEXT } from '../lib/variables/environmentText'
 import { DEFAULT_SETTINGS, normalizeSettings } from '../lib/auth/network'
 import { ROOT_SETTINGS_ID, isBlankScope, normalizeFolder, normalizeScopeSettings, updatedScope } from '../lib/request/inheritance'
 import { normalizeRequest } from '../lib/request/request'
+import { openableRequest } from '../lib/request/links'
+import { LINK_TEXT } from '../lib/tree/treeText'
 import { callsOf, compactCall, keptWithin, newestFirst, recordCall } from '../lib/response/callHistory'
 import { HISTORY_IDENTITY_FIELDS } from '../lib/tree/historyIdentity'
 import { TAB_BODY } from '../lib/response/responseTabs'
@@ -665,10 +667,17 @@ export const useAppStore = create(
         setActiveTab: (tabId) => set({ activeTabId: tabId }),
         setBesideTab: (tabId) => set({ besideTabId: tabId }),
         newTab: (folderId = '') => set((state) => appendTab(state, { folderId })),
-        openRequestTab: (request, { preview = false, historyId = '' } = {}) => set((state) => ({
-          ...tabsWithOpened(state, request, preview, historyId),
-          isSidebarOpen: state.isSidebarOpen && !isNarrowViewport(),
-        })),
+        openRequestTab: (request, { preview = false, historyId = '' } = {}) => {
+          const { request: opened, problem } = openableRequest(request, get().requests)
+          if (problem) {
+            get().showAlert(LINK_TEXT.openFailed, problem, DIALOG_TEXT.ok, 'warning')
+            return
+          }
+          set((state) => ({
+            ...tabsWithOpened(state, opened, preview, historyId),
+            isSidebarOpen: state.isSidebarOpen && !isNarrowViewport(),
+          }))
+        },
         pinTab: (tabId) => set((state) => mapTab(state, tabId, (tab) => (tab.isPreview ? { ...tab, isPreview: false } : tab))),
         moveTab: (tabId, targetId, place) => set((state) => ({ tabs: reorderTabs(state.tabs, tabId, targetId, place) })),
         stepTab: (tabId, step) => set((state) => ({ tabs: stepTab(state.tabs, tabId, step) })),

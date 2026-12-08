@@ -6,6 +6,7 @@ const DATE_OPTIONS = { dateStyle: 'medium' }
 const TIME_OPTIONS = { timeStyle: 'medium' }
 const DATE_TIME_OPTIONS = { dateStyle: 'medium', timeStyle: 'medium' }
 const SEARCH_COLLATION = { sensitivity: 'base', numeric: true }
+const NATURAL_COLLATION = { numeric: true }
 
 const cache = new Map()
 
@@ -80,6 +81,11 @@ const plainCompare = (first, second) => (first < second ? -1 : first > second ? 
 
 export function compareText(first, second) {
   const collator = cached('Collator')
+  return collator ? collator.compare(first, second) : plainCompare(first, second)
+}
+
+export function naturalCompare(first, second) {
+  const collator = cached('Collator', NATURAL_COLLATION)
   return collator ? collator.compare(first, second) : plainCompare(first, second)
 }
 

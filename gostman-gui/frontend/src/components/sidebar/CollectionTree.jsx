@@ -1,6 +1,6 @@
 import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom"
-import { ChevronsDownUp, ClipboardPaste, FileJson, FileWarning, FolderInput, Plus, Search, Trash2, Upload, X } from "lucide-react"
+import { ArrowDownAZ, ChevronsDownUp, ClipboardPaste, FileJson, FileWarning, FolderInput, Plus, Search, Trash2, Upload, X } from "lucide-react"
 import { Button, IconButton } from "../ui/button"
 import { ContextMenu } from "../ui/ContextMenu"
 import { EmptyState } from "../ui/emptyState"
@@ -18,7 +18,7 @@ import { checksContract, syncsSpec, watchesSpec } from "../../lib/specs/contract
 import { PLACE_AFTER, PLACE_BEFORE, PLACE_INSIDE } from "../../lib/tree/dropPlace"
 import { hasModifier, isFocusLost } from "../../lib/tree/rovingFocus"
 import { TREE_CHORDS, isRemoveKey, matchesBinding } from "../../lib/shell/shortcuts"
-import { MENU_ACTIONS, MENU_MOVE, MENU_OWNER_SELECTION, menuItemsFor } from "../../lib/tree/treeMenus"
+import { MENU_ACTIONS, MENU_MOVE, MENU_OWNER_ROOT, MENU_OWNER_SELECTION, menuItemsFor } from "../../lib/tree/treeMenus"
 import { STEP_DOWN, STEP_UP, TARGET_ROOT, canDropFolder } from "../../lib/tree/treeMoves"
 import { firstChildRow, firstRow, lastRow, nearestRow, pageFrom, parentRow, rowLabel, stepFrom } from "../../lib/tree/treeNavigation"
 import { TREE_TEXT } from "../../lib/tree/treeText"
@@ -265,6 +265,10 @@ export const CollectionTree = memo(function CollectionTree({ folders, requests, 
     const rect = event.currentTarget.getBoundingClientRect()
     setMenu((current) => (current ? null : { row: null, owner: MENU_OWNER_SELECTION, position: { x: inlineStart(rect), y: rect.bottom }, view }))
   }, [])
+  const openRootMenu = useCallback((event) => {
+    const rect = event.currentTarget.getBoundingClientRect()
+    setMenu((current) => (current?.owner === MENU_OWNER_ROOT ? null : { row: null, owner: MENU_OWNER_ROOT, position: { x: inlineStart(rect), y: rect.bottom }, view: MENU_ACTIONS }))
+  }, [])
   const closeMenu = useCallback(() => setMenu(null), [])
   const closeLabels = useCallback(() => setLabelTarget(null), [])
   const openMenuBelow = useCallback((element, row) => {
@@ -431,13 +435,14 @@ export const CollectionTree = memo(function CollectionTree({ folders, requests, 
   return (
     <>
       <SearchField value={query} onChange={setQuery} onKeyDown={enterResultsOnArrow} placeholder={TREE_TEXT.searchPlaceholder} className="pe-1.5">
+        <IconButton label={TREE_TEXT.sortMenu} icon={ArrowDownAZ} className="shrink-0" disabled={isSearching || rows.length === 0} aria-haspopup="menu" aria-expanded={menu?.owner === MENU_OWNER_ROOT} onClick={openRootMenu} />
         <IconButton label={TREE_TEXT.collapseAll} icon={ChevronsDownUp} className="shrink-0" disabled={isSearching || folders.length === 0} onClick={collapseFolders} />
       </SearchField>
 
       {hasSelection && (
         <SelectionBar
           count={selected.size}
-          isMenuOpen={menu?.row === null}
+          isMenuOpen={menu?.owner === MENU_OWNER_SELECTION}
           onMove={(event) => openSelectionMenu(event, MENU_MOVE)}
           onDelete={() => actions.deleteItems(selectedEntries, clearSelection)}
           onClear={clearSelection}

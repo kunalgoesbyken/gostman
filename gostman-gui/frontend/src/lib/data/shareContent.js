@@ -2,6 +2,7 @@ import { buildCollectionTree, collectRequests, foldersIn, ROOT_ID } from '../tre
 import { isSecretField, SCHEMES } from '../auth/authSchemes'
 import { isPlainObject, parseJSON } from '../dataUtils'
 import { parseExamples } from '../request/examples'
+import { detachLinks } from '../request/links'
 import { activeKindsOf, countActiveRequests, exportToGostman, fileReadPathsOf, parseImport, sanitizeImport } from './importExport'
 import { ShareError } from './share'
 import { warningsIn } from './importRemarks'
@@ -24,7 +25,7 @@ const descendantsOf = (tree, folderId) => (
 function folderSelection(requests, folders, folder) {
   const tree = buildCollectionTree(folders, requests)
   return {
-    requests: collectRequests(tree, folder.id),
+    requests: detachLinks(collectRequests(tree, folder.id), requests),
     folders: [{ ...folder, parentId: ROOT_ID }, ...descendantsOf(tree, folder.id)],
   }
 }
@@ -47,7 +48,7 @@ function selectionOf(requests, folders, scopeId) {
   const folder = folders.find((candidate) => candidate.id === scopeId)
   if (folder) return folderSelection(requests, folders, folder)
   const request = requests.find((candidate) => candidate.id === scopeId)
-  return request ? { requests: [request], folders: folderChain(folders, request.folderId) } : { requests, folders }
+  return request ? { requests: detachLinks([request], requests), folders: folderChain(folders, request.folderId) } : { requests, folders }
 }
 
 function variableNames(environment) {
