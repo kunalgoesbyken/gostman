@@ -10,6 +10,7 @@ import { ResponsePanel } from "./response/ResponsePanel"
 import { AppDialogs } from "./shell/AppDialogs"
 import { AppHeader } from "./shell/AppHeader"
 import { NoticeToast } from "./shell/NoticeToast"
+import { ProtectedStrip } from "./variables/ProtectedStrip"
 import { TourCard } from "./shell/TourCard"
 import { StatusBar } from "./shell/StatusBar"
 import { WindowEdges, useAdjustableWindow, useFramelessWindow } from "./shell/WindowResize"
@@ -441,6 +442,8 @@ export function LoadedWorkspace({ backend, onBack }) {
         gettingStarted={gettingStarted}
       />
 
+      <ProtectedStrip />
+
       <div className="relative flex min-h-0 flex-1">
         <SidebarSlot
           folders={folders}
@@ -626,7 +629,7 @@ export function LoadedWorkspace({ backend, onBack }) {
         <TourCard isHidden={isDialogOpen} />
       </div>
 
-      <AppDialogs onCommand={actions.runCommand} secrets={actions.secrets} listFonts={backend.listInstalledFonts} windowFrame={backend.windowFrame} hasWorkspaces={Boolean(actions.storage)} isAiOn={isAiOn} ai={actions.ai} trash={actions.trash} backups={actions.backups} relay={backend.relay} updates={backend.updates} />
+      <AppDialogs onCommand={actions.runCommand} secrets={actions.secrets} processEnv={actions.processEnv} listFonts={backend.listInstalledFonts} windowFrame={backend.windowFrame} hasWorkspaces={Boolean(actions.storage)} isAiOn={isAiOn} ai={actions.ai} trash={actions.trash} backups={actions.backups} relay={backend.relay} updates={backend.updates} />
     </div>
   )
 }

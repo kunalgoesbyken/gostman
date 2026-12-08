@@ -1,7 +1,10 @@
 import { create } from 'zustand'
 import { ROOT_ID } from '../tree/collectionTree'
 import { createFlowRunner, runResults, useFlowRunStore } from '../flows/flowRunner'
+import { requestsOfFlow } from '../flows/flowRequests'
 import { normalizeFlow } from '../flows/model'
+import { confirmProtected, unapprovedFor } from '../run/protectedGuard'
+import { ENVIRONMENT_TEXT } from '../variables/environmentText'
 import { MONITORS_TEXT } from './monitorsText'
 import { createRunner, requestsToRun } from '../run/runner'
 import { iterationCount } from '../run/runData'
@@ -119,6 +122,10 @@ export const nameOfTarget = (monitor, appState) => {
 
 const rowsFor = new Map()
 
+const approvedMonitors = new Set()
+
+const approvalKey = (monitor, environment) => `${monitor.id}:${environment.id}`
+
 const inEnvironment = (environmentId) => (request) => (environmentId ? { ...request, givenEnvironmentId: environmentId } : request)
 
 export function createMonitorActions(backend, { execute }) {
@@ -185,13 +192,34 @@ export function createMonitorActions(backend, { execute }) {
     })
   }
 
-  async function perform(id) {
+  function requestsReached(monitor) {
+    const appState = app()
+    if (monitor.kind !== KIND_FLOW) return requestsToRun(appState, monitor.targetId, NO_TAGS).map(inEnvironment(monitor.environmentId))
+    const flow = appState.flows.find((candidate) => candidate.id === monitor.targetId)
+    return flow ? requestsOfFlow(flow, appState).map(inEnvironment(monitor.environmentId)) : []
+  }
+
+  async function approved(monitor, attended) {
+    const reached = requestsReached(monitor)
+    const waiting = unapprovedFor(app(), reached).filter((environment) => !approvedMonitors.has(approvalKey(monitor, environment)))
+    if (waiting.length === 0) return true
+    if (!attended) {
+      patch({ failures: withKey(state().failures, monitor.id, ENVIRONMENT_TEXT.monitorWaiting(waiting.map((environment) => environment.name))) })
+      return false
+    }
+    if (!(await confirmProtected(reached))) return false
+    waiting.forEach((environment) => approvedMonitors.add(approvalKey(monitor, environment)))
+    return true
+  }
+
+  async function perform(id, attended) {
     const monitor = state().monitors.find((candidate) => candidate.id === id)
     if (!monitor || state().running[id]) return
     if (monitor.dataName && !rowsFor.has(id)) {
       patch({ hasData: withKey(state().hasData, id, false) })
       return
     }
+    if (!(await approved(monitor, attended))) return
     patch({ running: withKey(state().running, id, true), failures: without(state().failures, id) })
     try {
       let record
@@ -210,10 +238,12 @@ export function createMonitorActions(backend, { execute }) {
     }
   }
 
-  const runNow = (id) => {
-    queue = queue.then(() => perform(id)).catch(() => {})
+  const runQueued = (id, attended) => {
+    queue = queue.then(() => perform(id, attended)).catch(() => {})
     return queue
   }
+
+  const runNow = (id) => runQueued(id, true)
 
   function unschedule(id) {
     clearTimeout(timers.get(id))
@@ -227,7 +257,7 @@ export function createMonitorActions(backend, { execute }) {
     const delay = monitor.intervalMinutes * MS_PER_MINUTE
     patch({ nextRuns: withKey(state().nextRuns, monitor.id, Date.now() + delay) })
     timers.set(monitor.id, setTimeout(async () => {
-      await runNow(monitor.id)
+      await runQueued(monitor.id, false)
       const current = state().monitors.find((candidate) => candidate.id === monitor.id)
       if (current) schedule(current)
     }, delay))

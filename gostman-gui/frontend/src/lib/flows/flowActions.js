@@ -3,6 +3,8 @@ import { DIALOG_TEXT } from '../shell/dialogText'
 import { FLOW_TEXT } from './flowsText'
 import { requestCatalog, withReferenceNames } from './catalog'
 import { blankFlow, copiedFlow, exampleFlow, isFlowDirty, uniqueFlowName } from './edit'
+import { confirmProtected } from '../run/protectedGuard'
+import { requestsOfFlow } from './flowRequests'
 import { createFlowRunner, runResults, useFlowRunStore } from './flowRunner'
 import { compactFlow, normalizeFlow, slugOf } from './model'
 import { buildReportPage } from '../run/runReport'
@@ -110,9 +112,10 @@ export function createFlowActions(backend, { attempt, execute, promptForName }) 
     store().showConfirm(FLOW_TEXT.closeTitle, FLOW_TEXT.closeMessage(tab.flowDraft.name), closeAndStop, null, DESTRUCTIVE, FLOW_TEXT.dontSave, { text: FLOW_TEXT.save, run: saveAndClose })
   }
 
-  const run = (tabId) => {
+  const run = async (tabId) => {
     const tab = tabById(tabId)
-    if (tab?.flowId && !runner.isRunning(tabId)) runner.start(tabId, tab.flowDraft)
+    if (!tab?.flowId || runner.isRunning(tabId)) return
+    if (await confirmProtected(requestsOfFlow(tab.flowDraft, store()))) runner.start(tabId, tab.flowDraft)
   }
 
   const downloadReport = attempt(FLOW_TEXT.reportFailed, async (tabId) => {

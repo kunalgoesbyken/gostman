@@ -38,6 +38,10 @@ export function AiSaveKey(arg1, arg2) {
   return window['go']['main']['App']['AiSaveKey'](arg1, arg2);
 }
 
+export function AllowProcessVariables(arg1) {
+  return window['go']['main']['App']['AllowProcessVariables'](arg1);
+}
+
 export function AttachmentSize(arg1) {
   return window['go']['main']['App']['AttachmentSize'](arg1);
 }
@@ -396,6 +400,10 @@ export function PinWorkspace(arg1, arg2) {
 
 export function PrepareRequest(arg1) {
   return window['go']['main']['App']['PrepareRequest'](arg1);
+}
+
+export function ProcessEnvironment() {
+  return window['go']['main']['App']['ProcessEnvironment']();
 }
 
 export function PruneResponses(arg1, arg2) {

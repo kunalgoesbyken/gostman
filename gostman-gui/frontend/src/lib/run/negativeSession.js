@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { ROOT_ID } from '../tree/collectionTree'
 import { MODELESS_WINDOWS } from '../shell/dialogWindows'
 import { showWindow } from '../shell/windowLayers'
+import { confirmProtected } from './protectedGuard'
 
 export const IDLE = 'idle'
 export const RUNNING = 'running'
@@ -30,6 +31,7 @@ export function createNegativeActions(runPlan) {
   }
 
   async function start(plan, options, planned) {
+    if (!(await confirmProtected(plan.map(({ request }) => request)))) return
     const run = { isStopped: false }
     current = run
     patch({ phase: RUNNING, sent: 0, planned, findings: [] })

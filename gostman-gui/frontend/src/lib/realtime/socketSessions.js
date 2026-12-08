@@ -7,6 +7,7 @@ import { SOCKET_SESSIONS_TEXT as TEXT } from './socketSessionsText'
 import { UNRESOLVED_TEXT } from '../response/unresolvedText'
 import { selectActiveVariables, useAppStore } from '../../store/appStore'
 import { messageOf } from '../response/responseError'
+import { confirmProtected } from '../run/protectedGuard'
 
 export { isSocketAddress } from './socketUrl'
 
@@ -331,13 +332,18 @@ export function createSocketActions(backend) {
     if (!autoReconnect && sessionOf(tabId).status === SOCKET_WAITING) disconnect(tabId)
   }
 
+  async function connectConfirmed(tabId) {
+    const tab = useAppStore.getState().tabs.find((candidate) => candidate.id === tabId)
+    if (tab && (await confirmProtected([tab.request]))) connect(tabId)
+  }
+
   function openFromAddressBar(tabId) {
     useAppStore.getState().setRequestPanel(SOCKET_PANEL)
-    if (sessionOf(tabId).status === SOCKET_IDLE) connect(tabId)
+    if (sessionOf(tabId).status === SOCKET_IDLE) connectConfirmed(tabId)
   }
 
   return {
-    connect,
+    connect: connectConfirmed,
     disconnect,
     sendMessage,
     clearLog,

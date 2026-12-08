@@ -39,6 +39,8 @@ export function AiRemoveKey(arg1:string):Promise<void>;
 
 export function AiSaveKey(arg1:ai.Config,arg2:string):Promise<void>;
 
+export function AllowProcessVariables(arg1:Array<string>):Promise<main.ProcessEnvironment>;
+
 export function AttachmentSize(arg1:string):Promise<number>;
 
 export function Authorize(arg1:engine.OAuth2,arg2:string):Promise<main.AuthorizationResult>;
@@ -218,6 +220,8 @@ export function PickWorkspaceFolder(arg1:string):Promise<string>;
 export function PinWorkspace(arg1:string,arg2:boolean):Promise<main.WorkspaceStatus>;
 
 export function PrepareRequest(arg1:engine.Request):Promise<engine.Prepared>;
+
+export function ProcessEnvironment():Promise<main.ProcessEnvironment>;
 
 export function PruneResponses(arg1:Array<string>,arg2:boolean):Promise<void>;
 

@@ -24,6 +24,10 @@ export function resolveChain(environments, environment, folders = []) {
 
 export const environmentChain = (environments, environment, folders) => resolveChain(environments, environment, folders).chain
 
+export const isProtectedEnvironment = (environments, environment, folders) => (
+  environmentChain(environments, environment, folders).some((link) => link.protected === true)
+)
+
 const heightBelow = (environments, environment, seen = new Set([environment.id])) => Math.max(
   0,
   ...environments

@@ -1,5 +1,5 @@
 import { Fragment, useMemo, useState } from "react"
-import { Braces, Check, Copy, FileText, KeyRound, Plus, Timer, Trash2 } from "lucide-react"
+import { Braces, Check, Copy, FileText, KeyRound, Plus, ShieldAlert, Terminal, Timer, Trash2 } from "lucide-react"
 import { Button, IconButton } from "../ui/button"
 import { ColorDot, ColorPicker } from "../ui/colorPicker"
 import { toolWindow } from "../../lib/shell/dialogWindows"
@@ -11,6 +11,7 @@ import { Notice, ResizablePane, SectionLabel, SPLIT_LIST, SPLIT_PANES } from "..
 import { EDGE_END } from "../../hooks/usePaneResize"
 import { ENVIRONMENT_PANE } from "../../lib/shell/layout"
 import { SegmentedControl } from "../ui/segmented"
+import { Switch } from "../ui/switch"
 import { Select } from "../ui/select"
 import { CollectionVariablesTable } from "./CollectionVariablesTable"
 import { EnvironmentTable } from "./EnvironmentTable"
@@ -20,16 +21,19 @@ import { ENVIRONMENT_TEXT as TEXT } from "../../lib/variables/environmentText"
 import { SECRETS_TEXT } from "../../lib/secrets/secretsText"
 import { isDesktopShell } from "../../lib/shell/windowControls"
 import { SCOPE_COLLECTION, SCOPE_GLOBAL, dotEnvEntries, environmentEntries, inheritedEntries, sessionEntries, withEntries } from "../../lib/variables/variableScopes"
-import { extendCandidates, resolveChain } from "../../lib/variables/environmentChain"
+import { extendCandidates, isProtectedEnvironment, resolveChain } from "../../lib/variables/environmentChain"
+import { forgetApproval } from "../../lib/run/protectedGuard"
 import { collectionFolders, environmentGroups, holdsCollections, scopeForNew, variableHolderFor } from "../../lib/variables/environmentScope"
 import { useEnvironmentChoice } from "../../hooks/useEnvironmentChoice"
 import { keepEnvironment } from "../../lib/tree/trashSession"
 import { createEnvironment, useAppStore } from "../../store/appStore"
 import { RowButton } from "../ui/interactive"
+import { messageOf } from "../../lib/response/responseError"
 
 const COLLECTION_VARIABLES_ID = "collection-variables"
 const SHARED_VARIABLES_ID = "shared-collection-variables"
 const DOT_ENV_ID = "dot-env"
+const PROCESS_ENV_ID = "process-env"
 const SESSION_ID = "session-values"
 const SCOPE_OPTIONS = [
   { value: SCOPE_COLLECTION, get label() { return TEXT.environmentsTab } },
@@ -55,7 +59,7 @@ function ListMarker({ icon: Icon, color }) {
   )
 }
 
-function ListItem({ label, color, icon, isSelected, isActive, onSelect }) {
+function ListItem({ label, color, icon, isProtected, isSelected, isActive, onSelect }) {
   return (
     <RowButton
       selected={isSelected}
@@ -65,6 +69,7 @@ function ListItem({ label, color, icon, isSelected, isActive, onSelect }) {
     >
       <ListMarker icon={icon} color={color} />
       <span className="min-w-0 flex-1 truncate">{label}</span>
+      {isProtected && <ShieldAlert className="h-3.5 w-3.5 shrink-0 text-warning" role="img" aria-label={TEXT.protectedMarker} />}
       {isActive && <Check className="h-3.5 w-3.5 shrink-0" aria-label={TEXT.isActive} />}
     </RowButton>
   )
@@ -137,7 +142,12 @@ function EnvironmentEditor({ scope, environment, environments, isActive, scoping
 
   const duplicate = () => {
     const copy = createEnvironment(`${environment.name} copy`, environment.variables, environment.folderId || "")
-    addEnvironmentTo(scope, { ...copy, color: environment.color, extends: environment.extends, meta: environment.meta })
+    addEnvironmentTo(scope, { ...copy, color: environment.color, extends: environment.extends, meta: environment.meta, protected: environment.protected === true })
+  }
+
+  const editProtected = (isProtected) => {
+    patch({ protected: isProtected })
+    forgetApproval(environment.id)
   }
 
   const remove = () => showConfirm(
@@ -158,6 +168,12 @@ function EnvironmentEditor({ scope, environment, environments, isActive, scoping
         <ColorPicker label={TEXT.colour} value={environment.color} onChange={(color) => patch({ color })} />
         <ExtendsSelect environment={environment} environments={environments} folders={folders} onChange={(parent) => patch({ extends: parent })} />
         {(scoping?.collections.length > 1 || owner) && <ScopeSelect owner={owner} collections={scoping.collections} onChange={(folderId) => patch({ folderId })} />}
+        {scope === SCOPE_COLLECTION && (
+          <span className="flex items-center gap-1">
+            <Switch checked={environment.protected === true} label={TEXT.protectedLabel} onCheckedChange={editProtected}>{TEXT.protectedLabel}</Switch>
+            <InfoTip text={TEXT.protectedHint} />
+          </span>
+        )}
         <div className="ms-auto flex items-center gap-1">
           {isOffered ? (
             <Button
@@ -206,6 +222,57 @@ function DotEnvViewer() {
   )
 }
 
+function ProcessEnvEditor({ processEnv }) {
+  const dotEnv = useAppStore((s) => s.dotEnv)
+  const known = useAppStore((s) => s.processEnv)
+  const hasFolder = useAppStore((s) => s.workspaceStatus.path !== "")
+  const isRestricted = useAppStore((s) => s.isRestricted)
+  const [text, setText] = useState(known.names.join(", "))
+  const [failure, setFailure] = useState("")
+  const [query, setQuery] = useState("")
+  const rows = useMemo(() => dotEnvEntries(known.values), [known.values])
+  const missing = known.names.filter((name) => !Object.hasOwn(known.values, name) && !Object.hasOwn(dotEnv, name))
+
+  if (!processEnv) return <p className="p-4 text-xs text-muted-foreground">{TEXT.processEnvWeb}</p>
+  if (!hasFolder) return <p className="p-4 text-xs text-muted-foreground">{TEXT.processEnvNoFolder}</p>
+  if (isRestricted) return <p className="p-4 text-xs text-muted-foreground">{TEXT.processEnvUntrusted}</p>
+
+  const save = async () => {
+    try {
+      await processEnv.allow(text.split(","))
+      setFailure("")
+    } catch (error) {
+      setFailure(`${TEXT.processEnvFailed}: ${messageOf(error)}`)
+    }
+  }
+
+  return (
+    <>
+      <div className="flex flex-col gap-2 border-b border-border px-4 py-3">
+        <p className="text-xs text-muted-foreground">{TEXT.processEnvNote}</p>
+        <Input
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+          onBlur={save}
+          onKeyDown={(event) => event.key === "Enter" && save()}
+          aria-label={TEXT.processEnvNames}
+          placeholder={TEXT.processEnvPlaceholder}
+          controlSize="md"
+          className="font-mono"
+        />
+        {failure && <p role="alert" className="text-xs text-destructive">{failure}</p>}
+        {missing.length > 0 && <p className="text-xs text-muted-foreground">{TEXT.processEnvMissing(missing)}</p>}
+      </div>
+      {rows.length > 0 && (
+        <>
+          <SearchField value={query} onChange={setQuery} placeholder={TEXT.search} />
+          <EnvironmentTable rows={rows} query={query} features={DOT_ENV_FEATURES} />
+        </>
+      )}
+    </>
+  )
+}
+
 function SessionValuesViewer() {
   const sessionVariables = useAppStore((s) => s.sessionVariables)
   const clearSessionVariables = useAppStore((s) => s.clearSessionVariables)
@@ -232,11 +299,12 @@ function SessionValuesViewer() {
   )
 }
 
-function Editor({ scope, selectedId, environments, activeId, scoping, holder, secrets, pendingVariable }) {
+function Editor({ scope, selectedId, environments, activeId, scoping, holder, secrets, pendingVariable, processEnv }) {
   const environment = environments.find((candidate) => candidate.id === selectedId)
   if (selectedId === COLLECTION_VARIABLES_ID) return <CollectionVariablesEditor key={`${selectedId}:${holder?.id}`} holder={holder} />
   if (selectedId === SHARED_VARIABLES_ID) return <CollectionVariablesEditor key={selectedId} isShared />
   if (selectedId === DOT_ENV_ID) return <DotEnvViewer key={selectedId} />
+  if (selectedId === PROCESS_ENV_ID) return <ProcessEnvEditor key={selectedId} processEnv={processEnv} />
   if (selectedId === SESSION_ID) return <SessionValuesViewer key={selectedId} />
   if (!environment) return <p className="p-4 text-xs text-muted-foreground">{scope === SCOPE_GLOBAL ? TEXT.emptyGlobal : ""}</p>
   return (
@@ -254,7 +322,7 @@ function Editor({ scope, selectedId, environments, activeId, scoping, holder, se
   )
 }
 
-export function EnvironmentDialog({ secrets, onClose }) {
+export function EnvironmentDialog({ secrets, processEnv, onClose }) {
   const environments = useAppStore((s) => s.environments)
   const folders = useAppStore((s) => s.folders)
   const canScope = useAppStore((s) => holdsCollections(s.workspaceStatus.path))
@@ -307,7 +375,7 @@ export function EnvironmentDialog({ secrets, onClose }) {
       label: isGrouped ? groupName(group) : "",
       separated: group === firstOther,
       items: [
-        ...group.environments.map((environment) => ({ id: environment.id, label: environment.name, color: environment.color, isActive: environment.id === activeId })),
+        ...group.environments.map((environment) => ({ id: environment.id, label: environment.name, color: environment.color, isActive: environment.id === activeId, isProtected: !isGlobal && isProtectedEnvironment(environments, environment, folders) })),
         ...(isGrouped && group.variables ? [{ id: group.variables, label: TEXT.collectionVariables, icon: Braces }] : []),
       ],
     })),
@@ -318,12 +386,13 @@ export function EnvironmentDialog({ secrets, onClose }) {
       items: [
         ...(!isGrouped && !isGlobal ? [{ id: COLLECTION_VARIABLES_ID, label: TEXT.collectionVariables, icon: Braces }] : []),
         ...(hasDotEnv ? [{ id: DOT_ENV_ID, label: TEXT.dotEnv, icon: FileText }] : []),
+        ...(!isGlobal ? [{ id: PROCESS_ENV_ID, label: TEXT.processEnvTab, icon: Terminal }] : []),
         ...(!isGlobal ? [{ id: SESSION_ID, label: TEXT.sessionValues, icon: Timer }] : []),
       ],
     },
   ]
 
-  const resolvedSelection = list.some((candidate) => candidate.id === selectedId) || [COLLECTION_VARIABLES_ID, SHARED_VARIABLES_ID, DOT_ENV_ID, SESSION_ID].includes(selectedId)
+  const resolvedSelection = list.some((candidate) => candidate.id === selectedId) || [COLLECTION_VARIABLES_ID, SHARED_VARIABLES_ID, DOT_ENV_ID, PROCESS_ENV_ID, SESSION_ID].includes(selectedId)
     ? selectedId
     : list[0]?.id || ""
 
@@ -367,7 +436,7 @@ export function EnvironmentDialog({ secrets, onClose }) {
             </div>
           </ResizablePane>
           <section className="flex min-w-0 flex-1 flex-col">
-            <Editor scope={scope} selectedId={resolvedSelection} environments={list} activeId={activeId} scoping={scoping} holder={holder} secrets={secrets} pendingVariable={pendingVariable} />
+            <Editor scope={scope} selectedId={resolvedSelection} environments={list} activeId={activeId} scoping={scoping} holder={holder} secrets={secrets} pendingVariable={pendingVariable} processEnv={processEnv} />
           </section>
         </div>
       </Dialog>

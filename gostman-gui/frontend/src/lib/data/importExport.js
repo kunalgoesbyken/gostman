@@ -558,6 +558,7 @@ const sanitizeEnvironment = (raw) => ({
   extends: stringOf(raw.extends),
   meta: JSON.stringify(secretMarks(raw.meta)),
   folderId: stringOf(raw.folderId),
+  protected: raw.protected === true,
 })
 
 function assignFreshIds(items, takenIds) {
@@ -645,7 +646,7 @@ export function sanitizeImport(data, existing) {
     requests,
     folders,
     environments: asArray(data?.environments).filter(isPlainObject).map(sanitizeEnvironment).map((environment) => ({ ...environment, folderId: inImport(environment.folderId) })),
-    globals: asArray(data?.globals).filter(isPlainObject).map(sanitizeEnvironment),
+    globals: asArray(data?.globals).filter(isPlainObject).map(sanitizeEnvironment).map((environment) => ({ ...environment, protected: false })),
     variables: objectOf(data?.variables),
     variablesMeta: JSON.stringify(secretMarks(data?.variablesMeta)),
     settings: sanitizeScope(data?.settings),

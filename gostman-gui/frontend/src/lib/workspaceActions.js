@@ -39,7 +39,7 @@ import { SAMPLE_REQUEST } from './features/welcome'
 import { isRequestDirty } from './request/requestChanges'
 import { RESTRICTED_ERROR, bodyBase64, downloadName, mimeType, sentFileName } from './response/response'
 import { clientUrl } from './data/sharedLink'
-import { createRunner } from './run/runner'
+import { NO_TAG_FILTER, createRunner, requestsToRun } from './run/runner'
 import { environmentsUsed } from './run/runReport'
 import { REPORT_FORMATS } from './run/runReportFormats'
 import { coverageOfRun } from './run/runCoverage'
@@ -49,6 +49,8 @@ import { VIEW_VARIABLES, viewOf } from './request/requestView'
 import { filledForm, withoutFormGiven } from './variables/variablesForm'
 import { withoutBodyComments } from './json/jsonc'
 import { createSpecActions } from './specs/specActions'
+import { confirmProtected } from './run/protectedGuard'
+import { createProcessEnvActions } from './variables/processEnvActions'
 import { createStorageActions } from './storage/storageActions'
 import { createBackupActions } from './storage/backupActions'
 import { createTabActions } from './tabs/tabActions'
@@ -306,6 +308,7 @@ export function createWorkspaceActions(backend) {
     }
     const request = filled ? filled.request : tab.request
     if (!store().isRestricted && !(await mayRunCommand(request))) return
+    if (!(await confirmProtected([request]))) return
     sendSequence += 1
     const pendingId = `${tab.id}-${sendSequence}`
     store().startTabRequest(tab.id, pendingId)
@@ -879,6 +882,7 @@ export function createWorkspaceActions(backend) {
     loadTest,
     monitors,
     secrets: backend.secrets,
+    processEnv: createProcessEnvActions(backend),
     trash,
     storage: storageActions && {
       ...storageActions,
@@ -902,7 +906,9 @@ export function createWorkspaceActions(backend) {
     negative,
     openFolderSettings: (folderId) => store().openFolderSettings(folderId),
     closeRunner,
-    startRun: runner.start,
+    startRun: async (options) => {
+      if (await confirmProtected(requestsToRun(store(), options.folderId, options.tagFilter ?? NO_TAG_FILTER))) await runner.start(options)
+    },
     stopRun: runner.stop,
     downloadRunReport,
     scheduleRun: (folderId, data) => {

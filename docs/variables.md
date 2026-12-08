@@ -93,6 +93,19 @@ Set **Inherits from** on an environment, for example Staging inheriting from Bas
 - **In files**: an environment file keeps the parent's id as `extends:`, as it always has, so a workspace written by this version opens in older ones, which resolve the same way but do not check the limits or the scope.
 - `gostman mock --env Staging` serves the variables Staging inherits too.
 
+## Protected environments
+
+Turn on **Protected** in the Environments dialog for an environment you do not want to hit by accident, such as Production. While a protected environment is in use:
+
+- A warning bar with the environment's name shows above the request, and the environment has a shield in the list.
+- **Send**, the collection runner, flows, load tests, negative tests, WebSocket and other socket connections ask first: "Send to Production?". **Send** confirms once; **Send, and do not ask again this session** skips the question for that environment until you close the app or switch the **Protected** switch off and on again.
+- **Monitors** that run on their own never send to a protected environment. The monitor shows that it is waiting, and **Run now** asks the same question; once you confirm, the monitor runs on its schedule for the rest of the session.
+- An environment that inherits from a protected one is protected too, so a `Production-eu` that inherits from `Production` asks as well. The environment a request is sent with is the one that counts, also when a runner or flow was started under another one.
+- The mark is stored with the environment: as `protected: true` in its YAML file in a folder workspace, and with the other environments in the app's own storage. It is kept in Gostman exports and imports. Postman, Bruno and Insomnia formats have no such field, so the mark is not exported there. A global environment cannot be protected, and a file with a `protected` value that is not `true` or `false` is reported as a problem when the workspace loads.
+- The command line and agent sessions do not ask. They refuse: see `--allow-protected` in [Command line](cli.md#protected-environments) and [Agents](agents.md#protected-environments).
+
+An environment that is not marked behaves exactly as before.
+
 ## Environments per collection
 
 In the app's own storage (the desktop app without a folder open, and the web app), every top-level folder is a collection, and an environment either belongs to one collection or is shared by all of them. Environments you create yourself are shared, so with one collection, or when you never move an environment, there is a single list and a single choice, as in Postman.
@@ -258,7 +271,21 @@ In the CLI, `--var name=value` (or `--var-from-env`) supplies the value, and a t
 
 ## .env files
 
-In a folder workspace, a `.env` file next to `gostman.yaml` is read as process environment variables and exposed as `{{process.env.NAME}}`. Lines look like `NAME=value`, `export NAME=value` or `NAME="quoted value"`; `#` starts a comment. The file is listed read-only in the Environments dialog (values masked), is never written back and never exported. `gostman run` on a workspace folder reads it too. Other operating system variables are not exposed; pass them with `--var-from-env`.
+In a folder workspace, a `.env` file next to `gostman.yaml` is read as process environment variables and exposed as `{{process.env.NAME}}`. Lines look like `NAME=value`, `export NAME=value` or `NAME="quoted value"`; `#` starts a comment. The file is listed read-only in the Environments dialog (values masked), is never written back and never exported. `gostman run` on a workspace folder reads it too. Other operating system variables are not exposed unless you allow them, see below; in the command line pass them with `--var-from-env`.
+
+### Operating system variables
+
+In the desktop app, `{{process.env.NAME}}` can also read the real environment variables of your computer, so a token that already lives in your shell profile does not have to be copied into a file.
+
+1. Open the folder workspace and trust it. A folder that is not trusted never reads the operating system's variables.
+2. In **Environments**, open **OS variables** and list the names you want to allow, for example `API_TOKEN, STAGING_HOST`. Only those names are read; everything else on your computer stays out of reach, so a collection cloned from someone else cannot ask for your other variables. The list is kept per folder in the app's own data on this computer, not in the folder, so it cannot come in with a clone or a pull.
+3. Use `{{process.env.API_TOKEN}}` in requests.
+
+The `.env` file wins: the operating system is only asked for a name the `.env` file does not define, and a name that is defined there with an empty value stays empty. A name that is allowed but not set in the app's environment is listed in the tab, and the placeholder stays unresolved. An app started from the Dock or the Start menu may not see variables that you export in a shell profile; start it from a terminal or set the variable system-wide.
+
+The values are secret wherever they could leak: they are hidden in the variable lists and previews, replaced by `{{process.env.NAME}}` in history, replayed requests, shared links, exports and the text sent to the AI assistant or shown to an agent, and never written to disk. Each time a folder is opened the app reads them again.
+
+The web app cannot do this: a browser has no access to your computer's environment variables, and the **OS variables** tab says so. Use the desktop app, or pass values with `--var-from-env` on the command line.
 
 ## Setting variables from a response
 
