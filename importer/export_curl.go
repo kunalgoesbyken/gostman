@@ -243,6 +243,9 @@ func (s *curlScript) authorization(request workspace.Request) (string, []string,
 		flagName := map[string]string{authBasic: "-u", authDigest: "--digest -u", authNTLM: "--ntlm -u"}[auth.Type]
 		credentials := auth.Username + ":" + s.secret("PASSWORD", auth.Password)
 		return address, []string{flagName + " " + s.quote(credentials)}, nil
+	case authKerberos:
+		credentials := auth.Kerberos.Username + ":" + s.secret("PASSWORD", auth.Kerberos.Password)
+		return address, []string{"--negotiate -u " + s.quote(credentials)}, nil
 	case authBearer:
 		return address, nil, []row{{Key: "Authorization", Value: "Bearer " + s.secret("TOKEN", auth.Token), Enabled: true}}
 	case authAPIKey:

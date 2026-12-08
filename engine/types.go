@@ -20,6 +20,7 @@ type Auth struct {
 	ASAP       ASAPAuth       `json:"asap"`
 	Hawk       HawkAuth       `json:"hawk"`
 	WSSecurity WSSecurityAuth `json:"wssecurity"`
+	Kerberos   KerberosAuth   `json:"kerberos"`
 }
 
 type OAuth2 struct {
@@ -114,6 +115,7 @@ type Prepared struct {
 	Parts       []PreparedPart `json:"parts,omitempty"`
 	File        string         `json:"file,omitempty"`
 	HTTPVersion string         `json:"httpVersion,omitempty"`
+	Negotiate   bool           `json:"negotiate,omitempty"`
 	Unresolved  []string       `json:"unresolved,omitempty"`
 
 	body   []byte

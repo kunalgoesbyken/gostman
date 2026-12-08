@@ -43,6 +43,7 @@ type Policy struct {
 	RawSockets        bool
 	RecordBody        bool
 	AWSProfiles       AWSProfiles
+	Kerberos          KerberosProvider
 }
 
 func (p Policy) fileOpener() FileOpener {
@@ -108,7 +109,7 @@ func (s *exchangeSetup) perform(ctx context.Context, limit int64) Response {
 
 func setupFailure(err error) Response {
 	kind := ErrorConfig
-	if errors.Is(err, errFilesUnavailable) || errors.Is(err, errAttachmentsUnavailable) {
+	if errors.Is(err, errFilesUnavailable) || errors.Is(err, errAttachmentsUnavailable) || errors.Is(err, errKerberosUnavailable) {
 		kind = ErrorUnavailable
 	}
 	failure := withLocalized(Failure(kind, err.Error()), locales.Whole(err))
@@ -165,6 +166,9 @@ func newExchange(ctx context.Context, r Request, policy Policy, timeline *record
 	if r, err = withAWSProfile(ctx, r, policy); err != nil {
 		return nil, err
 	}
+	if err := policy.checkKerberos(r); err != nil {
+		return nil, err
+	}
 	prepared, err := prepare(r, policy.fileReader(), policy.fileOpener())
 	if err != nil {
 		return nil, err
@@ -190,7 +194,7 @@ func newExchange(ctx context.Context, r Request, policy Policy, timeline *record
 	cookies := &cookieLog{now: time.Now()}
 	client := &http.Client{
 		Jar:       newJar(sentCookies(r), cookies.now),
-		Transport: authRoute(r, outgoing.URL, timeline.wrap(policy.route(r.Options))),
+		Transport: authRoute(r, outgoing.URL, policy, timeline.wrap(policy.route(r.Options))),
 		CheckRedirect: func(next *http.Request, via []*http.Request) error {
 			if r.Options.NoFollowRedirects {
 				return http.ErrUseLastResponse
@@ -285,6 +289,7 @@ func withLocalized(response Response, said *locales.Message) Response {
 }
 
 func classify(ctx context.Context, err error) Response {
+	var negotiated negotiateFailure
 	switch {
 	case errors.Is(err, errBlockedAddress), errors.Is(err, errHostNotPermitted):
 		return withLocalized(Failure(ErrorBlocked, err.Error()), locales.Find(err))
@@ -292,6 +297,8 @@ func classify(ctx context.Context, err error) Response {
 		return Failed(ErrorTimeout, TimeoutMessage(ctx))
 	case errors.Is(ctx.Err(), context.Canceled):
 		return Failed(ErrorCancelled, locales.New(locales.EngineFailureCancelled, nil))
+	case errors.As(err, &negotiated):
+		return withLocalized(Failure(ErrorConfig, err.Error()), locales.Find(err))
 	default:
 		return networkFailure(err)
 	}

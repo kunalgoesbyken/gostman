@@ -67,6 +67,7 @@ func authFields(auth *engine.Auth) []secretField {
 		{hiddenPrefix + "asap.privateKey", &auth.ASAP.PrivateKey},
 		{hiddenPrefix + "hawk.key", &auth.Hawk.Key},
 		{hiddenPrefix + "wssecurity.password", &auth.WSSecurity.Password},
+		{hiddenPrefix + "kerberos.password", &auth.Kerberos.Password},
 	}, tokenFields(&auth.OAuth2)...)
 }
 

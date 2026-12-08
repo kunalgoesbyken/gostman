@@ -140,6 +140,7 @@ The Type list in the Auth tab holds these choices:
 - OAuth 2.0.
 - Digest: Username and Password. The request is sent first without credentials and repeated with a Digest answer when the server challenges it.
 - NTLM: Username, Password and Domain. The handshake runs when the server asks for it.
+- Kerberos (Negotiate): optional Username, Password, Realm, Service principal name (SPN) and Keytab file. Works in the desktop app and the command line only; see [Kerberos (Negotiate)](#kerberos-negotiate).
 - AWS Signature V4: Service, plus either Access key ID and Secret access key (with an optional Session token) or a Profile. Region is required unless the profile sets one. See [AWS profiles](#aws-profiles).
 - OAuth 1.0: consumer key and secret, access token and token secret, signature method (HMAC-SHA1, HMAC-SHA256, RSA-SHA1, RSA-SHA256 or PLAINTEXT), and optional realm, callback URL, verifier, nonce and timestamp. Send in chooses Authorization header, Query params or Form body.
 - Akamai EdgeGrid: Client token, Client secret and Access token are required. Headers to sign, Max body size, Nonce and Timestamp are optional.
@@ -149,6 +150,19 @@ The Type list in the Auth tab holds these choices:
 - Hawk: Hawk Auth ID and Hawk Auth Key, with the Algorithm `sha256` or `sha1`. Payload hash set to Include adds a hash of the body. Extra data, App ID and Delegation are optional; Nonce and Timestamp are generated when empty.
 
 JWT Bearer and ASAP also apply to WebSocket and gRPC connections, because they do not depend on the body.
+
+#### Kerberos (Negotiate)
+
+Intranet APIs behind IIS, Apache or nginx often answer `401` with `WWW-Authenticate: Negotiate`. Choose **Kerberos (Negotiate)** and send: Gostman sends the request, and when the server asks for Negotiate it answers with a SPNEGO token ([RFC 4559](https://www.rfc-editor.org/rfc/rfc4559), [RFC 4178](https://www.rfc-editor.org/rfc/rfc4178)) and sends the request again. The exchange has at most 4 rounds, so a server that keeps asking ends the request with an error. If the server sends a final token, Gostman checks it (mutual authentication) and fails the request when it does not check out; a server that sends none is accepted. The identity goes only to the address of the request, never to a redirect on another origin, and only HTTP and HTTPS requests use it.
+
+- **Windows.** With no username, the request uses the account you are signed in with (Windows SSPI), with no password. A username, password and realm replace it; write the username as `name`, `DOMAIN
+ame` or `name@realm`, and give the domain in Realm when the name has none.
+- **macOS and Linux.** With no username, the request uses the ticket from `kinit`. Gostman reads the credential cache named by `KRB5CCNAME` (`FILE:/path` or a plain path; the default is `/tmp/krb5cc_<uid>`) and the settings in `KRB5_CONFIG`, or `/etc/krb5.conf` when that is not set. Only file caches can be read, not `KCM:`, `KEYRING:` or the macOS `API:` cache, so on a Mac run `kinit -c FILE:/tmp/krb5cc_gostman` and start Gostman with `KRB5CCNAME=FILE:/tmp/krb5cc_gostman`. A username and password get a ticket from the KDC; a username with a **Keytab file** does the same without a password. In the command line a keytab is read only with `--allow-files`, and then only from the workspace folder; the desktop app reads it from the folder you trust.
+- **Service principal name.** The SPN is `HTTP/` plus the host of the URL, in lower case, with no trailing dot and no port. Gostman uses the host as you typed it and does not look up its canonical name in DNS, the way browsers can, because whoever controls DNS could then pick the service your ticket is made for. If the server is registered under another name, such as a load balancer's real host, write it in **Service principal name**, for example `HTTP/web01.corp.example.com`. On macOS and Linux the realm of the SPN comes from the `[domain_realm]` section of `krb5.conf`. In an agent session the host of the SPN must be on the allowlist too.
+- **When the account has no Kerberos ticket.** Windows then offers NTLM, which would send a hash of your sign-in to whichever server asked. Gostman does not do that for your own account: the request stops with a message. Give a username and password to use NTLM on purpose, or pick the NTLM type.
+- **Not available:** the web app and the hosted proxy at gostman.com have no ticket of yours to send, so the request fails with a message that says so; open it in the desktop app or run it with the command line. A folder you have not trusted yet cannot use it either. Delegation of your ticket and channel binding (extended protection) are not supported.
+
+The code snippets of cURL (`--negotiate -u :`) and PowerShell (`-UseDefaultCredentials`) carry it; the other languages have no built-in Negotiate and show the request without it.
 
 ![The Auth tab set to JWT Bearer with HS256, a masked secret, a JSON payload that uses {{user_id}} and {{$timestamp}}, a kid header field and the Authorization header placement](../screenshots/auth-jwt.webp)
 

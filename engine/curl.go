@@ -60,6 +60,7 @@ var curlSwitches = map[string]string{
 	"-I": "head", "--head": "head",
 	"-g": "globoff", "--globoff": "globoff",
 	"--http1.1": "http1", "--http2": "http2", "--http2-prior-knowledge": "http2",
+	"--negotiate": "negotiate",
 }
 
 var curlOtherValueFlags = wordSet(`
@@ -94,7 +95,7 @@ var curlOtherSwitches = wordSet(`
 	--ftp-ssl --ftp-ssl-ccc --ftp-ssl-control --haproxy-protocol --help --http0.9 --http1.0
 	--http3 --http3-only --ignore-content-length --include --insecure --ipv4 --ipv6
 	--junk-session-cookies --list-only --location --location-trusted --mail-rcpt-allowfails --manual
-	--metalink --mptcp --negotiate --netrc --netrc-optional --next --alpn --npn --buffer --clobber
+	--metalink --mptcp --netrc --netrc-optional --next --alpn --npn --buffer --clobber
 	--keepalive --progress-meter --sessionid --ntlm --ntlm-wb --out-null --parallel
 	--parallel-immediate --path-as-is --post301 --post302 --post303 --progress-bar --proxy-anyauth
 	--proxy-basic --proxy-ca-native --proxy-digest --proxy-http2 --proxy-insecure --proxy-negotiate
@@ -122,6 +123,7 @@ type curlCommand struct {
 	asQuery   bool
 	uploads   bool
 	globoff   bool
+	negotiate bool
 }
 
 var curlGlobEscapes = strings.NewReplacer(`\[`, "[", `\]`, "]", `\{`, "{", `\}`, "}")
@@ -338,6 +340,8 @@ func (c *curlCommand) applySwitch(kind string) {
 		c.request.Method = http.MethodHead
 	case "globoff":
 		c.globoff = true
+	case "negotiate":
+		c.negotiate = true
 	case "http1":
 		c.request.Options.HTTPVersion = HTTPVersion1
 	case "http2":
@@ -381,6 +385,9 @@ func (c *curlCommand) build() (Request, error) {
 
 	if request.Method == "" {
 		request.Method = c.impliedMethod()
+	}
+	if c.negotiate && (request.Auth.Type == "" || request.Auth.Type == authBasic) {
+		request.Auth = Auth{Type: authKerberos, Kerberos: KerberosAuth{Username: request.Auth.Username, Password: request.Auth.Password}}
 	}
 	request.Headers = encodeRows(c.headers)
 	return request, nil

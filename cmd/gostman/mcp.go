@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/kunalgoesbyken/gostman/agent"
+	"github.com/kunalgoesbyken/gostman/kerberos"
 	"github.com/kunalgoesbyken/gostman/loopback"
 	"github.com/kunalgoesbyken/gostman/mcp"
 	"github.com/kunalgoesbyken/gostman/runner"
@@ -86,6 +87,7 @@ func (s *serving) connect() error {
 	if err != nil {
 		return err
 	}
+	s.settings.Policy.Kerberos = kerberos.Open
 	s.settings.Policy.Network, err = s.network.network(stored)
 	return err
 }

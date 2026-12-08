@@ -20,7 +20,7 @@ var (
 	}
 	requestMarkers = []string{"method", "url", linkKey}
 	linkKeys       = []string{"id", "name", linkKey, "order"}
-	authKeys       = []string{"type", "username", "password", "token", "key", "value", "in", "oauth2", "domain", "aws", "oauth1", "edgegrid", "jwt", "asap", "hawk", "wssecurity"}
+	authKeys       = []string{"type", "username", "password", "token", "key", "value", "in", "oauth2", "domain", "aws", "oauth1", "edgegrid", "jwt", "asap", "hawk", "wssecurity", "kerberos"}
 	oauth2Keys     = []string{
 		"grant", "authUrl", "tokenUrl", "clientId", "clientSecret", "scope", "username", "password",
 		"callbackUrl", "credentialsIn", "pkce", "headerPrefix", "accessToken", "refreshToken", "expiresAt", "resource", "issuer", "deviceUrl", "sendIdToken",
@@ -130,6 +130,7 @@ func (b nodeBuilder) auth(auth engine.Auth, extras requestExtras) *yaml.Node {
 	setField(node, "asap", b.section(asapFields(&auth.ASAP)))
 	setField(node, "hawk", b.section(hawkFields(&auth.Hawk)))
 	setField(node, "wssecurity", b.section(wsSecurityFields(&auth.WSSecurity)))
+	setField(node, "kerberos", b.section(kerberosFields(&auth.Kerberos)))
 	node.Content = append(node.Content, extras.auth...)
 	return filledMapping(node)
 }
@@ -275,6 +276,7 @@ func readAuth(node *yaml.Node, extras *requestExtras, failure *error) engine.Aut
 	readSection(fields.fields["asap"], asapFields(&auth.ASAP), failure)
 	readSection(fields.fields["hawk"], hawkFields(&auth.Hawk), failure)
 	readSection(fields.fields["wssecurity"], wsSecurityFields(&auth.WSSecurity), failure)
+	readSection(fields.fields["kerberos"], kerberosFields(&auth.Kerberos), failure)
 	auth.OAuth2, extras.oauth2 = readOAuth2(fields.fields["oauth2"], failure)
 	return auth
 }

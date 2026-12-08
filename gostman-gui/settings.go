@@ -9,6 +9,7 @@ import (
 	"sync"
 
 	"github.com/kunalgoesbyken/gostman/engine"
+	"github.com/kunalgoesbyken/gostman/kerberos"
 	"github.com/kunalgoesbyken/gostman/workspace"
 	wailsruntime "github.com/wailsapp/wails/v2/pkg/runtime"
 )
@@ -249,11 +250,22 @@ func (a *App) sendPolicy() engine.Policy {
 	policy := a.policy()
 	policy.ReadFile = workspaceFiles()
 	policy.OpenFile = workspaceAttachments()
-	policy.RawSockets = isTrustedHere()
-	if isTrustedHere() {
+	trusted := isTrustedHere()
+	policy.RawSockets = trusted
+	policy.Kerberos = kerberosFor(trusted)
+	if trusted {
 		policy.AWSProfiles = awsSource(policy)
 	}
 	return policy
+}
+
+func kerberosFor(trusted bool) engine.KerberosProvider {
+	if trusted {
+		return kerberos.Open
+	}
+	return func(engine.KerberosSpec) (engine.KerberosSession, error) {
+		return nil, engine.ErrKerberosUntrusted
+	}
 }
 
 func (a *App) SaveSettings(settings Settings) error {

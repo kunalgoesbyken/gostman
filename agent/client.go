@@ -162,7 +162,7 @@ func Redacting(secrets map[string]bool) func(context.Context, runner.Collection,
 }
 
 func runRedacted(ctx context.Context, stored runner.Collection, options runner.Options, observe func(runner.Result), secrets map[string]bool) (runner.Report, error) {
-	client, err := NewScopedClient(engine.Policy{Network: options.Network, ReadFile: options.Files}, redact.SecretValues)
+	client, err := NewScopedClient(engine.Policy{Network: options.Network, ReadFile: options.Files, Kerberos: options.Kerberos}, redact.SecretValues)
 	if err != nil {
 		return runner.Report{}, err
 	}
@@ -203,7 +203,7 @@ func (c *Client) RunFlow(ctx context.Context, stored runner.Collection, flow wor
 
 func RedactingFlow(secrets map[string]bool) func(context.Context, runner.Collection, workspace.Flow, runner.Options, runner.FlowWatch) (runner.Report, error) {
 	return func(ctx context.Context, stored runner.Collection, flow workspace.Flow, options runner.Options, watch runner.FlowWatch) (runner.Report, error) {
-		client, err := NewScopedClient(engine.Policy{Network: options.Network, ReadFile: options.Files}, redact.SecretValues)
+		client, err := NewScopedClient(engine.Policy{Network: options.Network, ReadFile: options.Files, Kerberos: options.Kerberos}, redact.SecretValues)
 		if err != nil {
 			return runner.Report{}, err
 		}

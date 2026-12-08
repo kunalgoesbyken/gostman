@@ -13,6 +13,7 @@ import (
 
 	"github.com/kunalgoesbyken/gostman/agent"
 	"github.com/kunalgoesbyken/gostman/engine"
+	"github.com/kunalgoesbyken/gostman/kerberos"
 	"github.com/kunalgoesbyken/gostman/responses"
 	"github.com/kunalgoesbyken/gostman/runner"
 	"github.com/kunalgoesbyken/gostman/workspace"
@@ -157,6 +158,7 @@ func (r *runFlags) finish(path string) (invocation, error) {
 	}
 	parsed.path = path
 	parsed.options.Files = parsed.files.beside(parsed.path)
+	parsed.options.Kerberos = kerberos.Open
 	parsed.options.Delay = time.Duration(r.delayMs) * time.Millisecond
 	parsed.options.Timeout = time.Duration(r.timeoutMs) * time.Millisecond
 	return parsed, nil

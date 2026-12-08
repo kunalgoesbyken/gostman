@@ -39,8 +39,8 @@ var (
 	digestQopPreference = []string{"auth", digestIntegrity}
 )
 
-func authRoute(r Request, origin *url.URL, base http.RoundTripper) http.RoundTripper {
-	if r.Auth.Type != authDigest && r.Auth.Type != authNTLM {
+func authRoute(r Request, origin *url.URL, policy Policy, base http.RoundTripper) http.RoundTripper {
+	if r.Auth.Type != authDigest && r.Auth.Type != authNTLM && r.Auth.Type != authKerberos {
 		return base
 	}
 	expansion, err := newSubstitution(r.Variables)
@@ -49,8 +49,11 @@ func authRoute(r Request, origin *url.URL, base http.RoundTripper) http.RoundTri
 	}
 	username, password := expansion.apply(r.Auth.Username), expansion.apply(r.Auth.Password)
 	authenticated := http.RoundTripper(digestRoundTripper{base: base, username: username, password: password})
-	if r.Auth.Type == authNTLM {
+	switch r.Auth.Type {
+	case authNTLM:
 		authenticated = ntlmRoute(base, username, password, expansion.apply(r.Auth.Domain))
+	case authKerberos:
+		authenticated = negotiateRoute(expandedKerberos(r.Auth.Kerberos, expansion.apply), policy, base)
 	}
 	return originBound{origin: originOf(origin), authenticated: authenticated, plain: base}
 }

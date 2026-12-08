@@ -100,7 +100,7 @@ func hurlEntryText(request workspace.Request) string {
 		return strings.Join(append(lines, hurlComment(fmt.Sprintf(noteLeftOut, protocol))), "\n") + "\n"
 	}
 	method, address, headers, _, note := httpRequestText(request)
-	if note != "" {
+	if note != "" && request.Auth.Type != authKerberos {
 		lines = append(lines, hurlComment(note))
 	}
 	body, bodyNote := hurlBody(request)
@@ -143,6 +143,9 @@ func hurlEntryText(request workspace.Request) string {
 
 func hurlOptionLines(request workspace.Request) []string {
 	var lines []string
+	if request.Auth.Type == authKerberos {
+		lines = append(lines, "negotiate: true")
+	}
 	if !request.Options.NoFollowRedirects {
 		lines = append(lines, "location: true")
 	}

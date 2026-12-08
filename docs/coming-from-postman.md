@@ -191,7 +191,7 @@ Mixed teams can go back and forth. The **Postman** format in the **Export** tab 
 
 Scripts keep the code you wrote. When one uses Gostman names such as `env`, `res`, `test` or `sendRequest`, a few lines at the top define them with `pm.*`, only for the parts the script uses, so `env.set("token", res.body.token)` runs in Postman and newman as it is. Scripts already written with `pm.*` are exported unchanged. The summary under the format, and the output of `gostman export`, lists what was adapted and every call Postman cannot run, such as `res("..id")` queries or `req.setTimeout`, with its place and line. Importing the file back into Gostman removes those lines again. See [Scripts and checks in Postman, Bruno and Insomnia](import-export-and-specs.md#scripts-and-checks-in-postman-bruno-and-insomnia).
 
-Extract rules become lines at the top of the post-response script, such as `pm.collectionVariables.set("token", pm.response.json().access_token);`, and come back as extract rules when you import the file again. Headers on folders and the collection and binary example bodies have no place in a Postman collection and are left out.
+Extract rules become lines at the top of the post-response script, such as `pm.collectionVariables.set("token", pm.response.json().access_token);`, and come back as extract rules when you import the file again. Headers on folders and the collection and binary example bodies have no place in a Postman collection and are left out. Postman has no Kerberos auth (feature request #2240), so Kerberos (Negotiate) and WS-Security requests come out with no auth.
 
 ## What Postman has that Gostman does not
 

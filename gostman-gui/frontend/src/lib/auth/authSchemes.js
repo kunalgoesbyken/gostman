@@ -1,5 +1,6 @@
 import { AUTH_SCHEMES_TEXT } from './authSchemesText'
 import { AUTH_AWS } from '../request/request'
+import { isDesktopApp } from '../shell/platform'
 
 const AUTH_DIGEST = 'digest'
 const AUTH_NTLM = 'ntlm'
@@ -9,6 +10,7 @@ const AUTH_JWT = 'jwt'
 const AUTH_ASAP = 'asap'
 const AUTH_HAWK = 'hawk'
 const AUTH_WS_SECURITY = 'wssecurity'
+const AUTH_KERBEROS = 'kerberos'
 
 const FIELD_TEXT = 'text'
 export const FIELD_SECRET = 'secret'
@@ -66,7 +68,7 @@ const scheme = (label, note, fields, section, webNote) => ({
   ...(section && { section }),
   fields,
   get note() {
-    return AUTH_SCHEMES_TEXT.notes[note]
+    return AUTH_SCHEMES_TEXT.notes[webNote && !isDesktopApp() ? webNote : note]
   },
   ...(webNote && {
     get webNote() {
@@ -154,4 +156,11 @@ export const SCHEMES = {
     field('passwordType', 'passwordType', FIELD_SELECT, { options: WSSE_PASSWORD_TYPES, fallback: WSSE_PASSWORD_TYPES[0].value }),
     field('timestampLifetime', 'timestamp', FIELD_TEXT, { hint: 'wsseTimestamp' }),
   ], 'wssecurity'),
+  [AUTH_KERBEROS]: scheme('Kerberos (Negotiate)', 'kerberos', [
+    field('username', 'username', FIELD_TEXT, { hint: 'signedInTicket' }),
+    field('password', 'password', FIELD_SECRET),
+    field('realm', 'realm', FIELD_TEXT, { hint: 'optional' }),
+    field('servicePrincipalName', 'spn', FIELD_TEXT, { placeholder: 'HTTP/intranet.example.com' }),
+    field('keytab', 'keytab', FIELD_TEXT, { hint: 'keytabUnix' }),
+  ], 'kerberos', 'kerberosWeb'),
 }
