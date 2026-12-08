@@ -29,6 +29,7 @@ const (
 	grantClientCredentials = "client_credentials"
 	grantPassword          = "password"
 	grantAuthorizationCode = "authorization_code"
+	grantImplicit          = "implicit"
 	credentialsInBody      = "body"
 	basicAuthHeader        = "basic_auth_header"
 	idTokenSource          = "id_token"
@@ -93,7 +94,7 @@ func hawkAuth(config engine.HawkAuth, includeHash bool) engine.Auth {
 func oauth2Auth(fields oauth2Fields) (engine.Auth, bool) {
 	grant := strings.ToLower(strings.TrimSpace(fields.Grant))
 	switch grant {
-	case grantClientCredentials, grantPassword, grantAuthorizationCode:
+	case grantClientCredentials, grantPassword, grantAuthorizationCode, grantImplicit:
 	default:
 		return engine.Auth{}, false
 	}

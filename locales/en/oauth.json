@@ -4,6 +4,7 @@
       "clientCredentials": "Client credentials",
       "password": "Password",
       "authorizationCode": "Authorization code",
+      "implicit": "Implicit",
       "deviceCode": "Device code"
     },
     "fields": {
@@ -46,6 +47,7 @@
     "noExpiry": "The provider did not report an expiry time.",
     "expires": "Expires {{expiry}}.",
     "expired": "Expired {{expiry}}. A new token is requested when it can be renewed without signing in.",
+    "expiredImplicit": "Expired {{expiry}}. The implicit grant cannot renew a token, so choose Get token to sign in again.",
     "signInNeeded": "This request needs an OAuth 2 token. Open the Auth tab and choose Get token.",
     "signInForEnvironment": "The OAuth 2 token was fetched with another environment, so it is not sent. Open the Auth tab and choose Get token to sign in for this environment.",
     "deviceExpired": "The device code expired before the sign-in finished. Get a token again.",
@@ -54,6 +56,7 @@
       "blocked": "The sign-in window was blocked. Allow pop-ups for this site and try again.",
       "timedOut": "No sign-in arrived within five minutes.",
       "noCode": "The provider did not return an authorization code.",
+      "noAccessToken": "The provider did not return an access token.",
       "refused": "The provider refused the sign-in: {{reason}}",
       "wrongIssuer": "The sign-in answer names the issuer \"{{received}}\" instead of \"{{expected}}\", so it was discarded."
     }

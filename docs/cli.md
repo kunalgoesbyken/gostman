@@ -71,6 +71,8 @@ An environment variable can read its value from HashiCorp Vault (KV 1 and 2), AW
 
 ### Reading files
 
+`--allow-aws-profiles` lets AWS Signature V4 requests that name a **Profile** read your AWS files (`~/.aws/credentials` and `~/.aws/config`, or the files named by `AWS_SHARED_CREDENTIALS_FILE` and `AWS_CONFIG_FILE`), use the cached `aws sso login` token and run the profile's `credential_process`. It is off by default, so a collection you did not write cannot sign requests with your AWS credentials. Without it, such a request stops with a message. See [AWS profiles](requests-and-responses.md#aws-profiles).
+
 `--allow-files` lets `{{$file(path)}}` and `{{$fileBase64(path)}}` read files for `run`, `send` and `load`; paths start at the workspace folder or the folder of the export file, or the current folder for a request given as a method and a URL, and cannot leave it. It is off by default, so a collection you did not write cannot send your files. See [Reading files](variables.md#reading-files).
 
 ### Data-driven runs
@@ -121,7 +123,7 @@ The JSON report has a `coverage` object (`operations` and `responses` with `tota
 
 ### OAuth 2 sign-ins
 
-The authorization code and device code grants need a person in a browser, so `run`, `send` and `mcp` cannot get their first token. Pass one with `--oauth-token-env NAME` (an access token) or `--oauth-refresh-token-env NAME` (a refresh token that the run exchanges at the request's token URL, with its client ID and secret). They are used for every request with those grants that has no token yet (for `mcp`, also by the agent's requests, with the tokens hidden from it like any credential), are kept in memory only and are never written to a workspace file. Client credentials and password grants fetch their own tokens as before.
+The authorization code, implicit and device code grants need a person in a browser, so `run`, `send` and `mcp` cannot get their first token. Pass one with `--oauth-token-env NAME` (an access token) or `--oauth-refresh-token-env NAME` (a refresh token that the run exchanges at the request's token URL, with its client ID and secret). They are used for every request with those grants that has no token yet (the implicit grant takes only an access token) (for `mcp`, also by the agent's requests, with the tokens hidden from it like any credential), are kept in memory only and are never written to a workspace file. Client credentials and password grants fetch their own tokens as before.
 
 ### Other run flags
 

@@ -140,7 +140,7 @@ The Type list in the Auth tab holds these choices:
 - OAuth 2.0.
 - Digest: Username and Password. The request is sent first without credentials and repeated with a Digest answer when the server challenges it.
 - NTLM: Username, Password and Domain. The handshake runs when the server asks for it.
-- AWS Signature V4: Access key ID, Secret access key, Session token, Region and Service.
+- AWS Signature V4: Service, plus either Access key ID and Secret access key (with an optional Session token) or a Profile. Region is required unless the profile sets one. See [AWS profiles](#aws-profiles).
 - OAuth 1.0: consumer key and secret, access token and token secret, signature method (HMAC-SHA1, HMAC-SHA256, RSA-SHA1, RSA-SHA256 or PLAINTEXT), and optional realm, callback URL, verifier, nonce and timestamp. Send in chooses Authorization header, Query params or Form body.
 - Akamai EdgeGrid: Client token, Client secret and Access token are required. Headers to sign, Max body size, Nonce and Timestamp are optional.
 - WS-Security: adds a SOAP `wsse:Security` header with a UsernameToken (plain or digest) and an optional Timestamp; see [WS-Security](protocols.md#ws-security).
@@ -156,21 +156,35 @@ Password, token and secret fields accept `{{variables}}` like other fields, with
 
 OAuth 2.0 has these fields:
 
-- Grant type: Client credentials, Password, Authorization code or Device code.
+- Grant type: Client credentials, Password, Authorization code, Implicit or Device code.
 - Issuer, with **Discover**: enter the provider's issuer, such as `https://login.example.com/realm`, and Discover reads its `/.well-known/openid-configuration` and fills in the authorization, token and device authorization URLs. The document must name the same issuer, or nothing is filled in. With an issuer set, a sign-in answer that names another issuer is discarded; an issuer written with variables is compared after they are filled in. An issuer written as a variable, such as `{{idp}}`, is kept as you wrote it, and the URLs it fills in start with the variable, such as `{{idp}}/token`, so each environment can point at its own provider.
-- Authorization URL and Callback URL, for Authorization code only.
+- Authorization URL and Callback URL, for Authorization code and Implicit.
 - Device authorization URL, for Device code only.
-- Token URL, Client ID, Client secret and Scope.
+- Token URL and Client secret, for every grant except Implicit. Client ID and Scope for all of them.
 - Username and Password, for the Password grant only.
-- Send credentials in: Basic auth header or Request body.
+- Send credentials in: Basic auth header or Request body, for every grant except Implicit.
 - Use PKCE, for Authorization code only.
 - Header prefix.
 - Send the ID token instead of the access token: sends the OpenID Connect ID token the provider returned, for APIs that expect it. The provider returns one when the scope includes `openid`.
 - Access token, or ID token when the option above is on.
 
-Get token requests a token and Clear token removes it. The panel shows whether a token exists and when it expires. For Authorization code, the panel waits for you to finish signing in in your browser, and Cancel stops the wait. In the web version the sign-in opens in a pop-up; if you close it before you finish, choose Cancel. For Device code, the panel shows a code and a link to the provider's sign-in page; open it on any device, enter the code, and the token arrives when you finish. Cancel stops the wait. For the callback address to register with your provider, see [Scripts and checks](scripting-and-settings.md#oauth-20-callback).
+Get token requests a token and Clear token removes it. The panel shows whether a token exists and when it expires. For Authorization code and Implicit, the panel waits for you to finish signing in in your browser, and Cancel stops the wait. In the web version the sign-in opens in a pop-up; if you close it before you finish, choose Cancel. For Device code, the panel shows a code and a link to the provider's sign-in page; open it on any device, enter the code, and the token arrives when you finish. Cancel stops the wait. For the callback address to register with your provider, see [Scripts and checks](scripting-and-settings.md#oauth-20-callback).
+
+The Implicit grant (`response_type=token`) takes the access token straight from the sign-in answer, so it has no token URL, client secret, PKCE or refresh token. Gostman checks that the answer carries the `state` it sent, keeps the token until the `expires_in` the provider reported (no expiry is shown when it reports none), and asks you to choose Get token again after that. The provider returns the token in the part of the address after `#`, which a browser never sends to a server: the desktop app opens its sign-in page in your browser, and a small page on `localhost` reads that part and hands it to the app; the web version reads it in the pop-up. Register the same Callback URL as for Authorization code. OAuth 2.1 drops this grant, so use Authorization code with PKCE when the provider offers it.
 
 A token belongs to the environment that was active when it was fetched or typed in. After you switch environments it is not sent: the panel says so, a client credentials or password token is fetched again for the new environment, and the other grants ask you to choose Get token. Tokens saved by an earlier version of Gostman have no environment, so they are treated the same way once.
+
+### AWS profiles
+
+AWS Signature V4 can read its keys from your AWS files instead of the request. Type a profile name in **Profile** (it accepts `{{variables}}`, so each environment can use its own) and Gostman reads it the way the AWS CLI does, from `~/.aws/credentials` and `~/.aws/config`, or the files named by `AWS_SHARED_CREDENTIALS_FILE` and `AWS_CONFIG_FILE`. The profile can hold:
+
+- Static keys, `aws_access_key_id`, `aws_secret_access_key` and `aws_session_token`. A key in the credentials file wins over the same key in the config file.
+- An SSO login, either `sso_session` with an `[sso-session]` section or the older `sso_start_url` settings. Gostman uses the token that `aws sso login --profile NAME` saved under `~/.aws/sso/cache` and asks the SSO portal for the role's keys. When the token is missing or has expired, the send stops with a message that tells you to run that command. Gostman never renews the login itself.
+- A `credential_process` command, which prints the keys as JSON. It runs only where commands are allowed: in the desktop app for a trusted folder, and in the CLI with `--allow-aws-profiles`. A command that prints an `Expiration` is not run again until then.
+
+Keys typed in the request win over the profile, and an empty Region takes the profile's `region`. Keys from a profile are kept in memory until one minute before they expire, are never saved in the collection, history or exports, and are hidden from agents and AI prompts like any other credential. A profile that uses `role_arn` to assume a role is not supported and says so.
+
+Profiles work in the desktop app, in `gostman run`, `flow`, `send` and `load` with `--allow-aws-profiles`, and not on the web, in agent sessions or in folders you have not trusted, because those cannot read your AWS files. There the send stops with a message instead of going out unsigned.
 
 ### Vars
 

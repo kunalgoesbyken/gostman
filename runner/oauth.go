@@ -36,7 +36,7 @@ func (c tokenCache) recall(config engine.OAuth2) engine.OAuth2 {
 }
 
 func needsSignIn(config engine.OAuth2) bool {
-	return config.Grant == engine.GrantAuthorizationCode || config.Grant == engine.GrantDeviceCode
+	return config.Grant == engine.GrantAuthorizationCode || config.Grant == engine.GrantDeviceCode || config.Grant == engine.GrantImplicit
 }
 
 func seeded(config engine.OAuth2, given engine.Token) engine.OAuth2 {

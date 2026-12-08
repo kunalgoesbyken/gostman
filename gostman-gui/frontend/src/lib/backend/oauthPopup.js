@@ -13,19 +13,24 @@ export const isOAuthCallback = () => window.location.pathname === OAUTH_CALLBACK
 
 export function relayOAuthCallback() {
   const channel = new BroadcastChannel(CHANNEL_NAME)
-  channel.postMessage(Object.fromEntries(new URLSearchParams(window.location.search)))
+  const fragment = new URLSearchParams(window.location.hash.slice(1))
+  channel.postMessage({ ...Object.fromEntries(fragment), ...Object.fromEntries(new URLSearchParams(window.location.search)) })
   channel.close()
   window.close()
 }
 
-function readAnswer(answer, issuer) {
+function readAnswer(answer, issuer, implicit) {
   if (issuer && answer.iss && answer.iss !== issuer) throw new Error(TEXT.wrongIssuer(answer.iss, issuer))
   if (answer.error) throw new Error(TEXT.refused(answer.error_description || answer.error))
+  if (implicit) {
+    if (!answer.access_token) throw new Error(TEXT.noAccessToken)
+    return { accessToken: answer.access_token, idToken: answer.id_token ?? '', expiresIn: answer.expires_in ?? '', issuer: answer.iss ?? '' }
+  }
   if (!answer.code) throw new Error(TEXT.noCode)
   return { code: answer.code, issuer: answer.iss ?? '' }
 }
 
-export function signInWithPopup(url, state, issuer = '') {
+export function signInWithPopup(url, state, issuer = '', implicit = false) {
   cancelPending()
   const popup = window.open(url, CHANNEL_NAME, POPUP_FEATURES)
   if (!popup) return Promise.reject(new Error(TEXT.blocked))
@@ -50,7 +55,7 @@ export function signInWithPopup(url, state, issuer = '') {
     channel.onmessage = (event) => {
       if (event.data?.state !== state) return
       try {
-        succeed(readAnswer(event.data, issuer))
+        succeed(readAnswer(event.data, issuer, implicit))
       } catch (error) {
         fail(error)
       }

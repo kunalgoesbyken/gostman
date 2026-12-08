@@ -12,16 +12,17 @@ import (
 )
 
 const (
-	hiddenPrefix  = "redacted:"
-	headerPrefix  = hiddenPrefix + "header."
-	cookiePrefix  = hiddenPrefix + "cookie."
-	queryPrefix   = hiddenPrefix + "query."
-	bodyPrefix    = hiddenPrefix + "body."
-	schemeDivider = " "
-	cookieDivider = ";"
-	cookieHeader  = "cookie"
-	queryStart    = "?"
-	fragmentStart = "#"
+	hiddenPrefix   = "redacted:"
+	headerPrefix   = hiddenPrefix + "header."
+	cookiePrefix   = hiddenPrefix + "cookie."
+	awsIssuedLabel = hiddenPrefix + "aws.profile"
+	queryPrefix    = hiddenPrefix + "query."
+	bodyPrefix     = hiddenPrefix + "body."
+	schemeDivider  = " "
+	cookieDivider  = ";"
+	cookieHeader   = "cookie"
+	queryStart     = "?"
+	fragmentStart  = "#"
 )
 
 var credentialHeaders = map[string]bool{
@@ -291,6 +292,11 @@ func (c *Client) absorbShared() {
 	for _, token := range c.session.Tokens() {
 		for _, field := range tokenFields(&token) {
 			c.learnResolved(field.label, *field.value)
+		}
+	}
+	if profiles := c.policy.AWSProfiles; profiles != nil {
+		for _, value := range profiles.Issued() {
+			c.learnResolved(awsIssuedLabel, value)
 		}
 	}
 }

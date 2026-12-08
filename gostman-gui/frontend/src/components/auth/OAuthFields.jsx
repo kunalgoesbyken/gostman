@@ -14,6 +14,7 @@ import {
   GRANTS,
   GRANT_AUTHORIZATION_CODE,
   GRANT_DEVICE_CODE,
+  GRANT_IMPLICIT,
   GRANT_PASSWORD,
   callbackUrlFor,
   hasToken,
@@ -33,7 +34,7 @@ const CHECKBOX_CLASS = "h-7 justify-start self-start"
 function pendingSummary(config, tokenRequest) {
   if (tokenRequest.isDiscovering) return TEXT.discovering
   if (tokenRequest.device) return TEXT.waitingForDevice
-  return config.grant === GRANT_AUTHORIZATION_CODE ? TEXT.waitingForBrowser : TEXT.requesting
+  return config.grant === GRANT_AUTHORIZATION_CODE || config.grant === GRANT_IMPLICIT ? TEXT.waitingForBrowser : TEXT.requesting
 }
 
 function tokenSummary(config, tokenRequest, environmentId) {
@@ -44,7 +45,8 @@ function tokenSummary(config, tokenRequest, environmentId) {
   if (sentToken(config) === "") return TEXT.noIdToken
   if (config.expiresAt === 0) return TEXT.noExpiry
   const expiry = formatDateTime(config.expiresAt)
-  return isTokenFresh(config) ? TEXT.expires(expiry) : TEXT.expired(expiry)
+  if (isTokenFresh(config)) return TEXT.expires(expiry)
+  return config.grant === GRANT_IMPLICIT ? TEXT.expiredImplicit(expiry) : TEXT.expired(expiry)
 }
 
 function DeviceCode({ device }) {
@@ -127,7 +129,9 @@ export function OAuthFields({ auth, onFieldChange, tokenRequest, actions }) {
   const environmentId = useAppStore((state) => findActiveEnvironment(state)?.id || "")
   const onConfigChange = (field) => (value) => onFieldChange("oauth2")({ ...config, [field]: value })
   const onTokenChange = (field) => (value) => onFieldChange("oauth2")({ ...config, [field]: value, tokenEnvironment: environmentId })
-  const usesBrowser = config.grant === GRANT_AUTHORIZATION_CODE
+  const isImplicit = config.grant === GRANT_IMPLICIT
+  const usesBrowser = config.grant === GRANT_AUTHORIZATION_CODE || isImplicit
+  const usesExchange = !isImplicit
   const usesDevice = config.grant === GRANT_DEVICE_CODE
   const callback = actions.oauthCallback
 
@@ -162,15 +166,19 @@ export function OAuthFields({ auth, onFieldChange, tokenRequest, actions }) {
           <TextInput value={config.deviceUrl} onChange={onConfigChange("deviceUrl")} placeholder={TEXT.fields.deviceUrlPlaceholder} />
         </Field>
       )}
-      <Field label={TEXT.fields.tokenUrl}>
-        <TextInput value={config.tokenUrl} onChange={onConfigChange("tokenUrl")} placeholder={TEXT.fields.tokenUrlPlaceholder} />
-      </Field>
+      {usesExchange && (
+        <Field label={TEXT.fields.tokenUrl}>
+          <TextInput value={config.tokenUrl} onChange={onConfigChange("tokenUrl")} placeholder={TEXT.fields.tokenUrlPlaceholder} />
+        </Field>
+      )}
       <Field label={TEXT.fields.clientId}>
         <TextInput value={config.clientId} onChange={onConfigChange("clientId")} />
       </Field>
-      <Field label={TEXT.fields.clientSecret}>
-        <SecretInput value={config.clientSecret} onChange={onConfigChange("clientSecret")} />
-      </Field>
+      {usesExchange && (
+        <Field label={TEXT.fields.clientSecret}>
+          <SecretInput value={config.clientSecret} onChange={onConfigChange("clientSecret")} />
+        </Field>
+      )}
       {config.grant === GRANT_PASSWORD && (
         <>
           <Field label={TEXT.fields.username}>
@@ -184,16 +192,18 @@ export function OAuthFields({ auth, onFieldChange, tokenRequest, actions }) {
       <Field label={TEXT.fields.scope}>
         <TextInput value={config.scope} onChange={onConfigChange("scope")} placeholder={TEXT.fields.scopePlaceholder} />
       </Field>
-      <Field label={TEXT.fields.credentialsIn}>
-        <Select
-          value={config.credentialsIn || CREDENTIALS_IN_HEADER}
-          onChange={(event) => onConfigChange("credentialsIn")(event.target.value)}
-        >
-          <option value={CREDENTIALS_IN_HEADER}>{TEXT.fields.credentialsHeader}</option>
-          <option value={CREDENTIALS_IN_BODY}>{TEXT.fields.credentialsBody}</option>
-        </Select>
-      </Field>
-      {usesBrowser && (
+      {usesExchange && (
+        <Field label={TEXT.fields.credentialsIn}>
+          <Select
+            value={config.credentialsIn || CREDENTIALS_IN_HEADER}
+            onChange={(event) => onConfigChange("credentialsIn")(event.target.value)}
+          >
+            <option value={CREDENTIALS_IN_HEADER}>{TEXT.fields.credentialsHeader}</option>
+            <option value={CREDENTIALS_IN_BODY}>{TEXT.fields.credentialsBody}</option>
+          </Select>
+        </Field>
+      )}
+      {config.grant === GRANT_AUTHORIZATION_CODE && (
         <Checkbox checked={config.pkce} onChange={(event) => onConfigChange("pkce")(event.target.checked)} className={CHECKBOX_CLASS}>
           {TEXT.fields.pkce}
         </Checkbox>

@@ -4,6 +4,7 @@
       "username": "Username",
       "password": "Password",
       "domain": "Domain",
+      "profile": "Profile",
       "accessKeyId": "Access key ID",
       "secretAccessKey": "Secret access key",
       "sessionToken": "Session token",
@@ -52,6 +53,7 @@
       "generated": "Generated when empty",
       "commaSeparated": "Comma separated, optional",
       "optional": "Optional",
+      "awsProfile": "Optional: a profile from your AWS files",
       "expiry": "1h, or seconds",
       "jwtExpiry": "Optional: adds iat and exp, for example 1h or 900",
       "wsseTimestamp": "Optional: adds a Timestamp valid for 5m, or seconds"
@@ -68,7 +70,8 @@
     "notes": {
       "digest": "The request is sent first without credentials and repeated with a Digest answer when the server challenges it.",
       "ntlm": "The NTLM handshake runs automatically when the server asks for it.",
-      "aws": "Access key, secret key, region and service are required to sign the request.",
+      "aws": "The service is required to sign the request. Give an access key and secret key, or a profile from your AWS files. A typed key pair wins over the profile, and an empty region comes from the profile.",
+      "awsWeb": "AWS profiles are read from the AWS files on this computer, so they work in the desktop app and the command line, not on the web.",
       "oauth1": "Form body places the parameters in the request body, which is only valid for form-encoded requests.",
       "edgegrid": "Client token, client secret and access token are required to sign the request.",
       "jwt": "The token is signed again for every request, so {{timestamp}} in the payload stays current. Expires after adds iat and exp.",

@@ -65,6 +65,7 @@ const GRANT_LABELS = {
   client_credentials: 'Client credentials',
   password: 'Password',
   authorization_code: 'Authorization code',
+  implicit: 'Implicit',
 }
 
 const asArray = (value) => (Array.isArray(value) ? value : [])

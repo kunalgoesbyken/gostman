@@ -1,8 +1,8 @@
 import { AUTH_SCHEMES_TEXT } from './authSchemesText'
+import { AUTH_AWS } from '../request/request'
 
 const AUTH_DIGEST = 'digest'
 const AUTH_NTLM = 'ntlm'
-const AUTH_AWS = 'awsv4'
 const AUTH_OAUTH1 = 'oauth1'
 const AUTH_EDGEGRID = 'edgegrid'
 const AUTH_JWT = 'jwt'
@@ -61,25 +61,31 @@ const credentials = [
   field('password', 'password', FIELD_SECRET),
 ]
 
-const scheme = (label, note, fields, section) => ({
+const scheme = (label, note, fields, section, webNote) => ({
   label,
   ...(section && { section }),
   fields,
   get note() {
     return AUTH_SCHEMES_TEXT.notes[note]
   },
+  ...(webNote && {
+    get webNote() {
+      return AUTH_SCHEMES_TEXT.notes[webNote]
+    },
+  }),
 })
 
 export const SCHEMES = {
   [AUTH_DIGEST]: scheme('Digest', 'digest', credentials),
   [AUTH_NTLM]: scheme('NTLM', 'ntlm', [...credentials, field('domain', 'domain', FIELD_TEXT)]),
   [AUTH_AWS]: scheme('AWS Signature V4', 'aws', [
+    field('profile', 'profile', FIELD_TEXT, { hint: 'awsProfile' }),
     field('accessKeyId', 'accessKey', FIELD_TEXT),
     field('secretAccessKey', 'secretKey', FIELD_SECRET),
     field('sessionToken', 'sessionToken', FIELD_SECRET),
     field('region', 'region', FIELD_TEXT, { placeholder: 'us-east-1' }),
     field('service', 'service', FIELD_TEXT, { placeholder: 'execute-api' }),
-  ], 'aws'),
+  ], 'aws', 'awsWeb'),
   [AUTH_OAUTH1]: scheme('OAuth 1.0', 'oauth1', [
     field('consumerKey', 'consumerKey', FIELD_TEXT),
     field('consumerSecret', 'consumerSecret', FIELD_SECRET),

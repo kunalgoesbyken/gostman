@@ -36,6 +36,7 @@ type AWSAuth struct {
 	SessionToken string `json:"sessionToken"`
 	Region       string `json:"region"`
 	Service      string `json:"service"`
+	Profile      string `json:"profile"`
 }
 
 func SignAWS(config AWSAuth, request *http.Request, body []byte) {

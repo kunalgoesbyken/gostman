@@ -109,7 +109,7 @@ Scripts run in an isolated worker with no network access of their own and stop a
 Listed in the summary:
 
 - Template tags without an equivalent, as above.
-- The OAuth 2.0 implicit grant and the `audience` parameter, and the `netrc` auth type.
+- The `audience` parameter of OAuth 2.0, and the `netrc` auth type.
 - gRPC requests that load their services from a Buf schema registry.
 - Socket.IO payloads with more than one argument: Gostman sends the first.
 - Unit tests that target no request.
