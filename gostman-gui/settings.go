@@ -149,13 +149,13 @@ func describeCollection(folder *workspace.Workspace) (string, CollectionNetwork,
 		return "", CollectionNetwork{}, workspace.Network{}
 	}
 	network, err := folder.Network()
-	memory, _ := recallWorkspace(folder.Root())
-	status := CollectionNetwork{Proxy: network.Proxy, NoProxy: network.NoProxy, CA: network.CA, Resolve: network.Resolve, IPVersion: network.IPVersion, Restricted: !memory.Trusted}
+	trusted := trustedFolder(folder.Root())
+	status := CollectionNetwork{Proxy: network.Proxy, NoProxy: network.NoProxy, CA: network.CA, Resolve: network.Resolve, IPVersion: network.IPVersion, Restricted: !trusted}
 	if err != nil {
 		status.Error = err.Error()
 	}
 	encoded, _ := json.Marshal(network)
-	return strings.Join([]string{folder.Root(), string(encoded), status.Error, strconv.FormatBool(memory.Trusted)}, "\n"), status, network
+	return strings.Join([]string{folder.Root(), string(encoded), status.Error, strconv.FormatBool(trusted)}, "\n"), status, network
 }
 
 func (s *networkState) refresh() {

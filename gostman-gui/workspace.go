@@ -443,7 +443,7 @@ func workspaceFiles() engine.FileReader {
 	root := store.folder.Root()
 	read := engine.FolderFiles(root)
 	return func(path string) ([]byte, error) {
-		if err := requireTrust(root); err != nil {
+		if err := requireTrust(root, untrustedFiles); err != nil {
 			return nil, err
 		}
 		return read(path)
@@ -458,7 +458,7 @@ func workspaceAttachments() engine.FileOpener {
 	}
 	root := store.folder.Root()
 	return func(path string) (*os.File, error) {
-		if err := requireTrust(root); err != nil {
+		if err := requireTrust(root, untrustedFiles); err != nil {
 			return nil, err
 		}
 		return open(path)
@@ -479,13 +479,6 @@ func (a *App) AttachmentSize(path string) (int64, error) {
 		return 0, fmt.Errorf("%q is not a regular file", path)
 	}
 	return info.Size(), nil
-}
-
-func requireTrust(root string) error {
-	if memory, err := recallWorkspace(root); err != nil || !memory.Trusted {
-		return errors.New(untrustedFiles)
-	}
-	return nil
 }
 
 func (a *App) TrustWorkspace() error {

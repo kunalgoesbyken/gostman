@@ -28,8 +28,3 @@ func (a *App) mcpPolicy() engine.Policy {
 	policy.RunCommands = isTrustedHere()
 	return policy
 }
-
-func isTrustedHere() bool {
-	store, isFolder := storage.current().(folderStore)
-	return !isFolder || requireTrust(store.folder.Root()) == nil
-}

@@ -4,12 +4,18 @@ const WEB_SOCKET_PROTOCOLS = ['ws:', 'wss:']
 const TCP_PROTOCOLS = ['mqtt:', 'mqtts:']
 const SOCKET_PROTOCOLS = [...WEB_SOCKET_PROTOCOLS, ...TCP_PROTOCOLS]
 const SCHEME_SEPARATOR = '//'
-const UPGRADED_PROTOCOLS = { 'http:': 'ws:', 'https:': 'wss:' }
-const DOWNGRADED_PROTOCOLS = { 'ws:': 'http:', 'wss:': 'https:', 'mqtt:': 'http:', 'mqtts:': 'https:' }
+export const UPGRADED_PROTOCOLS = { 'http:': 'ws:', 'https:': 'wss:' }
+export const DOWNGRADED_PROTOCOLS = { 'ws:': 'http:', 'wss:': 'https:', 'mqtt:': 'http:', 'mqtts:': 'https:' }
 
 const startsWithProtocol = (address, protocols) => {
   const text = address.trim().toLowerCase()
   return protocols.some((protocol) => text.startsWith(protocol + SCHEME_SEPARATOR))
+}
+
+export function swapProtocol(address, protocols) {
+  const lowered = address.toLowerCase()
+  const protocol = Object.keys(protocols).find((candidate) => lowered.startsWith(candidate + SCHEME_SEPARATOR))
+  return protocol ? protocols[protocol] + address.slice(protocol.length) : address
 }
 
 export const isSocketURL = (address) => startsWithProtocol(address, SOCKET_PROTOCOLS)

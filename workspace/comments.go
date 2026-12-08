@@ -327,22 +327,27 @@ func cleanAuthor(author CommentAuthor) (CommentAuthor, error) {
 	return author, nil
 }
 
-func (w *Workspace) targetName(kind, id string) (string, bool) {
+type targetPlace struct {
+	name string
+	path string
+}
+
+func (w *Workspace) locate(kind, id string) (targetPlace, bool) {
 	switch kind {
 	case TargetRequest:
 		if entry := w.requests[id]; entry != nil {
-			return entry.request.Name, true
+			return targetPlace{entry.request.Name, entry.path}, true
 		}
 	case TargetFolder:
 		if entry := w.folders[id]; entry != nil {
-			return entry.folder.Name, true
+			return targetPlace{entry.folder.Name, joinPath(entry.dir, FolderFileName)}, true
 		}
 	case TargetEnvironment:
 		if entry := w.environments[id]; entry != nil {
-			return entry.environment.Name, true
+			return targetPlace{entry.environment.Name, entry.path}, true
 		}
 	}
-	return "", false
+	return targetPlace{}, false
 }
 
 func (w *Workspace) makeDirectories(relative string) error {
@@ -394,11 +399,11 @@ func (w *Workspace) AddComment(kind, id string, author CommentAuthor, text strin
 	if err != nil {
 		return "", err
 	}
-	name, found := w.targetName(kind, id)
+	place, found := w.locate(kind, id)
 	if !found {
 		return "", fmt.Errorf("there is no %s with that id in this folder", kind)
 	}
-	record, err := w.newRecord(RecordComment, CommentTarget{Kind: kind, Id: id, Name: name}, author, text)
+	record, err := w.newRecord(RecordComment, CommentTarget{Kind: kind, Id: id, Name: place.name}, author, text)
 	if err != nil {
 		return "", err
 	}
@@ -476,19 +481,6 @@ func (w *Workspace) DeleteCommentThread(thread string) error {
 func (w *Workspace) FilePath(kind, id string) (string, bool) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
-	switch kind {
-	case TargetRequest:
-		if entry := w.requests[id]; entry != nil {
-			return entry.path, true
-		}
-	case TargetFolder:
-		if entry := w.folders[id]; entry != nil {
-			return joinPath(entry.dir, FolderFileName), true
-		}
-	case TargetEnvironment:
-		if entry := w.environments[id]; entry != nil {
-			return entry.path, true
-		}
-	}
-	return "", false
+	place, found := w.locate(kind, id)
+	return place.path, found
 }

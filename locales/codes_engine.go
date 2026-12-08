@@ -14,6 +14,7 @@ const (
 	EngineAwsCommandOutput                 Code = "engineMessages.aws.commandOutput"
 	EngineAwsCommandsOff                   Code = "engineMessages.aws.commandsOff"
 	EngineAwsCredentialsExpired            Code = "engineMessages.aws.credentialsExpired"
+	EngineAwsFileTooLarge                  Code = "engineMessages.aws.fileTooLarge"
 	EngineAwsFileUnreadable                Code = "engineMessages.aws.fileUnreadable"
 	EngineAwsProfileEmpty                  Code = "engineMessages.aws.profileEmpty"
 	EngineAwsProfileNotFound               Code = "engineMessages.aws.profileNotFound"
@@ -91,6 +92,7 @@ const (
 	EngineKerberosUnreplayable             Code = "engineMessages.kerberos.unreplayable"
 	EngineKerberosUntrusted                Code = "engineMessages.kerberos.untrusted"
 	EngineMcpCommandsOff                   Code = "engineMessages.mcp.commandsOff"
+	EngineMcpEncodeFailed                  Code = "engineMessages.mcp.encodeFailed"
 	EngineNetworkCertificateExpired        Code = "engineMessages.network.certificateExpired"
 	EngineNetworkCertificateExpiredRelayed Code = "engineMessages.network.certificateExpiredRelayed"
 	EngineNetworkDial                      Code = "engineMessages.network.dial"
@@ -126,5 +128,7 @@ const (
 	EngineRequestUrlSchemeTypo             Code = "engineMessages.request.urlSchemeTypo"
 	EngineRequestVariablesInvalid          Code = "engineMessages.request.variablesInvalid"
 	EngineRequestVariablesTooDeep          Code = "engineMessages.request.variablesTooDeep"
+	EngineSocketsBadAddress                Code = "engineMessages.sockets.badAddress"
+	EngineSocketsUntrusted                 Code = "engineMessages.sockets.untrusted"
 	EngineVariablesCannotFill              Code = "engineMessages.variables.cannotFill"
 )

@@ -116,7 +116,8 @@
     "notGrpc": "this address answered with {{type}}, not gRPC. Check the address and port, or change the gRPC transport in Settings if the server speaks gRPC-Web or Connect"
   },
   "mcp": {
-    "commandsOff": "local MCP servers run only in the desktop app"
+    "commandsOff": "local MCP servers run only in the desktop app",
+    "encodeFailed": "the message cannot be encoded: {{detail}}"
   },
   "aws": {
     "unavailable": "AWS profiles are read from the AWS files on this computer, so they work in the desktop app (in a folder you trust) and in the command line with --allow-aws-profiles, not on the web",
@@ -130,7 +131,8 @@
     "commandsOff": "the AWS profile \"{{profile}}\" runs a credential_process command, and commands are off here; the desktop app runs them in a folder you trust, and the command line with --allow-aws-profiles",
     "commandFailed": "the credential_process of the AWS profile \"{{profile}}\" failed: {{detail}}",
     "commandOutput": "the credential_process of the AWS profile \"{{profile}}\" did not print credentials in the expected JSON format",
-    "credentialsExpired": "the credentials of the AWS profile \"{{profile}}\" had already expired when they arrived"
+    "credentialsExpired": "the credentials of the AWS profile \"{{profile}}\" had already expired when they arrived",
+    "fileTooLarge": "the file is larger than {{size}} MB"
   },
   "kerberos": {
     "unavailable": "Kerberos sign-in works only in the desktop app and the Gostman command line, because they use your own ticket. The web app and the hosted proxy have no ticket to send. Open this request in the desktop app, or run it with gostman run or gostman send.",
@@ -155,5 +157,9 @@
     "keytabWindows": "Keytabs are not used on Windows. Leave the keytab empty and sign in with your Windows account, or give a username and password.",
     "credentials": "Windows could not provide credentials for this sign-in. {{detail}}",
     "context": "Windows could not start Negotiate for {{spn}}. {{detail}}"
+  },
+  "sockets": {
+    "untrusted": "this folder is not trusted, so it cannot open a raw TCP connection; trust the folder first",
+    "badAddress": "\"{{address}}\" is not a broker address, write it as mqtt://host:1883 or mqtts://host:8883"
   }
 }

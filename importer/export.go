@@ -10,6 +10,7 @@ import (
 	"strings"
 	"unicode"
 
+	"github.com/kunalgoesbyken/gostman/locales"
 	"github.com/kunalgoesbyken/gostman/workspace"
 )
 
@@ -77,7 +78,7 @@ func Export(format string, collection workspace.Collection, options Options) ([]
 func SkippedLinks(problems []workspace.LinkProblem) []string {
 	warnings := make([]string, len(problems))
 	for index, problem := range problems {
-		warnings[index] = problem.Message + " It was left out of the export."
+		warnings[index] = locales.New(locales.ImporterLinkSkipped, locales.Params{"problem": problem.Message}).String()
 	}
 	return warnings
 }

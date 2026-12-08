@@ -5,12 +5,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"slices"
 	"strings"
 
 	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/importer"
-	"github.com/kunalgoesbyken/gostman/mcpclient"
 	"github.com/kunalgoesbyken/gostman/openapi"
 	"github.com/kunalgoesbyken/gostman/scan"
 	"github.com/kunalgoesbyken/gostman/workspace"
@@ -87,19 +85,6 @@ func readsFilesAnywhere(result importer.Result) bool {
 	return err != nil || engine.ReadsFiles(string(encoded))
 }
 
-func runsCommands(requests []workspace.Request) bool {
-	for _, request := range requests {
-		if mcpclient.IsCommand(request.URL) {
-			return true
-		}
-	}
-	return false
-}
-
-func opensRawSockets(requests []workspace.Request) bool {
-	return slices.ContainsFunc(requests, func(request workspace.Request) bool { return engine.IsRawMethod(request.Method) })
-}
-
 func disarm(pre, post *string, auth *engine.Auth, label string) []string {
 	var removed []string
 	if hasText(*pre) || hasText(*post) {
@@ -171,13 +156,11 @@ func (d *Desk) refuseCredentials(current scene, text string, result importer.Res
 }
 
 func (d *Desk) checkImport(current scene, text string, result importer.Result) error {
-	switch {
-	case readsFilesAnywhere(result):
+	if readsFilesAnywhere(result) {
 		return errors.New("Not imported: it uses {{$file(...)}}, which reads files on this computer, so only the developer can import it, in the app or with gostman import.")
-	case opensRawSockets(result.Requests):
-		return errors.New("Not imported: it holds TCP, UDP or NATS requests, which open network connections from this computer, so only the developer can import it, in the app or with gostman import.")
-	case runsCommands(result.Requests):
-		return errors.New("Not imported: it holds requests that run local commands (stdio: addresses), so only the developer can import it, in the app or with gostman import.")
+	}
+	if err := refuseImportedCapabilities(result.Requests); err != nil {
+		return err
 	}
 	return d.refuseCredentials(current, text, result)
 }

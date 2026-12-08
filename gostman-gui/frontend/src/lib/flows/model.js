@@ -1,6 +1,6 @@
 import { isPlainObject, lookup } from '../dataUtils'
 import { normalizeAssertions } from '../scripting/assertions'
-import { MATCHES, MATCH_ALL, hasActiveCondition, normalizeConditions } from './conditions'
+import { MATCHES, MATCH_ALL, hasActiveCondition, normalizeFlowConditions } from './conditions'
 import { normalizeDeclared } from './declared'
 
 export { MATCH_ALL } from './conditions'
@@ -98,7 +98,7 @@ const valueOf = (raw) => {
 const caseOf = (raw) => ({
   label: text(raw.label),
   match: oneOf(raw.match, MATCHES, MATCH_ALL),
-  conditions: normalizeConditions(raw.conditions),
+  conditions: normalizeFlowConditions(raw.conditions),
   target: trimmed(raw.target),
 })
 
@@ -120,7 +120,7 @@ const FIELDS = {
     source: oneOf(raw.source, CONDITION_SOURCES, CONDITION_RESPONSE),
     step: trimmed(raw.step),
     match: oneOf(raw.match, MATCHES, MATCH_ALL),
-    conditions: normalizeConditions(raw.conditions),
+    conditions: normalizeFlowConditions(raw.conditions),
     then: trimmed(raw.then),
     else: trimmed(raw.else),
   }),
@@ -138,7 +138,7 @@ const FIELDS = {
     else: trimmed(raw.else),
   }),
   [STEP_REPEAT]: (raw, depth) => {
-    const until = normalizeConditions(raw.until)
+    const until = normalizeFlowConditions(raw.until)
     return {
       times: whole(raw.times, 1, MAX_PASSES, DEFAULT_PASSES),
       delayMs: whole(raw.delayMs, 0, MAX_DELAY_MS, 0),
@@ -153,7 +153,7 @@ const FIELDS = {
   },
   [STEP_PARALLEL]: (raw, depth) => ({
     match: oneOf(raw.match, MATCHES, MATCH_ALL),
-    until: normalizeConditions(raw.until),
+    until: normalizeFlowConditions(raw.until),
     timeoutMs: whole(raw.timeoutMs, 0, MAX_DELAY_MS, 0),
     onFailure: trimmed(raw.onFailure),
     steps: innerList(raw, depth),

@@ -72,7 +72,7 @@ func (l *httpLink) exchange(ctx context.Context, method string, body io.Reader, 
 func (l *httpLink) post(ctx context.Context, payload any, extra http.Header) (*http.Response, error) {
 	encoded, err := json.Marshal(payload)
 	if err != nil {
-		return nil, configError("the message cannot be encoded: %v", err)
+		return nil, encodeError(err)
 	}
 	return l.exchange(ctx, http.MethodPost, bytes.NewReader(encoded), extra)
 }

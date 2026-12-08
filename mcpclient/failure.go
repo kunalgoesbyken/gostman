@@ -24,6 +24,8 @@ func (f *failure) Unwrap() error {
 	return &locales.Error{Message: *f.localized}
 }
 
+func (f *failure) Unavailable() bool { return f.kind == engine.ErrorUnavailable }
+
 func (f *failure) response() engine.Response {
 	if f.localized != nil {
 		return engine.Failed(f.kind, *f.localized)
@@ -33,6 +35,10 @@ func (f *failure) response() engine.Response {
 
 func localizedFailure(kind string, said locales.Message) *failure {
 	return &failure{kind: kind, message: said.String(), localized: &said}
+}
+
+func encodeError(err error) error {
+	return localizedFailure(engine.ErrorConfig, locales.New(locales.EngineMcpEncodeFailed, locales.Params{"detail": err.Error()}))
 }
 
 func configError(format string, args ...any) error {

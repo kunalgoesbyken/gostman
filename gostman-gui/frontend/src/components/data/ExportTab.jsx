@@ -15,7 +15,7 @@ import { noteExport } from "../../lib/data/exportReminder"
 import { withoutSensitiveValues } from "../../lib/secrets/sensitiveNames"
 import { collectionFolders } from "../../lib/variables/environmentScope"
 import { collectionSelection } from "../../lib/data/shareContent"
-import { brokenLinks, resolveLinks, withoutBrokenLinks } from "../../lib/request/links"
+import { brokenLinks, usableLinks } from "../../lib/request/links"
 import { LINK_TEXT } from "../../lib/tree/treeText"
 import { cn } from "../../lib/utils"
 import {
@@ -228,7 +228,7 @@ export function ExportTab({ requests, folders, environments, globals, collection
 
   const format = formats.find((candidate) => candidate.value === formatId)
   const resolvesHere = !format.backend && format.value !== BACKUP_FORMAT
-  const exported = useMemo(() => (resolvesHere ? withoutBrokenLinks(resolveLinks(scoped.requests)) : scoped.requests), [resolvesHere, scoped.requests])
+  const exported = useMemo(() => (resolvesHere ? usableLinks(scoped.requests) : scoped.requests), [resolvesHere, scoped.requests])
   const skippedLinks = useMemo(() => (resolvesHere ? brokenLinks(scoped.requests) : []), [resolvesHere, scoped.requests])
   const data = useMemo(
     () => ({ ...scoped, requests: exported, globals, collectionVariables, variables: collectionId && variablesFor ? variablesFor(collectionId) : variables, settings, sharedOrder, flows: collectionId ? [] : flows }),

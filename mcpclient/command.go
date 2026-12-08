@@ -210,7 +210,7 @@ func (c *commandLink) exited() bool {
 func (c *commandLink) write(payload any) error {
 	encoded, err := json.Marshal(payload)
 	if err != nil {
-		return configError("the message cannot be encoded: %v", err)
+		return encodeError(err)
 	}
 	if _, err := c.input.Write(append(encoded, '\n')); err != nil {
 		return c.stopped()

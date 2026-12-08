@@ -11,10 +11,11 @@ import { Notice, ResizablePane, SectionLabel, SPLIT_LIST, SPLIT_PANES } from "..
 import { EDGE_END } from "../../hooks/usePaneResize"
 import { ENVIRONMENT_PANE } from "../../lib/shell/layout"
 import { SegmentedControl } from "../ui/segmented"
-import { Switch } from "../ui/switch"
 import { Select } from "../ui/select"
 import { CollectionVariablesTable } from "./CollectionVariablesTable"
-import { EnvironmentTable } from "./EnvironmentTable"
+import { EnvironmentTable, READ_ONLY_FEATURES } from "./EnvironmentTable"
+import { ProcessEnvEditor } from "./ProcessEnvEditor"
+import { ProtectedToggle } from "./ProtectedToggle"
 import { SearchField } from "../sidebar/SearchField"
 import { SecretsDialog } from "../auth/SecretsDialog"
 import { ENVIRONMENT_TEXT as TEXT } from "../../lib/variables/environmentText"
@@ -22,13 +23,11 @@ import { SECRETS_TEXT } from "../../lib/secrets/secretsText"
 import { isDesktopShell } from "../../lib/shell/windowControls"
 import { SCOPE_COLLECTION, SCOPE_GLOBAL, dotEnvEntries, environmentEntries, inheritedEntries, sessionEntries, withEntries } from "../../lib/variables/variableScopes"
 import { extendCandidates, isProtectedEnvironment, resolveChain } from "../../lib/variables/environmentChain"
-import { forgetApproval } from "../../lib/run/protectedGuard"
 import { collectionFolders, environmentGroups, holdsCollections, scopeForNew, variableHolderFor } from "../../lib/variables/environmentScope"
 import { useEnvironmentChoice } from "../../hooks/useEnvironmentChoice"
 import { keepEnvironment } from "../../lib/tree/trashSession"
 import { createEnvironment, useAppStore } from "../../store/appStore"
 import { RowButton } from "../ui/interactive"
-import { messageOf } from "../../lib/response/responseError"
 import { LastChangeLine } from "../git/LastChangeLine"
 
 const COLLECTION_VARIABLES_ID = "collection-variables"
@@ -41,7 +40,6 @@ const SCOPE_OPTIONS = [
   { value: SCOPE_GLOBAL, get label() { return TEXT.globalsTab } },
 ]
 const ENVIRONMENT_FEATURES = { enabled: true, secret: true, references: true, readOnly: false }
-const DOT_ENV_FEATURES = { enabled: false, secret: false, readOnly: true }
 
 const ENVIRONMENTS_WINDOW = toolWindow("environments", "wide")
 
@@ -146,11 +144,6 @@ function EnvironmentEditor({ git, scope, environment, environments, isActive, sc
     addEnvironmentTo(scope, { ...copy, color: environment.color, extends: environment.extends, meta: environment.meta, protected: environment.protected === true })
   }
 
-  const editProtected = (isProtected) => {
-    patch({ protected: isProtected })
-    forgetApproval(environment.id)
-  }
-
   const remove = () => showConfirm(
     TEXT.remove,
     TEXT.confirmDelete(environment.name),
@@ -169,12 +162,7 @@ function EnvironmentEditor({ git, scope, environment, environments, isActive, sc
         <ColorPicker label={TEXT.colour} value={environment.color} onChange={(color) => patch({ color })} />
         <ExtendsSelect environment={environment} environments={environments} folders={folders} onChange={(parent) => patch({ extends: parent })} />
         {(scoping?.collections.length > 1 || owner) && <ScopeSelect owner={owner} collections={scoping.collections} onChange={(folderId) => patch({ folderId })} />}
-        {scope === SCOPE_COLLECTION && (
-          <span className="flex items-center gap-1">
-            <Switch checked={environment.protected === true} label={TEXT.protectedLabel} onCheckedChange={editProtected}>{TEXT.protectedLabel}</Switch>
-            <InfoTip text={TEXT.protectedHint} />
-          </span>
-        )}
+        {scope === SCOPE_COLLECTION && <ProtectedToggle environment={environment} onChange={(isProtected) => patch({ protected: isProtected })} />}
         <div className="ms-auto flex items-center gap-1">
           {isOffered ? (
             <Button
@@ -219,58 +207,7 @@ function DotEnvViewer() {
   return (
     <>
       <SearchField value={query} onChange={setQuery} placeholder={TEXT.search} />
-      <EnvironmentTable rows={rows} query={query} features={DOT_ENV_FEATURES} note={TEXT.dotEnvNote} />
-    </>
-  )
-}
-
-function ProcessEnvEditor({ processEnv }) {
-  const dotEnv = useAppStore((s) => s.dotEnv)
-  const known = useAppStore((s) => s.processEnv)
-  const hasFolder = useAppStore((s) => s.workspaceStatus.path !== "")
-  const isRestricted = useAppStore((s) => s.isRestricted)
-  const [text, setText] = useState(known.names.join(", "))
-  const [failure, setFailure] = useState("")
-  const [query, setQuery] = useState("")
-  const rows = useMemo(() => dotEnvEntries(known.values), [known.values])
-  const missing = known.names.filter((name) => !Object.hasOwn(known.values, name) && !Object.hasOwn(dotEnv, name))
-
-  if (!processEnv) return <p className="p-4 text-xs text-muted-foreground">{TEXT.processEnvWeb}</p>
-  if (!hasFolder) return <p className="p-4 text-xs text-muted-foreground">{TEXT.processEnvNoFolder}</p>
-  if (isRestricted) return <p className="p-4 text-xs text-muted-foreground">{TEXT.processEnvUntrusted}</p>
-
-  const save = async () => {
-    try {
-      await processEnv.allow(text.split(","))
-      setFailure("")
-    } catch (error) {
-      setFailure(`${TEXT.processEnvFailed}: ${messageOf(error)}`)
-    }
-  }
-
-  return (
-    <>
-      <div className="flex flex-col gap-2 border-b border-border px-4 py-3">
-        <p className="text-xs text-muted-foreground">{TEXT.processEnvNote}</p>
-        <Input
-          value={text}
-          onChange={(event) => setText(event.target.value)}
-          onBlur={save}
-          onKeyDown={(event) => event.key === "Enter" && save()}
-          aria-label={TEXT.processEnvNames}
-          placeholder={TEXT.processEnvPlaceholder}
-          controlSize="md"
-          className="font-mono"
-        />
-        {failure && <p role="alert" className="text-xs text-destructive">{failure}</p>}
-        {missing.length > 0 && <p className="text-xs text-muted-foreground">{TEXT.processEnvMissing(missing)}</p>}
-      </div>
-      {rows.length > 0 && (
-        <>
-          <SearchField value={query} onChange={setQuery} placeholder={TEXT.search} />
-          <EnvironmentTable rows={rows} query={query} features={DOT_ENV_FEATURES} />
-        </>
-      )}
+      <EnvironmentTable rows={rows} query={query} features={READ_ONLY_FEATURES} note={TEXT.dotEnvNote} />
     </>
   )
 }
@@ -294,7 +231,7 @@ function SessionValuesViewer() {
       ) : (
         <>
           <SearchField value={query} onChange={setQuery} placeholder={TEXT.search} />
-          <EnvironmentTable rows={rows} query={query} features={DOT_ENV_FEATURES} />
+          <EnvironmentTable rows={rows} query={query} features={READ_ONLY_FEATURES} />
         </>
       )}
     </>

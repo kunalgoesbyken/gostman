@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { textToBase64 } from '../base64'
 import { DIALOG_TEXT } from '../shell/dialogText'
 import { MOCK_TEXT } from './mockText'
-import { resolveLinks, withoutBrokenLinks } from '../request/links'
+import { usableLinks } from '../request/links'
 import { ROOT_ID, buildCollectionTree, collectRequests } from '../tree/collectionTree'
 import { useAppStore, variableTextFor } from '../../store/appStore'
 import { scopeState } from '../variables/variableScopes'
@@ -143,7 +143,7 @@ export const textToHeaders = (text) => text.split('\n').flatMap((line) => {
 
 function requestsInScope() {
   const { folders, requests, sharedOrder } = app()
-  return withoutBrokenLinks(resolveLinks(collectRequests(buildCollectionTree(folders, requests, sharedOrder), mock().folderId), requests))
+  return usableLinks(collectRequests(buildCollectionTree(folders, requests, sharedOrder), mock().folderId), requests)
 }
 
 const toSource = ({ id, name, method, url, examples }) => ({ id, name, method, url, examples })

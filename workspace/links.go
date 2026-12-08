@@ -1,14 +1,15 @@
 package workspace
 
 import (
-	"fmt"
 	"slices"
+
+	"github.com/kunalgoesbyken/gostman/locales"
 )
 
 type LinkProblem struct {
-	Id      string `json:"id"`
-	Name    string `json:"name"`
-	Message string `json:"message"`
+	Id      string          `json:"id"`
+	Name    string          `json:"name"`
+	Message locales.Message `json:"message"`
 }
 
 func (r Request) IsLink() bool {
@@ -28,24 +29,27 @@ func requestsById(requests []Request) map[string]Request {
 	return byId
 }
 
-func linkProblem(link Request, source Request, found bool) string {
+func linkProblem(link Request, source Request, found bool) *locales.Message {
+	var problem locales.Message
 	switch {
 	case link.LinkedTo == link.Id:
-		return fmt.Sprintf("Link %q points at itself.", link.Name)
+		problem = locales.New(locales.ImporterLinkSelf, locales.Params{"name": link.Name})
 	case !found:
-		return fmt.Sprintf("Link %q points at the request %q, which does not exist.", link.Name, link.LinkedTo)
+		problem = locales.New(locales.ImporterLinkMissing, locales.Params{"name": link.Name, "id": link.LinkedTo})
 	case source.IsLink():
-		return fmt.Sprintf("Link %q points at %q, which is itself a link. Point it at the real request.", link.Name, source.Name)
+		problem = locales.New(locales.ImporterLinkChained, locales.Params{"name": link.Name, "source": source.Name})
+	default:
+		return nil
 	}
-	return ""
+	return &problem
 }
 
-func sourceOf(link Request, byId map[string]Request) (Request, string) {
+func sourceOf(link Request, byId map[string]Request) (Request, *locales.Message) {
 	source, found := byId[link.LinkedTo]
-	if message := linkProblem(link, source, found); message != "" {
-		return Request{}, message
+	if problem := linkProblem(link, source, found); problem != nil {
+		return Request{}, problem
 	}
-	return source, ""
+	return source, nil
 }
 
 func ResolveLinks(requests []Request) ([]Request, []LinkProblem) {
@@ -60,9 +64,9 @@ func ResolveLinks(requests []Request) ([]Request, []LinkProblem) {
 			resolved = append(resolved, request)
 			continue
 		}
-		source, message := sourceOf(request, byId)
-		if message != "" {
-			problems = append(problems, LinkProblem{Id: request.Id, Name: request.Name, Message: message})
+		source, problem := sourceOf(request, byId)
+		if problem != nil {
+			problems = append(problems, LinkProblem{Id: request.Id, Name: request.Name, Message: *problem})
 			continue
 		}
 		resolved = append(resolved, source.throughLink(request))
@@ -74,8 +78,8 @@ func ResolvedRequest(requests []Request, request Request) Request {
 	if !request.IsLink() {
 		return request
 	}
-	source, message := sourceOf(request, requestsById(requests))
-	if message != "" {
+	source, problem := sourceOf(request, requestsById(requests))
+	if problem != nil {
 		return request
 	}
 	return source.throughLink(request)

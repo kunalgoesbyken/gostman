@@ -37,7 +37,7 @@ export function resolveLinks(requests, library = requests) {
   })
 }
 
-export const withoutBrokenLinks = (requests) => requests.filter((request) => !request.linkProblem)
+export const usableLinks = (requests, library) => resolveLinks(requests, library).filter((request) => !request.linkProblem)
 
 export const brokenLinks = (requests) => resolveLinks(requests).filter((request) => request.linkProblem)
 

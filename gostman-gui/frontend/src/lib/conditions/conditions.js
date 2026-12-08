@@ -19,7 +19,7 @@ const clamp = (value, limit) => Math.min(Math.max(Math.trunc(Number(value)) || 0
 
 const isKnown = (preset) => preset === CONDITIONS_NONE || preset === CONDITIONS_CUSTOM || PRESETS.has(preset)
 
-export function normalizeConditions(raw) {
+export function normalizeNetworkConditions(raw) {
   const preset = typeof raw?.preset === 'string' && isKnown(raw.preset) ? raw.preset : CONDITIONS_INHERIT
   if (preset !== CONDITIONS_CUSTOM) return { ...NO_CONDITIONS, preset }
   return {
@@ -31,10 +31,10 @@ export function normalizeConditions(raw) {
   }
 }
 
-export const isConditionsSet = (conditions) => normalizeConditions(conditions).preset !== CONDITIONS_INHERIT
+export const isConditionsSet = (conditions) => normalizeNetworkConditions(conditions).preset !== CONDITIONS_INHERIT
 
 export function profileOf(conditions) {
-  const { preset, latencyMs, downKbps, upKbps, dropRate } = normalizeConditions(conditions)
+  const { preset, latencyMs, downKbps, upKbps, dropRate } = normalizeNetworkConditions(conditions)
   if (preset === CONDITIONS_CUSTOM) return { preset, latencyMs, downKbps, upKbps, dropRate, offline: false }
   const named = PRESETS.get(preset)
   return { preset, latencyMs: named?.latencyMs ?? 0, downKbps: named?.downKbps ?? 0, upKbps: named?.upKbps ?? 0, dropRate: named?.dropRate ?? 0, offline: Boolean(named?.offline) }
@@ -60,12 +60,12 @@ export function conditionsChoices(unsetLabel) {
 
 export function withPreset(conditions, preset) {
   if (preset !== CONDITIONS_CUSTOM) return { ...NO_CONDITIONS, preset }
-  return normalizeConditions({ ...profileOf(conditions), preset })
+  return normalizeNetworkConditions({ ...profileOf(conditions), preset })
 }
 
 export function optionsWithConditions(options, conditions) {
   const kept = Object.fromEntries(Object.entries(options).filter(([name]) => name !== OPTION_KEY))
-  return isConditionsSet(conditions) ? { ...kept, [OPTION_KEY]: normalizeConditions(conditions) } : kept
+  return isConditionsSet(conditions) ? { ...kept, [OPTION_KEY]: normalizeNetworkConditions(conditions) } : kept
 }
 
 export const applyConditionsOverride = (request, override) => (

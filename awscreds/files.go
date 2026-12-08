@@ -55,7 +55,7 @@ func readSettingsFile(path string) (string, error) {
 		return "", unreadable(path, err)
 	}
 	if len(data) > maxFileBytes {
-		return "", unreadable(path, errors.New("the file is larger than 4 MB"))
+		return "", unreadable(path, locales.Errorf(locales.EngineAwsFileTooLarge, locales.Params{"size": maxFileBytes >> 20}))
 	}
 	return string(data), nil
 }

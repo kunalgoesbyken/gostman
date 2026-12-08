@@ -3,10 +3,11 @@ package engine
 import (
 	"context"
 	"crypto/tls"
-	"errors"
-	"fmt"
 	"net"
 	"net/url"
+	"strings"
+
+	"github.com/kunalgoesbyken/gostman/locales"
 )
 
 type socketScheme struct {
@@ -19,11 +20,16 @@ var socketSchemes = map[string]socketScheme{
 	"mqtts": {port: "8883", secure: true},
 }
 
-var errSocketsUntrusted = errors.New("this folder is not trusted, so it cannot open a raw TCP connection; trust the folder first")
+var errSocketsUntrusted = locales.Errorf(locales.EngineSocketsUntrusted, nil)
 
 func IsSocketScheme(scheme string) bool {
 	_, found := socketSchemes[scheme]
 	return found
+}
+
+func IsSocketAddress(address string) bool {
+	scheme, _, found := strings.Cut(strings.TrimSpace(address), "://")
+	return found && IsSocketScheme(strings.ToLower(scheme))
 }
 
 func (p Policy) DialSocket(ctx context.Context, address string) (net.Conn, error) {
@@ -32,7 +38,7 @@ func (p Policy) DialSocket(ctx context.Context, address string) (net.Conn, error
 	}
 	target, err := url.Parse(address)
 	if err != nil || !IsSocketScheme(target.Scheme) || target.Hostname() == "" {
-		return nil, fmt.Errorf("%q is not a broker address, write it as mqtt://host:1883 or mqtts://host:8883", address)
+		return nil, locales.Errorf(locales.EngineSocketsBadAddress, locales.Params{"address": address})
 	}
 	scheme := socketSchemes[target.Scheme]
 	port := target.Port()

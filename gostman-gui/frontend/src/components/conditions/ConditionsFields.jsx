@@ -1,7 +1,7 @@
 import { Field } from "../ui/field"
 import { Input } from "../ui/input"
 import { Select } from "../ui/select"
-import { CONDITIONS_CUSTOM, CONDITIONS_INHERIT, CONDITIONS_LIMITS, CONDITIONS_NONE, conditionsChoices, conditionsSummary, normalizeConditions, profileOf, withPreset } from "../../lib/conditions/conditions"
+import { CONDITIONS_CUSTOM, CONDITIONS_INHERIT, CONDITIONS_LIMITS, CONDITIONS_NONE, conditionsChoices, conditionsSummary, normalizeNetworkConditions, profileOf, withPreset } from "../../lib/conditions/conditions"
 import { CONDITIONS_TEXT as TEXT } from "../../lib/conditions/conditionsText"
 
 const NUMBER_FIELDS = [
@@ -16,7 +16,7 @@ const toWholeNumber = (text) => Math.max(0, Math.trunc(Number(text)) || 0)
 const RUN_FIELD_CLASS = "w-24 font-mono"
 
 export function ConditionsBar({ value, unsetLabel, label, disabled, onChange }) {
-  const conditions = normalizeConditions(value)
+  const conditions = normalizeNetworkConditions(value)
   const choices = conditionsChoices(unsetLabel)
 
   return (
@@ -41,7 +41,7 @@ export function ConditionsBar({ value, unsetLabel, label, disabled, onChange }) 
             value={conditions[name] || ""}
             placeholder="0"
             disabled={disabled}
-            onChange={(event) => onChange(normalizeConditions({ ...conditions, [name]: toWholeNumber(event.target.value) }))}
+            onChange={(event) => onChange(normalizeNetworkConditions({ ...conditions, [name]: toWholeNumber(event.target.value) }))}
             dir="ltr"
             className={RUN_FIELD_CLASS}
           />
@@ -52,7 +52,7 @@ export function ConditionsBar({ value, unsetLabel, label, disabled, onChange }) 
 }
 
 export function ConditionsFields({ value, unsetLabel, label = TEXT.label, onChange }) {
-  const conditions = normalizeConditions(value)
+  const conditions = normalizeNetworkConditions(value)
   const choices = conditionsChoices(unsetLabel)
   const profile = profileOf(conditions)
   const isShown = conditions.preset !== CONDITIONS_INHERIT && conditions.preset !== CONDITIONS_NONE
@@ -74,7 +74,7 @@ export function ConditionsFields({ value, unsetLabel, label = TEXT.label, onChan
             max={limit}
             value={conditions[name] || ""}
             placeholder="0"
-            onChange={(event) => onChange(normalizeConditions({ ...conditions, [name]: toWholeNumber(event.target.value) }))}
+            onChange={(event) => onChange(normalizeNetworkConditions({ ...conditions, [name]: toWholeNumber(event.target.value) }))}
             dir="ltr"
             className="font-mono"
           />

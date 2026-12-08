@@ -20,7 +20,7 @@ import { IMPORT_EXPORT_TEXT } from './importExportText'
 import { STEP_FLOW, STEP_REQUEST, compactFlow, mapSteps, normalizeFlow } from '../flows/model'
 import { resolveFlow } from '../flows/validate'
 import { AUTH_API_KEY, AUTH_BASIC, AUTH_BEARER, GRAPHQL_METHOD, UNTITLED_REQUEST, apiKeyLocation, asText, sentRows } from './exportFields'
-import { isConditionsSet, normalizeConditions } from '../conditions/conditions'
+import { isConditionsSet, normalizeNetworkConditions } from '../conditions/conditions'
 import { HTTP_VERSION_CHOICES, RPC_TRANSPORT_CHOICES, isChoice } from '../request/requestTransports'
 
 export { exportToPostman } from './postmanExport'
@@ -505,7 +505,7 @@ function sanitizeOptions(raw) {
     ...Object.fromEntries(OPTION_COUNTS.map((key) => [key, positiveCount(options[key])])),
     ...Object.fromEntries(OPTION_FLAGS.map((key) => [key, options[key] === true])),
     ...pickStrings(options, OPTION_TEXTS),
-    ...(isConditionsSet(options.conditions) && { conditions: normalizeConditions(options.conditions) }),
+    ...(isConditionsSet(options.conditions) && { conditions: normalizeNetworkConditions(options.conditions) }),
     httpVersion: isChoice(HTTP_VERSION_CHOICES, options.httpVersion) ? options.httpVersion : '',
     rpcTransport: isChoice(RPC_TRANSPORT_CHOICES, options.rpcTransport) ? options.rpcTransport : '',
     insecureTLS: false,

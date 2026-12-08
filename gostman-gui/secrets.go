@@ -224,17 +224,8 @@ func (a *App) DeleteSecretConnection(alias string) error {
 	return connections.write(records)
 }
 
-func workspaceIsRestricted() bool {
-	folder, isFolder := storage.current().(folderStore)
-	if !isFolder {
-		return false
-	}
-	memory, err := recallWorkspace(folder.folder.Root())
-	return err != nil || !memory.Trusted
-}
-
 func (a *App) resolveReference(reference secrets.Ref) (string, error) {
-	if workspaceIsRestricted() {
+	if !isTrustedHere() {
 		return "", errRestricted
 	}
 	return secretResolver.Resolve(a.ctx, reference)

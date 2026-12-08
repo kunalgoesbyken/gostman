@@ -10,11 +10,11 @@ export const isGroup = (item) => isPlainObject(item) && Array.isArray(item.condi
 
 const matchOf = (value) => (MATCHES.includes(value) ? value : MATCH_ALL)
 
-export function normalizeConditions(raw) {
+export function normalizeFlowConditions(raw) {
   if (!Array.isArray(raw)) return normalizeAssertions(raw)
   return raw.filter(isPlainObject).flatMap((item) => {
     if (!isGroup(item)) return normalizeAssertions([item])
-    const conditions = normalizeConditions(item.conditions)
+    const conditions = normalizeFlowConditions(item.conditions)
     return conditions.length > 0 ? [{ match: matchOf(item.match), conditions }] : []
   })
 }

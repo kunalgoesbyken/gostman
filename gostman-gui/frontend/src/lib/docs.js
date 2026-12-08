@@ -5,7 +5,7 @@ import { formatSize, isPlainObject, lookup, pluralize } from './dataUtils'
 import { isBinaryExample, parseExamples } from './request/examples'
 import { parseProtoFiles } from './grpc/grpc'
 import { AUTH_OAUTH2 } from './request/request'
-import { resolveLinks, withoutBrokenLinks } from './request/links'
+import { usableLinks } from './request/links'
 import {
   AUTH_API_KEY, AUTH_BASIC, AUTH_BEARER, PROTOCOL_GRAPHQL, PROTOCOL_GRPC, PROTOCOL_HTTP, PROTOCOL_SOCKET,
   curlExample, fieldValue, fileNameOf, graphqlPayload, protocolOf, readRequest, sentFields, sentHeaders, sentParams,
@@ -112,7 +112,7 @@ function describeGroups(tree, parentId, ancestors, anchorFor) {
 }
 
 function describeCollection(collection) {
-  const requests = withoutBrokenLinks(resolveLinks(asArray(collection?.requests).filter(isPlainObject))).map(readRequest)
+  const requests = usableLinks(asArray(collection?.requests).filter(isPlainObject)).map(readRequest)
   const folders = asArray(collection?.folders).filter(isFolder).map(readFolder)
   const tree = buildCollectionTree(folders, requests)
   const anchorFor = createAnchors(RESERVED_IDS)

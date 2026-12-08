@@ -7,11 +7,11 @@ func (a *App) ScriptModules() (map[string]string, error) {
 	if !isFolder {
 		return map[string]string{}, nil
 	}
-	memory, err := recallWorkspace(store.folder.Root())
+	trusted, err := folderTrust(store.folder.Root())
 	if err != nil {
 		return nil, err
 	}
-	if !memory.Trusted {
+	if !trusted {
 		return map[string]string{}, nil
 	}
 	return workspace.ReadScriptModules(store.folder.Root())

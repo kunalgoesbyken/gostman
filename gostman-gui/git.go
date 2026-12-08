@@ -43,11 +43,11 @@ func gitRoot() (string, bool, error) {
 	if folder == nil {
 		return "", false, errors.New(noFolderOpen)
 	}
-	memory, err := recallWorkspace(folder.Root())
+	trusted, err := folderTrust(folder.Root())
 	if err != nil {
 		return "", false, err
 	}
-	return folder.Root(), !memory.Trusted, nil
+	return folder.Root(), !trusted, nil
 }
 
 func currentRepo() (gitutil.Repo, error) {

@@ -1,5 +1,5 @@
 import { ROOT_ID } from '../tree/collectionTree'
-import { CONDITIONS_CUSTOM, isConditionsSet, normalizeConditions } from '../conditions/conditions'
+import { CONDITIONS_CUSTOM, isConditionsSet, normalizeNetworkConditions } from '../conditions/conditions'
 import { powershellQuote, shellQuote } from '../codegen/shellWords'
 
 const EXPORT_FILE = 'gostman-export.json'
@@ -22,7 +22,7 @@ const isPastable = (text) => !text.includes(DOUBLE_QUOTE) && !text.endsWith(BACK
 const CUSTOM_FLAGS = [['latencyMs', 'latency'], ['downKbps', 'down'], ['upKbps', 'up'], ['dropRate', 'drop-rate']]
 
 function conditionFlags(conditions) {
-  const chosen = normalizeConditions(conditions)
+  const chosen = normalizeNetworkConditions(conditions)
   if (!isConditionsSet(chosen)) return []
   if (chosen.preset !== CONDITIONS_CUSTOM) return [`--network=${chosen.preset}`]
   const given = CUSTOM_FLAGS.filter(([field]) => chosen[field] > 0).map(([field, flag]) => `--${flag}=${chosen[field]}`)

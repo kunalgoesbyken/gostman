@@ -1,7 +1,6 @@
 package main
 
 import (
-	"errors"
 	"os"
 
 	"github.com/kunalgoesbyken/gostman/workspace"
@@ -43,8 +42,8 @@ func (a *App) AllowProcessVariables(names []string) (ProcessEnvironment, error) 
 	if !isFolder {
 		return emptyProcessEnvironment(), nil
 	}
-	if memory, err := recallWorkspace(store.folder.Root()); err != nil || !memory.Trusted {
-		return emptyProcessEnvironment(), errors.New(untrustedProcessEnvironment)
+	if err := requireTrust(store.folder.Root(), untrustedProcessEnvironment); err != nil {
+		return emptyProcessEnvironment(), err
 	}
 	cleaned, err := workspace.CleanProcessNames(names)
 	if err != nil {

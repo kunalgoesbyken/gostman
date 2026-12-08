@@ -251,6 +251,8 @@ function InheritedRows({ entries, onOverride }) {
   )
 }
 
+export const READ_ONLY_FEATURES = { enabled: false, secret: false, readOnly: true }
+
 export function EnvironmentTable({ rows, query, features, secrets, draftName = "", note, inherited = [], onChange }) {
   const { connections, kinds, isLoaded } = useSecretConnections(secrets)
   const references = secrets && features.references ? { secrets, connections, kinds, isLoaded } : null

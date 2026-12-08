@@ -4,7 +4,7 @@ import { GRAPHQL_METHOD } from '../graphql/graphqlSchema'
 import { GRPC_METHOD } from '../grpc/grpc'
 import { MCP_METHOD } from '../mcp/mcp'
 import { isStreamRequest } from '../realtime/sse'
-import { isSocketURL, isTcpURL } from '../realtime/socketUrl'
+import { DOWNGRADED_PROTOCOLS, UPGRADED_PROTOCOLS, isSocketURL, isTcpURL, swapProtocol } from '../realtime/socketUrl'
 
 export const PROTOCOL_HTTP = 'http'
 export const PROTOCOL_GRAPHQL = 'graphql'
@@ -21,8 +21,6 @@ const PROTOCOL_UDP = 'udp'
 const PROTOCOL_NATS = 'nats'
 
 const SECURE_SOCKET = 'wss://'
-const SOCKET_SCHEMES = { 'http://': 'ws://', 'https://': 'wss://' }
-const HTTP_SCHEMES = { 'ws://': 'http://', 'wss://': 'https://', 'mqtt://': 'http://', 'mqtts://': 'https://' }
 
 const [TCP_METHOD, UDP_METHOD, NATS_METHOD] = RAW_SOCKET_METHODS
 
@@ -33,14 +31,9 @@ export const PLAIN_METHODS = HTTP_METHODS.filter((method) => !PROTOCOL_METHODS.i
 const [DEFAULT_METHOD] = PLAIN_METHODS
 const SOAP_METHOD = 'POST'
 
-const swapScheme = (address, schemes) => {
-  const scheme = Object.keys(schemes).find((candidate) => address.toLowerCase().startsWith(candidate))
-  return scheme ? schemes[scheme] + address.slice(scheme.length) : address
-}
-
 const asSocketAddress = (address) => {
   if (isSocketURL(address)) return address
-  const swapped = swapScheme(address, SOCKET_SCHEMES)
+  const swapped = swapProtocol(address, UPGRADED_PROTOCOLS)
   return swapped === address ? SECURE_SOCKET + address.trim() : swapped
 }
 
@@ -48,7 +41,7 @@ const plainMethod = (request) => (PLAIN_METHODS.includes(request.method) ? reque
 
 const asHttp = (request) => ({
   method: plainMethod(request),
-  url: swapScheme(request.url, HTTP_SCHEMES),
+  url: swapProtocol(request.url, DOWNGRADED_PROTOCOLS),
   socketProtocol: '',
   options: { ...request.options, stream: false },
   ...(request.bodyType === BODY_SOAP ? { bodyType: '' } : {}),
