@@ -213,6 +213,7 @@ export function createSocketActions(backend) {
       log(tabId, { kind: ENTRY_ERROR, text: target.error })
       return
     }
+    state.pinTab(tabId)
     patchSession(tabId, () => ({ status: SOCKET_CONNECTING, unsentHeaders: null, proxy: null }))
     log(tabId, { kind: ENTRY_INFO, text: TEXT.connecting(target.url) })
     await dial(tabId, target, tab.request)
