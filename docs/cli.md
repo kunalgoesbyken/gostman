@@ -107,6 +107,8 @@ The JSON report has a `coverage` object (`operations` and `responses` with `tota
 
 ### OAuth 2 sign-ins
 
+Kerberos (Negotiate) auth works in `run`, `flow run`, `send` and `mcp`, with the ticket of your own session: `kinit` first on macOS and Linux (`KRB5CCNAME`, `KRB5_CONFIG`), your signed-in account on Windows. It is not available in `serve`, `relay`, `fuzz` and `negative`; see [Kerberos (Negotiate)](requests-and-responses.md#kerberos-negotiate). A request sent by `mcp` uses it only for hosts on the agent's allowlist.
+
 The authorization code and device code grants need a person in a browser, so `run`, `send` and `mcp` cannot get their first token. Pass one with `--oauth-token-env NAME` (an access token) or `--oauth-refresh-token-env NAME` (a refresh token that the run exchanges at the request's token URL, with its client ID and secret). They are used for every request with those grants that has no token yet (for `mcp`, also by the agent's requests, with the tokens hidden from it like any credential), are kept in memory only and are never written to a workspace file. Client credentials and password grants fetch their own tokens as before.
 
 ### Other run flags

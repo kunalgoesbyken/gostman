@@ -5,6 +5,7 @@ import { DEFAULT_PART_TYPE, formContentType, formSegments, isContentType, upload
 
 const CONTENT_TYPE = 'content-type'
 const CURL_GLOB_CHARACTERS = /[[\]{}]/
+const CURL_NEGOTIATE = '--negotiate -u :'
 
 const FIRST_PRINTABLE = 0x20
 const C_ESCAPES = { '"': '\\"', '\\': '\\\\', '\n': '\\n', '\r': '\\r', '\t': '\\t' }
@@ -80,6 +81,7 @@ function generateCurl(request) {
   const methodFlag = method === 'HEAD' ? '--head' : `-X ${shellWord(method)}`
   return [
     `curl ${methodFlag}${CURL_GLOB_CHARACTERS.test(url) ? ' --globoff' : ''}${curlVersionFlag(request.httpVersion, url)} ${shellQuote(url)}`,
+    ...(request.negotiate ? [CURL_NEGOTIATE] : []),
     ...curlHeaderLines(headers, body).map((line) => `-H ${shellQuote(line)}`),
     ...curlBody(request),
   ].join(' \\\n  ')
@@ -548,6 +550,7 @@ function generatePowerShell(request) {
   const others = merged.filter((header) => header !== contentType)
   const lines = []
   const call = [`-Uri ${powershellQuote(url)}`, `-Method ${powershellQuote(method)}`, '-UseBasicParsing']
+  if (request.negotiate) call.push('-UseDefaultCredentials')
   if (others.length > 0) {
     lines.push('$headers = @{', ...others.map(({ key, value }) => `    ${powershellQuote(key)} = ${powershellQuote(value)}`), '}')
     call.push('-Headers $headers')
@@ -827,6 +830,7 @@ export function generateAllSnippets(prepared) {
     method: prepared.method,
     url: prepared.url,
     httpVersion: prepared.httpVersion,
+    negotiate: prepared.negotiate === true,
     headers: upload.parts ? headers.filter((header) => !isContentType(header)) : headers,
     body: upload.file || upload.parts ? '' : prepared.body || '',
     ...upload,

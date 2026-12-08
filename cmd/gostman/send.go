@@ -13,6 +13,7 @@ import (
 
 	"github.com/kunalgoesbyken/gostman/agent"
 	"github.com/kunalgoesbyken/gostman/engine"
+	"github.com/kunalgoesbyken/gostman/kerberos"
 	"github.com/kunalgoesbyken/gostman/redact"
 	"github.com/kunalgoesbyken/gostman/responses"
 	"github.com/kunalgoesbyken/gostman/runner"
@@ -94,7 +95,7 @@ func (r requestFlags) open(stored runner.Collection, fileRoot string) (*agent.Cl
 	if err != nil {
 		return nil, err
 	}
-	client, err := agent.NewScopedClient(engine.Policy{Network: network, ReadFile: r.files.beside(fileRoot)}, r.scope())
+	client, err := agent.NewScopedClient(engine.Policy{Network: network, ReadFile: r.files.beside(fileRoot), Kerberos: kerberos.Open}, r.scope())
 	if err != nil {
 		return nil, err
 	}

@@ -46,7 +46,9 @@
       "appId": "App ID",
       "passwordType": "Password type",
       "timestampLifetime": "Timestamp lifetime",
-      "delegation": "Delegation"
+      "delegation": "Delegation",
+      "servicePrincipalName": "Service principal name (SPN)",
+      "keytab": "Keytab file"
     },
     "hints": {
       "generated": "Generated when empty",
@@ -54,7 +56,9 @@
       "optional": "Optional",
       "expiry": "1h, or seconds",
       "jwtExpiry": "Optional: adds iat and exp, for example 1h or 900",
-      "wsseTimestamp": "Optional: adds a Timestamp valid for 5m, or seconds"
+      "wsseTimestamp": "Optional: adds a Timestamp valid for 5m, or seconds",
+      "signedInTicket": "Empty uses your signed-in ticket",
+      "keytabUnix": "Optional, macOS and Linux only"
     },
     "options": {
       "authorizationHeader": "Authorization header",
@@ -74,7 +78,9 @@
       "jwt": "The token is signed again for every request, so {{timestamp}} in the payload stays current. Expires after adds iat and exp.",
       "asap": "Issuer, audience, key ID and private key are required. A new token with its own iat, exp and jti is sent as a Bearer token with every request.",
       "hawk": "Auth ID and key are required to sign the request.",
-      "wssecurity": "Inserts a wsse:Security header into the SOAP envelope of the SOAP body type. Give a username, a timestamp lifetime or both."
+      "wssecurity": "Inserts a wsse:Security header into the SOAP envelope of the SOAP body type. Give a username, a timestamp lifetime or both.",
+      "kerberos": "Answers the server's Negotiate challenge with Kerberos. With no username it uses your signed-in Windows account, or the ticket from kinit on macOS and Linux (KRB5CCNAME, krb5.conf). The SPN defaults to HTTP/ plus the host of the URL, in lower case and with no port; set it when the server is registered under another name. A username and password, or a keytab, replace the ticket. Works in the desktop app and the command line.",
+      "kerberosWeb": "Kerberos signs in with your own ticket, which a browser cannot send. This request fails in the web app and through the hosted proxy. Open it in the desktop app or run it with the Gostman command line."
     }
   }
 }

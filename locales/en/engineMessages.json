@@ -106,5 +106,29 @@
   },
   "mcp": {
     "commandsOff": "local MCP servers run only in the desktop app"
+  },
+  "kerberos": {
+    "unavailable": "Kerberos sign-in works only in the desktop app and the Gostman command line, because they use your own ticket. The web app and the hosted proxy have no ticket to send. Open this request in the desktop app, or run it with gostman run or gostman send.",
+    "untrusted": "Kerberos sign-in uses your own identity, so this folder has to be trusted first. Trust the folder, then send again.",
+    "provider": "Kerberos sign-in failed. {{detail}}",
+    "keytabUnavailable": "A keytab is read from disk, which only the desktop app and gostman run or send with --allow-files may do.",
+    "noToken": "The server asked for more Kerberos data, but there was nothing left to send, so the sign-in stopped.",
+    "unreplayable": "The request body is streamed from a file and cannot be sent again after the server's Negotiate challenge. Send the request without the disk attachment.",
+    "tooManyRounds": "The server kept asking for more Negotiate tokens, so the sign-in stopped after {{count}} rounds.",
+    "serverNotVerified": "The server's final Negotiate token did not check out, so the server could not prove who it is. {{detail}}",
+    "badToken": "The server sent a Negotiate token that could not be read.",
+    "badSpn": "\"{{spn}}\" is not a service principal name. Write it as service/host, for example HTTP/intranet.example.com.",
+    "noTicket": "No Kerberos ticket was found in {{cache}}. Sign in with kinit and send again, or give a username and password in the request. {{detail}}",
+    "cacheKind": "The credential cache {{cache}} is not a file cache, and only file caches can be read. Run kinit -c FILE:/tmp/krb5cc_gostman and set KRB5CCNAME=FILE:/tmp/krb5cc_gostman.",
+    "config": "The Kerberos settings file {{path}} could not be read. Set KRB5_CONFIG to a valid krb5.conf, or create /etc/krb5.conf. {{detail}}",
+    "keytab": "The keytab could not be used. {{detail}}",
+    "needUser": "A keytab or a password needs a username. Add one in the request's Kerberos settings.",
+    "login": "Kerberos sign-in as {{user}} failed. {{detail}}",
+    "serviceTicket": "No service ticket for {{spn}} could be obtained. Check the host name, or set the SPN field to the name the server is registered under. {{detail}}",
+    "ntlmFallback": "Windows could not use Kerberos for {{spn}} and offered NTLM instead. Gostman does not send your signed-in identity over NTLM. Check that the host name matches the server's SPN, set the SPN field if it does not, or enter a username and password for this request.",
+    "spnRealm": "The SPN \"{{spn}}\" names a realm, which macOS and Linux do not read from it. Map the host to its realm in the [domain_realm] section of krb5.conf and write the SPN as service/host.",
+    "keytabWindows": "Keytabs are not used on Windows. Leave the keytab empty and sign in with your Windows account, or give a username and password.",
+    "credentials": "Windows could not provide credentials for this sign-in. {{detail}}",
+    "context": "Windows could not start Negotiate for {{spn}}. {{detail}}"
   }
 }

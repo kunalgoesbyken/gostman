@@ -20,6 +20,7 @@ const (
 	authJWT      = "jwt"
 	authASAP     = "asap"
 	authHawk     = "hawk"
+	authKerberos = "kerberos"
 	inHeader     = "header"
 	inQuery      = "query"
 
@@ -71,6 +72,14 @@ func ntlmAuth(username, password, domain string) engine.Auth {
 	auth := credentialsAuth(authNTLM, username, password)
 	auth.Domain = domain
 	return auth
+}
+
+func kerberosFrom(basic *engine.Auth) *engine.Auth {
+	auth := engine.Auth{Type: authKerberos}
+	if basic != nil && basic.Type == authBasic {
+		auth.Kerberos = engine.KerberosAuth{Username: basic.Username, Password: basic.Password}
+	}
+	return &auth
 }
 
 func awsAuth(accessKey, secretKey, sessionToken, region, service string) engine.Auth {

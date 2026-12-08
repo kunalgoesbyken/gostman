@@ -3,6 +3,7 @@ package importer
 import (
 	"net/url"
 	"path"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -79,6 +80,9 @@ func (c *collector) hurlRequest(entry hurlEntry, folderID string) {
 	}
 	c.hurlBody(&request, entry)
 	request.options = c.hurlOptions(entry.sections["options"], name)
+	if hurlNegotiates(entry.sections["options"]) {
+		request.auth = kerberosFrom(request.auth)
+	}
 	request.assertions, request.extractors = c.hurlChecks(entry, name)
 	c.build(request, folderID)
 }
@@ -167,11 +171,16 @@ func hurlMultipart(pairs []hurlPair) []row {
 	return keyedRows(rows)
 }
 
+func hurlNegotiates(pairs []hurlPair) bool {
+	return slices.ContainsFunc(pairs, func(pair hurlPair) bool { return pair.key == "negotiate" && pair.value == "true" })
+}
+
 func (c *collector) hurlOptions(pairs []hurlPair, name string) engine.Options {
 	options := engine.Options{NoFollowRedirects: true}
 	unsupported := false
 	for _, pair := range pairs {
 		switch pair.key {
+		case "negotiate":
 		case "location", "location-trusted":
 			options.NoFollowRedirects = pair.value != "true"
 		case "max-time":

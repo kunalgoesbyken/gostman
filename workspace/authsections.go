@@ -73,6 +73,16 @@ func wsSecurityFields(config *engine.WSSecurityAuth) []textField {
 	}
 }
 
+func kerberosFields(config *engine.KerberosAuth) []textField {
+	return []textField{
+		{"username", &config.Username},
+		{"password", &config.Password},
+		{"realm", &config.Realm},
+		{"spn", &config.SPN},
+		{"keytab", &config.Keytab},
+	}
+}
+
 func asapFields(config *engine.ASAPAuth) []textField {
 	return []textField{
 		{"algorithm", &config.Algorithm},
