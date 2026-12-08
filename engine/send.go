@@ -45,6 +45,8 @@ type Policy struct {
 	AWSProfiles       AWSProfiles
 	Kerberos          KerberosProvider
 	Chance            *Chance
+	ProxyOverrides    bool
+	ProxyWithheld     string
 }
 
 func (p Policy) fileOpener() FileOpener {
@@ -100,6 +102,7 @@ func exchange(ctx context.Context, r Request, policy Policy, timeline *recorder)
 	response.Unresolved = setup.unresolved
 	response.Sent = setup.sent
 	response.Simulated = setup.simulation.report()
+	response.Proxy = setup.proxy.Decision()
 	return response
 }
 
@@ -159,13 +162,19 @@ type exchangeSetup struct {
 	unresolved []string
 	sent       *SentBody
 	simulation *simulation
+	proxy      *ProxyUse
 }
 
 func newExchange(ctx context.Context, r Request, policy Policy, timeline *recorder) (*exchangeSetup, error) {
 	if len(r.Body) > maxEncodedBody {
 		return nil, errBodyTooLarge
 	}
+	layers := r.Inherited
 	r, err := Resolve(r)
+	if err != nil {
+		return nil, err
+	}
+	use, err := policy.useProxy(r, layers)
 	if err != nil {
 		return nil, err
 	}
@@ -206,7 +215,7 @@ func newExchange(ctx context.Context, r Request, policy Policy, timeline *record
 	cookies := &cookieLog{now: time.Now()}
 	client := &http.Client{
 		Jar:       newJar(sentCookies(r), cookies.now),
-		Transport: authRoute(r, outgoing.URL, policy, timeline.wrap(policy.simulatedRoute(r.Options, profile, current))),
+		Transport: authRoute(r, outgoing.URL, policy, timeline.wrap(policy.simulatedRoute(r.Options, profile, current, use))),
 		CheckRedirect: func(next *http.Request, via []*http.Request) error {
 			if r.Options.NoFollowRedirects {
 				return http.ErrUseLastResponse
@@ -221,7 +230,7 @@ func newExchange(ctx context.Context, r Request, policy Policy, timeline *record
 			return nil
 		},
 	}
-	setup := &exchangeSetup{request: outgoing, client: client, cookies: cookies, unresolved: prepared.Unresolved, simulation: current}
+	setup := &exchangeSetup{request: outgoing, client: client, cookies: cookies, unresolved: prepared.Unresolved, simulation: current, proxy: use}
 	if policy.RecordBody {
 		setup.sent = sentBody(prepared.body, outgoing.Header.Get(headerContentType))
 	}

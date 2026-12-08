@@ -81,12 +81,13 @@ func folderLayers(collection workspace.Collection) func(folderID string) []engin
 }
 
 func settingsLayer(settings workspace.Settings) engine.Layer {
-	return engine.Layer{Headers: settings.Headers, Auth: settings.Auth}
+	return engine.Layer{Headers: settings.Headers, Auth: settings.Auth, Proxy: settings.Proxy}
 }
 
 func withInherited(request workspace.Request, layers []engine.Layer) workspace.Request {
 	headers, auth, err := engine.Inherit(request.Headers, request.Auth, layers)
 	request.Auth = auth
+	request.Options.Proxy, _ = engine.InheritedProxy(request.Options.Proxy, layers)
 	if err == nil {
 		request.Headers = headers
 	}
@@ -212,6 +213,7 @@ func (s *curlScript) command(request workspace.Request) string {
 	if request.Options.TimeoutMs > 0 {
 		arguments = append(arguments, fmt.Sprintf("--max-time %d", (request.Options.TimeoutMs+999)/1000))
 	}
+	arguments = append(arguments, s.proxyArguments(request.Options.Proxy)...)
 	address, authArguments, authHeaders := s.authorization(request)
 	arguments = append(arguments, authArguments...)
 	headers := enabledRows(readRows(request.Headers))

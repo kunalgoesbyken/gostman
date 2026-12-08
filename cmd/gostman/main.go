@@ -167,9 +167,12 @@ run
   --client-cert-pass-env <NAME>
                         read the passphrase of encrypted keys and PFX/P12
                         files from this environment variable
-  --proxy <url>         send through this http, https or socks5 proxy instead
-                        of the one in HTTPS_PROXY, HTTP_PROXY and NO_PROXY,
-                        which are used otherwise
+  --proxy <url>         send every request through this http, https, socks5 or
+                        socks5h proxy (user:pass@host:port works), pac:<url> to
+                        pick by a PAC script, system, or none. It wins over a
+                        proxy set on a request or folder; without it those and
+                        gostman.yaml apply, then HTTPS_PROXY, HTTP_PROXY and
+                        NO_PROXY, then the operating system's proxy
   --noproxy <hosts>     comma-separated hosts that skip --proxy; *.example.com
                         matches subdomains
   --resolve <h:p:ip>   connect host:port to this address instead of resolving

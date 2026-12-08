@@ -30,6 +30,7 @@ func Prepare(r Request) (Prepared, error) {
 
 func prepare(r Request, files FileReader, open FileOpener) (Prepared, error) {
 	stream := &bodyStream{open: open}
+	layers := r.Inherited
 	r, err := Resolve(r)
 	if err != nil {
 		return Prepared{}, err
@@ -47,6 +48,7 @@ func prepare(r Request, files FileReader, open FileOpener) (Prepared, error) {
 		return Prepared{}, withUnresolved(err, expansion.missing)
 	}
 	prepared.Unresolved = expansion.missing
+	prepared.Proxy = preparedProxy(r.Options.Proxy, layers, expansion.apply)
 	return prepared, nil
 }
 

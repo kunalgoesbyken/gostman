@@ -63,6 +63,7 @@ func (c *collector) build(p parts, folderID string) {
 	request.Assertions, request.Extractors, request.Examples = p.assertions, p.extractors, p.examples
 	request.Options = p.options
 	request.Options.InsecureTLS = false
+	c.withoutProxy(&request.Options.Proxy, request.Name)
 	request.GrpcMethod, request.GrpcMessage, request.GrpcProtos = p.grpcMethod, p.grpcMessage, p.grpcProtos
 	request.SocketProtocol, request.SocketMessages = p.socketProtocol, p.socketMessages
 	if p.id != "" {

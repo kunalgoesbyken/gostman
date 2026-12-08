@@ -15,6 +15,8 @@ type Layer struct {
 	GrpcImportRoots    string     `json:"grpcImportRoots,omitempty"`
 	GrpcUploadedProtos string     `json:"grpcUploadedProtos,omitempty"`
 	Conditions         Conditions `json:"conditions,omitzero"`
+	Proxy              Proxy      `json:"proxy,omitzero"`
+	Name               string     `json:"name,omitempty"`
 }
 
 type headerRow struct {

@@ -47,13 +47,9 @@ func (w *Workspace) Network() (Network, error) {
 }
 
 func (n Network) Files() engine.NetworkFiles {
-	files := engine.NetworkFiles{ProxyBypass: n.NoProxy, ProxySource: networkSource, Resolve: n.Resolve, IPFamily: n.IPVersion}
-	switch proxy := strings.TrimSpace(n.Proxy); proxy {
-	case "":
-	case engine.ProxyNone, engine.ProxySystem:
-		files.ProxyMode = proxy
-	default:
-		files.ProxyMode, files.ProxyURL = engine.ProxyCustom, proxy
+	files := engine.NetworkFiles{ProxyBypass: n.NoProxy, ProxySource: networkSource, ProxyLevel: engine.ProxyLevelWorkspace, Resolve: n.Resolve, IPFamily: n.IPVersion}
+	if proxy := engine.ParseProxy(n.Proxy, n.NoProxy); proxy.Set() {
+		files.ProxyMode, files.ProxyURL = proxy.Mode, proxy.URL
 	}
 	if strings.TrimSpace(n.CA) != "" {
 		files.CAFiles = []string{n.CA}

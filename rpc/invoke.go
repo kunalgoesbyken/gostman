@@ -62,12 +62,17 @@ func invokeWith(ctx context.Context, call Call, expansion *engine.Expansion, pol
 
 	result, err := session.call(ctx, call, policy.ResponseLimit())
 	if err != nil {
-		return classify(ctx, err).response()
+		return session.decided(classify(ctx, err).response())
 	}
 	if result.interrupted(ctx) {
-		return classify(ctx, ctx.Err()).response()
+		return session.decided(classify(ctx, ctx.Err()).response())
 	}
-	return result.response(session.conn.target.address)
+	return session.decided(result.response(session.conn.target.address))
+}
+
+func (s *session) decided(response engine.Response) engine.Response {
+	response.Proxy = s.proxy.Decision()
+	return response
 }
 
 func (s *session) call(ctx context.Context, call Call, limit int64) (*exchange, error) {

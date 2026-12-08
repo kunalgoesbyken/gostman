@@ -44,7 +44,7 @@ type Options struct {
 }
 
 func (o Options) Policy() engine.Policy {
-	return engine.Policy{Network: o.Network, ReadFile: o.Files, AWSProfiles: o.AWSProfiles, Kerberos: o.Kerberos, Chance: o.Chance}
+	return engine.Policy{Network: o.Network, ReadFile: o.Files, AWSProfiles: o.AWSProfiles, Kerberos: o.Kerberos, Chance: o.Chance, ProxyOverrides: true}
 }
 
 func identify(request Request, folder string) Result {
@@ -80,6 +80,7 @@ func describe(request Request, folder string, outcome exchange) Result {
 	result.StatusCode = response.StatusCode
 	result.Protocol = response.Protocol
 	result.StreamEnd = response.StreamEnd
+	result.Proxy = response.Proxy
 	result.DurationMs = response.DurationMs
 	result.Unresolved, result.Withheld = parted(response.Unresolved, outcome.possible)
 	result.Withheld = append(outcome.withheld, result.Withheld...)

@@ -78,6 +78,12 @@ type expandResult struct {
 	Error string   `json:"error,omitempty"`
 }
 
+type proxyTestPayload struct {
+	Proxy     engine.Proxy `json:"proxy"`
+	Target    string       `json:"target"`
+	Variables string       `json:"variables"`
+}
+
 type curlPayload struct {
 	Command string `json:"command"`
 }
@@ -125,6 +131,8 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, invokeMcp(r))
 	case query.Get("mcp") == actionAuth:
 		writeJSON(w, discoverMcpAuthorization(r))
+	case query.Has("proxytest"):
+		writeJSON(w, testProxy(r))
 	case query.Has("openapi"):
 		writeJSON(w, readOpenAPI(r))
 	case query.Has("link"):
@@ -335,6 +343,14 @@ func startAuthorization(r *http.Request) authorizationResult {
 		return authorizationResult{Error: err.Error()}
 	}
 	return authorizationResult{Authorization: &started}
+}
+
+func testProxy(r *http.Request) engine.ProxyProbe {
+	var payload proxyTestPayload
+	if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
+		return engine.ProxyProbe{Stage: engine.ProbeInvalid, Failed: true, Text: "the proxy test could not be read: " + err.Error()}
+	}
+	return Policy.TestProxy(r.Context(), payload.Proxy, payload.Target, payload.Variables)
 }
 
 func fetchToken(r *http.Request) engine.Token {

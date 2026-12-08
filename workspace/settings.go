@@ -7,7 +7,7 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-var settingsKeys = []string{"description", "headers", "auth", "preScript", "postScript", "assertions", "scriptTimeoutMs", "notes", "grpcImportRoots", "grpcUploadedProtos", "grpcUploadedAt", "conditions"}
+var settingsKeys = []string{"description", "headers", "auth", "preScript", "postScript", "assertions", "scriptTimeoutMs", "notes", "grpcImportRoots", "grpcUploadedProtos", "grpcUploadedAt", "conditions", "proxy"}
 
 func (b nodeBuilder) settings(root *yaml.Node, settings Settings, extras requestExtras) {
 	setField(root, "description", b.text(settings.Description))
@@ -22,6 +22,7 @@ func (b nodeBuilder) settings(root *yaml.Node, settings Settings, extras request
 	setField(root, "grpcUploadedProtos", b.text(settings.GrpcUploadedProtos))
 	setField(root, "grpcUploadedAt", b.text(settings.GrpcUploadedAt))
 	setField(root, "conditions", b.conditions(settings.Conditions))
+	setField(root, "proxy", b.proxy(settings.Proxy))
 }
 
 func (b nodeBuilder) settingsAuth(auth engine.Auth, extras requestExtras) *yaml.Node {
@@ -45,6 +46,7 @@ func readSettings(fields *fieldReader, extras *requestExtras, failure *error) Se
 		GrpcUploadedProtos: fields.text("grpcUploadedProtos"),
 		GrpcUploadedAt:     fields.text("grpcUploadedAt"),
 		Conditions:         readConditions(fields.fields["conditions"], failure),
+		Proxy:              readProxy(fields.fields["proxy"], failure),
 	}
 }
 

@@ -64,6 +64,7 @@ type Options struct {
 	RPCTransport RPCTransport `json:"rpcTransport"`
 
 	Conditions Conditions `json:"conditions,omitzero"`
+	Proxy      Proxy      `json:"proxy,omitzero"`
 
 	SocketIOPath string `json:"socketIoPath"`
 	SocketIOAuth string `json:"socketIoAuth"`
@@ -118,6 +119,7 @@ type Prepared struct {
 	File        string         `json:"file,omitempty"`
 	HTTPVersion string         `json:"httpVersion,omitempty"`
 	Negotiate   bool           `json:"negotiate,omitempty"`
+	Proxy       *PreparedProxy `json:"proxy,omitempty"`
 	Unresolved  []string       `json:"unresolved,omitempty"`
 
 	body   []byte
@@ -139,23 +141,24 @@ const (
 )
 
 type Response struct {
-	Status       string        `json:"status"`
-	StatusCode   int           `json:"statusCode"`
-	Headers      []HeaderEntry `json:"headers"`
-	Cookies      []CookieInfo  `json:"cookies"`
-	Body         string        `json:"body"`
-	BodyEncoding string        `json:"bodyEncoding"`
-	ContentType  string        `json:"contentType"`
-	Size         int64         `json:"size"`
-	DurationMs   int64         `json:"durationMs"`
-	URL          string        `json:"url"`
-	Truncated    bool          `json:"truncated"`
-	Error        string        `json:"error"`
-	Protocol     string        `json:"protocol,omitempty"`
-	StreamEnd    string        `json:"streamEnd,omitempty"`
-	Timeline     *Timeline     `json:"timeline,omitempty"`
-	Sent         *SentBody     `json:"sent,omitempty"`
-	Simulated    *Simulated    `json:"simulated,omitempty"`
+	Status       string         `json:"status"`
+	StatusCode   int            `json:"statusCode"`
+	Headers      []HeaderEntry  `json:"headers"`
+	Cookies      []CookieInfo   `json:"cookies"`
+	Body         string         `json:"body"`
+	BodyEncoding string         `json:"bodyEncoding"`
+	ContentType  string         `json:"contentType"`
+	Size         int64          `json:"size"`
+	DurationMs   int64          `json:"durationMs"`
+	URL          string         `json:"url"`
+	Truncated    bool           `json:"truncated"`
+	Error        string         `json:"error"`
+	Protocol     string         `json:"protocol,omitempty"`
+	StreamEnd    string         `json:"streamEnd,omitempty"`
+	Timeline     *Timeline      `json:"timeline,omitempty"`
+	Sent         *SentBody      `json:"sent,omitempty"`
+	Simulated    *Simulated     `json:"simulated,omitempty"`
+	Proxy        *ProxyDecision `json:"proxy,omitempty"`
 
 	Failed        bool           `json:"failed,omitempty"`
 	Notifications []Notification `json:"notifications,omitempty"`

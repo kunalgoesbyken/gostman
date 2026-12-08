@@ -457,9 +457,9 @@ func (r route) attached(request *http.Request) *http.Request {
 	return request.WithContext(httptrace.WithClientTrace(ctx, attachTo(r.simulation)))
 }
 
-func (p Policy) simulatedRoute(options Options, profile Profile, current *simulation) route {
+func (p Policy) simulatedRoute(options Options, profile Profile, current *simulation, use *ProxyUse) route {
 	made := p.route(options)
-	made.profile, made.simulation, made.chance = profile, current, p.Chance
+	made.profile, made.simulation, made.chance, made.proxy = profile, current, p.Chance, use
 	return made
 }
 
@@ -471,13 +471,13 @@ func (f failingRoute) RoundTrip(*http.Request) (*http.Response, error) {
 	return nil, f.err
 }
 
-func (p Policy) TransportFor(options Options, layers []Layer) http.RoundTripper {
+func (p Policy) TransportFor(options Options, layers []Layer, use *ProxyUse) http.RoundTripper {
 	profile, err := InheritedConditions(options.Conditions, layers).Profile()
 	if err != nil {
 		return failingRoute{err}
 	}
 	profile = profile.normalized()
-	return p.simulatedRoute(Options{InsecureTLS: options.InsecureTLS}, profile, newSimulation(profile))
+	return p.simulatedRoute(Options{InsecureTLS: options.InsecureTLS}, profile, newSimulation(profile), use)
 }
 
 func (p Policy) dialFate(profile Profile) error {

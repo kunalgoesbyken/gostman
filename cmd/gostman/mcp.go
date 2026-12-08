@@ -88,6 +88,7 @@ func (s *serving) connect() error {
 		return err
 	}
 	s.settings.Policy.Kerberos = kerberos.Open
+	s.settings.Policy.ProxyOverrides = true
 	s.settings.Policy.Network, err = s.network.network(stored)
 	return err
 }

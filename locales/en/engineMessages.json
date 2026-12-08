@@ -90,7 +90,44 @@
   },
   "proxy": {
     "invalidAddress": "\"{{address}}\" is not a valid proxy address",
-    "unsupportedScheme": "unsupported proxy scheme \"{{scheme}}\", use http, https or socks5"
+    "unsupportedScheme": "unsupported proxy scheme \"{{scheme}}\", use http, https, socks5 or socks5h",
+    "unresolved": "The proxy setting uses {{names}}, which has no value. Define it in the environment, or write the proxy address out.",
+    "pacAddress": "\"{{address}}\" is not a PAC script address. Use an http:// or https:// address.",
+    "pacFetch": "Could not download the PAC script from {{address}}.",
+    "pacFailed": "The PAC script at {{address}} could not be used.",
+    "summary": "{{what}}, {{where}}",
+    "what": {
+      "via": "through the proxy {{via}}",
+      "off": "direct, the proxy is turned off",
+      "bypass": "direct, {{host}} matches the bypass entry {{matched}}",
+      "pacDirect": "direct, the PAC script returned DIRECT for {{host}}",
+      "systemDirect": "direct, the system settings name no proxy for {{host}}"
+    },
+    "where": {
+      "request": "set on this request",
+      "folder": "set on the folder {{name}}",
+      "workspace": "set in the workspace network settings",
+      "app": "set in the network settings of the app",
+      "flag": "set by the --proxy flag",
+      "system": "taken from the system settings"
+    },
+    "withheld": "{{summary}}. The proxy {{set}} was not used: {{why}}.",
+    "why": {
+      "untrusted": "this folder is not trusted yet, so a proxy from its files is not applied",
+      "hosted": "the hosted web app cannot use a proxy",
+      "flag": "the --proxy flag wins over every request and folder proxy"
+    },
+    "probe": {
+      "direct": "No proxy would carry {{host}}: {{decision}}.",
+      "unreachable": "Could not reach the proxy {{via}}. {{detail}}",
+      "signIn": "The proxy {{via}} answered in {{reach}} ms but wants a sign-in (407). Check the user name and password, or turn on Negotiate.",
+      "refused": "The proxy {{via}} is reachable but refused the tunnel to {{target}}: {{status}}.",
+      "failed": "The proxy {{via}} is reachable but the tunnel to {{target}} could not be opened. {{detail}}",
+      "ready": "The proxy {{via}} is reachable ({{reach}} ms) and opened a tunnel to {{target}} ({{tunnel}} ms).",
+      "readySigned": "The proxy {{via}} is reachable ({{reach}} ms), accepted the sign-in and opened a tunnel to {{target}} ({{tunnel}} ms).",
+      "withheld": "This proxy is not applied here: {{why}}.",
+      "target": "Give an address to test against, such as https://example.com."
+    }
   },
   "curl": {
     "notCurl": "the text does not start with curl",

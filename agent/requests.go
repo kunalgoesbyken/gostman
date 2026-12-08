@@ -204,6 +204,7 @@ func setFields(value any) map[string]any {
 }
 
 func changedOptions(options engine.Options) map[string]any {
+	options.Proxy = options.Proxy.Masked()
 	return setFields(options)
 }
 

@@ -58,6 +58,7 @@ type Settings struct {
 	ScriptTimeoutMs    int64             `json:"scriptTimeoutMs,omitempty"`
 	Notes              string            `json:"notes,omitempty"`
 	Conditions         engine.Conditions `json:"conditions,omitzero"`
+	Proxy              engine.Proxy      `json:"proxy,omitzero"`
 }
 
 type Folder struct {

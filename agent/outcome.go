@@ -47,29 +47,30 @@ type BodySummary struct {
 }
 
 type Outcome struct {
-	Request      string               `json:"request,omitempty"`
-	Method       string               `json:"method"`
-	URL          string               `json:"url"`
-	ResolvedURL  string               `json:"resolvedUrl,omitempty"`
-	Status       string               `json:"status"`
-	StatusCode   int                  `json:"statusCode"`
-	DurationMs   int64                `json:"durationMs"`
-	SizeBytes    int64                `json:"sizeBytes"`
-	ContentType  string               `json:"contentType"`
-	Failed       bool                 `json:"failed"`
-	Error        string               `json:"error,omitempty"`
-	Unresolved   []string             `json:"unresolved,omitempty"`
-	Withheld     []string             `json:"withheld,omitempty"`
-	Hint         string               `json:"hint,omitempty"`
-	Skipped      string               `json:"skipped,omitempty"`
-	Tests        []runner.Check       `json:"tests"`
-	Logs         []runner.LogLine     `json:"logs"`
-	Headers      []engine.HeaderEntry `json:"headers,omitempty"`
-	CookiesSet   []string             `json:"cookiesSet,omitempty"`
-	VariablesSet []string             `json:"variablesSet,omitempty"`
-	Body         BodySummary          `json:"body"`
-	Simulated    *engine.Simulated    `json:"simulated,omitempty"`
-	Text         string               `json:"-"`
+	Request      string                `json:"request,omitempty"`
+	Method       string                `json:"method"`
+	URL          string                `json:"url"`
+	ResolvedURL  string                `json:"resolvedUrl,omitempty"`
+	Status       string                `json:"status"`
+	StatusCode   int                   `json:"statusCode"`
+	DurationMs   int64                 `json:"durationMs"`
+	SizeBytes    int64                 `json:"sizeBytes"`
+	ContentType  string                `json:"contentType"`
+	Failed       bool                  `json:"failed"`
+	Error        string                `json:"error,omitempty"`
+	Unresolved   []string              `json:"unresolved,omitempty"`
+	Withheld     []string              `json:"withheld,omitempty"`
+	Hint         string                `json:"hint,omitempty"`
+	Skipped      string                `json:"skipped,omitempty"`
+	Tests        []runner.Check        `json:"tests"`
+	Logs         []runner.LogLine      `json:"logs"`
+	Headers      []engine.HeaderEntry  `json:"headers,omitempty"`
+	CookiesSet   []string              `json:"cookiesSet,omitempty"`
+	VariablesSet []string              `json:"variablesSet,omitempty"`
+	Body         BodySummary           `json:"body"`
+	Simulated    *engine.Simulated     `json:"simulated,omitempty"`
+	Proxy        *engine.ProxyDecision `json:"proxy,omitempty"`
+	Text         string                `json:"-"`
 }
 
 func (v View) limit() int {
@@ -198,6 +199,7 @@ func (c *Client) Exchange(ctx context.Context, listed runner.Listed, view View) 
 		CookiesSet:   cookieNames(response.Cookies),
 		VariablesSet: changedNames(before, c.session.Variables()),
 		Simulated:    response.Simulated,
+		Proxy:        response.Proxy,
 	}
 	if view.IncludeHeaders {
 		outcome.Headers = maskHeaders(response.Headers, always)
