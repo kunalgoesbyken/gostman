@@ -13,6 +13,7 @@ import (
 const (
 	noFolderOpen    = "open a folder first: Git works on folder workspaces"
 	notARepository  = "this folder is not a Git repository yet"
+	noSuchFile      = "that item is not saved in this folder"
 	notGostmanClone = "the repository was cloned to %s, but it is not a Gostman workspace. Open that folder directly if it should become one"
 )
 

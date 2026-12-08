@@ -72,6 +72,7 @@ export namespace agent {
 		    return a;
 		}
 	}
+	
 
 }
 
@@ -1898,6 +1899,7 @@ export namespace gitutil {
 	    name: string;
 	    status: string;
 	    active: boolean;
+	    event?: string;
 	    fields: FieldNote[];
 	
 	    static createFrom(source: any = {}) {
@@ -1910,6 +1912,7 @@ export namespace gitutil {
 	        this.name = source["name"];
 	        this.status = source["status"];
 	        this.active = source["active"];
+	        this.event = source["event"];
 	        this.fields = this.convertValues(source["fields"], FieldNote);
 	    }
 	
@@ -2133,6 +2136,48 @@ export namespace gitutil {
 		}
 	}
 	
+	export class Identity {
+	    name: string;
+	    email: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new Identity(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.name = source["name"];
+	        this.email = source["email"];
+	    }
+	}
+	export class LastChange {
+	    found: boolean;
+	    uncommitted: boolean;
+	    path: string;
+	    hash: string;
+	    short: string;
+	    author: string;
+	    email: string;
+	    date: string;
+	    subject: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new LastChange(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.found = source["found"];
+	        this.uncommitted = source["uncommitted"];
+	        this.path = source["path"];
+	        this.hash = source["hash"];
+	        this.short = source["short"];
+	        this.author = source["author"];
+	        this.email = source["email"];
+	        this.date = source["date"];
+	        this.subject = source["subject"];
+	    }
+	}
 	export class Remote {
 	    name: string;
 	    url: string;
@@ -2895,6 +2940,46 @@ export namespace main {
 	        this.active = source["active"];
 	        this.restricted = source["restricted"];
 	        this.error = source["error"];
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	export class CommentsLoaded {
+	    supported: boolean;
+	    ignored: boolean;
+	    textLimit: number;
+	    threads: workspace.CommentThread[];
+	    problems: workspace.Problem[];
+	    truncated: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new CommentsLoaded(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.supported = source["supported"];
+	        this.ignored = source["ignored"];
+	        this.textLimit = source["textLimit"];
+	        this.threads = this.convertValues(source["threads"], workspace.CommentThread);
+	        this.problems = this.convertValues(source["problems"], workspace.Problem);
+	        this.truncated = source["truncated"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -6574,6 +6659,20 @@ export namespace workspace {
 		    }
 		    return a;
 		}
+	}
+	export class CommentAuthor {
+	    name: string;
+	    email: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new CommentAuthor(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.name = source["name"];
+	        this.email = source["email"];
+	    }
 	}
 	
 	

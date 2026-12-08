@@ -7,6 +7,7 @@ import {engine} from '../models';
 import {capture} from '../models';
 import {mock} from '../models';
 import {responses} from '../models';
+import {workspace} from '../models';
 import {rpc} from '../models';
 import {mcpclient} from '../models';
 import {diff} from '../models';
@@ -18,7 +19,6 @@ import {openapi} from '../models';
 import {monitor} from '../models';
 import {secrets} from '../models';
 import {loadtest} from '../models';
-import {workspace} from '../models';
 import {scan} from '../models';
 
 export function AgentActivity(arg1:Array<string>):Promise<agent.Activity>;
@@ -70,6 +70,16 @@ export function CloseWorkspace():Promise<main.WorkspaceStatus>;
 export function CollectResponses(arg1:responses.Limits):Promise<Array<responses.Record>>;
 
 export function CollectionNetwork():Promise<main.CollectionNetwork>;
+
+export function CommentsAdd(arg1:string,arg2:string,arg3:workspace.CommentAuthor,arg4:string):Promise<string>;
+
+export function CommentsDelete(arg1:string):Promise<void>;
+
+export function CommentsLoad():Promise<main.CommentsLoaded>;
+
+export function CommentsReply(arg1:string,arg2:workspace.CommentAuthor,arg3:string):Promise<void>;
+
+export function CommentsResolve(arg1:string,arg2:workspace.CommentAuthor,arg3:boolean):Promise<void>;
 
 export function DeleteMonitorWebhook(arg1:string):Promise<void>;
 
@@ -129,7 +139,11 @@ export function GitDiscard(arg1:string,arg2:boolean):Promise<void>;
 
 export function GitFetch():Promise<string>;
 
+export function GitIdentity():Promise<gitutil.Identity>;
+
 export function GitInit():Promise<void>;
+
+export function GitLastChange(arg1:string,arg2:string):Promise<gitutil.LastChange>;
 
 export function GitLog(arg1:string):Promise<Array<gitutil.Commit>>;
 
