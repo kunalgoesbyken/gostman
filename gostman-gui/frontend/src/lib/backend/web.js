@@ -427,6 +427,7 @@ export const webBackend = {
   agents: null,
   loadTest: null,
   monitors: webMonitors,
+  processEnv: null,
   storage: null,
   backups,
   relay: { check: () => postForResult(EXPAND, { texts: [], variables: '{}' }, 'texts') },

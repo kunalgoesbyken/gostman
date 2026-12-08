@@ -122,6 +122,8 @@ jobs:
           path: report.xml
 ```
 
+If the environment you run against is marked **Protected** in the app, the command refuses it; add `--allow-protected` to `extra-args` (or to the `gostman` command) once you have decided that the pipeline may send to it. See [Protected environments](cli.md#protected-environments).
+
 Pin the action to a release tag or a commit once you depend on it. Inputs: `collection`, `version`, `environment`, `folder`, `data`, `reporter`, `output`, `redact`, `bail`, `extra-args`, `summary`, `comment`, `github-token`. Outputs: `exit-code`, `report`. The step fails when the exit code is not 0, so use `if: always()` on steps that publish the report.
 
 ### Job summary and pull request comment

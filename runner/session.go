@@ -18,8 +18,10 @@ const (
 )
 
 type Session struct {
-	state    *session
-	resolved map[string]string
+	state            *session
+	resolved         map[string]string
+	allowProtected   bool
+	usedEnvironments []string
 }
 
 type Outcome struct {
@@ -51,20 +53,24 @@ func (s *Session) Enter(stored Collection, folder, name string, overrides map[st
 	if err != nil {
 		return err
 	}
-	if err := s.LoadCollectionVariables(stored); err != nil {
-		return err
-	}
 	chosen := map[string]string{}
 	used := []Environment{primary}
 	for _, collection := range slices.Sorted(maps.Keys(byCollection)) {
 		chosen[collection] = byCollection[collection].ID
 		used = append(used, byCollection[collection])
 	}
+	if err := s.refuseProtected(stored, used); err != nil {
+		return err
+	}
+	if err := s.LoadCollectionVariables(stored); err != nil {
+		return err
+	}
 	slots, resolved, err := startingSlots(stored.Environments, stored.Folders, used, overrides)
 	if err != nil {
 		return err
 	}
 	s.state.values.useEnvironments(primary.ID, slots, chosen, stored.lineages()(folderID))
+	s.usedEnvironments = environmentIDs(used)
 	s.resolved = resolved
 	s.state.common.keepSecrets(resolved)
 	s.state.common.keepMarked(markedSecrets(stored))

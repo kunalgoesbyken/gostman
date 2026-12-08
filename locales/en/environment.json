@@ -86,7 +86,26 @@
     "sessionValues": "Session values",
     "sessionNote": "Values kept for this session only: set by scripts with pm.variables.set, bru.setVar or env.session.set, and by Extract rules saved to the session. They are never written to disk and override every other scope. They are cleared when you clear them, open another collection or close the app.",
     "sessionEmpty": "No session values. Scripts and Extract rules add them when a request runs.",
-    "clearSession": "Clear session values"
+    "clearSession": "Clear session values",
+    "protectedLabel": "Protected",
+    "protectedHint": "Show a warning bar while this environment is in use, and ask before anything is sent to it. Environments that inherit from it are protected too.",
+    "protectedMarker": "Protected environment",
+    "protectedBar": "{{name}} is a protected environment. You are asked before anything is sent.",
+    "sendTitle": "Send to {{names}}?",
+    "sendMessage_one": "{{names}} is a protected environment. Nothing is sent until you confirm.",
+    "sendMessage_other": "{{names}} are protected environments. Nothing is sent until you confirm.",
+    "sendConfirm": "Send",
+    "sendAndSkip": "Send, and do not ask again this session",
+    "monitorWaiting": "Waiting for approval: {{names}} is protected. Run this monitor once from here to approve it for this session.",
+    "processEnvTab": "OS variables",
+    "processEnvNote": "process.env.NAME falls back to the operating system's environment variables for the names allowed below, when the .env file does not define them. Only names you list are read, and the values are treated as secret: they are never saved, exported or shared.",
+    "processEnvWeb": "The web app runs in a browser, which cannot read your computer's environment variables. Use the desktop app, or pass values to the command line with --var-from-env.",
+    "processEnvNoFolder": "Open a folder workspace to use environment variables. The allowed names are kept per folder, on this computer only.",
+    "processEnvUntrusted": "This folder is not trusted yet, so its requests cannot read environment variables. Trust the folder first.",
+    "processEnvNames": "Allowed variable names",
+    "processEnvPlaceholder": "API_TOKEN, STAGING_HOST",
+    "processEnvFailed": "The names could not be saved",
+    "processEnvMissing": "Allowed, but not set in the environment of this app: {{names}}."
   },
   "color": {
     "names": {

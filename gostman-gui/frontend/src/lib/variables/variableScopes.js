@@ -144,7 +144,9 @@ export const sessionEntries = (values) => (
 
 const sessionLayer = (values) => ({ source: 'session', entries: sessionEntries(values) })
 
-const dotEnvLayer = (dotEnv) => ({ source: 'process', entries: dotEnvEntries(dotEnv || {}) })
+const processEnvValues = (state) => ({ ...(state.isRestricted ? {} : state.processEnv?.values), ...state.dotEnv })
+
+const dotEnvLayer = (state) => ({ source: 'process', entries: dotEnvEntries(processEnvValues(state)) })
 
 export function folderChain(folders, folderId) {
   const chain = []
@@ -158,7 +160,7 @@ function folderLayers(folders, folderId) {
   return folderChain(folders, folderId).map((folder) => objectLayer('folder', folder.variables))
 }
 
-const SCOPE_KEYS = ['isRestricted', 'globalEnvironments', 'activeGlobalEnvironmentId', 'environments', 'environmentChoices', 'activeEnvironmentId', 'folders', 'dotEnv', 'collectionVariables', 'collectionVariablesMeta', 'sessionVariables']
+const SCOPE_KEYS = ['isRestricted', 'globalEnvironments', 'activeGlobalEnvironmentId', 'environments', 'environmentChoices', 'activeEnvironmentId', 'folders', 'dotEnv', 'processEnv', 'collectionVariables', 'collectionVariablesMeta', 'sessionVariables']
 
 export const scopeState = (state) => Object.fromEntries(SCOPE_KEYS.map((key) => [key, state[key]]))
 
@@ -177,7 +179,7 @@ export function scopeLayers(state, request, referenced = {}) {
   const { activeGlobal, activeEnvironment } = activeEnvironments(state, request)
   const rows = parseRows(request?.vars)
   return withDeclaredTypes([
-    dotEnvLayer(state.dotEnv),
+    dotEnvLayer(state),
     ...(activeGlobal ? environmentLayers('global', state.globalEnvironments, activeGlobal, referenced) : [emptyLayer('global')]),
     listLayer('collection', state.collectionVariables, state.collectionVariablesMeta),
     ...variableHolders(state.folders, request?.folderId).map((folder) => ({ ...listLayer('collection', folder.collectionVariables, folder.collectionVariablesMeta), owner: folder.name })),

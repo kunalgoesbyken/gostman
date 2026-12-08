@@ -22,7 +22,7 @@ const EnvironmentDialog = lazyDialog(() => import("../variables/EnvironmentDialo
 const DeleteDataDialog = lazyDialog(() => import("../data/DeleteDataDialog"), "DeleteDataDialog")
 const TrashDialog = lazyDialog(() => import("../sidebar/TrashDialog"), "TrashDialog")
 
-export function AppDialogs({ onCommand, secrets, listFonts, windowFrame, hasWorkspaces, isAiOn, ai, trash, backups, relay, updates }) {
+export function AppDialogs({ onCommand, secrets, processEnv, listFonts, windowFrame, hasWorkspaces, isAiOn, ai, trash, backups, relay, updates }) {
   const isTrashOpen = useTrashStore((s) => s.isOpen)
   const alertDialog = useAppStore((s) => s.alertDialog)
   const confirmDialog = useAppStore((s) => s.confirmDialog)
@@ -84,7 +84,7 @@ export function AppDialogs({ onCommand, secrets, listFonts, windowFrame, hasWork
       {whatsNewOpen && <DialogSuspense><WhatsNewDialog onClose={closeWhatsNew} /></DialogSuspense>}
       {preferencesDialogOpen && <DialogSuspense><PreferencesDialog listFonts={listFonts} windowFrame={windowFrame} onCommand={onCommand} backups={backups} relay={relay} updates={updates} ai={ai} onClose={closePreferencesDialog} /></DialogSuspense>}
       {shortcutsDialogOpen && <DialogSuspense><ShortcutsDialog onClose={closeShortcutsDialog} /></DialogSuspense>}
-      {environmentDialogOpen && <DialogSuspense><EnvironmentDialog secrets={secrets} onClose={closeEnvironmentDialog} /></DialogSuspense>}
+      {environmentDialogOpen && <DialogSuspense><EnvironmentDialog secrets={secrets} processEnv={processEnv} onClose={closeEnvironmentDialog} /></DialogSuspense>}
       {isTrashOpen && <DialogSuspense><TrashDialog actions={trash} /></DialogSuspense>}
       <VariablePromptDialog />
       {deleteDataDialog.isOpen && <DialogSuspense>

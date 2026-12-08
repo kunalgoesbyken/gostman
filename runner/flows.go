@@ -573,6 +573,7 @@ func RunFlow(ctx context.Context, stored Collection, flow workspace.Flow, option
 	if err != nil {
 		return Report{}, err
 	}
+	session.AllowProtected(options.AllowProtected)
 	if err := session.Enter(stored, "", options.Environment, options.Variables); err != nil {
 		return Report{}, err
 	}

@@ -171,7 +171,7 @@ const tabsWithFlow = (state, flow) => tabsWithDocument(state, (tab) => tab.flowI
 const tabsWithSpec = (state, spec) => tabsWithDocument(state, (tab) => tab.specId === spec.id, (id) => createSpecTab(id, spec))
 
 export const createEnvironment = (name, variables = EMPTY_VARIABLES, folderId = '') => ({
-  id: createId('env'), name, variables, color: '', extends: '', meta: EMPTY_VARIABLES, folderId,
+  id: createId('env'), name, variables, color: '', extends: '', meta: EMPTY_VARIABLES, folderId, protected: false,
 })
 
 const ENVIRONMENT_LISTS = {
@@ -184,6 +184,14 @@ const isUsableEnvironment = (environment) => Boolean(environment?.id)
 const withoutExtending = (environments, id) => environments.map((environment) => (
   environment.extends === id ? { ...environment, extends: '' } : environment
 ))
+
+const NO_PROCESS_ENV = Object.freeze({ names: [], values: {} })
+
+const restoreProcessEnv = (raw) => (
+  isPlainObject(raw?.values)
+    ? { names: asArray(raw.names).filter((name) => typeof name === 'string'), values: Object.fromEntries(Object.entries(raw.values).filter(([, value]) => typeof value === 'string')) }
+    : NO_PROCESS_ENV
+)
 
 const restoreEnvironments = (data) => {
   const environments = asArray(data.environments).filter((environment) => environment?.id)
@@ -208,8 +216,9 @@ const isEnvironment = (value) => (
   isPlainObject(value) && typeof value.id === 'string' && typeof value.name === 'string' && typeof value.variables === 'string'
 )
 
-const environmentExtras = ({ color, meta }) => ({
+const environmentExtras = ({ color, meta, protected: isProtected }) => ({
   color: typeof color === 'string' ? color : '',
+  protected: isProtected === true,
   meta: typeof meta === 'string' ? meta : EMPTY_VARIABLES,
 })
 
@@ -403,6 +412,7 @@ export const useAppStore = create(
         collectionSettings: normalizeScopeSettings(),
         folderSettings: null,
         dotEnv: {},
+        processEnv: NO_PROCESS_ENV,
         sharedOrder: false,
         runExclusions: {},
         secretConnections: null,
@@ -487,6 +497,7 @@ export const useAppStore = create(
             collectionVariablesMeta: data.collectionVariablesMeta || '',
             collectionSettings: normalizeScopeSettings(data.collectionSettings),
             dotEnv: isPlainObject(data.dotEnv) ? data.dotEnv : {},
+            processEnv: restoreProcessEnv(data.processEnv),
             sharedOrder: data.sharedOrder === true,
           }
         }),
@@ -524,6 +535,7 @@ export const useAppStore = create(
           set((state) => leaveWorkspace(state, path))
         },
         setWorkspaceMenuOpen: (workspaceMenuOpen) => set({ workspaceMenuOpen, commandPaletteOpen: false }),
+        setProcessEnv: (processEnv) => set({ processEnv: restoreProcessEnv(processEnv) }),
         liftRestriction: () => set((state) => ({ isRestricted: false, tabs: withoutRestrictedTabResults(state.tabs) })),
         setSecretConnections: (secretConnections) => set({ secretConnections }),
 
@@ -821,20 +833,20 @@ export const useAppStore = create(
           const added = []
           const { folders } = get()
           for (const candidate of asArray(incoming).filter(isEnvironment)) {
-            const { id, name, variables, color, meta, extends: parent } = candidate
+            const { id, name, variables, color, meta, extends: parent, protected: isProtected } = candidate
             const folderId = scope === SCOPE_GLOBAL || typeof candidate.folderId !== 'string' ? '' : candidate.folderId
             const index = environments.findIndex((environment) => environment.name === name && isSameScope(environment, { folderId }, folders))
             const merged = index === -1 ? variables : mergeVariables(environments[index].variables, variables)
             if (merged === null) skippedNames.push(name)
             else if (index === -1) {
-              const environment = withUnusedId({ ...createEnvironment(name, variables, folderId), id, ...environmentExtras({ color, meta }) }, environments)
+              const environment = withUnusedId({ ...createEnvironment(name, variables, folderId), id, ...environmentExtras({ color, meta, protected: isProtected }) }, environments)
               environments.push(environment)
               added.push([environment, parent])
               placed.set(id, environment.id)
             } else {
               const existing = environments[index]
               const joinedMeta = mergeVariables(existing.meta || EMPTY_VARIABLES, environmentExtras({ meta }).meta)
-              environments[index] = { ...existing, variables: merged, meta: joinedMeta ?? existing.meta }
+              environments[index] = { ...existing, variables: merged, meta: joinedMeta ?? existing.meta, protected: existing.protected === true || isProtected === true }
               placed.set(id, existing.id)
               if (!isBlankEnvironment(existing)) joinedNames.push(name)
             }
@@ -998,7 +1010,7 @@ function onceFor(inputsOf, compute) {
 
 const scopeInputs = (state) => [
   state.globalEnvironments, state.activeGlobalEnvironmentId, state.collectionVariables, state.collectionVariablesMeta, state.environments,
-  state.activeEnvironmentId, state.environmentChoices, state.folders, state.dotEnv, state.sessionVariables, state.isRestricted,
+  state.activeEnvironmentId, state.environmentChoices, state.folders, state.dotEnv, state.processEnv, state.sessionVariables, state.isRestricted,
 ]
 
 export const selectResolvedVariables = onceFor(

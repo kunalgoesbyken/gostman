@@ -212,7 +212,7 @@ func (c *collector) gostmanGlobals(raw []json.RawMessage) {
 			c.skip(locales.ImporterGostmanItemGlobalEnvironment, nil)
 			continue
 		}
-		global.Id, global.FolderId, global.Extends = newID(), "", ""
+		global.Id, global.FolderId, global.Extends, global.Protected = newID(), "", "", false
 		global.Name = cleanName(global.Name, untitledEnvironment)
 		global.Meta = c.withoutReferences(global.Name, global.Meta)
 		c.Globals = append(c.Globals, global)

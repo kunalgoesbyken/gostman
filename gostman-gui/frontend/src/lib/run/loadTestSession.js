@@ -10,6 +10,7 @@ import { selectActiveTab, selectActiveVariables, useAppStore } from '../../store
 import { MODELESS_WINDOWS } from '../shell/dialogWindows'
 import { showWindow } from '../shell/windowLayers'
 import { messageOf } from '../response/responseError'
+import { confirmProtected } from './protectedGuard'
 
 const MS_PER_SECOND = 1000
 
@@ -66,6 +67,7 @@ export function createLoadTestActions(backend) {
 
   async function start() {
     const { request, variables } = state()
+    if (!(await confirmProtected([request]))) return
     patch({ isRunning: true, progress: null, report: null, failure: '' })
     const stopListening = runner.onProgress((progress) => patch({ progress }))
     try {

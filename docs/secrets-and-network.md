@@ -10,6 +10,8 @@ Each row of an environment, and of a collection variables list, has a lock butto
 - Secret values are kept in the system keychain or an encrypted file on this computer, never in the collection folder or in exports. On the web they stay in the browser and are left out of exports.
 - Only the name of a secret variable is written to the environment file (or, for collection variables, to `gostman.yaml` or the top-level folder's `folder.yaml`), never its value. Copying a workspace folder to another computer leaves the secret values behind.
 
+Values read from the computer's environment with `{{process.env.NAME}}` (desktop app, trusted folders, names you allowed under **OS variables**) are always secret. They are held in memory only, so nothing in a folder, in the app's storage, in history, in an export or in a shared link carries them. See [Operating system variables](variables.md#operating-system-variables).
+
 The Environments dialog states the same at the bottom: the desktop app says values are kept in the system keychain or an encrypted file on this computer, and the web version says they stay in the browser.
 
 The lock is available on environment, global and collection variables. It is not offered for folder variables or for rows that read from a secret manager. [Variables](variables.md#secret-variables) lists the keychain used on each system and what to do in the command line.

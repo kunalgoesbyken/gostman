@@ -80,6 +80,7 @@ type Environment struct {
 	Extends   string `json:"extends"`
 	Meta      string `json:"meta"`
 	FolderId  string `json:"folderId,omitempty"`
+	Protected bool   `json:"protected,omitempty"`
 }
 
 type Collection struct {

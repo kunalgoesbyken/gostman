@@ -239,7 +239,8 @@ func (d *Desk) Tools() []mcp.Tool {
 			Name:  "set_environment",
 			Title: "Choose environment",
 			Description: "Choose the environment whose variables fill in {{name}} for the rest of this session, for example to switch from Local to Staging. " +
-				"The environment's variables are read again and variables set by earlier requests are cleared; cookies and OAuth tokens are kept.",
+				"The environment's variables are read again and variables set by earlier requests are cleared; cookies and OAuth tokens are kept. " +
+				"An environment the developer marked protected is refused unless they started the server with --allow-protected.",
 			InputSchema: environmentInput,
 			Hints:       sessionOnly,
 		}, withSession, (*Desk).setEnvironment),

@@ -2923,6 +2923,7 @@ export namespace main {
 	    extends: string;
 	    meta: string;
 	    folderId?: string;
+	    protected?: boolean;
 	
 	    static createFrom(source: any = {}) {
 	        return new Environment(source);
@@ -2937,6 +2938,7 @@ export namespace main {
 	        this.extends = source["extends"];
 	        this.meta = source["meta"];
 	        this.folderId = source["folderId"];
+	        this.protected = source["protected"];
 	    }
 	}
 	export class Folder {
@@ -3318,6 +3320,20 @@ export namespace main {
 		    }
 		    return a;
 		}
+	}
+	export class ProcessEnvironment {
+	    names: string[];
+	    values: Record<string, string>;
+	
+	    static createFrom(source: any = {}) {
+	        return new ProcessEnvironment(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.names = source["names"];
+	        this.values = source["values"];
+	    }
 	}
 	export class Release {
 	    version: string;
@@ -6347,6 +6363,7 @@ export namespace workspace {
 	    extends: string;
 	    meta: string;
 	    folderId?: string;
+	    protected?: boolean;
 	
 	    static createFrom(source: any = {}) {
 	        return new Environment(source);
@@ -6361,6 +6378,7 @@ export namespace workspace {
 	        this.extends = source["extends"];
 	        this.meta = source["meta"];
 	        this.folderId = source["folderId"];
+	        this.protected = source["protected"];
 	    }
 	}
 	export class Folder {

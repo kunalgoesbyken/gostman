@@ -1,4 +1,5 @@
 import {
+  AllowProcessVariables,
   AttachmentSize,
   Authorize,
   CancelAuthorization,
@@ -31,6 +32,7 @@ import {
   PickWorkspaceFolder,
   PinWorkspace,
   PrepareRequest,
+  ProcessEnvironment,
   PruneResponses,
   ReloadWorkspace,
   RenameWorkspace,
@@ -118,7 +120,8 @@ allowDiskAttachments({ pick: PickFile, measure: AttachmentSize })
 
 async function load() {
   await storageGate.settled()
-  return LoadData()
+  const [data, processEnv] = await Promise.all([LoadData(), ProcessEnvironment()])
+  return { ...data, processEnv }
 }
 
 export const desktopBackend = {
@@ -176,6 +179,7 @@ export const desktopBackend = {
   agents: desktopAgents,
   loadTest: desktopLoadTest,
   monitors: desktopMonitors,
+  processEnv: { read: () => ProcessEnvironment(), allow: (names) => AllowProcessVariables(names) },
   storage: {
     status: () => WorkspaceStatus(),
     pickFolder: () => PickWorkspaceFolder(WORKSPACE_TEXT.pickFolderTitle),

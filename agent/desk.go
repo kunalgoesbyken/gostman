@@ -23,19 +23,20 @@ import (
 )
 
 type Settings struct {
-	Root         string
-	Environment  string
-	Variables    map[string]string
-	Secrets      map[string]bool
-	Policy       engine.Policy
-	AllowedHosts []string
-	Timeout      time.Duration
-	Insecure     bool
-	ExposeTags   []string
-	SignIn       engine.Token
-	Session      string
-	Keep         bool
-	Log          io.Writer
+	Root           string
+	Environment    string
+	Variables      map[string]string
+	Secrets        map[string]bool
+	Policy         engine.Policy
+	AllowedHosts   []string
+	Timeout        time.Duration
+	Insecure       bool
+	AllowProtected bool
+	ExposeTags     []string
+	SignIn         engine.Token
+	Session        string
+	Keep           bool
+	Log            io.Writer
 }
 
 type Desk struct {
@@ -136,6 +137,7 @@ func Open(settings Settings) (*Desk, error) {
 	if err != nil {
 		return nil, err
 	}
+	client.AllowProtected(settings.AllowProtected)
 	if err := client.Enter(current.stored, settings.Environment, settings.Variables); err != nil {
 		return nil, err
 	}
@@ -226,6 +228,9 @@ func answer[A, R any](d *Desk, ctx context.Context, kind access, arguments A, ha
 		return mcp.Result{}, err
 	}
 	if kind == withSession {
+		if err := d.client.session.CheckProtected(current.stored); err != nil {
+			return mcp.Result{}, err
+		}
 		if err := d.client.session.LoadCollectionVariables(current.stored); err != nil {
 			return mcp.Result{}, err
 		}

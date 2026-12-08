@@ -88,6 +88,10 @@ func (c *Client) EnterFolder(stored runner.Collection, folder, environment strin
 	return c.Study(stored)
 }
 
+func (c *Client) AllowProtected(allowed bool) {
+	c.session.AllowProtected(allowed)
+}
+
 func (c *Client) SetVariables(overrides map[string]string) {
 	c.session.Set(overrides)
 	c.absorb()

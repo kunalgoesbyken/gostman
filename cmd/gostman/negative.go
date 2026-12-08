@@ -20,18 +20,19 @@ import (
 var negativeSeverities = map[string]int{"low": 1, "medium": 2, "high": 3}
 
 type negating struct {
-	source      string
-	environment string
-	folder      string
-	variables   map[string]string
-	secrets     map[string]bool
-	only        listFlag
-	allowHosts  listFlag
-	rate        float64
-	maxRequests int
-	failOn      string
-	reporter    string
-	network     *networkSettings
+	source         string
+	allowProtected bool
+	environment    string
+	folder         string
+	variables      map[string]string
+	secrets        map[string]bool
+	only           listFlag
+	allowHosts     listFlag
+	rate           float64
+	maxRequests    int
+	failOn         string
+	reporter       string
+	network        *networkSettings
 }
 
 func parseNegating(arguments []string) (negating, error) {
@@ -39,6 +40,7 @@ func parseNegating(arguments []string) (negating, error) {
 	flags := flag.NewFlagSet("negative", flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
 	flags.StringVar(&parsed.environment, "env", "", "")
+	flags.BoolVar(&parsed.allowProtected, "allow-protected", false, "")
 	flags.StringVar(&parsed.folder, "folder", "", "")
 	parsed.secrets = variableFlags(flags, parsed.variables)
 	flags.Var(&parsed.only, "only", "")
@@ -148,6 +150,7 @@ func negativeCommand(arguments []string, stdout, stderr *os.File) int {
 	if err != nil {
 		return complain(stderr, err)
 	}
+	session.AllowProtected(parsed.allowProtected)
 	if err := session.Enter(stored, parsed.folder, parsed.environment, parsed.variables); err != nil {
 		return complain(stderr, err)
 	}

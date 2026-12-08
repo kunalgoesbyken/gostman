@@ -64,9 +64,14 @@ export function createStorageActions(backend) {
 
   const git = createGitActions(storage.git)
 
+  const refreshProcessEnv = async () => {
+    if (backend.processEnv) store().setProcessEnv(await backend.processEnv.read())
+  }
+
   const trustThen = (afterTrust) => attempt(TEXT.trustFailed, async () => {
     await storage.trust()
     store().liftRestriction()
+    await refreshProcessEnv()
     store().showNotice(TEXT.trusted)
     afterTrust?.()
     await git.refreshState()

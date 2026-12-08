@@ -81,6 +81,7 @@ func newRunFlags(name string) (*flag.FlagSet, *runFlags) {
 	flags := flag.NewFlagSet(name, flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
 	flags.StringVar(&parsed.options.Environment, "env", "", "")
+	flags.BoolVar(&parsed.options.AllowProtected, "allow-protected", false, "")
 	flags.StringVar(&parsed.options.Folder, "folder", "", "")
 	parsed.secrets = variableFlags(flags, parsed.options.Variables)
 	parsed.options.Secrets = parsed.secrets

@@ -39,6 +39,7 @@ type workspaceMemory struct {
 	ActiveEnvironmentId string                 `json:"activeEnvironmentId"`
 	Collapsed           []string               `json:"collapsed"`
 	Tokens              map[string]oauthTokens `json:"tokens"`
+	ProcessVariables    []string               `json:"processVariables,omitempty"`
 }
 
 type workspaceState struct {
