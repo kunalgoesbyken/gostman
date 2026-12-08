@@ -133,6 +133,11 @@ func InheritedConditions(own Conditions, layers []Layer) Conditions {
 	return Conditions{}
 }
 
+func ProfileFor(own Conditions, layers []Layer) (Profile, error) {
+	profile, err := InheritedConditions(own, layers).Profile()
+	return profile.normalized(), err
+}
+
 func (p Profile) normalized() Profile {
 	if p.Active() {
 		return p

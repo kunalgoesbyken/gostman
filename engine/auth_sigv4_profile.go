@@ -14,8 +14,11 @@ type AWSCredentials struct {
 	Region       string
 }
 
+var errAWSUnavailable = markUnavailable(locales.Errorf(locales.EngineAwsUnavailable, nil))
+
 type AWSProfiles interface {
 	Credentials(ctx context.Context, profile string) (AWSCredentials, error)
+	Region(profile string) (string, error)
 	Issued() []string
 }
 
@@ -41,17 +44,23 @@ func withAWSProfile(ctx context.Context, r Request, policy Policy) (Request, err
 		return r, nil
 	}
 	if policy.AWSProfiles == nil {
-		return r, locales.Errorf(locales.EngineAwsUnavailable, nil)
-	}
-	issued, err := policy.AWSProfiles.Credentials(ctx, profile)
-	if err != nil {
-		return r, err
+		return r, errAWSUnavailable
 	}
 	if !typedKeys {
+		issued, err := policy.AWSProfiles.Credentials(ctx, profile)
+		if err != nil {
+			return r, err
+		}
 		config.AccessKey, config.SecretKey, config.SessionToken = issued.AccessKey, issued.SecretKey, issued.SessionToken
-	}
-	if !typedRegion {
-		config.Region = issued.Region
+		if !typedRegion {
+			config.Region = issued.Region
+		}
+	} else {
+		region, err := policy.AWSProfiles.Region(profile)
+		if err != nil {
+			return r, err
+		}
+		config.Region = region
 	}
 	r.Auth.AWS = config
 	return r, nil

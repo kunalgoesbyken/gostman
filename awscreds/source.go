@@ -6,6 +6,8 @@ import (
 	"sync"
 	"time"
 
+	"golang.org/x/sync/singleflight"
+
 	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/locales"
 )
@@ -26,9 +28,10 @@ type Source struct {
 	policy   engine.Policy
 	commands bool
 
-	mu     sync.Mutex
-	cache  map[string]cached
-	issued map[string]bool
+	flights singleflight.Group
+	mu      sync.Mutex
+	cache   map[string]cached
+	issued  map[string]bool
 }
 
 type cached struct {
@@ -45,24 +48,46 @@ func New(policy engine.Policy, commands bool) *Source {
 	}
 }
 
-func (s *Source) Credentials(ctx context.Context, name string) (engine.AWSCredentials, error) {
+func lookup(name string) (settings, profiles, error) {
 	loaded, err := loadProfiles()
 	if err != nil {
-		return engine.AWSCredentials{}, err
+		return nil, profiles{}, err
 	}
 	chosen, found := loaded.named[name]
 	if !found {
-		return engine.AWSCredentials{}, locales.Errorf(locales.EngineAwsProfileNotFound, locales.Params{"profile": name, "files": loaded.paths})
+		return nil, profiles{}, locales.Errorf(locales.EngineAwsProfileNotFound, locales.Params{"profile": name, "files": loaded.paths})
 	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	credentials, err := s.resolve(ctx, name, chosen, loaded)
+	return chosen, loaded, nil
+}
+
+func (s *Source) Region(name string) (string, error) {
+	chosen, _, err := lookup(name)
+	return chosen[regionKey], err
+}
+
+func (s *Source) Credentials(ctx context.Context, name string) (engine.AWSCredentials, error) {
+	chosen, loaded, err := lookup(name)
 	if err != nil {
 		return engine.AWSCredentials{}, err
 	}
-	credentials.Region = chosen[regionKey]
-	s.remember(credentials)
-	return credentials, nil
+	flight := s.flights.DoChan(name, func() (any, error) {
+		credentials, err := s.resolve(context.WithoutCancel(ctx), name, chosen, loaded)
+		if err != nil {
+			return nil, err
+		}
+		credentials.Region = chosen[regionKey]
+		s.remember(credentials)
+		return credentials, nil
+	})
+	select {
+	case result := <-flight:
+		if result.Err != nil {
+			return engine.AWSCredentials{}, result.Err
+		}
+		return result.Val.(engine.AWSCredentials), nil
+	case <-ctx.Done():
+		return engine.AWSCredentials{}, ctx.Err()
+	}
 }
 
 func (s *Source) resolve(ctx context.Context, name string, chosen settings, loaded profiles) (engine.AWSCredentials, error) {
@@ -87,6 +112,8 @@ func fromKeys(name string, chosen settings) (engine.AWSCredentials, error) {
 }
 
 func (s *Source) recall(key string) (engine.AWSCredentials, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	entry, found := s.cache[key]
 	if !found || !time.Now().Add(expiryMargin).Before(entry.until) {
 		delete(s.cache, key)
@@ -96,10 +123,14 @@ func (s *Source) recall(key string) (engine.AWSCredentials, bool) {
 }
 
 func (s *Source) keep(key string, credentials engine.AWSCredentials, until time.Time) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	s.cache[key] = cached{credentials: credentials, until: until}
 }
 
 func (s *Source) remember(credentials engine.AWSCredentials) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	for _, value := range []string{credentials.SecretKey, credentials.SessionToken} {
 		if value != "" {
 			s.issued[value] = true

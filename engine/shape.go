@@ -211,6 +211,64 @@ type delivery struct {
 	err     error
 }
 
+type deadline struct {
+	mu      sync.Mutex
+	at      time.Time
+	changed chan struct{}
+}
+
+func newDeadline() *deadline {
+	return &deadline{changed: make(chan struct{})}
+}
+
+func (d *deadline) set(at time.Time) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.at = at
+	close(d.changed)
+	d.changed = make(chan struct{})
+}
+
+func (d *deadline) current() (time.Time, <-chan struct{}) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return d.at, d.changed
+}
+
+func waitUntil[T any](limit *deadline, closed <-chan struct{}, ready <-chan T) (T, error) {
+	var none T
+	for {
+		at, changed := limit.current()
+		var expiry <-chan time.Time
+		var timer *time.Timer
+		if !at.IsZero() {
+			if !time.Now().Before(at) {
+				return none, os.ErrDeadlineExceeded
+			}
+			timer = time.NewTimer(time.Until(at))
+			expiry = timer.C
+		}
+		select {
+		case value := <-ready:
+			stopTimer(timer)
+			return value, nil
+		case <-expiry:
+			return none, os.ErrDeadlineExceeded
+		case <-changed:
+			stopTimer(timer)
+		case <-closed:
+			stopTimer(timer)
+			return none, net.ErrClosed
+		}
+	}
+}
+
+func stopTimer(timer *time.Timer) {
+	if timer != nil {
+		timer.Stop()
+	}
+}
+
 type shapedConn struct {
 	net.Conn
 	shaped *shaper
@@ -218,15 +276,24 @@ type shapedConn struct {
 	closed chan struct{}
 	once   sync.Once
 
-	readMu       sync.Mutex
-	pending      []byte
-	failure      error
-	readDeadline atomic.Pointer[time.Time]
-	current      atomic.Pointer[simulation]
+	readMu     sync.Mutex
+	held       *delivery
+	pending    []byte
+	failure    error
+	readLimit  *deadline
+	writeLimit *deadline
+	current    atomic.Pointer[simulation]
 }
 
 func newShapedConn(inner net.Conn, shaped *shaper, current *simulation) *shapedConn {
-	conn := &shapedConn{Conn: inner, shaped: shaped, queue: make(chan delivery, queuedChunks), closed: make(chan struct{})}
+	conn := &shapedConn{
+		Conn:       inner,
+		shaped:     shaped,
+		queue:      make(chan delivery, queuedChunks),
+		closed:     make(chan struct{}),
+		readLimit:  newDeadline(),
+		writeLimit: newDeadline(),
+	}
 	conn.current.Store(current)
 	go conn.pump()
 	return conn
@@ -270,15 +337,6 @@ func (c *shapedConn) enqueue(item delivery) bool {
 	}
 }
 
-func (c *shapedConn) deadlineTimer() (<-chan time.Time, func()) {
-	deadline := c.readDeadline.Load()
-	if deadline == nil || deadline.IsZero() {
-		return nil, func() {}
-	}
-	timer := time.NewTimer(time.Until(*deadline))
-	return timer.C, func() { timer.Stop() }
-}
-
 func (c *shapedConn) Read(buffer []byte) (int, error) {
 	c.readMu.Lock()
 	defer c.readMu.Unlock()
@@ -296,27 +354,22 @@ func (c *shapedConn) Read(buffer []byte) (int, error) {
 }
 
 func (c *shapedConn) advance() error {
-	expired, stop := c.deadlineTimer()
-	defer stop()
-	var item delivery
-	select {
-	case item = <-c.queue:
-	case <-c.closed:
-		return net.ErrClosed
-	case <-expired:
-		return os.ErrDeadlineExceeded
+	if c.held == nil {
+		item, err := waitUntil(c.readLimit, c.closed, c.queue)
+		if err != nil {
+			return err
+		}
+		c.held = &item
 	}
 	began := time.Now()
-	wait := time.NewTimer(time.Until(item.release))
-	defer wait.Stop()
-	select {
-	case <-wait.C:
-	case <-c.closed:
-		return net.ErrClosed
-	case <-expired:
-		return os.ErrDeadlineExceeded
+	release := time.NewTimer(time.Until(c.held.release))
+	defer release.Stop()
+	if _, err := waitUntil(c.readLimit, c.closed, release.C); err != nil {
+		return err
 	}
 	c.current.Load().credit(time.Since(began))
+	item := *c.held
+	c.held = nil
 	if item.err != nil {
 		c.failure = item.err
 		return item.err
@@ -334,12 +387,11 @@ func (c *shapedConn) Write(buffer []byte) (int, error) {
 	for written < len(buffer) {
 		chunk := buffer[written:min(len(buffer), written+up.pace())]
 		began := time.Now()
-		wait := time.NewTimer(time.Until(up.schedule(len(chunk))))
-		select {
-		case <-wait.C:
-		case <-c.closed:
-			wait.Stop()
-			return written, net.ErrClosed
+		release := time.NewTimer(time.Until(up.schedule(len(chunk))))
+		_, err := waitUntil(c.writeLimit, c.closed, release.C)
+		release.Stop()
+		if err != nil {
+			return written, err
 		}
 		c.current.Load().credit(time.Since(began))
 		count, err := c.Conn.Write(chunk)
@@ -356,14 +408,19 @@ func (c *shapedConn) Close() error {
 	return c.Conn.Close()
 }
 
-func (c *shapedConn) SetDeadline(deadline time.Time) error {
-	c.readDeadline.Store(&deadline)
-	return c.Conn.SetWriteDeadline(deadline)
+func (c *shapedConn) SetDeadline(at time.Time) error {
+	c.readLimit.set(at)
+	return c.SetWriteDeadline(at)
 }
 
-func (c *shapedConn) SetReadDeadline(deadline time.Time) error {
-	c.readDeadline.Store(&deadline)
+func (c *shapedConn) SetReadDeadline(at time.Time) error {
+	c.readLimit.set(at)
 	return nil
+}
+
+func (c *shapedConn) SetWriteDeadline(at time.Time) error {
+	c.writeLimit.set(at)
+	return c.Conn.SetWriteDeadline(at)
 }
 
 func shapedBehind(conn net.Conn) *shapedConn {
@@ -472,11 +529,10 @@ func (f failingRoute) RoundTrip(*http.Request) (*http.Response, error) {
 }
 
 func (p Policy) TransportFor(options Options, layers []Layer) http.RoundTripper {
-	profile, err := InheritedConditions(options.Conditions, layers).Profile()
+	profile, err := ProfileFor(options.Conditions, layers)
 	if err != nil {
 		return failingRoute{err}
 	}
-	profile = profile.normalized()
 	return p.simulatedRoute(Options{InsecureTLS: options.InsecureTLS}, profile, newSimulation(profile))
 }
 
