@@ -91,7 +91,7 @@ func (s *session) callOverHTTP(ctx context.Context, call Call, limit int64) (*ex
 		return nil, err
 	}
 	client := &http.Client{
-		Transport:     s.policy.TransportFor(call.Target.Options, call.Target.Inherited),
+		Transport:     s.policy.TransportFor(call.Target.Options, call.Target.Inherited, s.proxy),
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 	}
 	response, err := client.Do(request)

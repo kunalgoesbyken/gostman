@@ -28,13 +28,14 @@ type CertificateFiles struct {
 }
 
 type Settings struct {
-	ProxyMode    string             `json:"proxyMode"`
-	ProxyURL     string             `json:"proxyUrl"`
-	ProxyBypass  string             `json:"proxyBypass"`
-	Certificates []CertificateFiles `json:"certificates"`
-	CAFile       string             `json:"caFile"`
-	Resolve      []string           `json:"resolve"`
-	IPFamily     string             `json:"ipFamily"`
+	ProxyMode      string             `json:"proxyMode"`
+	ProxyURL       string             `json:"proxyUrl"`
+	ProxyBypass    string             `json:"proxyBypass"`
+	ProxyNegotiate bool               `json:"proxyNegotiate"`
+	Certificates   []CertificateFiles `json:"certificates"`
+	CAFile         string             `json:"caFile"`
+	Resolve        []string           `json:"resolve"`
+	IPFamily       string             `json:"ipFamily"`
 }
 
 type CollectionNetwork struct {
@@ -114,12 +115,14 @@ func certificateFiles(certificates []CertificateFiles) []engine.CertificateFiles
 
 func globalConfig(settings Settings) (engine.NetworkConfig, error) {
 	files := engine.NetworkFiles{
-		ProxyMode:    settings.ProxyMode,
-		ProxyURL:     settings.ProxyURL,
-		ProxyBypass:  settings.ProxyBypass,
-		Certificates: certificateFiles(settings.Certificates),
-		Resolve:      settings.Resolve,
-		IPFamily:     settings.IPFamily,
+		ProxyMode:      settings.ProxyMode,
+		ProxyURL:       settings.ProxyURL,
+		ProxyBypass:    settings.ProxyBypass,
+		ProxyLevel:     engine.ProxyLevelApp,
+		ProxyNegotiate: settings.ProxyNegotiate,
+		Certificates:   certificateFiles(settings.Certificates),
+		Resolve:        settings.Resolve,
+		IPFamily:       settings.IPFamily,
 	}
 	if settings.CAFile != "" {
 		files.CAFiles = []string{settings.CAFile}
@@ -243,7 +246,8 @@ func (a *App) updatePolicy() engine.Policy {
 
 func (a *App) policy() engine.Policy {
 	network, _ := networks.current()
-	return engine.Policy{Network: network, RevealSecrets: true, RecordBody: true}
+	trusted := isTrustedHere()
+	return engine.Policy{Network: network, RevealSecrets: true, RecordBody: true, ProxyOverrides: trusted, ProxyWithheld: engine.ProxyWithheldUntrusted}
 }
 
 func (a *App) sendPolicy() engine.Policy {
@@ -284,6 +288,10 @@ func (a *App) SaveSettings(settings Settings) error {
 	}
 	networks.useGlobal(config)
 	return nil
+}
+
+func (a *App) TestProxy(setting engine.Proxy, target, variables string) engine.ProxyProbe {
+	return a.policy().TestProxy(a.ctx, setting, target, variables)
 }
 
 func (a *App) CollectionNetwork() CollectionNetwork {

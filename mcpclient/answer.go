@@ -23,7 +23,7 @@ const (
 	fieldIsError    = "isError"
 	fieldStructured = "structuredContent"
 	encodedNull     = "null"
-	contentText  = "text"
+	contentText     = "text"
 
 	shownRejection  = 300
 	credentialsHint = ". It needs credentials: select Sign in to get a token with OAuth, or set them on the Auth or Headers tab."
@@ -140,6 +140,7 @@ func (s *session) respond(a answer, status, contentType string, body []byte, fai
 		Protocol:      Protocol,
 		Failed:        failed,
 		Notifications: s.notices,
+		Proxy:         s.proxy.Decision(),
 	}
 }
 

@@ -58,10 +58,11 @@ type Settings struct {
 	ScriptTimeoutMs    int64             `json:"scriptTimeoutMs,omitempty"`
 	Notes              string            `json:"notes,omitempty"`
 	Conditions         engine.Conditions `json:"conditions,omitzero"`
+	Proxy              engine.Proxy      `json:"proxy,omitzero"`
 }
 
 func (s Settings) Layer() engine.Layer {
-	return engine.Layer{Headers: s.Headers, Auth: s.Auth, GrpcImportRoots: s.GrpcImportRoots, GrpcUploadedProtos: s.GrpcUploadedProtos, Conditions: s.Conditions}
+	return engine.Layer{Headers: s.Headers, Auth: s.Auth, GrpcImportRoots: s.GrpcImportRoots, GrpcUploadedProtos: s.GrpcUploadedProtos, Conditions: s.Conditions, Proxy: s.Proxy}
 }
 
 type Folder struct {

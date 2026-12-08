@@ -77,6 +77,7 @@ func (c *collector) gostmanSettings(raw json.RawMessage) {
 		return
 	}
 	settings.Auth = withoutTokens(settings.Auth)
+	c.withoutProxy(&settings.Proxy, labelOuterSettings)
 	c.flagScripts(labelOuterSettings, settings.PreScript, settings.PostScript)
 	if settings.Auth.Type == authOAuth2 {
 		c.flag(locales.ImporterOauth, labelOuterSettings)
@@ -158,6 +159,7 @@ func (c *collector) gostmanFolders(raw []json.RawMessage, ids idMap) {
 		folder.Name = cleanName(folder.Name, untitledFolder)
 		folder.ParentId = ids.resolve(folder.ParentId)
 		folder.Auth = withoutTokens(folder.Auth)
+		c.withoutProxy(&folder.Proxy, folder.Name)
 		folder.CollectionVariablesMeta = c.withoutReferences(folder.Name, folder.CollectionVariablesMeta)
 		c.flagScripts(folder.Name, folder.PreScript, folder.PostScript)
 		c.Folders = append(c.Folders, folder)
@@ -186,6 +188,7 @@ func (c *collector) gostmanRequests(raw []json.RawMessage, folders, requests idM
 		}
 		request.Method = cleanMethod(request.Method)
 		request.Options.InsecureTLS = false
+		c.withoutProxy(&request.Options.Proxy, request.Name)
 		request.Auth = withoutTokens(request.Auth)
 		request.Timestamp = ""
 		c.flagScripts(request.Name, request.PreScript, request.PostScript)

@@ -57,6 +57,7 @@ import { PREVIEW_TEXT, RESPONSE_TEXT } from "../../lib/response/responseText"
 import { previewDocument } from "../../lib/response/visualizeFrame"
 import { breakdownTitle } from "../../lib/response/timeline"
 import { SimulationMarker } from "../conditions/SimulationMarker"
+import { ProxyMarker } from "../proxy/ProxySummary"
 import { canProposeChecks } from "../../lib/response/responseChecks"
 import { formatTime, sourceText } from "../../lib/response/responseHistory"
 import { historyCallOf } from "../../lib/response/keptResponses"
@@ -365,6 +366,7 @@ function StatusSummary({ response }) {
       </Badge>
       <span title={detail} className={cn('min-w-0 truncate font-mono text-2xs text-muted-foreground', TIMING_VISIBILITY)}>{timing}</span>
       <SimulationMarker response={response} />
+      <ProxyMarker response={response} />
     </>
   )
 }
@@ -696,7 +698,7 @@ export const ResponsePanel = memo(function ResponsePanel({ tabId, response, hist
     if (past?.gone) return <EmptyState icon={FileX} title={HISTORY_TEXT.gone} description={HISTORY_TEXT.goneDescription} />
     if (!shown) return <FeatureEmpty surface="response" icon={FileText} title={RESPONSE_TEXT.noResponseTitle} description={RESPONSE_TEXT.noResponseDescription} />
     if (activeTab === TAB_REQUEST && hasSent) return <Suspense fallback={null}><RequestBodyTab sent={shown.sent} onSave={past ? undefined : onSaveSent} /></Suspense>
-    if (activeTab === TAB_TIMELINE && hasTimeline) return <Suspense fallback={null}><TimelineTab timeline={shown.timeline} simulated={shown.simulated} /></Suspense>
+    if (activeTab === TAB_TIMELINE && hasTimeline) return <Suspense fallback={null}><TimelineTab timeline={shown.timeline} simulated={shown.simulated} proxy={shown.proxy} /></Suspense>
     if (shown.error) return <ErrorBody response={shown} onExplain={onExplain} onTrust={onTrust} onRetry={onRetry} />
     if (activeTab === TAB_TESTS && showsTests) return <TestResults tests={tests} />
     if (activeTab === TAB_CONSOLE) return <ConsolePanel />

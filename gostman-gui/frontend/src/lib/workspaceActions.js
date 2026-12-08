@@ -910,6 +910,7 @@ export function createWorkspaceActions(backend) {
     cancelToken: () => cancelSignIn(backend),
     oauthCallback: backend.oauthCallback,
     canConfigureNetwork: Boolean(backend.network),
+    testProxy: (proxy, target) => backend.testProxy(proxy, target, activeVariables()),
     saveSettings,
     pickFile: (title) => backend.network.pickFile(title),
     collectionNetwork: () => backend.network.collection(),

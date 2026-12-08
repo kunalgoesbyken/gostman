@@ -166,5 +166,6 @@
     "curlCommand": "{{file}}: curl command {{number}} was not imported: {{detail}}",
     "curlMore_one": "{{file}}: {{count}} more curl command was not imported.",
     "curlMore_other": "{{file}}: {{count}} more curl commands were not imported."
-  }
+  },
+  "proxy": "A proxy setting on {{names}} was left out, because an import never changes where your traffic goes. Set it again in the Network settings of the request or folder."
 }

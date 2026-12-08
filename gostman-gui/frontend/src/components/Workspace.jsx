@@ -605,7 +605,7 @@ export function LoadedWorkspace({ backend, onBack }) {
         {specDialog?.mode === "view" && <SpecViewer dialog={specDialog} actions={actions.openapi} onClose={closeSpecDialog} />}
         {specDialog?.mode === "diff" && <SpecDiffDialog dialog={specDialog} actions={actions.openapi} onClose={closeSpecDialog} />}
         {specDialog?.mode === "sync" && <SpecSyncDialog dialog={specDialog} link={specLinks[specDialog.folderId]} actions={actions.openapi} onClose={closeSpecDialog} />}
-        {folderSettings && <FolderSettings backend={backend} git={actions.storage?.git} comments={actions.storage?.comments} scope={folderSettings} EditorComponent={CodeEditor} onClose={closeFolderSettings} />}
+        {folderSettings && <FolderSettings backend={backend} onTestProxy={actions.testProxy} git={actions.storage?.git} comments={actions.storage?.comments} scope={folderSettings} EditorComponent={CodeEditor} onClose={closeFolderSettings} />}
         {aiDialog && <AiDialog actions={actions.ai} />}
         {isDependencyGraphOpen && <DependencyGraphDialog folders={folders} requests={requests} actions={actions} />}
       </Suspense>

@@ -1249,6 +1249,24 @@ export namespace engine {
 		    return a;
 		}
 	}
+	export class Proxy {
+	    mode?: string;
+	    url?: string;
+	    bypass?: string;
+	    negotiate?: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new Proxy(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.mode = source["mode"];
+	        this.url = source["url"];
+	        this.bypass = source["bypass"];
+	        this.negotiate = source["negotiate"];
+	    }
+	}
 	export class Options {
 	    timeoutMs: number;
 	    noFollowRedirects: boolean;
@@ -1262,6 +1280,7 @@ export namespace engine {
 	    httpVersion: string;
 	    rpcTransport: string;
 	    conditions: Conditions;
+	    proxy: Proxy;
 	    socketIoPath: string;
 	    socketIoAuth: string;
 	
@@ -1283,6 +1302,7 @@ export namespace engine {
 	        this.httpVersion = source["httpVersion"];
 	        this.rpcTransport = source["rpcTransport"];
 	        this.conditions = this.convertValues(source["conditions"], Conditions);
+	        this.proxy = this.convertValues(source["proxy"], Proxy);
 	        this.socketIoPath = source["socketIoPath"];
 	        this.socketIoAuth = source["socketIoAuth"];
 	    }
@@ -1496,12 +1516,15 @@ export namespace engine {
 		}
 	}
 	
+	
 	export class Layer {
 	    headers: string;
 	    auth: Auth;
 	    grpcImportRoots?: string;
 	    grpcUploadedProtos?: string;
 	    conditions: Conditions;
+	    proxy: Proxy;
+	    name?: string;
 	
 	    static createFrom(source: any = {}) {
 	        return new Layer(source);
@@ -1514,6 +1537,8 @@ export namespace engine {
 	        this.grpcImportRoots = source["grpcImportRoots"];
 	        this.grpcUploadedProtos = source["grpcUploadedProtos"];
 	        this.conditions = this.convertValues(source["conditions"], Conditions);
+	        this.proxy = this.convertValues(source["proxy"], Proxy);
+	        this.name = source["name"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -1554,6 +1579,22 @@ export namespace engine {
 	
 	
 	
+	export class PreparedProxy {
+	    mode: string;
+	    address?: string;
+	    bypass?: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new PreparedProxy(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.mode = source["mode"];
+	        this.address = source["address"];
+	        this.bypass = source["bypass"];
+	    }
+	}
 	export class PreparedPart {
 	    name: string;
 	    value?: string;
@@ -1580,6 +1621,8 @@ export namespace engine {
 	    parts?: PreparedPart[];
 	    file?: string;
 	    httpVersion?: string;
+	    negotiate?: boolean;
+	    proxy?: PreparedProxy;
 	    unresolved?: string[];
 	
 	    static createFrom(source: any = {}) {
@@ -1595,6 +1638,8 @@ export namespace engine {
 	        this.parts = this.convertValues(source["parts"], PreparedPart);
 	        this.file = source["file"];
 	        this.httpVersion = source["httpVersion"];
+	        this.negotiate = source["negotiate"];
+	        this.proxy = this.convertValues(source["proxy"], PreparedProxy);
 	        this.unresolved = source["unresolved"];
 	    }
 	
@@ -1617,6 +1662,119 @@ export namespace engine {
 		}
 	}
 	
+	
+	
+	export class ProxyOrigin {
+	    level: string;
+	    name?: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new ProxyOrigin(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.level = source["level"];
+	        this.name = source["name"];
+	    }
+	}
+	export class ProxyDecision {
+	    level: string;
+	    name?: string;
+	    mode: string;
+	    via?: string;
+	    reason: string;
+	    matched?: string;
+	    withheld?: string;
+	    ignored?: ProxyOrigin;
+	    negotiate?: boolean;
+	    host?: string;
+	    text: string;
+	    localized?: locales.Message;
+	
+	    static createFrom(source: any = {}) {
+	        return new ProxyDecision(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.level = source["level"];
+	        this.name = source["name"];
+	        this.mode = source["mode"];
+	        this.via = source["via"];
+	        this.reason = source["reason"];
+	        this.matched = source["matched"];
+	        this.withheld = source["withheld"];
+	        this.ignored = this.convertValues(source["ignored"], ProxyOrigin);
+	        this.negotiate = source["negotiate"];
+	        this.host = source["host"];
+	        this.text = source["text"];
+	        this.localized = this.convertValues(source["localized"], locales.Message);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	
+	export class ProxyProbe {
+	    decision?: ProxyDecision;
+	    stage: string;
+	    failed?: boolean;
+	    reachMs?: number;
+	    tunnelMs?: number;
+	    status?: number;
+	    text: string;
+	    localized?: locales.Message;
+	
+	    static createFrom(source: any = {}) {
+	        return new ProxyProbe(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.decision = this.convertValues(source["decision"], ProxyDecision);
+	        this.stage = source["stage"];
+	        this.failed = source["failed"];
+	        this.reachMs = source["reachMs"];
+	        this.tunnelMs = source["tunnelMs"];
+	        this.status = source["status"];
+	        this.text = source["text"];
+	        this.localized = this.convertValues(source["localized"], locales.Message);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
 	export class Request {
 	    method: string;
 	    url: string;
@@ -1773,6 +1931,7 @@ export namespace engine {
 	    timeline?: Timeline;
 	    sent?: SentBody;
 	    simulated?: Simulated;
+	    proxy?: ProxyDecision;
 	    failed?: boolean;
 	    notifications?: Notification[];
 	    unresolved?: string[];
@@ -1802,6 +1961,7 @@ export namespace engine {
 	        this.timeline = this.convertValues(source["timeline"], Timeline);
 	        this.sent = this.convertValues(source["sent"], SentBody);
 	        this.simulated = this.convertValues(source["simulated"], Simulated);
+	        this.proxy = this.convertValues(source["proxy"], ProxyDecision);
 	        this.failed = source["failed"];
 	        this.notifications = this.convertValues(source["notifications"], Notification);
 	        this.unresolved = source["unresolved"];
@@ -1880,6 +2040,7 @@ export namespace engine {
 	    config: OAuth2;
 	    variables: string;
 	    options: Options;
+	    inherited?: Layer[];
 	    code: string;
 	    codeVerifier: string;
 	    redirectUri: string;
@@ -1895,6 +2056,7 @@ export namespace engine {
 	        this.config = this.convertValues(source["config"], OAuth2);
 	        this.variables = source["variables"];
 	        this.options = this.convertValues(source["options"], Options);
+	        this.inherited = this.convertValues(source["inherited"], Layer);
 	        this.code = source["code"];
 	        this.codeVerifier = source["codeVerifier"];
 	        this.redirectUri = source["redirectUri"];
@@ -3128,6 +3290,7 @@ export namespace main {
 	    scriptTimeoutMs?: number;
 	    notes?: string;
 	    conditions: engine.Conditions;
+	    proxy: engine.Proxy;
 	    collectionVariables?: string;
 	    collectionVariablesMeta?: string;
 	
@@ -3157,6 +3320,7 @@ export namespace main {
 	        this.scriptTimeoutMs = source["scriptTimeoutMs"];
 	        this.notes = source["notes"];
 	        this.conditions = this.convertValues(source["conditions"], engine.Conditions);
+	        this.proxy = this.convertValues(source["proxy"], engine.Proxy);
 	        this.collectionVariables = source["collectionVariables"];
 	        this.collectionVariablesMeta = source["collectionVariablesMeta"];
 	    }
@@ -3625,6 +3789,7 @@ export namespace main {
 	    proxyMode: string;
 	    proxyUrl: string;
 	    proxyBypass: string;
+	    proxyNegotiate: boolean;
 	    certificates: CertificateFiles[];
 	    caFile: string;
 	    resolve: string[];
@@ -3639,6 +3804,7 @@ export namespace main {
 	        this.proxyMode = source["proxyMode"];
 	        this.proxyUrl = source["proxyUrl"];
 	        this.proxyBypass = source["proxyBypass"];
+	        this.proxyNegotiate = source["proxyNegotiate"];
 	        this.certificates = this.convertValues(source["certificates"], CertificateFiles);
 	        this.caFile = source["caFile"];
 	        this.resolve = source["resolve"];
@@ -6486,6 +6652,7 @@ export namespace workspace {
 	    scriptTimeoutMs?: number;
 	    notes?: string;
 	    conditions: engine.Conditions;
+	    proxy: engine.Proxy;
 	
 	    static createFrom(source: any = {}) {
 	        return new Settings(source);
@@ -6505,6 +6672,7 @@ export namespace workspace {
 	        this.scriptTimeoutMs = source["scriptTimeoutMs"];
 	        this.notes = source["notes"];
 	        this.conditions = this.convertValues(source["conditions"], engine.Conditions);
+	        this.proxy = this.convertValues(source["proxy"], engine.Proxy);
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -6571,6 +6739,7 @@ export namespace workspace {
 	    scriptTimeoutMs?: number;
 	    notes?: string;
 	    conditions: engine.Conditions;
+	    proxy: engine.Proxy;
 	    collectionVariables?: string;
 	    collectionVariablesMeta?: string;
 	
@@ -6599,6 +6768,7 @@ export namespace workspace {
 	        this.scriptTimeoutMs = source["scriptTimeoutMs"];
 	        this.notes = source["notes"];
 	        this.conditions = this.convertValues(source["conditions"], engine.Conditions);
+	        this.proxy = this.convertValues(source["proxy"], engine.Proxy);
 	        this.collectionVariables = source["collectionVariables"];
 	        this.collectionVariablesMeta = source["collectionVariablesMeta"];
 	    }

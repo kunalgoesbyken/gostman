@@ -53,6 +53,7 @@ const (
 	RemarkOAuth   = "oauth"
 	RemarkFiles   = "files"
 	RemarkFlows   = "flows"
+	RemarkProxy   = "proxy"
 )
 
 type Remark struct {
@@ -90,6 +91,7 @@ var flagKinds = map[locales.Code]string{
 	locales.ImporterHttpHandlerFile: RemarkScripts,
 	locales.ImporterOauth:           RemarkOAuth,
 	locales.ImporterOauthAudience:   RemarkOAuth,
+	locales.ImporterProxy:           RemarkProxy,
 }
 
 func newCollector() *collector {

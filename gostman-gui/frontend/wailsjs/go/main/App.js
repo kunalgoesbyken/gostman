@@ -646,6 +646,10 @@ export function TakeOpenPaths() {
   return window['go']['main']['App']['TakeOpenPaths']();
 }
 
+export function TestProxy(arg1, arg2, arg3) {
+  return window['go']['main']['App']['TestProxy'](arg1, arg2, arg3);
+}
+
 export function TestSecretReference(arg1) {
   return window['go']['main']['App']['TestSecretReference'](arg1);
 }

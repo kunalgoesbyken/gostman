@@ -16,7 +16,7 @@ The command palette has **Collection settings**, which opens the settings of the
 | Vars | Folder variables for the requests below. In the settings of a top-level folder (**Collection settings** in the app's own storage, **Settings** in a folder workspace), **Collection variables** switches to the collection's own collection variables, which an environment overrides, and **Folder variables** back. **Settings for all collections**, and **Collection settings** in a folder workspace, edit the shared collection variables here. Collection variables have a secret lock; folder variables have no on/off checkbox or secret lock, so keep secrets in an environment or a collection variable marked secret |
 | Script | A script under **Before the request** and one under **After the response**; at the outermost level, also **Time limit (s)** for every script |
 | Checks | Assertions checked after every response |
-| Network | [Network conditions](secrets-and-network.md#simulating-a-slow-or-flaky-network) for every request below: a preset or custom latency, speed and drop rate. **Inherit** passes the question outward. |
+| Network | A [proxy](secrets-and-network.md#proxy-for-one-request-or-folder) and [network conditions](secrets-and-network.md#simulating-a-slow-or-flaky-network) for every request below. For conditions: a preset or custom latency, speed and drop rate. **Inherit** passes the question outward. |
 | Docs | A description shown in generated documentation |
 
 The outermost level is **Settings for all collections**, or **Collection settings** in a folder workspace. A request belongs to its folder, which may sit inside other folders; in the app's own storage the top-level one is its collection.
@@ -32,6 +32,8 @@ The outermost level is **Settings for all collections**, or **Collection setting
 **Scripts** run outside in before the request is sent: the outermost level's, each folder's, then the request's. After the response they run inside out: the request's, each folder's from the innermost, then the outermost level's. Each one sees the variables as they stand when it starts. A script that fails stops the request.
 
 **Network** conditions are chosen by the nearest level that sets one: the request's own Network setting, else its folder, else the parent folders up to the outermost level. **No simulation** on a folder stops the search for the requests below it.
+
+**Proxy** is chosen the same way: the request's own, else its folder, else the parent folders. **No proxy** on a folder stops the search. A restricted folder does not apply a proxy set on a request or folder.
 
 **Checks** accumulate: the request's assertions, every folder's and the outermost level's are all checked.
 

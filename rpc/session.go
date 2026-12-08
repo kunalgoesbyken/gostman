@@ -21,6 +21,7 @@ type session struct {
 	importSources []ProtoFile
 	policy        engine.Policy
 	address       endpoint
+	proxy         *engine.ProxyUse
 }
 
 func newExpansion(target Target) (*engine.Expansion, error) {
@@ -63,11 +64,15 @@ func openWith(target Target, expansion *engine.Expansion, policy engine.Policy) 
 	if err != nil {
 		return nil, configError("%v", err)
 	}
-	conn, err := dial(address, target.Options, profile, policy)
+	use, err := policy.NewProxyUse(target.Options, target.Inherited, expansion)
+	if err != nil {
+		return nil, configError("%v", err)
+	}
+	conn, err := dial(address, target.Options, profile, use, policy)
 	if err != nil {
 		return nil, err
 	}
-	return &session{conn: conn, expansion: expansion, metadata: outgoing, protos: target.Protos, importRoots: target.ImportRoots, importSources: target.ImportSources, policy: policy, address: address}, nil
+	return &session{proxy: use, conn: conn, expansion: expansion, metadata: outgoing, protos: target.Protos, importRoots: target.ImportRoots, importSources: target.ImportSources, policy: policy, address: address}, nil
 }
 
 func (s *session) close() {

@@ -3,6 +3,7 @@ import { AiButton } from "../ai/AiButton"
 import { AI_TEXT } from "../../lib/ai/aiText"
 import { MarkdownField } from "../MarkdownField"
 import { ConditionsFields } from "../conditions/ConditionsFields"
+import { ProxyFields } from "../proxy/ProxyFields"
 import { Checkbox } from "../ui/checkbox"
 import { Field } from "../ui/field"
 import { Input } from "../ui/input"
@@ -13,6 +14,7 @@ import { SSE_SETTINGS_TEXT } from "../../lib/realtime/sseText"
 import { BUILT_IN_TIMEOUT_SECONDS, usePreferences } from "../../lib/appearance/preferences"
 import { optionsWithConditions } from "../../lib/conditions/conditions"
 import { CONDITIONS_TEXT } from "../../lib/conditions/conditionsText"
+import { optionsWithProxy } from "../../lib/proxy/proxy"
 import { REQUEST_SETTINGS_TEXT as TEXT } from "../../lib/request/requestSettingsText"
 import { HTTP_VERSION_CHOICES, RPC_TRANSPORT_CHOICES } from "../../lib/request/requestTransports"
 import { SETTING_HTTP_VERSION, SETTING_NETWORK, SETTING_REDIRECTS, SETTING_RPC_TRANSPORT, SETTING_SEND_COOKIES, SETTING_STORE_COOKIES, SETTING_STREAM, SETTING_TIMEOUT, SETTING_TLS } from "../../lib/request/requestSections"
@@ -34,7 +36,7 @@ const SWITCHES = [
 
 const toWholeNumber = (text) => Math.max(0, Math.trunc(Number(text)) || 0)
 
-export function SettingsPanel({ options, settings, description, tags, defaultView, jsonDepth, defaultDepth, showsViews, onChange, onDescriptionChange, onTagsChange, onDefaultViewChange, onJsonDepthChange, onDocument }) {
+export function SettingsPanel({ options, settings, address, description, tags, defaultView, jsonDepth, defaultDepth, showsViews, onChange, onDescriptionChange, onTagsChange, onDefaultViewChange, onJsonDepthChange, onDocument, onTestProxy }) {
   const update = (patch) => onChange({ ...options, ...patch })
   const requests = useAppStore((state) => state.requests)
   const folders = useAppStore((state) => state.folders)
@@ -75,6 +77,9 @@ export function SettingsPanel({ options, settings, description, tags, defaultVie
               ))}
             </Select>
           </Field>
+        )}
+        {settings.has(SETTING_NETWORK) && (
+          <ProxyFields value={options.proxy} unsetLabel={CONDITIONS_TEXT.inherit} target={address} onChange={(proxy) => onChange(optionsWithProxy(options, proxy))} onTest={onTestProxy} />
         )}
         {settings.has(SETTING_NETWORK) && (
           <ConditionsFields

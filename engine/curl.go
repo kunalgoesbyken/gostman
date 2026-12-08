@@ -46,8 +46,13 @@ var curlValueFlags = map[string]string{
 	"--json":           "json",
 	"-F":               "form", "--form": "form", "--form-string": "form-string",
 	"-u": "user", "--user": "user",
-	"--oauth2-bearer": "bearer",
-	"-b":              "cookie", "--cookie": "cookie",
+	"-x": "proxy", "--proxy": "proxy",
+	"-U": "proxy-user", "--proxy-user": "proxy-user",
+	"--noproxy":         "noproxy",
+	"--socks5":          "socks5",
+	"--socks5-hostname": "socks5h",
+	"--oauth2-bearer":   "bearer",
+	"-b":                "cookie", "--cookie": "cookie",
 	"-A": "user-agent", "--user-agent": "user-agent",
 	"-e": "referer", "--referer": "referer",
 	"-m": "max-time", "--max-time": "max-time",
@@ -64,7 +69,7 @@ var curlSwitches = map[string]string{
 }
 
 var curlOtherValueFlags = wordSet(`
-	-E -K -C -c -D -P -Q -r -t -z -w -Y -y -x -U -o
+	-E -K -C -c -D -P -Q -r -t -z -w -Y -y -o
 	--abstract-unix-socket --alt-svc --aws-sigv4 --cacert --capath --cert --cert-type --ciphers
 	--config --connect-timeout --connect-to --continue-at --cookie-jar --create-file-mode --crlfile
 	--curves --delegation --dns-interface --dns-ipv4-addr --dns-ipv6-addr --dns-servers --doh-url
@@ -73,14 +78,14 @@ var curlOtherValueFlags = wordSet(`
 	--happy-eyeballs-timeout-ms --haproxy-clientip --hostpubmd5 --hostpubsha256 --hsts --interface
 	--ip-tos --ipfs-gateway --keepalive-cnt --keepalive-time --key --key-type --knownhosts --krb --krb4
 	--libcurl --limit-rate --local-port --login-options --mail-auth --mail-from --mail-rcpt
-	--max-filesize --max-redirs --netrc-file --noproxy --output --output-dir --parallel-max
-	--parallel-max-host --pass --pinnedpubkey --preproxy --proto --proto-default --proto-redir --proxy
+	--max-filesize --max-redirs --netrc-file --output --output-dir --parallel-max
+	--parallel-max-host --pass --pinnedpubkey --preproxy --proto --proto-default --proto-redir
 	--proxy-cacert --proxy-capath --proxy-cert --proxy-cert-type --proxy-ciphers --proxy-crlfile
 	--proxy-header --proxy-key --proxy-key-type --proxy-pass --proxy-pinnedpubkey --proxy-service-name
-	--proxy-tls13-ciphers --proxy-tlsauthtype --proxy-tlspassword --proxy-tlsuser --proxy-user
+	--proxy-tls13-ciphers --proxy-tlsauthtype --proxy-tlspassword --proxy-tlsuser
 	--proxy1.0 --pubkey --quote --random-file --range --rate --request-target --resolve --retry
-	--retry-delay --retry-max-time --sasl-authzid --service-name --sigalgs --socks4 --socks4a --socks5
-	--socks5-gssapi-service --socks5-hostname --speed-limit --speed-time --ssl-sessions --stderr
+	--retry-delay --retry-max-time --sasl-authzid --service-name --sigalgs --socks4 --socks4a
+	--socks5-gssapi-service --speed-limit --speed-time --ssl-sessions --stderr
 	--telnet-option --tftp-blksize --time-cond --tls-max --tls13-ciphers --tlsauthtype --tlspassword
 	--tlsuser --trace --trace-ascii --trace-config --unix-socket --upload-flags
 	--variable --vlan-priority --write-out
@@ -124,6 +129,7 @@ type curlCommand struct {
 	uploads   bool
 	globoff   bool
 	negotiate bool
+	proxy     curlProxy
 }
 
 var curlGlobEscapes = strings.NewReplacer(`\[`, "[", `\]`, "]", `\{`, "{", `\}`, "}")
@@ -325,6 +331,8 @@ func (c *curlCommand) applyValue(kind, value string) {
 		c.query = append(c.query, urlEncodeData(value))
 	case "bearer":
 		c.request.Auth = Auth{Type: authBearer, Token: value}
+	case "proxy", "socks5", "socks5h", "proxy-user", "noproxy":
+		c.proxy.apply(kind, value)
 	case "url":
 		if c.request.URL == "" {
 			c.request.URL = value
@@ -389,6 +397,7 @@ func (c *curlCommand) build() (Request, error) {
 	if c.negotiate && (request.Auth.Type == "" || request.Auth.Type == authBasic) {
 		request.Auth = NegotiateAuth(request.Auth)
 	}
+	request.Options.Proxy = c.proxy.setting()
 	request.Headers = encodeRows(c.headers)
 	return request, nil
 }

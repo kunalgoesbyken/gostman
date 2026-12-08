@@ -59,6 +59,7 @@ type session struct {
 	server    welcome
 	started   time.Time
 	notices   []engine.Notification
+	proxy     *engine.ProxyUse
 }
 
 func newExpansion(target Target) (*engine.Expansion, error) {
@@ -85,8 +86,13 @@ func openWith(ctx context.Context, target Target, expansion *engine.Expansion, p
 	if err != nil {
 		return nil, err
 	}
+	use, err := policy.NewProxyUse(target.Options, target.Inherited, expansion)
+	if err != nil {
+		return nil, configError("%v", err)
+	}
 	return &session{
-		link:      &httpLink{client: newClient(target.Options, target.Inherited, policy), address: prepared.URL, headers: prepared.Headers},
+		proxy:     use,
+		link:      &httpLink{client: newClient(target.Options, target.Inherited, use, policy), address: prepared.URL, headers: prepared.Headers},
 		address:   prepared.URL,
 		expansion: expansion,
 		limit:     policy.ResponseLimit(),

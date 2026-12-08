@@ -33,23 +33,23 @@ func proxyScheme(secure bool) string {
 }
 
 func (p Policy) Dialer(secure bool) func(ctx context.Context, address string) (net.Conn, error) {
-	return p.DialerFor(secure, Profile{})
+	return p.DialerFor(secure, Profile{}, nil)
 }
 
-func (p Policy) DialerFor(secure bool, profile Profile) func(ctx context.Context, address string) (net.Conn, error) {
+func (p Policy) DialerFor(secure bool, profile Profile, use *ProxyUse) func(ctx context.Context, address string) (net.Conn, error) {
 	scheme := proxyScheme(secure)
 	connect := p.network().shapedFor(func(ctx context.Context, _, address string) (net.Conn, error) {
 		if p.BlockPrivate {
 			return p.network().dialFunc(true)(ctx, "tcp", address)
 		}
-		via, err := p.network().proxyAddress(scheme, address)
+		via, err := p.network().proxyAddress(ctx, use, scheme, address)
 		if err != nil {
 			return nil, err
 		}
 		if via == nil {
 			return p.network().dialFunc(false)(ctx, "tcp", address)
 		}
-		return p.network().tunnel(ctx, via, address)
+		return p.network().tunnel(use.attach(ctx), via, address)
 	}, profile.normalized())
 	return func(ctx context.Context, address string) (net.Conn, error) {
 		host, _, err := net.SplitHostPort(address)
@@ -66,11 +66,10 @@ func (p Policy) DialerFor(secure bool, profile Profile) func(ctx context.Context
 	}
 }
 
-func (n *Network) proxyAddress(scheme, address string) (*url.URL, error) {
-	if n.proxy == nil {
-		return nil, nil
-	}
-	return n.proxy(&http.Request{URL: &url.URL{Scheme: scheme, Host: address}})
+func (n *Network) proxyAddress(ctx context.Context, use *ProxyUse, scheme, address string) (*url.URL, error) {
+	request := (&http.Request{URL: &url.URL{Scheme: scheme, Host: address}}).WithContext(ctx)
+	verdict, err := n.verdictFor(use, request)
+	return verdict.via, err
 }
 
 func (n *Network) tunnel(ctx context.Context, via *url.URL, address string) (net.Conn, error) {
@@ -81,7 +80,12 @@ func (n *Network) tunnel(ctx context.Context, via *url.URL, address string) (net
 	if err != nil {
 		return nil, err
 	}
-	tunneled, err := connect(ctx, conn, via, address)
+	header, err := n.tunnelHeader(ctx, via, address)
+	if err != nil {
+		conn.Close()
+		return nil, err
+	}
+	tunneled, err := connect(ctx, conn, via, address, header)
 	if err != nil {
 		conn.Close()
 		return nil, err
@@ -112,14 +116,22 @@ func proxyPort(via *url.URL) string {
 	return "80"
 }
 
-func connect(ctx context.Context, conn net.Conn, via *url.URL, address string) (net.Conn, error) {
+func (n *Network) tunnelHeader(ctx context.Context, via *url.URL, address string) (http.Header, error) {
+	header, err := n.connectHeader(ctx, via, address)
+	if header != nil || err != nil || via.User == nil {
+		return header, err
+	}
+	password, _ := via.User.Password()
+	credentials := base64.StdEncoding.EncodeToString([]byte(via.User.Username() + ":" + password))
+	return http.Header{headerProxyAuthorization: {"Basic " + credentials}}, nil
+}
+
+func connect(ctx context.Context, conn net.Conn, via *url.URL, address string, header http.Header) (net.Conn, error) {
 	stop := context.AfterFunc(ctx, func() { conn.SetDeadline(time.Unix(1, 0)) })
 	defer stop()
-	request := &http.Request{Method: http.MethodConnect, URL: &url.URL{Opaque: address}, Host: address, Header: http.Header{}}
-	if via.User != nil {
-		password, _ := via.User.Password()
-		credentials := base64.StdEncoding.EncodeToString([]byte(via.User.Username() + ":" + password))
-		request.Header.Set(headerProxyAuthorization, "Basic "+credentials)
+	request := &http.Request{Method: http.MethodConnect, URL: &url.URL{Opaque: address}, Host: address, Header: header}
+	if request.Header == nil {
+		request.Header = http.Header{}
 	}
 	if err := request.Write(conn); err != nil {
 		return nil, err
@@ -130,7 +142,7 @@ func connect(ctx context.Context, conn net.Conn, via *url.URL, address string) (
 		return nil, fmt.Errorf("the proxy %s did not answer the tunnel request: %w", via.Host, err)
 	}
 	if response.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("the proxy %s refused the tunnel to %s: %s", via.Host, address, response.Status)
+		return nil, &tunnelRefusal{via: via.Host, address: address, status: response.Status, code: response.StatusCode}
 	}
 	conn.SetDeadline(time.Time{})
 	return bufferedConn{conn, reader}, nil

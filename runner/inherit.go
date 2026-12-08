@@ -55,6 +55,7 @@ func (r Request) layers() []engine.Layer {
 	layers := make([]engine.Layer, len(r.Lineage))
 	for i, folder := range r.Lineage {
 		layers[i] = folder.Layer()
+		layers[i].Name = folder.Name
 	}
 	return layers
 }

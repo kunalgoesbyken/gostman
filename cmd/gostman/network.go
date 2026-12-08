@@ -150,8 +150,9 @@ func (s *networkSettings) files() engine.NetworkFiles {
 	case s.onlyIPv6:
 		files.IPFamily = engine.IPv6
 	}
-	if s.proxy != "" {
-		files.ProxyMode, files.ProxyURL, files.ProxyBypass, files.ProxySource = engine.ProxyCustom, s.proxy, s.bypass, "the --proxy flag"
+	if proxy := engine.ParseProxy(s.proxy, s.bypass); proxy.Set() {
+		files.ProxyMode, files.ProxyURL, files.ProxyBypass = proxy.Mode, proxy.URL, s.bypass
+		files.ProxySource, files.ProxyLevel, files.ProxyForced = "the --proxy flag", engine.ProxyLevelFlag, true
 	}
 	for _, entry := range s.allCertificates() {
 		files.Certificates = append(files.Certificates, engine.CertificateFiles{Host: entry.host, CertFile: entry.cert, KeyFile: entry.key})

@@ -48,6 +48,7 @@ type TokenExchange struct {
 	Config       OAuth2  `json:"config"`
 	Variables    string  `json:"variables"`
 	Options      Options `json:"options"`
+	Inherited    []Layer `json:"inherited,omitempty"`
 	Code         string  `json:"code"`
 	CodeVerifier string  `json:"codeVerifier"`
 	RedirectURI  string  `json:"redirectUri"`
@@ -209,7 +210,7 @@ func clientRequest(exchange TokenExchange, address string, fields []row) Request
 		Headers:   encodeRows([]row{field("Accept", contentTypeJSON)}),
 		BodyType:  BodyForm,
 		Variables: exchange.Variables,
-		Options:   exchange.Options,
+		Options:   exchange.Options.withProxyFrom(exchange.Inherited),
 	}
 	if config.CredentialsIn == credentialsInBody || config.ClientSecret == "" {
 		fields = append(fields, field("client_id", config.ClientID))

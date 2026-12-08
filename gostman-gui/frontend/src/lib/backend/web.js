@@ -390,6 +390,7 @@ export const webBackend = {
   prepare: (request, variables) => postForResult('prepare=1', toEngineRequest(request, variables), 'prepared'),
   expand: (texts, variables) => postForResult(EXPAND, { texts, variables }, 'texts'),
   parseCurl: (command) => postForResult('curl=1', { command }, 'request'),
+  testProxy: (proxy, target, variables) => postJSON('proxytest=1', { proxy, target, variables }),
   openapi: (query) => postJSON('openapi=1', query),
   lint: (query) => postJSON('lint=1', query),
   diff: (query) => postJSON('diff=1', query),

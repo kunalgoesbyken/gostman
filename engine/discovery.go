@@ -98,7 +98,7 @@ func fetchMetadata(ctx context.Context, address string, query DiscoveryQuery, po
 		Method:  http.MethodGet,
 		URL:     address,
 		Headers: encodeRows([]row{field("Accept", contentTypeJSON)}),
-		Options: Options{TimeoutMs: query.Options.TimeoutMs, InsecureTLS: query.Options.InsecureTLS},
+		Options: Options{TimeoutMs: query.Options.TimeoutMs, InsecureTLS: query.Options.InsecureTLS, Proxy: query.Options.Proxy},
 	}, policy)
 	if response.Error != "" {
 		return providerMetadata{}, &refusedMetadata{message: fmt.Sprintf("%s: %s", address, response.Body), said: response.blockedMessage()}

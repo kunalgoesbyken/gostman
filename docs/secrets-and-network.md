@@ -203,17 +203,43 @@ Gostman connects only where you send a request. An HTML response in Preview load
 
 ### Proxy
 
-Under **Proxy**, **Mode** has three options:
+Under **Proxy**, **Mode** has four options:
 
 | Mode | Effect |
 | --- | --- |
 | **Use the system proxy** | Uses the system proxy. This is the default. |
 | **No proxy** | Sends requests directly. |
 | **Custom proxy** | Sends requests through the proxy you enter. |
+| **PAC script** | Asks a proxy auto-config script, at the address you enter, which proxy to use for each address. |
 
-With **Custom proxy**, **Proxy address** appears, for example `http://user:password@proxy.example.com:8080`. The scheme can be `http`, `https` or `socks5`. An address without a scheme is treated as `http://`.
+With **Custom proxy**, **Proxy address** appears, for example `http://user:password@proxy.example.com:8080`. The scheme can be `http`, `https`, `socks5` or `socks5h`. An address without a scheme is treated as `http://`. Gostman sends the host name to a SOCKS proxy for both `socks5` and `socks5h`, so the proxy does the name lookup. **Sign in to the proxy with Kerberos (Negotiate)** answers a proxy that asks for Negotiate with a Kerberos ticket for `HTTP/<proxy host>`, using the same sign-in as the Kerberos auth type; the address then carries no password.
 
-With the system proxy or a custom one, **Bypass for hosts** takes a comma-separated list such as `localhost, *.internal.example.com`. Requests to these hosts skip the proxy. A leading `*` matches any host that ends with the rest of the pattern. gRPC and WebSocket connections reach the proxy with an HTTP `CONNECT` tunnel, or through SOCKS5.
+With **PAC script**, the script is fetched once and kept for five minutes (at most 1 MB, in 10 seconds), and `FindProxyForURL` is run for every request with the usual helpers: `isPlainHostName`, `dnsDomainIs`, `localHostOrDomainIs`, `isResolvable`, `isInNet`, `dnsResolve`, `myIpAddress`, `dnsDomainLevels` and `shExpMatch`. The first `PROXY`, `HTTPS` or `DIRECT` answer is used. A script that fails to load, does not finish or answers with something else is an error that names the script.
+
+With the system proxy, a custom one or a PAC script, **Bypass for hosts** takes a comma-separated list such as `localhost, *.internal.example.com`. Requests to these hosts skip the proxy. A leading `*` matches any host that ends with the rest of the pattern, a leading `.` matches the domain and its subdomains, `<local>` matches names without a dot, and a suffix never matches an IP address. gRPC and WebSocket connections reach the proxy with an HTTP `CONNECT` tunnel, or through SOCKS5.
+
+The system proxy is read from `HTTPS_PROXY`, `HTTP_PROXY`, `ALL_PROXY` and `NO_PROXY` first, then from the operating system: the Internet Settings of Windows (a fixed proxy or a PAC address) or `scutil --proxy` on macOS. The result is kept for 30 seconds.
+
+### Proxy for one request or folder
+
+A request or a folder can set its own proxy, so one collection can talk to a staging API through a corporate proxy and to a local server directly. Open the request's **Settings** tab, or a folder's **Settings** and its **Network** tab, and choose **Proxy**: **Inherit** (the default), **System proxy**, **No proxy**, **Custom proxy** or **PAC script**. The address and the bypass list accept variables, for example `{{proxyUrl}}`, so each environment can use its own proxy. A variable that is not defined is an error that names it.
+
+The nearest setting wins:
+
+1. the `--proxy` flag of the command line
+2. the request
+3. its folders, the innermost first
+4. the `network` section of `gostman.yaml`
+5. the app's Network settings (desktop)
+6. `HTTPS_PROXY` and `HTTP_PROXY`, then the operating system's proxy
+
+A request or folder that chooses **No proxy** stops the search for itself and everything below it. HTTP, GraphQL, server-sent events, gRPC, gRPC-Web, MCP over HTTP and OAuth 2 token requests follow the same rule, and the OAuth 2 token request uses the proxy of the request or folder that holds the auth. WebSocket, Socket.IO and raw sockets use the app's proxy only.
+
+The response says which proxy was used and why: the **Timeline** tab shows a sentence such as `through the proxy http://proxy.corp:3128, set on the folder Payments`, and a response that went through a proxy shows it next to the status. `gostman send --json` and the run report carry the same sentence in a `proxy` field, with the level that set it, the address and the bypass entry that matched. Passwords in a proxy address are shown as `xxxxx` everywhere, including the Timeline, the CLI, exported curl commands (`-x` and `--noproxy`, with the password as an environment variable) and what a coding agent reads over MCP.
+
+**Test proxy** under the fields sends nothing to your API. It connects to the proxy, answers its sign-in challenge and opens a tunnel to the address you type, then says whether the proxy can be reached, whether it wants a login (`407`), whether the login was refused, whether the tunnel opened and how long each step took.
+
+A proxy that a request or folder sets sends your traffic somewhere, so it follows the same rule as scripts and files. A restricted folder (one you did not create and have not trusted) does not apply the proxy of its requests and folders, and the Timeline and the Settings tab say so. Imports never bring a proxy: Postman, Insomnia, Bruno and Gostman files lose it and the import result says so. A coding agent over MCP cannot set a proxy, and sees a saved one with the password masked. The hosted web app and a server started with `gostman serve` refuse it, because anyone who can open the page could point the server at any proxy; the **Proxy** fields say so there. The desktop app and `gostman relay` apply it.
 
 ### Certificates
 
@@ -262,7 +288,7 @@ network:
 
 | Field | Effect |
 | --- | --- |
-| `proxy` | a proxy address as above, `system` for the system proxy, or `none` to send directly |
+| `proxy` | a proxy address as above, `system` for the system proxy, `pac:<address>` for a PAC script, or `none` to send directly |
 | `noProxy` | hosts that skip the proxy, added to the ones in Network settings |
 | `ca` | a PEM or DER file trusted in addition to the system's and Network settings' |
 | `certificates` | client certificates by host, in the same formats as above; they are tried before the ones in Network settings |
@@ -275,7 +301,7 @@ A folder you did not create opens as restricted, and its `network` section is no
 
 ### In the command line
 
-The command line does not read the desktop settings. `gostman run`, `send`, `load` and `mcp` take the same proxy and certificates as flags: `--cacert`, `--client-cert` with `--client-key`, as `host=cert,key` or `host=file.p12`, `--client-cert-pass-env NAME` for passphrases, `--proxy` and `--noproxy`, `--resolve host:port:address` (repeatable) and `-4` or `-6`. Without `--proxy` they use the `HTTPS_PROXY`, `HTTP_PROXY` and `NO_PROXY` environment variables. A workspace folder's `network` section is applied as well, and the flags win over it. See [Proxies and certificates](ci.md#proxies-and-certificates).
+The command line does not read the desktop settings. `gostman run`, `send`, `load` and `mcp` take the same proxy and certificates as flags: `--cacert`, `--client-cert` with `--client-key`, as `host=cert,key` or `host=file.p12`, `--client-cert-pass-env NAME` for passphrases, `--proxy` and `--noproxy`, `--resolve host:port:address` (repeatable) and `-4` or `-6`. `--proxy` also takes `pac:<address>`, `system` and `none`, and wins over a proxy set on a request or folder. Without `--proxy` they use the proxy of the request or folder, then the `HTTPS_PROXY`, `HTTP_PROXY` and `NO_PROXY` environment variables, then the operating system's. A workspace folder's `network` section is applied as well, and the flags win over it. See [Proxies and certificates](ci.md#proxies-and-certificates).
 
 ## Simulating a slow or flaky network
 

@@ -5,13 +5,10 @@ import (
 	"crypto/x509"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 	"sync"
 	"time"
-
-	"github.com/kunalgoesbyken/gostman/locales"
 )
 
 const (
@@ -27,23 +24,24 @@ const (
 
 var proxySchemes = map[string]bool{"http": true, "https": true, "socks5": true, "socks5h": true}
 
-type proxyFunc func(*http.Request) (*url.URL, error)
-
 type ClientCertificate struct {
 	Host        string
 	Certificate tls.Certificate
 }
 
 type NetworkConfig struct {
-	ProxyMode    string
-	ProxyURL     string
-	ProxyBypass  string
-	ProxySource  string
-	Authorities  []*x509.Certificate
-	Certificates []ClientCertificate
-	Advice       Advice
-	Resolve      []HostResolution
-	IPFamily     string
+	ProxyMode      string
+	ProxyURL       string
+	ProxyBypass    string
+	ProxySource    string
+	ProxyLevel     string
+	ProxyForced    bool
+	ProxyNegotiate bool
+	Authorities    []*x509.Certificate
+	Certificates   []ClientCertificate
+	Advice         Advice
+	Resolve        []HostResolution
+	IPFamily       string
 }
 
 type hostCertificate struct {
@@ -60,7 +58,9 @@ type transportKey struct {
 }
 
 type Network struct {
-	proxy        proxyFunc
+	base         *proxyPlan
+	baseOrigin   ProxyOrigin
+	forced       bool
 	proxySource  string
 	certificates []hostCertificate
 	roots        *x509.CertPool
@@ -70,6 +70,9 @@ type Network struct {
 
 	mu         sync.Mutex
 	transports map[transportKey]*http.Transport
+	plans      map[Proxy]*proxyPlan
+	pacMu      sync.Mutex
+	pacs       map[string]*pacEntry
 
 	shapersMu sync.Mutex
 	shapers   map[Profile]*shaper
@@ -77,11 +80,20 @@ type Network struct {
 
 const environmentProxySource = "the HTTPS_PROXY and HTTP_PROXY environment variables"
 
-var defaultNetwork = &Network{proxy: http.ProxyFromEnvironment, proxySource: environmentProxySource, transports: map[transportKey]*http.Transport{}}
+var defaultNetwork = mustNetwork(NetworkConfig{})
+
+func mustNetwork(config NetworkConfig) *Network {
+	network, err := NewNetwork(config)
+	if err != nil {
+		panic(err)
+	}
+	return network
+}
 
 func (c NetworkConfig) With(layer NetworkConfig) NetworkConfig {
 	if layer.ProxyMode != "" {
 		c.ProxyMode, c.ProxyURL, c.ProxyBypass, c.ProxySource = layer.ProxyMode, layer.ProxyURL, layer.ProxyBypass, layer.ProxySource
+		c.ProxyLevel, c.ProxyForced, c.ProxyNegotiate = layer.ProxyLevel, layer.ProxyForced, layer.ProxyNegotiate
 	} else if strings.TrimSpace(layer.ProxyBypass) != "" {
 		c.ProxyBypass = strings.Join([]string{c.ProxyBypass, layer.ProxyBypass}, ",")
 	}
@@ -95,11 +107,22 @@ func (c NetworkConfig) With(layer NetworkConfig) NetworkConfig {
 }
 
 func NewNetwork(config NetworkConfig) (*Network, error) {
-	proxy, err := proxyFor(config)
+	network := &Network{
+		forced:      config.ProxyForced,
+		proxySource: proxySourceFor(config),
+		baseOrigin:  ProxyOrigin{Level: levelOf(config)},
+		roots:       rootsFor(config.Authorities),
+		advice:      config.Advice,
+		resolutions: config.Resolve,
+		transports:  map[transportKey]*http.Transport{},
+		plans:       map[Proxy]*proxyPlan{},
+		pacs:        map[string]*pacEntry{},
+	}
+	base, err := network.plan(config.setting())
 	if err != nil {
 		return nil, err
 	}
-	network := &Network{proxy: proxy, proxySource: proxySourceFor(config), roots: rootsFor(config.Authorities), advice: config.Advice, resolutions: config.Resolve, transports: map[transportKey]*http.Transport{}}
+	network.base = base
 	family, err := NormalizeIPFamily(config.IPFamily)
 	if err != nil {
 		return nil, err
@@ -115,73 +138,22 @@ func NewNetwork(config NetworkConfig) (*Network, error) {
 	return network, nil
 }
 
+func levelOf(config NetworkConfig) string {
+	if config.ProxyLevel == "" {
+		return ProxyLevelSystem
+	}
+	return config.ProxyLevel
+}
+
+func (c NetworkConfig) setting() Proxy {
+	return Proxy{Mode: c.ProxyMode, URL: c.ProxyURL, Bypass: c.ProxyBypass, Negotiate: c.ProxyNegotiate}
+}
+
 func proxySourceFor(config NetworkConfig) string {
-	if config.ProxySource == "" && config.ProxyMode != ProxyNone && config.ProxyMode != ProxyCustom {
+	if config.ProxySource == "" && (config.ProxyMode == "" || config.ProxyMode == ProxySystem) {
 		return environmentProxySource
 	}
 	return config.ProxySource
-}
-
-func proxyFor(config NetworkConfig) (proxyFunc, error) {
-	switch config.ProxyMode {
-	case ProxyNone:
-		return nil, nil
-	case ProxyCustom:
-		proxy, err := fixedProxy(config.ProxyURL)
-		if err != nil {
-			return nil, err
-		}
-		return bypassing(proxy, splitHosts(config.ProxyBypass)), nil
-	default:
-		return bypassing(http.ProxyFromEnvironment, splitHosts(config.ProxyBypass)), nil
-	}
-}
-
-func fixedProxy(raw string) (proxyFunc, error) {
-	address := strings.TrimSpace(raw)
-	if !strings.Contains(address, "://") {
-		address = "http://" + address
-	}
-	proxy, err := url.Parse(address)
-	if err != nil || proxy.Host == "" {
-		return nil, locales.Errorf(locales.EngineProxyInvalidAddress, locales.Params{"address": raw})
-	}
-	if !proxySchemes[proxy.Scheme] {
-		return nil, locales.Errorf(locales.EngineProxyUnsupportedScheme, locales.Params{"scheme": proxy.Scheme})
-	}
-	return http.ProxyURL(proxy), nil
-}
-
-func bypassing(proxy proxyFunc, bypassed []string) proxyFunc {
-	if len(bypassed) == 0 {
-		return proxy
-	}
-	return func(request *http.Request) (*url.URL, error) {
-		host := strings.ToLower(request.URL.Hostname())
-		for _, pattern := range bypassed {
-			if hostMatches(pattern, host) {
-				return nil, nil
-			}
-		}
-		return proxy(request)
-	}
-}
-
-func splitHosts(list string) []string {
-	var hosts []string
-	for _, entry := range strings.Split(list, ",") {
-		if host := strings.ToLower(strings.TrimSpace(entry)); host != "" {
-			hosts = append(hosts, host)
-		}
-	}
-	return hosts
-}
-
-func hostMatches(pattern, host string) bool {
-	if suffix, isWildcard := strings.CutPrefix(pattern, "*"); isWildcard {
-		return strings.HasSuffix(host, suffix)
-	}
-	return pattern == host
 }
 
 func rootsFor(authorities []*x509.Certificate) *x509.CertPool {
@@ -224,7 +196,8 @@ func (n *Network) transport(key transportKey) *http.Transport {
 		return transport
 	}
 	transport := &http.Transport{
-		Proxy:                 n.proxy,
+		Proxy:                 n.requestProxy,
+		GetProxyConnectHeader: n.connectHeader,
 		DialContext:           n.shapedFor(n.dialFunc(key.blockPrivate), key.profile),
 		MaxIdleConns:          idleConnections,
 		MaxIdleConnsPerHost:   idleConnectionsPerHost,
@@ -250,6 +223,7 @@ type route struct {
 	profile      Profile
 	simulation   *simulation
 	chance       *Chance
+	proxy        *ProxyUse
 }
 
 func (r route) RoundTrip(request *http.Request) (*http.Response, error) {
@@ -261,7 +235,8 @@ func (r route) RoundTrip(request *http.Request) (*http.Response, error) {
 		return nil, err
 	}
 	key := transportKey{r.blockPrivate, r.insecureTLS, r.network.certificateFor(request.URL.Hostname()), r.httpVersion, r.profile}
-	response, err := r.network.transport(key).RoundTrip(r.attached(request))
+	request = r.attached(request)
+	response, err := r.network.transport(key).RoundTrip(request.WithContext(r.proxy.attach(request.Context())))
 	if err == nil && reset != nil {
 		response.Body.Close()
 		return nil, reset
@@ -270,8 +245,8 @@ func (r route) RoundTrip(request *http.Request) (*http.Response, error) {
 		return response, nil
 	}
 	err = &advisedError{advice: r.network.advice, hasCertificate: key.certificate != noCertificate, err: err}
-	if r.network.proxySource != "" {
-		return nil, &proxySourceError{r.network.proxySource, err}
+	if source := r.errorSource(); source != "" {
+		return nil, &proxySourceError{source, err}
 	}
 	return nil, err
 }

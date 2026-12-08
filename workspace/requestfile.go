@@ -25,7 +25,7 @@ var (
 		"grant", "authUrl", "tokenUrl", "clientId", "clientSecret", "scope", "username", "password",
 		"callbackUrl", "credentialsIn", "pkce", "headerPrefix", "accessToken", "refreshToken", "expiresAt", "resource", "issuer", "deviceUrl", "sendIdToken",
 	}
-	optionKeys = []string{"timeoutMs", "noFollowRedirects", "insecureTLS", "stream", "streamReconnect", "streamMaxEvents", "streamMaxSeconds", "skipCookies", "discardCookies", "socketIoPath", "socketIoAuth", "httpVersion", "rpcTransport", "conditions"}
+	optionKeys = []string{"timeoutMs", "noFollowRedirects", "insecureTLS", "stream", "streamReconnect", "streamMaxEvents", "streamMaxSeconds", "skipCookies", "discardCookies", "socketIoPath", "socketIoAuth", "httpVersion", "rpcTransport", "conditions", "proxy"}
 )
 
 type requestExtras struct {
@@ -151,6 +151,7 @@ func (b nodeBuilder) options(options engine.Options, extras []*yaml.Node) *yaml.
 	setField(node, "httpVersion", b.text(string(options.HTTPVersion)))
 	setField(node, "rpcTransport", b.text(string(options.RPCTransport)))
 	setField(node, "conditions", b.conditions(options.Conditions))
+	setField(node, "proxy", b.proxy(options.Proxy))
 	node.Content = append(node.Content, extras...)
 	return filledMapping(node)
 }
@@ -299,6 +300,7 @@ func readOptions(node *yaml.Node, extras *requestExtras, failure *error) engine.
 		SocketIOAuth:      fields.text("socketIoAuth"),
 	}
 	options.Conditions = readConditions(fields.fields["conditions"], failure)
+	options.Proxy = readProxy(fields.fields["proxy"], failure)
 	var err error
 	if options.HTTPVersion, err = engine.ParseHTTPVersion(fields.text("httpVersion")); err != nil && *failure == nil {
 		*failure = err
