@@ -20,7 +20,7 @@ type NetworkFiles struct {
 	ProxySource    string
 	ProxyLevel     string
 	ProxyForced    bool
-	ProxyNegotiate bool
+	ProxyAuth      string
 	CAFiles        []string
 	Certificates   []CertificateFiles
 	Resolve        []string
@@ -32,7 +32,7 @@ func (f NetworkFiles) IsEmpty() bool {
 }
 
 func (f NetworkFiles) Read(read FileReader) (NetworkConfig, error) {
-	config := NetworkConfig{ProxyMode: f.ProxyMode, ProxyURL: f.ProxyURL, ProxyBypass: f.ProxyBypass, ProxySource: f.ProxySource, ProxyLevel: f.ProxyLevel, ProxyForced: f.ProxyForced, ProxyNegotiate: f.ProxyNegotiate}
+	config := NetworkConfig{ProxyMode: f.ProxyMode, ProxyURL: f.ProxyURL, ProxyBypass: f.ProxyBypass, ProxySource: f.ProxySource, ProxyLevel: f.ProxyLevel, ProxyForced: f.ProxyForced, ProxyAuth: f.ProxyAuth}
 	resolutions, err := ParseResolutions(f.Resolve)
 	if err != nil {
 		return NetworkConfig{}, err

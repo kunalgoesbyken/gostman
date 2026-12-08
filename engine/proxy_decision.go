@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"net/url"
 	"strconv"
 
 	"github.com/kunalgoesbyken/gostman/locales"
@@ -20,11 +21,13 @@ type ProxyDecision struct {
 	Matched   string           `json:"matched,omitempty"`
 	Withheld  string           `json:"withheld,omitempty"`
 	Ignored   *ProxyOrigin     `json:"ignored,omitempty"`
-	Negotiate bool             `json:"negotiate,omitempty"`
+	Auth      string           `json:"auth,omitempty"`
 	Source    string           `json:"source,omitempty"`
 	Host      string           `json:"host,omitempty"`
 	Text      string           `json:"text"`
 	Localized *locales.Message `json:"localized,omitempty"`
+
+	refusal *locales.Message
 }
 
 var proxyWhat = map[string]locales.Code{
@@ -58,12 +61,24 @@ var proxyWhy = map[string]locales.Code{
 	ProxyWithheldAllowlist: locales.EngineProxyWhyAllowlist,
 }
 
-func decisionFor(origin ProxyOrigin, mode, host string, verdict proxyVerdict, negotiate bool) ProxyDecision {
-	decision := ProxyDecision{Level: origin.Level, Name: origin.Name, Mode: mode, Reason: verdict.reason, Matched: verdict.matched, Negotiate: negotiate, Source: verdict.source, Host: host}
+func decisionFor(origin ProxyOrigin, mode, host string, verdict proxyVerdict, auth string) ProxyDecision {
+	decision := ProxyDecision{Level: origin.Level, Name: origin.Name, Mode: mode, Reason: verdict.reason, Matched: verdict.matched, Source: verdict.source, Host: host}
 	if verdict.via != nil {
 		decision.Via = maskedAddress(verdict.via)
+		if proxySignsIn(verdict.via) {
+			decision.Auth = auth
+		}
 	}
 	return decision.worded()
+}
+
+func proxySignsIn(via *url.URL) bool {
+	return via.Scheme == "http" || via.Scheme == "https"
+}
+
+func (d ProxyDecision) refusedWith(message locales.Message) ProxyDecision {
+	d.refusal = &message
+	return d.worded()
 }
 
 func (d ProxyDecision) worded() ProxyDecision {
@@ -74,6 +89,9 @@ func (d ProxyDecision) worded() ProxyDecision {
 
 func (d ProxyDecision) summary() locales.Message {
 	said := locales.New(locales.EngineProxySummary, locales.Params{"what": d.what(), "where": d.where()})
+	if d.refusal != nil {
+		said = locales.New(locales.EngineProxyRefused, locales.Params{"summary": said, "refusal": *d.refusal})
+	}
 	if d.Ignored == nil {
 		return said
 	}
@@ -82,8 +100,13 @@ func (d ProxyDecision) summary() locales.Message {
 
 func (d ProxyDecision) what() locales.Message {
 	code := proxyWhat[d.Reason]
-	params := locales.Params{"via": d.Via, "host": d.Host, "matched": d.Matched}
-	if source, known := d.sourceMessage(); known && d.Reason == ProxyReasonProxy && d.Level != ProxyLevelSystem {
+	params := locales.Params{"via": d.Via, "host": d.Host, "matched": d.Matched, "auth": proxyAuthNames[d.Auth]}
+	source, known := d.sourceMessage()
+	switch {
+	case d.Reason != ProxyReasonProxy:
+	case d.Auth != "":
+		code = locales.EngineProxyWhatViaAuth
+	case known && d.Level != ProxyLevelSystem:
 		code, params["source"] = locales.EngineProxyWhatViaFrom, source
 	}
 	return locales.New(code, params)

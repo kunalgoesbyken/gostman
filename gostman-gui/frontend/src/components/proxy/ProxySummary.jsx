@@ -22,7 +22,7 @@ export function ProxySummary({ proxy }) {
     <section className="flex flex-col gap-1 border-b border-border px-3 py-2 text-2xs">
       <div className="flex flex-wrap items-baseline gap-x-3">
         <span className="font-medium text-foreground">{TEXT.timeline}</span>
-        {proxy.negotiate && <span className="text-muted-foreground">{TEXT.negotiated}</span>}
+        {proxy.auth && <span className="text-muted-foreground">{TEXT.signedIn(TEXT.authNames[proxy.auth])}</span>}
       </div>
       <p className={proxy.withheld ? "text-warning" : "text-muted-foreground"}>{localizedText(proxy.localized, proxy.text)}</p>
     </section>

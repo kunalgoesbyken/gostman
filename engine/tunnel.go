@@ -4,8 +4,8 @@ import (
 	"bufio"
 	"context"
 	"crypto/tls"
-	"encoding/base64"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"net/url"
@@ -85,12 +85,7 @@ func (n *Network) tunnel(ctx context.Context, via *url.URL, address string) (net
 	if err != nil {
 		return nil, &net.OpError{Op: "proxyconnect", Net: "tcp", Err: err}
 	}
-	header, err := n.tunnelHeader(ctx, via, address)
-	if err != nil {
-		conn.Close()
-		return nil, err
-	}
-	tunneled, err := connect(ctx, conn, via, address, header)
+	tunneled, err := n.connectVia(ctx, conn, via, address)
 	if err != nil {
 		conn.Close()
 		return nil, err
@@ -121,36 +116,54 @@ func proxyPort(via *url.URL) string {
 	return "80"
 }
 
-func (n *Network) tunnelHeader(ctx context.Context, via *url.URL, address string) (http.Header, error) {
-	header, err := n.connectHeader(ctx, via, address)
-	if header != nil || err != nil || via.User == nil {
-		return header, err
-	}
-	password, _ := via.User.Password()
-	credentials := base64.StdEncoding.EncodeToString([]byte(via.User.Username() + ":" + password))
-	return http.Header{headerProxyAuthorization: {"Basic " + credentials}}, nil
-}
-
-func connect(ctx context.Context, conn net.Conn, via *url.URL, address string, header http.Header) (net.Conn, error) {
+func connect(ctx context.Context, conn net.Conn, via *url.URL, address string, auth proxyAuthSession) (net.Conn, error) {
 	stop := context.AfterFunc(ctx, func() { conn.SetDeadline(time.Unix(1, 0)) })
 	defer stop()
-	request := &http.Request{Method: http.MethodConnect, URL: &url.URL{Opaque: address}, Host: address, Header: header}
-	if request.Header == nil {
-		request.Header = http.Header{}
+	reader := bufio.NewReader(conn)
+	value := ""
+	if auth != nil {
+		var err error
+		if value, err = auth.Start(); err != nil {
+			return nil, err
+		}
+	}
+	for leg := 1; ; leg++ {
+		response, err := connectLeg(conn, reader, via, address, value)
+		if err != nil {
+			return nil, err
+		}
+		if response.StatusCode == http.StatusOK {
+			conn.SetDeadline(time.Time{})
+			return bufferedConn{conn, reader}, nil
+		}
+		refusal := &tunnelRefusal{via: via.Host, address: address, status: response.Status, code: response.StatusCode, offered: offeredSchemes(response.Header.Values(headerProxyAuthenticate))}
+		if response.StatusCode != http.StatusProxyAuthRequired || auth == nil || leg > proxyAuthLegs || response.Close {
+			return nil, refusal
+		}
+		if value, err = auth.Reply(response.Header.Values(headerProxyAuthenticate)); err != nil {
+			return nil, err
+		}
+		if value == "" {
+			return nil, refusal
+		}
+		io.Copy(io.Discard, io.LimitReader(response.Body, challengeDrain))
+		response.Body.Close()
+	}
+}
+
+func connectLeg(conn net.Conn, reader *bufio.Reader, via *url.URL, address, authorization string) (*http.Response, error) {
+	request := &http.Request{Method: http.MethodConnect, URL: &url.URL{Opaque: address}, Host: address, Header: http.Header{}}
+	if authorization != "" {
+		request.Header.Set(headerProxyAuthorization, authorization)
 	}
 	if err := request.Write(conn); err != nil {
 		return nil, err
 	}
-	reader := bufio.NewReader(conn)
 	response, err := http.ReadResponse(reader, request)
 	if err != nil {
 		return nil, fmt.Errorf("the proxy %s did not answer the tunnel request: %w", via.Host, err)
 	}
-	if response.StatusCode != http.StatusOK {
-		return nil, &tunnelRefusal{via: via.Host, address: address, status: response.Status, code: response.StatusCode}
-	}
-	conn.SetDeadline(time.Time{})
-	return bufferedConn{conn, reader}, nil
+	return response, nil
 }
 
 func socksDial(ctx context.Context, via *url.URL, address string) (net.Conn, error) {

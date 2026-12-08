@@ -1,9 +1,9 @@
 import { useState } from "react"
 import { Button } from "../ui/button"
-import { Checkbox } from "../ui/checkbox"
 import { Field } from "../ui/field"
 import { Input } from "../ui/input"
 import { Select } from "../ui/select"
+import { ProxyAuthField } from "./ProxyAuthField"
 import { PROXY_CUSTOM, PROXY_NONE, PROXY_PAC } from "../../lib/auth/network"
 import { PROXY_INHERIT, isProxySet, normalizeProxy, proxyChoices, withProxyMode } from "../../lib/proxy/proxy"
 import { PROXY_TEXT as TEXT } from "../../lib/proxy/proxyText"
@@ -94,9 +94,7 @@ export function ProxyFields({ value, unsetLabel, target = "", onChange, onTest }
         </Field>
       )}
       {proxy.mode === PROXY_CUSTOM && (
-        <Checkbox checked={proxy.negotiate} onChange={(event) => onChange(normalizeProxy({ ...proxy, negotiate: event.target.checked }))} className="h-7 justify-start self-start">
-          {TEXT.negotiate}
-        </Checkbox>
+        <ProxyAuthField value={proxy.auth} onChange={(auth) => onChange(normalizeProxy({ ...proxy, auth }))} />
       )}
       {isProxySet(proxy) && !hosted && onTest && <ProxyTest proxy={proxy} target={target} onTest={onTest} />}
       <p className="text-xs text-muted-foreground">{hosted ? TEXT.hostedNote : TEXT.scopeNote}</p>

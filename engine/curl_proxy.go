@@ -10,6 +10,7 @@ type curlProxy struct {
 	given   bool
 	user    string
 	bypass  string
+	auth    string
 }
 
 func (c *curlProxy) apply(kind, value string) {
@@ -24,6 +25,10 @@ func (c *curlProxy) apply(kind, value string) {
 		c.user = value
 	case "noproxy":
 		c.bypass = value
+	case "proxy-negotiate":
+		c.auth = ProxyAuthNegotiate
+	case "proxy-ntlm":
+		c.auth = ProxyAuthNTLM
 	}
 }
 
@@ -34,7 +39,7 @@ func (c curlProxy) setting() Proxy {
 	case !c.given:
 		return Proxy{}
 	}
-	return Proxy{Mode: ProxyCustom, URL: withProxyUser(c.address, c.user), Bypass: c.bypass}
+	return Proxy{Mode: ProxyCustom, URL: withProxyUser(c.address, c.user), Bypass: c.bypass, Auth: c.auth}
 }
 
 func withProxyUser(address, credentials string) string {

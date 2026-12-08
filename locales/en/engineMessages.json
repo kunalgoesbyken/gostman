@@ -91,15 +91,29 @@
   "proxy": {
     "invalidAddress": "\"{{address}}\" is not a valid proxy address",
     "unsupportedScheme": "unsupported proxy scheme \"{{scheme}}\", use http, https, socks5 or socks5h",
+    "unsupportedAuth": "unsupported proxy sign-in \"{{auth}}\", use negotiate or ntlm",
+    "authNeedsHttp": "{{auth}} sign-in needs an http or https proxy, not {{scheme}}.",
+    "ntlmNeedsAddress": "NTLM sign-in needs a custom proxy address that holds the user name and password, for example http://DOMAIN\\user:password@proxy.example.com:8080.",
+    "ntlmFailed": "The NTLM sign-in could not answer the proxy. {{detail}}",
+    "unreplayable": "The request body is streamed from a file and cannot be sent again after the proxy's sign-in challenge. Send the request without the disk attachment.",
     "unresolved": "The proxy setting uses {{names}}, which has no value. Define it in the environment, or write the proxy address out.",
     "pacAddress": "\"{{address}}\" is not a PAC script address. Use an http:// or https:// address.",
     "pacFetch": "Could not download the PAC script from {{address}}.",
     "pacFailed": "The PAC script at {{address}} could not be used.",
     "summary": "{{what}}, {{where}}",
+    "refused": "{{summary}}. {{refusal}}",
+    "signIn": {
+      "none": "The proxy {{via}} wants a sign-in (407). Put the user name and password in the proxy address, or choose Negotiate or NTLM for the sign-in.",
+      "basic": "The proxy {{via}} refused the user name and password (407). Check them in the proxy address, or choose Negotiate or NTLM if the proxy asks for it.",
+      "negotiate": "The proxy {{via}} refused the Negotiate sign-in (407). Check that you are signed in to your Kerberos realm and that the proxy is registered as HTTP/ followed by its host name, or give a user name and password in the proxy address.",
+      "ntlm": "The proxy {{via}} refused the NTLM sign-in (407). Check the user name, written as DOMAIN\\user, and the password in the proxy address.",
+      "other": "The proxy {{via}} asks for {{offered}} (407), but this setting signs in with {{chosen}}. Choose the sign-in the proxy asks for."
+    },
     "what": {
       "via": "through the proxy {{via}}",
       "viaFrom": "through the proxy {{via}} (from {{source}})",
       "udpDirect": "direct, UDP cannot go through a proxy",
+      "viaAuth": "through the proxy {{via}}, with {{auth}} sign-in",
       "off": "direct, the proxy is turned off",
       "bypass": "direct, {{host}} matches the bypass entry {{matched}}",
       "pacDirect": "direct, the PAC script returned DIRECT for {{host}}",
@@ -130,11 +144,10 @@
     "probe": {
       "direct": "No proxy would carry {{host}}: {{decision}}.",
       "unreachable": "Could not reach the proxy {{via}}. {{detail}}",
-      "signIn": "The proxy {{via}} answered in {{reach}} ms but wants a sign-in (407). Check the user name and password, or turn on Negotiate.",
       "refused": "The proxy {{via}} is reachable but refused the tunnel to {{target}}: {{status}}.",
       "failed": "The proxy {{via}} is reachable but the tunnel to {{target}} could not be opened. {{detail}}",
       "ready": "The proxy {{via}} is reachable ({{reach}} ms) and opened a tunnel to {{target}} ({{tunnel}} ms).",
-      "readySigned": "The proxy {{via}} is reachable ({{reach}} ms), accepted the sign-in and opened a tunnel to {{target}} ({{tunnel}} ms).",
+      "readySigned": "The proxy {{via}} is reachable ({{reach}} ms), accepted the {{auth}} sign-in and opened a tunnel to {{target}} ({{tunnel}} ms).",
       "withheld": "This proxy is not applied here: {{why}}.",
       "target": "Give an address to test against, such as https://example.com."
     }

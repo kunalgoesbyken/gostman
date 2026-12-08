@@ -4,14 +4,14 @@ import { Button, IconButton } from "../ui/button"
 import { toolWindow } from "../../lib/shell/dialogWindows"
 import { Dialog, DialogBody, DialogFooter } from "../ui/dialog"
 import { ToolDialogHeader } from "../tools/ToolDialogHeader"
-import { Checkbox } from "../ui/checkbox"
 import { Field } from "../ui/field"
 import { Input } from "../ui/input"
 import { Textarea } from "../ui/textarea"
 import { SectionLabel } from "../ui/panel"
 import { Select } from "../ui/select"
 import { DesktopOnly } from "../DesktopOnly"
-import { BLANK_CERTIFICATE, IP_FAMILIES, PROXY_CUSTOM, PROXY_MODES, PROXY_NONE, PROXY_PAC, hasCollectionNetwork } from "../../lib/auth/network"
+import { ProxyAuthField } from "../proxy/ProxyAuthField"
+import { BLANK_CERTIFICATE, IP_FAMILIES, PROXY_AUTH_NONE, PROXY_CUSTOM, PROXY_MODES, PROXY_NONE, PROXY_PAC, hasCollectionNetwork } from "../../lib/auth/network"
 import { NETWORK_TEXT as TEXT } from "../../lib/auth/networkText"
 import { messageOf } from "../../lib/response/responseError"
 
@@ -98,7 +98,7 @@ function SettingsForm({ draft, onChange, onPick }) {
     <div className="flex flex-col gap-2">
       <SectionLabel>{TEXT.proxy}</SectionLabel>
       <Field label={TEXT.mode}>
-        <Select value={draft.proxyMode} onChange={(event) => update({ proxyMode: event.target.value })}>
+        <Select value={draft.proxyMode} onChange={(event) => update({ proxyMode: event.target.value, proxyAuth: event.target.value === PROXY_CUSTOM ? draft.proxyAuth : PROXY_AUTH_NONE })}>
           {PROXY_MODES.map((mode) => (
             <option key={mode.value} value={mode.value}>{mode.label}</option>
           ))}
@@ -117,9 +117,7 @@ function SettingsForm({ draft, onChange, onPick }) {
         </Field>
       )}
       {draft.proxyMode === PROXY_CUSTOM && (
-        <Checkbox checked={draft.proxyNegotiate} onChange={(event) => update({ proxyNegotiate: event.target.checked })} className="h-7 justify-start self-start">
-          {TEXT.negotiate}
-        </Checkbox>
+        <ProxyAuthField value={draft.proxyAuth} onChange={(proxyAuth) => update({ proxyAuth })} />
       )}
       {draft.proxyMode !== PROXY_NONE && (
         <Field label={TEXT.bypass}>

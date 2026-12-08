@@ -228,10 +228,14 @@ func negotiateReply(values []string) ([]byte, error) {
 }
 
 func negotiateChallenge(values []string) (string, bool) {
+	return schemeChallenge(values, negotiateScheme)
+}
+
+func schemeChallenge(values []string, wanted string) (string, bool) {
 	for _, value := range values {
 		for _, element := range splitUnquoted(value, ',') {
 			scheme, token, _ := strings.Cut(strings.TrimSpace(element), " ")
-			if strings.EqualFold(scheme, negotiateScheme) {
+			if strings.EqualFold(scheme, wanted) {
 				return strings.TrimSpace(token), true
 			}
 		}

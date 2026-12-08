@@ -28,10 +28,10 @@ type proxyVerdict struct {
 type proxyPicker func(*http.Request) (proxyVerdict, error)
 
 type proxyPlan struct {
-	mode      string
-	pick      proxyPicker
-	negotiate bool
-	user      *url.Userinfo
+	mode string
+	pick proxyPicker
+	auth string
+	user *url.Userinfo
 }
 
 func direct(reason string) proxyVerdict {
@@ -53,29 +53,50 @@ func (n *Network) plan(setting Proxy) (*proxyPlan, error) {
 }
 
 func (n *Network) build(setting Proxy) (*proxyPlan, error) {
+	if _, known := proxyAuthNames[setting.Auth]; setting.Auth != "" && !known {
+		return nil, unsupportedProxyAuth(setting.Auth)
+	}
 	bypassed := splitHosts(setting.Bypass)
 	switch setting.Mode {
 	case ProxyNone:
 		return &proxyPlan{mode: ProxyNone, pick: func(*http.Request) (proxyVerdict, error) { return direct(ProxyReasonOff), nil }}, nil
 	case ProxyCustom:
-		via, err := parseProxyAddress(setting.URL)
-		if err != nil {
-			return nil, err
-		}
-		made := &proxyPlan{mode: ProxyCustom, negotiate: setting.Negotiate}
-		if setting.Negotiate {
-			made.user, via.User = via.User, nil
-		}
-		made.pick = bypassing(fixed(via), bypassed)
-		return made, nil
+		return customPlan(setting, bypassed)
 	case ProxyPAC:
 		script, err := n.pacFor(setting.URL)
 		if err != nil {
 			return nil, err
 		}
-		return &proxyPlan{mode: ProxyPAC, pick: bypassing(script, bypassed), negotiate: setting.Negotiate}, nil
+		return signedInPlan(setting.Auth, &proxyPlan{mode: ProxyPAC, pick: bypassing(script, bypassed)})
 	}
-	return &proxyPlan{mode: ProxySystem, pick: bypassing(n.systemPicker(), bypassed), negotiate: setting.Negotiate}, nil
+	return signedInPlan(setting.Auth, &proxyPlan{mode: ProxySystem, pick: bypassing(n.systemPicker(), bypassed)})
+}
+
+func customPlan(setting Proxy, bypassed []string) (*proxyPlan, error) {
+	via, err := parseProxyAddress(setting.URL)
+	if err != nil {
+		return nil, err
+	}
+	made := &proxyPlan{mode: ProxyCustom, auth: setting.Auth}
+	if setting.Auth != "" {
+		if via.Scheme != "http" && via.Scheme != "https" {
+			return nil, proxyAuthNeedsHTTP(setting.Auth, via.Scheme)
+		}
+		if setting.Auth == ProxyAuthNTLM && via.User == nil {
+			return nil, ntlmNeedsAddress()
+		}
+		made.user, via.User = via.User, nil
+	}
+	made.pick = bypassing(fixed(via), bypassed)
+	return made, nil
+}
+
+func signedInPlan(auth string, made *proxyPlan) (*proxyPlan, error) {
+	if auth == ProxyAuthNTLM {
+		return nil, ntlmNeedsAddress()
+	}
+	made.auth = auth
+	return made, nil
 }
 
 func fixed(via *url.URL) proxyPicker {
@@ -97,7 +118,7 @@ func bypassing(inner proxyPicker, bypassed []string) proxyPicker {
 }
 
 func parseProxyAddress(raw string) (*url.URL, error) {
-	address := strings.TrimSpace(raw)
+	address := escapedUserinfo(strings.TrimSpace(raw))
 	if !strings.Contains(address, "://") {
 		address = "http://" + address
 	}

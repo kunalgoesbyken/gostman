@@ -1253,7 +1253,7 @@ export namespace engine {
 	    mode?: string;
 	    url?: string;
 	    bypass?: string;
-	    negotiate?: boolean;
+	    auth?: string;
 	
 	    static createFrom(source: any = {}) {
 	        return new Proxy(source);
@@ -1264,7 +1264,7 @@ export namespace engine {
 	        this.mode = source["mode"];
 	        this.url = source["url"];
 	        this.bypass = source["bypass"];
-	        this.negotiate = source["negotiate"];
+	        this.auth = source["auth"];
 	    }
 	}
 	export class Options {
@@ -1583,6 +1583,7 @@ export namespace engine {
 	    mode: string;
 	    address?: string;
 	    bypass?: string;
+	    auth?: string;
 	
 	    static createFrom(source: any = {}) {
 	        return new PreparedProxy(source);
@@ -1593,6 +1594,7 @@ export namespace engine {
 	        this.mode = source["mode"];
 	        this.address = source["address"];
 	        this.bypass = source["bypass"];
+	        this.auth = source["auth"];
 	    }
 	}
 	export class PreparedPart {
@@ -1687,7 +1689,7 @@ export namespace engine {
 	    matched?: string;
 	    withheld?: string;
 	    ignored?: ProxyOrigin;
-	    negotiate?: boolean;
+	    auth?: string;
 	    source?: string;
 	    host?: string;
 	    text: string;
@@ -1707,7 +1709,7 @@ export namespace engine {
 	        this.matched = source["matched"];
 	        this.withheld = source["withheld"];
 	        this.ignored = this.convertValues(source["ignored"], ProxyOrigin);
-	        this.negotiate = source["negotiate"];
+	        this.auth = source["auth"];
 	        this.source = source["source"];
 	        this.host = source["host"];
 	        this.text = source["text"];
@@ -3828,7 +3830,7 @@ export namespace main {
 	    proxyMode: string;
 	    proxyUrl: string;
 	    proxyBypass: string;
-	    proxyNegotiate: boolean;
+	    proxyAuth: string;
 	    certificates: CertificateFiles[];
 	    caFile: string;
 	    resolve: string[];
@@ -3843,7 +3845,7 @@ export namespace main {
 	        this.proxyMode = source["proxyMode"];
 	        this.proxyUrl = source["proxyUrl"];
 	        this.proxyBypass = source["proxyBypass"];
-	        this.proxyNegotiate = source["proxyNegotiate"];
+	        this.proxyAuth = source["proxyAuth"];
 	        this.certificates = this.convertValues(source["certificates"], CertificateFiles);
 	        this.caFile = source["caFile"];
 	        this.resolve = source["resolve"];

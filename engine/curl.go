@@ -66,6 +66,7 @@ var curlSwitches = map[string]string{
 	"-g": "globoff", "--globoff": "globoff",
 	"--http1.1": "http1", "--http2": "http2", "--http2-prior-knowledge": "http2",
 	"--negotiate": "negotiate",
+	"--proxy-negotiate": "proxy-negotiate", "--proxy-ntlm": "proxy-ntlm",
 }
 
 var curlOtherValueFlags = wordSet(`
@@ -103,8 +104,8 @@ var curlOtherSwitches = wordSet(`
 	--metalink --mptcp --netrc --netrc-optional --next --alpn --npn --buffer --clobber
 	--keepalive --progress-meter --sessionid --ntlm --ntlm-wb --out-null --parallel
 	--parallel-immediate --path-as-is --post301 --post302 --post303 --progress-bar --proxy-anyauth
-	--proxy-basic --proxy-ca-native --proxy-digest --proxy-http2 --proxy-insecure --proxy-negotiate
-	--proxy-ntlm --proxy-ssl-allow-beast --proxy-ssl-auto-client-cert --proxy-tlsv1 --proxytunnel
+	--proxy-basic --proxy-ca-native --proxy-digest --proxy-http2 --proxy-insecure
+	--proxy-ssl-allow-beast --proxy-ssl-auto-client-cert --proxy-tlsv1 --proxytunnel
 	--raw --remote-header-name --remote-name --remote-name-all --remote-time --remove-on-error
 	--retry-all-errors --retry-connrefused --sasl-ir --show-error --show-headers --silent
 	--skip-existing --socks5-basic --socks5-gssapi --socks5-gssapi-nec --ssl --ssl-allow-beast
@@ -350,6 +351,8 @@ func (c *curlCommand) applySwitch(kind string) {
 		c.globoff = true
 	case "negotiate":
 		c.negotiate = true
+	case "proxy-negotiate", "proxy-ntlm":
+		c.proxy.apply(kind, "")
 	case "http1":
 		c.request.Options.HTTPVersion = HTTPVersion1
 	case "http2":

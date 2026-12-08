@@ -19,8 +19,11 @@ func (s *curlScript) customProxyArguments(proxy engine.Proxy) []string {
 	if proxy.Bypass != "" {
 		arguments = append(arguments, "--noproxy "+s.quote(proxy.Bypass))
 	}
-	if proxy.Negotiate {
+	switch proxy.Auth {
+	case engine.ProxyAuthNegotiate:
 		arguments = append(arguments, "--proxy-negotiate --proxy-user "+s.quote(":"))
+	case engine.ProxyAuthNTLM:
+		arguments = append(arguments, "--proxy-ntlm")
 	}
 	return arguments
 }
