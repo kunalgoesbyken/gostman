@@ -248,6 +248,46 @@ async function renewAuth(backend, request, lineage, variables) {
   return { request, outgoing }
 }
 
+async function resolveRequest(backend, original, lineage, trace, prompts) {
+  const failure = (request, message, kind = CONFIG_ERROR) => ({ failure: { request, message, kind } })
+  if (store().isRestricted && (hasActiveContent(original) || hasActiveInheritance(lineage))) return failure(original, EXECUTION_TEXT.restricted, RESTRICTED_ERROR)
+
+  const brokenInheritance = environmentProblem(store(), original)
+  if (brokenInheritance) return failure(original, ENVIRONMENT_TEXT.describeProblem(brokenInheritance))
+
+  const plainProblems = requestVariableProblems(original)
+  if (plainProblems.length > 0) return failure(original, blockedMessage(plainProblems))
+  let referenced
+  try {
+    referenced = await resolveReferences(backend, original, lineage, trace)
+  } catch (error) {
+    return failure(original, error.message, error.kind)
+  }
+  const early = await withAskedValues(original, referenced, prompts)
+  if (early === null) return failure(original, EXECUTION_TEXT.promptDeclined, CANCELLED_ERROR)
+  let checked
+  try {
+    checked = await checkedVariables(backend, early, referenced)
+  } catch (error) {
+    return failure(early, error.message)
+  }
+  if (checked.problems.length > 0) return failure(checked.request, blockedMessage(checked.problems))
+  return { request: checked.request, referenced }
+}
+
+export async function prepareOutgoing(backend, original) {
+  const lineage = lineageOf(store(), original.folderId)
+  const resolved = await resolveRequest(backend, original, lineage, createTrace(), askEveryTime)
+  if (resolved.failure) return { error: resolved.failure.message, kind: resolved.failure.kind }
+  const variables = variablesText(resolved.request, resolved.referenced)
+  try {
+    const renewal = await renewAuth(backend, resolved.request, lineage, variables)
+    return { request: withInheritance(store(), renewal.outgoing), variables, referenced: resolved.referenced, auth: renewal.request.auth }
+  } catch (error) {
+    return { error: error.message, kind: CONFIG_ERROR }
+  }
+}
+
 let scriptSends = 0
 let consoleSequence = 0
 
@@ -287,32 +327,10 @@ export function createExecutor(backend) {
     })
 
     const lineage = lineageOf(store(), original.folderId)
-    let request = original
-    if (store().isRestricted && (hasActiveContent(request) || hasActiveInheritance(lineage))) return stop(request, EXECUTION_TEXT.restricted, RESTRICTED_ERROR)
-
-    const brokenInheritance = environmentProblem(store(), request)
-    if (brokenInheritance) return stop(request, ENVIRONMENT_TEXT.describeProblem(brokenInheritance))
-
-    const plainProblems = requestVariableProblems(request)
-    if (plainProblems.length > 0) return stop(request, blockedMessage(plainProblems))
-    let referenced
-    try {
-      referenced = await resolveReferences(backend, request, lineage, trace)
-    } catch (error) {
-      return stop(request, error.message, error.kind)
-    }
-    const early = await withAskedValues(request, referenced, prompts)
-    if (early === null) return stop(request, EXECUTION_TEXT.promptDeclined, CANCELLED_ERROR)
-    request = early
-    let problems
-    try {
-      const checked = await checkedVariables(backend, request, referenced)
-      request = checked.request
-      problems = checked.problems
-    } catch (error) {
-      return stop(request, error.message)
-    }
-    if (problems.length > 0) return stop(request, blockedMessage(problems))
+    const resolved = await resolveRequest(backend, original, lineage, trace, prompts)
+    if (resolved.failure) return stop(resolved.failure.request, resolved.failure.message, resolved.failure.kind)
+    let request = resolved.request
+    const { referenced } = resolved
     const context = { send: createScriptSender(backend, trace, original.givenEnvironmentId), trace, referenced, timeoutMs: lineage[0]?.settings.scriptTimeoutMs }
 
     const inherited = layersOf(lineage)

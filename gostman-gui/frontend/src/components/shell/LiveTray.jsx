@@ -5,7 +5,7 @@ import { IconButton } from "../ui/button"
 import { STATUS_ITEM_CLASS } from "./StatusItem"
 import { alignInline, inlineStart } from "../../hooks/direction"
 import { usePopoverDismiss } from "../../hooks/usePopoverDismiss"
-import { KIND_FLOW, KIND_SOCKET, KIND_STREAM, PHASE_OPEN, statusLabel, useLiveActivities } from "../../hooks/useTabActivity"
+import { KIND_FLOW, KIND_GRPC, KIND_SOCKET, KIND_STREAM, PHASE_OPEN, statusLabel, useLiveActivities } from "../../hooks/useTabActivity"
 import { protocolIdOf, PROTOCOL_SSE } from "../../lib/request/requestProtocols"
 import { REQUEST_BAR_TEXT } from "../../lib/request/requestBarText"
 import { STATUS_BAR_TEXT as TEXT } from "../../lib/shell/statusBarText"
@@ -22,6 +22,7 @@ const STOPS = {
   [KIND_SOCKET]: (actions, tabId) => actions.sockets.disconnect(tabId),
   [KIND_STREAM]: (actions, tabId) => actions.tabs.cancel(tabId),
   [KIND_FLOW]: (actions, tabId) => actions.flows.stop(tabId),
+  [KIND_GRPC]: (actions, tabId) => actions.grpcStreams.cancel(tabId),
 }
 
 function kindLabel(tab, activity) {

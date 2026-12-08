@@ -12,5 +12,9 @@
   "grpc.kinds.client": "gRPC call kind: the client sends a stream.",
   "grpc.kinds.server": "gRPC call kind: the server sends a stream.",
   "grpc.tooLarge": "{{size}} and {{limit}} are file sizes.",
-  "grpc.replaced": "{{names}} is a list of .proto file names. Gostman matches each import line to an added file by its name, so it can hold only one file per name."
+  "grpc.replaced": "{{names}} is a list of .proto file names. Gostman matches each import line to an added file by its name, so it can hold only one file per name.",
+  "grpcStream.endStream": "Button for the gRPC half-close: the client tells the server it has no more messages to send. Short.",
+  "grpcStream.statuses.halfClosed": "Status of a gRPC stream after the client ended its side and the server may still send. Short.",
+  "grpcStream.finished": "{{status}} is a gRPC status such as 0 OK or 5 NOT_FOUND.",
+  "grpcStream.finishedWith": "{{status}} is a gRPC status such as 5 NOT_FOUND and {{message}} is the text the server sent with it."
 }

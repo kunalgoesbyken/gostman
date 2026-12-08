@@ -91,6 +91,8 @@ export function DownloadUpdate(arg1:string):Promise<main.UpdateState>;
 
 export function DropHeld(arg1:number):Promise<void>;
 
+export function EndGrpcStream(arg1:string):Promise<void>;
+
 export function ExpandTexts(arg1:Array<string>,arg2:string):Promise<Array<string>>;
 
 export function ExportCaptureRules(arg1:Array<capture.Rule>):Promise<string>;
@@ -293,6 +295,8 @@ export function SecretConnections():Promise<Array<main.SecretConnection>>;
 
 export function SecretKinds():Promise<Array<secrets.KindInfo>>;
 
+export function SendGrpcMessage(arg1:string,arg2:string,arg3:string):Promise<void>;
+
 export function SendRequest(arg1:string,arg2:engine.Request):Promise<engine.Response>;
 
 export function SetAutoInstall(arg1:boolean):Promise<void>;
@@ -312,6 +316,8 @@ export function StopCapture():Promise<void>;
 export function StopLoadTest():Promise<void>;
 
 export function StopMock():Promise<void>;
+
+export function StreamGrpc(arg1:string,arg2:rpc.Call):Promise<engine.Response>;
 
 export function StreamRequest(arg1:string,arg2:engine.Request):Promise<engine.Response>;
 

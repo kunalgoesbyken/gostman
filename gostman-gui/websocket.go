@@ -12,6 +12,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/gorilla/websocket"
+	"github.com/kunalgoesbyken/gostman/engine"
 	wailsruntime "github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
@@ -32,10 +33,34 @@ type WSMessageEvent struct {
 	Binary       bool   `json:"binary"`
 }
 
+type socketPipe interface {
+	read() (kind int, data []byte, err error)
+	write(kind int, data []byte) error
+	farewell()
+	close()
+	endedNormally(err error) bool
+}
+
 type wsConn struct {
-	conn       *websocket.Conn
+	pipe       socketPipe
 	writeMutex sync.Mutex
 	closeOnce  sync.Once
+}
+
+type webSocketPipe struct {
+	conn *websocket.Conn
+}
+
+func (p webSocketPipe) read() (int, []byte, error)        { return p.conn.ReadMessage() }
+func (p webSocketPipe) write(kind int, data []byte) error { return p.conn.WriteMessage(kind, data) }
+func (p webSocketPipe) close()                            { p.conn.Close() }
+
+func (p webSocketPipe) farewell() {
+	p.conn.WriteMessage(websocket.CloseMessage, websocket.FormatCloseMessage(websocket.CloseNormalClosure, ""))
+}
+
+func (p webSocketPipe) endedNormally(err error) bool {
+	return websocket.IsCloseError(err, websocket.CloseNormalClosure, websocket.CloseGoingAway)
 }
 
 var (
@@ -52,18 +77,13 @@ func (a *App) WSConnect(urlStr, headersJSON string) (string, error) {
 	id := uuid.NewString()
 	a.emitWSState(id, "connecting", urlStr)
 
-	conn, resp, err := a.socketDialer(urlStr).DialContext(a.ctx, urlStr, header)
+	pipe, detail, err := a.dialPipe(urlStr, header)
 	if err != nil {
-		detail := err.Error()
-		if resp != nil {
-			resp.Body.Close()
-			detail = fmt.Sprintf("%s (HTTP %s)", detail, resp.Status)
-		}
 		a.emitWSState(id, "error", detail)
-		return "", fmt.Errorf("websocket dial failed: %w", err)
+		return "", err
 	}
 
-	c := &wsConn{conn: conn}
+	c := &wsConn{pipe: pipe}
 	wsMutex.Lock()
 	wsConnections[id] = c
 	wsMutex.Unlock()
@@ -72,6 +92,26 @@ func (a *App) WSConnect(urlStr, headersJSON string) (string, error) {
 	go a.readLoop(id, c)
 
 	return id, nil
+}
+
+func (a *App) dialPipe(address string, header http.Header) (socketPipe, string, error) {
+	if target, err := url.Parse(address); err == nil && engine.IsSocketScheme(target.Scheme) {
+		pipe, err := a.dialTCP(target)
+		if err != nil {
+			return nil, err.Error(), err
+		}
+		return pipe, "", nil
+	}
+	conn, resp, err := a.socketDialer(address).DialContext(a.ctx, address, header)
+	if err != nil {
+		detail := err.Error()
+		if resp != nil {
+			resp.Body.Close()
+			detail = fmt.Sprintf("%s (HTTP %s)", detail, resp.Status)
+		}
+		return nil, detail, fmt.Errorf("websocket dial failed: %w", err)
+	}
+	return webSocketPipe{conn}, "", nil
 }
 
 func (a *App) socketDialer(address string) *websocket.Dialer {
@@ -108,7 +148,7 @@ func writeWS(id string, kind int, data []byte) error {
 
 	c.writeMutex.Lock()
 	defer c.writeMutex.Unlock()
-	return c.conn.WriteMessage(kind, data)
+	return c.pipe.write(kind, data)
 }
 
 func (a *App) WSClose(id string) error {
@@ -122,10 +162,10 @@ func (a *App) WSClose(id string) error {
 
 func (a *App) readLoop(id string, c *wsConn) {
 	for {
-		kind, data, err := c.conn.ReadMessage()
+		kind, data, err := c.pipe.read()
 		if err != nil {
 			takeWSConn(id)
-			if !websocket.IsCloseError(err, websocket.CloseNormalClosure, websocket.CloseGoingAway) {
+			if !c.pipe.endedNormally(err) {
 				a.emitWSState(id, "error", err.Error())
 			}
 			a.shutdown(id, c, "connection closed by peer")
@@ -145,9 +185,9 @@ func frameEvent(id string, kind int, data []byte) WSMessageEvent {
 func (a *App) shutdown(id string, c *wsConn, detail string) {
 	c.closeOnce.Do(func() {
 		c.writeMutex.Lock()
-		c.conn.WriteMessage(websocket.CloseMessage, websocket.FormatCloseMessage(websocket.CloseNormalClosure, ""))
+		c.pipe.farewell()
 		c.writeMutex.Unlock()
-		c.conn.Close()
+		c.pipe.close()
 		a.emitWSState(id, "closed", detail)
 	})
 }

@@ -10,33 +10,37 @@ const (
 	batchLimit    = 256
 )
 
-type batcher struct {
+type Batcher[T any] struct {
 	mu      sync.Mutex
-	pending []StreamMessage
+	pending []T
 	timer   *time.Timer
-	emit    func([]StreamMessage)
+	emit    func([]T)
 }
 
-func (b *batcher) add(message StreamMessage) {
+func NewBatcher[T any](emit func([]T)) *Batcher[T] {
+	return &Batcher[T]{emit: emit}
+}
+
+func (b *Batcher[T]) Add(item T) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	b.pending = append(b.pending, message)
+	b.pending = append(b.pending, item)
 	if len(b.pending) >= batchLimit {
 		b.flushLocked()
 		return
 	}
 	if b.timer == nil {
-		b.timer = time.AfterFunc(batchInterval, b.flush)
+		b.timer = time.AfterFunc(batchInterval, b.Flush)
 	}
 }
 
-func (b *batcher) flush() {
+func (b *Batcher[T]) Flush() {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	b.flushLocked()
 }
 
-func (b *batcher) flushLocked() {
+func (b *Batcher[T]) flushLocked() {
 	if b.timer != nil {
 		b.timer.Stop()
 		b.timer = nil

@@ -1,21 +1,30 @@
 import { parseVariableMap, substitutePlaceholders } from '../variables/placeholders'
 
-const SOCKET_SCHEME = /^wss?:\/\//i
-const SOCKET_PROTOCOLS = ['ws:', 'wss:']
+const WEB_SOCKET_PROTOCOLS = ['ws:', 'wss:']
+const TCP_PROTOCOLS = ['mqtt:', 'mqtts:']
+const SOCKET_PROTOCOLS = [...WEB_SOCKET_PROTOCOLS, ...TCP_PROTOCOLS]
+const SCHEME_SEPARATOR = '//'
 const UPGRADED_PROTOCOLS = { 'http:': 'ws:', 'https:': 'wss:' }
-const DOWNGRADED_PROTOCOLS = { 'ws:': 'http:', 'wss:': 'https:' }
+const DOWNGRADED_PROTOCOLS = { 'ws:': 'http:', 'wss:': 'https:', 'mqtt:': 'http:', 'mqtts:': 'https:' }
 
-export const isWebSocketURL = (address) => SOCKET_SCHEME.test(address.trim())
+const startsWithProtocol = (address, protocols) => {
+  const text = address.trim().toLowerCase()
+  return protocols.some((protocol) => text.startsWith(protocol + SCHEME_SEPARATOR))
+}
+
+export const isSocketURL = (address) => startsWithProtocol(address, SOCKET_PROTOCOLS)
+
+export const isTcpURL = (address) => startsWithProtocol(address, TCP_PROTOCOLS)
 
 export function isSocketAddress(address, variablesJSON) {
   const variables = parseVariableMap(variablesJSON)
-  return isWebSocketURL(variables ? substitutePlaceholders(address, variables) : address)
+  return isSocketURL(variables ? substitutePlaceholders(address, variables) : address)
 }
 
 export function toHttpURL(address) {
   const url = new URL(address)
-  url.protocol = DOWNGRADED_PROTOCOLS[url.protocol] || url.protocol
-  return url.href
+  const downgraded = DOWNGRADED_PROTOCOLS[url.protocol]
+  return downgraded ? new URL(downgraded + url.href.slice(url.protocol.length)).href : url.href
 }
 
 export function toSocketURL(address) {
@@ -27,7 +36,7 @@ export function toSocketURL(address) {
   }
   const protocol = UPGRADED_PROTOCOLS[url.protocol] || url.protocol
   if (!SOCKET_PROTOCOLS.includes(protocol)) return null
-  url.protocol = protocol
+  if (protocol !== url.protocol) url.protocol = protocol
   url.hash = ''
   return url.href
 }

@@ -44,6 +44,7 @@ import { environmentsUsed } from './run/runReport'
 import { REPORT_FORMATS } from './run/runReportFormats'
 import { coverageOfRun } from './run/runCoverage'
 import { createSocketActions, isSocketAddress } from './realtime/socketSessions'
+import { createGrpcStreamActions } from './grpc/grpcSessions'
 import { TESTS_PANEL } from './request/requestSections'
 import { VIEW_VARIABLES, viewOf } from './request/requestView'
 import { filledForm, withoutFormGiven } from './variables/variablesForm'
@@ -132,6 +133,7 @@ export function createWorkspaceActions(backend) {
   }
 
   const sockets = createSocketActions(backend)
+  const grpcStreams = createGrpcStreamActions(backend)
   const execute = createExecutor(backend)
   const runner = createRunner(backend, execute)
   let negativeRunner = null
@@ -872,6 +874,7 @@ export function createWorkspaceActions(backend) {
     specs,
     send,
     sockets,
+    grpcStreams,
     examples,
     mock,
     capture,

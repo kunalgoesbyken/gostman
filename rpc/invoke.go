@@ -15,6 +15,7 @@ import (
 
 	"github.com/kunalgoesbyken/gostman/engine"
 	codepb "google.golang.org/genproto/googleapis/rpc/code"
+	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
@@ -73,15 +74,10 @@ func (s *session) call(ctx context.Context, call Call, limit int64) (*exchange, 
 	if call.Target.Options.RPCTransport != engine.TransportGRPC {
 		return s.callOverHTTP(ctx, call, limit)
 	}
-	ctx, err := s.connect(ctx)
+	ctx, method, format, err := s.resolve(ctx, call.Method)
 	if err != nil {
 		return nil, err
 	}
-	method, files, err := s.method(ctx, call.Method)
-	if err != nil {
-		return nil, err
-	}
-	format := newFormat(files)
 	requests, err := format.requests(method, s.expansion.Text(call.Message))
 	if err != nil {
 		return nil, err
@@ -93,7 +89,7 @@ func (s *session) call(ctx context.Context, call Call, limit int64) (*exchange, 
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 
-	stream, err := s.conn.NewStream(ctx, bidirectional, "/"+string(method.Parent().FullName())+"/"+string(method.Name()))
+	stream, err := s.newStream(ctx, method)
 	if err != nil {
 		return nil, err
 	}
@@ -131,6 +127,22 @@ func (s *session) call(ctx context.Context, call Call, limit int64) (*exchange, 
 	result.header, _ = stream.Header()
 	result.trailer = stream.Trailer()
 	return result, nil
+}
+
+func (s *session) resolve(ctx context.Context, name string) (context.Context, protoreflect.MethodDescriptor, format, error) {
+	ctx, err := s.connect(ctx)
+	if err != nil {
+		return nil, nil, format{}, err
+	}
+	method, files, err := s.method(ctx, name)
+	if err != nil {
+		return nil, nil, format{}, err
+	}
+	return ctx, method, newFormat(files), nil
+}
+
+func (s *session) newStream(ctx context.Context, method protoreflect.MethodDescriptor) (grpc.ClientStream, error) {
+	return s.conn.NewStream(ctx, bidirectional, "/"+string(method.Parent().FullName())+"/"+string(method.Name()))
 }
 
 type format struct {

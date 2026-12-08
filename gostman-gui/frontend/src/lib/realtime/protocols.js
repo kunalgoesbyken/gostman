@@ -3,6 +3,7 @@ import { graphqlProtocol } from './graphqlSocket'
 import { mqttProtocol } from './mqtt'
 import { signalRProtocol } from './signalr'
 import { socketIoProtocol } from './socketIo'
+import { isTcpURL } from './socketUrl'
 
 const METHOD_GRAPHQL = 'GRAPHQL'
 
@@ -27,5 +28,6 @@ export const usesGraphQL = (request) => request.method === METHOD_GRAPHQL
 
 export function protocolOf(request) {
   if (usesGraphQL(request)) return graphqlProtocol
+  if (isTcpURL(request.url)) return mqttProtocol
   return lookup(SELECTABLE, request.socketProtocol || '') || websocketProtocol
 }

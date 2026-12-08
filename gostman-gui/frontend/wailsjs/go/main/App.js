@@ -142,6 +142,10 @@ export function DropHeld(arg1) {
   return window['go']['main']['App']['DropHeld'](arg1);
 }
 
+export function EndGrpcStream(arg1) {
+  return window['go']['main']['App']['EndGrpcStream'](arg1);
+}
+
 export function ExpandTexts(arg1, arg2) {
   return window['go']['main']['App']['ExpandTexts'](arg1, arg2);
 }
@@ -546,6 +550,10 @@ export function SecretKinds() {
   return window['go']['main']['App']['SecretKinds']();
 }
 
+export function SendGrpcMessage(arg1, arg2, arg3) {
+  return window['go']['main']['App']['SendGrpcMessage'](arg1, arg2, arg3);
+}
+
 export function SendRequest(arg1, arg2) {
   return window['go']['main']['App']['SendRequest'](arg1, arg2);
 }
@@ -584,6 +592,10 @@ export function StopLoadTest() {
 
 export function StopMock() {
   return window['go']['main']['App']['StopMock']();
+}
+
+export function StreamGrpc(arg1, arg2) {
+  return window['go']['main']['App']['StreamGrpc'](arg1, arg2);
 }
 
 export function StreamRequest(arg1, arg2) {

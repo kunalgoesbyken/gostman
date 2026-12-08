@@ -505,7 +505,7 @@ export const guidePages = [
       },
       {
         heading: "MQTT over WebSocket",
-        paragraphs: ["Choose MQTT to talk to a broker over MQTT 3.1.1 on WebSocket, such as ws://localhost:8080/mqtt. Subscribe to a topic filter like sensors/#, publish to a topic at QoS 0, and read each message under its topic. Basic auth sends a user name and password. Brokers that only listen on TCP port 1883, without WebSocket, cannot be reached."],
+        paragraphs: ["Choose MQTT to talk to a broker over MQTT 3.1.1, such as ws://localhost:8080/mqtt. Subscribe to a topic filter like sensors/#, publish to a topic at QoS 0, and read each message under its topic. Basic auth sends a user name and password. In the desktop app you can also use mqtt://host (port 1883) or mqtts://host (port 8883, TLS) for a broker that only listens on TCP; the connection follows your proxy and certificate settings. A browser cannot open a TCP connection, so the web app reaches brokers over ws:// and wss:// only."],
         shot: { file: "screenshots/mqtt.webp", alt: "An MQTT session subscribed to sensors/#, receiving readings on sensors/warehouse and sensors/cold-store" },
       },
       {

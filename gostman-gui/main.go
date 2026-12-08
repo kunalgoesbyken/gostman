@@ -49,6 +49,7 @@ func (a *App) showExistingWindow() {
 }
 
 func (a *App) closeDown(ctx context.Context) {
+	a.cancelLiveStreams()
 	a.stopServers(ctx)
 	a.installOnQuit()
 }
