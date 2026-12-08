@@ -165,4 +165,4 @@ Define variables in an environment, a folder, the collection or a request, and r
 
 ## OAuth 2.0 callback
 
-For the authorization code grant, register the Callback URL shown in the Auth tab with your provider. The desktop app listens on `http://localhost:9876/callback` by default; you can change it in the Callback URL field to another `http://localhost` address with a port. The web version always uses `/oauth-callback` on its own origin, and the field cannot be edited there.
+For the authorization code and implicit grants, register the Callback URL shown in the Auth tab with your provider. The desktop app listens on `http://localhost:9876/callback` by default; you can change it in the Callback URL field to another `http://localhost` address with a port. The web version always uses `/oauth-callback` on its own origin, and the field cannot be edited there.

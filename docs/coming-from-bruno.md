@@ -82,7 +82,7 @@ Listed in the summary and left out:
 - Post-response variables that read anything other than the body, a header or the status.
 - `maxRedirects` other than Bruno's default: Gostman follows up to 10 redirects or none.
 - gRPC script hooks such as `before-call-start`, and gRPC requests whose `.proto` file is not inside the collection folder. Load the services through reflection instead.
-- The OAuth 2.0 implicit grant, WSSE auth, and auth types Gostman does not have.
+- WSSE auth and auth types Gostman does not have.
 
 Not carried over, and not listed:
 
