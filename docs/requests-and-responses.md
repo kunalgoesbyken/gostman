@@ -49,7 +49,7 @@ The row below the request bar holds the tabs. Only the tabs that apply to the ki
 - HTTP: Params, Headers, Body, Auth, Vars, Extract, Checks, Settings.
 - GraphQL (method GRAPHQL): GraphQL, Params, Headers, Auth, Vars, Extract, Checks, Settings.
 - gRPC (method GRPC): gRPC, Headers, Auth, Vars, Extract, Checks, Settings.
-- WebSocket, Socket.IO and MQTT (a `ws://` or `wss://` URL): WebSocket, Params, Headers, Auth, Vars, Settings. With the method GRAPHQL the GraphQL tab follows WebSocket.
+- WebSocket, Socket.IO and MQTT (a `ws://` or `wss://` URL, or `mqtt://` and `mqtts://` for MQTT in the desktop app): WebSocket, Params, Headers, Auth, Vars, Settings. With the method GRAPHQL the GraphQL tab follows WebSocket.
 - MCP: MCP, Params, Headers, Auth, Vars, Extract, Checks, Settings. A local `stdio:` server has no Params or Auth tab.
 
 A tab that does not apply stays visible while it still holds something, for example a GraphQL query on a request whose method is now POST, so nothing you entered is hidden. A count or a dot on a tab shows that it has content. When the row is too narrow, the tabs that do not fit move into a More menu; the selected tab always stays in the row.

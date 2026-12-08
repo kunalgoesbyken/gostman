@@ -4,7 +4,7 @@ import { GRAPHQL_METHOD } from '../graphql/graphqlSchema'
 import { GRPC_METHOD } from '../grpc/grpc'
 import { MCP_METHOD } from '../mcp/mcp'
 import { isStreamRequest } from '../realtime/sse'
-import { isWebSocketURL } from '../realtime/socketUrl'
+import { isSocketURL, isTcpURL } from '../realtime/socketUrl'
 
 export const PROTOCOL_HTTP = 'http'
 export const PROTOCOL_GRAPHQL = 'graphql'
@@ -22,7 +22,7 @@ const PROTOCOL_NATS = 'nats'
 
 const SECURE_SOCKET = 'wss://'
 const SOCKET_SCHEMES = { 'http://': 'ws://', 'https://': 'wss://' }
-const HTTP_SCHEMES = { 'ws://': 'http://', 'wss://': 'https://' }
+const HTTP_SCHEMES = { 'ws://': 'http://', 'wss://': 'https://', 'mqtt://': 'http://', 'mqtts://': 'https://' }
 
 const [TCP_METHOD, UDP_METHOD, NATS_METHOD] = RAW_SOCKET_METHODS
 
@@ -39,7 +39,7 @@ const swapScheme = (address, schemes) => {
 }
 
 const asSocketAddress = (address) => {
-  if (isWebSocketURL(address)) return address
+  if (isSocketURL(address)) return address
   const swapped = swapScheme(address, SOCKET_SCHEMES)
   return swapped === address ? SECURE_SOCKET + address.trim() : swapped
 }
@@ -84,6 +84,7 @@ const BY_SOCKET_PROTOCOL = { socketio: PROTOCOL_SOCKET_IO, mqtt: PROTOCOL_MQTT, 
 
 export function protocolIdOf(request, isSocket) {
   if (BY_METHOD[request.method]) return BY_METHOD[request.method]
+  if (isSocket && isTcpURL(request.url)) return PROTOCOL_MQTT
   if (isSocket) return BY_SOCKET_PROTOCOL[request.socketProtocol] ?? PROTOCOL_WEBSOCKET
   if (request.bodyType === BODY_SOAP) return PROTOCOL_SOAP
   if (isStreamRequest(request)) return PROTOCOL_SSE

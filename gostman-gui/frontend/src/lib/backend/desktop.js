@@ -74,6 +74,7 @@ import { desktopLoadTest } from './desktopLoadTest'
 import { desktopMonitors } from './desktopMonitors'
 import { desktopMock } from './desktopMock'
 import { desktopSecrets } from './desktopSecrets'
+import { endDesktopGrpcStream, openDesktopGrpcStream, sendDesktopGrpcMessage } from './desktopGrpcStream'
 import { openDesktopSocket } from './desktopSocket'
 import { openDesktopStream } from './desktopStream'
 import { desktopWindowFrame } from './desktopWindowFrame'
@@ -215,5 +216,8 @@ export const desktopBackend = {
   windowFrame: desktopWindowFrame,
   webAppUrl: WEB_APP_URL,
   openSocket: openDesktopSocket,
+  openGrpcStream: openDesktopGrpcStream,
+  sendGrpcMessage: sendDesktopGrpcMessage,
+  endGrpcStream: endDesktopGrpcStream,
   unsentSocketHeaders: () => [],
 }

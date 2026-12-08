@@ -51,7 +51,7 @@ type StreamMessage struct {
 type stream struct {
 	request    Request
 	policy     Policy
-	out        *batcher
+	out        *Batcher[StreamMessage]
 	parser     eventParser
 	maxEvents  int
 	maxBytes   int64
@@ -67,13 +67,13 @@ func Stream(ctx context.Context, r Request, policy Policy, emit func([]StreamMes
 	s := &stream{
 		request:   r,
 		policy:    policy,
-		out:       &batcher{emit: emit},
-		maxEvents: eventLimit(r.Options),
+		out:       NewBatcher(emit),
+		maxEvents: EventLimit(r.Options),
 		maxBytes:  policy.ResponseLimit(),
 	}
-	defer s.out.flush()
+	defer s.out.Flush()
 
-	ctx, cancel := context.WithTimeout(ctx, policy.streamDuration(r.Options))
+	ctx, cancel := context.WithTimeout(ctx, policy.StreamDuration(r.Options))
 	defer cancel()
 
 	response := s.run(ctx)
@@ -84,7 +84,7 @@ func Stream(ctx context.Context, r Request, policy Policy, emit func([]StreamMes
 	return response
 }
 
-func (p Policy) streamDuration(options Options) time.Duration {
+func (p Policy) StreamDuration(options Options) time.Duration {
 	duration := defaultStreamDuration
 	if options.StreamMaxSeconds > 0 {
 		duration = time.Duration(options.StreamMaxSeconds) * time.Second
@@ -95,7 +95,7 @@ func (p Policy) streamDuration(options Options) time.Duration {
 	return duration
 }
 
-func eventLimit(options Options) int {
+func EventLimit(options Options) int {
 	if options.StreamMaxEvents <= 0 {
 		return defaultStreamEvents
 	}
@@ -135,7 +135,7 @@ func (s *stream) run(ctx context.Context) Response {
 		}
 		reason, detail = s.read(ctx, next, streamResponse(next, nextCookies))
 	}
-	s.out.add(StreamMessage{Kind: StreamEnd, Reason: reason, Detail: detail})
+	s.out.Add(StreamMessage{Kind: StreamEnd, Reason: reason, Detail: detail})
 	response.Size = s.bytes
 	response.StreamEnd = reason
 	return response
@@ -174,7 +174,7 @@ func streamResponse(incoming *http.Response, cookies *cookieLog) Response {
 
 func (s *stream) read(ctx context.Context, incoming *http.Response, opened Response) (string, string) {
 	defer incoming.Body.Close()
-	s.out.add(StreamMessage{Kind: StreamOpen, Response: &opened})
+	s.out.Add(StreamMessage{Kind: StreamOpen, Response: &opened})
 	buffer := make([]byte, readBufferBytes)
 	for {
 		count, err := incoming.Body.Read(buffer)
@@ -197,7 +197,7 @@ func (s *stream) accept(chunk []byte) (string, bool) {
 	for _, event := range s.parser.feed(chunk) {
 		s.events++
 		event.Index = s.events
-		s.out.add(StreamMessage{Kind: StreamEvent, Event: &event})
+		s.out.Add(StreamMessage{Kind: StreamEvent, Event: &event})
 		s.emitted += int64(len(event.Type) + len(event.ID) + len(event.Data) + eventOverheadBytes)
 		if s.events >= s.maxEvents {
 			return EndMaxEvents, true
@@ -236,7 +236,7 @@ func (s *stream) pause(ctx context.Context) bool {
 	}
 	delay = max(delay, minRetry, s.policy.MinStreamRetry)
 	s.attempt++
-	s.out.add(StreamMessage{Kind: StreamWait, RetryMs: delay.Milliseconds(), Attempt: s.attempt})
+	s.out.Add(StreamMessage{Kind: StreamWait, RetryMs: delay.Milliseconds(), Attempt: s.attempt})
 
 	timer := time.NewTimer(delay)
 	defer timer.Stop()

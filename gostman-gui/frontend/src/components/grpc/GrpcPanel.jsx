@@ -15,6 +15,7 @@ import {
 import { GRPC_TEXT as TEXT } from "../../lib/grpc/grpcText"
 import { uploadFailureText } from "../../lib/grpc/grpcUploadFailure"
 import { isDesktopShell } from "../../lib/shell/windowControls"
+import { GrpcLiveStream } from "./GrpcLiveStream"
 
 const tooLargeMessage = (file) => TEXT.tooLarge(file.name, formatBytes(file.size), formatBytes(maxAttachmentBytes()))
 
@@ -109,7 +110,7 @@ function SchemaNotice({ schema, fileError }) {
   return null
 }
 
-export function GrpcPanel({ request, schema, editorPath, onUpdateRequest, onProtosChange, onLoadSchema, EditorComponent }) {
+export function GrpcPanel({ tabId, streams, request, schema, editorPath, onUpdateRequest, onProtosChange, onLoadSchema, EditorComponent }) {
   const { method, grpcMethod, grpcMessage, grpcProtos, grpcImportRoots = "" } = request
   const [fileError, setFileError] = useState("")
 
@@ -184,6 +185,7 @@ export function GrpcPanel({ request, schema, editorPath, onUpdateRequest, onProt
           />
         </Suspense>
       </div>
+      {selected && <GrpcLiveStream tabId={tabId} method={selected} streams={streams} transport={request.options?.rpcTransport} />}
     </Panel>
   )
 }

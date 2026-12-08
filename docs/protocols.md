@@ -123,12 +123,24 @@ By default a gRPC request speaks gRPC over HTTP/2. The **gRPC transport** settin
 
 ### Streams
 
-Gostman does not run interactive streams. It collects them.
+Send collects a stream. This is what the runner, `gostman run`, flows, the web app and the Send button of the desktop app do.
 
 - For a method that reads a stream from the client, write a JSON array to send several messages. All of them are written up front.
 - For a server-streaming method, the response body is a JSON array of every message received. For other methods the body is the single reply message.
-- The response is shown when the stream ends. The web app behaves the same way.
+- The response is shown when the stream ends.
 - If the reply is larger than the response size limit, the response is marked as truncated.
+
+### Live streams
+
+In the desktop app, a method that streams also has a **Live stream** strip under the message editor in the gRPC tab. Select **Open stream** and the stream stays open while you work with it. It works for client-streaming, bidirectional and server-streaming methods, over the default gRPC transport only, because gRPC-Web and Connect cannot send and receive at the same time.
+
+- Replies are listed with a timestamp as the server sends them, in the same message list as WebSocket. Messages you send are listed too, in order.
+- For a client-streaming or bidirectional method, **Send message** sends the message in the editor. Placeholders are filled in each time you send, and the request's Headers and Auth are applied as with Send. A JSON array sends each element as its own message. Change the text and send again as often as you like.
+- For a server-streaming method the message in the editor is sent once, when the stream opens.
+- **End stream** tells the server you are done sending. The server can still send messages and the final status. **Cancel** drops the stream at once.
+- The response headers, the trailers and the final status, for example `0 OK` or `5 NOT_FOUND` with the server's message, show under the list when the stream ends. A stream also ends at the request's Timeout, at the message limit or at the response size limit, and the list says which.
+- The list keeps the last 1,000 entries. Closing the tab ends the stream.
+- Live streams are not saved with the request. They do not run in the runner, `gostman run`, flows or the CLI, which keep collecting streams as described above, and they do not exist in the web app, which shows a note instead.
 
 ### Metadata and status
 
@@ -184,14 +196,15 @@ Choose Socket.IO in the protocol list. Gostman speaks Socket.IO 3 and 4 (Engine.
 
 ### MQTT
 
-Choose MQTT in the protocol list to talk to a broker over MQTT 3.1.1 on WebSocket, for example `ws://localhost:8080/mqtt`. The `mqtt` subprotocol is sent for you.
+Choose MQTT in the protocol list to talk to a broker over MQTT 3.1.1. Use a WebSocket address such as `ws://localhost:8080/mqtt`, where the `mqtt` subprotocol is sent for you, or, in the desktop app, a TCP address.
 
 ![An MQTT session subscribed to sensors/#, receiving readings on sensors/warehouse and sensors/cold-store](../screenshots/mqtt.webp)
 
 - Set Auth to Basic to send a user name and password; other auth types send none. Each connection uses a new client ID that starts with `gostman-` and a clean session.
 - Type a topic filter such as `sensors/#` and select Subscribe. The broker's answer is shown in the log.
 - Type a topic in Topic and the payload in the message box to publish at QoS 0. Received messages show their topic above the payload; a payload that is not UTF-8 is shown as hexadecimal bytes.
-- Brokers that only listen on TCP port 1883, without WebSocket, cannot be reached.
+- In the desktop app, `mqtt://host` connects over plain TCP (port 1883 unless the address has one) and `mqtts://host` over TLS (port 8883). The same MQTT client runs on both; the desktop app only carries its bytes over the socket. Both follow the app's proxy and certificate settings, like other network requests: an HTTP proxy is used through CONNECT, the CA certificates and the Verify TLS certificates setting apply to `mqtts://`, and private addresses are refused where the app refuses them for HTTP. A TCP connection has no HTTP headers, so headers on the request are not sent, and the log says so. Use Auth for the broker's user name and password.
+- The web app cannot open TCP connections, because a browser has no way to, so it reaches brokers over `ws://` and `wss://` only. It says so when you connect to an `mqtt://` or `mqtts://` address.
 
 ### SignalR
 

@@ -41,6 +41,7 @@
     "composerClosed": "Connect to send messages",
     "message": "Message",
     "send": "Send",
-    "clear": "Clear"
+    "clear": "Clear",
+    "unsentTcpHeaders": "A TCP connection to a broker has no HTTP headers, so these headers of this request will not be sent: {{names}}. Use the Auth tab for the broker user name and password."
   }
 }

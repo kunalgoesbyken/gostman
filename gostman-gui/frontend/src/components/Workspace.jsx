@@ -60,7 +60,7 @@ import { DATA_TEXT } from "../lib/dataText"
 import { APP_TEXT } from "../lib/appText"
 import { WORKSPACE_TEXT } from "../lib/storage/workspaceText"
 import { takeDataDeleted } from "../lib/storage/storage"
-import { isWebSocketURL } from "../lib/realtime/socketUrl"
+import { isSocketURL } from "../lib/realtime/socketUrl"
 import { isSocketAddress, selectSession, useSocketStore } from "../lib/realtime/socketSessions"
 import { messageOf } from "../lib/response/responseError"
 import { lazyDialog, lazyNamed } from "../lib/shell/lazyNamed"
@@ -176,7 +176,7 @@ const createShortcutHandlers = (actions, isAiOn) => {
   return handlers
 }
 
-const isSocketOnly = (tab) => isWebSocketURL(tab.request.url) && !tab.response
+const isSocketOnly = (tab) => isSocketURL(tab.request.url) && !tab.response
 
 function LoadFailure({ reason, onRetry }) {
   return (

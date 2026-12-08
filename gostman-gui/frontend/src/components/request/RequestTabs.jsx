@@ -22,6 +22,7 @@ import { openNoteCount, parseNotes } from "../../lib/request/notes"
 import { FOLDER_SETTINGS_TEXT as INHERIT_TEXT } from "../../lib/request/folderSettingsText"
 import { GRAPHQL_METHOD } from "../../lib/graphql/graphqlSchema"
 import { GRPC_PANEL, isBlankMessage } from "../../lib/grpc/grpc"
+import { STREAM_IDLE, selectGrpcStream, useGrpcStreamStore } from "../../lib/grpc/grpcSessions"
 import { AUTH_INHERIT, countInheritedHeaders, inheritedAuthLayer } from "../../lib/request/inheritance"
 import { MCP_PANEL } from "../../lib/mcp/mcp"
 import { appDefaultDepth } from "../../lib/json/jsonDepth"
@@ -130,6 +131,7 @@ export const RequestTabs = memo(function RequestTabs({
   const setActivePanel = useAppStore((state) => state.setRequestPanel)
   const isAiOn = useAiEnabled()
   const socketStatus = useSocketStore((state) => selectSession(tabId)(state).status)
+  const grpcStreamStatus = useGrpcStreamStore((state) => selectGrpcStream(tabId)(state).status)
   const { url, queryParams, headers, body, bodyType, auth, options, method, extractors, assertions, examples, preScript, postScript, vars, notes } = activeRequest
   const authSource = useAppStore((state) => inheritedAuthLayer(state, activeRequest.folderId)?.name ?? null)
   const authSourceType = useAppStore((state) => inheritedAuthLayer(state, activeRequest.folderId)?.settings.auth.type ?? null)
@@ -181,7 +183,7 @@ export const RequestTabs = memo(function RequestTabs({
     [AUTH_PANEL]: hasOwnAuth,
     [GRAPHQL_PANEL]: activeRequest.graphqlQuery.trim() !== "",
     [FILES_PANEL]: graphqlFileCount > 0,
-    [GRPC_PANEL]: holdsGrpcCall(activeRequest),
+    [GRPC_PANEL]: holdsGrpcCall(activeRequest) || grpcStreamStatus !== STREAM_IDLE,
     [SOCKET_PANEL]: socketStatus !== SOCKET_IDLE,
     [EXTRACT_PANEL]: extractorCount > 0,
     [TESTS_PANEL]: assertionCount > 0 || hasScripts,
@@ -198,6 +200,7 @@ export const RequestTabs = memo(function RequestTabs({
     [FILES_PANEL]: graphqlFileCount,
     [AUTH_PANEL]: hasOwnAuth,
     [SOCKET_PANEL]: socketStatus === SOCKET_OPEN,
+    [GRPC_PANEL]: grpcStreamStatus !== STREAM_IDLE,
     [VARS_PANEL]: countSentRows(variableRows),
     [EXTRACT_PANEL]: extractorCount,
     [TESTS_PANEL]: assertionCount || hasScripts,
@@ -306,6 +309,8 @@ export const RequestTabs = memo(function RequestTabs({
           <Suspense fallback={<PanelFallback />}>
             <GrpcPanel
               key={tabId}
+              tabId={tabId}
+              streams={actions.grpcStreams}
               request={activeRequest}
               schema={grpcSchema}
               editorPath={`${tabId}/grpc`}

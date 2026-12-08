@@ -1,13 +1,14 @@
-import { create } from 'zustand'
 import { parseVariableMap, placeholderNames, substitutePlaceholders } from '../variables/placeholders'
 import { isSentRow, parseRows } from '../request/rows'
 import { withInheritance } from '../request/inheritance'
-import { toHttpURL, toSocketURL } from './socketUrl'
+import { isTcpURL, toHttpURL, toSocketURL } from './socketUrl'
 import { SOCKET_SESSIONS_TEXT as TEXT } from './socketSessionsText'
+import { SOCKET_TEXT } from './socketText'
 import { UNRESOLVED_TEXT } from '../response/unresolvedText'
 import { selectActiveVariables, useAppStore } from '../../store/appStore'
 import { messageOf } from '../response/responseError'
 import { confirmProtected } from '../run/protectedGuard'
+import { ENTRY_ERROR, ENTRY_INFO, ENTRY_RECEIVED, ENTRY_SENT, ENTRY_WARNING, binaryEntry, createSessionLog, textEntry } from './sessionLog'
 
 export { isSocketAddress } from './socketUrl'
 
@@ -16,86 +17,23 @@ export const SOCKET_CONNECTING = 'connecting'
 export const SOCKET_OPEN = 'open'
 export const SOCKET_WAITING = 'waiting'
 
-export const ENTRY_SENT = 'sent'
-export const ENTRY_RECEIVED = 'received'
-export const ENTRY_INFO = 'info'
-export const ENTRY_ERROR = 'error'
-export const ENTRY_WARNING = 'warning'
-
-export const LOG_LIMIT = 1000
 export const SOCKET_PANEL = 'websocket'
 
-const TEXT_LIMIT = 10_000
-const BINARY_PREVIEW_BYTES = 64
-const FLUSH_DELAY_MS = 50
-const RECONNECT_DELAY_MS = 3000
-const HIGH_SURROGATE_START = 0xd800
-const HIGH_SURROGATE_END = 0xdbff
 const SUBPROTOCOL_HEADER = 'Sec-WebSocket-Protocol'
 const DYNAMIC_PREFIX = '$'
 
-const IDLE_SESSION = { status: SOCKET_IDLE, entries: [], dropped: 0, autoReconnect: false, draft: '', draftTarget: '', filter: '', unsentHeaders: null }
+const socketLog = createSessionLog({ status: SOCKET_IDLE, autoReconnect: false, draft: '', draftTarget: '', filter: '', unsentHeaders: null })
 
-export const useSocketStore = create(() => ({ sessions: {} }))
+export const useSocketStore = socketLog.useStore
 
-export const selectSession = (tabId) => (state) => state.sessions[tabId] || IDLE_SESSION
+export const selectSession = socketLog.select
 
+const { sessionOf, patch: patchSession, log } = socketLog
 const links = new Map()
 const retryTimers = new Map()
-const queuedEntries = new Map()
 const outgoing = new Map()
-let flushTimer = null
-let entrySequence = 0
-
-const sessionOf = (tabId) => selectSession(tabId)(useSocketStore.getState())
-
-function patchSession(tabId, update) {
-  useSocketStore.setState((state) => {
-    const session = state.sessions[tabId] || IDLE_SESSION
-    return { sessions: { ...state.sessions, [tabId]: { ...session, ...update(session) } } }
-  })
-}
 
 const setStatus = (tabId, status) => patchSession(tabId, () => ({ status }))
-
-function appendEntries(session, added) {
-  const entries = [...session.entries, ...added]
-  const overflow = Math.max(0, entries.length - LOG_LIMIT)
-  return { entries: entries.slice(overflow), dropped: session.dropped + overflow }
-}
-
-function flushEntries() {
-  flushTimer = null
-  for (const [tabId, added] of queuedEntries) {
-    patchSession(tabId, (session) => appendEntries(session, added))
-  }
-  queuedEntries.clear()
-}
-
-function log(tabId, entry) {
-  entrySequence += 1
-  const queued = queuedEntries.get(tabId) || []
-  queued.push({ ...entry, id: entrySequence, time: Date.now() })
-  queuedEntries.set(tabId, queued)
-  flushTimer ??= setTimeout(flushEntries, FLUSH_DELAY_MS)
-}
-
-function clippedText(text) {
-  const lastCode = text.charCodeAt(TEXT_LIMIT - 1)
-  const splitsSurrogatePair = lastCode >= HIGH_SURROGATE_START && lastCode <= HIGH_SURROGATE_END
-  return text.slice(0, splitsSurrogatePair ? TEXT_LIMIT - 1 : TEXT_LIMIT)
-}
-
-function textEntry(kind, text) {
-  if (text.length <= TEXT_LIMIT) return { kind, text }
-  return { kind, text: clippedText(text), fullLength: text.length }
-}
-
-function binaryEntry(bytes) {
-  const shown = Array.from(bytes.subarray(0, BINARY_PREVIEW_BYTES), (byte) => byte.toString(16).padStart(2, '0'))
-  const preview = bytes.length > shown.length ? [...shown, '…'] : shown
-  return { kind: ENTRY_RECEIVED, text: preview.join(' '), byteCount: bytes.length }
-}
 
 const unresolvedEntry = (names) => ({
   kind: ENTRY_WARNING,
@@ -133,12 +71,8 @@ function release(tabId) {
 
 function dispose(tabId) {
   release(tabId)
-  queuedEntries.delete(tabId)
   outgoing.delete(tabId)
-  useSocketStore.setState((state) => {
-    const { [tabId]: removed, ...sessions } = state.sessions
-    return { sessions }
-  })
+  socketLog.drop(tabId)
 }
 
 useAppStore.subscribe((state, previous) => {
@@ -161,6 +95,8 @@ function unresolvedInSent(setup, unsentHeaderNames) {
 }
 
 export function createSocketActions(backend) {
+  const unsentHeaders = (url, typed, sent = typed) => (isTcpURL(url) ? typed.map(([name]) => name) : backend.unsentSocketHeaders(sent))
+
   function handleLoss(tabId, entry) {
     links.delete(tabId)
     log(tabId, entry)
@@ -201,12 +137,13 @@ export function createSocketActions(backend) {
     const prepared = await backend.prepare(effective, selectActiveVariables(state))
     const preparedHeaders = prepared.headers || []
     const { protocolOf } = await import('./protocols')
-    const protocol = protocolOf(request)
-    const headers = preparedHeaders.map(({ key, value }) => [key, value])
+    const protocol = protocolOf({ ...request, url: target.url })
+    const isTcp = isTcpURL(target.url)
+    const headers = isTcp ? [] : preparedHeaders.map(({ key, value }) => [key, value])
     return {
       protocol,
       url: await socketAddress(protocol, target, request, effective, selectActiveVariables(state)),
-      headers: protocol.subprotocol ? [...headers, [SUBPROTOCOL_HEADER, protocol.subprotocol]] : headers,
+      headers: protocol.subprotocol && !isTcp ? [...headers, [SUBPROTOCOL_HEADER, protocol.subprotocol]] : headers,
       context: { url: target.url, request: effective, prepared: { ...prepared, headers: preparedHeaders }, substitute: target.substitute },
     }
   }
@@ -237,9 +174,9 @@ export function createSocketActions(backend) {
     links.set(tabId, link)
     try {
       const setup = await prepareSession(request, target)
-      const unsent = backend.unsentSocketHeaders(setup.headers)
+      const unsent = unsentHeaders(target.url, target.headers, setup.headers)
       patchSession(tabId, () => ({ unsentHeaders: unsent }))
-      if (unsent.length > 0) log(tabId, { kind: ENTRY_WARNING, text: TEXT.headersNotSent(unsent) })
+      if (unsent.length > 0) log(tabId, { kind: ENTRY_WARNING, text: isTcpURL(target.url) ? SOCKET_TEXT.unsentTcpHeaders(unsent) : TEXT.headersNotSent(unsent) })
       warnUnresolved(tabId, unresolvedInSent(setup, unsent))
       link.session = setup.protocol.createSession(createChannel(tabId, link, isCurrent), setup.context)
       const transport = await backend.openSocket(setup.url, setup.headers, handlers)
@@ -322,11 +259,6 @@ export function createSocketActions(backend) {
 
   const subscribe = (tabId) => withOpenSession(tabId, (session) => session.subscribe(sessionOf(tabId).filter))
 
-  function clearLog(tabId) {
-    queuedEntries.delete(tabId)
-    patchSession(tabId, () => ({ entries: [], dropped: 0 }))
-  }
-
   function setAutoReconnect(tabId, autoReconnect) {
     patchSession(tabId, () => ({ autoReconnect }))
     if (!autoReconnect && sessionOf(tabId).status === SOCKET_WAITING) disconnect(tabId)
@@ -346,7 +278,7 @@ export function createSocketActions(backend) {
     connect: connectConfirmed,
     disconnect,
     sendMessage,
-    clearLog,
+    clearLog: socketLog.clear,
     openFromAddressBar,
     subscribe,
     setDraft: (tabId, draft) => patchSession(tabId, () => ({ draft })),
@@ -354,6 +286,6 @@ export function createSocketActions(backend) {
     setFilter: (tabId, filter) => patchSession(tabId, () => ({ filter })),
     loadMessage: (tabId, message) => patchSession(tabId, () => ({ draft: message.body, draftTarget: message.target })),
     setAutoReconnect,
-    unsentHeaders: backend.unsentSocketHeaders,
+    unsentHeaders,
   }
 }

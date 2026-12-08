@@ -1,4 +1,5 @@
 import { REALTIME_TEXT } from '../realtime/realtimeText'
+import { isTcpURL } from '../realtime/socketUrl'
 
 const PROTOCOL_HEADER = 'sec-websocket-protocol'
 const PROTOCOL_SEPARATOR = ','
@@ -30,6 +31,7 @@ function openWebSocket(url, protocols) {
 }
 
 export async function openBrowserSocket(url, headers, handlers) {
+  if (isTcpURL(url)) throw new Error(REALTIME_TEXT.browser.tcpUnavailable)
   const socket = openWebSocket(url, subprotocols(headers))
   let wasOpen = false
   socket.binaryType = 'arraybuffer'
