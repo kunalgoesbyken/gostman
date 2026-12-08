@@ -5,6 +5,8 @@ import (
 	"net/http"
 	"net/url"
 	"sync"
+
+	"github.com/kunalgoesbyken/gostman/locales"
 )
 
 type ProxyUse struct {
@@ -38,6 +40,19 @@ func (u *ProxyUse) note(decision ProxyDecision) {
 	u.mu.Lock()
 	defer u.mu.Unlock()
 	u.last = &decision
+}
+
+func (u *ProxyUse) refuse(message locales.Message) {
+	if u == nil {
+		return
+	}
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	if u.last == nil {
+		return
+	}
+	refused := u.last.refusedWith(message)
+	u.last = &refused
 }
 
 func (u *ProxyUse) kerberos() KerberosProvider {
@@ -78,7 +93,7 @@ func (n *Network) verdictFor(use *ProxyUse, request *http.Request) (proxyVerdict
 	if err != nil || use == nil {
 		return verdict, err
 	}
-	decision := decisionFor(origin, plan.mode, request.URL.Hostname(), verdict, plan.negotiate)
+	decision := decisionFor(origin, plan.mode, request.URL.Hostname(), verdict, plan.auth)
 	if use.choice.Withheld != "" {
 		decision = decision.withheldBy(use.choice)
 	}
@@ -89,13 +104,4 @@ func (n *Network) verdictFor(use *ProxyUse, request *http.Request) (proxyVerdict
 func (n *Network) requestProxy(request *http.Request) (*url.URL, error) {
 	verdict, err := n.verdictFor(proxyUseOf(request.Context()), request)
 	return verdict.via, err
-}
-
-func (n *Network) connectHeader(ctx context.Context, via *url.URL, _ string) (http.Header, error) {
-	use := proxyUseOf(ctx)
-	plan, _ := n.chosen(use)
-	if !plan.negotiate {
-		return nil, nil
-	}
-	return negotiateHeader(use.kerberos(), plan.user, via)
 }

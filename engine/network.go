@@ -36,7 +36,7 @@ type NetworkConfig struct {
 	ProxySource    string
 	ProxyLevel     string
 	ProxyForced    bool
-	ProxyNegotiate bool
+	ProxyAuth      string
 	Authorities    []*x509.Certificate
 	Certificates   []ClientCertificate
 	Advice         Advice
@@ -55,6 +55,7 @@ type transportKey struct {
 	certificate  int
 	version      HTTPVersion
 	profile      Profile
+	tunnel       *proxyPlan
 }
 
 type Network struct {
@@ -93,7 +94,7 @@ func mustNetwork(config NetworkConfig) *Network {
 func (c NetworkConfig) With(layer NetworkConfig) NetworkConfig {
 	if layer.ProxyMode != "" {
 		c.ProxyMode, c.ProxyURL, c.ProxyBypass, c.ProxySource = layer.ProxyMode, layer.ProxyURL, layer.ProxyBypass, layer.ProxySource
-		c.ProxyLevel, c.ProxyForced, c.ProxyNegotiate = layer.ProxyLevel, layer.ProxyForced, layer.ProxyNegotiate
+		c.ProxyLevel, c.ProxyForced, c.ProxyAuth = layer.ProxyLevel, layer.ProxyForced, layer.ProxyAuth
 	} else if strings.TrimSpace(layer.ProxyBypass) != "" {
 		c.ProxyBypass = strings.Join([]string{c.ProxyBypass, layer.ProxyBypass}, ",")
 	}
@@ -146,7 +147,7 @@ func levelOf(config NetworkConfig) string {
 }
 
 func (c NetworkConfig) setting() Proxy {
-	return Proxy{Mode: c.ProxyMode, URL: c.ProxyURL, Bypass: c.ProxyBypass, Negotiate: c.ProxyNegotiate}
+	return Proxy{Mode: c.ProxyMode, URL: c.ProxyURL, Bypass: c.ProxyBypass, Auth: c.ProxyAuth}
 }
 
 func proxySourceFor(config NetworkConfig) string {
@@ -197,7 +198,6 @@ func (n *Network) transport(key transportKey) *http.Transport {
 	}
 	transport := &http.Transport{
 		Proxy:                 n.requestProxy,
-		GetProxyConnectHeader: n.connectHeader,
 		DialContext:           n.shapedFor(n.dialFunc(key.blockPrivate), key.profile),
 		MaxIdleConns:          idleConnections,
 		MaxIdleConnsPerHost:   idleConnectionsPerHost,
@@ -207,6 +207,9 @@ func (n *Network) transport(key transportKey) *http.Transport {
 		TLSClientConfig:       n.tlsConfig(key),
 	}
 	protocolsFor(key.version, transport)
+	if key.tunnel != nil {
+		transport.Proxy, transport.DialContext = nil, n.shapedFor(n.tunnelDial, key.profile)
+	}
 	if key.blockPrivate {
 		transport.Proxy = nil
 	}
@@ -234,9 +237,9 @@ func (r route) RoundTrip(request *http.Request) (*http.Response, error) {
 	if err != nil {
 		return nil, err
 	}
-	key := transportKey{r.blockPrivate, r.insecureTLS, r.network.certificateFor(request.URL.Hostname()), r.httpVersion, r.profile}
+	key := transportKey{r.blockPrivate, r.insecureTLS, r.network.certificateFor(request.URL.Hostname()), r.httpVersion, r.profile, nil}
 	request = r.attached(request)
-	response, err := r.network.transport(key).RoundTrip(request.WithContext(r.proxy.attach(request.Context())))
+	response, err := r.network.dispatch(key, r.proxy, request.WithContext(r.proxy.attach(request.Context())))
 	if err == nil && reset != nil {
 		response.Body.Close()
 		return nil, reset
@@ -281,7 +284,7 @@ func (p Policy) Transport(insecureTLS bool) http.RoundTripper {
 
 func (p Policy) TLSConfig(host string, insecureTLS bool) *tls.Config {
 	network := p.network()
-	return network.tlsConfig(transportKey{p.BlockPrivate, insecureTLS, network.certificateFor(host), "", Profile{}})
+	return network.tlsConfig(transportKey{p.BlockPrivate, insecureTLS, network.certificateFor(host), "", Profile{}, nil})
 }
 
 func protocolsFor(version HTTPVersion, transport *http.Transport) {

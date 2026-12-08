@@ -2,13 +2,16 @@ package engine
 
 import (
 	"encoding/base64"
-	"net/http"
 	"net/url"
 
 	"github.com/kunalgoesbyken/gostman/locales"
 )
 
-func negotiateHeader(provider KerberosProvider, user *url.Userinfo, via *url.URL) (http.Header, error) {
+type negotiateSession struct {
+	session KerberosSession
+}
+
+func newNegotiateSession(provider KerberosProvider, user *url.Userinfo, via *url.URL) (proxyAuthSession, error) {
 	if provider == nil {
 		return nil, locales.Caused(locales.EngineKerberosUnavailable, nil, errKerberosUnavailable)
 	}
@@ -20,15 +23,41 @@ func negotiateHeader(provider KerberosProvider, user *url.Userinfo, via *url.URL
 	if err != nil {
 		return nil, negotiateCause(err)
 	}
-	defer session.Close()
-	token, err := session.Step(nil)
+	return negotiateSession{session}, nil
+}
+
+func (s negotiateSession) Start() (string, error) {
+	token, err := s.session.Step(nil)
 	if err != nil {
-		return nil, negotiateCause(err)
+		return "", negotiateCause(err)
 	}
 	if len(token) == 0 {
-		return nil, negotiateError(locales.EngineKerberosNoToken, nil)
+		return "", negotiateError(locales.EngineKerberosNoToken, nil)
 	}
-	return http.Header{headerProxyAuthorization: {"Negotiate " + base64.StdEncoding.EncodeToString(token)}}, nil
+	return negotiateValue(token), nil
+}
+
+func (s negotiateSession) Reply(challenges []string) (string, error) {
+	token, err := negotiateReply(challenges)
+	if err != nil || len(token) == 0 {
+		return "", err
+	}
+	output, err := s.session.Step(token)
+	if err != nil {
+		return "", negotiateCause(err)
+	}
+	if len(output) == 0 {
+		return "", nil
+	}
+	return negotiateValue(output), nil
+}
+
+func (s negotiateSession) Close() {
+	s.session.Close()
+}
+
+func negotiateValue(token []byte) string {
+	return proxyNameNegotiate + " " + base64.StdEncoding.EncodeToString(token)
 }
 
 func proxyKerberosSpec(spn string, user *url.Userinfo) KerberosSpec {

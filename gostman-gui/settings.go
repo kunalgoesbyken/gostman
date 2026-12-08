@@ -31,11 +31,25 @@ type Settings struct {
 	ProxyMode      string             `json:"proxyMode"`
 	ProxyURL       string             `json:"proxyUrl"`
 	ProxyBypass    string             `json:"proxyBypass"`
-	ProxyNegotiate bool               `json:"proxyNegotiate"`
+	ProxyAuth      string             `json:"proxyAuth"`
 	Certificates   []CertificateFiles `json:"certificates"`
 	CAFile         string             `json:"caFile"`
 	Resolve        []string           `json:"resolve"`
 	IPFamily       string             `json:"ipFamily"`
+}
+
+func (s *Settings) UnmarshalJSON(data []byte) error {
+	type plain Settings
+	saved := struct {
+		plain
+		ProxyNegotiate bool `json:"proxyNegotiate"`
+	}{}
+	if err := json.Unmarshal(data, &saved); err != nil {
+		return err
+	}
+	*s = Settings(saved.plain)
+	s.ProxyAuth = engine.ProxyAuthOf(s.ProxyAuth, saved.ProxyNegotiate)
+	return nil
 }
 
 type CollectionNetwork struct {
@@ -119,7 +133,7 @@ func globalConfig(settings Settings) (engine.NetworkConfig, error) {
 		ProxyURL:       settings.ProxyURL,
 		ProxyBypass:    settings.ProxyBypass,
 		ProxyLevel:     engine.ProxyLevelApp,
-		ProxyNegotiate: settings.ProxyNegotiate,
+		ProxyAuth:      settings.ProxyAuth,
 		Certificates:   certificateFiles(settings.Certificates),
 		Resolve:        settings.Resolve,
 		IPFamily:       settings.IPFamily,

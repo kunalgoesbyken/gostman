@@ -14,7 +14,20 @@
     "pacPlaceholder": "http://wpad.example.com/proxy.pac",
     "bypass": "Bypass for hosts",
     "bypassPlaceholder": "localhost, *.internal.example.com",
-    "negotiate": "Sign in to the proxy with Kerberos (Negotiate)",
+    "authLabel": "Sign in to the proxy",
+    "auths": {
+      "none": "None, or the user name and password in the address",
+      "negotiate": "Negotiate (Kerberos)",
+      "ntlm": "NTLM"
+    },
+    "authNames": {
+      "negotiate": "Negotiate",
+      "ntlm": "NTLM"
+    },
+    "authHints": {
+      "negotiate": "Answers a proxy that asks for Negotiate with your Kerberos ticket for HTTP/ followed by the proxy host name. A user name and password in the address are used instead of your own ticket.",
+      "ntlm": "Answers a proxy that asks for NTLM with the user name and password in the address, written as http://DOMAIN\\user:password@proxy.example.com:8080."
+    },
     "scopeNote": "Sends this and everything below it through one proxy, decided by the engine. The nearest setting wins: the --proxy flag, then the request, its folders, the workspace network settings, the app's network settings and last the system proxy. It covers HTTP, GraphQL, server-sent events, gRPC and MCP over HTTP, and OAuth 2 token requests. WebSocket and raw sockets use the app's proxy.",
     "hostedNote": "The hosted web app cannot use a proxy from your machine. Use the desktop app, or run the relay on your own machine with gostman relay.",
     "restrictedNote": "This workspace is restricted, so a proxy set on a request or folder is not used until you trust it.",
@@ -27,6 +40,6 @@
     "tunnel": "Tunnel opened in {{time}}",
     "marker": "Proxy: {{name}}",
     "timeline": "Proxy",
-    "negotiated": "Signed in with Negotiate"
+    "signedIn": "{{scheme}} sign-in"
   }
 }

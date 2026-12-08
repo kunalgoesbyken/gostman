@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"encoding/json"
 	"net/url"
 	"strings"
 
@@ -23,14 +24,45 @@ const (
 	ProxyWithheldFlag      = "flag"
 	ProxyWithheldAllowlist = "allowlist"
 
+	ProxyAuthNegotiate = "negotiate"
+	ProxyAuthNTLM      = "ntlm"
+
+	proxyNameNegotiate = "Negotiate"
+	proxyNameNTLM      = "NTLM"
+	proxyNameBasic     = "Basic"
+
 	pacPrefix = "pac:"
 )
 
+var proxyAuthNames = map[string]string{ProxyAuthNegotiate: proxyNameNegotiate, ProxyAuthNTLM: proxyNameNTLM}
+
 type Proxy struct {
-	Mode      string `json:"mode,omitempty"`
-	URL       string `json:"url,omitempty"`
-	Bypass    string `json:"bypass,omitempty"`
-	Negotiate bool   `json:"negotiate,omitempty"`
+	Mode   string `json:"mode,omitempty"`
+	URL    string `json:"url,omitempty"`
+	Bypass string `json:"bypass,omitempty"`
+	Auth   string `json:"auth,omitempty"`
+}
+
+func ProxyAuthOf(auth string, negotiate bool) string {
+	if auth == "" && negotiate {
+		return ProxyAuthNegotiate
+	}
+	return auth
+}
+
+func (p *Proxy) UnmarshalJSON(data []byte) error {
+	var saved struct {
+		Mode      string `json:"mode"`
+		URL       string `json:"url"`
+		Bypass    string `json:"bypass"`
+		Auth      string `json:"auth"`
+		Negotiate bool   `json:"negotiate"`
+	}
+	if err := json.Unmarshal(data, &saved); err != nil {
+		return err
+	}
+	*p = Proxy{Mode: saved.Mode, URL: saved.URL, Bypass: saved.Bypass, Auth: ProxyAuthOf(saved.Auth, saved.Negotiate)}
+	return nil
 }
 
 func (p Proxy) Set() bool {
@@ -142,6 +174,18 @@ func expandedProxy(setting Proxy, expansion *Expansion) (Proxy, error) {
 	return setting, nil
 }
 
+func unsupportedProxyAuth(auth string) error {
+	return locales.Errorf(locales.EngineProxyUnsupportedAuth, locales.Params{"auth": auth})
+}
+
+func proxyAuthNeedsHTTP(auth, scheme string) error {
+	return locales.Errorf(locales.EngineProxyAuthNeedsHttp, locales.Params{"auth": proxyAuthNames[auth], "scheme": scheme})
+}
+
+func ntlmNeedsAddress() error {
+	return locales.Errorf(locales.EngineProxyNtlmNeedsAddress, nil)
+}
+
 func invalidProxy(address string) error {
 	return locales.Errorf(locales.EngineProxyInvalidAddress, locales.Params{"address": address})
 }
@@ -158,6 +202,7 @@ type PreparedProxy struct {
 	Mode    string `json:"mode"`
 	Address string `json:"address,omitempty"`
 	Bypass  string `json:"bypass,omitempty"`
+	Auth    string `json:"auth,omitempty"`
 }
 
 func preparedProxy(own Proxy, layers []Layer, substitute func(string) string) *PreparedProxy {
@@ -165,7 +210,7 @@ func preparedProxy(own Proxy, layers []Layer, substitute func(string) string) *P
 	if setting.Mode != ProxyCustom && setting.Mode != ProxyNone {
 		return nil
 	}
-	return &PreparedProxy{Mode: setting.Mode, Address: maskedText(substitute(setting.URL)), Bypass: substitute(setting.Bypass)}
+	return &PreparedProxy{Mode: setting.Mode, Address: maskedText(substitute(setting.URL)), Bypass: substitute(setting.Bypass), Auth: setting.Auth}
 }
 
 func maskedText(address string) string {
@@ -176,7 +221,19 @@ func maskedText(address string) string {
 }
 
 func ProxyPassword(address string) (before, password, after string, found bool) {
-	start := 0
+	start, at, hasUser := userinfoSpan(address)
+	if !hasUser {
+		return address, "", "", false
+	}
+	colon := strings.IndexByte(address[start:at], ':')
+	if colon < 0 {
+		return address, "", "", false
+	}
+	colon += start
+	return address[:colon+1], address[colon+1 : at], address[at:], true
+}
+
+func userinfoSpan(address string) (start, at int, found bool) {
 	if index := strings.Index(address, "://"); index >= 0 {
 		start = index + len("://")
 	}
@@ -184,15 +241,14 @@ func ProxyPassword(address string) (before, password, after string, found bool) 
 	if index := strings.IndexByte(address[start:], '/'); index >= 0 {
 		end = start + index
 	}
-	at := strings.LastIndex(address[start:end], "@")
-	if at < 0 {
-		return address, "", "", false
+	at = strings.LastIndex(address[start:end], "@")
+	return start, start + at, at >= 0
+}
+
+func escapedUserinfo(address string) string {
+	start, at, found := userinfoSpan(address)
+	if !found {
+		return address
 	}
-	at += start
-	colon := strings.IndexByte(address[start:at], ':')
-	if colon < 0 {
-		return address, "", "", false
-	}
-	colon += start
-	return address[:colon+1], address[colon+1 : at], address[at:], true
+	return address[:start] + strings.ReplaceAll(address[start:at], `\`, "%5C") + address[at:]
 }

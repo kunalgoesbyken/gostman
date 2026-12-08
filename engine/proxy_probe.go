@@ -39,6 +39,7 @@ type tunnelRefusal struct {
 	address string
 	status  string
 	code    int
+	offered []string
 }
 
 func (e *tunnelRefusal) Error() string {
@@ -123,11 +124,7 @@ func (n *Network) openTunnel(ctx context.Context, probe ProxyProbe, conn net.Con
 }
 
 func (n *Network) connectOver(ctx context.Context, conn net.Conn, via *url.URL, address string, use *ProxyUse) error {
-	header, err := n.tunnelHeader(use.attach(ctx), via, address)
-	if err != nil {
-		return err
-	}
-	tunneled, err := connect(ctx, conn, via, address, header)
+	tunneled, err := n.connectVia(use.attach(ctx), conn, via, address)
 	if tunneled != nil {
 		tunneled.Close()
 	}
@@ -137,13 +134,17 @@ func (n *Network) connectOver(ctx context.Context, conn net.Conn, via *url.URL, 
 func (p ProxyProbe) concluded(err error, params locales.Params, via *url.URL) ProxyProbe {
 	var refused *tunnelRefusal
 	switch {
-	case err == nil && (via.User != nil || p.Decision.Negotiate):
+	case err == nil && p.Decision.Auth != "":
+		params["auth"] = proxyAuthNames[p.Decision.Auth]
+		return p.said(ProbeReady, false, locales.New(locales.EngineProxyProbeReadySigned, params))
+	case err == nil && via.User != nil:
+		params["auth"] = proxyNameBasic
 		return p.said(ProbeReady, false, locales.New(locales.EngineProxyProbeReadySigned, params))
 	case err == nil:
 		return p.said(ProbeReady, false, locales.New(locales.EngineProxyProbeReady, params))
 	case errors.As(err, &refused) && refused.code == http.StatusProxyAuthRequired:
 		p.Status = refused.code
-		return p.said(ProbeSignIn, true, locales.New(locales.EngineProxyProbeSignIn, params))
+		return p.said(ProbeSignIn, true, *locales.Find(err))
 	case errors.As(err, &refused):
 		p.Status, params["status"] = refused.code, refused.status
 		return p.said(ProbeRefused, true, locales.New(locales.EngineProxyProbeRefused, params))
