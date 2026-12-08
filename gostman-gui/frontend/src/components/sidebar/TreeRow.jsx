@@ -5,6 +5,9 @@ import { IconButton } from "../ui/button"
 import { MethodTag } from "../request/MethodTag"
 import { TagBadge } from "../request/TagBadge"
 import { MarkedRanges } from "../request/HighlightedText"
+import { Badge } from "../ui/badge"
+import { COMMENTS_TEXT } from "../../lib/comments/commentsText"
+import { TARGET_FOLDER, TARGET_REQUEST, useOpenThreadCount } from "../../lib/comments/commentsSession"
 import { ROW_FOLDER } from "../../lib/tree/collectionTree"
 import { matchRanges, matchingFirst } from "../../lib/response/textMatch"
 import { shownMethod } from "../../lib/request/methodLabel"
@@ -43,6 +46,17 @@ function RowTags({ tags, search }) {
         </>
       )}
     </span>
+  )
+}
+
+function RowComments({ kind, id }) {
+  const count = useOpenThreadCount(kind, id)
+  if (count === 0) return null
+  return (
+    <Badge title={COMMENTS_TEXT.openThreads(count)} className="ms-1 px-1 text-3xs leading-4">
+      <span aria-hidden="true">{count}</span>
+      <span className="sr-only">{COMMENTS_TEXT.openThreads(count)}</span>
+    </Badge>
   )
 }
 
@@ -137,6 +151,7 @@ export const TreeRow = memo(function TreeRow({ row, search, isActive, isTabStop,
           {isFolder ? name : <MarkedRanges text={name} ranges={matchRanges(name, search)} />}
         </span>
         <RowTags tags={tags} search={search} />
+        <RowComments kind={isFolder ? TARGET_FOLDER : TARGET_REQUEST} id={item.id} />
       </button>
       <IconButton
         label={TREE_TEXT.actionsFor(name)}

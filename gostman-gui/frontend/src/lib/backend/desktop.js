@@ -66,6 +66,7 @@ import { desktopAgents } from './desktopAgents'
 import { desktopAi } from './desktopAi'
 import { createDesktopBackups, desktopUpdates } from './desktopBackups'
 import { desktopCapture } from './desktopCapture'
+import { desktopComments } from './desktopComments'
 import { desktopGit } from './desktopGit'
 import { desktopLoadTest } from './desktopLoadTest'
 import { desktopMonitors } from './desktopMonitors'
@@ -193,6 +194,7 @@ export const desktopBackend = {
     change: storageGate.during,
     onDiskChange: (listener) => EventsOn(DISK_CHANGED_EVENT, listener),
     git: desktopGit,
+    comments: desktopComments,
   },
   backups: createDesktopBackups(storageGate),
   relay: null,

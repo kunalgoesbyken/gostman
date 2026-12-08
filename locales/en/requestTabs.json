@@ -24,6 +24,7 @@
       "extract": "Extract",
       "tests": "Checks",
       "notes": "Notes",
+      "comments": "Comments",
       "settings": "Settings"
     }
   }

@@ -26,6 +26,7 @@ import { useEnvironmentChoice } from "../../hooks/useEnvironmentChoice"
 import { keepEnvironment } from "../../lib/tree/trashSession"
 import { createEnvironment, useAppStore } from "../../store/appStore"
 import { RowButton } from "../ui/interactive"
+import { LastChangeLine } from "../git/LastChangeLine"
 
 const COLLECTION_VARIABLES_ID = "collection-variables"
 const SHARED_VARIABLES_ID = "shared-collection-variables"
@@ -108,7 +109,7 @@ function ScopeSelect({ owner, collections, onChange }) {
   )
 }
 
-function EnvironmentEditor({ scope, environment, environments, isActive, scoping, canDelete, secrets, pendingVariable }) {
+function EnvironmentEditor({ git, scope, environment, environments, isActive, scoping, canDelete, secrets, pendingVariable }) {
   const updateEnvironment = useAppStore((s) => s.updateEnvironment)
   const addEnvironmentTo = useAppStore((s) => s.addEnvironmentTo)
   const removeEnvironmentFrom = useAppStore((s) => s.removeEnvironmentFrom)
@@ -175,6 +176,7 @@ function EnvironmentEditor({ scope, environment, environments, isActive, scoping
           <IconButton label={TEXT.remove} icon={Trash2} onClick={remove} disabled={!canDelete} />
         </div>
       </div>
+      {scope === SCOPE_COLLECTION && <LastChangeLine git={git} kind="environment" id={environment.id} className="border-b border-border px-4 py-1" />}
       <SearchField value={query} onChange={setQuery} placeholder={TEXT.search} />
       {problem && <Notice edge="border-b" tone="warning" role="status">{TEXT.describeProblem(problem)}</Notice>}
       {!secrets && rows.some((row) => row.ref) && <Notice edge="border-b" tone="warning">{SECRETS_TEXT.webReferences}</Notice>}
@@ -232,7 +234,7 @@ function SessionValuesViewer() {
   )
 }
 
-function Editor({ scope, selectedId, environments, activeId, scoping, holder, secrets, pendingVariable }) {
+function Editor({ git, scope, selectedId, environments, activeId, scoping, holder, secrets, pendingVariable }) {
   const environment = environments.find((candidate) => candidate.id === selectedId)
   if (selectedId === COLLECTION_VARIABLES_ID) return <CollectionVariablesEditor key={`${selectedId}:${holder?.id}`} holder={holder} />
   if (selectedId === SHARED_VARIABLES_ID) return <CollectionVariablesEditor key={selectedId} isShared />
@@ -242,6 +244,7 @@ function Editor({ scope, selectedId, environments, activeId, scoping, holder, se
   return (
     <EnvironmentEditor
       key={`${scope}:${environment.id}`}
+      git={git}
       scope={scope}
       environment={environment}
       environments={environments}
@@ -254,7 +257,7 @@ function Editor({ scope, selectedId, environments, activeId, scoping, holder, se
   )
 }
 
-export function EnvironmentDialog({ secrets, onClose }) {
+export function EnvironmentDialog({ git, secrets, onClose }) {
   const environments = useAppStore((s) => s.environments)
   const folders = useAppStore((s) => s.folders)
   const canScope = useAppStore((s) => holdsCollections(s.workspaceStatus.path))
@@ -367,7 +370,7 @@ export function EnvironmentDialog({ secrets, onClose }) {
             </div>
           </ResizablePane>
           <section className="flex min-w-0 flex-1 flex-col">
-            <Editor scope={scope} selectedId={resolvedSelection} environments={list} activeId={activeId} scoping={scoping} holder={holder} secrets={secrets} pendingVariable={pendingVariable} />
+            <Editor git={git} scope={scope} selectedId={resolvedSelection} environments={list} activeId={activeId} scoping={scoping} holder={holder} secrets={secrets} pendingVariable={pendingVariable} />
           </section>
         </div>
       </Dialog>

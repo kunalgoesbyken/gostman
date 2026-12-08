@@ -5,6 +5,8 @@ import { installEditorCommands, releaseEditorCommands } from "../lib/request/edi
 import { Sidebar } from "./sidebar/Sidebar"
 import { RequestBar } from "./request/RequestBar"
 import { DiskChangeNotice } from "./git/DiskChangeNotice"
+import { LastChangeLine } from "./git/LastChangeLine"
+import { TARGET_REQUEST } from "../lib/comments/commentsSession"
 import { BesideResponse } from "./response/BesideResponse"
 import { ResponsePanel } from "./response/ResponsePanel"
 import { AppDialogs } from "./shell/AppDialogs"
@@ -497,6 +499,7 @@ export function LoadedWorkspace({ backend, onBack }) {
                 socketStatus={isSocket ? socketStatus : null}
                 loading={isLoading}
               />
+              <LastChangeLine git={actions.storage?.git} kind={TARGET_REQUEST} id={activeRequest.id} className="border-b border-border px-3 py-1" />
 
               {showsWelcome ? <WelcomePanel actions={actions} relay={backend.relay} onDismiss={hideWelcome} /> : <div className="flex min-h-0 flex-1">
                 <div className="response-area flex min-h-0 min-w-0 flex-1">
@@ -599,7 +602,7 @@ export function LoadedWorkspace({ backend, onBack }) {
         {specDialog?.mode === "view" && <SpecViewer dialog={specDialog} actions={actions.openapi} onClose={closeSpecDialog} />}
         {specDialog?.mode === "diff" && <SpecDiffDialog dialog={specDialog} actions={actions.openapi} onClose={closeSpecDialog} />}
         {specDialog?.mode === "sync" && <SpecSyncDialog dialog={specDialog} link={specLinks[specDialog.folderId]} actions={actions.openapi} onClose={closeSpecDialog} />}
-        {folderSettings && <FolderSettings backend={backend} scope={folderSettings} EditorComponent={CodeEditor} onClose={closeFolderSettings} />}
+        {folderSettings && <FolderSettings backend={backend} git={actions.storage?.git} comments={actions.storage?.comments} scope={folderSettings} EditorComponent={CodeEditor} onClose={closeFolderSettings} />}
         {aiDialog && <AiDialog actions={actions.ai} />}
         {isDependencyGraphOpen && <DependencyGraphDialog folders={folders} requests={requests} actions={actions} />}
       </Suspense>
@@ -626,7 +629,7 @@ export function LoadedWorkspace({ backend, onBack }) {
         <TourCard isHidden={isDialogOpen} />
       </div>
 
-      <AppDialogs onCommand={actions.runCommand} secrets={actions.secrets} listFonts={backend.listInstalledFonts} windowFrame={backend.windowFrame} hasWorkspaces={Boolean(actions.storage)} isAiOn={isAiOn} ai={actions.ai} trash={actions.trash} backups={actions.backups} relay={backend.relay} updates={backend.updates} />
+      <AppDialogs onCommand={actions.runCommand} git={actions.storage?.git} secrets={actions.secrets} listFonts={backend.listInstalledFonts} windowFrame={backend.windowFrame} hasWorkspaces={Boolean(actions.storage)} isAiOn={isAiOn} ai={actions.ai} trash={actions.trash} backups={actions.backups} relay={backend.relay} updates={backend.updates} />
     </div>
   )
 }

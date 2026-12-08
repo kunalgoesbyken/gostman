@@ -175,12 +175,14 @@
       "kinds": {
         "request": "Request",
         "folder": "Folder",
-        "environment": "Environment"
+        "environment": "Environment",
+        "comment": "Comment"
       },
       "sections": {
         "request": "Requests",
         "folder": "Folders",
-        "environment": "Environments"
+        "environment": "Environments",
+        "comment": "Comments"
       },
       "added": "{{kind}} \"{{name}}\" added",
       "deleted": "{{kind}} \"{{name}}\" deleted",
@@ -200,7 +202,21 @@
       "rowsEdited": "{{names}} changed",
       "moreNames_one": "{{count}} more",
       "moreNames_other": "{{count}} more",
-      "formattingOnly": "Only formatting or order differs"
+      "formattingOnly": "Only formatting or order differs",
+      "unnamedTarget": "an item",
+      "commentAdded": {
+        "comment": "Comment added on \"{{name}}\"",
+        "reply": "Reply added on \"{{name}}\"",
+        "resolve": "Thread resolved on \"{{name}}\"",
+        "reopen": "Thread reopened on \"{{name}}\""
+      },
+      "commentRemoved": {
+        "comment": "Comment removed from \"{{name}}\"",
+        "reply": "Reply removed from \"{{name}}\"",
+        "resolve": "Resolution removed from \"{{name}}\"",
+        "reopen": "Reopening removed from \"{{name}}\""
+      },
+      "commentEdited": "Comment on \"{{name}}\" edited"
     },
     "summary": {
       "title": "Changes to the collection",
@@ -215,7 +231,26 @@
       "copy": "Copy change summary",
       "copyPullRequest": "Copy pull request description",
       "copied": "Copied",
-      "copiedPullRequest": "Pull request description copied."
+      "copiedPullRequest": "Pull request description copied.",
+      "commentsAdded_one": "{{count}} comment added on \"{{name}}\"",
+      "commentsAdded_other": "{{count}} comments added on \"{{name}}\"",
+      "repliesAdded_one": "{{count}} reply added on \"{{name}}\"",
+      "repliesAdded_other": "{{count}} replies added on \"{{name}}\"",
+      "threadsResolved_one": "{{count}} thread resolved on \"{{name}}\"",
+      "threadsResolved_other": "{{count}} threads resolved on \"{{name}}\"",
+      "threadsReopened_one": "{{count}} thread reopened on \"{{name}}\"",
+      "threadsReopened_other": "{{count}} threads reopened on \"{{name}}\"",
+      "commentsRemoved_one": "{{count}} comment removed from \"{{name}}\"",
+      "commentsRemoved_other": "{{count}} comments removed from \"{{name}}\"",
+      "commentsEdited_one": "{{count}} comment edited on \"{{name}}\"",
+      "commentsEdited_other": "{{count}} comments edited on \"{{name}}\""
+    },
+    "lastChange": {
+      "changed": "Changed by {{author}} · {{when}} · {{subject}}",
+      "uncommitted": "Uncommitted changes",
+      "uncommittedAfter": "Uncommitted changes · last commit by {{author}} · {{when}}",
+      "notCommitted": "Not committed yet",
+      "openHistory": "Show the history of this file"
     }
   },
   "gitSession": {

@@ -18,6 +18,14 @@ const GitPanel = lazyDialog(() => import("../git/GitPanel"), "GitPanel")
 const BUTTON_CLASS = "min-w-0 max-w-[14rem] shrink"
 
 
+function useCommentsSync(comments, path) {
+  const gitState = useGitStore((s) => s.state)
+
+  useEffect(() => {
+    comments.load(path)
+  }, [comments, path, gitState])
+}
+
 function useGitState(git, path) {
   const requests = useAppStore((s) => s.requests)
   const folders = useAppStore((s) => s.folders)
@@ -53,6 +61,7 @@ function FolderStorage({ storage }) {
   const shortcut = useShortcutLabel("workspaceSwitcher")
   const { refresh } = storage
   useGitState(storage.git, status.path)
+  useCommentsSync(storage.comments, status.path)
 
   useEffect(() => {
     refresh()

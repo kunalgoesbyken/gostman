@@ -222,7 +222,7 @@ The panel has five sections: **Changes**, **Branches**, **Stashes**, **History**
 
 ### Changes
 
-The left side lists files in up to three groups: **Conflicts**, **Staged** and **Changes**. Each row shows a status letter (for example Modified, Added, Deleted or New) and a one-line summary of what changed in the request, folder or environment, such as `URL changed from ... to ...`, `Headers: X-Api-Key added and Authorization changed`, `Moved from old/get-users.yaml` or `Request "Get users" added`. Gostman reads each side of a request, folder or environment file with the same loader it uses to open the folder, so the summary talks about the request and not about YAML lines. A row whose scripts changed starts with **Scripts changed** in the warning colour.
+The left side lists files in up to three groups: **Conflicts**, **Staged** and **Changes**. Each row shows a status letter (for example Modified, Added, Deleted or New) and a one-line summary of what changed in the request, folder or environment, such as `URL changed from ... to ...`, `Headers: X-Api-Key added and Authorization changed`, `Moved from old/get-users.yaml` or `Request "Get users" added`. Gostman reads each side of a request, folder or environment file with the same loader it uses to open the folder, so the summary talks about the request and not about YAML lines. A row whose scripts changed starts with **Scripts changed** in the warning colour. Comment files (see [Review comments](#review-comments)) appear as rows of their own that say what was added, such as `Reply added on "Get users"`.
 
 - Select a file to see its diff on the right. For a request, folder or environment file (`.yaml`) a summary of the changes sits above the diff, and when a pre-request or post-response script changed a warning says that scripts run when the request is sent, so read them before you trust the change. The **Fields** view lists what changed by field: method, URL, query parameters, headers, authentication, body, scripts, checks and the rest, with removed and added values under each name. Header and parameter rows are matched by name, so a changed value shows as one removed and one added row. The **Lines** view is a line diff of the file as Gostman reads and writes it, so a different line ending or field order is not a change; added lines, removed lines and hunk headers are coloured. A binary file shows **This file is binary, so there is no line diff.** A request file over 1 MB lists what changed in the summary but shows no diff.
 - Secret values are never shown. Whatever the diff, the summary, the Lines view, the History and the text sent to AI for a commit message use the rules of [Scan for secrets](runner-load-and-scan.md#scan-for-secrets): a header, query parameter, variable or body field with a name such as `Authorization`, `token`, `password`, `secret`, `key` or `cookie`, a value in an authentication section, a password in an address and anything that looks like a known token format is shown as `*** (` and eight characters of a fingerprint `)`. The fingerprint differs when the secret changes, so you can see that it changed without seeing it. Variable references such as `Bearer {{token}}` stay visible. A file Gostman cannot read as a request (broken YAML, conflict markers) shows git's text diff with the same names and token formats hidden line by line, which is best effort. The two sides of the conflict editor are the file itself, because you edit them, and show everything in it.
@@ -271,6 +271,49 @@ Select a file under **Conflicts** to open the conflict editor:
 - If the result still contains conflict markers, a warning appears and **Mark resolved** stays disabled.
 - **Mark resolved** saves the result for that file.
 
+## Last changed by
+
+In a folder workspace that is a Git repository, a quiet line sits under the request bar, under the title of the folder settings and above the variables of an environment:
+
+`Changed by Ben · 3 days ago · Point get users at v2`
+
+It shows the author, the time and the subject of the last commit that touched the file of that request, folder or environment. Hover it for the exact date and the short commit hash. Choose it to open the Git panel's **History** section filtered to that file.
+
+- A file with changes that are not committed yet reads **Uncommitted changes · last commit by Ben · 3 days ago**, or **Uncommitted changes** when it was never committed. A file that is committed nowhere reads **Not committed yet**.
+- Gostman asks Git for one file at a time, only when you open the request, folder or environment. The answer never delays opening a request; the line simply appears when Git answers, and Git gets 8 seconds. It is kept until the Git panel state refreshes (when the window regains focus, after a pull or branch switch, and when the requests or folders change), so reopening a request does not ask again.
+- Nothing shows in the web app, outside a folder workspace, outside a Git repository, or when Git is missing.
+- The line names the author of the commit. Gostman does not read a request's content to guess who wrote which field.
+
+## Review comments
+
+Comments let teammates review a request or a folder inside the app without a server. They live in the folder, so they travel through the same commit, push, pull and merge as the requests. This is desktop-only: the web app keeps its data in the browser and has nowhere to share comments, so it hides the feature.
+
+Open a request and choose **Comments** (under **Advanced** in the simple interface; it appears on its own once a request has threads). Folders have a **Comments** tab in their settings. A request must be saved first. Each thread has:
+
+- the author (your Git `user.name`; when Git has none, the panel asks for a name once and keeps it in Preferences and with each comment), the time, and the text as Markdown, written and shown the same way as Notes and descriptions;
+- replies, **Resolve** and **Reopen**, and **Delete thread** after a confirmation. Resolved threads are hidden behind **Show N resolved threads**.
+- A comment that looks like a credential gets a warning above the box. Gostman does not block it: it is your repository, and comments are saved as plain text. The comment text is hidden in the Git panel's diff, History and summaries by the rules of [Scan for secrets](runner-load-and-scan.md#scan-for-secrets). A comment can hold 8,000 characters.
+
+The sidebar shows a count badge on every request and folder with open threads. Resolved threads do not count.
+
+### Where comments are stored
+
+```
+.gostman/comments/<thread id>/<record id>.yaml
+```
+
+Every comment, reply, resolve and reopen is its own small file that is written once and never changed. A record names its target by the id inside the request or folder file, not by its path, so renaming or moving a request keeps its comments. The ids are a UTC time plus 12 random hex characters.
+
+That is what makes them safe to merge: two people who comment on the same request on two branches create different files, and Git merges new files without a conflict. The thread order is the record time, then the record id, so every computer shows the same order. Whether a thread is resolved is decided by its newest resolve or reopen record, never by an edited field. There is no file that two people both edit, so there is nothing to resolve by hand.
+
+- The folder starts with a dot, so Gostman's scanner, the runner, `gostman run`, every exporter (Postman, Bruno, OpenAPI, cURL, HAR, `.http`, Hurl), the mock server and the importer never read it. A comment file is never sent, run, exported or imported.
+- A thread whose request was deleted stays on disk and is not shown; restoring the request brings it back. A reply that reaches a thread after another branch deleted it is skipped and counted in the panel notice.
+- Files that cannot be read (conflict markers, broken YAML, a file in the wrong folder, a time that is not a time) are skipped and counted in a notice, and never stop the other comments from loading. Gostman reads at most 5,000 comment files of 64 KB each.
+- Comments reload when the window regains focus, after a pull or branch switch, and after you add or change one. There is no live watch.
+- If the repository's own rules ignore `.gostman/`, the panel warns that comments will not be shared. In a folder that is not a Git repository, comments stay on that computer.
+- In the Git panel, comment files are listed as **Comments** and described in words, for example `Comment added on "Get users"`. **Copy change summary** and **Copy pull request description** gain a **Comments** section such as `2 comments added on "Get users"`.
+- AI features, the MCP server and `gostman mcp` do not read or write comments. Agents act on requests and runs, and review remarks are between people.
+
 ## Recently deleted
 
 Deleting a request, a folder or an environment keeps a copy in **Recently deleted**, opened from the command palette. Each row shows what it was, when it was deleted and how many days are left; **Restore** puts it back (a request goes back into its folder if that folder still exists, a folder takes back the requests and subfolders it held when they are still where it left them) and the trash button removes it for good. **Empty bin** removes everything. Items are purged 30 days after deletion, the next time the bin is read or written.
@@ -279,5 +322,5 @@ The bin belongs to the storage you are using: the app data folder, a folder work
 
 ## What is desktop-only
 
-- Opening folders, saving to a folder, cloning, workspace switching and the Git panel need folder storage, which exists only in the desktop app.
+- Opening folders, saving to a folder, cloning, workspace switching, the Git panel, **Last changed by** and review comments need folder storage, which exists only in the desktop app.
 - The web app keeps the collection in the browser and has no Git panel. See the [README](../README.md#web-version) for the other differences between the web and desktop apps.

@@ -27,13 +27,14 @@ import { MCP_PANEL } from "../../lib/mcp/mcp"
 import { appDefaultDepth } from "../../lib/json/jsonDepth"
 import { readParamRows } from "../../lib/request/queryString"
 import {
-  AUTH_PANEL, BODY_PANEL, EXTRACT_PANEL, FILES_PANEL, GRAPHQL_PANEL, HEADERS_PANEL, NOTES_PANEL, PARAMS_PANEL, SETTINGS_PANEL, TESTS_PANEL, VARS_PANEL,
+  AUTH_PANEL, BODY_PANEL, COMMENTS_PANEL, EXTRACT_PANEL, FILES_PANEL, GRAPHQL_PANEL, HEADERS_PANEL, NOTES_PANEL, PARAMS_PANEL, SETTINGS_PANEL, TESTS_PANEL, VARS_PANEL,
   basicSections, hasAuthoredDetails, hasChangedSettings, hasProtocolPanel, leadSection, requestKind, requestSections, requestSettings, settingsHint,
 } from "../../lib/request/requestSections"
 import { REQUEST_TABS_TEXT as TEXT } from "../../lib/request/requestTabsText"
 import { isActiveAssertion, parseAssertions } from "../../lib/scripting/assertions"
 import { countSentRows, parseRows, serializeRows } from "../../lib/request/rows"
 import { SOCKET_IDLE, SOCKET_OPEN, SOCKET_PANEL, isSocketAddress, selectSession, useSocketStore } from "../../lib/realtime/socketSessions"
+import { TARGET_REQUEST, useCommentsStore, useOpenThreadCount, useThreadsOf } from "../../lib/comments/commentsSession"
 import { useAppStore } from "../../store/appStore"
 
 import { GraphQLFiles, countGraphQLFiles } from "../graphql/GraphQLFiles"
@@ -50,6 +51,7 @@ const VariablesPanel = lazyNamed(loadRequestPanels, "VariablesPanel")
 const ExtractPanel = lazyNamed(loadRequestPanels, "ExtractPanel")
 const TestsPanel = lazyNamed(loadRequestPanels, "TestsPanel")
 const NotesPanel = lazyNamed(loadRequestPanels, "NotesPanel")
+const CommentsPanel = lazyNamed(loadRequestPanels, "CommentsPanel")
 const SettingsPanel = lazyNamed(loadRequestPanels, "SettingsPanel")
 
 const ROW_BODY_TYPES = [BODY_FORM, BODY_MULTIPART]
@@ -153,6 +155,11 @@ export const RequestTabs = memo(function RequestTabs({
   const exampleCount = useMemo(() => parseExamples(examples).length, [examples])
   const noteCount = useMemo(() => openNoteCount(notes), [notes])
   const hasNotes = useMemo(() => parseNotes(notes).length > 0, [notes])
+  const commentActions = actions.storage?.comments
+  const hasComments = useCommentsStore((state) => state.supported) && Boolean(commentActions)
+  const isSaved = useAppStore((state) => state.requests.some((request) => request.id === activeRequest.id))
+  const openThreads = useOpenThreadCount(TARGET_REQUEST, activeRequest.id)
+  const hasThreads = useThreadsOf(TARGET_REQUEST, activeRequest.id).length > 0
   const hasScripts = preScript.trim() !== "" || postScript.trim() !== ""
   const hasCustomOptions = hasChangedSettings(options)
   const hasOwnAuth = auth.type !== "" && auth.type !== AUTH_INHERIT
@@ -163,6 +170,7 @@ export const RequestTabs = memo(function RequestTabs({
       [EXTRACT_PANEL]: extractorRules.length > 0,
       [TESTS_PANEL]: assertionRules.length > 0 || hasScripts,
       [NOTES_PANEL]: hasNotes,
+      [COMMENTS_PANEL]: hasComments && hasThreads,
       [SETTINGS_PANEL]: hasCustomOptions || hasAuthoredDetails(activeRequest),
     }),
   ])
@@ -178,6 +186,7 @@ export const RequestTabs = memo(function RequestTabs({
     [EXTRACT_PANEL]: extractorCount > 0,
     [TESTS_PANEL]: assertionCount > 0 || hasScripts,
     [NOTES_PANEL]: hasNotes,
+    [COMMENTS_PANEL]: hasComments,
   }))
   const sections = isBasic ? basicSections(kindSections, usedPanels) : kindSections
   const shownPanel = sections.includes(activePanel) ? activePanel : leadSection(kind)
@@ -193,6 +202,7 @@ export const RequestTabs = memo(function RequestTabs({
     [EXTRACT_PANEL]: extractorCount,
     [TESTS_PANEL]: assertionCount || hasScripts,
     [NOTES_PANEL]: noteCount,
+    [COMMENTS_PANEL]: openThreads,
     [SETTINGS_PANEL]: hasCustomOptions,
   }
   const marks = {
@@ -378,6 +388,14 @@ export const RequestTabs = memo(function RequestTabs({
             <NotesPanel key={tabId} notes={notes} onChange={(next) => onUpdateRequest({ notes: next })} />
           </Suspense>
         </TabsContent>
+
+        {hasComments && (
+          <TabsContent value={COMMENTS_PANEL} className={PANEL_CLASS}>
+            <Suspense fallback={<PanelFallback />}>
+              <CommentsPanel key={tabId} kind={TARGET_REQUEST} id={activeRequest.id} isSaved={isSaved} comments={commentActions} />
+            </Suspense>
+          </TabsContent>
+        )}
 
         <TabsContent value={SETTINGS_PANEL} className={PANEL_CLASS}>
           <Suspense fallback={<PanelFallback />}>
