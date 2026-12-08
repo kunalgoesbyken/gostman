@@ -22,6 +22,7 @@ const (
 	GrantPassword          = "password"
 	GrantAuthorizationCode = "authorization_code"
 	GrantDeviceCode        = "device_code"
+	GrantImplicit          = "implicit"
 	grantRefreshToken      = "refresh_token"
 	deviceGrantType        = "urn:ietf:params:oauth:grant-type:device_code"
 	errorPending           = "authorization_pending"
@@ -30,6 +31,8 @@ const (
 	credentialsInBody   = "body"
 	defaultTokenPrefix  = "Bearer"
 	challengeMethodS256 = "S256"
+	responseTypeCode    = "code"
+	responseTypeToken   = "token"
 	randomTokenBytes    = 32
 )
 
@@ -81,6 +84,13 @@ func randomToken() (string, error) {
 	return base64.RawURLEncoding.EncodeToString(buffer), nil
 }
 
+func responseTypeOf(config OAuth2) string {
+	if config.Grant == GrantImplicit {
+		return responseTypeToken
+	}
+	return responseTypeCode
+}
+
 func StartAuthorization(config OAuth2, variables string) (Authorization, error) {
 	expansion, err := newSubstitution(variables)
 	if err != nil {
@@ -99,7 +109,7 @@ func StartAuthorization(config OAuth2, variables string) (Authorization, error) 
 	started := Authorization{State: state, RedirectURI: strings.TrimSpace(substitute(config.CallbackURL)), Issuer: strings.TrimSpace(substitute(config.Issuer))}
 
 	query := target.Query()
-	query.Set("response_type", "code")
+	query.Set("response_type", responseTypeOf(config))
 	query.Set("client_id", substitute(config.ClientID))
 	query.Set("redirect_uri", started.RedirectURI)
 	query.Set("state", state)
@@ -109,7 +119,7 @@ func StartAuthorization(config OAuth2, variables string) (Authorization, error) 
 	if resource := strings.TrimSpace(substitute(config.Resource)); resource != "" {
 		query.Set("resource", resource)
 	}
-	if config.PKCE {
+	if config.PKCE && config.Grant != GrantImplicit {
 		if started.CodeVerifier, err = randomToken(); err != nil {
 			return Authorization{}, err
 		}
@@ -167,6 +177,8 @@ func grantFields(exchange TokenExchange) ([]row, error) {
 			fields = append(fields, field("code_verifier", exchange.CodeVerifier))
 		}
 		return fields, nil
+	case GrantImplicit:
+		return nil, fmt.Errorf("the implicit grant gets its token from the sign-in, so it has no token request")
 	case GrantDeviceCode:
 		if exchange.DeviceCode == "" {
 			return nil, fmt.Errorf("start the device sign-in to get a token")

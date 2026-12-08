@@ -5,6 +5,7 @@ import { openBrowserSocket, unsentBrowserHeaders } from './browserSocket'
 import { isPlainObject } from '../dataUtils'
 import { browserFontLister } from '../appearance/fonts'
 import { OAUTH_CALLBACK_PATH, cancelOAuthPopup, signInWithPopup } from './oauthPopup'
+import { GRANT_IMPLICIT } from '../auth/oauth'
 import { STREAM_CAP_SECONDS, readStream } from './webStream'
 import { toGrpcCall, toGrpcTarget } from '../grpc/grpc'
 import { toMcpCall, toMcpTarget } from '../mcp/mcp'
@@ -325,8 +326,8 @@ async function saveCookies(cookies) {
 
 async function authorize(config, variables) {
   const started = await postForResult('oauth=start', { config, variables }, 'authorization')
-  const { code, issuer } = await signInWithPopup(started.url, started.state, started.issuer)
-  return { code, issuer, codeVerifier: started.codeVerifier, redirectUri: started.redirectUri }
+  const answer = await signInWithPopup(started.url, started.state, started.issuer, config.grant === GRANT_IMPLICIT)
+  return { ...answer, codeVerifier: started.codeVerifier, redirectUri: started.redirectUri }
 }
 
 const isStoredData = (key) => key === DATA_KEY || key === TAB_DRAFTS_KEY || key === TRASH_KEY || key.startsWith(DAMAGED_DATA_PREFIX)

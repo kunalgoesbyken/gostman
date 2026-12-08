@@ -115,11 +115,28 @@ func (c *collector) hoppscotchAuth(source map[string]any, name string) (*engine.
 		auth = bearerAuth(field("token"))
 	case "api-key":
 		auth = apiKeyAuth(field("key"), field("value"), text(source["addTo"]) == "QUERY_PARAMS")
+	case "oauth-2":
+		imported, ok := hoppscotchImplicit(object(source["grantTypeInfo"]))
+		if !ok {
+			c.flagUnique(locales.ImporterAuthDropped, name)
+			return nil, false
+		}
+		auth = imported
 	default:
 		c.flagUnique(locales.ImporterAuthDropped, name)
 		return nil, false
 	}
 	return &auth, true
+}
+
+func hoppscotchImplicit(info map[string]any) (engine.Auth, bool) {
+	if text(info["grantType"]) != "IMPLICIT" {
+		return engine.Auth{}, false
+	}
+	return oauth2Auth(oauth2Fields{
+		Grant: grantImplicit, AuthURL: hoppscotchText(text(info["authEndpoint"])),
+		ClientID: hoppscotchText(text(info["clientID"])), Scope: hoppscotchText(text(info["scopes"])),
+	})
 }
 
 func (c *collector) hoppscotchBody(request *parts, body map[string]any) {

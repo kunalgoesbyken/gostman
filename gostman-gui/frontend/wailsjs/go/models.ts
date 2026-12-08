@@ -824,6 +824,7 @@ export namespace engine {
 	    sessionToken: string;
 	    region: string;
 	    service: string;
+	    profile: string;
 	
 	    static createFrom(source: any = {}) {
 	        return new AWSAuth(source);
@@ -836,6 +837,7 @@ export namespace engine {
 	        this.sessionToken = source["sessionToken"];
 	        this.region = source["region"];
 	        this.service = source["service"];
+	        this.profile = source["profile"];
 	    }
 	}
 	export class WSSecurityAuth {
@@ -2800,6 +2802,9 @@ export namespace main {
 	    codeVerifier: string;
 	    redirectUri: string;
 	    issuer: string;
+	    accessToken: string;
+	    idToken: string;
+	    expiresIn: string;
 	
 	    static createFrom(source: any = {}) {
 	        return new AuthorizationResult(source);
@@ -2811,6 +2816,9 @@ export namespace main {
 	        this.codeVerifier = source["codeVerifier"];
 	        this.redirectUri = source["redirectUri"];
 	        this.issuer = source["issuer"];
+	        this.accessToken = source["accessToken"];
+	        this.idToken = source["idToken"];
+	        this.expiresIn = source["expiresIn"];
 	    }
 	}
 	export class Backup {

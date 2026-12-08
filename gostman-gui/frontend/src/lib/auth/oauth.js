@@ -6,11 +6,13 @@ import { findReferences } from '../variables/variables'
 export const GRANT_PASSWORD = 'password'
 export const GRANT_AUTHORIZATION_CODE = 'authorization_code'
 export const GRANT_DEVICE_CODE = 'device_code'
+export const GRANT_IMPLICIT = 'implicit'
 
 export const GRANTS = [
   { value: GRANT_CLIENT_CREDENTIALS, get label() { return OAUTH_TEXT.grants.clientCredentials } },
   { value: GRANT_PASSWORD, get label() { return OAUTH_TEXT.grants.password } },
   { value: GRANT_AUTHORIZATION_CODE, get label() { return OAUTH_TEXT.grants.authorizationCode } },
+  { value: GRANT_IMPLICIT, get label() { return OAUTH_TEXT.grants.implicit } },
   { value: GRANT_DEVICE_CODE, get label() { return OAUTH_TEXT.grants.deviceCode } },
 ]
 
@@ -25,7 +27,7 @@ export const callbackUrlFor = (callback, config) => (callback.isFixed ? callback
 
 const withCallback = (backend, config) => ({ ...config, callbackUrl: callbackUrlFor(backend.oauthCallback, config) })
 
-const needsSignIn = (config) => config.grant === GRANT_AUTHORIZATION_CODE || config.grant === GRANT_DEVICE_CODE
+const needsSignIn = (config) => config.grant === GRANT_AUTHORIZATION_CODE || config.grant === GRANT_DEVICE_CODE || config.grant === GRANT_IMPLICIT
 
 export const sentToken = (config) => (config.sendIdToken ? config.idToken : config.accessToken)
 
@@ -43,6 +45,16 @@ export function withToken(config, token, environmentId) {
   if (token.error) throw resultFailure(token)
   const { accessToken, refreshToken, idToken, expiresAt } = token
   return { ...config, accessToken, refreshToken, idToken, expiresAt, tokenEnvironment: environmentId || '' }
+}
+
+export function implicitToken(grant, now = Date.now()) {
+  const seconds = Number(grant.expiresIn)
+  return {
+    accessToken: grant.accessToken,
+    refreshToken: '',
+    idToken: grant.idToken || '',
+    expiresAt: Number.isFinite(seconds) && seconds > 0 ? now + seconds * SECOND_MS : 0,
+  }
 }
 
 const exchange = async (backend, payload, environmentId) => withToken(payload.config, await backend.fetchToken(payload), environmentId)
@@ -91,8 +103,9 @@ async function deviceToken(backend, payload, onDevice) {
 export async function obtainToken(backend, config, variables, options, { environmentId, onDevice } = {}) {
   const payload = { config: withCallback(backend, config), variables, options }
   if (config.grant === GRANT_DEVICE_CODE) return withToken(payload.config, await deviceToken(backend, payload, onDevice), environmentId)
-  if (config.grant !== GRANT_AUTHORIZATION_CODE) return exchange(backend, payload, environmentId)
+  if (config.grant !== GRANT_AUTHORIZATION_CODE && config.grant !== GRANT_IMPLICIT) return exchange(backend, payload, environmentId)
   const grant = await backend.authorize(payload.config, variables)
+  if (config.grant === GRANT_IMPLICIT) return withToken(payload.config, implicitToken(grant), environmentId)
   return exchange(backend, { ...payload, ...grant }, environmentId)
 }
 
