@@ -60,6 +60,7 @@ type stream struct {
 	emitted    int64
 	attempt    int
 	unresolved []string
+	simulation *simulation
 }
 
 func Stream(ctx context.Context, r Request, policy Policy, emit func([]StreamMessage)) Response {
@@ -77,6 +78,7 @@ func Stream(ctx context.Context, r Request, policy Policy, emit func([]StreamMes
 	defer cancel()
 
 	response := s.run(ctx)
+	response.Simulated = s.simulation.report()
 	response.DurationMs = time.Since(started).Milliseconds()
 	if response.Unresolved == nil {
 		response.Unresolved = s.unresolved
@@ -147,7 +149,7 @@ func (s *stream) dial(ctx context.Context) (*http.Response, *cookieLog, *Respons
 		failure := setupFailure(err)
 		return nil, nil, &failure
 	}
-	s.unresolved = setup.unresolved
+	s.unresolved, s.simulation = setup.unresolved, setup.simulation
 	if s.parser.lastID != "" {
 		setup.request.Header.Set(headerLastEventID, s.parser.lastID)
 	}

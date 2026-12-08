@@ -10,10 +10,11 @@ import (
 const AuthInherit = "inherit"
 
 type Layer struct {
-	Headers            string `json:"headers"`
-	Auth               Auth   `json:"auth"`
-	GrpcImportRoots    string `json:"grpcImportRoots,omitempty"`
-	GrpcUploadedProtos string `json:"grpcUploadedProtos,omitempty"`
+	Headers            string     `json:"headers"`
+	Auth               Auth       `json:"auth"`
+	GrpcImportRoots    string     `json:"grpcImportRoots,omitempty"`
+	GrpcUploadedProtos string     `json:"grpcUploadedProtos,omitempty"`
+	Conditions         Conditions `json:"conditions,omitzero"`
 }
 
 type headerRow struct {
@@ -23,11 +24,13 @@ type headerRow struct {
 }
 
 func Resolve(r Request) (Request, error) {
-	headers, auth, err := Inherit(r.Headers, r.Auth, r.Inherited)
+	layers := r.Inherited
+	headers, auth, err := Inherit(r.Headers, r.Auth, layers)
 	if err != nil {
 		return r, err
 	}
 	r.Headers, r.Auth, r.Inherited = headers, auth, nil
+	r.Options.Conditions = InheritedConditions(r.Options.Conditions, layers)
 	return r, nil
 }
 

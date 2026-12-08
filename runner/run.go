@@ -31,6 +31,8 @@ type Options struct {
 	Capture         bool
 	StreamTimeout   time.Duration
 	Network         *engine.Network
+	Conditions      engine.Conditions
+	Chance          *engine.Chance
 	SignIn          engine.Token
 	Files           engine.FileReader
 	Contract        *openapi.Contract
@@ -114,7 +116,7 @@ func pause(ctx context.Context, delay time.Duration) {
 }
 
 func Run(ctx context.Context, stored Collection, options Options, observe func(Result)) (Report, error) {
-	session, err := NewSession(engine.Policy{Network: options.Network, ReadFile: options.Files})
+	session, err := NewSession(engine.Policy{Network: options.Network, ReadFile: options.Files, Chance: options.Chance})
 	if err != nil {
 		return Report{}, err
 	}

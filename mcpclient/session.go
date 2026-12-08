@@ -86,7 +86,7 @@ func openWith(ctx context.Context, target Target, expansion *engine.Expansion, p
 		return nil, err
 	}
 	return &session{
-		link:      &httpLink{client: newClient(target.Options, policy), address: prepared.URL, headers: prepared.Headers},
+		link:      &httpLink{client: newClient(target.Options, target.Inherited, policy), address: prepared.URL, headers: prepared.Headers},
 		address:   prepared.URL,
 		expansion: expansion,
 		limit:     policy.ResponseLimit(),

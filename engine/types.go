@@ -62,6 +62,8 @@ type Options struct {
 	HTTPVersion  HTTPVersion  `json:"httpVersion"`
 	RPCTransport RPCTransport `json:"rpcTransport"`
 
+	Conditions Conditions `json:"conditions,omitzero"`
+
 	SocketIOPath string `json:"socketIoPath"`
 	SocketIOAuth string `json:"socketIoAuth"`
 }
@@ -151,6 +153,7 @@ type Response struct {
 	StreamEnd    string        `json:"streamEnd,omitempty"`
 	Timeline     *Timeline     `json:"timeline,omitempty"`
 	Sent         *SentBody     `json:"sent,omitempty"`
+	Simulated    *Simulated    `json:"simulated,omitempty"`
 
 	Failed        bool           `json:"failed,omitempty"`
 	Notifications []Notification `json:"notifications,omitempty"`

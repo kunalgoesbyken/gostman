@@ -68,6 +68,7 @@ type Outcome struct {
 	CookiesSet   []string             `json:"cookiesSet,omitempty"`
 	VariablesSet []string             `json:"variablesSet,omitempty"`
 	Body         BodySummary          `json:"body"`
+	Simulated    *engine.Simulated    `json:"simulated,omitempty"`
 	Text         string               `json:"-"`
 }
 
@@ -196,6 +197,7 @@ func (c *Client) Exchange(ctx context.Context, listed runner.Listed, view View) 
 		Logs:         result.Logs,
 		CookiesSet:   cookieNames(response.Cookies),
 		VariablesSet: changedNames(before, c.session.Variables()),
+		Simulated:    response.Simulated,
 	}
 	if view.IncludeHeaders {
 		outcome.Headers = maskHeaders(response.Headers, always)

@@ -33,15 +33,12 @@ func proxyScheme(secure bool) string {
 }
 
 func (p Policy) Dialer(secure bool) func(ctx context.Context, address string) (net.Conn, error) {
+	return p.DialerFor(secure, Profile{})
+}
+
+func (p Policy) DialerFor(secure bool, profile Profile) func(ctx context.Context, address string) (net.Conn, error) {
 	scheme := proxyScheme(secure)
-	return func(ctx context.Context, address string) (net.Conn, error) {
-		host, _, err := net.SplitHostPort(address)
-		if err != nil {
-			return nil, err
-		}
-		if err := p.refusal(host); err != nil {
-			return nil, err
-		}
+	connect := p.network().shapedFor(func(ctx context.Context, _, address string) (net.Conn, error) {
 		if p.BlockPrivate {
 			return p.network().dialFunc(true)(ctx, "tcp", address)
 		}
@@ -53,6 +50,19 @@ func (p Policy) Dialer(secure bool) func(ctx context.Context, address string) (n
 			return p.network().dialFunc(false)(ctx, "tcp", address)
 		}
 		return p.network().tunnel(ctx, via, address)
+	}, profile.normalized())
+	return func(ctx context.Context, address string) (net.Conn, error) {
+		host, _, err := net.SplitHostPort(address)
+		if err != nil {
+			return nil, err
+		}
+		if err := p.refusal(host); err != nil {
+			return nil, err
+		}
+		if err := p.dialFate(profile); err != nil {
+			return nil, err
+		}
+		return connect(ctx, "tcp", address)
 	}
 }
 

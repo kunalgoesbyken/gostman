@@ -113,9 +113,9 @@ type connection struct {
 	policy  engine.Policy
 }
 
-func dial(target endpoint, options engine.Options, policy engine.Policy) (*connection, error) {
+func dial(target endpoint, options engine.Options, profile engine.Profile, policy engine.Policy) (*connection, error) {
 	failure := &dialFailure{}
-	dialContext := policy.Dialer(target.secure)
+	dialContext := policy.DialerFor(target.secure, profile)
 
 	client, err := grpc.NewClient(
 		"passthrough:///"+target.authority,

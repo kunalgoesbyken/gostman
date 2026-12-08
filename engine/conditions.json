@@ -1,0 +1,16 @@
+{
+  "none": "none",
+  "custom": "custom",
+  "limits": {
+    "latencyMs": 60000,
+    "kbps": 1000000,
+    "dropRate": 100
+  },
+  "presets": [
+    { "id": "fast3g", "latencyMs": 563, "downKbps": 1440, "upKbps": 675 },
+    { "id": "slow3g", "latencyMs": 2000, "downKbps": 400, "upKbps": 400 },
+    { "id": "latency", "latencyMs": 800 },
+    { "id": "flaky", "latencyMs": 150, "downKbps": 2000, "upKbps": 1000, "dropRate": 20 },
+    { "id": "offline", "offline": true }
+  ]
+}

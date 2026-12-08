@@ -135,6 +135,9 @@ func (o Options) applyTo(request Request) Request {
 	if o.Insecure {
 		request.Options.InsecureTLS = true
 	}
+	if o.Conditions.Set() {
+		request.Options.Conditions = o.Conditions
+	}
 	request.Options = withStreamBudget(request.Options, o.streamSeconds())
 	return request
 }
