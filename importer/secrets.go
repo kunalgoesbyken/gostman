@@ -174,7 +174,7 @@ func (r *redactor) json(source string) string {
 func (r *redactor) auth(auth engine.Auth) engine.Auth {
 	auth.OAuth2 = auth.OAuth2.WithoutTokens()
 	for _, secret := range auth.Secrets() {
-		*secret.Value = r.value(secret.Name, *secret.Value)
+		*secret.Value = r.value(secret.Placeholder, *secret.Value)
 	}
 	return auth
 }

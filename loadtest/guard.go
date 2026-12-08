@@ -32,7 +32,7 @@ func Guard(request engine.Request) *redact.Redactor {
 func learnAuth(guard *redact.Redactor, auth engine.Auth) {
 	for _, secret := range auth.Secrets() {
 		if *secret.Value != "" {
-			guard.LearnSecret(authLabelPrefix+secret.Name, *secret.Value)
+			guard.LearnSecret(authLabelPrefix+secret.Guard, *secret.Value)
 		}
 	}
 }
