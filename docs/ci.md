@@ -88,7 +88,7 @@ gostman run api --cacert corp-ca.pem --client-cert client.pem --client-key clien
 | `--client-cert <file>` | presents a PFX/P12 file, or a PEM file that holds the key, to every host |
 | `--client-cert <host>=<cert>,<key>` or `<host>=<file.p12>` | presents it to that host only; `*.example.com` covers subdomains (repeatable) |
 | `--client-cert-pass-env <NAME>` | reads the passphrase of encrypted keys and PFX/P12 files from this environment variable |
-| `--proxy <url>` | sends through this `http`, `https` or `socks5` proxy |
+| `--proxy <url>` | sends every request through this `http`, `https`, `socks5` or `socks5h` proxy, or `pac:<address>`, `system`, `none`; it wins over a proxy set on a request or folder |
 | `--noproxy <hosts>` | comma-separated hosts that skip `--proxy` |
 
 Without `--proxy`, the `HTTPS_PROXY`, `HTTP_PROXY` and `NO_PROXY` variables of the job are used. gRPC, OAuth 2 token requests and `sendRequest` in scripts go through the same proxy and certificates. A workspace's `network` section in `gostman.yaml` applies too, and the flags win over it. Write certificates from CI secrets to files at the start of the job, keep the passphrase in a secret variable, and pass its name: `--client-cert client.p12 --client-cert-pass-env CLIENT_CERT_PASSPHRASE`. A missing file, a file that is not a certificate, or a wrong or missing passphrase exits 2 before anything is sent.
