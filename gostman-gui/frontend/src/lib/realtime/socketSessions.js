@@ -7,6 +7,8 @@ import { SOCKET_TEXT } from './socketText'
 import { UNRESOLVED_TEXT } from '../response/unresolvedText'
 import { selectActiveVariables, useAppStore } from '../../store/appStore'
 import { messageOf } from '../response/responseError'
+import { localizedText } from '../data/localized'
+import { hasProxySetting, isProxyNotable, socketRoute } from '../proxy/proxy'
 import { confirmProtected } from '../run/protectedGuard'
 import { ENTRY_ERROR, ENTRY_INFO, ENTRY_RECEIVED, ENTRY_SENT, ENTRY_WARNING, binaryEntry, createSessionLog, textEntry } from './sessionLog'
 
@@ -22,7 +24,7 @@ export const SOCKET_PANEL = 'websocket'
 const SUBPROTOCOL_HEADER = 'Sec-WebSocket-Protocol'
 const DYNAMIC_PREFIX = '$'
 
-const socketLog = createSessionLog({ status: SOCKET_IDLE, autoReconnect: false, draft: '', draftTarget: '', filter: '', unsentHeaders: null })
+const socketLog = createSessionLog({ status: SOCKET_IDLE, autoReconnect: false, draft: '', draftTarget: '', filter: '', unsentHeaders: null, proxy: null })
 
 export const useSocketStore = socketLog.useStore
 
@@ -142,10 +144,17 @@ export function createSocketActions(backend) {
     const headers = isTcp ? [] : preparedHeaders.map(({ key, value }) => [key, value])
     return {
       protocol,
+      route: socketRoute(effective, selectActiveVariables(state)),
+      proxyIgnored: !backend.proxiesSockets && hasProxySetting(effective),
       url: await socketAddress(protocol, target, request, effective, selectActiveVariables(state)),
       headers: protocol.subprotocol && !isTcp ? [...headers, [SUBPROTOCOL_HEADER, protocol.subprotocol]] : headers,
       context: { url: target.url, request: effective, prepared: { ...prepared, headers: preparedHeaders }, substitute: target.substitute },
     }
+  }
+
+  function noteProxy(tabId, decision) {
+    patchSession(tabId, () => ({ proxy: decision ?? null }))
+    if (isProxyNotable(decision)) log(tabId, { kind: decision.withheld ? ENTRY_WARNING : ENTRY_INFO, text: TEXT.proxyUsed(localizedText(decision.localized, decision.text)) })
   }
 
   async function dial(tabId, target, request) {
@@ -165,6 +174,7 @@ export function createSocketActions(backend) {
         link.session.onOpen?.()
       }),
       onMessage: whileCurrent((frame) => link.session.onFrame(frame)),
+      onProxy: whileCurrent((decision) => noteProxy(tabId, decision)),
       onError: whileCurrent((detail) => log(tabId, { kind: ENTRY_ERROR, text: detail })),
       onClose: whileCurrent((detail) => {
         link.session.stop?.()
@@ -178,8 +188,9 @@ export function createSocketActions(backend) {
       patchSession(tabId, () => ({ unsentHeaders: unsent }))
       if (unsent.length > 0) log(tabId, { kind: ENTRY_WARNING, text: isTcpURL(target.url) ? SOCKET_TEXT.unsentTcpHeaders(unsent) : TEXT.headersNotSent(unsent) })
       warnUnresolved(tabId, unresolvedInSent(setup, unsent))
+      if (setup.proxyIgnored) log(tabId, { kind: ENTRY_WARNING, text: TEXT.proxyUnavailable })
       link.session = setup.protocol.createSession(createChannel(tabId, link, isCurrent), setup.context)
-      const transport = await backend.openSocket(setup.url, setup.headers, handlers)
+      const transport = await backend.openSocket(setup.url, setup.headers, handlers, setup.route)
       if (!isCurrent()) {
         transport.close()
         return
@@ -202,7 +213,7 @@ export function createSocketActions(backend) {
       log(tabId, { kind: ENTRY_ERROR, text: target.error })
       return
     }
-    patchSession(tabId, () => ({ status: SOCKET_CONNECTING, unsentHeaders: null }))
+    patchSession(tabId, () => ({ status: SOCKET_CONNECTING, unsentHeaders: null, proxy: null }))
     log(tabId, { kind: ENTRY_INFO, text: TEXT.connecting(target.url) })
     await dial(tabId, target, tab.request)
   }

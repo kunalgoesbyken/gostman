@@ -62,12 +62,12 @@ type natsConn struct {
 	reader *bufio.Reader
 }
 
-func sendNATS(ctx context.Context, r Request, policy Policy) Response {
+func sendNATS(ctx context.Context, r Request, policy Policy, use *ProxyUse) Response {
 	target, err := newNATSTarget(r)
 	if err != nil {
 		return Failure(ErrorConfig, err.Error())
 	}
-	conn, release, err := openRaw(ctx, "tcp", target.address, policy)
+	conn, release, err := openRaw(ctx, "tcp", target.address, policy, use)
 	if err != nil {
 		return classify(ctx, err)
 	}

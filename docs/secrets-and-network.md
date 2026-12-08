@@ -191,7 +191,7 @@ Two switches in a request's **Settings** tab change this for one request: clear 
 
 ## Network settings
 
-Network settings sets the proxy and certificates used when the desktop app sends requests: HTTP, GraphQL, gRPC, WebSocket, server-sent events, MCP over HTTP and OAuth 2 token requests. Run the **Network settings** command from the command palette, or select **Network** in the status bar at the bottom of the window.
+Network settings sets the proxy and certificates used when the desktop app sends requests: HTTP, GraphQL, gRPC, WebSocket, MQTT, raw TCP, server-sent events, MCP over HTTP and OAuth 2 token requests. Run the **Network settings** command from the command palette, or select **Network** in the status bar at the bottom of the window.
 
 ![The Network settings dialog with a custom proxy, hosts that bypass it and a CA certificate picker](../screenshots/network.webp)
 
@@ -216,9 +216,9 @@ With **Custom proxy**, **Proxy address** appears, for example `http://user:passw
 
 With **PAC script**, the script is fetched once and kept for five minutes (at most 1 MB, in 10 seconds), and `FindProxyForURL` is run for every request with the usual helpers: `isPlainHostName`, `dnsDomainIs`, `localHostOrDomainIs`, `isResolvable`, `isInNet`, `dnsResolve`, `myIpAddress`, `dnsDomainLevels` and `shExpMatch`. The first `PROXY`, `HTTPS` or `DIRECT` answer is used. A script that fails to load, does not finish or answers with something else is an error that names the script.
 
-With the system proxy, a custom one or a PAC script, **Bypass for hosts** takes a comma-separated list such as `localhost, *.internal.example.com`. Requests to these hosts skip the proxy. A leading `*` matches any host that ends with the rest of the pattern, a leading `.` matches the domain and its subdomains, `<local>` matches names without a dot, and a suffix never matches an IP address. gRPC and WebSocket connections reach the proxy with an HTTP `CONNECT` tunnel, or through SOCKS5.
+With the system proxy, a custom one or a PAC script, **Bypass for hosts** takes a comma-separated list such as `localhost, *.internal.example.com`. Requests to these hosts skip the proxy. A leading `*` matches any host that ends with the rest of the pattern, a leading `.` matches the domain and its subdomains, `<local>` matches names without a dot, a suffix never matches an IP address, and an address range such as `10.0.0.0/8` matches the addresses inside it. gRPC, WebSocket, MQTT and raw TCP connections reach the proxy with an HTTP `CONNECT` tunnel, or through SOCKS5.
 
-The system proxy is read from `HTTPS_PROXY`, `HTTP_PROXY`, `ALL_PROXY` and `NO_PROXY` first, then from the operating system: the Internet Settings of Windows (a fixed proxy or a PAC address) or `scutil --proxy` on macOS. The result is kept for 30 seconds.
+The system proxy is read from `HTTPS_PROXY`, `HTTP_PROXY`, `ALL_PROXY` and `NO_PROXY` first, then from the operating system: the Internet Settings of Windows (a fixed proxy or a PAC address) or `scutil --proxy` on macOS. On Linux the desktop comes first: GNOME (`gsettings list-recursively org.gnome.system.proxy`: manual proxies, the PAC address and the ignored hosts), then KDE (`~/.config/kioslaverc`, or `$XDG_CONFIG_HOME/kioslaverc`; KDE goes first when `XDG_CURRENT_DESKTOP` names it), and the environment variables apply when the desktop has no proxy turned on. Automatic detection (WPAD) is not supported. The result is kept for 30 seconds, and the decision names where it came from, for example `taken from the GNOME settings`.
 
 ### Proxy for one request or folder
 
@@ -233,7 +233,7 @@ The nearest setting wins:
 5. the app's Network settings (desktop)
 6. `HTTPS_PROXY` and `HTTP_PROXY`, then the operating system's proxy
 
-A request or folder that chooses **No proxy** stops the search for itself and everything below it. HTTP, GraphQL, server-sent events, gRPC, gRPC-Web, MCP over HTTP and OAuth 2 token requests follow the same rule, and the OAuth 2 token request uses the proxy of the request or folder that holds the auth. WebSocket, Socket.IO and raw sockets use the app's proxy only.
+A request or folder that chooses **No proxy** stops the search for itself and everything below it. HTTP, GraphQL, server-sent events, gRPC, gRPC-Web, MCP over HTTP and OAuth 2 token requests follow the same rule, and the OAuth 2 token request uses the proxy of the request or folder that holds the auth. WebSocket, Socket.IO, GraphQL over WebSocket, MQTT and raw TCP connections follow the same rule: the connection is opened through the proxy that wins for that request, and the session log and the toolbar of the WebSocket tab say which one. The web app cannot do this, because the browser opens WebSocket connections itself; it says so in the log when a proxy is set. A proxy cannot carry UDP. A UDP request is refused, with a message that names the proxy, when a proxy set on the request, a folder, the workspace or the `--proxy` flag would apply to it; choose **No proxy** or add the host to the bypass hosts to send it directly. When only the app's Network settings or the system proxy would apply, the datagram is sent directly and the Timeline says `direct, UDP cannot go through a proxy`.
 
 The response says which proxy was used and why: the **Timeline** tab shows a sentence such as `through the proxy http://proxy.corp:3128, set on the folder Payments`, and a response that went through a proxy shows it next to the status. `gostman send --json` and the run report carry the same sentence in a `proxy` field, with the level that set it, the address and the bypass entry that matched. Passwords in a proxy address are shown as `xxxxx` everywhere, including the Timeline, the CLI, exported curl commands (`-x` and `--noproxy`, with the password as an environment variable) and what a coding agent reads over MCP.
 

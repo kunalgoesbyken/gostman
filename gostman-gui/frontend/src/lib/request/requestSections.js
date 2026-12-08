@@ -76,7 +76,8 @@ export const SETTING_STORE_COOKIES = 'storeCookies'
 export const SETTING_STREAM = 'stream'
 export const SETTING_HTTP_VERSION = 'httpVersion'
 export const SETTING_RPC_TRANSPORT = 'rpcTransport'
-export const SETTING_NETWORK = 'network'
+export const SETTING_PROXY = 'proxy'
+export const SETTING_CONDITIONS = 'conditions'
 
 const IS_CHANGED = {
   [SETTING_TIMEOUT]: (options) => options.timeoutMs > 0,
@@ -87,26 +88,27 @@ const IS_CHANGED = {
   [SETTING_STREAM]: (options) => options.stream,
   [SETTING_HTTP_VERSION]: (options) => Boolean(options.httpVersion),
   [SETTING_RPC_TRANSPORT]: (options) => Boolean(options.rpcTransport),
-  [SETTING_NETWORK]: (options) => isConditionsSet(options.conditions) || isProxySet(options.proxy),
+  [SETTING_PROXY]: (options) => isProxySet(options.proxy),
+  [SETTING_CONDITIONS]: (options) => isConditionsSet(options.conditions),
 }
 
 const SETTING_ORDER = Object.keys(IS_CHANGED)
 const HTTP_SETTINGS = SETTING_ORDER.filter((setting) => setting !== SETTING_RPC_TRANSPORT)
-const CONNECTION_SETTINGS = [SETTING_TIMEOUT, SETTING_TLS, SETTING_NETWORK]
+const CONNECTION_SETTINGS = [SETTING_TIMEOUT, SETTING_TLS, SETTING_PROXY, SETTING_CONDITIONS]
 
 const SETTINGS_BY_KIND = {
   [KIND_HTTP]: HTTP_SETTINGS,
   [KIND_GRAPHQL]: HTTP_SETTINGS,
-  [KIND_GRAPHQL_SOCKET]: [],
-  [KIND_SOCKET]: [],
+  [KIND_GRAPHQL_SOCKET]: [SETTING_PROXY],
+  [KIND_SOCKET]: [SETTING_PROXY],
   [KIND_GRPC]: [...CONNECTION_SETTINGS, SETTING_RPC_TRANSPORT],
   [KIND_MCP]: CONNECTION_SETTINGS,
   [KIND_MCP_COMMAND]: [SETTING_TIMEOUT],
 }
 
 const SETTINGS_HINT_KEYS = {
-  [KIND_GRAPHQL_SOCKET]: 'general',
-  [KIND_SOCKET]: 'general',
+  [KIND_GRAPHQL_SOCKET]: 'socket',
+  [KIND_SOCKET]: 'socket',
   [KIND_GRPC]: 'grpc',
   [KIND_MCP]: 'mcp',
   [KIND_MCP_COMMAND]: 'mcpCommand',

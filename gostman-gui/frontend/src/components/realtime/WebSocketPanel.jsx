@@ -4,6 +4,7 @@ import { Button, IconButton } from "../ui/button"
 import { Checkbox } from "../ui/checkbox"
 import { Input } from "../ui/input"
 import { Notice, Panel, Toolbar } from "../ui/panel"
+import { ProxyBadge } from "../proxy/ProxySummary"
 import { MessageLog } from "./MessageLog"
 import { Select } from "../ui/select"
 import { VariableInput, VariableTextarea } from "../variables/VariableInput"
@@ -154,6 +155,7 @@ export function WebSocketPanel({ tabId, request, variables, sockets, onUpdateReq
         <span className="flex shrink-0 items-center gap-2 text-xs text-foreground">
           {status.label}
         </span>
+        <ProxyBadge proxy={session.proxy} />
         <span className="min-w-0 flex-1 truncate font-mono text-xs text-muted-foreground max-sm:order-last max-sm:basis-full" title={target.url || target.error}>
           {target.url || target.error}
         </span>

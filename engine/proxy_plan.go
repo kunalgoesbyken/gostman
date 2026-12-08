@@ -13,6 +13,7 @@ const (
 	ProxyReasonBypass       = "bypass"
 	ProxyReasonPACDirect    = "pac-direct"
 	ProxyReasonSystemDirect = "system-direct"
+	ProxyReasonDatagram     = "udp-direct"
 
 	localHostPattern = "<local>"
 )
@@ -21,6 +22,7 @@ type proxyVerdict struct {
 	via     *url.URL
 	reason  string
 	matched string
+	source  string
 }
 
 type proxyPicker func(*http.Request) (proxyVerdict, error)
@@ -136,11 +138,19 @@ func hostMatches(pattern, host string) bool {
 	case pattern == ProxyBypassAll:
 		return true
 	case isAddress(host):
-		return pattern == host
+		return addressMatches(pattern, host)
 	case strings.HasPrefix(pattern, "*"):
 		return strings.HasSuffix(host, pattern[1:])
 	case strings.HasPrefix(pattern, "."):
 		return strings.HasSuffix(host, pattern) || host == pattern[1:]
+	}
+	return pattern == host
+}
+
+func addressMatches(pattern, host string) bool {
+	if prefix, err := netip.ParsePrefix(pattern); err == nil {
+		address, _ := netip.ParseAddr(host)
+		return prefix.Contains(address)
 	}
 	return pattern == host
 }

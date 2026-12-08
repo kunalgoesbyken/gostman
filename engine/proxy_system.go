@@ -11,14 +11,20 @@ import (
 const (
 	osSettingsLifetime = 30 * time.Second
 	osSocksKey         = "socks"
+
+	ProxySourceGnome       = "gnome"
+	ProxySourceKDE         = "kde"
+	ProxySourceEnvironment = "environment"
 )
 
 var environmentProxyNames = []string{"HTTPS_PROXY", "HTTP_PROXY", "ALL_PROXY", "https_proxy", "http_proxy", "all_proxy"}
 
 type osSettings struct {
-	servers map[string]string
-	bypass  string
-	pac     string
+	servers              map[string]string
+	bypass               string
+	pac                  string
+	source               string
+	overridesEnvironment bool
 }
 
 var osCache struct {
@@ -49,10 +55,13 @@ func environmentProxySet() bool {
 
 func (n *Network) systemPicker() proxyPicker {
 	return func(request *http.Request) (proxyVerdict, error) {
+		settings, found := currentOSSettings()
+		if found && settings.overridesEnvironment {
+			return n.osPicker(settings)(request)
+		}
 		if environmentProxySet() {
 			return environmentVerdict(request)
 		}
-		settings, found := currentOSSettings()
 		if !found {
 			return direct(ProxyReasonSystemDirect), nil
 		}
@@ -65,17 +74,25 @@ func environmentVerdict(request *http.Request) (proxyVerdict, error) {
 	if err != nil || via == nil {
 		return direct(ProxyReasonSystemDirect), err
 	}
-	return proxyVerdict{via: via, reason: ProxyReasonProxy}, nil
+	return proxyVerdict{via: via, reason: ProxyReasonProxy, source: ProxySourceEnvironment}, nil
 }
 
 func (n *Network) osPicker(settings osSettings) proxyPicker {
 	bypassed := splitHosts(strings.ReplaceAll(settings.bypass, ";", ","))
 	if settings.pac != "" {
 		if pick, err := n.pacFor(settings.pac); err == nil {
-			return bypassing(pick, bypassed)
+			return sourced(bypassing(pick, bypassed), settings.source)
 		}
 	}
-	return bypassing(serverPicker(settings.servers), bypassed)
+	return sourced(bypassing(serverPicker(settings.servers), bypassed), settings.source)
+}
+
+func sourced(inner proxyPicker, source string) proxyPicker {
+	return func(request *http.Request) (proxyVerdict, error) {
+		verdict, err := inner(request)
+		verdict.source = source
+		return verdict, err
+	}
 }
 
 func serverPicker(servers map[string]string) proxyPicker {

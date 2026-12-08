@@ -173,7 +173,7 @@ func newExchange(ctx context.Context, r Request, policy Policy, timeline *record
 	if err != nil {
 		return nil, err
 	}
-	use, err := policy.useProxy(r, layers)
+	use, err := policy.ProxyUseFor(r.Options, layers, r.Variables)
 	if err != nil {
 		return nil, err
 	}
@@ -319,7 +319,7 @@ func classify(ctx context.Context, err error) Response {
 		return Failed(ErrorTimeout, TimeoutMessage(ctx))
 	case errors.Is(ctx.Err(), context.Canceled):
 		return Failed(ErrorCancelled, locales.New(locales.EngineFailureCancelled, nil))
-	case errors.As(err, &negotiated):
+	case errors.As(err, &negotiated), errors.Is(err, errDatagramProxied):
 		return withLocalized(Failure(ErrorConfig, err.Error()), locales.Find(err))
 	case errors.As(err, &simulated):
 		return Failed(ErrorNetwork, simulated.message())

@@ -357,7 +357,7 @@ export function UpdateState():Promise<main.UpdateState>;
 
 export function WSClose(arg1:string):Promise<void>;
 
-export function WSConnect(arg1:string,arg2:string):Promise<string>;
+export function WSConnect(arg1:string,arg2:string,arg3:engine.SocketRoute):Promise<main.WSOpened>;
 
 export function WSSend(arg1:string,arg2:string):Promise<void>;
 

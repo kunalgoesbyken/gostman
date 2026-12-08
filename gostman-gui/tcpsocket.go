@@ -9,6 +9,7 @@ import (
 	"net/url"
 
 	"github.com/gorilla/websocket"
+	"github.com/kunalgoesbyken/gostman/engine"
 )
 
 const tcpReadChunk = 32 << 10
@@ -18,10 +19,10 @@ type tcpPipe struct {
 	buffer []byte
 }
 
-func (a *App) dialTCP(target *url.URL) (socketPipe, error) {
+func (a *App) dialTCP(target *url.URL, use *engine.ProxyUse) (socketPipe, error) {
 	ctx, cancel := context.WithTimeout(a.ctx, websocket.DefaultDialer.HandshakeTimeout)
 	defer cancel()
-	conn, err := a.sendPolicy().DialSocket(ctx, target.String())
+	conn, err := a.sendPolicy().DialSocket(ctx, use, target.String())
 	if err != nil {
 		return nil, fmt.Errorf("could not connect: %w", err)
 	}

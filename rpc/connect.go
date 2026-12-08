@@ -121,7 +121,7 @@ func dial(target endpoint, options engine.Options, profile engine.Profile, use *
 		"passthrough:///"+target.authority,
 		grpc.WithTransportCredentials(transportCredentials(target, options, policy, failure)),
 		grpc.WithContextDialer(func(ctx context.Context, address string) (net.Conn, error) {
-			conn, err := dialContext(ctx, address)
+			conn, err := dialContext(ctx, "tcp", address)
 			failure.record(err)
 			return conn, err
 		}),

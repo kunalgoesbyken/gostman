@@ -10,6 +10,8 @@
     "couldNotConnect": "Could not connect: {{message}}",
     "connecting": "Connecting to {{url}}",
     "disconnected": "Disconnected",
-    "headersNotSent": "Not sent, because a browser allows only Sec-WebSocket-Protocol on a WebSocket: {{names}}"
+    "headersNotSent": "Not sent, because a browser allows only Sec-WebSocket-Protocol on a WebSocket: {{names}}",
+    "proxyUsed": "Proxy: {{decision}}",
+    "proxyUnavailable": "This request or one of its folders sets a proxy, but the web app cannot use it: the browser opens WebSocket connections itself. Use the desktop app to connect through the proxy."
   }
 }

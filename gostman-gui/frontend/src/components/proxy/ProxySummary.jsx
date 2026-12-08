@@ -4,7 +4,10 @@ import { localizedText } from "../../lib/data/localized"
 import { isProxyNotable } from "../../lib/proxy/proxy"
 
 export function ProxyMarker({ response }) {
-  const proxy = response?.proxy
+  return <ProxyBadge proxy={response?.proxy} />
+}
+
+export function ProxyBadge({ proxy }) {
   if (!proxy?.via || !isProxyNotable(proxy)) return null
   return (
     <Badge variant="outline" title={localizedText(proxy.localized, proxy.text)} className="min-w-0 shrink">

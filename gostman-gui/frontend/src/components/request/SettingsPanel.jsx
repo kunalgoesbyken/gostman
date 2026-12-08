@@ -17,7 +17,7 @@ import { CONDITIONS_TEXT } from "../../lib/conditions/conditionsText"
 import { optionsWithProxy } from "../../lib/proxy/proxy"
 import { REQUEST_SETTINGS_TEXT as TEXT } from "../../lib/request/requestSettingsText"
 import { HTTP_VERSION_CHOICES, RPC_TRANSPORT_CHOICES } from "../../lib/request/requestTransports"
-import { SETTING_HTTP_VERSION, SETTING_NETWORK, SETTING_REDIRECTS, SETTING_RPC_TRANSPORT, SETTING_SEND_COOKIES, SETTING_STORE_COOKIES, SETTING_STREAM, SETTING_TIMEOUT, SETTING_TLS } from "../../lib/request/requestSections"
+import { SETTING_CONDITIONS, SETTING_HTTP_VERSION, SETTING_PROXY, SETTING_REDIRECTS, SETTING_RPC_TRANSPORT, SETTING_SEND_COOKIES, SETTING_STORE_COOKIES, SETTING_STREAM, SETTING_TIMEOUT, SETTING_TLS } from "../../lib/request/requestSections"
 import { collectTags } from "../../lib/request/tags"
 import { DEPTH_SETTINGS, depthLabel, isDepthSetting } from "../../lib/json/jsonDepth"
 import { VIEW_FULL, VIEW_VARIABLES } from "../../lib/request/requestView"
@@ -78,10 +78,10 @@ export function SettingsPanel({ options, settings, address, description, tags, d
             </Select>
           </Field>
         )}
-        {settings.has(SETTING_NETWORK) && (
+        {settings.has(SETTING_PROXY) && (
           <ProxyFields value={options.proxy} unsetLabel={CONDITIONS_TEXT.inherit} target={address} onChange={(proxy) => onChange(optionsWithProxy(options, proxy))} onTest={onTestProxy} />
         )}
-        {settings.has(SETTING_NETWORK) && (
+        {settings.has(SETTING_CONDITIONS) && (
           <ConditionsFields
             value={options.conditions}
             unsetLabel={CONDITIONS_TEXT.inherit}

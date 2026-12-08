@@ -6,6 +6,7 @@ const text = messages('socketSessions', english, (t) => ({
   socketSessions: {
     undefinedVariables: (names) => t('socketSessions.undefinedVariables', { names: formatList(names, 'unit') }),
     headersNotSent: (names) => t('socketSessions.headersNotSent', { names: formatList(names, 'unit') }),
+    proxyUsed: (decision) => t('socketSessions.proxyUsed', { decision }),
   },
 }))
 

@@ -447,5 +447,6 @@ export const webBackend = {
   windowFrame: null,
   webAppUrl: window.location.origin,
   openSocket: openBrowserSocket,
+  proxiesSockets: false,
   unsentSocketHeaders: unsentBrowserHeaders,
 }

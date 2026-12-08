@@ -98,6 +98,8 @@
     "summary": "{{what}}, {{where}}",
     "what": {
       "via": "through the proxy {{via}}",
+      "viaFrom": "through the proxy {{via}} (from {{source}})",
+      "udpDirect": "direct, UDP cannot go through a proxy",
       "off": "direct, the proxy is turned off",
       "bypass": "direct, {{host}} matches the bypass entry {{matched}}",
       "pacDirect": "direct, the PAC script returned DIRECT for {{host}}",
@@ -109,8 +111,15 @@
       "workspace": "set in the workspace network settings",
       "app": "set in the network settings of the app",
       "flag": "set by the --proxy flag",
-      "system": "taken from the system settings"
+      "system": "taken from the system settings",
+      "systemFrom": "taken from {{source}}"
     },
+    "source": {
+      "gnome": "the GNOME settings",
+      "kde": "the KDE settings",
+      "environment": "the environment variables"
+    },
+    "datagramRefused": "The proxy {{via}}, {{where}}, cannot carry UDP. Choose No proxy for this request or folder, or add {{host}} to the bypass hosts, to send it directly.",
     "withheld": "{{summary}}. The proxy {{set}} was not used: {{why}}.",
     "why": {
       "untrusted": "this folder is not trusted yet, so a proxy from its files is not applied",
