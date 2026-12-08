@@ -100,8 +100,8 @@ func (c *Client) SetVariables(overrides map[string]string) {
 func (c *Client) SignIn(token engine.Token) {
 	c.session.SignIn(token)
 	signedIn := engine.OAuth2{AccessToken: token.AccessToken, RefreshToken: token.RefreshToken}
-	for _, field := range tokenFields(&signedIn) {
-		c.learnResolved(field.label, *field.value)
+	for _, secret := range signedIn.Secrets() {
+		c.learnResolved(secretLabel(secret), *secret.Value)
 	}
 }
 

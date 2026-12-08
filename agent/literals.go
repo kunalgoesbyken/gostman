@@ -48,10 +48,10 @@ func withoutLiteralHeaders(raw string) (string, []string) {
 
 func withoutLiteralAuth(auth engine.Auth) (engine.Auth, []string) {
 	var dropped []string
-	for _, field := range authFields(&auth) {
-		if isLiteral(*field.value) {
-			*field.value = ""
-			dropped = append(dropped, strings.TrimPrefix(field.label, hiddenPrefix))
+	for _, secret := range auth.Secrets() {
+		if isLiteral(*secret.Value) {
+			*secret.Value = ""
+			dropped = append(dropped, strings.TrimPrefix(secretLabel(secret), hiddenPrefix))
 		}
 	}
 	return auth, dropped

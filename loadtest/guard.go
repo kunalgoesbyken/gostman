@@ -30,19 +30,9 @@ func Guard(request engine.Request) *redact.Redactor {
 }
 
 func learnAuth(guard *redact.Redactor, auth engine.Auth) {
-	secrets := map[string]string{
-		"password":     auth.Password,
-		"token":        auth.Token,
-		"value":        auth.Value,
-		"clientSecret": auth.OAuth2.ClientSecret,
-		"accessToken":  auth.OAuth2.AccessToken,
-		"refreshToken": auth.OAuth2.RefreshToken,
-		"idToken":      auth.OAuth2.IDToken,
-		"oauthSecret":  auth.OAuth2.Password,
-	}
-	for name, secret := range secrets {
-		if secret != "" {
-			guard.LearnSecret(authLabelPrefix+name, secret)
+	for _, secret := range auth.Secrets() {
+		if *secret.Value != "" {
+			guard.LearnSecret(authLabelPrefix+secret.Name, *secret.Value)
 		}
 	}
 }

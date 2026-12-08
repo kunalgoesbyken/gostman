@@ -18,6 +18,7 @@ const (
 	awsIssuedLabel = hiddenPrefix + "aws.profile"
 	queryPrefix    = hiddenPrefix + "query."
 	bodyPrefix     = hiddenPrefix + "body."
+	authPrefix     = hiddenPrefix + "auth."
 	schemeDivider  = " "
 	cookieDivider  = ";"
 	cookieHeader   = "cookie"
@@ -32,11 +33,6 @@ var credentialHeaders = map[string]bool{
 	"set-cookie":          true,
 }
 
-type secretField struct {
-	label string
-	value *string
-}
-
 func isCredentialHeader(name string) bool {
 	return credentialHeaders[strings.ToLower(strings.TrimSpace(name))]
 }
@@ -49,36 +45,8 @@ func hasPlaceholder(text string) bool {
 	return len(engine.PlaceholderSpans(text)) > 0
 }
 
-func authFields(auth *engine.Auth) []secretField {
-	return append([]secretField{
-		{hiddenPrefix + "auth.password", &auth.Password},
-		{hiddenPrefix + "auth.token", &auth.Token},
-		{hiddenPrefix + "auth.apiKey", &auth.Value},
-		{hiddenPrefix + "aws.secretKey", &auth.AWS.SecretKey},
-		{hiddenPrefix + "aws.sessionToken", &auth.AWS.SessionToken},
-		{hiddenPrefix + "oauth1.consumerSecret", &auth.OAuth1.ConsumerSecret},
-		{hiddenPrefix + "oauth1.tokenSecret", &auth.OAuth1.TokenSecret},
-		{hiddenPrefix + "oauth1.token", &auth.OAuth1.Token},
-		{hiddenPrefix + "oauth1.privateKey", &auth.OAuth1.PrivateKey},
-		{hiddenPrefix + "edgegrid.clientSecret", &auth.EdgeGrid.ClientSecret},
-		{hiddenPrefix + "edgegrid.accessToken", &auth.EdgeGrid.AccessToken},
-		{hiddenPrefix + "jwt.secret", &auth.JWT.Secret},
-		{hiddenPrefix + "jwt.privateKey", &auth.JWT.PrivateKey},
-		{hiddenPrefix + "asap.privateKey", &auth.ASAP.PrivateKey},
-		{hiddenPrefix + "hawk.key", &auth.Hawk.Key},
-		{hiddenPrefix + "wssecurity.password", &auth.WSSecurity.Password},
-		{hiddenPrefix + "kerberos.password", &auth.Kerberos.Password},
-	}, tokenFields(&auth.OAuth2)...)
-}
-
-func tokenFields(config *engine.OAuth2) []secretField {
-	return []secretField{
-		{hiddenPrefix + "oauth.clientSecret", &config.ClientSecret},
-		{hiddenPrefix + "oauth.password", &config.Password},
-		{hiddenPrefix + "oauth.accessToken", &config.AccessToken},
-		{hiddenPrefix + "oauth.refreshToken", &config.RefreshToken},
-		{hiddenPrefix + "oauth.idToken", &config.IDToken},
-	}
+func secretLabel(secret engine.AuthSecret) string {
+	return authPrefix + secret.Name
 }
 
 func isLiteral(value string) bool {
@@ -103,9 +71,9 @@ func literalCredential(headers []engine.HeaderEntry) (string, bool) {
 }
 
 func maskAuth(auth engine.Auth) engine.Auth {
-	for _, field := range authFields(&auth) {
-		if isLiteral(*field.value) {
-			*field.value = redact.Marker(field.label)
+	for _, secret := range auth.Secrets() {
+		if isLiteral(*secret.Value) {
+			*secret.Value = redact.Marker(secretLabel(secret))
 		}
 	}
 	return auth
@@ -234,8 +202,8 @@ func (c *Client) learnCredentials(headers string, auth engine.Auth, variables st
 	if err != nil {
 		return
 	}
-	for _, field := range authFields(&auth) {
-		c.learnResolved(field.label, expansion.Text(*field.value))
+	for _, secret := range auth.Secrets() {
+		c.learnResolved(secretLabel(secret), expansion.Text(*secret.Value))
 	}
 	sent, err := expansion.Headers(headers, auth)
 	if err != nil {
@@ -291,8 +259,8 @@ func (c *Client) absorbShared() {
 		c.guard.Learn(cookiePrefix+cookie.Name, cookie.Value)
 	}
 	for _, token := range c.session.Tokens() {
-		for _, field := range tokenFields(&token) {
-			c.learnResolved(field.label, *field.value)
+		for _, secret := range token.Secrets() {
+			c.learnResolved(secretLabel(secret), *secret.Value)
 		}
 	}
 	if profiles := c.policy.AWSProfiles; profiles != nil {

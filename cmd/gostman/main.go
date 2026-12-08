@@ -332,6 +332,8 @@ mcp
   --workspace <folder>  workspace folder (default: the current folder)
   --env, --allow-protected, --var, --var-from-env, --env-file, --secrets,
   --secrets-env-file, --timeout, --insecure as for run
+  --allow-kerberos      let the agent use the Kerberos ticket of your own session for
+                        Negotiate auth (off by default)
   --cacert, --client-cert, --client-key, --client-cert-pass-env, --proxy,
   --noproxy             as for run
   --oauth-token-env, --oauth-refresh-token-env

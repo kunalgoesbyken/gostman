@@ -5,6 +5,7 @@
 - **Values stay hidden from the agent.** It reads `{{API_TOKEN}}`, never the token, and a secret is filled in only at an address where one of your own requests already sends it.
 - **Protected environments stay out of reach.** An environment marked **Protected** in the app is refused when the server starts or when the agent switches to it with `set_environment`, and a mark added while the session runs stops the next send. See [Protected environments](variables.md#protected-environments). Start the server with `--allow-protected` only when you want the agent to send to it, and the list of hosts above still applies. The agent cannot change the mark: it is not a variable, so `set_variables` and `save_request` leave it alone.
 - **Only hosts you chose.** An agent can reach localhost, the hosts of requests you wrote and hosts you add with `--allow-host`. Any other host is refused.
+- **Your Kerberos ticket stays yours.** The agent cannot use the ticket of your own session for Negotiate auth unless you start the server with `--allow-kerberos`; without it a Kerberos request comes back as unavailable. The hosts above still apply.
 - **It runs on your machine.** The server is a local process and sends requests straight to those hosts. What it keeps (responses, saved requests, a journal of changes) stays in the app's data folder and your workspace.
 - **You can see everything it did.** Every call appears in the desktop app's History under its session name, and the [Agent activity](#see-what-an-agent-did) window lists the calls, hosts and saved requests of each session. The details are under [Safety](#safety).
 
@@ -84,7 +85,7 @@ Calls appear in any storage; the hosts and the saved changes need the workspace 
 
 Every response the agent gets is also handed to the Gostman desktop app on the same machine, which lists it in History and in the request's response panel, labelled with the session name, so you can review what the agent sent and what came back. The responses go to the app's data folder, never to the workspace, with every variable value, credential header and cookie hidden as in the agent's answers, so the stored copy holds nothing the agent was not shown. Requests that arrive this way lose their scripts, OAuth sign-in, local commands and file reads before they reach History. `--keep-responses=false` turns this off.
 
-`gostman mcp` takes `--workspace`, `--env`, `--allow-protected`, `--var`, `--var-from-env`, `--env-file`, `--secrets`, `--secrets-env-file`, `--allow-host`, `--block-private`, `--expose-tag`, `--oauth-token-env`, `--oauth-refresh-token-env`, `--session` and `--keep-responses`, plus the network flags of `gostman run`: `--timeout`, `--insecure`, `--cacert`, `--client-cert`, `--client-key`, `--client-cert-pass-env`, `--proxy` and `--noproxy`. See [Command line](cli.md).
+`gostman mcp` takes `--workspace`, `--env`, `--allow-protected`, `--allow-kerberos`, `--var`, `--var-from-env`, `--env-file`, `--secrets`, `--secrets-env-file`, `--allow-host`, `--block-private`, `--expose-tag`, `--oauth-token-env`, `--oauth-refresh-token-env`, `--session` and `--keep-responses`, plus the network flags of `gostman run`: `--timeout`, `--insecure`, `--cacert`, `--client-cert`, `--client-key`, `--client-cert-pass-env`, `--proxy` and `--noproxy`. See [Command line](cli.md).
 
 ### Over HTTP
 

@@ -25,6 +25,7 @@ const (
 type serving struct {
 	settings agent.Settings
 	listen   int
+	kerberos bool
 	network  *networkSettings
 }
 
@@ -49,6 +50,7 @@ func parseServing(arguments []string) (serving, error) {
 	flags.Var(&exposed, "expose-tag", "")
 	flags.IntVar(&timeoutMs, "timeout", 0, "")
 	flags.BoolVar(&settings.Insecure, "insecure", false, "")
+	flags.BoolVar(&parsed.kerberos, "allow-kerberos", false, "")
 	flags.IntVar(&parsed.listen, "listen", 0, "")
 	sessionFlag(flags, &settings.Session)
 	keepFlag(flags, &settings.Keep, true)
@@ -87,7 +89,9 @@ func (s *serving) connect() error {
 	if err != nil {
 		return err
 	}
-	s.settings.Policy.Kerberos = kerberos.Open
+	if s.kerberos {
+		s.settings.Policy.Kerberos = kerberos.Open
+	}
 	s.settings.Policy.Network, err = s.network.network(stored)
 	return err
 }

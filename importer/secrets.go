@@ -172,26 +172,10 @@ func (r *redactor) json(source string) string {
 }
 
 func (r *redactor) auth(auth engine.Auth) engine.Auth {
-	auth.Password = r.value("PASSWORD", auth.Password)
-	auth.Token = r.value("TOKEN", auth.Token)
-	auth.Value = r.value("VALUE", auth.Value)
-	auth.OAuth2.ClientSecret = r.value("CLIENT_SECRET", auth.OAuth2.ClientSecret)
-	auth.OAuth2.Password = r.value("OAUTH_PASSWORD", auth.OAuth2.Password)
 	auth.OAuth2 = auth.OAuth2.WithoutTokens()
-	auth.AWS.SecretKey = r.value("SECRET_KEY", auth.AWS.SecretKey)
-	auth.AWS.SessionToken = r.value("SESSION_TOKEN", auth.AWS.SessionToken)
-	auth.OAuth1.ConsumerSecret = r.value("CONSUMER_SECRET", auth.OAuth1.ConsumerSecret)
-	auth.OAuth1.Token = r.value("OAUTH1_TOKEN", auth.OAuth1.Token)
-	auth.OAuth1.TokenSecret = r.value("TOKEN_SECRET", auth.OAuth1.TokenSecret)
-	auth.OAuth1.Verifier = r.value("OAUTH1_VERIFIER", auth.OAuth1.Verifier)
-	auth.OAuth1.PrivateKey = r.value("PRIVATE_KEY", auth.OAuth1.PrivateKey)
-	auth.EdgeGrid.ClientToken = r.value("EDGEGRID_CLIENT_TOKEN", auth.EdgeGrid.ClientToken)
-	auth.EdgeGrid.ClientSecret = r.value("EDGEGRID_SECRET", auth.EdgeGrid.ClientSecret)
-	auth.EdgeGrid.AccessToken = r.value("EDGEGRID_TOKEN", auth.EdgeGrid.AccessToken)
-	auth.JWT.Secret = r.value("JWT_SECRET", auth.JWT.Secret)
-	auth.JWT.PrivateKey = r.value("JWT_PRIVATE_KEY", auth.JWT.PrivateKey)
-	auth.ASAP.PrivateKey = r.value("ASAP_PRIVATE_KEY", auth.ASAP.PrivateKey)
-	auth.Hawk.Key = r.value("HAWK_KEY", auth.Hawk.Key)
+	for _, secret := range auth.Secrets() {
+		*secret.Value = r.value(secret.Name, *secret.Value)
+	}
 	return auth
 }
 

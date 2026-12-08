@@ -1,6 +1,7 @@
 import { findMethod } from './grpc'
 import { GRPC_STREAM_TEXT as TEXT } from './grpcText'
 import { prepareOutgoing } from '../run/execution'
+import { confirmProtected } from '../run/protectedGuard'
 import { UNRESOLVED_TEXT } from '../response/unresolvedText'
 import { errorBodyOf, messageOf } from '../response/responseError'
 import { ENTRY_ERROR, ENTRY_INFO, ENTRY_RECEIVED, ENTRY_SENT, ENTRY_WARNING, createSessionLog, textEntry } from '../realtime/sessionLog'
@@ -137,6 +138,7 @@ export function createGrpcStreamActions(backend) {
       log(tabId, { kind: ENTRY_ERROR, text: TEXT.notStreaming })
       return
     }
+    if (!(await confirmProtected([tab.request])) || sessionOf(tabId).status !== STREAM_IDLE) return
     sequence += 1
     const link = { id: `grpc-live-${sequence}`, ended: false, limitMs: 0, requested: false, referenced: {} }
     links.set(tabId, link)
