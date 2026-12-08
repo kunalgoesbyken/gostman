@@ -16,7 +16,7 @@ import (
 const homePrefix = "~"
 
 var (
-	errFilesUnavailable = markUnavailable(locales.Errorf(locales.EngineFilesUnavailable, fileExample()))
+	errFilesUnavailable = MarkUnavailable(locales.Errorf(locales.EngineFilesUnavailable, fileExample()))
 	errRelativeFilePath = locales.Errorf(locales.EngineFilesRelativePath, fileExample())
 	errFilesHTTPOnly    = locales.Errorf(locales.EngineFilesHttpOnly, fileExample())
 )

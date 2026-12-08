@@ -8,9 +8,10 @@ import (
 	"github.com/kunalgoesbyken/gostman/locales"
 )
 
-func negotiateHeader(provider KerberosProvider, user *url.Userinfo, via *url.URL) (http.Header, error) {
+func negotiateHeader(use *ProxyUse, user *url.Userinfo, via *url.URL) (http.Header, error) {
+	provider := use.kerberos()
 	if provider == nil {
-		return nil, locales.Caused(locales.EngineKerberosUnavailable, nil, errKerberosUnavailable)
+		return nil, use.kerberosRefusal()
 	}
 	spn, err := negotiateSPN("", via)
 	if err != nil {

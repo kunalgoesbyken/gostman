@@ -10,7 +10,7 @@ func (u unavailable) Unwrap() error { return u.error }
 
 func (u unavailable) Unavailable() bool { return true }
 
-func markUnavailable(err error) error {
+func MarkUnavailable(err error) error {
 	return unavailable{err}
 }
 

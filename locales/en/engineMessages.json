@@ -174,6 +174,7 @@
   },
   "kerberos": {
     "unavailable": "Kerberos sign-in works only in the desktop app and the Gostman command line, because they use your own ticket. The web app and the hosted proxy have no ticket to send. Open this request in the desktop app, or run it with gostman run or gostman send.",
+    "agentOff": "Kerberos sign-in is off for this agent, because it would use the ticket of your own session. Restart gostman mcp with --allow-kerberos to turn it on.",
     "untrusted": "Kerberos sign-in uses your own identity, so this folder has to be trusted first. Trust the folder, then send again.",
     "provider": "Kerberos sign-in failed. {{detail}}",
     "keytabUnavailable": "A keytab is read from disk, which only the desktop app and gostman run or send with --allow-files may do.",

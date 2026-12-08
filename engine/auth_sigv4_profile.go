@@ -14,7 +14,7 @@ type AWSCredentials struct {
 	Region       string
 }
 
-var errAWSUnavailable = markUnavailable(locales.Errorf(locales.EngineAwsUnavailable, nil))
+var errAWSUnavailable = MarkUnavailable(locales.Errorf(locales.EngineAwsUnavailable, nil))
 
 type AWSProfiles interface {
 	Credentials(ctx context.Context, profile string) (AWSCredentials, error)

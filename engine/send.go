@@ -45,6 +45,7 @@ type Policy struct {
 	RecordBody        bool
 	AWSProfiles       AWSProfiles
 	Kerberos          KerberosProvider
+	KerberosRefusal   error
 	Chance            *Chance
 	ProxyOverrides    bool
 	ProxyWithheld     string

@@ -81,7 +81,7 @@ func splitCommand(line string) []string {
 
 func (s *Source) fromProcess(ctx context.Context, name, line string) (engine.AWSCredentials, error) {
 	if !s.commands {
-		return engine.AWSCredentials{}, locales.Errorf(locales.EngineAwsCommandsOff, locales.Params{"profile": name})
+		return engine.AWSCredentials{}, engine.MarkUnavailable(locales.Errorf(locales.EngineAwsCommandsOff, locales.Params{"profile": name}))
 	}
 	if credentials, found := s.recall(line); found {
 		return credentials, nil

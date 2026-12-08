@@ -69,6 +69,7 @@ const (
 	EngineGrpcRepeatedTrailers             Code = "engineMessages.grpc.repeatedTrailers"
 	EngineGrpcUploadedFileUnsafe           Code = "engineMessages.grpc.uploadedFileUnsafe"
 	EngineGrpcUploadedFilesLimit           Code = "engineMessages.grpc.uploadedFilesLimit"
+	EngineKerberosAgentOff                 Code = "engineMessages.kerberos.agentOff"
 	EngineKerberosBadSpn                   Code = "engineMessages.kerberos.badSpn"
 	EngineKerberosBadToken                 Code = "engineMessages.kerberos.badToken"
 	EngineKerberosCacheKind                Code = "engineMessages.kerberos.cacheKind"

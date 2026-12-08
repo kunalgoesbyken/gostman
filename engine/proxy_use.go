@@ -10,6 +10,7 @@ import (
 type ProxyUse struct {
 	choice   ProxyChoice
 	provider KerberosProvider
+	refusal  error
 
 	mu   sync.Mutex
 	last *ProxyDecision
@@ -22,7 +23,7 @@ func (p Policy) NewProxyUse(options Options, layers []Layer, expansion *Expansio
 	if err != nil {
 		return nil, err
 	}
-	return &ProxyUse{choice: choice, provider: p.Kerberos}, nil
+	return &ProxyUse{choice: choice, provider: p.Kerberos, refusal: p.kerberosRefusal()}, nil
 }
 
 func (u *ProxyUse) Decision() *ProxyDecision {
@@ -45,6 +46,13 @@ func (u *ProxyUse) kerberos() KerberosProvider {
 		return nil
 	}
 	return u.provider
+}
+
+func (u *ProxyUse) kerberosRefusal() error {
+	if u == nil {
+		return errKerberosUnavailable
+	}
+	return u.refusal
 }
 
 func (u *ProxyUse) setting() Proxy {
@@ -97,5 +105,5 @@ func (n *Network) connectHeader(ctx context.Context, via *url.URL, _ string) (ht
 	if !plan.negotiate {
 		return nil, nil
 	}
-	return negotiateHeader(use.kerberos(), plan.user, via)
+	return negotiateHeader(use, plan.user, via)
 }
