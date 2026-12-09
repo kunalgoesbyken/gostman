@@ -4,6 +4,8 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 
 ## [Unreleased]
 
+## [1.28.0] - 2026-12-09
+
 ### Added
 
 - **Sort A to Z** and **Sort Z to A** in the collection tree. They are in a folder's **More** menu (a top-level folder is a collection, so this sorts a collection too) and in the **Sort the top level** button next to the sidebar search. It is a one-time action, not a view: folders come first, then requests, each by name, with numbers counted by value so `Request 2` comes before `Request 10`. The new order is saved with the collection (in a workspace folder only the `order` in each file changes), shows a notice with **Undo**, and nothing sorts by itself afterwards. See [Sort A to Z](docs/collections-and-git.md#sort-a-to-z).
@@ -25,6 +27,8 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 
 ### Fixed
 
+- Importing a large Postman collection (or any large file) in the hosted web app ([#66](https://github.com/kunalgoesbyken/gostman/issues/66)). The imported result is several times the size of the file, so a collection of about 1.5 MB already went over the 4.5 MB the hosted function can answer with and the import failed. The web app now sends big imports and gets the result back compressed, and the import limit is the same 10 MB as in the desktop app (a result up to 40 MB). Other web tools (OpenAPI viewer, lint, diff) keep their limits.
+- The landing page tells Mac visitors how to open the app the first time ([#67](https://github.com/kunalgoesbyken/gostman/issues/67)): the app is not notarized, so macOS says it "could not verify Gostman is free of malware" until you choose **Open Anyway** in **System Settings**, **Privacy & Security**, or install with Homebrew.
 - A connected WebSocket or MQTT session no longer moves to the next request you open from the sidebar. Before, that request replaced the preview tab and took over the live connection, its log and its Disconnect button; connecting now keeps the tab.
 - The secret redactor behind exports (**Include credentials** off) now hides Kerberos and WS-Security passwords. Before, they were left in the file in plain text.
 - Opening a live gRPC stream against a protected environment now asks "Send to Production?" like **Send** does, instead of opening it without a question.

@@ -201,6 +201,7 @@ Browsers cannot call arbitrary APIs directly, so the web version relays requests
 - The web app has no proxy, CA certificate or client certificate settings. Use the desktop app, or start `gostman relay` with `--proxy`, `--cacert` or `--client-cert`.
 - A gRPC stream is collected and shown when it ends. Messages for a client stream are written up front as a JSON array.
 - Responses larger than 3 MB are truncated. The desktop app reads up to 50 MB.
+- Imports are limited to 10 MB of files, the same as the desktop app. Use the desktop app or `gostman import` for anything larger.
 
 To run the web app and its proxy on your own server, see [Self-hosting the web app](self-hosting.md).
 

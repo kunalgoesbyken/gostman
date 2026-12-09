@@ -51,6 +51,8 @@ const PLATFORMS = [...groupByOs(DOWNLOADS).map((group) => group.name), "the web"
 
 const AVAILABILITY = `Open source · ${formatList(PLATFORMS)}`
 
+const MACOS_FIRST_LAUNCH = "On a Mac, macOS blocks the first launch because the app is not notarized yet. Open Gostman once, then go to System Settings, Privacy & Security and choose Open Anyway. Installing with Homebrew skips this."
+
 const WEB_REACH = "The web version calls public APIs. For localhost and private networks, use the desktop app or run gostman relay."
 
 const introStep = (step) => ({ "--intro-step": step })
@@ -119,9 +121,14 @@ function CallToActions({ onGetStarted, className, style }) {
   const download = downloadFor(os)
   const isWebFirst = os !== null && !download
   return (
-    <div className={cn("relative z-20 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center", className)} style={style}>
+    <div className={cn("relative z-20 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:flex-wrap sm:items-center", className)} style={style}>
       <DownloadDropdown primary={download} variant={isWebFirst ? "outline" : undefined} />
       <TryWebButton onClick={onGetStarted} isPrimary={isWebFirst} />
+      {os === "macos" && (
+        <p className="text-xs text-muted-foreground [text-wrap:balance] sm:basis-full sm:text-center">
+          {MACOS_FIRST_LAUNCH} <a href={`${docPath("getting-started")}#install-the-desktop-app`} className="underline underline-offset-2">Steps</a>
+        </p>
+      )}
     </div>
   )
 }

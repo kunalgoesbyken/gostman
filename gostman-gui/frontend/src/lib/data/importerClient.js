@@ -1,6 +1,5 @@
 import { formatBytes } from '../byteSize'
 import { IMPORT_TEXT } from './importText'
-import { webLimitMessage, webLimitMessageFor } from './importLimits'
 import { OPEN_LINK_TEXT } from './openLinkText'
 import { readZip } from './zipReader'
 
@@ -76,8 +75,6 @@ async function expandArchives(entries) {
       expanded.push(entry)
       continue
     }
-    const oversizedOnWeb = webLimitMessage(entry.file.size)
-    if (oversizedOnWeb) throw new Error(oversizedOnWeb)
     if (entry.file.size > MAX_FILE_SIZE) throw new Error(IMPORT_TEXT.tooLarge(entry.name, formatBytes(entry.file.size), formatBytes(MAX_FILE_SIZE)))
     expanded.push(...await readZip(await entry.file.arrayBuffer(), { files: MAX_FILES, bytes: MAX_FILE_SIZE }))
   }
@@ -95,8 +92,6 @@ export async function readImportFiles(given) {
   if (relevant.length === 0) return { error: IMPORT_TEXT.noFiles }
   if (relevant.length > MAX_FILES) return { error: IMPORT_TEXT.tooMany(MAX_FILES) }
   const total = relevant.reduce((sum, { file }) => sum + file.size, 0)
-  const oversizedOnWeb = webLimitMessage(total)
-  if (oversizedOnWeb) return { error: oversizedOnWeb }
   const oversized = relevant.find(({ file }) => file.size > MAX_FILE_SIZE)
   if (oversized) return { error: IMPORT_TEXT.tooLarge(oversized.name, formatBytes(oversized.file.size), formatBytes(MAX_FILE_SIZE)) }
   if (total > MAX_FILE_SIZE) return { error: IMPORT_TEXT.totalTooLarge(formatBytes(MAX_FILE_SIZE)) }
@@ -116,8 +111,6 @@ export function createImporterClient(backend) {
 
   async function read(files, format, options) {
     const query = { action: 'import', format, files, options }
-    const oversized = webLimitMessageFor(query)
-    if (oversized) return { success: false, error: oversized }
     try {
       const reply = await ask(query)
       return { success: true, ...reply, label: reply.sources.map((source) => source.name).join(', ') }

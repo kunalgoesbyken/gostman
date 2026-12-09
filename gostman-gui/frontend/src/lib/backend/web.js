@@ -167,11 +167,21 @@ function proxyUrl(query) {
   return `${relay.origin}${PROXY_PATH}${query ? `?${query}` : ''}`
 }
 
-async function postJSON(query, payload, signal) {
+const GZIP_REQUEST_FLOOR = 1024 * 1024
+
+async function gzipBody(text) {
+  if (text.length <= GZIP_REQUEST_FLOOR || typeof CompressionStream === 'undefined') return { body: text, headers: {} }
+  const compressed = new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'))
+  return { body: await new Response(compressed).blob(), headers: { 'Content-Encoding': 'gzip' } }
+}
+
+async function postJSON(query, payload, signal, { compress = false } = {}) {
+  const text = JSON.stringify(payload)
+  const { body, headers } = compress ? await gzipBody(text) : { body: text, headers: {} }
   const response = await reach(proxyUrl(query), {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
+    headers: { 'Content-Type': 'application/json', ...headers },
+    body,
     signal,
   })
   const contentType = response.headers.get('content-type') || ''
@@ -395,7 +405,7 @@ export const webBackend = {
   lint: (query) => postJSON('lint=1', query),
   diff: (query) => postJSON('diff=1', query),
   openapiPageSize: OPENAPI_PAGE_SIZE,
-  importer: (query) => postJSON('import=1', query),
+  importer: (query) => postJSON('import=1', query, undefined, { compress: true }),
   scan: (query) => postJSON('scan=1', query),
   fetchLink: (address) => postJSON('link=1', { url: address }),
   describeGrpc: (request, variables) => postForResult('grpc=describe', toGrpcTarget(request, variables), 'schema'),

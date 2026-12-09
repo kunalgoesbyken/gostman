@@ -1,12 +1,15 @@
 package handler
 
 import (
+	"compress/gzip"
 	"context"
 	"encoding/json"
+	"io"
 	"log"
 	"mime"
 	"net/http"
 	"net/url"
+	"strings"
 	"time"
 
 	"github.com/kunalgoesbyken/gostman/deeplink"
@@ -27,7 +30,8 @@ const (
 	maxOpenAPIRefs       = 10
 	maxOpenAPIBytes      = openapi.DefaultMaxBytes
 	maxImportBytes       = 10 << 20
-	maxImportReplyBytes  = 12 << 20
+	maxImportReplyBytes  = 40 << 20
+	gzipReplyFloor       = 1 << 20
 	maxLinkBytes         = 4 << 20
 
 	actionDescribe = "describe"
@@ -117,7 +121,9 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "cross-site requests are not allowed", http.StatusForbidden)
 		return
 	}
-	r.Body = http.MaxBytesReader(w, r.Body, maxRequestBytes)
+	if !limitRequestBody(w, r) {
+		return
+	}
 
 	query := r.URL.Query()
 	switch {
@@ -144,7 +150,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	case query.Has("diff"):
 		writeJSON(w, diffSpecs(r))
 	case query.Has("import"):
-		writeJSON(w, runImport(r))
+		writeImport(w, r)
 	case query.Has("scan"):
 		writeJSON(w, scanSecrets(r))
 	case query.Has("curl"):
@@ -309,6 +315,35 @@ func diffSpecs(r *http.Request) diff.Reply {
 	return reply
 }
 
+func writeImport(w http.ResponseWriter, r *http.Request) {
+	reply := runImport(r)
+	encoded, err := json.Marshal(reply)
+	if err == nil && len(encoded) > maxImportReplyBytes {
+		encoded, err = json.Marshal(importer.Reply{Error: "the result is too large for the web app"})
+	}
+	if err != nil {
+		log.Printf("proxy: failed to encode import reply: %v", err)
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if len(encoded) > gzipReplyFloor && acceptsGzip(r) {
+		w.Header().Set("Content-Encoding", "gzip")
+		w.Header().Add("Vary", "Accept-Encoding")
+		compressor := gzip.NewWriter(w)
+		if _, err := compressor.Write(append(encoded, '\n')); err != nil {
+			log.Printf("proxy: failed to write response: %v", err)
+		}
+		if err := compressor.Close(); err != nil {
+			log.Printf("proxy: failed to write response: %v", err)
+		}
+		return
+	}
+	if _, err := w.Write(append(encoded, '\n')); err != nil {
+		log.Printf("proxy: failed to write response: %v", err)
+	}
+}
+
 func runImport(r *http.Request) importer.Reply {
 	var query importer.Query
 	if err := json.NewDecoder(r.Body).Decode(&query); err != nil {
@@ -318,11 +353,44 @@ func runImport(r *http.Request) importer.Reply {
 		OpenAPI:  openapi.Options{Policy: Policy, MaxBytes: maxImportBytes, MaxRefs: maxOpenAPIRefs},
 		MaxBytes: maxImportBytes,
 	}
-	reply := importer.Handle(r.Context(), query, config)
-	if encoded, err := json.Marshal(reply); err == nil && len(encoded) > maxImportReplyBytes {
-		return importer.Reply{Error: "the result is too large for the web app"}
+	return importer.Handle(r.Context(), query, config)
+}
+
+func limitRequestBody(w http.ResponseWriter, r *http.Request) bool {
+	body := http.MaxBytesReader(w, r.Body, maxRequestBytes)
+	switch strings.ToLower(strings.TrimSpace(r.Header.Get("Content-Encoding"))) {
+	case "", "identity":
+		r.Body = body
+		return true
+	case "gzip":
+		unpacked, err := gzip.NewReader(body)
+		if err != nil {
+			http.Error(w, "the request body is not valid gzip", http.StatusBadRequest)
+			return false
+		}
+		r.Body = struct {
+			io.Reader
+			io.Closer
+		}{http.MaxBytesReader(w, io.NopCloser(unpacked), maxRequestBytes), body}
+		r.Header.Del("Content-Encoding")
+		return true
+	default:
+		http.Error(w, "unsupported content encoding", http.StatusUnsupportedMediaType)
+		return false
 	}
-	return reply
+}
+
+func acceptsGzip(r *http.Request) bool {
+	for _, header := range r.Header.Values("Accept-Encoding") {
+		for _, item := range strings.Split(header, ",") {
+			name, parameters, _ := strings.Cut(item, ";")
+			if !strings.EqualFold(strings.TrimSpace(name), "gzip") {
+				continue
+			}
+			return strings.ReplaceAll(strings.ToLower(parameters), " ", "") != "q=0"
+		}
+	}
+	return false
 }
 
 func fetchLink(r *http.Request) deeplink.Reply {
