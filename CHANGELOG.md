@@ -4,6 +4,10 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 
 ## [Unreleased]
 
+### Added
+
+- Scripts can list exactly the variables a request or its folders define ([#68](https://github.com/kunalgoesbyken/gostman/issues/68)). `env.request.all()` returns only the rows of the request's own **Vars** tab and `env.folder.all()` only the variables of its folders, each unmerged: no environment, collection, global or session value is mixed in, even when the name is the same. Only enabled rows are listed, in the order of the tab (no sorting), and `env.request` and `env.folder` also have `get(name)` and `has(name)`. `bru.getAllRequestVars()` and `bru.getAllFolderVars()` return the same. The desktop app, the web app and `gostman run` list the same variables in the same order; a name that is a whole number, such as `10`, comes first in ascending order, like in any JavaScript object. See [Script API](docs/scripting-and-settings.md#script-api) and [Coming from Bruno](docs/coming-from-bruno.md).
+
 ### Fixed
 
 - The address a pre-request script sets can be copied, and **Code** can show it ([#69](https://github.com/kunalgoesbyken/gostman/issues/69)). Open a request's row in the **Timeline** to read the full URL that was sent and press **Copy**. In the **Code** dialog, once a request has been sent and a script changed it (address, method, headers or body), a second selector next to the language switches between **As written** (the request as it is in the editor, still the default) and **As last sent (after scripts)**, which is what went on the wire. The selector is hidden when the two are the same.

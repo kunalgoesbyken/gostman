@@ -7,7 +7,7 @@ import { environmentChain, resolveChain } from './environmentChain'
 import { chosenEnvironment, variableHolders } from './environmentScope'
 import { PROCESS_PREFIX, PROMPT_PREFIX, isPromptName } from './variableNames'
 
-import { SCOPE_COLLECTION, SCOPE_ENVIRONMENT, SCOPE_GLOBAL, SCOPE_SESSION } from '../scripting/scopes'
+import { SCOPE_COLLECTION, SCOPE_ENVIRONMENT, SCOPE_FOLDER, SCOPE_GLOBAL, SCOPE_REQUEST, SCOPE_SESSION } from '../scripting/scopes'
 
 export { SCOPE_COLLECTION, SCOPE_GLOBAL }
 
@@ -207,7 +207,7 @@ const scriptValues = (resolved) => (
   Object.fromEntries(Array.from(resolved).filter(([name]) => !isPromptName(name)).map(([name, { typed }]) => [name, typed]))
 )
 
-const SCRIPT_SCOPES = { global: SCOPE_GLOBAL, collection: SCOPE_COLLECTION, environment: SCOPE_ENVIRONMENT, session: SCOPE_SESSION }
+const SCRIPT_SCOPES = { global: SCOPE_GLOBAL, collection: SCOPE_COLLECTION, environment: SCOPE_ENVIRONMENT, folder: SCOPE_FOLDER, request: SCOPE_REQUEST, session: SCOPE_SESSION }
 
 export function scriptLayers(layers) {
   const groups = []

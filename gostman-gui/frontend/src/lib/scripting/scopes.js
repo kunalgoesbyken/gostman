@@ -4,16 +4,19 @@ export const SCOPE_ENVIRONMENT = 'environment'
 export const SCOPE_SESSION = 'session'
 export const SCOPE_COLLECTION = 'collection'
 export const SCOPE_GLOBAL = 'global'
+export const SCOPE_FOLDER = 'folder'
+export const SCOPE_REQUEST = 'request'
 export const PROCESS_PREFIX = 'process.env.'
 
 const SCOPES = [SCOPE_ENVIRONMENT, SCOPE_SESSION, SCOPE_COLLECTION, SCOPE_GLOBAL]
+const READ_ONLY_SCOPES = [SCOPE_FOLDER, SCOPE_REQUEST]
 
 const storable = (value) => (value !== null && typeof value === 'object' ? JSON.stringify(value) : value)
 
 const asLayers = (layers) => (Array.isArray(layers) ? layers : []).map((layer) => ({ scope: layer?.scope || '', values: { ...layer?.values } }))
 
 function withEveryScope(layers) {
-  const missing = SCOPES.filter((scope) => !layers.some((layer) => layer.scope === scope))
+  const missing = [...SCOPES, ...READ_ONLY_SCOPES].filter((scope) => !layers.some((layer) => layer.scope === scope))
   return [...missing.map((scope) => ({ scope, values: {} })), ...layers]
 }
 
@@ -57,5 +60,15 @@ export function createScopes(source) {
       interpolate: layered.interpolate,
     }
   }
-  return { ...Object.fromEntries(SCOPES.map((scope) => [scope, scopeOf(scope)])), layered, writes }
+  const readOnlyScopeOf = (scope) => {
+    const values = valuesOf(scope)
+    const has = (name) => Object.hasOwn(values, name)
+    return { get: (name) => (has(name) ? values[name] : undefined), has, all: () => ({ ...values }) }
+  }
+  return {
+    ...Object.fromEntries(SCOPES.map((scope) => [scope, scopeOf(scope)])),
+    ...Object.fromEntries(READ_ONLY_SCOPES.map((scope) => [scope, readOnlyScopeOf(scope)])),
+    layered,
+    writes,
+  }
 }

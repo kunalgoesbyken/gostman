@@ -9,7 +9,7 @@ import { postmanAssertions } from './postmanAssertions'
 import { compileScript, describeFailure } from './scriptRuntime'
 import { createRequire } from './modules/require'
 import { schemaAssertions } from './schemaAssertions'
-import { createScopes, SCOPE_COLLECTION, SCOPE_ENVIRONMENT, SCOPE_GLOBAL, SCOPE_SESSION } from './scopes'
+import { createScopes, SCOPE_COLLECTION, SCOPE_ENVIRONMENT, SCOPE_FOLDER, SCOPE_GLOBAL, SCOPE_REQUEST, SCOPE_SESSION } from './scopes'
 import { createCookies } from './scriptCookies'
 import { createUtils } from './utils'
 import { createVisualizer } from './visualize'
@@ -24,6 +24,8 @@ const createEnvironment = (scopes, environmentName) => ({
   session: scopes[SCOPE_SESSION],
   collection: scopes[SCOPE_COLLECTION],
   globals: scopes[SCOPE_GLOBAL],
+  folder: scopes[SCOPE_FOLDER],
+  request: scopes[SCOPE_REQUEST],
 })
 
 function createTestRunner(results) {

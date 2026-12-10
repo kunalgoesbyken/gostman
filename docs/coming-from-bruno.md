@@ -105,6 +105,7 @@ Not carried over, and not listed:
 | The same calls for `Var`, `CollectionVar` and `GlobalEnvVar` | The same calls on `env.session` (session values, never saved, like Bruno's runtime variables), `env.collection` (collection variables) and `env.globals` (the global environment) |
 | `bru.getFolderVar`, `bru.getRequestVar` | `env.get`, which returns the value the request would use |
 | `bru.getAllEnvVars`, `bru.getAllVars`, `bru.getAllCollectionVars`, `bru.getAllGlobalEnvVars` and the `deleteAll` versions | `all()` and `clear()` on the matching object |
+| `bru.getAllRequestVars`, `bru.getAllFolderVars` | `env.request.all()` and `env.folder.all()`: only the request's own variables and only its folders' variables, never merged with another scope (the `bru` calls also run as they are) |
 | `bru.setNextRequest`, `bru.runner.setNextRequest` | `setNextRequest` |
 | `bru.runner.skipRequest`, `bru.runner.stopExecution` | `skipRequest`, `stopExecution` |
 | `bru.runner.iterationData.get(name)`, `.has(name)` | `env.get(name)`, `env.has(name)`: the columns of a data row are variables |
