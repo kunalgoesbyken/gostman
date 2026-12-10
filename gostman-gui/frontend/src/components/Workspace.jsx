@@ -288,6 +288,7 @@ export function LoadedWorkspace({ backend, onBack }) {
   const variables = useAppStore(selectActiveVariables)
   const codeDialogOpen = useAppStore((s) => s.codeDialogOpen)
   const codeSnippets = useAppStore((s) => s.codeSnippets)
+  const sentCodeSnippets = useAppStore((s) => s.sentCodeSnippets)
   const importDialogOpen = useAppStore((s) => s.importDialogOpen)
   const importDialogTab = useAppStore((s) => s.importDialogTab)
   const importDialogFolderId = useAppStore((s) => s.importDialogFolderId)
@@ -562,7 +563,7 @@ export function LoadedWorkspace({ backend, onBack }) {
 
       <Suspense fallback={<DialogPending />}>
         {codeDialogOpen && codeSnippets && (
-          <CodeSnippetDialog snippets={codeSnippets} onSaveFile={actions.saveTextFile} onClose={closeCodeDialog} />
+          <CodeSnippetDialog snippets={codeSnippets} sentSnippets={sentCodeSnippets} onSaveFile={actions.saveTextFile} onClose={closeCodeDialog} />
         )}
         {importDialogOpen && (
           <ImportExportDialog
