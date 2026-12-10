@@ -78,6 +78,22 @@ func (r Request) folderScopes() []variables {
 	return scopes
 }
 
+func (r Request) folderScope() orderedScope {
+	scope := newOrderedScope()
+	for _, folder := range r.Lineage {
+		parsed, err := parseVariables(folder.Variables)
+		if err != nil {
+			continue
+		}
+		for _, name := range objectNames(folder.Variables) {
+			if !isNull(parsed[name]) {
+				scope.add(name, parsed[name])
+			}
+		}
+	}
+	return scope
+}
+
 func (f Folder) label(stage string) string {
 	return stage + " (" + f.Name + ")"
 }

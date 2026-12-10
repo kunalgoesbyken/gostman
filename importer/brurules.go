@@ -49,6 +49,8 @@ func buildBrunoRules() map[string]callRule {
 	rules := map[string]callRule{
 		"bru.getFolderVar":                   rename("env.get"),
 		"bru.getRequestVar":                  rename("env.get"),
+		"bru.getAllFolderVars":               withoutArguments("env.folder.all()"),
+		"bru.getAllRequestVars":              withoutArguments("env.request.all()"),
 		"bru.getProcessEnv":                  processValue,
 		"bru.getEnvName":                     withoutArguments("env.name"),
 		"bru.getRequestName":                 withoutArguments("req.name"),

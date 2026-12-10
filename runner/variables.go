@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 )
@@ -160,12 +161,85 @@ func (r Request) OwnVariables() map[string]string {
 	return requestScope(r.Vars).plain()
 }
 
-func requestScope(text string) variables {
-	scope := variables{}
+type orderedScope struct {
+	values variables
+	order  []string
+}
+
+func newOrderedScope() orderedScope {
+	return orderedScope{values: variables{}}
+}
+
+func (o *orderedScope) add(name string, value json.RawMessage) {
+	if _, held := o.values[name]; !held {
+		o.order = append(o.order, name)
+	}
+	o.values[name] = value
+}
+
+func orderedRequestScope(text string) orderedScope {
+	scope := newOrderedScope()
 	for _, row := range sentRows(text) {
-		scope[row.Key] = row.encoded()
+		scope.add(row.Key, row.encoded())
 	}
 	return scope
+}
+
+func requestScope(text string) variables {
+	return orderedRequestScope(text).values
+}
+
+func objectNames(text string) []string {
+	decoder := json.NewDecoder(strings.NewReader(text))
+	if opening, err := decoder.Token(); err != nil || opening != json.Delim('{') {
+		return nil
+	}
+	var names []string
+	for decoder.More() {
+		token, err := decoder.Token()
+		name, isName := token.(string)
+		if err != nil || !isName {
+			break
+		}
+		names = append(names, name)
+		var skipped json.RawMessage
+		if decoder.Decode(&skipped) != nil {
+			break
+		}
+	}
+	return names
+}
+
+func (v variables) inOrder(order []string) json.RawMessage {
+	var encoded bytes.Buffer
+	written := map[string]bool{}
+	encoded.WriteByte('{')
+	write := func(name string) {
+		if len(written) > 0 {
+			encoded.WriteByte(',')
+		}
+		written[name] = true
+		key, _ := json.Marshal(name)
+		encoded.Write(key)
+		encoded.WriteByte(':')
+		if value := v[name]; len(value) > 0 {
+			encoded.Write(value)
+		} else {
+			encoded.WriteString("null")
+		}
+	}
+	for _, name := range order {
+		if _, held := v[name]; held && !written[name] {
+			write(name)
+		}
+	}
+	for _, name := range slices.Sorted(maps.Keys(v)) {
+		if !written[name] {
+			write(name)
+		}
+	}
+	encoded.WriteByte('}')
+	return encoded.Bytes()
 }
 
 const scopeSession = "session"

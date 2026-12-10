@@ -1,6 +1,7 @@
 package runner
 
 import (
+	"encoding/json"
 	"maps"
 	"slices"
 	"strings"
@@ -11,12 +12,22 @@ const (
 	scopeCollection  = "collection"
 	scopeGlobal      = "global"
 	scopeEnvironment = "environment"
+	scopeFolder      = "folder"
+	scopeRequest     = "request"
 	rootList         = ""
 )
 
 type scriptLayer struct {
-	Scope  string    `json:"scope"`
-	Values variables `json:"values"`
+	Scope  string
+	Values variables
+	Order  []string
+}
+
+func (l scriptLayer) MarshalJSON() ([]byte, error) {
+	return json.Marshal(struct {
+		Scope  string          `json:"scope"`
+		Values json.RawMessage `json:"values"`
+	}{l.Scope, l.Values.inOrder(l.Order)})
 }
 
 type environmentSlot struct {
@@ -109,12 +120,14 @@ func (v *values) scriptLayers(request Request, once variables) []scriptLayer {
 	v.mu.Lock()
 	defer v.mu.Unlock()
 	environment := v.slot(request.Lineage)
+	folder, own := request.folderScope(), orderedRequestScope(request.Vars)
 	return []scriptLayer{
 		{Values: layered(v.process)},
 		{Scope: scopeGlobal, Values: layered(v.globals)},
 		{Scope: scopeCollection, Values: layered(v.collectionLists(request.Lineage)...)},
 		{Scope: scopeEnvironment, Values: layered(environment.inherited, environment.own)},
-		{Values: layered(append(request.folderScopes(), requestScope(request.Vars))...)},
+		{Scope: scopeFolder, Values: folder.values, Order: folder.order},
+		{Scope: scopeRequest, Values: own.values, Order: own.order},
 		{Scope: scopeSession, Values: layered(v.session)},
 		{Values: layered(once)},
 	}

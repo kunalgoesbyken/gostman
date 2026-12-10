@@ -1,4 +1,4 @@
-import { PROCESS_PREFIX, SCOPE_COLLECTION, SCOPE_ENVIRONMENT, SCOPE_GLOBAL, SCOPE_SESSION } from './scopes'
+import { PROCESS_PREFIX, SCOPE_COLLECTION, SCOPE_ENVIRONMENT, SCOPE_FOLDER, SCOPE_GLOBAL, SCOPE_REQUEST, SCOPE_SESSION } from './scopes'
 import { pause } from '../dataUtils'
 
 const VARIABLE_FAMILIES = { Var: SCOPE_SESSION, EnvVar: SCOPE_ENVIRONMENT, GlobalEnvVar: SCOPE_GLOBAL, CollectionVar: SCOPE_COLLECTION }
@@ -32,6 +32,11 @@ const variableCalls = (scopes) => Object.fromEntries(Object.entries(VARIABLE_FAM
   [`deleteAll${family}s`, scopes[scope].clear],
 ]))
 
+const readOnlyCalls = (scopes) => ({
+  getAllFolderVars: scopes[SCOPE_FOLDER].all,
+  getAllRequestVars: scopes[SCOPE_REQUEST].all,
+})
+
 const iterationData = (layered, session) => ({
   get: (name) => (name === undefined ? layered.all() : layered.get(name)),
   has: layered.has,
@@ -44,6 +49,7 @@ export function createBruno({ scopes, environmentName, flow, request, cookies, s
   const send = (options, callback) => respond(sendRequest(brunoTarget(options)).then(brunoResponse), callback)
   return {
     ...variableCalls(scopes),
+    ...readOnlyCalls(scopes),
     setEnvVar: environmentWrite(scopes),
     getEnvVar: unsavedFirst(scopes, 'get'),
     hasEnvVar: unsavedFirst(scopes, 'has'),
