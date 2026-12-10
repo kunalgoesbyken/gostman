@@ -70,6 +70,10 @@ export const FOOTER_COLUMNS = [
   {
     title: "Project",
     links: [
+      internal("About", docPath("project")),
+      internal("Contact", `${docPath("project")}#reporting-a-problem`),
+      internal("Privacy", `${docPath("getting-started")}#what-gostman-connects-to`),
+      external("Licence (MIT)", `${REPOSITORY_URL}/blob/main/LICENSE`),
       external("Source on GitHub", REPOSITORY_URL, "github"),
       external("Report an issue", ISSUES_URL),
       external("Releases", RELEASES_URL),
