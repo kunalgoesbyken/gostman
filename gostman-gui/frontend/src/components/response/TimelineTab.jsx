@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { ChevronDown, ChevronRight, Eye, EyeOff, FileCode, KeyRound } from 'lucide-react'
 import { SimulationSummary } from '../conditions/SimulationMarker'
 import { ProxySummary } from '../proxy/ProxySummary'
+import { CopyTextButton } from '../request/CopyTextButton'
 import { CertificateChain } from './CertificateChain'
 import { ConsoleLine } from './ConsolePanel'
 import { TestRow, countPassed } from './TestResults'
@@ -117,6 +118,12 @@ function HeaderList({ title, headers }) {
 function HopDetails({ hop }) {
   return (
     <div className="flex flex-col gap-3 pt-2">
+      {hop.url && (
+        <div className="flex items-start gap-2">
+          <span dir="auto" className="min-w-0 flex-1 break-all font-mono text-2xs text-foreground">{hop.url}</span>
+          <CopyTextButton text={hop.url} />
+        </div>
+      )}
       <dl className="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-4 gap-y-0.5 text-2xs">
         {hopFacts(hop).map(([label, value]) => (
           <div key={label} className="contents">

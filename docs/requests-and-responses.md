@@ -392,6 +392,7 @@ Search works in the Pretty and Raw views, across the whole body, also for large 
 
 The Timeline tab shows the total time and the number of requests, then a legend with DNS, Connect, TLS, TTFB and Download times. When the send followed redirects, a **Redirect chain** table lists each hop with its step number, status, URL and time. Each request in the chain, including redirects, has a row with its method, URL, status, total time and a bar for its phases. Open a row to see:
 
+- The full URL that was sent, with a **Copy** button. A script can change the address at send time, so this is the one to copy when the URL field no longer matches.
 - Remote address, Protocol and whether the connection was new or reused.
 - TLS version and cipher, and the certificate subject and issuer.
 - The **Certificate chain** the server presented: for each certificate the subject, issuer, validity dates, the names it covers (DNS names and IP addresses), serial number, SHA-256 fingerprint, key and signature algorithms. An expired certificate, or one that expires within 30 days, is flagged.

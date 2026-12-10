@@ -4,6 +4,10 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 
 ## [Unreleased]
 
+### Fixed
+
+- The address a pre-request script sets can be copied, and **Code** can show it ([#69](https://github.com/kunalgoesbyken/gostman/issues/69)). Open a request's row in the **Timeline** to read the full URL that was sent and press **Copy**. In the **Code** dialog, once a request has been sent and a script changed it (address, method, headers or body), a second selector next to the language switches between **As written** (the request as it is in the editor, still the default) and **As last sent (after scripts)**, which is what went on the wire. The selector is hidden when the two are the same.
+
 ## [1.28.0] - 2026-12-09
 
 ### Added

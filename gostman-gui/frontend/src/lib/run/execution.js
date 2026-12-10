@@ -389,7 +389,7 @@ export function createExecutor(backend) {
       runs.push(outputRun(response))
     }
     const resolvedUrl = shownUrl(response.url, resolveLayers(scopeLayers(store(), request, referenced)), outgoing.auth)
-    return { auth: request.auth, response, tests: report(runs), extraction, resolvedUrl, operation: contractRun?.operation || '', spec: contractRun?.spec || '' }
+    return { auth: request.auth, response, tests: report(runs), extraction, resolvedUrl, operation: contractRun?.operation || '', spec: contractRun?.spec || '', sent: { request: outgoing, variables: variablesText(request, referenced) } }
   }
 
   return async function execute(original, sendId, prompts = askEveryTime) {

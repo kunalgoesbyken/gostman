@@ -137,6 +137,7 @@ function folderDeletionMessage(folder) {
 
 
 let sendSequence = 0
+const lastSent = new WeakMap()
 
 export function createWorkspaceActions(backend) {
   const cancelTab = (tab) => {
@@ -323,7 +324,8 @@ export function createWorkspaceActions(backend) {
     sendSequence += 1
     const pendingId = `${tab.id}-${sendSequence}`
     store().startTabRequest(tab.id, pendingId)
-    const { auth, response, tests, extraction } = await execute(request, pendingId)
+    const { auth, response, tests, extraction, sent: outgoing } = await execute(request, pendingId)
+    if (outgoing) lastSent.set(response, outgoing)
     store().finishTabRequest(tab.id, pendingId, response, { tests, extraction })
     if (auth.oauth2 !== tab.request.auth.oauth2) setToken(tab.id, auth.oauth2)
     if (!UNRECORDED_ERRORS.includes(response.error)) {
@@ -399,7 +401,10 @@ export function createWorkspaceActions(backend) {
     if (isMcpRequest(activeTab().request)) throw new Error(TEXT.noMcpCode)
     const prepared = await backend.prepare(withInheritance(store(), activeTab().request), activeVariables())
     const { generateAllSnippets } = await import('./codegen/codeGenerator')
-    store().openCodeDialog(generateAllSnippets(prepared))
+    const sent = lastSent.get(activeTab().response)
+    const preparedSent = sent && await backend.prepare(withInheritance(store(), sent.request), sent.variables).catch(() => null)
+    const differs = preparedSent && JSON.stringify(preparedSent) !== JSON.stringify(prepared)
+    store().openCodeDialog(generateAllSnippets(prepared), differs ? generateAllSnippets(preparedSent) : null)
   })
 
   const fillFromCurl = (tabId, parsed) => {

@@ -438,6 +438,7 @@ export const useAppStore = create(
         requestPanel: DEFAULT_REQUEST_PANEL,
         codeDialogOpen: false,
         codeSnippets: null,
+        sentCodeSnippets: null,
         importDialogOpen: false,
         importDialogTab: IMPORT_TAB,
         importDialogFolderId: '',
@@ -859,8 +860,8 @@ export const useAppStore = create(
           return { skipped: skippedNames, joined: joinedNames }
         },
 
-        openCodeDialog: (snippets) => set({ codeDialogOpen: true, codeSnippets: snippets }),
-        closeCodeDialog: () => set({ codeDialogOpen: false, codeSnippets: null }),
+        openCodeDialog: (snippets, sentSnippets = null) => set({ codeDialogOpen: true, codeSnippets: snippets, sentCodeSnippets: sentSnippets }),
+        closeCodeDialog: () => set({ codeDialogOpen: false, codeSnippets: null, sentCodeSnippets: null }),
         openImportDialog: (tab = IMPORT_TAB, folderId = '') => set({ importDialogOpen: true, importDialogTab: tab, importDialogFolderId: folderId }),
         closeImportDialog: () => set({ importDialogOpen: false }),
         openCommandPalette: (mode) => set({ commandPaletteOpen: true, commandPaletteMode: mode === 'requests' ? 'requests' : 'commands' }),

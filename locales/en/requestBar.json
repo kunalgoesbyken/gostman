@@ -56,6 +56,9 @@
     "code": "Code",
     "codeHint": "Generate code",
     "codeLanguage": "Language",
+    "codeSource": "Request",
+    "codeWritten": "As written",
+    "codeSent": "As last sent (after scripts)",
     "codeBody": "Request body",
     "codeSave": "Save as file",
     "urlPlaceholders": {
