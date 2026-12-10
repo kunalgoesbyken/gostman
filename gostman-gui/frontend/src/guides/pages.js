@@ -82,6 +82,7 @@ export const guidePages = [
     faq: {
       heading: "Questions about switching from Postman",
       entries: [
+        { question: "Can I use Postman without an account?", answer: "Only in part. The lightweight API Client in Postman's desktop app sends requests without an account, but saving to collections and using environments and variables need a workspace, and so an account. Gostman needs no account for any of it, in the browser or on the desktop." },
         { question: "Is there a free Postman alternative with no account and a CLI for CI?", answer: "Yes. Gostman needs no account, and gostman run runs a collection in CI from one binary, with JUnit, JSON or HTML reports and a non-zero exit code when a check fails. There is a GitHub Action and a Docker image." },
         { question: "Does it work both in the browser and as a desktop app?", answer: "Yes. The web app at gostman.com/web needs no install or sign-in, and the desktop app runs on Windows, macOS and Linux. The web app relays requests through a hosted proxy, so for localhost use the desktop app or gostman relay." },
         { question: "Can I import my Postman collections and scripts?", answer: `Yes, collections, environments and globals, in the app or with gostman import. ${POSTMAN_SCRIPTS_ON_IMPORT}` },
@@ -89,7 +90,13 @@ export const guidePages = [
         { question: "Is it really free?", answer: "Yes. Gostman is MIT licensed, with no account, no paid tier and no licence key, so every feature in the docs is in the download." },
       ],
     },
-    links: [{ label: "Coming from Postman", href: docPath("coming-from-postman") }, { label: "Gostman vs Postman", href: docPath("gostman-vs-postman") }],
+    links: [
+      { label: "Coming from Postman", href: docPath("coming-from-postman") },
+      { label: "Gostman vs Postman", href: docPath("gostman-vs-postman") },
+      { label: "Bruno alternative", href: "/bruno-alternative" },
+      { label: "Insomnia alternative", href: "/insomnia-alternative" },
+      { label: "Test an API online", href: "/online-api-tester" },
+    ],
   },
   {
     path: "api-tests-in-ci",
@@ -196,7 +203,20 @@ export const guidePages = [
         ],
       },
     ],
-    links: [{ label: "Gostman vs Bruno", href: docPath("gostman-vs-bruno") }, { label: "Coming from Bruno", href: docPath("coming-from-bruno") }],
+    faq: {
+      heading: "Questions about Bruno and Gostman",
+      entries: [
+        { question: "Where does Bruno store collections?", answer: "In a folder on your computer. A Bruno collection holds bruno.json, collection.bru, folder.bru files, one .bru file per request, and an environments folder. Because they are plain files, you can commit them with your code." },
+        { question: "Where does Gostman store collections?", answer: "Also in a folder you choose, with one YAML file per request and one file per environment, so Git is the sync. The web app keeps its data in your browser, and the desktop app can also keep it in its own data folder." },
+        { question: "Can Gostman open my Bruno folder as it is?", answer: "Yes. gostman run reads a Bruno collection folder directly, and the app imports it and exports back to Bruno." },
+      ],
+    },
+    links: [
+      { label: "Gostman vs Bruno", href: docPath("gostman-vs-bruno") },
+      { label: "Coming from Bruno", href: docPath("coming-from-bruno") },
+      { label: "Postman alternative", href: "/postman-alternative" },
+      { label: "Insomnia alternative", href: "/insomnia-alternative" },
+    ],
   },
   {
     path: "insomnia-alternative",
@@ -415,7 +435,7 @@ export const guidePages = [
     path: "grpc-client",
     title: "gRPC client with a GUI, free and open source | Gostman",
     description: "A gRPC client for the desktop and the browser. Call methods with server reflection or .proto files, unary and streaming, with metadata and TLS, and run the same calls as tests in CI.",
-    heading: "A gRPC client for the desktop and the browser",
+    heading: "A gRPC client with a GUI, for the desktop and the browser",
     intro: "Choose GRPC, enter grpc://host:port or grpcs://host:port, and load the services through server reflection or your .proto files. Pick a method, start from a generated example message, and send. The same request runs as a test in CI.",
     sections: [
       {
@@ -467,6 +487,7 @@ export const guidePages = [
     faq: {
       heading: "Questions about the gRPC client",
       entries: [
+        { question: "Is there a gRPC client with a GUI, not just grpcurl?", answer: "Yes. Gostman is a graphical gRPC client: pick a service and method from a list, edit the JSON message, set metadata and read the status and headers in the same window. It runs in the browser and as a desktop app, and the saved calls also run from the command line in CI." },
         { question: "Can I call a gRPC API from the browser?", answer: "Yes. The web app at gostman.com/web calls gRPC servers through its hosted relay, with reflection or .proto files. The relay cannot reach localhost or private addresses, so use the desktop app or gostman relay for those." },
         { question: "Does it work when server reflection is turned off?", answer: "Yes. Add the .proto files, or a whole folder of them, and Gostman compiles them and lists the services. Imports resolve by path inside the folder." },
         { question: "Does Gostman support bidirectional streaming?", answer: "Yes, as a collected call: the messages you write as a JSON array are sent up front, and the replies are shown together when the stream ends. Interactive streams, where you type the next message after reading a reply, are not supported." },
