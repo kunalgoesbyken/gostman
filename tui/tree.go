@@ -123,6 +123,15 @@ func (t tree) indexOfID(id string) int {
 	return max(0, min(t.cursor, len(t.rows)-1))
 }
 
+func (t tree) selectID(id string) tree {
+	for index, row := range t.rows {
+		if !row.isFolder() && t.listed[row.listed].Request.ID == id {
+			t.cursor = index
+		}
+	}
+	return t
+}
+
 func (t tree) current() (treeRow, bool) {
 	if t.cursor < 0 || t.cursor >= len(t.rows) {
 		return treeRow{}, false
