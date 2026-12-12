@@ -4,6 +4,8 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 
 ## [Unreleased]
 
+## [1.29.0] - 2026-12-12
+
 ### Added
 
 - `gostman tui` opens a collection in the terminal: a tree of requests, an editor for the selected request, the response with its tabs, and a Git tab to stage, discard, commit, fetch, pull, push and switch branches. It reads a Gostman workspace folder, a Bruno or OpenCollection folder and an export file; only a Gostman workspace can be edited, and the others are read-only. `--trust` lets the Git tab change anything; without it Git is read-only. `--env`, `--var`, `--var-from-env`, `--allow-protected`, `--allow-files`, `--allow-aws-profiles`, `--secrets` and the network flags work as for `run`. It needs a terminal and exits 2 when input or output is redirected. See [Command line](docs/cli.md#gostman-tui).
