@@ -38,10 +38,23 @@ type requestPane struct {
 	notice   string
 	edit     editor
 	size     *extent
+	scope    func(runner.Request) variableSet
 }
 
 func newRequestPane(editable bool, root string) requestPane {
 	return requestPane{editable: editable, root: root, size: &extent{}}
+}
+
+func (p requestPane) withScope(scope func(runner.Request) variableSet) requestPane {
+	p.scope = scope
+	return p
+}
+
+func (p requestPane) variables() variableSet {
+	if p.scope == nil {
+		return nil
+	}
+	return p.scope(p.current)
 }
 
 func (p requestPane) show(request runner.Request) requestPane {
@@ -59,9 +72,9 @@ func (p requestPane) capturing() bool { return p.mode == modeEditing }
 
 func (p requestPane) keys() string {
 	if p.mode == modeEditing {
-		return "tab/shift+tab field  left/right method  ctrl+s save  esc cancel"
+		return "tab/shift+tab field  left/right method  ctrl+e editor  ctrl+s save  esc cancel"
 	}
-	return "j/k up/down pgup/pgdn scroll  g/G top/bottom  e edit"
+	return "j/k up/down pgup/pgdn scroll  g/G top/bottom  e edit  y curl"
 }
 
 func hasSocketScheme(address string) bool {
@@ -69,7 +82,7 @@ func hasSocketScheme(address string) bool {
 	return slices.ContainsFunc(socketSchemes, func(scheme string) bool { return strings.HasPrefix(lowered, scheme) })
 }
 
-func requestKind(request runner.Request) string {
+func protocolKind(request runner.Request) string {
 	switch {
 	case request.GrpcMethod != "":
 		return "gRPC"
@@ -77,6 +90,15 @@ func requestKind(request runner.Request) string {
 		return "MCP"
 	case request.SocketProtocol != "" || hasSocketScheme(request.URL):
 		return "socket"
+	}
+	return ""
+}
+
+func requestKind(request runner.Request) string {
+	if kind := protocolKind(request); kind != "" {
+		return kind
+	}
+	switch {
 	case request.GraphqlQuery != "" || strings.EqualFold(request.Method, "graphql"):
 		return "GraphQL"
 	case request.Method != "" && !slices.Contains(httpMethods, strings.ToUpper(request.Method)):
@@ -105,7 +127,7 @@ func bodyPreview(request runner.Request) (string, string) {
 	return "none", ""
 }
 
-func headerSection(text string) []string {
+func headerSection(text string, vars variableSet) []string {
 	rows, err := decodeHeaderRows(text)
 	if err != nil {
 		raw, _ := firstLines(text, previewLines)
@@ -114,15 +136,16 @@ func headerSection(text string) []string {
 	section := []string{accent.Render(fmt.Sprintf("Headers (%d)", len(rows)))}
 	for _, row := range rows {
 		line := clean(row.Key) + ": " + clean(row.Value)
-		if !row.Enabled {
-			line = dim.Render(line + "  (disabled)")
+		if row.Enabled {
+			section = append(section, vars.plain(line))
+			continue
 		}
-		section = append(section, line)
+		section = append(section, dim.Render(line+"  (disabled)"))
 	}
 	return section
 }
 
-func bodySection(request runner.Request) []string {
+func bodySection(request runner.Request, vars variableSet) []string {
 	label, text := bodyPreview(request)
 	section := []string{accent.Render("Body") + dim.Render(" ("+clean(label)+")")}
 	if text == "" {
@@ -130,7 +153,9 @@ func bodySection(request runner.Request) []string {
 	}
 	rows, hidden := firstLines(text, previewLines)
 	if request.BodyType == "json" && len(text) <= highlightCapBytes {
-		rows = colorJSON(rows)
+		rows = colorJSONWith(rows, vars)
+	} else {
+		rows = vars.plainRows(rows)
 	}
 	section = append(section, rows...)
 	if hidden > 0 {
@@ -152,14 +177,15 @@ func (p requestPane) readRows() []string {
 	if request.ID == "" {
 		return []string{dim.Render("no request selected")}
 	}
-	rows := []string{bold.Render(clean(request.Name)), methodStyle(request.Method).Render(clean(request.Method)) + " " + clean(request.URL)}
+	vars := p.variables()
+	rows := []string{bold.Render(clean(request.Name)), methodStyle(request.Method).Render(clean(request.Method)) + " " + vars.plain(clean(request.URL))}
 	if len(request.Tags) > 0 {
 		rows = append(rows, dim.Render("tags: "+clean(strings.Join(request.Tags, ", "))))
 	}
 	rows = append(rows, "")
-	rows = append(rows, headerSection(request.Headers)...)
+	rows = append(rows, headerSection(request.Headers, vars)...)
 	rows = append(rows, "")
-	rows = append(rows, bodySection(request)...)
+	rows = append(rows, bodySection(request, vars)...)
 	return append(rows, "", authSection(request))
 }
 
@@ -185,6 +211,8 @@ func (p requestPane) update(msg tea.Msg) (requestPane, tea.Cmd) {
 	switch msg := msg.(type) {
 	case savedMsg:
 		return p.saved(msg), nil
+	case editedMsg:
+		return p.edited(msg), nil
 	case tea.KeyMsg:
 		if p.mode == modeEditing {
 			return p.editing(msg)
@@ -247,6 +275,8 @@ func (p requestPane) editing(key tea.KeyMsg) (requestPane, tea.Cmd) {
 		return p, nil
 	case "ctrl+s":
 		return p.save()
+	case "ctrl+e":
+		return p.external()
 	case "tab":
 		p.edit = p.edit.moved(1)
 		return p, nil

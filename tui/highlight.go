@@ -39,9 +39,14 @@ func stringEnd(row string, start int) int {
 	return len(row)
 }
 
-func colorJSONRow(row string) string {
+func colorJSONRow(row string, vars variableSet) string {
 	var out strings.Builder
 	for i := 0; i < len(row); {
+		if end := vars.tokenEnd(row, i); end > i {
+			out.WriteString(vars.plain(row[i:end]))
+			i = end
+			continue
+		}
 		b := row[i]
 		switch {
 		case b == '"':
@@ -50,7 +55,7 @@ func colorJSONRow(row string) string {
 			if strings.HasPrefix(strings.TrimLeft(row[end:], " "), ":") {
 				style = jsonKey
 			}
-			out.WriteString(style.Render(row[i:end]))
+			out.WriteString(vars.paint(row[i:end], style))
 			i = end
 		case isNumberByte(b):
 			end := i
@@ -82,9 +87,13 @@ func colorJSONRow(row string) string {
 }
 
 func colorJSON(rows []string) []string {
+	return colorJSONWith(rows, nil)
+}
+
+func colorJSONWith(rows []string, vars variableSet) []string {
 	colored := make([]string, len(rows))
 	for i, row := range rows {
-		colored[i] = colorJSONRow(row)
+		colored[i] = colorJSONRow(row, vars)
 	}
 	return colored
 }
