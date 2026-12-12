@@ -82,6 +82,7 @@ func newApp(config Config) (app, error) {
 		response:     newResponsePane(),
 		git:          newGitPane(config.Root, !config.TrustGit),
 	}
+	a.request = a.request.withScope(variableScope(session))
 	session.AllowProtected(config.AllowProtected)
 	session.Remember(config.Variables)
 	if config.Environment != "" {
@@ -154,6 +155,12 @@ func (a app) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return a.finishReload(msg), nil
 	case savedMsg:
 		return a.finishSave(msg)
+	case copiedMsg:
+		return a.finishCopy(msg), nil
+	case noticeMsg:
+		return a.finishNotice(msg), nil
+	case editedMsg:
+		return a.finishEdit(msg)
 	}
 	return a.broadcast(msg)
 }
@@ -242,6 +249,12 @@ func (a app) handleGlobal(key string) (tea.Model, tea.Cmd, bool) {
 		return next, cmd, true
 	case "E":
 		next, cmd := a.cycleEnvironment()
+		return next, cmd, true
+	case "y":
+		if a.tab != tabCollections || a.focus == focusResponse {
+			return a, nil, false
+		}
+		next, cmd := a.copyCurl()
 		return next, cmd, true
 	case "tab":
 		return a.cycleFocus(1), nil, a.tab == tabCollections
@@ -490,7 +503,7 @@ func (a app) hint() string {
 	case a.focus == focusResponse:
 		return hintBar(a.response.keys() + "  tab pane  ? help")
 	}
-	return hintBar("j/k move  enter send/open  e edit  E env  tab pane  2 git  ? help  q quit")
+	return hintBar("j/k move  enter send/open  e edit  y curl  E env  tab pane  2 git  ? help  q quit")
 }
 
 func (a app) helpLines() []string {
@@ -502,6 +515,8 @@ func (a app) helpLines() []string {
 		"  enter             send the selected request",
 		"  esc               cancel a request that is being sent",
 		"  e                 edit the selected request (Gostman workspaces only)",
+		"  y                 copy the selected request as a curl command (tree and request panes)",
+		"  ctrl+e            while editing headers or body: open the field in $EDITOR, then $VISUAL, else notepad or vi",
 		"  E                 next environment",
 		"  ?                 this help, j/k scroll, any other key closes it",
 		"  q or ctrl+c       quit",
