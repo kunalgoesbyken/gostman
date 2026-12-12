@@ -558,7 +558,7 @@ export const guidePages = [
     title: "Terminal API client: install gostman tui in one line | Gostman",
     description: "gostman tui is a free, open source terminal API client. Browse, edit and send requests, read responses and checks, and commit changes. It installs without the desktop app, and the collection also runs in CI.",
     heading: "A terminal API client you can install in one line",
-    intro: "gostman tui is a terminal screen for a Gostman collection. It sends HTTP, GraphQL, gRPC and MCP requests, shows each response with the checks that ran, and has a Git tab for the files that changed. It comes with the gostman command line, so you can install it without the desktop app. The same collection opens in the desktop app and the web app, and runs in CI with gostman run.",
+    intro: "gostman tui is a terminal screen for a Gostman collection. It sends HTTP, GraphQL, gRPC and MCP requests, shows each response with the checks that ran, runs a whole folder with live pass and fail, and has a command palette and a Git tab for the files that changed. It comes with the gostman command line, so you can install it without the desktop app. The same collection opens in the desktop app and the web app, and runs in CI with gostman run.",
     code: TERMINAL_CODE,
     brands: ["github", "github-actions", "docker"],
     sections: [
