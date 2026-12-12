@@ -149,7 +149,7 @@ func (a app) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.KeyMsg:
 		return a.handleKey(msg)
 	case sendDoneMsg:
-		return a.finishSend(msg), nil
+		return a.finishSend(msg)
 	case reloadedMsg:
 		return a.finishReload(msg), nil
 	case savedMsg:
@@ -349,24 +349,26 @@ func (a app) send() (tea.Model, tea.Cmd) {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	a.cancelSend = cancel
-	a.response = a.response.sending()
+	var frames tea.Cmd
+	a.response, frames = a.response.sending()
 	a.status = "sending " + clean(listed.Request.Name)
 	session := a.session
-	return a, func() tea.Msg {
+	return a, tea.Batch(frames, func() tea.Msg {
 		outcome := session.Send(ctx, listed.Request, listed.Folder, nil)
 		return sendDoneMsg{outcome: outcome}
-	}
+	})
 }
 
-func (a app) finishSend(msg sendDoneMsg) app {
+func (a app) finishSend(msg sendDoneMsg) (tea.Model, tea.Cmd) {
 	a.cancelSend = nil
 	a.status = ""
 	if msg.outcome.Result.Error != "" && msg.outcome.Response.StatusCode == 0 {
 		a.response = a.response.fail(msg.outcome.Result.Error)
-		return a
+		return a, nil
 	}
-	a.response = a.response.show(msg.outcome)
-	return a
+	var frames tea.Cmd
+	a.response, frames = a.response.show(msg.outcome)
+	return a, frames
 }
 
 func (a app) reload() tea.Cmd {

@@ -363,6 +363,67 @@ export const guidePages = [
     links: [{ label: "Getting started", href: docPath("getting-started") }, { label: "Command line reference", href: docPath("cli") }],
   },
   {
+    path: "posting-alternative",
+    title: "Posting (posting.sh) alternative: a terminal API client | Gostman",
+    description: "Gostman is a free, open source alternative to Posting (posting.sh). gostman tui sends, edits and commits YAML collections in your terminal, and the same files open in a desktop app, a web app and CI.",
+    heading: "A Posting alternative that also runs in CI, the desktop and the browser",
+    intro: "Posting (posting.sh) and Gostman both let you send requests from the terminal and keep them as YAML files you can commit. gostman tui is a terminal screen for a Gostman collection: browse requests, edit and send them, read the response and its checks, and stage and commit changes without leaving the terminal. The same folder opens in the desktop app and the web app, and runs in CI with gostman run.",
+    code: "gostman tui ./my-collection",
+    brands: ["github", "github-actions", "docker"],
+    sections: [
+      {
+        heading: "In the terminal",
+        items: [
+          "A tree of requests, the selected request, and the response with Body, Headers and Info tabs",
+          "Edit a request and save it back to its YAML file, in a Gostman workspace folder",
+          "Send with enter, cancel with esc, and switch environment with one key",
+          "A Git tab to stage, discard, commit, fetch, pull and push; it is read-only until you start with --trust",
+          "Bruno and OpenCollection folders and export files open read-only",
+        ],
+        shot: { file: "screenshots/term-tui.webp", alt: "gostman tui showing a tree of requests, the Create a todo request and its 201 Created response with 3 of 3 checks passed" },
+      },
+      {
+        heading: "What Gostman adds",
+        items: [
+          "A desktop app and a web app that open the same collection, with no account",
+          "gostman run for CI, with exit codes and JUnit, JSON and HTML reports",
+          "Assertions and scripts on every request, and a collection runner with data files",
+          "A local mock server, traffic capture, a load test and a secret scanner",
+          "An MCP server, so a coding agent can use the same collection",
+        ],
+      },
+      {
+        heading: "Moving over from Posting",
+        paragraphs: [
+          "Gostman does not read Posting's collection files yet. Copy each request as curl from Posting and paste it into Gostman's address bar, or import the OpenAPI spec of the API.",
+        ],
+      },
+      {
+        heading: "Where Posting may suit you better",
+        items: [
+          "A terminal-first interface with jump mode, mouse support and 37 built-in themes; gostman tui is keyboard only and has one look",
+          "Response search, a collapsible JSON tree and JSONPath filtering in the terminal",
+          "Server-sent events with a live log and interactive gRPC streaming in the terminal",
+          "More time in the field: gostman tui arrived in version 1.29 and has fewer terminal features",
+        ],
+        links: [
+          { label: "Posting on GitHub", href: "https://github.com/darrenburns/posting", brand: "github" },
+          { label: "posting.sh", href: "https://posting.sh" },
+        ],
+      },
+    ],
+    faq: {
+      heading: "Questions about the terminal client",
+      entries: [
+        { question: "Is Gostman an alternative to Posting?", answer: "For sending requests from a terminal, yes: gostman tui browses, edits and sends the requests of a collection and shows the response. Posting has more terminal features, such as jump mode, mouse support and themes. Gostman also has a desktop app, a web app and a CI runner for the same files." },
+        { question: "Does Gostman keep requests as YAML files?", answer: "Yes. A collection is a folder with one YAML file per request, so you commit it with your code and review changes in a pull request." },
+        { question: "Does it need a graphical desktop?", answer: "No. gostman tui runs in any interactive terminal. It exits with status 2 when its input or output is redirected, for example in a script." },
+        { question: "Is it free?", answer: "Yes. Gostman is open source under the MIT licence, with no account and no paid tier." },
+      ],
+    },
+    links: [{ label: "gostman tui in the docs", href: `${docPath("cli")}#gostman-tui` }, { label: "Command line reference", href: docPath("cli") }],
+  },
+  {
     path: "online-api-tester",
     title: "Test an API online, free and without sign-up | Gostman",
     description: "Send REST, GraphQL, gRPC and WebSocket requests from your browser with no install and no account. Paste a curl command, add checks, and save requests you can export.",
@@ -720,11 +781,19 @@ export const guidePages = [
         heading: "Commands",
         items: [
           "send: one saved or ad hoc request; prints only the body, or one value with --select",
+          "tui: browse, edit, send and commit a collection in a terminal screen, with a Git tab",
           "run and flow run: a collection or a flow with its scripts and checks, with exit codes and reports",
           "mock and capture: a local mock server from saved examples or an OpenAPI spec, and a recording proxy",
           "load, scan and lint: a load test, a secret scanner and an OpenAPI linter",
           "import and export: Postman, Insomnia, Bruno, OpenAPI, HAR and more",
         ],
+      },
+      {
+        heading: "A terminal interface",
+        paragraphs: [
+          "gostman tui opens a collection in the terminal: a tree of requests, the selected request, its response with the checks that ran, and a Git tab for the files that changed.",
+        ],
+        shot: { file: "screenshots/term-tui-git.webp", alt: "The Git tab of gostman tui listing a staged and an unstaged change, with the changed variable shown beside them" },
       },
       {
         heading: "Install",

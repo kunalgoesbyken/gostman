@@ -170,6 +170,10 @@ The text report adds a `FLOW` line for every step that sends no request, and a r
 
 `gostman tui` opens a collection in the terminal. A tree of requests is on the left, with the selected request above and its response below on the right, and a second tab shows the Git state of the folder. It needs a terminal: with input or output redirected it exits 2.
 
+![gostman tui with a tree of requests, the Create a todo request and its 201 Created response with 3 of 3 checks passed](../screenshots/term-tui.webp)
+
+While a request is in flight the response pane shows a four-frame spinner, and the status line of a new response flashes for two frames before it settles. Nothing redraws while the app is idle.
+
 ```bash
 gostman tui ./my-collection
 gostman tui ./shop-bruno --env Local
@@ -209,6 +213,8 @@ Keys in the Git tab:
 | `P` | Push |
 | `b` | Show the branches |
 | `r` | Refresh the list |
+
+![The Git tab of gostman tui listing a staged and an unstaged change, with the changed variable shown beside them](../screenshots/term-tui-git.webp)
 
 ## Scheduled runs
 
