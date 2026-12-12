@@ -13,6 +13,7 @@ gostman run orders-api --env CI --var-from-env API_TOKEN --reporter junit --outp
 gostman flow run Checkout --workspace orders-api --env CI
 gostman send --workspace orders-api "Create user" --select '$.id'
 gostman mock orders-api --port 4010
+gostman tui orders-api
 gostman capture --upstream https://api.example.com --workspace orders-api
 gostman docs orders-api --output docs.html
 gostman import postman_collection.json --out orders-api
@@ -24,6 +25,7 @@ gostman export orders-api --format openapi --out openapi.json
 - `send` sends one saved request, named by its id, its name or its full `Folder/Name` path, or an ad hoc one (`gostman send GET https://example.com -H 'Accept: application/json'`; a curl command is refused with a message, because `send` takes a method and a url: put the command in a file and use `gostman import <file> --out <folder>` first), and prints only the response body on standard output, or only the selected value with `--select`, so `gostman send "Users/Get user" --select '$.id' | xargs ...` works; the short JSON summary and any warnings go to standard error. With `--json` standard output gets a single JSON document instead, with the body in `body.text` and its encoding (`utf8`, or `base64` for binary bodies) in `body.encoding`, so the output can go straight into `jq`: `gostman send --json GET https://example.com | jq -r .body.text`. `-d` or `--data` gives an unsaved request a body, `--select '$.path'` prints only that part of a JSON body, `--max-body n` prints at most n bytes of the body (default 8192), and `--include-headers` adds the response headers to the summary. Secret values in the output are shown as `{{name}}`, the same ones `run --redact` hides (see [Variables](#variables)), including a secret that a script or extract rule of the request stored, such as a login token; other values, such as `baseUrl` in the resolved URL, stay readable. `--reveal` prints secrets as they are, so `TOKEN=$(gostman send Login --select '$.token' --reveal)` hands a token to the next command; anything that can read the output, such as a CI log, then sees the secret, so keep it out of logs and never give it to a coding agent.
 - `mock` serves the saved examples of a workspace on `127.0.0.1` (a request picks another example of its route with the `x-mock-response-name` or `x-mock-response-code` header, see [Examples and the mock server](workspaces-and-mock.md#examples-and-the-mock-server-desktop)); `--openapi spec.yaml|url` serves a spec's operations instead or as well, `--delay`, `--delay-max`, `--error-rate` and `--error-status` add latency and failures, and `--log` prints each request's headers and body with credentials masked. `--port` sets the port (default 4010) and `--env name` picks the environment for `{{variables}}` in URLs; a variable in the path matches any value. `--cors` answers browser pages served from `localhost`, and `--cors-origin https://app.example.com` (repeatable) allows another exact origin.
 - `capture` forwards everything sent to `127.0.0.1:4020` on to one API, prints each call, and with `--workspace` saves each new method and path as a request with its response as an example. `--port` changes the port and `--folder name` saves into that top-level folder of the workspace. `--rules file.yaml` applies [capture rules](workspaces-and-mock.md#capture-rules) (only from the file you name; a workspace's own `.gostman/capture.yaml` is never read, since rules can send traffic to another host), and `--har out.har` writes the captured calls as a HAR 1.2 file when you press Ctrl+C; `Authorization`, `Cookie` and `Set-Cookie` values show as `***` in it.
+- `tui` opens a workspace in the terminal to browse, edit, send and commit; see [gostman tui](#gostman-tui).
 - `load` sends one saved request many times and reports latency and errors; see [Load testing](#load-testing).
 - `scan` looks for secrets in a workspace or export; see [Secret scanner](#secret-scanner).
 - `lint` checks an OpenAPI spec for problems; see [Linting an OpenAPI spec](#linting-an-openapi-spec).
@@ -163,6 +165,50 @@ gostman run orders-api --flow Checkout --env CI
 The text report adds a `FLOW` line for every step that sends no request, and a request that failed but that the flow handled, by trying again or going to another step, is printed in yellow with the reason. The steps of a flow run by a **Run flow** step are indented under it. The exit status follows the outcome of the flow, see [Exit codes](#exit-codes); the JSON report adds a `flow` object with the outcome, its message and every step in order, with the steps of a nested flow under the step that ran it. See [Flows](flows.md) for the steps and the file format.
 
 ![gostman flow run executing the Check todos flow: a retried request, the steps of a loop, a failed check with the value that was found, and the reason the flow failed](../screenshots/term-flow.webp)
+
+## gostman tui
+
+`gostman tui` opens a collection in the terminal. A tree of requests is on the left, with the selected request above and its response below on the right, and a second tab shows the Git state of the folder. It needs a terminal: with input or output redirected it exits 2.
+
+```bash
+gostman tui ./my-collection
+gostman tui ./shop-bruno --env Local
+gostman tui export.json
+```
+
+The argument is a Gostman workspace folder, a Bruno or OpenCollection folder (the one with `opencollection.yml` or `bruno.json`) or an export file, and defaults to the current folder. In a Gostman workspace you can edit requests, and saving writes the YAML files of the workspace. A Bruno folder or an export file is read-only: you can browse and send its requests, but nothing is written to it. The Git tab shows "not a git repository" when the folder is not in a repository. Like an untrusted folder in the app, Git is read-only (status and diffs) until you start with `--trust`, because a repository can carry filters and hooks that run commands when you stage or commit.
+
+`--env name` picks the starting environment (default: the first one), `--trust` allows the Git tab to stage, discard, commit and sync, `--var` and `--var-from-env` set variables, and `--allow-protected` allows a protected environment. `--allow-files`, `--allow-aws-profiles`, `--secrets`, `--secrets-env-file` and the network flags `--cacert`, `--client-cert`, `--client-key`, `--client-cert-pass-env`, `--proxy`, `--noproxy`, `--resolve`, `-4` and `-6` work as for `run`; see [Flags for run and send](#flags-for-run-and-send).
+
+Keys anywhere in the app:
+
+| Key | Action |
+| --- | --- |
+| `tab`, `shift+tab` | Move focus between the tree, the request and the response |
+| `1`, `2` or `F1`, `F2` | Open the Collections tab or the Git tab (while the response pane has focus, `1` and `2` pick a response tab, so use `F1` and `F2`) |
+| `e` | Edit the selected request (Gostman workspaces only) |
+| `enter` | Send the selected request |
+| `esc` | Cancel a request that is being sent |
+| `E` | Switch to the next environment |
+| `?` | Show the keys |
+| `q` | Quit |
+
+In the response pane, `1`, `2`, `3` or `[` and `]` switch between its tabs, and `j`, `k`, `pgup`, `pgdn`, `g` and `G` scroll.
+
+Keys in the Git tab:
+
+| Key | Action |
+| --- | --- |
+| `j`, `k` | Move through the changed files |
+| `space` | Stage or unstage the file |
+| `a` | Stage all changes |
+| `d` | Discard the changes of the file |
+| `c` | Commit the staged changes |
+| `f` | Fetch |
+| `p` | Pull |
+| `P` | Push |
+| `b` | Show the branches |
+| `r` | Refresh the list |
 
 ## Scheduled runs
 

@@ -1,0 +1,514 @@
+package tui
+
+import (
+	"context"
+	"fmt"
+	"slices"
+	"strings"
+
+	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/lipgloss"
+	"github.com/kunalgoesbyken/gostman/runner"
+)
+
+type tab int
+
+const (
+	tabCollections tab = iota
+	tabGit
+)
+
+type focus int
+
+const (
+	focusTree focus = iota
+	focusRequest
+	focusResponse
+	focusCount
+)
+
+const (
+	treeShare      = 3
+	treeShareOf    = 10
+	minTreeWidth   = 24
+	minWidth       = 20
+	minHeight      = 10
+	requestShare   = 2
+	requestShareOf = 5
+	chromeLines    = 2
+	borderSize     = 2
+)
+
+type sendDoneMsg struct {
+	outcome runner.Outcome
+}
+
+type reloadedMsg struct {
+	stored runner.Collection
+	err    error
+}
+
+type app struct {
+	config       Config
+	stored       runner.Collection
+	session      *runner.Session
+	environments []string
+	environment  int
+	tab          tab
+	focus        focus
+	tree         tree
+	request      requestPane
+	response     responsePane
+	git          gitPane
+	width        int
+	height       int
+	status       string
+	showHelp     bool
+	helpOffset   int
+	cancelSend   context.CancelFunc
+}
+
+func newApp(config Config) (app, error) {
+	session, err := runner.NewSession(config.Policy)
+	if err != nil {
+		return app{}, err
+	}
+	a := app{
+		config:       config,
+		stored:       config.Stored,
+		session:      session,
+		environments: environmentNames(config.Stored),
+		request:      newRequestPane(config.Editable, config.Root),
+		response:     newResponsePane(),
+		git:          newGitPane(config.Root, !config.TrustGit),
+	}
+	session.AllowProtected(config.AllowProtected)
+	session.Remember(config.Variables)
+	if config.Environment != "" {
+		a.environment = slices.Index(a.environments, config.Environment)
+		if a.environment < 0 {
+			return app{}, fmt.Errorf("environment %q not found, available: %s", config.Environment, strings.Join(a.environments, ", "))
+		}
+	}
+	if err := a.enter(); err != nil {
+		return app{}, err
+	}
+	listed, err := session.Catalog(a.stored, "")
+	if err != nil {
+		return app{}, err
+	}
+	a.tree = newTree(listed, a.stored.Folders)
+	a.status = a.startingStatus()
+	return a.showSelected(), nil
+}
+
+func environmentNames(stored runner.Collection) []string {
+	var names []string
+	for _, environment := range stored.Environments {
+		if !slices.Contains(names, environment.Name) {
+			names = append(names, environment.Name)
+		}
+	}
+	return names
+}
+
+func (a app) startingStatus() string {
+	if len(a.stored.Warnings) > 0 {
+		return fmt.Sprintf("%d import warnings, press ? to read them", len(a.stored.Warnings))
+	}
+	return ""
+}
+
+func (a app) environmentName() string {
+	if len(a.environments) == 0 {
+		return ""
+	}
+	return a.environments[a.environment]
+}
+
+func (a app) enter() error {
+	return a.session.Enter(a.stored, "", a.environmentName(), a.config.Variables)
+}
+
+func (a app) showSelected() app {
+	if listed, ok := a.tree.selected(); ok {
+		a.request = a.request.show(listed.Request)
+	}
+	return a
+}
+
+func (a app) Init() tea.Cmd {
+	return a.git.init()
+}
+
+func (a app) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	switch msg := msg.(type) {
+	case tea.WindowSizeMsg:
+		a.width, a.height = msg.Width, msg.Height
+		return a, nil
+	case tea.KeyMsg:
+		return a.handleKey(msg)
+	case sendDoneMsg:
+		return a.finishSend(msg), nil
+	case reloadedMsg:
+		return a.finishReload(msg), nil
+	case savedMsg:
+		return a.finishSave(msg)
+	}
+	return a.broadcast(msg)
+}
+
+func (a app) broadcast(msg tea.Msg) (tea.Model, tea.Cmd) {
+	var gitCmd, requestCmd, responseCmd tea.Cmd
+	a.git, gitCmd = a.git.update(msg)
+	a.request, requestCmd = a.request.update(msg)
+	a.response, responseCmd = a.response.update(msg)
+	return a, tea.Batch(gitCmd, requestCmd, responseCmd)
+}
+
+func (a app) capturing() bool {
+	switch {
+	case a.tab == tabGit:
+		return a.git.capturing()
+	case a.focus == focusRequest:
+		return a.request.capturing()
+	}
+	return false
+}
+
+func (a app) tooSmall() bool {
+	return a.width < minWidth || a.height < minHeight
+}
+
+func (a app) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+	key := msg.String()
+	a.status = ""
+	if key == "ctrl+c" {
+		return a, a.quit()
+	}
+	if a.tooSmall() {
+		return a, nil
+	}
+	if a.showHelp {
+		return a.helpKey(key), nil
+	}
+	if a.capturing() {
+		return a.forwardKey(msg)
+	}
+	if next, cmd, handled := a.handleGlobal(key); handled {
+		return next, cmd
+	}
+	return a.forwardKey(msg)
+}
+
+func (a app) helpKey(key string) app {
+	page := max(1, a.bodyHeight()-1)
+	switch key {
+	case "j", "down":
+		a.helpOffset++
+	case "k", "up":
+		a.helpOffset--
+	case "pgdown", " ":
+		a.helpOffset += page
+	case "pgup":
+		a.helpOffset -= page
+	default:
+		a.showHelp, a.helpOffset = false, 0
+		return a
+	}
+	a.helpOffset = max(0, min(a.helpOffset, max(0, len(a.helpLines())-a.bodyHeight())))
+	return a
+}
+
+func (a app) quit() tea.Cmd {
+	if a.cancelSend != nil {
+		a.cancelSend()
+	}
+	return tea.Quit
+}
+
+func (a app) handleGlobal(key string) (tea.Model, tea.Cmd, bool) {
+	switch key {
+	case "q":
+		return a, a.quit(), true
+	case "?":
+		a.showHelp = true
+		return a, nil, true
+	case "f1":
+		next, cmd := a.switchTab(tabCollections)
+		return next, cmd, true
+	case "f2":
+		next, cmd := a.switchTab(tabGit)
+		return next, cmd, true
+	case "E":
+		next, cmd := a.cycleEnvironment()
+		return next, cmd, true
+	case "tab":
+		return a.cycleFocus(1), nil, a.tab == tabCollections
+	case "shift+tab":
+		return a.cycleFocus(-1), nil, a.tab == tabCollections
+	case "1", "2":
+		if a.tab == tabCollections && a.focus == focusResponse {
+			return a, nil, false
+		}
+		next, cmd := a.switchTab(tab(key[0] - '1'))
+		return next, cmd, true
+	}
+	return a, nil, false
+}
+
+func (a app) cycleFocus(step int) app {
+	a.focus = focus((int(a.focus) + step + int(focusCount)) % int(focusCount))
+	return a
+}
+
+func (a app) switchTab(target tab) (app, tea.Cmd) {
+	if a.tab == target {
+		return a, nil
+	}
+	wasGit := a.tab == tabGit
+	a.tab = target
+	if wasGit {
+		return a, a.reload()
+	}
+	return a, a.git.init()
+}
+
+func (a app) cycleEnvironment() (app, tea.Cmd) {
+	if len(a.environments) < 2 {
+		a.status = "there is only one environment"
+		return a, nil
+	}
+	previous := a.environment
+	a.environment = (a.environment + 1) % len(a.environments)
+	if err := a.enter(); err != nil {
+		a.environment = previous
+		a.status = err.Error()
+		return a, nil
+	}
+	a.status = "environment: " + a.environmentName()
+	return a, nil
+}
+
+func (a app) forwardKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+	if a.tab == tabGit {
+		var cmd tea.Cmd
+		a.git, cmd = a.git.update(msg)
+		return a, cmd
+	}
+	if msg.String() == "esc" && a.cancelSend != nil && !a.capturing() {
+		a.cancelSend()
+		return a, nil
+	}
+	switch a.focus {
+	case focusTree:
+		return a.treeKey(msg)
+	case focusRequest:
+		if msg.String() == "enter" && !a.request.capturing() {
+			return a.send()
+		}
+		var cmd tea.Cmd
+		a.request, cmd = a.request.update(msg)
+		return a, cmd
+	}
+	var cmd tea.Cmd
+	a.response, cmd = a.response.update(msg)
+	return a, cmd
+}
+
+func (a app) treeKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+	key := msg.String()
+	if key == "enter" {
+		if row, ok := a.tree.current(); ok && row.isFolder() {
+			a.tree = a.tree.toggle()
+			return a, nil
+		}
+		return a.send()
+	}
+	if key == "e" {
+		if _, ok := a.tree.selected(); !ok {
+			return a, nil
+		}
+		a.focus = focusRequest
+		var cmd tea.Cmd
+		a.request, cmd = a.request.update(msg)
+		return a, cmd
+	}
+	a.tree = a.tree.update(msg, a.bodyHeight()-borderSize)
+	return a.showSelected(), nil
+}
+
+func (a app) send() (tea.Model, tea.Cmd) {
+	listed, ok := a.tree.selected()
+	if !ok {
+		return a, nil
+	}
+	if a.cancelSend != nil {
+		a.status = "a request is already being sent, press esc to cancel it"
+		return a, nil
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	a.cancelSend = cancel
+	a.response = a.response.sending()
+	a.status = "sending " + clean(listed.Request.Name)
+	session := a.session
+	return a, func() tea.Msg {
+		outcome := session.Send(ctx, listed.Request, listed.Folder, nil)
+		return sendDoneMsg{outcome: outcome}
+	}
+}
+
+func (a app) finishSend(msg sendDoneMsg) app {
+	a.cancelSend = nil
+	a.status = ""
+	if msg.outcome.Result.Error != "" && msg.outcome.Response.StatusCode == 0 {
+		a.response = a.response.fail(msg.outcome.Result.Error)
+		return a
+	}
+	a.response = a.response.show(msg.outcome)
+	return a
+}
+
+func (a app) reload() tea.Cmd {
+	path := a.config.Source
+	return func() tea.Msg {
+		stored, err := runner.Load(path)
+		return reloadedMsg{stored: stored, err: err}
+	}
+}
+
+func (a app) finishReload(msg reloadedMsg) app {
+	if msg.err != nil {
+		a.status = "could not reload: " + msg.err.Error()
+		return a
+	}
+	a.stored = msg.stored
+	a.environments = environmentNames(a.stored)
+	a.environment = max(0, min(a.environment, len(a.environments)-1))
+	if err := a.enter(); err != nil {
+		a.status = err.Error()
+		return a
+	}
+	listed, err := a.session.Catalog(a.stored, "")
+	if err != nil {
+		a.status = err.Error()
+		return a
+	}
+	a.tree = a.tree.withListed(listed, a.stored.Folders)
+	return a.showSelected()
+}
+
+func (a app) finishSave(msg savedMsg) (tea.Model, tea.Cmd) {
+	next, cmd := a.broadcast(msg)
+	updated := next.(app)
+	if msg.Err != nil {
+		updated.status = "save failed: " + msg.Err.Error()
+		return updated, cmd
+	}
+	updated.status = "saved"
+	return updated, tea.Batch(cmd, updated.reload())
+}
+
+func (a app) bodyHeight() int {
+	return max(1, a.height-chromeLines)
+}
+
+func (a app) View() string {
+	if a.width == 0 || a.height == 0 {
+		return ""
+	}
+	if a.tooSmall() {
+		return block([]string{"terminal too small"}, a.width, a.height)
+	}
+	body := a.body()
+	return lipgloss.JoinVertical(lipgloss.Left, a.header(), body, a.footer())
+}
+
+func (a app) body() string {
+	switch {
+	case a.showHelp:
+		return block(window(a.helpLines(), a.helpOffset, a.bodyHeight()), a.width, a.bodyHeight())
+	case a.tab == tabGit:
+		return a.git.view(a.width, a.bodyHeight())
+	}
+	return a.collections()
+}
+
+func (a app) collections() string {
+	treeWidth := max(minTreeWidth, a.width*treeShare/treeShareOf)
+	treeWidth = min(treeWidth, max(1, a.width/2))
+	rightWidth := max(1, a.width-treeWidth)
+	height := a.bodyHeight()
+	requestHeight := max(3, height*requestShare/requestShareOf)
+	responseHeight := max(3, height-requestHeight)
+	left := a.pane(a.tree.view(max(1, treeWidth-borderSize), max(1, height-borderSize)), treeWidth, height, focusTree)
+	top := a.pane(a.request.view(max(1, rightWidth-borderSize), max(1, requestHeight-borderSize)), rightWidth, requestHeight, focusRequest)
+	bottom := a.pane(a.response.view(max(1, rightWidth-borderSize), max(1, responseHeight-borderSize)), rightWidth, responseHeight, focusResponse)
+	right := lipgloss.JoinVertical(lipgloss.Left, top, bottom)
+	return lipgloss.JoinHorizontal(lipgloss.Top, left, right)
+}
+
+func (a app) pane(content string, width, height int, owner focus) string {
+	style := frame
+	if a.focus == owner {
+		style = focused
+	}
+	return style.Width(max(1, width-borderSize)).Height(max(1, height-borderSize)).MaxWidth(width).MaxHeight(height).Render(content)
+}
+
+func (a app) header() string {
+	collections, git := " 1 Collections ", " 2 Git "
+	if a.tab == tabCollections {
+		collections = selected.Render(collections)
+	} else {
+		git = selected.Render(git)
+	}
+	environment := ""
+	if name := a.environmentName(); name != "" {
+		environment = "  env: " + clean(name)
+	}
+	line := accent.Render("gostman") + " " + collections + git + dim.Render(environment+"  "+a.git.summary())
+	return fit(line, a.width)
+}
+
+func (a app) footer() string {
+	hint := a.hint()
+	if a.status != "" {
+		hint = warn.Render(flat(a.status)) + dim.Render("  ·  ") + hint
+	}
+	return fit(hint, a.width)
+}
+
+func (a app) hint() string {
+	switch {
+	case a.tab == tabGit:
+		return dim.Render(a.git.keys() + "  F1 collections  ? help  q quit")
+	case a.focus == focusRequest:
+		return dim.Render(a.request.keys() + "  enter send  tab pane  ? help")
+	case a.focus == focusResponse:
+		return dim.Render(a.response.keys() + "  tab pane  ? help")
+	}
+	return dim.Render("j/k move  enter send/open  e edit  E env  tab pane  2 git  ? help  q quit")
+}
+
+func (a app) helpLines() []string {
+	rows := []string{
+		bold.Render("Keys"),
+		"",
+		"  tab / shift+tab   move between tree, request and response",
+		"  1 2 or F1 F2      Collections and Git tabs (1 2 do not work in the response pane)",
+		"  enter             send the selected request",
+		"  esc               cancel a request that is being sent",
+		"  e                 edit the selected request (Gostman workspaces only)",
+		"  E                 next environment",
+		"  ?                 this help, j/k scroll, any other key closes it",
+		"  q or ctrl+c       quit",
+	}
+	if len(a.stored.Warnings) > 0 {
+		rows = append(rows, "", bold.Render("Import warnings"))
+		for _, warning := range a.stored.Warnings {
+			rows = append(rows, "  "+flat(warning))
+		}
+	}
+	return rows
+}
