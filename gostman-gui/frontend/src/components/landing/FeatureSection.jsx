@@ -1,12 +1,16 @@
 import { BrandStrip } from "../ui/brandIcon"
 import captureShot from "../../assets/landing/capture.webp"
 import docsShot from "../../assets/landing/docs.webp"
+import terminalShot from "../../assets/landing/term-tui.webp"
+import { ArrowLink } from "./ArrowLink"
 import { FeatureOverview } from "./FeatureOverview"
 import { GitDiffMock } from "./GitDiffMock"
 import { ImageZoom } from "./ImageZoom"
+import { InstallCommands } from "./InstallCommands"
 import { LandingBand } from "./LandingBand"
 import { SecretFlow } from "./SecretFlow"
 import { SplitHeading } from "./SplitHeading"
+import { TUI_INSTALLS } from "./packageManagers"
 import { revealStep } from "./revealStep"
 
 const shot = (image, width, height, alt) => (
@@ -38,6 +42,17 @@ const SCREENSHOT_FEATURES = [
     description: "Open the web app without signing up, and share a folder as an encrypted link or one HTML docs page.",
     visual: shot(docsShot, 1860, 1162, "A generated documentation page with a sidebar of requests and the details of one"),
   },
+  {
+    title: "Also in your terminal",
+    description: "gostman tui opens your collection in a terminal, and you can install it on its own, without the desktop app.",
+    extra: (
+      <>
+        <InstallCommands installs={TUI_INSTALLS} what="the terminal UI" />
+        <ArrowLink href="/terminal-api-client" className="mt-5">Terminal API clients compared</ArrowLink>
+      </>
+    ),
+    visual: shot(terminalShot, 2070, 1048, "gostman tui showing a tree of requests, the Create a todo request and its 201 Created response with 3 of 3 checks passed"),
+  },
 ]
 
 function FeatureText({ feature }) {
@@ -48,6 +63,11 @@ function FeatureText({ feature }) {
       {feature.brands && (
         <div className="reveal-on-scroll mt-5" style={revealStep(2)}>
           <BrandStrip brands={feature.brands} />
+        </div>
+      )}
+      {feature.extra && (
+        <div className="reveal-on-scroll mt-6" style={revealStep(2)}>
+          {feature.extra}
         </div>
       )}
     </>

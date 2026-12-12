@@ -60,6 +60,18 @@ gostman run path/to/collection
 gostman tui path/to/collection
 ```
 
+**Terminal UI only.** `gostman tui` is part of the command line, so you can skip the desktop app. Install the command line, then run `gostman tui` in a folder with a collection. See [`gostman tui`](docs/cli.md#gostman-tui) for the keys and flags.
+
+```bash
+brew install kunalgoesbyken/tap/gostman-cli
+```
+
+On Windows, in PowerShell:
+
+```powershell
+scoop bucket add gostman https://github.com/kunalgoesbyken/scoop-gostman; scoop install gostman-cli
+```
+
 The [`examples`](examples) folder holds collections that call public test APIs, so they run as soon as you clone the repository:
 
 ```bash
@@ -110,7 +122,7 @@ Download the latest build from the [releases page](https://github.com/kunalgoesb
 | **Windows** | [Installer for all users](https://github.com/kunalgoesbyken/gostman/releases/latest/download/Gostman-windows-amd64.exe) · [Installer for you only](https://github.com/kunalgoesbyken/gostman/releases/latest/download/Gostman-windows-amd64-user.exe) · [Portable zip](https://github.com/kunalgoesbyken/gostman/releases/latest/download/Gostman-windows-amd64-portable.zip) |
 | **macOS** | `brew install --cask kunalgoesbyken/tap/gostman` · [Universal `.dmg`](https://github.com/kunalgoesbyken/gostman/releases/latest/download/Gostman-darwin-universal.dmg) |
 | **Linux** | [AppImage](https://github.com/kunalgoesbyken/gostman/releases/latest/download/Gostman-linux-x86_64.AppImage) · [`.deb`](https://github.com/kunalgoesbyken/gostman/releases/latest/download/Gostman-linux-amd64.deb) · [`.tar.gz`](https://github.com/kunalgoesbyken/gostman/releases/latest/download/Gostman-linux-amd64.tar.gz) · AUR: `yay -S gostman-bin` |
-| **Command line only** | `curl -fsSL https://gostman.com/install.sh \| sh` (macOS, Linux) · `irm https://gostman.com/install.ps1 \| iex` (Windows PowerShell) · `go install github.com/kunalgoesbyken/gostman/cmd/gostman@latest` |
+| **Command line only** | `curl -fsSL https://gostman.com/install.sh \| sh` (macOS, Linux) · `irm https://gostman.com/install.ps1 \| iex` (Windows PowerShell) · `brew install kunalgoesbyken/tap/gostman-cli` (macOS, Linux) · `scoop bucket add gostman https://github.com/kunalgoesbyken/scoop-gostman`, then `scoop install gostman-cli` (Windows) · `go install github.com/kunalgoesbyken/gostman/cmd/gostman@latest` |
 
 The scripts check the download against `SHA256SUMS`. Uninstalling and checking a download are covered in [Getting started](docs/getting-started.md#uninstall).
 
