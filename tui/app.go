@@ -154,6 +154,11 @@ func (a app) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return a.finishReload(msg), nil
 	case savedMsg:
 		return a.finishSave(msg)
+	case copiedMsg:
+		return a.finishCopy(msg), nil
+	case noticeMsg:
+		a.status = string(msg)
+		return a, nil
 	}
 	return a.broadcast(msg)
 }
@@ -172,6 +177,8 @@ func (a app) capturing() bool {
 		return a.git.capturing()
 	case a.focus == focusRequest:
 		return a.request.capturing()
+	case a.focus == focusResponse:
+		return a.response.capturing()
 	}
 	return false
 }
@@ -411,6 +418,14 @@ func (a app) finishSave(msg savedMsg) (tea.Model, tea.Cmd) {
 	return updated, tea.Batch(cmd, updated.reload())
 }
 
+func (a app) finishCopy(msg copiedMsg) app {
+	a.status = "copied " + msg.label
+	if msg.err != nil {
+		a.status = "sent " + msg.label + " to the terminal clipboard (OSC 52)"
+	}
+	return a
+}
+
 func (a app) bodyHeight() int {
 	return max(1, a.height-chromeLines)
 }
@@ -487,6 +502,8 @@ func (a app) hint() string {
 		return hintBar(a.git.keys() + "  F1 collections  ? help  q quit")
 	case a.focus == focusRequest:
 		return hintBar(a.request.keys() + "  enter send  tab pane  ? help")
+	case a.focus == focusResponse && a.response.capturing():
+		return hintBar(a.response.keys())
 	case a.focus == focusResponse:
 		return hintBar(a.response.keys() + "  tab pane  ? help")
 	}
@@ -500,9 +517,12 @@ func (a app) helpLines() []string {
 		"  tab / shift+tab   move between tree, request and response",
 		"  1 2 or F1 F2      Collections and Git tabs (1 2 do not work in the response pane)",
 		"  enter             send the selected request",
-		"  esc               cancel a request that is being sent",
+		"  esc               cancel a request that is being sent, or clear a response search or filter",
 		"  e                 edit the selected request (Gostman workspaces only)",
 		"  E                 next environment",
+		"  / n N            search the response tab, jump to the next or previous match",
+		"  f                 filter the JSON body with a path: .items[0].name  .items[].id  .[\"a.b\"]  .data.users[-1]",
+		"  c s               copy the response body, save it to a file in the current directory",
 		"  ?                 this help, j/k scroll, any other key closes it",
 		"  q or ctrl+c       quit",
 	}
