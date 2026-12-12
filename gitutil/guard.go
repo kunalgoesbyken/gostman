@@ -42,6 +42,10 @@ func (r Repo) hasMarkers(file string) bool {
 	return err == nil && hasConflictMarkers(string(content))
 }
 
+func (r Repo) HasConflictMarkers(file string) bool {
+	return r.hasMarkers(file)
+}
+
 func (r Repo) refuseUnresolved() error {
 	paths, err := r.unresolvedPaths()
 	if err != nil {

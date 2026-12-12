@@ -19,6 +19,8 @@ Script lines that need rewriting and settings that were left out are printed as 
 
 Secret variables have no value in the Bruno folder, so pass them the way you passed `--env-var` to `bru run`: `--var password=...`, or `--var-from-env password` to read the environment variable named `password`.
 
+`gostman tui ./shop-bruno` opens the same folder in the terminal to browse and send its requests. It is read-only there too; see [gostman tui](cli.md#gostman-tui).
+
 Nothing a run sets is written back: values from `bru.setVar`, `bru.setEnvVar` and post-response variables last for the run, and the Bruno folder is only read.
 
 `gostman mcp` needs a Gostman workspace, so import the collection before you serve it to a coding agent.

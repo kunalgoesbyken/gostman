@@ -94,6 +94,7 @@ By protocol and task, on gostman.com: [test an API online](https://gostman.com/o
 - **Workflow:** collections with nested folders, environments and variables, extraction rules to chain requests, a cookie jar, history, earlier responses with a side-by-side compare, and a command palette.
 - **Checks:** assertions plus pre-request and post-response scripts with `test()` and `expect()` in a sandbox, and snapshot checks, and a collection runner with CSV, JSON or XLSX data files, parallel runs and HTML, JUnit and JSON reports.
 - **Scheduled runs:** `gostman run --every` and the Monitors dialog repeat a run, keep a history (`gostman history`) and post to a webhook when it starts failing.
+- **Terminal interface:** `gostman tui` browses, edits and sends the requests of a collection, and stages and commits its changes, without leaving the terminal.
 - **Local load testing** with `gostman load`: latency percentiles, thresholds and staged ramps.
 - **API testing from a spec:** `gostman negative` sends altered copies of saved requests, `gostman fuzz` sends schema-derived inputs for every operation of an OpenAPI document, `gostman diff` lists breaking changes between two specs, and `gostman run --contract --coverage` lists operations a run did not reach.
 - **Secret scanner:** `gostman scan` and an in-app check find credentials typed into a collection before you commit or share it.

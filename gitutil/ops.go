@@ -122,6 +122,18 @@ func (r Repo) readWorktree(file string) []byte {
 	return content
 }
 
+func (r Repo) worktreeSize(file string) int64 {
+	full, err := r.absolute(file)
+	if err != nil {
+		return 0
+	}
+	info, err := os.Stat(full)
+	if err != nil {
+		return 0
+	}
+	return info.Size()
+}
+
 func addedDiff(file string, content []byte) Diff {
 	text := string(content)
 	if strings.ContainsRune(text, 0) {
@@ -161,6 +173,9 @@ func (r Repo) Diff(file string, staged, untracked bool) (Diff, error) {
 		return Diff{}, err
 	}
 	if untracked {
+		if size := r.worktreeSize(clean); size > outputLimit {
+			return Diff{Text: fmt.Sprintf("File too large to preview (%d MB)", size>>20)}, nil
+		}
 		added := r.readWorktree(clean)
 		return r.reviewed(clean, addedDiff(clean, added), nil, added), nil
 	}
@@ -415,7 +430,7 @@ func (r Repo) Branches() ([]Branch, error) {
 			continue
 		}
 		isRemote := strings.HasPrefix(fields[0], "refs/remotes/")
-		if isRemote && strings.HasSuffix(fields[1], "/HEAD") {
+		if isRemote && strings.HasSuffix(fields[0], "/HEAD") {
 			continue
 		}
 		branches = append(branches, Branch{Name: fields[1], Current: fields[2] == "*", Remote: isRemote, Upstream: fields[3], Short: fields[4], Subject: fields[5]})

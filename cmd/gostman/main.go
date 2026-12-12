@@ -30,6 +30,7 @@ const (
   gostman load [flags] <METHOD> <url>
   gostman mcp [flags]
   gostman changes [workspace folder] [flags]
+  gostman tui [folder | export.json] [flags]
   gostman mock [workspace folder] [flags]
   gostman docs <workspace folder | export.json> [flags]
   gostman capture --upstream <url> [flags]
@@ -368,6 +369,23 @@ changes
   --session <name>      the session --mine means (default: GOSTMAN_SESSION)
   --json                print the changes and their summary lines as JSON
 
+tui
+  Open a workspace in the terminal: browse the requests, edit them, send them
+  and read the responses, and see the Git state of the folder (stage, commit,
+  fetch, pull, push, switch branches). Works on a Gostman workspace folder, a
+  Bruno or OpenCollection folder (bruno.json or opencollection.yml) and an
+  export file. Only a Gostman workspace folder can be edited; the others are
+  read-only. Needs a terminal on input and output; press ? in the app for the
+  keys. The folder defaults to the current folder.
+
+  --env <name>          environment to start with (default: the first one)
+  --var, --var-from-env, --allow-protected, --allow-files,
+  --allow-aws-profiles, --secrets, --secrets-env-file
+                        as for run
+  --cacert, --client-cert, --client-key, --client-cert-pass-env, --proxy,
+  --noproxy, --resolve, -4, -6
+                        as for run
+
 mock
   Serve the saved examples of a workspace on 127.0.0.1, one route per request,
   and print each request as it arrives. A request picks another example of its
@@ -680,6 +698,8 @@ func dispatch(arguments []string, stdout, stderr *os.File) int {
 		return changesCommand(arguments[1:], stdout, stderr)
 	case "mock":
 		return mockCommand(arguments[1:], stdout, stderr)
+	case "tui":
+		return tuiCommand(arguments[1:], stdout, stderr)
 	case "docs":
 		return docsCommand(arguments[1:], stdout, stderr)
 	case "capture":
