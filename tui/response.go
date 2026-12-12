@@ -104,6 +104,7 @@ func (p responsePane) restyled() responsePane {
 	if p.state != responseShown {
 		return p
 	}
+	p.filter = newPathFilter(p.filter.text, p.body)
 	return p.rendered()
 }
 

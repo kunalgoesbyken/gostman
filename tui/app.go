@@ -291,6 +291,10 @@ func (a app) handleGlobal(key string) (tea.Model, tea.Cmd, bool) {
 		if a.tab != tabCollections || a.focus == focusResponse {
 			return a, nil, false
 		}
+		if a.cancelSend != nil {
+			a.status = "wait for the request to finish, or press esc to cancel it"
+			return a, nil, true
+		}
 		next, cmd := a.copyCurl()
 		return next, cmd, true
 	case "T":

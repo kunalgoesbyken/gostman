@@ -20,6 +20,7 @@ const (
 )
 
 type runStepMsg struct {
+	began   time.Time
 	index   int
 	outcome runner.Outcome
 	aborted bool
@@ -30,6 +31,7 @@ type runFrameMsg struct {
 }
 
 type runJob struct {
+	began   time.Time
 	session *runner.Session
 	ctx     context.Context
 	cancel  context.CancelFunc
@@ -38,10 +40,10 @@ type runJob struct {
 func (j runJob) step(index int, listed runner.Listed) tea.Cmd {
 	return func() tea.Msg {
 		if j.ctx.Err() != nil {
-			return runStepMsg{index: index, aborted: true}
+			return runStepMsg{began: j.began, index: index, aborted: true}
 		}
 		outcome := j.session.Send(j.ctx, listed.Request, listed.Folder, nil)
-		return runStepMsg{index: index, outcome: outcome, aborted: j.ctx.Err() != nil}
+		return runStepMsg{began: j.began, index: index, outcome: outcome, aborted: j.ctx.Err() != nil}
 	}
 }
 
@@ -93,7 +95,11 @@ func (a app) runMsg(msg tea.Msg) (tea.Model, tea.Cmd) {
 	if !ok {
 		return a, nil
 	}
-	if step, isStep := msg.(runStepMsg); isStep && !step.aborted {
+	step, isStep := msg.(runStepMsg)
+	if isStep && step.began != run.state.began {
+		return a, nil
+	}
+	if isStep && !step.aborted {
 		a.history = a.history.add(step.outcome, time.Now())
 	}
 	next, cmd := run.advance(msg)
@@ -112,9 +118,10 @@ type runOverlay struct {
 
 func newRunOverlay(session *runner.Session, target runTarget) (runOverlay, tea.Cmd) {
 	ctx, cancel := context.WithCancel(context.Background())
+	began := time.Now()
 	run := runOverlay{
-		state: newRunState(target.kind, target.name, target.items, time.Now()),
-		job:   runJob{session: session, ctx: ctx, cancel: cancel},
+		state: newRunState(target.kind, target.name, target.items, began),
+		job:   runJob{began: began, session: session, ctx: ctx, cancel: cancel},
 	}
 	return run.begin(0)
 }
@@ -185,7 +192,7 @@ func (o runOverlay) escape() runOverlay {
 
 func (o runOverlay) open() (overlay, appStep) {
 	row := o.state.rows[o.list.cursor]
-	if !row.settled() {
+	if !o.state.done() || !row.settled() {
 		return o, nil
 	}
 	o.shut = true

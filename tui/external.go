@@ -5,6 +5,7 @@ import (
 	"os/exec"
 	"runtime"
 	"strings"
+	"unicode"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/kunalgoesbyken/gostman/engine"
@@ -45,7 +46,32 @@ func editorWords(setting string) []string {
 	if _, err := os.Stat(setting); err == nil {
 		return []string{setting}
 	}
-	return strings.Fields(setting)
+	var words []string
+	var word strings.Builder
+	var quote rune
+	started := false
+	for _, character := range setting {
+		switch {
+		case quote != 0 && character == quote:
+			quote = 0
+		case quote != 0:
+			word.WriteRune(character)
+		case character == '"' || character == '\'':
+			quote, started = character, true
+		case unicode.IsSpace(character):
+			if started {
+				words, started = append(words, word.String()), false
+				word.Reset()
+			}
+		default:
+			word.WriteRune(character)
+			started = true
+		}
+	}
+	if started {
+		words = append(words, word.String())
+	}
+	return words
 }
 
 func editorCommand(path string) *exec.Cmd {

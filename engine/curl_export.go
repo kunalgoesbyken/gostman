@@ -19,8 +19,12 @@ func (r Request) Curl() (string, error) {
 }
 
 func (p Prepared) curl() string {
-	head := "curl"
-	if method := p.explicitMethod(); method != "" {
+	head := "curl -g"
+	switch method := p.explicitMethod(); method {
+	case "":
+	case http.MethodHead:
+		head += " -I"
+	default:
 		head += " -X " + curlQuote(method)
 	}
 	lines := []string{head + " " + curlQuote(p.URL)}
