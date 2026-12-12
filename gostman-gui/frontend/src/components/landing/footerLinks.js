@@ -62,6 +62,7 @@ export const FOOTER_COLUMNS = [
       guide("thunder-client-alternative", "Thunder Client alternative"),
       guide("hoppscotch-alternative", "Hoppscotch alternative"),
       guide("yaak-alternative", "Yaak alternative"),
+      guide("posting-alternative", "Posting alternative"),
       internal("Coming from Postman", docPath("coming-from-postman")),
       internal("Coming from Bruno", docPath("coming-from-bruno")),
       internal("Coming from Insomnia", docPath("coming-from-insomnia")),

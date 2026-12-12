@@ -33,14 +33,18 @@ const maxHops = 10
 var tabNames = [tabCount]string{"Body", "Headers", "Info"}
 
 type responsePane struct {
-	state   responseState
-	message string
-	head    []string
-	pages   [tabCount][]string
-	tab     int
-	offsets [tabCount]int
-	size    *extent
-	wrapped *wrapCache
+	state      responseState
+	message    string
+	statusText string
+	statusCode int
+	frame      int
+	seq        int
+	head       []string
+	pages      [tabCount][]string
+	tab        int
+	offsets    [tabCount]int
+	size       *extent
+	wrapped    *wrapCache
 }
 
 type wrapCache struct {
@@ -50,9 +54,11 @@ type wrapCache struct {
 
 func newResponsePane() responsePane { return responsePane{size: &extent{}} }
 
-func (p responsePane) sending() responsePane {
+func (p responsePane) sending() (responsePane, tea.Cmd) {
 	p.state = responseSending
-	return p
+	p.frame = 0
+	p.seq++
+	return p, nextFrame(p.seq)
 }
 
 func (p responsePane) fail(message string) responsePane {
@@ -61,8 +67,12 @@ func (p responsePane) fail(message string) responsePane {
 	return p
 }
 
-func (p responsePane) show(outcome runner.Outcome) responsePane {
+func (p responsePane) show(outcome runner.Outcome) (responsePane, tea.Cmd) {
 	p.state = responseShown
+	p.frame = 0
+	p.seq++
+	p.statusText = statusText(outcome.Response)
+	p.statusCode = outcome.Response.StatusCode
 	p.head = outcomeHead(outcome)
 	p.pages = [tabCount][]string{
 		tabBody:    bodyRows(outcome.Response),
@@ -71,10 +81,10 @@ func (p responsePane) show(outcome runner.Outcome) responsePane {
 	}
 	p.offsets = [tabCount]int{}
 	p.wrapped = &wrapCache{}
-	return p
+	return p, nextFrame(p.seq)
 }
 
-func statusLine(response engine.Response) string {
+func statusText(response engine.Response) string {
 	label := clean(response.Status)
 	if label == "" {
 		label = strconv.Itoa(response.StatusCode)
@@ -83,7 +93,15 @@ func statusLine(response engine.Response) string {
 	if response.Truncated {
 		parts = append(parts, "truncated")
 	}
-	return statusStyle(response.StatusCode).Render(strings.Join(parts, "  "))
+	return strings.Join(parts, "  ")
+}
+
+func (p responsePane) statusRow() string {
+	return settledStyle(statusStyle(p.statusCode), p.frame).Render(p.statusText)
+}
+
+func (p responsePane) headLines() []string {
+	return append([]string{p.statusRow()}, p.head...)
 }
 
 func distinctTexts(texts ...string) []string {
@@ -127,7 +145,7 @@ func failureText(check runner.Check) string {
 
 func outcomeHead(outcome runner.Outcome) []string {
 	result, response := outcome.Result, outcome.Response
-	head := []string{statusLine(response)}
+	var head []string
 	if result.Skipped != "" {
 		head = append(head, warn.Render("skipped: "+clean(result.Skipped)))
 	}
@@ -199,8 +217,36 @@ func (p responsePane) pageRows(tab, width int) []string {
 }
 
 func (p responsePane) update(msg tea.Msg) (responsePane, tea.Cmd) {
-	key, isKey := msg.(tea.KeyMsg)
-	if !isKey || p.state != responseShown {
+	switch msg := msg.(type) {
+	case frameMsg:
+		return p.advance(msg)
+	case tea.KeyMsg:
+		return p.key(msg)
+	}
+	return p, nil
+}
+
+func (p responsePane) advance(msg frameMsg) (responsePane, tea.Cmd) {
+	if msg.seq != p.seq {
+		return p, nil
+	}
+	switch p.state {
+	case responseSending:
+		p.frame++
+		return p, nextFrame(p.seq)
+	case responseShown:
+		if p.frame < steadyFrame {
+			p.frame++
+		}
+		if p.frame < steadyFrame {
+			return p, nextFrame(p.seq)
+		}
+	}
+	return p, nil
+}
+
+func (p responsePane) key(key tea.KeyMsg) (responsePane, tea.Cmd) {
+	if p.state != responseShown {
 		return p, nil
 	}
 	name := key.String()
@@ -219,15 +265,16 @@ func (p responsePane) update(msg tea.Msg) (responsePane, tea.Cmd) {
 }
 
 func (p responsePane) headRows(height int) []string {
+	head := p.headLines()
 	allowed := max(1, height/2)
-	if len(p.head) <= allowed {
-		return p.head
+	if len(head) <= allowed {
+		return head
 	}
 	if allowed == 1 {
-		return p.head[:1]
+		return head[:1]
 	}
-	hidden := len(p.head) - (allowed - 1)
-	return append(append([]string{}, p.head[:allowed-1]...), dim.Render(fmt.Sprintf("... %d more lines", hidden)))
+	hidden := len(head) - (allowed - 1)
+	return append(append([]string{}, head[:allowed-1]...), dim.Render(fmt.Sprintf("... %d more lines", hidden)))
 }
 
 func (p responsePane) bodyHeight(height int) int {
@@ -256,7 +303,7 @@ func (p responsePane) view(width, height int) string {
 	p.size.width, p.size.height = width, height
 	switch p.state {
 	case responseSending:
-		return block([]string{dim.Render("sending...")}, width, height)
+		return block([]string{sendingFrame(p.frame) + " " + dim.Render("sending")}, width, height)
 	case responseFailed:
 		return block(wrapRows([]string{bad.Render(p.message)}, width), width, height)
 	case responseEmpty:
