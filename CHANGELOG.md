@@ -4,6 +4,8 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 
 ## [Unreleased]
 
+## [1.30.0] - 2026-12-13
+
 ### Added
 
 - `gostman tui` has a command palette (`ctrl+p`) and a request filter (`/`) that find requests, environments and actions as you type. `R` runs every request in a folder and shows each result and failed check as it arrives, `H` lists this session's sends and reopens a response, and `V` shows the variables with secrets hidden. In the response, `/` searches, `f` filters JSON with a path such as `.items[].id`, `c` copies the body and `s` saves it. `y` copies a request as curl, `ctrl+e` opens a body in `$EDITOR`, unresolved `{{variables}}` are red, JSON is coloured, and the mouse scrolls, focuses and selects. Seven themes: `--theme`, `GOSTMAN_THEME`, `T` to cycle, and `mono` when `NO_COLOR` is set. See [Command line](docs/cli.md#gostman-tui).
