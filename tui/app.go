@@ -66,6 +66,7 @@ type app struct {
 	showHelp     bool
 	helpOffset   int
 	cancelSend   context.CancelFunc
+	overlay      overlay
 }
 
 func newApp(config Config) (app, error) {
@@ -154,6 +155,8 @@ func (a app) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return a.finishReload(msg), nil
 	case savedMsg:
 		return a.finishSave(msg)
+	case appStep:
+		return msg(a)
 	}
 	return a.broadcast(msg)
 }
@@ -168,6 +171,8 @@ func (a app) broadcast(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 func (a app) capturing() bool {
 	switch {
+	case a.overlay != nil:
+		return true
 	case a.tab == tabGit:
 		return a.git.capturing()
 	case a.focus == focusRequest:
@@ -188,6 +193,9 @@ func (a app) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	}
 	if a.tooSmall() {
 		return a, nil
+	}
+	if a.overlay != nil {
+		return a.overlayKey(msg)
 	}
 	if a.showHelp {
 		return a.helpKey(key), nil
@@ -243,6 +251,9 @@ func (a app) handleGlobal(key string) (tea.Model, tea.Cmd, bool) {
 	case "E":
 		next, cmd := a.cycleEnvironment()
 		return next, cmd, true
+	case "ctrl+p":
+		a.overlay = newPalette(a.paletteEntries())
+		return a, nil, true
 	case "tab":
 		return a.cycleFocus(1), nil, a.tab == tabCollections
 	case "shift+tab":
@@ -279,8 +290,12 @@ func (a app) cycleEnvironment() (app, tea.Cmd) {
 		a.status = "there is only one environment"
 		return a, nil
 	}
+	return a.setEnvironment((a.environment + 1) % len(a.environments))
+}
+
+func (a app) setEnvironment(index int) (app, tea.Cmd) {
 	previous := a.environment
-	a.environment = (a.environment + 1) % len(a.environments)
+	a.environment = index
 	if err := a.enter(); err != nil {
 		a.environment = previous
 		a.status = err.Error()
@@ -318,6 +333,9 @@ func (a app) forwardKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 
 func (a app) treeKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	key := msg.String()
+	if next, handled := a.treeFilterKey(key); handled {
+		return next.showSelected(), nil
+	}
 	if key == "enter" {
 		if row, ok := a.tree.current(); ok && row.isFolder() {
 			a.tree = a.tree.toggle()
@@ -422,7 +440,7 @@ func (a app) View() string {
 	if a.tooSmall() {
 		return block([]string{"terminal too small"}, a.width, a.height)
 	}
-	body := a.body()
+	body := a.withOverlay(a.body())
 	return lipgloss.JoinVertical(lipgloss.Left, a.header(), body, a.footer())
 }
 
@@ -483,14 +501,16 @@ func (a app) footer() string {
 
 func (a app) hint() string {
 	switch {
+	case a.overlay != nil:
+		return hintBar(a.overlay.keys())
 	case a.tab == tabGit:
-		return hintBar(a.git.keys() + "  F1 collections  ? help  q quit")
+		return hintBar(a.git.keys() + "  ctrl+p palette  F1 collections  ? help  q quit")
 	case a.focus == focusRequest:
 		return hintBar(a.request.keys() + "  enter send  tab pane  ? help")
 	case a.focus == focusResponse:
-		return hintBar(a.response.keys() + "  tab pane  ? help")
+		return hintBar(a.response.keys() + "  ctrl+p palette  tab pane  ? help")
 	}
-	return hintBar("j/k move  enter send/open  e edit  E env  tab pane  2 git  ? help  q quit")
+	return hintBar("j/k move  enter send  / filter  ctrl+p palette  E env  e edit  ? help  q quit")
 }
 
 func (a app) helpLines() []string {
@@ -503,6 +523,8 @@ func (a app) helpLines() []string {
 		"  esc               cancel a request that is being sent",
 		"  e                 edit the selected request (Gostman workspaces only)",
 		"  E                 next environment",
+		"  /                 filter the request tree: type, enter keeps it, esc clears it",
+		"  ctrl+p            command palette: requests, environments and actions",
 		"  ?                 this help, j/k scroll, any other key closes it",
 		"  q or ctrl+c       quit",
 	}
