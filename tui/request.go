@@ -129,6 +129,9 @@ func bodySection(request runner.Request) []string {
 		return section
 	}
 	rows, hidden := firstLines(text, previewLines)
+	if request.BodyType == "json" && len(text) <= highlightCapBytes {
+		rows = colorJSON(rows)
+	}
 	section = append(section, rows...)
 	if hidden > 0 {
 		section = append(section, dim.Render(fmt.Sprintf("... %d more lines", hidden)))

@@ -443,7 +443,7 @@ func (a app) collections() string {
 	height := a.bodyHeight()
 	requestHeight := max(3, height*requestShare/requestShareOf)
 	responseHeight := max(3, height-requestHeight)
-	left := a.pane(a.tree.view(max(1, treeWidth-borderSize), max(1, height-borderSize)), treeWidth, height, focusTree)
+	left := a.pane(a.tree.view(max(1, treeWidth-borderSize), max(1, height-borderSize), a.focus == focusTree), treeWidth, height, focusTree)
 	top := a.pane(a.request.view(max(1, rightWidth-borderSize), max(1, requestHeight-borderSize)), rightWidth, requestHeight, focusRequest)
 	bottom := a.pane(a.response.view(max(1, rightWidth-borderSize), max(1, responseHeight-borderSize)), rightWidth, responseHeight, focusResponse)
 	right := lipgloss.JoinVertical(lipgloss.Left, top, bottom)
@@ -461,9 +461,9 @@ func (a app) pane(content string, width, height int, owner focus) string {
 func (a app) header() string {
 	collections, git := " 1 Collections ", " 2 Git "
 	if a.tab == tabCollections {
-		collections = selected.Render(collections)
+		collections = activeTab.Render(collections)
 	} else {
-		git = selected.Render(git)
+		git = activeTab.Render(git)
 	}
 	environment := ""
 	if name := a.environmentName(); name != "" {
@@ -484,13 +484,13 @@ func (a app) footer() string {
 func (a app) hint() string {
 	switch {
 	case a.tab == tabGit:
-		return dim.Render(a.git.keys() + "  F1 collections  ? help  q quit")
+		return hintBar(a.git.keys() + "  F1 collections  ? help  q quit")
 	case a.focus == focusRequest:
-		return dim.Render(a.request.keys() + "  enter send  tab pane  ? help")
+		return hintBar(a.request.keys() + "  enter send  tab pane  ? help")
 	case a.focus == focusResponse:
-		return dim.Render(a.response.keys() + "  tab pane  ? help")
+		return hintBar(a.response.keys() + "  tab pane  ? help")
 	}
-	return dim.Render("j/k move  enter send/open  e edit  E env  tab pane  2 git  ? help  q quit")
+	return hintBar("j/k move  enter send/open  e edit  E env  tab pane  2 git  ? help  q quit")
 }
 
 func (a app) helpLines() []string {

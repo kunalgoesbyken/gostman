@@ -205,7 +205,7 @@ func gitRowLine(row gitRow, isCursor bool, width int) string {
 	letter := gitLetter(row)
 	path := gitRowPath(row)
 	if isCursor {
-		return selected.Render(pad(letter+" "+path, width))
+		return cursorBusy.Render(pad(letter+" "+path, width))
 	}
 	return gitLetterStyle(letter).Render(letter) + " " + path
 }
@@ -262,7 +262,7 @@ func gitBranchLine(branch gitutil.Branch, isCursor bool, width int) string {
 	name := marker + inline(branch.Name)
 	subject := inline(branch.Subject)
 	if isCursor {
-		return selected.Render(pad(name+"  "+subject, width))
+		return cursorBusy.Render(pad(name+"  "+subject, width))
 	}
 	if branch.Remote {
 		return dim.Render(name + "  " + subject)

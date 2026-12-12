@@ -307,7 +307,7 @@ func (p responsePane) view(width, height int) string {
 	case responseFailed:
 		return block(wrapRows([]string{bad.Render(p.message)}, width), width, height)
 	case responseEmpty:
-		return block([]string{dim.Render("no response yet")}, width, height)
+		return block([]string{dim.Render("no response yet"), dim.Render("press enter on a request to send it")}, width, height)
 	}
 	return p.shownView(width, height)
 }

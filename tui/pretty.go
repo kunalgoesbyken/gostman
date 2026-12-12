@@ -106,12 +106,13 @@ func bodyRows(response engine.Response) []string {
 	}
 	var notes []string
 	text := response.Body
+	pretty := false
 	switch {
 	case len(text) > bodyCapBytes:
 		notes = append(notes, fmt.Sprintf("showing the first %s of %s", humanSize(bodyCapBytes), humanSize(int64(len(text)))))
 		text = strings.ToValidUTF8(text[:bodyCapBytes], "")
 	case isJSONType(response.ContentType):
-		text, _ = indentedJSON(text)
+		text, pretty = indentedJSON(text)
 	}
 	if response.Truncated {
 		notes = append(notes, "truncated: the response was cut at the size limit")
@@ -120,5 +121,9 @@ func bodyRows(response engine.Response) []string {
 	for _, note := range notes {
 		rows = append(rows, warn.Render(note))
 	}
-	return append(rows, plainRows(text)...)
+	body := plainRows(text)
+	if pretty && len(text) <= highlightCapBytes {
+		body = colorJSON(body)
+	}
+	return append(rows, body...)
 }

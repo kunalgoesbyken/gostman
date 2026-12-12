@@ -185,24 +185,27 @@ func (t tree) update(msg tea.KeyMsg, height int) tree {
 	return t
 }
 
-func (t tree) view(width, height int) string {
+func (t tree) view(width, height int, focused bool) string {
 	if len(t.rows) == 0 {
 		return block([]string{dim.Render("no requests in this collection")}, width, height)
 	}
 	offset := scrollOffset(t.cursor, height, len(t.rows))
 	rows := make([]string, 0, height)
 	for index := offset; index < min(len(t.rows), offset+height); index++ {
-		rows = append(rows, t.render(index, width))
+		rows = append(rows, t.render(index, width, focused))
 	}
 	return block(rows, width, height)
 }
 
-func (t tree) render(index, width int) string {
+func (t tree) render(index, width int, focused bool) string {
 	row := t.rows[index]
 	indent := strings.Repeat(" ", min(row.depth*indentStep, maxIndent))
 	line := indent + t.label(row)
 	if index == t.cursor {
-		return selected.Render(fit(clean(line), width))
+		if focused {
+			return cursorBusy.Render(pad(clean(line), width))
+		}
+		return cursorIdle.Render(pad(clean(line), width))
 	}
 	return fit(line, width)
 }
