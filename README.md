@@ -33,7 +33,7 @@ Save a request once and use it four ways: send it from the app, browse it in the
   </tr>
   <tr>
     <td><img src="screenshots/term-run.webp" alt="gostman run printing a PASS line for each request and a summary of requests, checks and duration"></td>
-    <td><img src="screenshots/term-tui.webp" alt="gostman tui with a tree of requests, a request and its 201 Created response with checks passed"></td>
+    <td><img src="screenshots/term-tui.webp" alt="gostman tui with a tree of requests, a request and its 200 OK response with checks passed"></td>
   </tr>
 </table>
 
@@ -99,7 +99,7 @@ Open the same folder in the desktop app with **Open folder** to see the requests
 | **Auth** | Basic, Bearer, API key, OAuth 2.0 (PKCE, automatic renewal), OAuth 1, Digest, AWS SigV4, NTLM, Akamai EdgeGrid, JWT Bearer, Atlassian ASAP, Hawk |
 | **Workflow** | Nested folders, environments and variables, extraction rules to chain requests, a cookie jar, history, side-by-side compare of earlier responses, a command palette |
 | **Checks** | Assertions, pre-request and post-response scripts with `test()` and `expect()` in a sandbox, snapshot checks, and a runner with CSV, JSON or XLSX data files, parallel runs and HTML, JUnit and JSON reports |
-| **Terminal** | `gostman tui` browses, edits and sends requests and stages and commits their changes; `gostman run --every` repeats a run, keeps a history and posts to a webhook when it starts failing |
+| **Terminal** | `gostman tui` browses, edits and sends requests, runs a whole folder with checks, has a command palette, response search, copy as curl, themes and mouse support, and stages and commits changes; `gostman run --every` repeats a run, keeps a history and posts to a webhook when it starts failing |
 | **Testing from a spec** | `negative` sends altered copies of saved requests, `fuzz` sends schema-derived inputs, `diff` lists breaking changes between two specs, `run --contract --coverage` lists operations a run did not reach, and `load` measures latency percentiles with thresholds and ramps |
 | **Files and Git** | Plain YAML in a folder, with a Git panel (diff, commit, push, branches, stash, conflicts) on the desktop and a secret scanner (`gostman scan`) before you share |
 | **Mock and capture** | Serve saved examples or an OpenAPI spec locally, and record traffic from your own app with rules and held calls |

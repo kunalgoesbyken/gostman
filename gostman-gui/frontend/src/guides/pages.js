@@ -45,12 +45,17 @@ const TERMINAL_UI_ITEMS = [
   "A tree of requests, the selected request, and the response with Body, Headers and Info tabs",
   "Edit a request and save it back to its YAML file, in a Gostman workspace folder",
   "Send with enter, cancel with esc, and switch environment with one key",
+  "A command palette (ctrl+p) and a filter (/) to find any request, environment or action as you type",
+  "Run a whole folder with R and watch each request pass or fail its checks as the results arrive",
+  "Search a response, filter JSON with a path such as .items[].id, copy the body, or save it to a file",
+  "Copy any request as a curl command, open a body in $EDITOR, and look back through this session's history",
+  "Mouse support and seven colour themes, including a no-colour theme for NO_COLOR",
   "A Git tab to stage, discard, commit, fetch, pull and push; it is read-only until you start with --trust",
   "Bruno and OpenCollection folders and export files open read-only",
 ]
 
-const TERMINAL_UI_SHOT = { file: "screenshots/term-tui.webp", alt: "gostman tui showing a tree of requests, the Create a todo request and its 201 Created response with 3 of 3 checks passed" }
-const TERMINAL_UI_GIT_SHOT = { file: "screenshots/term-tui-git.webp", alt: "The Git tab of gostman tui listing a staged and an unstaged change, with the changed variable shown beside them" }
+const TERMINAL_UI_SHOT = { file: "screenshots/term-tui.webp", alt: "gostman tui showing a tree of requests, the List todos request and its 200 OK response with 3 of 3 checks passed and coloured JSON" }
+const TERMINAL_UI_GIT_SHOT = { file: "screenshots/term-tui-git.webp", alt: "The Git tab of gostman tui with one changed request file and its URL change shown beside it" }
 
 const terminalUiSection = (shot) => ({ heading: "In the terminal", items: TERMINAL_UI_ITEMS, shot })
 
@@ -434,9 +439,9 @@ export const guidePages = [
       {
         heading: "Where Posting may suit you better",
         items: [
-          "A terminal-first interface with jump mode, mouse support and 37 built-in themes; gostman tui is keyboard only and has one look",
-          "Response search, a collapsible JSON tree and JSONPath filtering in the terminal",
-          "Server-sent events with a live log and interactive gRPC streaming in the terminal",
+          "Jump mode and 37 built-in themes; gostman tui has a command palette, mouse support and seven themes",
+          "A collapsible JSON tree and full JSONPath queries; gostman tui searches a response and filters JSON with simpler paths such as .items[].id",
+          "Server-sent events with a live log and gRPC streaming in the terminal",
           "More time in the field: gostman tui arrived in version 1.29 and has fewer terminal features",
         ],
         links: [
@@ -448,7 +453,7 @@ export const guidePages = [
     faq: {
       heading: "Questions about the terminal client",
       entries: [
-        { question: "Is Gostman an alternative to Posting?", answer: "For sending requests from a terminal, yes: gostman tui browses, edits and sends the requests of a collection and shows the response. Posting has more terminal features, such as jump mode, mouse support and themes. Gostman also has a desktop app, a web app and a CI runner for the same files." },
+        { question: "Is Gostman an alternative to Posting?", answer: "For sending requests from a terminal, yes: gostman tui browses, edits and sends the requests of a collection and shows the response. Posting has terminal features Gostman lacks, such as jump mode, a collapsible JSON tree and server-sent events, and gostman tui runs a whole folder with checks, which Posting does not. Gostman also has a desktop app, a web app and a CI runner for the same files." },
         TERMINAL_FAQ_YAML,
         TERMINAL_FAQ_DESKTOP,
         TERMINAL_FAQ_INSTALL,
@@ -483,7 +488,7 @@ export const guidePages = [
         items: [
           "Templates that build a request from other requests, files and shell commands, written in the collection file; Gostman chains requests with extraction rules and variables, so check that your flow fits",
           "A Python package, so you can run a collection from Python code",
-          "JSONPath filtering of a response inside the terminal screen; Gostman does that with gostman send --select on the command line, not in gostman tui",
+          "Full JSONPath queries on a response in the terminal; gostman tui filters JSON with simpler paths such as .items[].id, and gostman send --select takes JSONPath on the command line",
           "More time in the field: gostman tui arrived in version 1.29 and has fewer terminal features",
         ],
         links: [{ label: "Slumber on GitHub", href: "https://github.com/LucasPickering/slumber", brand: "github" }],
@@ -528,8 +533,8 @@ export const guidePages = [
         items: [
           "WebSocket and MQTT clients in the terminal; gostman tui lists those requests in the tree but does not send them, and gostman run skips them too",
           "Pre- and post-request scripts that you write in the terminal; gostman tui runs a request's scripts and checks when it sends, but you edit them in the app or in the YAML file",
-          "Export of a request to cURL, PHP Guzzle, Node Axios and Rust Reqwest from the terminal; Gostman generates code in the desktop and web apps, not in gostman tui",
-          "Vim key bindings and themes; gostman tui uses its own keys and has one look",
+          "Export of a request to PHP Guzzle, Node Axios and Rust Reqwest from the terminal; gostman tui copies a request as curl, and the desktop and web apps generate code for other languages",
+          "Vim key bindings; gostman tui uses its own keys",
           "More time in the field: gostman tui arrived in version 1.29 and has fewer terminal features",
         ],
         links: [{ label: "ATAC on GitHub", href: "https://github.com/Julien-cpsn/ATAC", brand: "github" }],
@@ -620,8 +625,8 @@ export const guidePages = [
       [
         { feature: "Open source licence", gostman: included("MIT"), posting: included("Apache-2.0"), slumber: included("MIT"), atac: included("MIT") },
         { feature: "Collection as files you can commit", gostman: GOSTMAN_GIT, posting: included("YAML files"), slumber: included("YAML collection, slumber.yml, kept in your repo"), atac: included("JSON or YAML files") },
-        { feature: "Terminal interface", gostman: included("Keyboard only, one look, Git tab"), posting: included("Jump mode, mouse support, 37 themes"), slumber: included("Terminal UI, with a CLI and a Python package"), atac: included("Vim key bindings and themes") },
-        { feature: "Notable in the terminal", gostman: included("Checks on every response, environments, Git tab"), posting: included("Response search, collapsible JSON tree, JSONPath filter"), slumber: included("Requests built from other requests, files and shell commands; JSONPath filter; profiles"), atac: included("Pre- and post-request scripts; HTTP, WebSocket and MQTT") },
+        { feature: "Terminal interface", gostman: included("Command palette, mouse, seven themes, Git tab"), posting: included("Jump mode, mouse support, 37 themes"), slumber: included("Terminal UI, with a CLI and a Python package"), atac: included("Vim key bindings and themes") },
+        { feature: "Notable in the terminal", gostman: included("Runs a whole folder with checks; response search and JSON path filter; copy as curl; history"), posting: included("Response search, collapsible JSON tree, JSONPath filter"), slumber: included("Requests built from other requests, files and shell commands; JSONPath filter; profiles"), atac: included("Pre- and post-request scripts; HTTP, WebSocket and MQTT") },
         { feature: "Moving requests in and out", gostman: included("Imports Postman, Bruno, OpenAPI, Insomnia, HAR and more"), posting: partial("Copy a request as curl"), slumber: included("Imports from Insomnia and others"), atac: partial("Exports to cURL, PHP Guzzle, Node Axios and Rust Reqwest") },
       ],
       "December 2026",
@@ -1009,7 +1014,7 @@ export const guidePages = [
         paragraphs: [
           "gostman tui opens a collection in the terminal: a tree of requests, the selected request, its response with the checks that ran, and a Git tab for the files that changed.",
         ],
-        shot: { file: "screenshots/term-tui-git.webp", alt: "The Git tab of gostman tui listing a staged and an unstaged change, with the changed variable shown beside them" },
+        shot: { file: "screenshots/term-tui-git.webp", alt: "The Git tab of gostman tui with one changed request file and its URL change shown beside it" },
       },
       {
         heading: "Install",
