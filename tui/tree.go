@@ -33,6 +33,9 @@ type tree struct {
 	collapsed map[string]bool
 	rows      []treeRow
 	cursor    int
+	filter    treeFilter
+	top       int
+	detached  bool
 }
 
 func folderChains(listed []runner.Listed, folders []runner.Folder) [][]folderRef {
@@ -74,8 +77,10 @@ func (t tree) firstRequest() int {
 
 func (t tree) withListed(listed []runner.Listed, folders []runner.Folder) tree {
 	selected, hadSelection := t.selectedID()
+	t.detached = false
 	t.listed = listed
 	t.chains = folderChains(listed, folders)
+	t.refilter()
 	t.rebuild()
 	if hadSelection {
 		t.cursor = t.indexOfID(selected)
@@ -87,6 +92,9 @@ func (t *tree) rebuild() {
 	t.rows = t.rows[:0]
 	seen := map[string]bool{}
 	for index := range t.listed {
+		if !t.visible(index) {
+			continue
+		}
 		hidden := false
 		depth := 0
 		for _, ref := range t.chains[index] {
@@ -94,7 +102,7 @@ func (t *tree) rebuild() {
 				seen[ref.id] = true
 				t.rows = append(t.rows, treeRow{folder: ref.id, name: ref.name, depth: depth, listed: -1})
 			}
-			if t.collapsed[ref.id] {
+			if t.isCollapsed(ref.id) {
 				hidden = true
 			}
 			depth++
@@ -123,6 +131,15 @@ func (t tree) indexOfID(id string) int {
 	return max(0, min(t.cursor, len(t.rows)-1))
 }
 
+func (t tree) selectID(id string) tree {
+	for index, row := range t.rows {
+		if !row.isFolder() && t.listed[row.listed].Request.ID == id {
+			t.cursor = index
+		}
+	}
+	return t
+}
+
 func (t tree) current() (treeRow, bool) {
 	if t.cursor < 0 || t.cursor >= len(t.rows) {
 		return treeRow{}, false
@@ -140,10 +157,11 @@ func (t tree) selected() (runner.Listed, bool) {
 
 func (t tree) toggle() tree {
 	row, ok := t.current()
-	if !ok || !row.isFolder() {
+	if !ok || !row.isFolder() || t.filtering() {
 		return t
 	}
 	t.collapsed[row.folder] = !t.collapsed[row.folder]
+	t.detached = false
 	t.rebuild()
 	return t
 }
@@ -162,6 +180,8 @@ func (t tree) move(delta int) tree {
 }
 
 func (t tree) update(msg tea.KeyMsg, height int) tree {
+	height = t.listHeight(height)
+	t.detached = false
 	switch msg.String() {
 	case "up", "k":
 		t = t.move(-1)
@@ -185,24 +205,46 @@ func (t tree) update(msg tea.KeyMsg, height int) tree {
 	return t
 }
 
-func (t tree) view(width, height int) string {
-	if len(t.rows) == 0 {
-		return block([]string{dim.Render("no requests in this collection")}, width, height)
+func (t tree) barRows() int {
+	if t.filtering() || t.filter.typing {
+		return 1
 	}
-	offset := scrollOffset(t.cursor, height, len(t.rows))
+	return 0
+}
+
+func (t tree) listHeight(height int) int {
+	return max(1, height-t.barRows())
+}
+
+func (t tree) view(width, height int, focused bool) string {
+	list := t.list(width, t.listHeight(height), focused)
+	if t.barRows() == 0 {
+		return list
+	}
+	return t.filterBar(width) + "\n" + list
+}
+
+func (t tree) list(width, height int, focused bool) string {
+	if len(t.rows) == 0 {
+		return block([]string{dim.Render(t.emptyMessage())}, width, height)
+	}
+	offset := t.offset(height)
 	rows := make([]string, 0, height)
 	for index := offset; index < min(len(t.rows), offset+height); index++ {
-		rows = append(rows, t.render(index, width))
+		rows = append(rows, t.render(index, width, focused))
 	}
 	return block(rows, width, height)
 }
 
-func (t tree) render(index, width int) string {
+func (t tree) render(index, width int, focused bool) string {
 	row := t.rows[index]
 	indent := strings.Repeat(" ", min(row.depth*indentStep, maxIndent))
 	line := indent + t.label(row)
 	if index == t.cursor {
-		return selected.Render(fit(clean(line), width))
+		if focused {
+			return cursorBusy.Render(pad(clean(line), width))
+		}
+		return cursorIdle.Render(pad(clean(line), width))
 	}
 	return fit(line, width)
 }
@@ -210,7 +252,7 @@ func (t tree) render(index, width int) string {
 func (t tree) label(row treeRow) string {
 	if row.isFolder() {
 		marker := "▾ "
-		if t.collapsed[row.folder] {
+		if t.isCollapsed(row.folder) {
 			marker = "▸ "
 		}
 		return bold.Render(marker + clean(row.name))
@@ -222,6 +264,13 @@ func (t tree) label(row treeRow) string {
 
 func padMethod(method string) string {
 	return fmt.Sprintf("%-7.7s", method)
+}
+
+func (t tree) offset(height int) int {
+	if t.detached {
+		return max(0, min(t.top, len(t.rows)-height))
+	}
+	return scrollOffset(t.cursor, height, len(t.rows))
 }
 
 func scrollOffset(cursor, height, total int) int {

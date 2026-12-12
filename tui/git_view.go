@@ -14,6 +14,7 @@ const (
 	gitListMin     = 20
 	gitListMax     = 40
 	gitSeparator   = " │ "
+	gitHeaderLines = 1
 )
 
 func gitViewport(rows []string, cursorLine, height int) []string {
@@ -34,8 +35,20 @@ func (g gitPane) frameRows(width, height int) []string {
 	}
 	bottom := g.bottomRows(width, max(0, height-2))
 	rows := []string{g.headerRow()}
-	rows = append(rows, g.bodyRows(width, max(0, height-1-len(bottom)))...)
+	rows = append(rows, g.bodyRows(width, gitBodyHeight(height, len(bottom)))...)
 	return append(rows, bottom...)
+}
+
+func gitBodyHeight(height, bottomRows int) int {
+	return max(0, height-gitHeaderLines-bottomRows)
+}
+
+func gitListWidth(width int) int {
+	return max(gitListMin, min(gitListMax, width/3))
+}
+
+func gitStackedListHeight(height int) int {
+	return (height + 1) / 2
 }
 
 func (g gitPane) headerRow() string {
@@ -113,13 +126,13 @@ func (g gitPane) bodyRows(width, height int) []string {
 		listRows, cursorLine := g.listLines(width)
 		return g.stackedRows(listRows, cursorLine, width, height)
 	}
-	listWidth := max(gitListMin, min(gitListMax, width/3))
+	listWidth := gitListWidth(width)
 	listRows, cursorLine := g.listLines(listWidth)
 	return g.sideBySideRows(listRows, cursorLine, listWidth, width, height)
 }
 
 func (g gitPane) stackedRows(listRows []string, cursorLine, width, height int) []string {
-	listHeight := (height + 1) / 2
+	listHeight := gitStackedListHeight(height)
 	diffHeight := height - listHeight
 	g.metrics.diffHeight = diffHeight
 	rows := padded(gitViewport(listRows, cursorLine, listHeight), width, listHeight)
@@ -205,7 +218,7 @@ func gitRowLine(row gitRow, isCursor bool, width int) string {
 	letter := gitLetter(row)
 	path := gitRowPath(row)
 	if isCursor {
-		return selected.Render(pad(letter+" "+path, width))
+		return cursorBusy.Render(pad(letter+" "+path, width))
 	}
 	return gitLetterStyle(letter).Render(letter) + " " + path
 }
@@ -262,7 +275,7 @@ func gitBranchLine(branch gitutil.Branch, isCursor bool, width int) string {
 	name := marker + inline(branch.Name)
 	subject := inline(branch.Subject)
 	if isCursor {
-		return selected.Render(pad(name+"  "+subject, width))
+		return cursorBusy.Render(pad(name+"  "+subject, width))
 	}
 	if branch.Remote {
 		return dim.Render(name + "  " + subject)

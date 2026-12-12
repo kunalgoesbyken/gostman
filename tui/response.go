@@ -37,6 +37,7 @@ type responsePane struct {
 	message    string
 	statusText string
 	statusCode int
+	outcome    runner.Outcome
 	frame      int
 	seq        int
 	head       []string
@@ -44,17 +45,24 @@ type responsePane struct {
 	tab        int
 	offsets    [tabCount]int
 	size       *extent
-	wrapped    *wrapCache
+	memos      *pageMemos
+	body       rawBody
+	bar        queryBar
+	filter     pathFilter
+	search     searchStage
 }
 
-type wrapCache struct {
-	width int
-	rows  []string
+func newResponsePane() responsePane {
+	return responsePane{size: &extent{}, memos: &pageMemos{}}
 }
 
-func newResponsePane() responsePane { return responsePane{size: &extent{}} }
+func (p responsePane) resetQuery() responsePane {
+	p.bar, p.filter, p.search = queryBar{}, pathFilter{}, searchStage{}
+	return p
+}
 
 func (p responsePane) sending() (responsePane, tea.Cmd) {
+	p = p.resetQuery()
 	p.state = responseSending
 	p.frame = 0
 	p.seq++
@@ -62,26 +70,42 @@ func (p responsePane) sending() (responsePane, tea.Cmd) {
 }
 
 func (p responsePane) fail(message string) responsePane {
+	p = p.resetQuery()
 	p.state = responseFailed
 	p.message = clean(message)
 	return p
 }
 
 func (p responsePane) show(outcome runner.Outcome) (responsePane, tea.Cmd) {
+	p = p.resetQuery()
 	p.state = responseShown
 	p.frame = 0
+	p.body = newRawBody(outcome)
 	p.seq++
 	p.statusText = statusText(outcome.Response)
 	p.statusCode = outcome.Response.StatusCode
-	p.head = outcomeHead(outcome)
-	p.pages = [tabCount][]string{
-		tabBody:    bodyRows(outcome.Response),
-		tabHeaders: headerRows(outcome.Response),
-		tabInfo:    infoRows(outcome),
-	}
+	p.outcome = outcome
 	p.offsets = [tabCount]int{}
-	p.wrapped = &wrapCache{}
-	return p, nextFrame(p.seq)
+	return p.rendered(), nextFrame(p.seq)
+}
+
+func (p responsePane) rendered() responsePane {
+	p.head = outcomeHead(p.outcome)
+	p.pages = [tabCount][]string{
+		tabBody:    bodyRows(p.outcome.Response),
+		tabHeaders: headerRows(p.outcome.Response),
+		tabInfo:    infoRows(p.outcome),
+	}
+	p.memos = &pageMemos{}
+	return p
+}
+
+func (p responsePane) restyled() responsePane {
+	if p.state != responseShown {
+		return p
+	}
+	p.filter = newPathFilter(p.filter.text, p.body)
+	return p.rendered()
 }
 
 func statusText(response engine.Response) string {
@@ -206,14 +230,33 @@ func timelineRows(timeline *engine.Timeline) []string {
 	return rows
 }
 
-func (p responsePane) pageRows(tab, width int) []string {
-	if tab != tabBody {
-		return wrapRows(p.pages[tab], width)
+func (p responsePane) layoutKey(tab, width int) layoutKey {
+	return layoutKey{tab: tab, width: width, filter: p.filter.text}
+}
+
+func (p responsePane) layoutStages(tab, width int) []rowStage {
+	var stages []rowStage
+	if tab == tabBody && p.filter.text != "" {
+		stages = append(stages, p.filter)
 	}
-	if p.wrapped.rows == nil || p.wrapped.width != width {
-		p.wrapped.width, p.wrapped.rows = width, wrapRows(p.pages[tab], width)
-	}
-	return p.wrapped.rows
+	return append(stages, wrapStage{width: width})
+}
+
+func (p responsePane) layout(tab, width int) stageResult {
+	return p.memos.layout.get(p.layoutKey(tab, width), func() stageResult {
+		return stageResult{rows: p.pages[tab]}.through(p.layoutStages(tab, width)...)
+	})
+}
+
+func (p responsePane) page(tab, width int) stageResult {
+	key := pageKey{layout: p.layoutKey(tab, width), query: p.search.query, current: p.search.current}
+	return p.memos.page.get(key, func() stageResult {
+		laidOut := p.layout(tab, width)
+		if p.search.query == "" {
+			return laidOut
+		}
+		return laidOut.through(p.search)
+	})
 }
 
 func (p responsePane) update(msg tea.Msg) (responsePane, tea.Cmd) {
@@ -249,19 +292,42 @@ func (p responsePane) key(key tea.KeyMsg) (responsePane, tea.Cmd) {
 	if p.state != responseShown {
 		return p, nil
 	}
+	if p.bar.isOpen() {
+		return p.typing(key), nil
+	}
 	name := key.String()
 	switch name {
 	case "1", "2", "3":
-		p.tab = int(name[0] - '1')
+		return p.withTab(int(name[0] - '1')), nil
 	case "[":
-		p.tab = (p.tab + tabCount - 1) % tabCount
+		return p.withTab((p.tab + tabCount - 1) % tabCount), nil
 	case "]":
-		p.tab = (p.tab + 1) % tabCount
-	default:
-		page := p.bodyHeight(p.size.height)
-		p.offsets[p.tab] = scrolled(p.offsets[p.tab], name, page, len(p.pageRows(p.tab, p.size.width)))
+		return p.withTab((p.tab + 1) % tabCount), nil
+	case "/":
+		return p.openBar(barSearch), nil
+	case "f":
+		return p.openFilter(), nil
+	case "n":
+		return p.stepSearch(1), nil
+	case "N":
+		return p.stepSearch(-1), nil
+	case "esc":
+		return p.escape(), nil
+	case "c":
+		return p, p.copyBody()
+	case "s":
+		return p, saveBody(p.body)
 	}
+	page := p.bodyHeight(p.size.height)
+	p.offsets[p.tab] = scrolled(p.offsets[p.tab], name, page, len(p.page(p.tab, p.size.width).rows))
 	return p, nil
+}
+
+func (p responsePane) capturing() bool { return p.bar.isOpen() }
+
+func (p responsePane) withTab(tab int) responsePane {
+	p.tab = tab
+	return p.retarget()
 }
 
 func (p responsePane) headRows(height int) []string {
@@ -278,10 +344,10 @@ func (p responsePane) headRows(height int) []string {
 }
 
 func (p responsePane) bodyHeight(height int) int {
-	return max(1, height-len(p.headRows(height))-1)
+	return max(1, height-len(p.headRows(height))-1-p.bar.rows())
 }
 
-func (p responsePane) tabBar(width, total, offset, visible int) string {
+func (p responsePane) tabBar(label string, total, offset, visible int) string {
 	labels := make([]string, tabCount)
 	for i, name := range tabNames {
 		label := fmt.Sprintf("%d %s", i+1, name)
@@ -296,7 +362,10 @@ func (p responsePane) tabBar(width, total, offset, visible int) string {
 	if total > visible {
 		position = dim.Render(fmt.Sprintf("  %d-%d/%d", offset+1, min(total, offset+visible), total))
 	}
-	return strings.Join(labels, "") + position
+	if label != "" {
+		label = "  " + label
+	}
+	return strings.Join(labels, "") + label + position
 }
 
 func (p responsePane) view(width, height int) string {
@@ -307,20 +376,33 @@ func (p responsePane) view(width, height int) string {
 	case responseFailed:
 		return block(wrapRows([]string{bad.Render(p.message)}, width), width, height)
 	case responseEmpty:
-		return block([]string{dim.Render("no response yet")}, width, height)
+		return block([]string{dim.Render("no response yet"), dim.Render("press enter on a request to send it")}, width, height)
 	}
 	return p.shownView(width, height)
 }
 
 func (p responsePane) shownView(width, height int) string {
 	rows := p.headRows(height)
-	page := p.pageRows(p.tab, width)
-	visible := max(0, height-len(rows)-1)
-	offset := max(0, min(p.offsets[p.tab], max(0, len(page)-visible)))
-	rows = append(append([]string{}, rows...), p.tabBar(width, len(page), offset, visible))
-	return block(append(rows, window(page, offset, visible)...), width, height)
+	shown := p.page(p.tab, width)
+	visible := max(0, height-len(rows)-1-p.bar.rows())
+	offset := max(0, min(p.offsets[p.tab], max(0, len(shown.rows)-visible)))
+	rows = append(append([]string{}, rows...), p.tabBar(shown.label, len(shown.rows), offset, visible))
+	if p.bar.isOpen() {
+		rows = append(rows, p.bar.view(width))
+	}
+	return block(append(rows, window(shown.rows, offset, visible)...), width, height)
 }
 
 func (p responsePane) keys() string {
-	return "1/2/3 [ ] tabs  j/k up/down pgup/pgdn scroll  g/G top/bottom"
+	if p.bar.isOpen() {
+		return "enter keep  esc clear"
+	}
+	return "1/2/3 [ ] tabs  j/k up/down pgup/pgdn scroll  g/G top/bottom  / search  n/N match  f filter  c copy  s save"
+}
+
+func (p responsePane) copyBody() tea.Cmd {
+	if p.body.binary {
+		return func() tea.Msg { return noticeMsg("binary body, press s to save it") }
+	}
+	return copyText(p.body.text, humanSize(int64(len(p.body.text))))
 }

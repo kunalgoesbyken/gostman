@@ -32,6 +32,7 @@ func tuiCommand(arguments []string, stdout, stderr *os.File) int {
 	variableFlags(flags, variables)
 	allowProtected := flags.Bool("allow-protected", false, "")
 	trust := flags.Bool("trust", false, "")
+	theme := flags.String("theme", "", "")
 	network := networkFlags(flags)
 	positional, err := parseInterspersed(flags, arguments)
 	if err == nil && len(positional) > 1 {
@@ -39,6 +40,9 @@ func tuiCommand(arguments []string, stdout, stderr *os.File) int {
 	}
 	if err == nil {
 		err = network.check()
+	}
+	if err == nil {
+		err = tui.CheckTheme(*theme)
 	}
 	if err != nil {
 		return misuse(stderr, err.Error())
@@ -65,7 +69,7 @@ func tuiCommand(arguments []string, stdout, stderr *os.File) int {
 	} else {
 		root = filepath.Dir(path)
 	}
-	if err := tui.Run(tui.Config{Root: root, Source: path, Stored: stored, Policy: policy, Environment: *environment, Variables: variables, AllowProtected: *allowProtected, TrustGit: *trust, Editable: editable}); err != nil {
+	if err := tui.Run(tui.Config{Root: root, Source: path, Stored: stored, Policy: policy, Environment: *environment, Variables: variables, AllowProtected: *allowProtected, TrustGit: *trust, Theme: *theme, Editable: editable}); err != nil {
 		return complain(stderr, fmt.Errorf("tui: %w", err))
 	}
 	return exitPassed

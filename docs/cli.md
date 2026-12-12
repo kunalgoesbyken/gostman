@@ -168,9 +168,18 @@ The text report adds a `FLOW` line for every step that sends no request, and a r
 
 ## gostman tui
 
+**Install.** `gostman tui` is part of the command line, so you do not need the desktop app.
+
+| Platform | Command |
+| --- | --- |
+| macOS, Linux (Homebrew) | `brew install kunalgoesbyken/tap/gostman-cli` |
+| Windows (Scoop) | `scoop bucket add gostman https://github.com/kunalgoesbyken/scoop-gostman; scoop install gostman-cli` |
+| macOS, Linux | `curl -fsSL https://gostman.com/install.sh \| sh` |
+| Windows (PowerShell) | `irm https://gostman.com/install.ps1 \| iex` |
+
 `gostman tui` opens a collection in the terminal. A tree of requests is on the left, with the selected request above and its response below on the right, and a second tab shows the Git state of the folder. It needs a terminal: with input or output redirected it exits 2.
 
-![gostman tui with a tree of requests, the Create a todo request and its 201 Created response with 3 of 3 checks passed](../screenshots/term-tui.webp)
+![gostman tui with a tree of requests, the List todos request and its 200 OK response with 3 of 3 checks passed and coloured JSON](../screenshots/term-tui.webp)
 
 While a request is in flight the response pane shows a four-frame spinner, and the status line of a new response flashes for two frames before it settles. Nothing redraws while the app is idle.
 
@@ -182,22 +191,53 @@ gostman tui export.json
 
 The argument is a Gostman workspace folder, a Bruno or OpenCollection folder (the one with `opencollection.yml` or `bruno.json`) or an export file, and defaults to the current folder. In a Gostman workspace you can edit requests, and saving writes the YAML files of the workspace. A Bruno folder or an export file is read-only: you can browse and send its requests, but nothing is written to it. The Git tab shows "not a git repository" when the folder is not in a repository. Like an untrusted folder in the app, Git is read-only (status and diffs) until you start with `--trust`, because a repository can carry filters and hooks that run commands when you stage or commit.
 
-`--env name` picks the starting environment (default: the first one), `--trust` allows the Git tab to stage, discard, commit and sync, `--var` and `--var-from-env` set variables, and `--allow-protected` allows a protected environment. `--allow-files`, `--allow-aws-profiles`, `--secrets`, `--secrets-env-file` and the network flags `--cacert`, `--client-cert`, `--client-key`, `--client-cert-pass-env`, `--proxy`, `--noproxy`, `--resolve`, `-4` and `-6` work as for `run`; see [Flags for run and send](#flags-for-run-and-send).
+`--env name` picks the starting environment (default: the first one), `--theme name` picks a colour theme, `--trust` allows the Git tab to stage, discard, commit and sync, `--var` and `--var-from-env` set variables, and `--allow-protected` allows a protected environment. `--allow-files`, `--allow-aws-profiles`, `--secrets`, `--secrets-env-file` and the network flags `--cacert`, `--client-cert`, `--client-key`, `--client-cert-pass-env`, `--proxy`, `--noproxy`, `--resolve`, `-4` and `-6` work as for `run`; see [Flags for run and send](#flags-for-run-and-send).
 
 Keys anywhere in the app:
 
 | Key | Action |
 | --- | --- |
+| `ctrl+p` | Command palette: type to find any request, environment or action |
 | `tab`, `shift+tab` | Move focus between the tree, the request and the response |
 | `1`, `2` or `F1`, `F2` | Open the Collections tab or the Git tab (while the response pane has focus, `1` and `2` pick a response tab, so use `F1` and `F2`) |
-| `e` | Edit the selected request (Gostman workspaces only) |
 | `enter` | Send the selected request |
 | `esc` | Cancel a request that is being sent |
 | `E` | Switch to the next environment |
+| `H` | History of this session's sends, newest first; `enter` opens a past response |
+| `V` | Variables of the environment; secrets are hidden until you press `r` |
+| `T` | Next colour theme |
 | `?` | Show the keys |
 | `q` | Quit |
 
-In the response pane, `1`, `2`, `3` or `[` and `]` switch between its tabs, and `j`, `k`, `pgup`, `pgdn`, `g` and `G` scroll.
+![The command palette of gostman tui finding the List todos request](../screenshots/term-tui-palette.webp)
+
+In the tree:
+
+| Key | Action |
+| --- | --- |
+| `/` | Filter the requests as you type, by name, method, URL or folder; `enter` keeps the filter, `esc` clears it |
+| `R` | Run every request in the folder of the selected request, in order, with each result and failed check shown as it arrives; `esc` stops the run, `enter` opens a response |
+| `y` | Copy the request as a curl command, with variables and auth filled in as they would be sent |
+| `e` | Edit the selected request (Gostman workspaces only); `ctrl+e` opens the headers or body in `$EDITOR` |
+
+![gostman tui after running the Todos folder: three requests passed](../screenshots/term-tui-run.webp)
+
+In the response pane:
+
+| Key | Action |
+| --- | --- |
+| `1`, `2`, `3` or `[`, `]` | Body, Headers and Info tabs |
+| `j`, `k`, `pgup`, `pgdn`, `g`, `G` | Scroll |
+| `/`, then `n`, `N` | Search the tab and jump between matches |
+| `f` | Filter a JSON body with a path such as `.items[0].name`, `.items[].id` or `.["a.b"]` |
+| `c` | Copy the body |
+| `s` | Save the body to a file in the current folder; an existing file is never overwritten |
+
+Copying uses the system clipboard and also sends the text to the terminal (OSC 52), so it works over SSH in terminals that allow it. In the request pane, `{{variables}}` that resolve are coloured and the ones that do not are red.
+
+The mouse works too: the wheel scrolls the pane under the pointer, and a click focuses a pane, selects a request or opens a tab. While the mouse is on, hold `shift` to select text.
+
+Themes: `gostman` (default), `catppuccin-mocha`, `dracula`, `nord`, `gruvbox-dark`, `tokyo-night` and `mono`. Pick one with `--theme` or the `GOSTMAN_THEME` environment variable; with `NO_COLOR` set the app starts in `mono`. `T` cycles them, and the choice is not saved.
 
 Keys in the Git tab:
 
@@ -214,7 +254,7 @@ Keys in the Git tab:
 | `b` | Show the branches |
 | `r` | Refresh the list |
 
-![The Git tab of gostman tui listing a staged and an unstaged change, with the changed variable shown beside them](../screenshots/term-tui-git.webp)
+![The Git tab of gostman tui with one changed request file and its URL change shown beside it](../screenshots/term-tui-git.webp)
 
 ## Scheduled runs
 

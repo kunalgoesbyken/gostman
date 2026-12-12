@@ -33,7 +33,7 @@ Save a request once and use it four ways: send it from the app, browse it in the
   </tr>
   <tr>
     <td><img src="screenshots/term-run.webp" alt="gostman run printing a PASS line for each request and a summary of requests, checks and duration"></td>
-    <td><img src="screenshots/term-tui.webp" alt="gostman tui with a tree of requests, a request and its 201 Created response with checks passed"></td>
+    <td><img src="screenshots/term-tui.webp" alt="gostman tui with a tree of requests, a request and its 200 OK response with checks passed"></td>
   </tr>
 </table>
 
@@ -58,6 +58,18 @@ go install github.com/kunalgoesbyken/gostman/cmd/gostman@latest
 gostman send GET https://example.com -H 'Accept: text/html'
 gostman run path/to/collection
 gostman tui path/to/collection
+```
+
+**Terminal UI only.** `gostman tui` is part of the command line, so you can skip the desktop app. Install the command line, then run `gostman tui` in a folder with a collection. See [`gostman tui`](docs/cli.md#gostman-tui) for the keys and flags.
+
+```bash
+brew install kunalgoesbyken/tap/gostman-cli
+```
+
+On Windows, in PowerShell:
+
+```powershell
+scoop bucket add gostman https://github.com/kunalgoesbyken/scoop-gostman; scoop install gostman-cli
 ```
 
 The [`examples`](examples) folder holds collections that call public test APIs, so they run as soon as you clone the repository:
@@ -87,7 +99,7 @@ Open the same folder in the desktop app with **Open folder** to see the requests
 | **Auth** | Basic, Bearer, API key, OAuth 2.0 (PKCE, automatic renewal), OAuth 1, Digest, AWS SigV4, NTLM, Akamai EdgeGrid, JWT Bearer, Atlassian ASAP, Hawk |
 | **Workflow** | Nested folders, environments and variables, extraction rules to chain requests, a cookie jar, history, side-by-side compare of earlier responses, a command palette |
 | **Checks** | Assertions, pre-request and post-response scripts with `test()` and `expect()` in a sandbox, snapshot checks, and a runner with CSV, JSON or XLSX data files, parallel runs and HTML, JUnit and JSON reports |
-| **Terminal** | `gostman tui` browses, edits and sends requests and stages and commits their changes; `gostman run --every` repeats a run, keeps a history and posts to a webhook when it starts failing |
+| **Terminal** | `gostman tui` browses, edits and sends requests, runs a whole folder with checks, has a command palette, response search, copy as curl, themes and mouse support, and stages and commits changes; `gostman run --every` repeats a run, keeps a history and posts to a webhook when it starts failing |
 | **Testing from a spec** | `negative` sends altered copies of saved requests, `fuzz` sends schema-derived inputs, `diff` lists breaking changes between two specs, `run --contract --coverage` lists operations a run did not reach, and `load` measures latency percentiles with thresholds and ramps |
 | **Files and Git** | Plain YAML in a folder, with a Git panel (diff, commit, push, branches, stash, conflicts) on the desktop and a secret scanner (`gostman scan`) before you share |
 | **Mock and capture** | Serve saved examples or an OpenAPI spec locally, and record traffic from your own app with rules and held calls |
@@ -110,7 +122,7 @@ Download the latest build from the [releases page](https://github.com/kunalgoesb
 | **Windows** | [Installer for all users](https://github.com/kunalgoesbyken/gostman/releases/latest/download/Gostman-windows-amd64.exe) · [Installer for you only](https://github.com/kunalgoesbyken/gostman/releases/latest/download/Gostman-windows-amd64-user.exe) · [Portable zip](https://github.com/kunalgoesbyken/gostman/releases/latest/download/Gostman-windows-amd64-portable.zip) |
 | **macOS** | `brew install --cask kunalgoesbyken/tap/gostman` · [Universal `.dmg`](https://github.com/kunalgoesbyken/gostman/releases/latest/download/Gostman-darwin-universal.dmg) |
 | **Linux** | [AppImage](https://github.com/kunalgoesbyken/gostman/releases/latest/download/Gostman-linux-x86_64.AppImage) · [`.deb`](https://github.com/kunalgoesbyken/gostman/releases/latest/download/Gostman-linux-amd64.deb) · [`.tar.gz`](https://github.com/kunalgoesbyken/gostman/releases/latest/download/Gostman-linux-amd64.tar.gz) · AUR: `yay -S gostman-bin` |
-| **Command line only** | `curl -fsSL https://gostman.com/install.sh \| sh` (macOS, Linux) · `irm https://gostman.com/install.ps1 \| iex` (Windows PowerShell) · `go install github.com/kunalgoesbyken/gostman/cmd/gostman@latest` |
+| **Command line only** | `curl -fsSL https://gostman.com/install.sh \| sh` (macOS, Linux) · `irm https://gostman.com/install.ps1 \| iex` (Windows PowerShell) · `brew install kunalgoesbyken/tap/gostman-cli` (macOS, Linux) · `scoop bucket add gostman https://github.com/kunalgoesbyken/scoop-gostman`, then `scoop install gostman-cli` (Windows) · `go install github.com/kunalgoesbyken/gostman/cmd/gostman@latest` |
 
 The scripts check the download against `SHA256SUMS`. Uninstalling and checking a download are covered in [Getting started](docs/getting-started.md#uninstall).
 

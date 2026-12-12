@@ -1,4 +1,6 @@
 import { docPath } from "../docs/manifest.js"
+import { RELEASES_URL } from "../lib/siteLinks.js"
+import { GO_INSTALL_COMMAND, HOMEBREW_CLI_COMMAND, INSTALL_PS1_COMMAND, INSTALL_SH_COMMAND, SCOOP_BUCKET_COMMAND, SCOOP_CLI_COMMAND, TUI_COMMAND } from "../lib/storage/cliInstall.js"
 
 const POSTMAN_SCRIPTS_ON_IMPORT = "Common pm.* script calls are rewritten to Gostman's script API on import, and the import summary lists the lines that need rewriting by hand."
 
@@ -28,12 +30,63 @@ const GOSTMAN_SOURCE = included("MIT")
 const GOSTMAN_GIT = included("One YAML file per request")
 const GOSTMAN_CI = included("gostman run, JUnit reports")
 
-const comparisonOf = (tool, products, rows) => ({
+const comparisonOf = (tool, products, rows, checked = "November 2026") => ({
   heading: `How Gostman compares with other ${tool} clients`,
-  checked: "November 2026",
+  checked,
   products: [GOSTMAN, ...products],
   rows,
 })
+
+const TERMINAL_CODE = ["# macOS, Linux", INSTALL_SH_COMMAND, "# Windows, in PowerShell", INSTALL_PS1_COMMAND, "# then, in a folder with a collection", TUI_COMMAND].join("\n")
+
+const TUI_DOCS_LINK = { label: "gostman tui in the docs", href: `${docPath("cli")}#gostman-tui` }
+
+const TERMINAL_UI_ITEMS = [
+  "A tree of requests, the selected request, and the response with Body, Headers and Info tabs",
+  "Edit a request and save it back to its YAML file, in a Gostman workspace folder",
+  "Send with enter, cancel with esc, and switch environment with one key",
+  "A command palette (ctrl+p) and a filter (/) to find any request, environment or action as you type",
+  "Run a whole folder with R and watch each request pass or fail its checks as the results arrive",
+  "Search a response, filter JSON with a path such as .items[].id, copy the body, or save it to a file",
+  "Copy any request as a curl command, open a body in $EDITOR, and look back through this session's history",
+  "Mouse support and seven colour themes, including a no-colour theme for NO_COLOR",
+  "A Git tab to stage, discard, commit, fetch, pull and push; it is read-only until you start with --trust",
+  "Bruno and OpenCollection folders and export files open read-only",
+]
+
+const TERMINAL_UI_SHOT = { file: "screenshots/term-tui.webp", alt: "gostman tui showing a tree of requests, the List todos request and its 200 OK response with 3 of 3 checks passed and coloured JSON" }
+const TERMINAL_UI_GIT_SHOT = { file: "screenshots/term-tui-git.webp", alt: "The Git tab of gostman tui with one changed request file and its URL change shown beside it" }
+
+const terminalUiSection = (shot) => ({ heading: "In the terminal", items: TERMINAL_UI_ITEMS, shot })
+
+const TERMINAL_INSTALL_SECTION = {
+  heading: "Install only the terminal UI",
+  paragraphs: [
+    "gostman tui is part of the gostman command line, so you do not need the desktop app. Install the command line, then run gostman tui in a folder that holds a collection.",
+  ],
+  items: [
+    `Homebrew, on macOS and on Linux with an Intel or AMD processor: ${HOMEBREW_CLI_COMMAND}`,
+    `Scoop, on Windows: ${SCOOP_BUCKET_COMMAND}, then ${SCOOP_CLI_COMMAND}`,
+    `Install script, on macOS and Linux: ${INSTALL_SH_COMMAND}`,
+    `Install script, on Windows in PowerShell: ${INSTALL_PS1_COMMAND}`,
+    `With Go installed: ${GO_INSTALL_COMMAND}`,
+    "Or download a gostman-cli archive from the releases page, which holds a single gostman binary",
+  ],
+  links: [TUI_DOCS_LINK, { label: "Releases", href: RELEASES_URL, brand: "github" }],
+}
+
+const WHAT_GOSTMAN_ADDS = [
+  "A desktop app and a web app that open the same collection, with no account",
+  "gostman run for CI, with exit codes and JUnit, JSON and HTML reports",
+  "Assertions and scripts on every request, and a collection runner with data files",
+  "A local mock server, traffic capture, a load test and a secret scanner",
+  "An MCP server, so a coding agent can use the same collection",
+]
+
+const TERMINAL_FAQ_YAML = { question: "Does Gostman keep requests as YAML files?", answer: "Yes. A collection is a folder with one YAML file per request, so you commit it with your code and review changes in a pull request." }
+const TERMINAL_FAQ_DESKTOP = { question: "Does it need a graphical desktop?", answer: "No. gostman tui runs in any interactive terminal. It exits with status 2 when its input or output is redirected, for example in a script." }
+const terminalFaqFree = (other) => ({ question: "Is it free?", answer: `Yes. Gostman is open source under the MIT licence, with no account and no paid tier. ${other}` })
+const TERMINAL_FAQ_INSTALL = { question: "Do I need the desktop app to use gostman tui?", answer: `No. Install only the command line, for example with ${HOMEBREW_CLI_COMMAND} on macOS or Linux, or ${SCOOP_CLI_COMMAND} on Windows after adding the Gostman bucket. gostman tui is part of that one binary.` }
 
 export const guidePages = [
   {
@@ -368,29 +421,14 @@ export const guidePages = [
     description: "Gostman is a free, open source alternative to Posting (posting.sh). gostman tui sends, edits and commits YAML collections in your terminal, and the same files open in a desktop app, a web app and CI.",
     heading: "A Posting alternative that also runs in CI, the desktop and the browser",
     intro: "Posting (posting.sh) and Gostman both let you send requests from the terminal and keep them as YAML files you can commit. gostman tui is a terminal screen for a Gostman collection: browse requests, edit and send them, read the response and its checks, and stage and commit changes without leaving the terminal. The same folder opens in the desktop app and the web app, and runs in CI with gostman run.",
-    code: "gostman tui ./my-collection",
+    code: TERMINAL_CODE,
     brands: ["github", "github-actions", "docker"],
     sections: [
-      {
-        heading: "In the terminal",
-        items: [
-          "A tree of requests, the selected request, and the response with Body, Headers and Info tabs",
-          "Edit a request and save it back to its YAML file, in a Gostman workspace folder",
-          "Send with enter, cancel with esc, and switch environment with one key",
-          "A Git tab to stage, discard, commit, fetch, pull and push; it is read-only until you start with --trust",
-          "Bruno and OpenCollection folders and export files open read-only",
-        ],
-        shot: { file: "screenshots/term-tui.webp", alt: "gostman tui showing a tree of requests, the Create a todo request and its 201 Created response with 3 of 3 checks passed" },
-      },
+      terminalUiSection(TERMINAL_UI_SHOT),
+      TERMINAL_INSTALL_SECTION,
       {
         heading: "What Gostman adds",
-        items: [
-          "A desktop app and a web app that open the same collection, with no account",
-          "gostman run for CI, with exit codes and JUnit, JSON and HTML reports",
-          "Assertions and scripts on every request, and a collection runner with data files",
-          "A local mock server, traffic capture, a load test and a secret scanner",
-          "An MCP server, so a coding agent can use the same collection",
-        ],
+        items: WHAT_GOSTMAN_ADDS,
       },
       {
         heading: "Moving over from Posting",
@@ -401,9 +439,9 @@ export const guidePages = [
       {
         heading: "Where Posting may suit you better",
         items: [
-          "A terminal-first interface with jump mode, mouse support and 37 built-in themes; gostman tui is keyboard only and has one look",
-          "Response search, a collapsible JSON tree and JSONPath filtering in the terminal",
-          "Server-sent events with a live log and interactive gRPC streaming in the terminal",
+          "Jump mode and 37 built-in themes; gostman tui has a command palette, mouse support and seven themes",
+          "A collapsible JSON tree and full JSONPath queries; gostman tui searches a response and filters JSON with simpler paths such as .items[].id",
+          "Server-sent events with a live log and gRPC streaming in the terminal",
           "More time in the field: gostman tui arrived in version 1.29 and has fewer terminal features",
         ],
         links: [
@@ -415,13 +453,196 @@ export const guidePages = [
     faq: {
       heading: "Questions about the terminal client",
       entries: [
-        { question: "Is Gostman an alternative to Posting?", answer: "For sending requests from a terminal, yes: gostman tui browses, edits and sends the requests of a collection and shows the response. Posting has more terminal features, such as jump mode, mouse support and themes. Gostman also has a desktop app, a web app and a CI runner for the same files." },
-        { question: "Does Gostman keep requests as YAML files?", answer: "Yes. A collection is a folder with one YAML file per request, so you commit it with your code and review changes in a pull request." },
-        { question: "Does it need a graphical desktop?", answer: "No. gostman tui runs in any interactive terminal. It exits with status 2 when its input or output is redirected, for example in a script." },
-        { question: "Is it free?", answer: "Yes. Gostman is open source under the MIT licence, with no account and no paid tier." },
+        { question: "Is Gostman an alternative to Posting?", answer: "For sending requests from a terminal, yes: gostman tui browses, edits and sends the requests of a collection and shows the response. Posting has terminal features Gostman lacks, such as jump mode, a collapsible JSON tree and server-sent events, and gostman tui runs a whole folder with checks, which Posting does not. Gostman also has a desktop app, a web app and a CI runner for the same files." },
+        TERMINAL_FAQ_YAML,
+        TERMINAL_FAQ_DESKTOP,
+        TERMINAL_FAQ_INSTALL,
+        terminalFaqFree("Posting is open source under the Apache-2.0 licence."),
       ],
     },
-    links: [{ label: "gostman tui in the docs", href: `${docPath("cli")}#gostman-tui` }, { label: "Command line reference", href: docPath("cli") }],
+    links: [TUI_DOCS_LINK, { label: "Command line reference", href: docPath("cli") }, { label: "Terminal API clients compared", href: "/terminal-api-client" }],
+  },
+  {
+    path: "slumber-alternative",
+    title: "Slumber alternative: a terminal API client | Gostman",
+    description: "Gostman is a free, open source alternative to Slumber. gostman tui sends, edits and commits YAML collections in your terminal, and the same files open in a desktop app, a web app and CI.",
+    heading: "A Slumber alternative that also runs in CI, the desktop and the browser",
+    intro: "Slumber and Gostman both keep requests as YAML files in your repo and let you send them from the terminal. gostman tui is a terminal screen for a Gostman collection: browse requests, edit and send them, read the response and its checks, and stage and commit changes without leaving the terminal. The same folder opens in the desktop app and the web app, and runs in CI with gostman run.",
+    code: TERMINAL_CODE,
+    brands: ["github", "github-actions", "docker"],
+    sections: [
+      terminalUiSection(TERMINAL_UI_SHOT),
+      TERMINAL_INSTALL_SECTION,
+      {
+        heading: "What Gostman adds",
+        items: [...WHAT_GOSTMAN_ADDS, "Import from Postman, Bruno, OpenAPI, Insomnia, HAR and more, so a collection from another tool is a command away"],
+      },
+      {
+        heading: "Moving over from Slumber",
+        paragraphs: [
+          "Gostman does not read slumber.yml yet. If the API has an OpenAPI spec, import it. Otherwise write each request as a curl command and paste it into Gostman's address bar.",
+        ],
+      },
+      {
+        heading: "Where Slumber may suit you better",
+        items: [
+          "Templates that build a request from other requests, files and shell commands, written in the collection file; Gostman chains requests with extraction rules and variables, so check that your flow fits",
+          "A Python package, so you can run a collection from Python code",
+          "Full JSONPath queries on a response in the terminal; gostman tui filters JSON with simpler paths such as .items[].id, and gostman send --select takes JSONPath on the command line",
+          "More time in the field: gostman tui arrived in version 1.29 and has fewer terminal features",
+        ],
+        links: [{ label: "Slumber on GitHub", href: "https://github.com/LucasPickering/slumber", brand: "github" }],
+      },
+    ],
+    faq: {
+      heading: "Questions about the terminal client",
+      entries: [
+        { question: "Is Gostman an alternative to Slumber?", answer: "For sending requests from a terminal, yes: gostman tui browses, edits and sends the requests of a collection and shows the response. Slumber has templates that build requests from other requests, files and shell commands, and a Python package. Gostman also has a desktop app, a web app and a CI runner for the same files." },
+        TERMINAL_FAQ_YAML,
+        { question: "Can I import my Slumber collection?", answer: "Not directly. Gostman does not read slumber.yml yet. Import the OpenAPI spec of the API if there is one, or paste each request as a curl command into Gostman's address bar." },
+        TERMINAL_FAQ_INSTALL,
+        TERMINAL_FAQ_DESKTOP,
+        terminalFaqFree("Slumber is MIT licensed too."),
+      ],
+    },
+    links: [TUI_DOCS_LINK, { label: "Command line reference", href: docPath("cli") }, { label: "Terminal API clients compared", href: "/terminal-api-client" }, { label: "ATAC alternative", href: "/atac-alternative" }, { label: "Posting alternative", href: "/posting-alternative" }],
+  },
+  {
+    path: "atac-alternative",
+    title: "ATAC alternative: a terminal API client | Gostman",
+    description: "Gostman is a free, open source alternative to ATAC. gostman tui sends, edits and commits YAML collections in your terminal, and the same files open in a desktop app, a web app and CI.",
+    heading: "An ATAC alternative that also runs in CI, the desktop and the browser",
+    intro: "ATAC and Gostman are both free terminal API clients that keep requests as files on your disk, with no account. gostman tui is a terminal screen for a Gostman collection: browse requests, edit and send them, read the response and its checks, and stage and commit changes. The same folder opens in the desktop app and the web app, and runs in CI with gostman run.",
+    code: TERMINAL_CODE,
+    brands: ["github", "github-actions", "docker"],
+    sections: [
+      terminalUiSection(TERMINAL_UI_GIT_SHOT),
+      TERMINAL_INSTALL_SECTION,
+      {
+        heading: "What Gostman adds",
+        items: ["GraphQL and gRPC requests, and OAuth 2.0 sign-in, which ATAC lists as not supported yet", ...WHAT_GOSTMAN_ADDS],
+      },
+      {
+        heading: "Moving over from ATAC",
+        paragraphs: [
+          "Gostman does not read ATAC's collection files yet. ATAC exports a request as cURL, so copy each request as curl and paste it into Gostman's address bar, or import the OpenAPI spec of the API.",
+        ],
+      },
+      {
+        heading: "Where ATAC may suit you better",
+        items: [
+          "WebSocket and MQTT clients in the terminal; gostman tui lists those requests in the tree but does not send them, and gostman run skips them too",
+          "Pre- and post-request scripts that you write in the terminal; gostman tui runs a request's scripts and checks when it sends, but you edit them in the app or in the YAML file",
+          "Export of a request to PHP Guzzle, Node Axios and Rust Reqwest from the terminal; gostman tui copies a request as curl, and the desktop and web apps generate code for other languages",
+          "Vim key bindings; gostman tui uses its own keys",
+          "More time in the field: gostman tui arrived in version 1.29 and has fewer terminal features",
+        ],
+        links: [{ label: "ATAC on GitHub", href: "https://github.com/Julien-cpsn/ATAC", brand: "github" }],
+      },
+    ],
+    faq: {
+      heading: "Questions about the terminal client",
+      entries: [
+        { question: "Is Gostman an alternative to ATAC?", answer: "For sending HTTP, GraphQL and gRPC requests from a terminal, yes: gostman tui browses, edits and sends the requests of a collection and shows the response. ATAC has WebSocket and MQTT clients and request scripts in the terminal, which gostman tui does not. Gostman also has a desktop app, a web app and a CI runner for the same files." },
+        { question: "Can gostman tui send WebSocket and MQTT requests?", answer: "No. Those requests show in the tree, but gostman tui skips them when you send, and so does gostman run. The desktop app sends WebSocket and MQTT requests." },
+        TERMINAL_FAQ_YAML,
+        { question: "Can I import my ATAC collection?", answer: "Not directly. Gostman does not read ATAC's files yet. ATAC exports a request as cURL, and you can paste a curl command into Gostman's address bar." },
+        TERMINAL_FAQ_INSTALL,
+        terminalFaqFree("ATAC is MIT licensed too."),
+      ],
+    },
+    links: [TUI_DOCS_LINK, { label: "Command line reference", href: docPath("cli") }, { label: "Terminal API clients compared", href: "/terminal-api-client" }, { label: "Slumber alternative", href: "/slumber-alternative" }, { label: "Posting alternative", href: "/posting-alternative" }],
+  },
+  {
+    path: "terminal-api-client",
+    title: "Terminal API client: install gostman tui in one line | Gostman",
+    description: "gostman tui is a free, open source terminal API client. Browse, edit and send requests, read responses and checks, and commit changes. It installs without the desktop app, and the collection also runs in CI.",
+    heading: "A terminal API client you can install in one line",
+    intro: "gostman tui is a terminal screen for a Gostman collection. It sends HTTP, GraphQL, gRPC and MCP requests, shows each response with the checks that ran, runs a whole folder with live pass and fail, and has a command palette and a Git tab for the files that changed. It comes with the gostman command line, so you can install it without the desktop app. The same collection opens in the desktop app and the web app, and runs in CI with gostman run.",
+    code: TERMINAL_CODE,
+    brands: ["github", "github-actions", "docker"],
+    sections: [
+      terminalUiSection(TERMINAL_UI_SHOT),
+      TERMINAL_INSTALL_SECTION,
+      {
+        heading: "Open a collection",
+        paragraphs: [
+          "Run gostman tui in a folder, or give it a path. The argument can be a Gostman workspace folder, a Bruno or OpenCollection folder, or a Gostman export file. In a Gostman workspace you can edit requests and saving writes the YAML files. A Bruno folder or an export file opens read-only.",
+          "A Postman collection or an OpenAPI spec is not opened directly. Run gostman import <file> --out <folder> first, then open that folder. Add --env to pick the starting environment, and --trust to let the Git tab stage, commit and sync.",
+        ],
+        links: [{ label: "Importing other tools", href: docPath("import-export-and-specs") }, TUI_DOCS_LINK],
+      },
+      {
+        heading: "Keys",
+        items: [
+          "tab and shift+tab move focus between the tree, the request and the response",
+          "enter sends the selected request, and esc cancels one that is being sent",
+          "e edits the selected request, in a Gostman workspace",
+          "E switches to the next environment",
+          "F1 and F2 open the Collections tab and the Git tab, and ? shows every key",
+          "In the Git tab, space stages a file, c commits, f fetches, p pulls and P pushes",
+          "q quits",
+        ],
+      },
+      {
+        heading: "Git in the same screen",
+        paragraphs: [
+          "The Git tab lists the changed files with the diff beside them. Until you start with --trust it only shows status and diffs, because a repository can carry filters and hooks that run commands when you stage or commit.",
+        ],
+        shot: TERMINAL_UI_GIT_SHOT,
+      },
+      {
+        heading: "What it sends",
+        paragraphs: [
+          "gostman tui sends HTTP, GraphQL, gRPC and MCP requests through the same engine as gostman run. WebSocket and MQTT requests show in the tree but are skipped when you send.",
+          "For GraphQL, gRPC, MCP and WebSocket requests the editor changes only the method and the URL. Edit their other fields in the app or in the YAML file.",
+        ],
+      },
+      {
+        heading: "The same collection beyond the terminal",
+        items: [
+          "The desktop app for Windows, macOS and Linux, and the web app in the browser, with no account",
+          "The VS Code extension, with a Send lens and the Test Explorer",
+          "This terminal UI, and the gostman command line for one-off sends",
+          "CI, where gostman run runs the collection with its checks and writes JUnit, JSON or HTML reports",
+          "A coding agent, through the MCP server",
+          "HTTP, GraphQL, gRPC, WebSocket, MQTT and MCP requests are saved in the same collection as your REST calls",
+        ],
+      },
+      {
+        heading: "Compare with other terminal clients",
+        paragraphs: ["Posting, Slumber and ATAC are terminal API clients too. Each has things it does better, and each page below says where."],
+        links: [
+          { label: "Posting alternative", href: "/posting-alternative" },
+          { label: "Slumber alternative", href: "/slumber-alternative" },
+          { label: "ATAC alternative", href: "/atac-alternative" },
+        ],
+      },
+    ],
+    comparison: comparisonOf(
+      "terminal API",
+      [{ id: "posting", name: "Posting" }, { id: "slumber", name: "Slumber" }, { id: "atac", name: "ATAC" }],
+      [
+        { feature: "Open source licence", gostman: included("MIT"), posting: included("Apache-2.0"), slumber: included("MIT"), atac: included("MIT") },
+        { feature: "Collection as files you can commit", gostman: GOSTMAN_GIT, posting: included("YAML files"), slumber: included("YAML collection, slumber.yml, kept in your repo"), atac: included("JSON or YAML files") },
+        { feature: "Terminal interface", gostman: included("Command palette, mouse, seven themes, Git tab"), posting: included("Jump mode, mouse support, 37 themes"), slumber: included("Terminal UI, with a CLI and a Python package"), atac: included("Vim key bindings and themes") },
+        { feature: "Notable in the terminal", gostman: included("Runs a whole folder with checks; response search and JSON path filter; copy as curl; history"), posting: included("Response search, collapsible JSON tree, JSONPath filter"), slumber: included("Requests built from other requests, files and shell commands; JSONPath filter; profiles"), atac: included("Pre- and post-request scripts; HTTP, WebSocket and MQTT") },
+        { feature: "Moving requests in and out", gostman: included("Imports Postman, Bruno, OpenAPI, Insomnia, HAR and more"), posting: partial("Copy a request as curl"), slumber: included("Imports from Insomnia and others"), atac: partial("Exports to cURL, PHP Guzzle, Node Axios and Rust Reqwest") },
+      ],
+      "December 2026",
+    ),
+    faq: {
+      heading: "Questions about the terminal client",
+      entries: [
+        TERMINAL_FAQ_INSTALL,
+        { question: "How do I install only gostman tui?", answer: `Install the gostman command line, which includes it. On macOS or Linux run ${HOMEBREW_CLI_COMMAND} or ${INSTALL_SH_COMMAND}. On Windows run ${SCOOP_BUCKET_COMMAND}, then ${SCOOP_CLI_COMMAND}, or run ${INSTALL_PS1_COMMAND} in PowerShell. Then run ${TUI_COMMAND} in a folder with a collection.` },
+        { question: "Can it open a Postman collection or an OpenAPI spec?", answer: "Not directly. Run gostman import on the file to write a folder of YAML requests, then open that folder with gostman tui. Bruno and OpenCollection folders and Gostman export files open as they are, read-only." },
+        TERMINAL_FAQ_DESKTOP,
+        TERMINAL_FAQ_YAML,
+        terminalFaqFree("Posting is Apache-2.0, and Slumber and ATAC are MIT."),
+      ],
+    },
+    links: [TUI_DOCS_LINK, { label: "Install the command line", href: `${docPath("getting-started")}#install-the-command-line` }, { label: "Command line reference", href: docPath("cli") }],
   },
   {
     path: "online-api-tester",
@@ -793,7 +1014,7 @@ export const guidePages = [
         paragraphs: [
           "gostman tui opens a collection in the terminal: a tree of requests, the selected request, its response with the checks that ran, and a Git tab for the files that changed.",
         ],
-        shot: { file: "screenshots/term-tui-git.webp", alt: "The Git tab of gostman tui listing a staged and an unstaged change, with the changed variable shown beside them" },
+        shot: { file: "screenshots/term-tui-git.webp", alt: "The Git tab of gostman tui with one changed request file and its URL change shown beside it" },
       },
       {
         heading: "Install",

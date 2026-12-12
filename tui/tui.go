@@ -16,6 +16,7 @@ type Config struct {
 	AllowProtected bool
 	Editable       bool
 	TrustGit       bool
+	Theme          string
 }
 
 func Run(config Config) error {
@@ -23,6 +24,6 @@ func Run(config Config) error {
 	if err != nil {
 		return err
 	}
-	_, err = tea.NewProgram(model, tea.WithAltScreen()).Run()
+	_, err = tea.NewProgram(model, tea.WithAltScreen(), tea.WithMouseCellMotion()).Run()
 	return err
 }

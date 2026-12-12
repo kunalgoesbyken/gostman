@@ -4,20 +4,18 @@ import { PACKAGE_MANAGERS, packageManagerFor } from "./packageManagers"
 import { TerminalBlock } from "./TerminalBlock"
 import { TerminalTabs } from "./TerminalTabs"
 
-const byId = (id) => PACKAGE_MANAGERS.find((install) => install.id === id)
+const tabsOf = (installs) => installs.map((install) => ({ id: install.id, content: install.label }))
 
-const TABS = PACKAGE_MANAGERS.map((install) => ({ id: install.id, content: install.label }))
-
-export function InstallCommands({ className }) {
+export function InstallCommands({ installs = PACKAGE_MANAGERS, what = "Gostman", className }) {
   const os = useBrowserOs()
   const [chosenId, setChosenId] = useState(null)
-  const active = byId(chosenId) ?? packageManagerFor(os)
+  const active = installs.find((install) => install.id === chosenId) ?? packageManagerFor(os, installs)
 
-  const header = <TerminalTabs label="Package manager" value={active.id} onChange={setChosenId} items={TABS} />
+  const header = <TerminalTabs label="Package manager" value={active.id} onChange={setChosenId} items={tabsOf(installs)} />
 
   return (
     <div className={className}>
-      <TerminalBlock header={header} lines={active.lines} label={`Install Gostman with ${active.label}`} />
+      <TerminalBlock header={header} lines={active.lines} label={`Install ${what} with ${active.label}`} />
     </div>
   )
 }
