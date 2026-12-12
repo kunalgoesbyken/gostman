@@ -54,7 +54,7 @@ func (p responsePane) scrollBy(delta int) responsePane {
 	if p.state != responseShown {
 		return p
 	}
-	total := len(p.pageRows(p.tab, p.size.width))
+	total := len(p.page(p.tab, p.size.width).rows)
 	p.offsets[p.tab] = shifted(p.offsets[p.tab], delta, p.bodyHeight(p.size.height), total)
 	return p
 }

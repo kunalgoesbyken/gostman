@@ -195,6 +195,8 @@ func (a app) capturing() bool {
 		return a.git.capturing()
 	case a.focus == focusRequest:
 		return a.request.capturing()
+	case a.focus == focusResponse:
+		return a.response.capturing()
 	}
 	return false
 }
@@ -557,6 +559,8 @@ func (a app) hint() string {
 		return hintBar(a.git.keys() + "  ctrl+p palette  F1 collections  T theme  ? help  q quit")
 	case a.focus == focusRequest:
 		return hintBar(a.request.keys() + "  enter send  tab pane  ? help")
+	case a.focus == focusResponse && a.response.capturing():
+		return hintBar(a.response.keys())
 	case a.focus == focusResponse:
 		return hintBar(a.response.keys() + "  ctrl+p palette  tab pane  ? help")
 	}
@@ -570,7 +574,7 @@ func (a app) helpLines() []string {
 		"  tab / shift+tab   move between tree, request and response",
 		"  1 2 or F1 F2      Collections and Git tabs (1 2 do not work in the response pane)",
 		"  enter             send the selected request",
-		"  esc               cancel a request that is being sent",
+		"  esc               cancel a request that is being sent, or clear a response search or filter",
 		"  e                 edit the selected request (Gostman workspaces only)",
 		"  y                 copy the selected request as a curl command (tree and request panes)",
 		"  ctrl+e            while editing headers or body: open the field in $EDITOR, then $VISUAL, else notepad or vi",
@@ -583,6 +587,9 @@ func (a app) helpLines() []string {
 		"  T                 next theme (start with --theme or GOSTMAN_THEME; NO_COLOR starts mono)",
 		"  mouse             wheel scrolls the pane under the pointer, click focuses a pane, selects a row or opens a tab",
 		"                    shift+drag selects text while the mouse is on",
+		"  / n N             search the response tab, jump to the next or previous match",
+		"  f                 filter the JSON body with a path: .items[0].name  .items[].id  .[\"a.b\"]  .data.users[-1]",
+		"  c s               copy the response body, save it to a file in the current directory",
 		"  ?                 this help, j/k scroll, any other key closes it",
 		"  q or ctrl+c       quit",
 	}

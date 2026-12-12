@@ -43,7 +43,7 @@ type colors struct {
 }
 
 type namedTheme struct {
-	name    string
+	name   string
 	scheme scheme
 }
 
