@@ -86,7 +86,11 @@ func (g gitPane) move(delta int) (gitPane, tea.Cmd) {
 
 func (g gitPane) scrollDiff(direction, divisor int) gitPane {
 	height := max(1, g.metrics.diffHeight)
-	step := max(1, height/divisor) * direction
+	return g.scrollDiffBy(max(1, height/divisor) * direction)
+}
+
+func (g gitPane) scrollDiffBy(step int) gitPane {
+	height := max(1, g.metrics.diffHeight)
 	limit := max(0, len(g.diff.lines)-height)
 	g.diffScroll = max(0, min(g.diffScroll+step, limit))
 	return g

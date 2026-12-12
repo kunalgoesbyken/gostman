@@ -37,6 +37,7 @@ type responsePane struct {
 	message    string
 	statusText string
 	statusCode int
+	outcome    runner.Outcome
 	frame      int
 	seq        int
 	head       []string
@@ -73,15 +74,27 @@ func (p responsePane) show(outcome runner.Outcome) (responsePane, tea.Cmd) {
 	p.seq++
 	p.statusText = statusText(outcome.Response)
 	p.statusCode = outcome.Response.StatusCode
-	p.head = outcomeHead(outcome)
-	p.pages = [tabCount][]string{
-		tabBody:    bodyRows(outcome.Response),
-		tabHeaders: headerRows(outcome.Response),
-		tabInfo:    infoRows(outcome),
-	}
+	p.outcome = outcome
 	p.offsets = [tabCount]int{}
+	return p.rendered(), nextFrame(p.seq)
+}
+
+func (p responsePane) rendered() responsePane {
+	p.head = outcomeHead(p.outcome)
+	p.pages = [tabCount][]string{
+		tabBody:    bodyRows(p.outcome.Response),
+		tabHeaders: headerRows(p.outcome.Response),
+		tabInfo:    infoRows(p.outcome),
+	}
 	p.wrapped = &wrapCache{}
-	return p, nextFrame(p.seq)
+	return p
+}
+
+func (p responsePane) restyled() responsePane {
+	if p.state != responseShown {
+		return p
+	}
+	return p.rendered()
 }
 
 func statusText(response engine.Response) string {

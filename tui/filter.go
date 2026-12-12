@@ -151,15 +151,12 @@ func (t tree) selectRequest(id string) tree {
 	return t
 }
 
-func (t tree) filterBar(width int) (string, bool) {
-	if !t.filtering() && !t.filter.typing {
-		return "", false
-	}
+func (t tree) filterBar(width int) string {
 	line := queryInput{text: t.filter.query}.line(filterPrompt, t.filter.typing)
 	if t.filtering() {
 		line += dim.Render(fmt.Sprintf("  %d/%d", len(t.filter.matched), len(t.listed)))
 	}
-	return fit(line, width), true
+	return fit(line, width)
 }
 
 func (t tree) emptyMessage() string {
