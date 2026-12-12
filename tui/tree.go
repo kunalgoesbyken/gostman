@@ -33,6 +33,7 @@ type tree struct {
 	collapsed map[string]bool
 	rows      []treeRow
 	cursor    int
+	filter    treeFilter
 }
 
 func folderChains(listed []runner.Listed, folders []runner.Folder) [][]folderRef {
@@ -76,6 +77,7 @@ func (t tree) withListed(listed []runner.Listed, folders []runner.Folder) tree {
 	selected, hadSelection := t.selectedID()
 	t.listed = listed
 	t.chains = folderChains(listed, folders)
+	t.refilter()
 	t.rebuild()
 	if hadSelection {
 		t.cursor = t.indexOfID(selected)
@@ -87,6 +89,9 @@ func (t *tree) rebuild() {
 	t.rows = t.rows[:0]
 	seen := map[string]bool{}
 	for index := range t.listed {
+		if !t.visible(index) {
+			continue
+		}
 		hidden := false
 		depth := 0
 		for _, ref := range t.chains[index] {
@@ -94,7 +99,7 @@ func (t *tree) rebuild() {
 				seen[ref.id] = true
 				t.rows = append(t.rows, treeRow{folder: ref.id, name: ref.name, depth: depth, listed: -1})
 			}
-			if t.collapsed[ref.id] {
+			if t.isCollapsed(ref.id) {
 				hidden = true
 			}
 			depth++
@@ -149,7 +154,7 @@ func (t tree) selected() (runner.Listed, bool) {
 
 func (t tree) toggle() tree {
 	row, ok := t.current()
-	if !ok || !row.isFolder() {
+	if !ok || !row.isFolder() || t.filtering() {
 		return t
 	}
 	t.collapsed[row.folder] = !t.collapsed[row.folder]
@@ -195,8 +200,16 @@ func (t tree) update(msg tea.KeyMsg, height int) tree {
 }
 
 func (t tree) view(width, height int, focused bool) string {
+	bar, filtered := t.filterBar(width)
+	if !filtered {
+		return t.list(width, height, focused)
+	}
+	return bar + "\n" + t.list(width, max(1, height-1), focused)
+}
+
+func (t tree) list(width, height int, focused bool) string {
 	if len(t.rows) == 0 {
-		return block([]string{dim.Render("no requests in this collection")}, width, height)
+		return block([]string{dim.Render(t.emptyMessage())}, width, height)
 	}
 	offset := scrollOffset(t.cursor, height, len(t.rows))
 	rows := make([]string, 0, height)
@@ -222,7 +235,7 @@ func (t tree) render(index, width int, focused bool) string {
 func (t tree) label(row treeRow) string {
 	if row.isFolder() {
 		marker := "▾ "
-		if t.collapsed[row.folder] {
+		if t.isCollapsed(row.folder) {
 			marker = "▸ "
 		}
 		return bold.Render(marker + clean(row.name))

@@ -158,7 +158,7 @@ func (o runOverlay) proceed() (runOverlay, tea.Cmd) {
 	return o, nil
 }
 
-func (o runOverlay) update(msg tea.KeyMsg) (overlay, tea.Cmd) {
+func (o runOverlay) update(msg tea.KeyMsg) (overlay, appStep) {
 	name := msg.String()
 	switch name {
 	case "esc":
@@ -183,13 +183,13 @@ func (o runOverlay) escape() runOverlay {
 	return o
 }
 
-func (o runOverlay) open() (overlay, tea.Cmd) {
+func (o runOverlay) open() (overlay, appStep) {
 	row := o.state.rows[o.list.cursor]
 	if !row.settled() {
 		return o, nil
 	}
 	o.shut = true
-	return o, showOutcome(row.outcome)
+	return o, revisitStep(row.outcome)
 }
 
 func (o runOverlay) closed() bool { return o.shut }
@@ -234,8 +234,8 @@ func failureLines(outcome runner.Outcome) []string {
 	return lines
 }
 
-func (o runOverlay) row(row runRow) listRow {
-	view := listRow{lead: o.glyph(row.state), method: row.listed.Request.Method, name: row.listed.Request.Name}
+func (o runOverlay) row(row runRow) resultRow {
+	view := resultRow{lead: o.glyph(row.state), method: row.listed.Request.Method, name: row.listed.Request.Name}
 	if !row.settled() {
 		return view
 	}
@@ -249,8 +249,8 @@ func (o runOverlay) row(row runRow) listRow {
 	return view
 }
 
-func (o runOverlay) rows() []listRow {
-	rows := make([]listRow, len(o.state.rows))
+func (o runOverlay) rows() []resultRow {
+	rows := make([]resultRow, len(o.state.rows))
 	for index, row := range o.state.rows {
 		rows[index] = o.row(row)
 	}

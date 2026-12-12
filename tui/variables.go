@@ -65,7 +65,7 @@ func newVariablesOverlay(environment string, values, referenced map[string]strin
 	return variablesOverlay{environment: environment, rows: variableRows(values, referenced)}
 }
 
-func (o variablesOverlay) update(msg tea.KeyMsg) (overlay, tea.Cmd) {
+func (o variablesOverlay) update(msg tea.KeyMsg) (overlay, appStep) {
 	name := msg.String()
 	switch name {
 	case "esc":

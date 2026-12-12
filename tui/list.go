@@ -37,7 +37,7 @@ func (p picker) key(name string, total int) picker {
 	return p
 }
 
-type listRow struct {
+type resultRow struct {
 	lead   string
 	method string
 	name   string
@@ -53,7 +53,7 @@ func selectRow(line string, width int, selected bool) string {
 	return fit(line, width)
 }
 
-func (r listRow) line(width int, selected bool) string {
+func (r resultRow) line(width int, selected bool) string {
 	method := padMethod(clean(r.method))
 	if !selected {
 		method = methodStyle(clean(r.method)).Render(method)
@@ -64,7 +64,7 @@ func (r listRow) line(width int, selected bool) string {
 	return selectRow(pad(left, room)+" "+right, width, selected)
 }
 
-func (r listRow) lines(width int, selected bool) []string {
+func (r resultRow) lines(width int, selected bool) []string {
 	rows := []string{r.line(width, selected)}
 	for _, below := range r.below {
 		rows = append(rows, fit(below, width))
@@ -72,7 +72,7 @@ func (r listRow) lines(width int, selected bool) []string {
 	return rows
 }
 
-func renderRows(rows []listRow, cursor, width, height int) []string {
+func renderRows(rows []resultRow, cursor, width, height int) []string {
 	var shown []string
 	last := 0
 	for index, row := range rows {

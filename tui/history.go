@@ -13,15 +13,11 @@ const (
 	historyTime = "15:04:05"
 )
 
-type showOutcomeMsg struct {
-	outcome runner.Outcome
+func revisitStep(outcome runner.Outcome) appStep {
+	return func(a app) (app, tea.Cmd) { return a.revisit(outcome) }
 }
 
-func showOutcome(outcome runner.Outcome) tea.Cmd {
-	return func() tea.Msg { return showOutcomeMsg{outcome: outcome} }
-}
-
-func (a app) revisit(outcome runner.Outcome) (tea.Model, tea.Cmd) {
+func (a app) revisit(outcome runner.Outcome) (app, tea.Cmd) {
 	a.tree = a.tree.selectID(outcome.Result.ID)
 	a.focus = focusResponse
 	return a.showSelected().reopen(outcome)
@@ -53,7 +49,7 @@ func newHistoryOverlay(h history) historyOverlay {
 	return historyOverlay{entries: h.entries}
 }
 
-func (o historyOverlay) update(msg tea.KeyMsg) (overlay, tea.Cmd) {
+func (o historyOverlay) update(msg tea.KeyMsg) (overlay, appStep) {
 	name := msg.String()
 	switch name {
 	case "esc":
@@ -63,18 +59,18 @@ func (o historyOverlay) update(msg tea.KeyMsg) (overlay, tea.Cmd) {
 			return o, nil
 		}
 		o.shut = true
-		return o, showOutcome(o.entries[o.list.cursor].outcome)
+		return o, revisitStep(o.entries[o.list.cursor].outcome)
 	default:
 		o.list = o.list.key(name, len(o.entries))
 	}
 	return o, nil
 }
 
-func (o historyOverlay) rows() []listRow {
-	rows := make([]listRow, len(o.entries))
+func (o historyOverlay) rows() []resultRow {
+	rows := make([]resultRow, len(o.entries))
 	for index, entry := range o.entries {
 		result := entry.outcome.Result
-		rows[index] = listRow{
+		rows[index] = resultRow{
 			lead:   dim.Render(entry.at.Format(historyTime)),
 			method: result.Method,
 			name:   result.Name,
