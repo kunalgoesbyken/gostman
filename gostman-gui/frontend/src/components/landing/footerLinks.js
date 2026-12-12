@@ -39,6 +39,7 @@ export const FOOTER_COLUMNS = [
       guide("graphql-client", "GraphQL client"),
       guide("mcp-client", "MCP client"),
       guide("api-client-cli", "API client for the terminal"),
+      guide("terminal-api-client", "Terminal API client"),
     ],
   },
   {
@@ -63,6 +64,8 @@ export const FOOTER_COLUMNS = [
       guide("hoppscotch-alternative", "Hoppscotch alternative"),
       guide("yaak-alternative", "Yaak alternative"),
       guide("posting-alternative", "Posting alternative"),
+      guide("slumber-alternative", "Slumber alternative"),
+      guide("atac-alternative", "ATAC alternative"),
       internal("Coming from Postman", docPath("coming-from-postman")),
       internal("Coming from Bruno", docPath("coming-from-bruno")),
       internal("Coming from Insomnia", docPath("coming-from-insomnia")),

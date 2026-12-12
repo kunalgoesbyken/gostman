@@ -168,6 +168,15 @@ The text report adds a `FLOW` line for every step that sends no request, and a r
 
 ## gostman tui
 
+**Install.** `gostman tui` is part of the command line, so you do not need the desktop app.
+
+| Platform | Command |
+| --- | --- |
+| macOS, Linux (Homebrew) | `brew install kunalgoesbyken/tap/gostman-cli` |
+| Windows (Scoop) | `scoop bucket add gostman https://github.com/kunalgoesbyken/scoop-gostman; scoop install gostman-cli` |
+| macOS, Linux | `curl -fsSL https://gostman.com/install.sh \| sh` |
+| Windows (PowerShell) | `irm https://gostman.com/install.ps1 \| iex` |
+
 `gostman tui` opens a collection in the terminal. A tree of requests is on the left, with the selected request above and its response below on the right, and a second tab shows the Git state of the folder. It needs a terminal: with input or output redirected it exits 2.
 
 ![gostman tui with a tree of requests, the Create a todo request and its 201 Created response with 3 of 3 checks passed](../screenshots/term-tui.webp)

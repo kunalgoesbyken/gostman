@@ -8,6 +8,7 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 
 - `gostman tui` shows a four-frame spinner while a request is being sent, and the status line of a new response flashes for two frames before it settles. Nothing redraws while the app is idle.
 - Screenshots of `gostman tui` in the [command line reference](docs/cli.md#gostman-tui), and a [Posting alternative](https://gostman.com/posting-alternative) page for people looking for a terminal API client ([#76](https://github.com/kunalgoesbyken/gostman/issues/76)).
+- Install lines for just `gostman tui` in the README and the command line reference, Slumber and ATAC alternative pages and a [terminal API client](https://gostman.com/terminal-api-client) page on the site, and an "Also in your terminal" band on the home page. The README now lists the Homebrew formula and the Scoop package for the command line.
 
 ## [1.29.0] - 2026-12-12
 

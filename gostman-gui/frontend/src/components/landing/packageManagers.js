@@ -1,4 +1,4 @@
-import { GO_INSTALL_COMMAND, HOMEBREW_CLI_COMMAND, SCOOP_BUCKET_COMMAND, SCOOP_CLI_COMMAND } from "../../lib/storage/cliInstall"
+import { GO_INSTALL_COMMAND, HOMEBREW_CLI_COMMAND, INSTALL_PS1_COMMAND, INSTALL_SH_COMMAND, SCOOP_BUCKET_COMMAND, SCOOP_CLI_COMMAND, TUI_COMMAND } from "../../lib/storage/cliInstall"
 import { HOMEBREW_TAP } from "../../lib/siteLinks"
 import { BLANK, command, muted } from "./terminalLines"
 
@@ -31,4 +31,32 @@ export const PACKAGE_MANAGERS = [
   },
 ]
 
-export const packageManagerFor = (os) => PACKAGE_MANAGERS.find((install) => install.os === os) ?? PACKAGE_MANAGERS[0]
+const OPEN_COLLECTION = [BLANK, muted("Then, in a folder with a collection"), command(TUI_COMMAND)]
+
+export const TUI_INSTALLS = [
+  {
+    id: "homebrew",
+    label: "Homebrew",
+    os: "macos",
+    lines: [command(HOMEBREW_CLI_COMMAND), ...OPEN_COLLECTION],
+  },
+  {
+    id: "scoop",
+    label: "Scoop",
+    os: "windows",
+    lines: [command(SCOOP_BUCKET_COMMAND), command(SCOOP_CLI_COMMAND), ...OPEN_COLLECTION],
+  },
+  {
+    id: "script",
+    label: "Script",
+    os: "linux",
+    lines: [muted("macOS, Linux"), command(INSTALL_SH_COMMAND), BLANK, muted("Windows, in PowerShell"), command(INSTALL_PS1_COMMAND), ...OPEN_COLLECTION],
+  },
+  {
+    id: "go",
+    label: "Go",
+    lines: [command(GO_INSTALL_COMMAND), ...OPEN_COLLECTION],
+  },
+]
+
+export const packageManagerFor = (os, installs = PACKAGE_MANAGERS) => installs.find((install) => install.os === os) ?? installs[0]

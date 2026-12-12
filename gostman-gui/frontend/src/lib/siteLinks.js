@@ -23,7 +23,7 @@ export const FAZIER_BADGE_DARK_URL = "https://fazier.com/api/v1//public/badges/l
 export const CAPYLAUNCH_URL = "https://capylaunch.com/tools/gostman"
 export const CAPYLAUNCH_BADGE_DARK_URL = "https://capylaunch.com/badge.svg?site=8d7ec4d7-53d9-450b-81e5-accaa028d726&theme=dark"
 
-const DEFAULT_SITE_URL = "https://gostman.com"
+export const DEFAULT_SITE_URL = "https://gostman.com"
 
 export const isHostedSite = () => window.location.origin === new URL(docsUrl()).origin
 
