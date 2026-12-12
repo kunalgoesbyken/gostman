@@ -33,6 +33,8 @@ type tree struct {
 	collapsed map[string]bool
 	rows      []treeRow
 	cursor    int
+	top       int
+	detached  bool
 }
 
 func folderChains(listed []runner.Listed, folders []runner.Folder) [][]folderRef {
@@ -74,6 +76,7 @@ func (t tree) firstRequest() int {
 
 func (t tree) withListed(listed []runner.Listed, folders []runner.Folder) tree {
 	selected, hadSelection := t.selectedID()
+	t.detached = false
 	t.listed = listed
 	t.chains = folderChains(listed, folders)
 	t.rebuild()
@@ -144,6 +147,7 @@ func (t tree) toggle() tree {
 		return t
 	}
 	t.collapsed[row.folder] = !t.collapsed[row.folder]
+	t.detached = false
 	t.rebuild()
 	return t
 }
@@ -162,6 +166,7 @@ func (t tree) move(delta int) tree {
 }
 
 func (t tree) update(msg tea.KeyMsg, height int) tree {
+	t.detached = false
 	switch msg.String() {
 	case "up", "k":
 		t = t.move(-1)
@@ -189,7 +194,7 @@ func (t tree) view(width, height int, focused bool) string {
 	if len(t.rows) == 0 {
 		return block([]string{dim.Render("no requests in this collection")}, width, height)
 	}
-	offset := scrollOffset(t.cursor, height, len(t.rows))
+	offset := t.offset(height)
 	rows := make([]string, 0, height)
 	for index := offset; index < min(len(t.rows), offset+height); index++ {
 		rows = append(rows, t.render(index, width, focused))
@@ -225,6 +230,13 @@ func (t tree) label(row treeRow) string {
 
 func padMethod(method string) string {
 	return fmt.Sprintf("%-7.7s", method)
+}
+
+func (t tree) offset(height int) int {
+	if t.detached {
+		return max(0, min(t.top, len(t.rows)-height))
+	}
+	return scrollOffset(t.cursor, height, len(t.rows))
 }
 
 func scrollOffset(cursor, height, total int) int {

@@ -1,19 +1,8 @@
 package tui
 
-import (
-	"strings"
-
-	"github.com/charmbracelet/lipgloss"
-)
+import "strings"
 
 const highlightCapBytes = 256 << 10
-
-var (
-	jsonKey     = lipgloss.NewStyle().Foreground(lipgloss.Color("117"))
-	jsonString  = lipgloss.NewStyle().Foreground(lipgloss.Color("114"))
-	jsonNumber  = lipgloss.NewStyle().Foreground(lipgloss.Color("215"))
-	jsonKeyword = lipgloss.NewStyle().Foreground(lipgloss.Color("141"))
-)
 
 func isJSONKeyword(word string) bool {
 	return word == "true" || word == "false" || word == "null"
@@ -71,7 +60,7 @@ func colorJSONRow(row string) string {
 			}
 			i = end
 		case strings.IndexByte("{}[],:", b) >= 0:
-			out.WriteString(dim.Render(string(b)))
+			out.WriteString(jsonPunct.Render(string(b)))
 			i++
 		default:
 			out.WriteByte(b)

@@ -381,6 +381,9 @@ tui
   --env <name>          environment to start with (default: the first one)
   --trust               let the Git tab stage, commit and sync; without it Git is
                         read-only, as in an untrusted folder in the app
+  --theme <name>        colour theme: gostman, catppuccin-mocha, dracula, nord,
+                        gruvbox-dark, tokyo-night or mono (also GOSTMAN_THEME;
+                        NO_COLOR starts mono); T switches theme in the app
   --var, --var-from-env, --allow-protected, --allow-files,
   --allow-aws-profiles, --secrets, --secrets-env-file
                         as for run

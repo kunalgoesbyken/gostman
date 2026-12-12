@@ -56,6 +56,7 @@ type app struct {
 	environment  int
 	tab          tab
 	focus        focus
+	theme        int
 	tree         tree
 	request      requestPane
 	response     responsePane
@@ -73,7 +74,13 @@ func newApp(config Config) (app, error) {
 	if err != nil {
 		return app{}, err
 	}
+	theme, err := pickTheme(config.Theme)
+	if err != nil {
+		return app{}, err
+	}
+	applyTheme(themes[theme].palette)
 	a := app{
+		theme:        theme,
 		config:       config,
 		stored:       config.Stored,
 		session:      session,
@@ -150,6 +157,8 @@ func (a app) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return a.handleKey(msg)
 	case sendDoneMsg:
 		return a.finishSend(msg)
+	case tea.MouseMsg:
+		return a.handleMouse(msg)
 	case reloadedMsg:
 		return a.finishReload(msg), nil
 	case savedMsg:
@@ -216,6 +225,10 @@ func (a app) helpKey(key string) app {
 		a.showHelp, a.helpOffset = false, 0
 		return a
 	}
+	return a.clampHelp()
+}
+
+func (a app) clampHelp() app {
 	a.helpOffset = max(0, min(a.helpOffset, max(0, len(a.helpLines())-a.bodyHeight())))
 	return a
 }
@@ -243,6 +256,8 @@ func (a app) handleGlobal(key string) (tea.Model, tea.Cmd, bool) {
 	case "E":
 		next, cmd := a.cycleEnvironment()
 		return next, cmd, true
+	case "T":
+		return a.cycleTheme(), nil, true
 	case "tab":
 		return a.cycleFocus(1), nil, a.tab == tabCollections
 	case "shift+tab":
@@ -437,29 +452,35 @@ func (a app) body() string {
 }
 
 func (a app) collections() string {
-	treeWidth := max(minTreeWidth, a.width*treeShare/treeShareOf)
-	treeWidth = min(treeWidth, max(1, a.width/2))
-	rightWidth := max(1, a.width-treeWidth)
-	height := a.bodyHeight()
-	requestHeight := max(3, height*requestShare/requestShareOf)
-	responseHeight := max(3, height-requestHeight)
-	left := a.pane(a.tree.view(max(1, treeWidth-borderSize), max(1, height-borderSize), a.focus == focusTree), treeWidth, height, focusTree)
-	top := a.pane(a.request.view(max(1, rightWidth-borderSize), max(1, requestHeight-borderSize)), rightWidth, requestHeight, focusRequest)
-	bottom := a.pane(a.response.view(max(1, rightWidth-borderSize), max(1, responseHeight-borderSize)), rightWidth, responseHeight, focusResponse)
-	right := lipgloss.JoinVertical(lipgloss.Left, top, bottom)
-	return lipgloss.JoinHorizontal(lipgloss.Top, left, right)
+	l := a.layout()
+	var rendered [focusCount]string
+	for owner, area := range l.panes {
+		rendered[owner] = a.pane(a.paneContent(focus(owner), area.inner()), area, focus(owner))
+	}
+	right := lipgloss.JoinVertical(lipgloss.Left, rendered[focusRequest], rendered[focusResponse])
+	return lipgloss.JoinHorizontal(lipgloss.Top, rendered[focusTree], right)
 }
 
-func (a app) pane(content string, width, height int, owner focus) string {
+func (a app) paneContent(owner focus, area rect) string {
+	switch owner {
+	case focusTree:
+		return a.tree.view(area.w, area.h, a.focus == focusTree)
+	case focusRequest:
+		return a.request.view(area.w, area.h)
+	}
+	return a.response.view(area.w, area.h)
+}
+
+func (a app) pane(content string, area rect, owner focus) string {
 	style := frame
 	if a.focus == owner {
 		style = focused
 	}
-	return style.Width(max(1, width-borderSize)).Height(max(1, height-borderSize)).MaxWidth(width).MaxHeight(height).Render(content)
+	return style.Width(max(1, area.w-borderSize)).Height(max(1, area.h-borderSize)).MaxWidth(area.w).MaxHeight(area.h).Render(content)
 }
 
 func (a app) header() string {
-	collections, git := " 1 Collections ", " 2 Git "
+	collections, git := collectionsLabel, gitLabel
 	if a.tab == tabCollections {
 		collections = activeTab.Render(collections)
 	} else {
@@ -469,7 +490,7 @@ func (a app) header() string {
 	if name := a.environmentName(); name != "" {
 		environment = "  env: " + clean(name)
 	}
-	line := accent.Render("gostman") + " " + collections + git + dim.Render(environment+"  "+a.git.summary())
+	line := accent.Render(brandLabel) + " " + collections + git + dim.Render(environment+"  "+a.git.summary())
 	return fit(line, a.width)
 }
 
@@ -484,13 +505,13 @@ func (a app) footer() string {
 func (a app) hint() string {
 	switch {
 	case a.tab == tabGit:
-		return hintBar(a.git.keys() + "  F1 collections  ? help  q quit")
+		return hintBar(a.git.keys() + "  F1 collections  T theme  ? help  q quit")
 	case a.focus == focusRequest:
 		return hintBar(a.request.keys() + "  enter send  tab pane  ? help")
 	case a.focus == focusResponse:
 		return hintBar(a.response.keys() + "  tab pane  ? help")
 	}
-	return hintBar("j/k move  enter send/open  e edit  E env  tab pane  2 git  ? help  q quit")
+	return hintBar("j/k move  enter send/open  e edit  E env  T theme  tab pane  2 git  ? help  q quit")
 }
 
 func (a app) helpLines() []string {
@@ -503,6 +524,9 @@ func (a app) helpLines() []string {
 		"  esc               cancel a request that is being sent",
 		"  e                 edit the selected request (Gostman workspaces only)",
 		"  E                 next environment",
+		"  T                 next theme (start with --theme or GOSTMAN_THEME; NO_COLOR starts mono)",
+		"  mouse             wheel scrolls the pane under the pointer, click focuses a pane, selects a row or opens a tab",
+		"                    shift+drag selects text while the mouse is on",
 		"  ?                 this help, j/k scroll, any other key closes it",
 		"  q or ctrl+c       quit",
 	}

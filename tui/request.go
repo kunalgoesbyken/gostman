@@ -55,6 +55,11 @@ func (p requestPane) show(request runner.Request) requestPane {
 	return p
 }
 
+func (p requestPane) restyled() requestPane {
+	p.notice = ""
+	return p
+}
+
 func (p requestPane) capturing() bool { return p.mode == modeEditing }
 
 func (p requestPane) keys() string {
