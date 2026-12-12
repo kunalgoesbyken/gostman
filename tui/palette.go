@@ -125,7 +125,7 @@ func (p palette) view(width, height int) string {
 	visible := max(1, min(paletteRows, height-borderSize-paletteChrome))
 	rows := []string{p.input.line(palettePrompt, true), dim.Render(strings.Repeat(rulerGlyph, inner))}
 	rows = append(rows, p.listRows(inner, visible)...)
-	return focused.Width(inner).Render(strings.Join(rows, "\n"))
+	return panelBox(rows, inner)
 }
 
 func (p palette) listRows(width, visible int) []string {

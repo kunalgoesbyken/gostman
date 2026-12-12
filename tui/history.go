@@ -82,11 +82,12 @@ func (o historyOverlay) rows() []resultRow {
 }
 
 func (o historyOverlay) view(width, height int) string {
+	inner, rows := panelArea(width, height)
 	title := bold.Render(fmt.Sprintf("History (%d), newest first", len(o.entries)))
 	if len(o.entries) == 0 {
-		return block([]string{title, "", dim.Render("no sends yet")}, width, height)
+		return panelBlock([]string{title, "", dim.Render("no sends yet")}, inner, rows)
 	}
-	return block(append([]string{title}, renderRows(o.rows(), o.list.cursor, width, height-1)...), width, height)
+	return panelBlock(append([]string{title, ""}, renderRows(o.rows(), o.list.cursor, inner, rows-2)...), inner, rows)
 }
 
 func (o historyOverlay) keys() string {

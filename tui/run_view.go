@@ -14,7 +14,7 @@ import (
 const (
 	failureIndent   = "    "
 	maxFailureLines = 4
-	runChromeLines  = 2
+	runChromeLines  = 4
 	collectionKind  = "Collection"
 	folderKind      = "Folder"
 )
@@ -266,8 +266,8 @@ func (o runOverlay) title() string {
 	case o.state.done():
 		verb = "Finished"
 	}
-	text := fmt.Sprintf("%s %s — %d/%d", verb, o.state.kind, tally.completed(), len(o.state.rows))
-	return bold.Render(text) + dim.Render("  "+clean(o.state.name))
+	progress := fmt.Sprintf("  %s · %d/%d", strings.ToLower(o.state.kind), tally.completed(), len(o.state.rows))
+	return bold.Render(verb+" "+clean(o.state.name)) + dim.Render(progress)
 }
 
 func (o runOverlay) summary() string {
@@ -297,10 +297,11 @@ func formatElapsed(elapsed time.Duration) string {
 }
 
 func (o runOverlay) view(width, height int) string {
-	room := max(1, height-runChromeLines)
-	body := renderRows(o.rows(), o.list.cursor, width, room)
+	inner, rows := panelArea(width, height)
+	room := max(1, rows-runChromeLines)
+	body := renderRows(o.rows(), o.list.cursor, inner, room)
 	for len(body) < room {
 		body = append(body, "")
 	}
-	return block(append(append([]string{o.title()}, body...), o.summary()), width, height)
+	return panelBlock(append(append([]string{o.title(), ""}, body...), "", o.summary()), inner, rows)
 }

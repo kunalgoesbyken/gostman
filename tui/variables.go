@@ -97,13 +97,14 @@ func (o variablesOverlay) lines(width int) []string {
 }
 
 func (o variablesOverlay) view(width, height int) string {
+	inner, rows := panelArea(width, height)
 	title := bold.Render("Variables") + dim.Render("  env: "+clean(o.environment))
 	if len(o.rows) == 0 {
-		return block([]string{title, "", dim.Render("no variables")}, width, height)
+		return panelBlock([]string{title, "", dim.Render("no variables")}, inner, rows)
 	}
-	lines := o.lines(width)
-	visible := max(1, height-1)
-	return block(append([]string{title}, window(lines, scrollOffset(o.list.cursor, visible, len(lines)), visible)...), width, height)
+	lines := o.lines(inner)
+	visible := max(1, rows-2)
+	return panelBlock(append([]string{title, ""}, window(lines, scrollOffset(o.list.cursor, visible, len(lines)), visible)...), inner, rows)
 }
 
 func (o variablesOverlay) keys() string {

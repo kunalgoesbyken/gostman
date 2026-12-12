@@ -256,6 +256,9 @@ func (a app) quit() tea.Cmd {
 	if a.cancelSend != nil {
 		a.cancelSend()
 	}
+	if run, ok := a.overlay.(runOverlay); ok {
+		run.job.cancel()
+	}
 	return tea.Quit
 }
 

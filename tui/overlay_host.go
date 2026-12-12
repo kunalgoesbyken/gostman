@@ -49,3 +49,22 @@ func splice(row, box string, left int) string {
 	head += strings.Repeat(" ", max(0, left-lipgloss.Width(head)))
 	return head + ansi.ResetStyle + box + ansi.ResetStyle + ansi.TruncateLeft(row, left+lipgloss.Width(box), "")
 }
+
+const (
+	panelMaxWidth = 100
+	panelMargin   = 2
+)
+
+func panelArea(width, height int) (int, int) {
+	inner := max(1, min(panelMaxWidth, width-2*panelMargin)-borderSize)
+	rows := max(1, height-borderSize-panelMargin)
+	return inner, rows
+}
+
+func panelBox(lines []string, inner int) string {
+	return focused.Width(inner).Render(strings.Join(lines, "\n"))
+}
+
+func panelBlock(lines []string, inner, rows int) string {
+	return panelBox([]string{block(lines, inner, rows)}, inner)
+}
