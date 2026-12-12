@@ -15,6 +15,7 @@ type Config struct {
 	Variables      map[string]string
 	AllowProtected bool
 	Editable       bool
+	TrustGit       bool
 }
 
 func Run(config Config) error {

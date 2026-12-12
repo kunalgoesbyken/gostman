@@ -379,6 +379,8 @@ tui
   keys. The folder defaults to the current folder.
 
   --env <name>          environment to start with (default: the first one)
+  --trust               let the Git tab stage, commit and sync; without it Git is
+                        read-only, as in an untrusted folder in the app
   --var, --var-from-env, --allow-protected, --allow-files,
   --allow-aws-profiles, --secrets, --secrets-env-file
                         as for run

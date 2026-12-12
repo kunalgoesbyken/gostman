@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 	"strconv"
@@ -39,25 +40,28 @@ type responsePane struct {
 	tab     int
 	offsets [tabCount]int
 	size    *extent
+	wrapped *wrapCache
+}
+
+type wrapCache struct {
+	width int
+	rows  []string
 }
 
 func newResponsePane() responsePane { return responsePane{size: &extent{}} }
 
-func (p responsePane) Sending() responsePane {
+func (p responsePane) sending() responsePane {
 	p.state = responseSending
 	return p
 }
 
-func (p responsePane) Fail(err error) responsePane {
+func (p responsePane) fail(message string) responsePane {
 	p.state = responseFailed
-	p.message = "request failed"
-	if err != nil {
-		p.message = clean(err.Error())
-	}
+	p.message = clean(message)
 	return p
 }
 
-func (p responsePane) Show(outcome runner.Outcome) responsePane {
+func (p responsePane) show(outcome runner.Outcome) responsePane {
 	p.state = responseShown
 	p.head = outcomeHead(outcome)
 	p.pages = [tabCount][]string{
@@ -66,6 +70,7 @@ func (p responsePane) Show(outcome runner.Outcome) responsePane {
 		tabInfo:    infoRows(outcome),
 	}
 	p.offsets = [tabCount]int{}
+	p.wrapped = &wrapCache{}
 	return p
 }
 
@@ -148,12 +153,7 @@ func infoLine(label, value string) string {
 }
 
 func resolvedURL(outcome runner.Outcome) string {
-	for _, candidate := range []string{outcome.Result.ResolvedURL, outcome.Response.URL, outcome.Result.URL} {
-		if candidate != "" {
-			return candidate
-		}
-	}
-	return ""
+	return cmp.Or(outcome.Result.ResolvedURL, outcome.Response.URL, outcome.Result.URL)
 }
 
 func infoRows(outcome runner.Outcome) []string {
@@ -189,13 +189,16 @@ func timelineRows(timeline *engine.Timeline) []string {
 }
 
 func (p responsePane) pageRows(tab, width int) []string {
-	if tab == tabBody {
-		return p.pages[tab]
+	if tab != tabBody {
+		return wrapRows(p.pages[tab], width)
 	}
-	return wrapRows(p.pages[tab], width)
+	if p.wrapped.rows == nil || p.wrapped.width != width {
+		p.wrapped.width, p.wrapped.rows = width, wrapRows(p.pages[tab], width)
+	}
+	return p.wrapped.rows
 }
 
-func (p responsePane) Update(msg tea.Msg) (responsePane, tea.Cmd) {
+func (p responsePane) update(msg tea.Msg) (responsePane, tea.Cmd) {
 	key, isKey := msg.(tea.KeyMsg)
 	if !isKey || p.state != responseShown {
 		return p, nil
@@ -249,7 +252,7 @@ func (p responsePane) tabBar(width, total, offset, visible int) string {
 	return strings.Join(labels, "") + position
 }
 
-func (p responsePane) View(width, height int) string {
+func (p responsePane) view(width, height int) string {
 	p.size.width, p.size.height = width, height
 	switch p.state {
 	case responseSending:
@@ -271,6 +274,6 @@ func (p responsePane) shownView(width, height int) string {
 	return block(append(rows, window(page, offset, visible)...), width, height)
 }
 
-func (p responsePane) Keys() string {
+func (p responsePane) keys() string {
 	return "1/2/3 [ ] tabs  j/k up/down pgup/pgdn scroll  g/G top/bottom"
 }

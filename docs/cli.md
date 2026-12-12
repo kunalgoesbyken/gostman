@@ -176,9 +176,9 @@ gostman tui ./shop-bruno --env Local
 gostman tui export.json
 ```
 
-The argument is a Gostman workspace folder, a Bruno or OpenCollection folder (the one with `opencollection.yml` or `bruno.json`) or an export file, and defaults to the current folder. In a Gostman workspace you can edit requests, and saving writes the YAML files of the workspace. A Bruno folder or an export file is read-only: you can browse and send its requests, but nothing is written to it. The Git tab shows "not a git repository" when the folder is not in a repository.
+The argument is a Gostman workspace folder, a Bruno or OpenCollection folder (the one with `opencollection.yml` or `bruno.json`) or an export file, and defaults to the current folder. In a Gostman workspace you can edit requests, and saving writes the YAML files of the workspace. A Bruno folder or an export file is read-only: you can browse and send its requests, but nothing is written to it. The Git tab shows "not a git repository" when the folder is not in a repository. Like an untrusted folder in the app, Git is read-only (status and diffs) until you start with `--trust`, because a repository can carry filters and hooks that run commands when you stage or commit.
 
-`--env name` picks the starting environment (default: the first one), `--var` and `--var-from-env` set variables, and `--allow-protected` allows a protected environment. `--allow-files`, `--allow-aws-profiles`, `--secrets`, `--secrets-env-file` and the network flags `--cacert`, `--client-cert`, `--client-key`, `--client-cert-pass-env`, `--proxy`, `--noproxy`, `--resolve`, `-4` and `-6` work as for `run`; see [Flags for run and send](#flags-for-run-and-send).
+`--env name` picks the starting environment (default: the first one), `--trust` allows the Git tab to stage, discard, commit and sync, `--var` and `--var-from-env` set variables, and `--allow-protected` allows a protected environment. `--allow-files`, `--allow-aws-profiles`, `--secrets`, `--secrets-env-file` and the network flags `--cacert`, `--client-cert`, `--client-key`, `--client-cert-pass-env`, `--proxy`, `--noproxy`, `--resolve`, `-4` and `-6` work as for `run`; see [Flags for run and send](#flags-for-run-and-send).
 
 Keys anywhere in the app:
 

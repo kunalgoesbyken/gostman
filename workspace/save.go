@@ -154,6 +154,11 @@ func (w *Workspace) storeRequest(request Request) error {
 	if err != nil {
 		return fmt.Errorf("%s: %w", request.Name, err)
 	}
+	if entry.path != "" {
+		if previous, err := w.disk.read(target); err == nil {
+			content = graftComments(previous, content)
+		}
+	}
 	if err := w.disk.write(target, content); err != nil {
 		return err
 	}

@@ -21,14 +21,14 @@ func (r Repo) unresolvedPaths() ([]string, error) {
 	}
 	var paths []string
 	for _, change := range status.Changes {
-		if change.Conflict || r.hasMarkers(change.Path) {
+		if change.Conflict || r.HasConflictMarkers(change.Path) {
 			paths = append(paths, change.Path)
 		}
 	}
 	return paths, nil
 }
 
-func (r Repo) hasMarkers(file string) bool {
+func (r Repo) HasConflictMarkers(file string) bool {
 	full, err := r.absolute(file)
 	if err != nil {
 		return false
@@ -40,10 +40,6 @@ func (r Repo) hasMarkers(file string) bool {
 	defer handle.Close()
 	content, err := io.ReadAll(io.LimitReader(handle, markerScanLimit))
 	return err == nil && hasConflictMarkers(string(content))
-}
-
-func (r Repo) HasConflictMarkers(file string) bool {
-	return r.hasMarkers(file)
 }
 
 func (r Repo) refuseUnresolved() error {

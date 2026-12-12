@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 
@@ -33,7 +34,7 @@ func (g gitPane) handleKey(msg tea.KeyMsg) (gitPane, tea.Cmd) {
 
 func (g gitPane) retryKey(msg tea.KeyMsg) (gitPane, tea.Cmd) {
 	if msg.String() == "r" {
-		return g, gitOpenCmd(g.root)
+		return g, gitOpenCmd(g.root, g.restricted)
 	}
 	return g, nil
 }
@@ -55,7 +56,7 @@ func (g gitPane) listKey(msg tea.KeyMsg) (gitPane, tea.Cmd) {
 	case "f":
 		return g.startOp(gitOp{busy: "fetching", done: "fetched", run: gitutil.Repo.Fetch})
 	case "p":
-		return g.startOp(gitOp{busy: "pulling", done: "pulled", run: gitutil.Repo.Pull})
+		return g.startOp(gitOp{busy: "pulling", done: "pulled", run: gitPull})
 	case "P":
 		return g.startOp(gitOp{busy: "pushing", done: "pushed", run: gitutil.Repo.Push})
 	case "b":
@@ -96,7 +97,7 @@ func (g gitPane) toggleStage() (gitPane, tea.Cmd) {
 	if !found {
 		return g, nil
 	}
-	path := gitInline(row.change.Path)
+	path := inline(row.change.Path)
 	if row.staged {
 		files := gitUnstageFiles(row.change)
 		return g.startOp(gitOp{busy: "unstaging", done: "unstaged " + path, run: gitQuiet(func(repo gitutil.Repo) error { return repo.Unstage(files) })})
@@ -116,6 +117,17 @@ func gitUnstageFiles(change gitutil.Change) []string {
 		return []string{change.Path}
 	}
 	return []string{change.Path, change.OrigPath}
+}
+
+func gitPull(repo gitutil.Repo) (string, error) {
+	output, err := repo.Pull()
+	if err != nil {
+		return output, err
+	}
+	if status, statusErr := repo.Status(); statusErr == nil && status.Merging {
+		return output, errors.New("a merge is in progress, resolve the conflicts in your editor, stage the files, then commit")
+	}
+	return output, nil
 }
 
 func (g gitPane) askDiscard() gitPane {
@@ -146,8 +158,22 @@ func (g gitPane) confirmKey(msg tea.KeyMsg) (gitPane, tea.Cmd) {
 func (g gitPane) discard(row gitRow) (gitPane, tea.Cmd) {
 	path := row.change.Path
 	untracked := row.change.Untracked
-	run := gitQuiet(func(repo gitutil.Repo) error { return repo.Discard(path, untracked) })
-	return g.startOp(gitOp{busy: "discarding", done: "discarded " + gitInline(path), run: run})
+	run := gitQuiet(func(repo gitutil.Repo) error {
+		if err := repo.Discard(path, untracked); err != nil {
+			return err
+		}
+		status, err := repo.Status()
+		if err != nil {
+			return nil
+		}
+		for _, change := range status.Changes {
+			if change.Path == path && gitIsUnstaged(change) {
+				return fmt.Errorf("git could not discard %s, it is a submodule or a nested repository, remove it by hand", inline(path))
+			}
+		}
+		return nil
+	})
+	return g.startOp(gitOp{busy: "discarding", done: "discarded " + inline(path), run: run})
 }
 
 func (g gitPane) beginInput(mode gitMode, prompt string) gitPane {
@@ -175,7 +201,7 @@ func (g gitPane) commitKey(msg tea.KeyMsg) (gitPane, tea.Cmd) {
 	switch msg.String() {
 	case "enter":
 		message := g.input.Value()
-		return g.startOp(gitOp{busy: "committing", done: "committed", leave: true, run: func(repo gitutil.Repo) (string, error) { return repo.Commit(message) }})
+		return g.startOp(gitOp{busy: "committing", done: "committed", run: func(repo gitutil.Repo) (string, error) { return repo.Commit(message) }})
 	case "esc":
 		return g.endInput(gitModeList), nil
 	}
@@ -212,14 +238,14 @@ func (g gitPane) switchBranch() (gitPane, tea.Cmd) {
 		return g, nil
 	}
 	branch := g.branches[g.branchCursor]
-	name := gitInline(branch.Name)
+	name := inline(branch.Name)
 	if branch.Current {
 		g.note = gitNote{text: "already on " + name}
 		g.mode = gitModeList
 		return g, nil
 	}
 	run := gitQuiet(func(repo gitutil.Repo) error { return repo.Switch(branch.Name, branch.Remote) })
-	return g.startOp(gitOp{busy: "switching", done: "switched to " + name, leave: true, run: run})
+	return g.startOp(gitOp{busy: "switching", done: "switched to " + name, run: run})
 }
 
 func (g gitPane) newBranchKey(msg tea.KeyMsg) (gitPane, tea.Cmd) {
@@ -227,7 +253,7 @@ func (g gitPane) newBranchKey(msg tea.KeyMsg) (gitPane, tea.Cmd) {
 	case "enter":
 		name := strings.TrimSpace(g.input.Value())
 		run := gitQuiet(func(repo gitutil.Repo) error { return repo.CreateBranch(name) })
-		return g.startOp(gitOp{busy: "creating branch", done: "created and switched to " + gitInline(name), leave: true, run: run})
+		return g.startOp(gitOp{busy: "creating branch", done: "created and switched to " + inline(name), run: run})
 	case "esc":
 		return g.endInput(gitModeBranches), nil
 	}

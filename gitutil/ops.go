@@ -180,10 +180,14 @@ func (r Repo) Diff(file string, staged, untracked bool) (Diff, error) {
 		return r.reviewed(clean, addedDiff(clean, added), nil, added), nil
 	}
 	args := []string{"diff", "--no-ext-diff", "--no-textconv", "--no-color", "-U4"}
+	paths, origin := []string{clean}, clean
 	if staged {
 		args = append(args, "--cached")
+		if origin = r.renamedFrom(clean); origin != clean {
+			paths = append(paths, origin)
+		}
 	}
-	out, err := r.run(append(args, "--", clean)...)
+	out, err := r.run(append(append(args, "--"), paths...)...)
 	if err != nil {
 		return Diff{}, err
 	}
@@ -191,7 +195,7 @@ func (r Repo) Diff(file string, staged, untracked bool) (Diff, error) {
 	if diff.Binary {
 		return diff, nil
 	}
-	before, after := r.sides(clean, staged)
+	before, after := r.sides(clean, origin, staged)
 	return r.reviewed(clean, diff, before, after), nil
 }
 
@@ -223,9 +227,9 @@ func (r Repo) renamedFrom(file string) string {
 	return file
 }
 
-func (r Repo) sides(file string, staged bool) ([]byte, []byte) {
+func (r Repo) sides(file, origin string, staged bool) ([]byte, []byte) {
 	if staged {
-		return r.object("HEAD:" + r.renamedFrom(file)), r.object(":" + file)
+		return r.object("HEAD:" + origin), r.object(":" + file)
 	}
 	return r.object(":" + file), r.readWorktree(file)
 }

@@ -2,6 +2,8 @@ package tui
 
 import (
 	"fmt"
+	"sync/atomic"
+	"time"
 
 	"github.com/charmbracelet/bubbles/cursor"
 	"github.com/charmbracelet/bubbles/textinput"
@@ -12,7 +14,7 @@ import (
 const (
 	gitInputLimit = 1000
 	gitMaxNote    = 3
-	gitTab        = "    "
+	gitDiffDelay  = 80 * time.Millisecond
 	gitUnchanged  = "."
 )
 
@@ -41,7 +43,6 @@ func (r gitRow) key() gitRowKey { return gitRowKey{path: r.change.Path, staged: 
 type gitDiffView struct {
 	key     gitRowKey
 	lines   []string
-	loading bool
 	failure error
 }
 
@@ -54,6 +55,7 @@ type gitMetrics struct{ diffHeight int }
 
 type gitPane struct {
 	root            string
+	restricted      bool
 	repo            gitutil.Repo
 	problem         error
 	loaded          bool
@@ -64,6 +66,7 @@ type gitPane struct {
 	diffScroll      int
 	statusSeq       int
 	diffSeq         int
+	latestDiff      *atomic.Int64
 	branchSeq       int
 	mode            gitMode
 	input           textinput.Model
@@ -76,16 +79,16 @@ type gitPane struct {
 	metrics         *gitMetrics
 }
 
-func newGitPane(root string) gitPane {
+func newGitPane(root string, restricted bool) gitPane {
 	input := textinput.New()
 	input.CharLimit = gitInputLimit
 	_ = input.Cursor.SetMode(cursor.CursorStatic)
-	return gitPane{root: root, input: input, metrics: &gitMetrics{}}
+	return gitPane{root: root, restricted: restricted, latestDiff: &atomic.Int64{}, input: input, metrics: &gitMetrics{}}
 }
 
-func (g gitPane) Init() tea.Cmd { return gitOpenCmd(g.root) }
+func (g gitPane) init() tea.Cmd { return gitOpenCmd(g.root, g.restricted) }
 
-func (g gitPane) Update(msg tea.Msg) (gitPane, tea.Cmd) {
+func (g gitPane) update(msg tea.Msg) (gitPane, tea.Cmd) {
 	switch msg := msg.(type) {
 	case gitOpenedMsg:
 		return g.opened(msg)
@@ -103,7 +106,7 @@ func (g gitPane) Update(msg tea.Msg) (gitPane, tea.Cmd) {
 	return g, nil
 }
 
-func (g gitPane) Capturing() bool {
+func (g gitPane) capturing() bool {
 	switch g.mode {
 	case gitModeCommit, gitModeConfirm, gitModeNewBranch:
 		return true
@@ -111,7 +114,7 @@ func (g gitPane) Capturing() bool {
 	return false
 }
 
-func (g gitPane) Summary() string {
+func (g gitPane) summary() string {
 	if g.problem != nil {
 		return gitProblemTitle(g.problem)
 	}
@@ -121,7 +124,7 @@ func (g gitPane) Summary() string {
 	return fmt.Sprintf("%s ↑%d ↓%d · %s", gitBranchLabel(g.status), g.status.Ahead, g.status.Behind, gitCountLabel(len(g.status.Changes)))
 }
 
-func (g gitPane) Keys() string {
+func (g gitPane) keys() string {
 	switch {
 	case g.problem != nil:
 		return "r retry"
@@ -151,5 +154,5 @@ func gitBranchLabel(status gitutil.Status) string {
 	if status.Detached {
 		return "detached HEAD"
 	}
-	return gitInline(status.Branch)
+	return inline(status.Branch)
 }

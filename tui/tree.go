@@ -1,37 +1,63 @@
 package tui
 
 import (
+	"fmt"
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/x/ansi"
 	"github.com/kunalgoesbyken/gostman/runner"
 )
 
 const (
-	folderSeparator = "/"
-	indentStep      = 2
-	maxIndent       = 12
+	indentStep = 2
+	maxIndent  = 12
 )
 
 type treeRow struct {
 	folder string
+	name   string
 	depth  int
 	listed int
+}
+
+type folderRef struct {
+	id   string
+	name string
 }
 
 func (r treeRow) isFolder() bool { return r.listed < 0 }
 
 type tree struct {
 	listed    []runner.Listed
+	chains    [][]folderRef
 	collapsed map[string]bool
 	rows      []treeRow
 	cursor    int
-	offset    int
 }
 
-func newTree(listed []runner.Listed) tree {
-	t := tree{listed: listed, collapsed: map[string]bool{}}
+func folderChains(listed []runner.Listed, folders []runner.Folder) [][]folderRef {
+	byID := make(map[string]runner.Folder, len(folders))
+	for _, folder := range folders {
+		byID[folder.ID] = folder
+	}
+	chains := make([][]folderRef, len(listed))
+	for index, item := range listed {
+		seen := map[string]bool{}
+		for id := item.Request.FolderID; id != "" && !seen[id]; {
+			folder, found := byID[id]
+			if !found {
+				break
+			}
+			seen[id] = true
+			chains[index] = append([]folderRef{{id: folder.ID, name: folder.Name}}, chains[index]...)
+			id = folder.ParentID
+		}
+	}
+	return chains
+}
+
+func newTree(listed []runner.Listed, folders []runner.Folder) tree {
+	t := tree{listed: listed, chains: folderChains(listed, folders), collapsed: map[string]bool{}}
 	t.rebuild()
 	t.cursor = t.firstRequest()
 	return t
@@ -46,9 +72,10 @@ func (t tree) firstRequest() int {
 	return 0
 }
 
-func (t tree) withListed(listed []runner.Listed) tree {
+func (t tree) withListed(listed []runner.Listed, folders []runner.Folder) tree {
 	selected, hadSelection := t.selectedID()
 	t.listed = listed
+	t.chains = folderChains(listed, folders)
 	t.rebuild()
 	if hadSelection {
 		t.cursor = t.indexOfID(selected)
@@ -59,20 +86,15 @@ func (t tree) withListed(listed []runner.Listed) tree {
 func (t *tree) rebuild() {
 	t.rows = t.rows[:0]
 	seen := map[string]bool{}
-	for index, item := range t.listed {
+	for index := range t.listed {
 		hidden := false
 		depth := 0
-		path := ""
-		for _, name := range folderNames(item.Folder) {
-			if path != "" {
-				path += folderSeparator
+		for _, ref := range t.chains[index] {
+			if !seen[ref.id] && !hidden {
+				seen[ref.id] = true
+				t.rows = append(t.rows, treeRow{folder: ref.id, name: ref.name, depth: depth, listed: -1})
 			}
-			path += name
-			if !seen[path] && !hidden {
-				seen[path] = true
-				t.rows = append(t.rows, treeRow{folder: path, depth: depth, listed: -1})
-			}
-			if t.collapsed[path] {
+			if t.collapsed[ref.id] {
 				hidden = true
 			}
 			depth++
@@ -82,13 +104,6 @@ func (t *tree) rebuild() {
 		}
 	}
 	t.cursor = max(0, min(t.cursor, len(t.rows)-1))
-}
-
-func folderNames(path string) []string {
-	if path == "" {
-		return nil
-	}
-	return strings.Split(path, folderSeparator)
 }
 
 func (t tree) selectedID() (string, bool) {
@@ -146,7 +161,7 @@ func (t tree) move(delta int) tree {
 	return t
 }
 
-func (t tree) Update(msg tea.KeyMsg, height int) tree {
+func (t tree) update(msg tea.KeyMsg, height int) tree {
 	switch msg.String() {
 	case "up", "k":
 		t = t.move(-1)
@@ -170,11 +185,11 @@ func (t tree) Update(msg tea.KeyMsg, height int) tree {
 	return t
 }
 
-func (t tree) View(width, height int) string {
+func (t tree) view(width, height int) string {
 	if len(t.rows) == 0 {
 		return block([]string{dim.Render("no requests in this collection")}, width, height)
 	}
-	offset := scrollOffset(t.cursor, t.offset, height, len(t.rows))
+	offset := scrollOffset(t.cursor, height, len(t.rows))
 	rows := make([]string, 0, height)
 	for index := offset; index < min(len(t.rows), offset+height); index++ {
 		rows = append(rows, t.render(index, width))
@@ -187,7 +202,7 @@ func (t tree) render(index, width int) string {
 	indent := strings.Repeat(" ", min(row.depth*indentStep, maxIndent))
 	line := indent + t.label(row)
 	if index == t.cursor {
-		return selected.Render(fit(clean(ansi.Strip(line)), width))
+		return selected.Render(fit(clean(line), width))
 	}
 	return fit(line, width)
 }
@@ -198,8 +213,7 @@ func (t tree) label(row treeRow) string {
 		if t.collapsed[row.folder] {
 			marker = "▸ "
 		}
-		name := row.folder[strings.LastIndex(row.folder, folderSeparator)+1:]
-		return bold.Render(marker + clean(name))
+		return bold.Render(marker + clean(row.name))
 	}
 	request := t.listed[row.listed].Request
 	method := clean(request.Method)
@@ -207,22 +221,12 @@ func (t tree) label(row treeRow) string {
 }
 
 func padMethod(method string) string {
-	const width = 7
-	if len(method) >= width {
-		return method[:width]
-	}
-	return method + strings.Repeat(" ", width-len(method))
+	return fmt.Sprintf("%-7.7s", method)
 }
 
-func scrollOffset(cursor, offset, height, total int) int {
+func scrollOffset(cursor, height, total int) int {
 	if height <= 0 {
 		return 0
 	}
-	if cursor < offset {
-		offset = cursor
-	}
-	if cursor >= offset+height {
-		offset = cursor - height + 1
-	}
-	return max(0, min(offset, max(0, total-height)))
+	return max(0, min(cursor-height+1, total-height))
 }

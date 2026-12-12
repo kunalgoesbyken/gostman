@@ -40,7 +40,6 @@ const (
 )
 
 type sendDoneMsg struct {
-	id      string
 	outcome runner.Outcome
 }
 
@@ -65,6 +64,7 @@ type app struct {
 	height       int
 	status       string
 	showHelp     bool
+	helpOffset   int
 	cancelSend   context.CancelFunc
 }
 
@@ -80,7 +80,7 @@ func newApp(config Config) (app, error) {
 		environments: environmentNames(config.Stored),
 		request:      newRequestPane(config.Editable, config.Root),
 		response:     newResponsePane(),
-		git:          newGitPane(config.Root),
+		git:          newGitPane(config.Root, !config.TrustGit),
 	}
 	session.AllowProtected(config.AllowProtected)
 	session.Remember(config.Variables)
@@ -97,7 +97,7 @@ func newApp(config Config) (app, error) {
 	if err != nil {
 		return app{}, err
 	}
-	a.tree = newTree(listed)
+	a.tree = newTree(listed, a.stored.Folders)
 	a.status = a.startingStatus()
 	return a.showSelected(), nil
 }
@@ -132,13 +132,13 @@ func (a app) enter() error {
 
 func (a app) showSelected() app {
 	if listed, ok := a.tree.selected(); ok {
-		a.request = a.request.Show(listed.Request)
+		a.request = a.request.show(listed.Request)
 	}
 	return a
 }
 
 func (a app) Init() tea.Cmd {
-	return a.git.Init()
+	return a.git.init()
 }
 
 func (a app) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
@@ -160,20 +160,24 @@ func (a app) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 func (a app) broadcast(msg tea.Msg) (tea.Model, tea.Cmd) {
 	var gitCmd, requestCmd, responseCmd tea.Cmd
-	a.git, gitCmd = a.git.Update(msg)
-	a.request, requestCmd = a.request.Update(msg)
-	a.response, responseCmd = a.response.Update(msg)
+	a.git, gitCmd = a.git.update(msg)
+	a.request, requestCmd = a.request.update(msg)
+	a.response, responseCmd = a.response.update(msg)
 	return a, tea.Batch(gitCmd, requestCmd, responseCmd)
 }
 
 func (a app) capturing() bool {
 	switch {
 	case a.tab == tabGit:
-		return a.git.Capturing()
+		return a.git.capturing()
 	case a.focus == focusRequest:
-		return a.request.Capturing()
+		return a.request.capturing()
 	}
 	return false
+}
+
+func (a app) tooSmall() bool {
+	return a.width < minWidth || a.height < minHeight
 }
 
 func (a app) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
@@ -182,9 +186,11 @@ func (a app) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	if key == "ctrl+c" {
 		return a, a.quit()
 	}
-	if a.showHelp {
-		a.showHelp = false
+	if a.tooSmall() {
 		return a, nil
+	}
+	if a.showHelp {
+		return a.helpKey(key), nil
 	}
 	if a.capturing() {
 		return a.forwardKey(msg)
@@ -193,6 +199,25 @@ func (a app) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return next, cmd
 	}
 	return a.forwardKey(msg)
+}
+
+func (a app) helpKey(key string) app {
+	page := max(1, a.bodyHeight()-1)
+	switch key {
+	case "j", "down":
+		a.helpOffset++
+	case "k", "up":
+		a.helpOffset--
+	case "pgdown", " ":
+		a.helpOffset += page
+	case "pgup":
+		a.helpOffset -= page
+	default:
+		a.showHelp, a.helpOffset = false, 0
+		return a
+	}
+	a.helpOffset = max(0, min(a.helpOffset, max(0, len(a.helpLines())-a.bodyHeight())))
+	return a
 }
 
 func (a app) quit() tea.Cmd {
@@ -246,7 +271,7 @@ func (a app) switchTab(target tab) (app, tea.Cmd) {
 	if wasGit {
 		return a, a.reload()
 	}
-	return a, a.git.Init()
+	return a, a.git.init()
 }
 
 func (a app) cycleEnvironment() (app, tea.Cmd) {
@@ -268,32 +293,26 @@ func (a app) cycleEnvironment() (app, tea.Cmd) {
 func (a app) forwardKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	if a.tab == tabGit {
 		var cmd tea.Cmd
-		a.git, cmd = a.git.Update(msg)
+		a.git, cmd = a.git.update(msg)
 		return a, cmd
+	}
+	if msg.String() == "esc" && a.cancelSend != nil && !a.capturing() {
+		a.cancelSend()
+		return a, nil
 	}
 	switch a.focus {
 	case focusTree:
 		return a.treeKey(msg)
 	case focusRequest:
-		if !a.request.Capturing() {
-			switch {
-			case msg.String() == "enter":
-				return a.send()
-			case msg.String() == "esc" && a.cancelSend != nil:
-				a.cancelSend()
-				return a, nil
-			}
+		if msg.String() == "enter" && !a.request.capturing() {
+			return a.send()
 		}
 		var cmd tea.Cmd
-		a.request, cmd = a.request.Update(msg)
+		a.request, cmd = a.request.update(msg)
 		return a, cmd
 	}
-	if msg.String() == "esc" && a.cancelSend != nil {
-		a.cancelSend()
-		return a, nil
-	}
 	var cmd tea.Cmd
-	a.response, cmd = a.response.Update(msg)
+	a.response, cmd = a.response.update(msg)
 	return a, cmd
 }
 
@@ -306,20 +325,16 @@ func (a app) treeKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		}
 		return a.send()
 	}
-	if key == "esc" && a.cancelSend != nil {
-		a.cancelSend()
-		return a, nil
-	}
 	if key == "e" {
 		if _, ok := a.tree.selected(); !ok {
 			return a, nil
 		}
 		a.focus = focusRequest
 		var cmd tea.Cmd
-		a.request, cmd = a.request.Update(msg)
+		a.request, cmd = a.request.update(msg)
 		return a, cmd
 	}
-	a.tree = a.tree.Update(msg, a.bodyHeight()-borderSize)
+	a.tree = a.tree.update(msg, a.bodyHeight()-borderSize)
 	return a.showSelected(), nil
 }
 
@@ -334,12 +349,12 @@ func (a app) send() (tea.Model, tea.Cmd) {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	a.cancelSend = cancel
-	a.response = a.response.Sending()
+	a.response = a.response.sending()
 	a.status = "sending " + clean(listed.Request.Name)
 	session := a.session
 	return a, func() tea.Msg {
 		outcome := session.Send(ctx, listed.Request, listed.Folder, nil)
-		return sendDoneMsg{id: listed.Request.ID, outcome: outcome}
+		return sendDoneMsg{outcome: outcome}
 	}
 }
 
@@ -347,18 +362,15 @@ func (a app) finishSend(msg sendDoneMsg) app {
 	a.cancelSend = nil
 	a.status = ""
 	if msg.outcome.Result.Error != "" && msg.outcome.Response.StatusCode == 0 {
-		a.response = a.response.Fail(fmt.Errorf("%s", msg.outcome.Result.Error))
+		a.response = a.response.fail(msg.outcome.Result.Error)
 		return a
 	}
-	a.response = a.response.Show(msg.outcome)
+	a.response = a.response.show(msg.outcome)
 	return a
 }
 
 func (a app) reload() tea.Cmd {
-	path := a.config.Root
-	if a.config.Source != "" {
-		path = a.config.Source
-	}
+	path := a.config.Source
 	return func() tea.Msg {
 		stored, err := runner.Load(path)
 		return reloadedMsg{stored: stored, err: err}
@@ -382,7 +394,7 @@ func (a app) finishReload(msg reloadedMsg) app {
 		a.status = err.Error()
 		return a
 	}
-	a.tree = a.tree.withListed(listed)
+	a.tree = a.tree.withListed(listed, a.stored.Folders)
 	return a.showSelected()
 }
 
@@ -405,7 +417,7 @@ func (a app) View() string {
 	if a.width == 0 || a.height == 0 {
 		return ""
 	}
-	if a.width < minWidth || a.height < minHeight {
+	if a.tooSmall() {
 		return block([]string{"terminal too small"}, a.width, a.height)
 	}
 	body := a.body()
@@ -415,9 +427,9 @@ func (a app) View() string {
 func (a app) body() string {
 	switch {
 	case a.showHelp:
-		return block(a.helpLines(), a.width, a.bodyHeight())
+		return block(window(a.helpLines(), a.helpOffset, a.bodyHeight()), a.width, a.bodyHeight())
 	case a.tab == tabGit:
-		return a.git.View(a.width, a.bodyHeight())
+		return a.git.view(a.width, a.bodyHeight())
 	}
 	return a.collections()
 }
@@ -429,9 +441,9 @@ func (a app) collections() string {
 	height := a.bodyHeight()
 	requestHeight := max(3, height*requestShare/requestShareOf)
 	responseHeight := max(3, height-requestHeight)
-	left := a.pane(a.tree.View(max(1, treeWidth-borderSize), max(1, height-borderSize)), treeWidth, height, focusTree)
-	top := a.pane(a.request.View(max(1, rightWidth-borderSize), max(1, requestHeight-borderSize)), rightWidth, requestHeight, focusRequest)
-	bottom := a.pane(a.response.View(max(1, rightWidth-borderSize), max(1, responseHeight-borderSize)), rightWidth, responseHeight, focusResponse)
+	left := a.pane(a.tree.view(max(1, treeWidth-borderSize), max(1, height-borderSize)), treeWidth, height, focusTree)
+	top := a.pane(a.request.view(max(1, rightWidth-borderSize), max(1, requestHeight-borderSize)), rightWidth, requestHeight, focusRequest)
+	bottom := a.pane(a.response.view(max(1, rightWidth-borderSize), max(1, responseHeight-borderSize)), rightWidth, responseHeight, focusResponse)
 	right := lipgloss.JoinVertical(lipgloss.Left, top, bottom)
 	return lipgloss.JoinHorizontal(lipgloss.Top, left, right)
 }
@@ -455,14 +467,14 @@ func (a app) header() string {
 	if name := a.environmentName(); name != "" {
 		environment = "  env: " + clean(name)
 	}
-	line := accent.Render("gostman") + " " + collections + git + dim.Render(environment+"  "+a.git.Summary())
+	line := accent.Render("gostman") + " " + collections + git + dim.Render(environment+"  "+a.git.summary())
 	return fit(line, a.width)
 }
 
 func (a app) footer() string {
 	hint := a.hint()
 	if a.status != "" {
-		hint = warn.Render(gitFlat(a.status)) + dim.Render("  ·  ") + hint
+		hint = warn.Render(flat(a.status)) + dim.Render("  ·  ") + hint
 	}
 	return fit(hint, a.width)
 }
@@ -470,11 +482,11 @@ func (a app) footer() string {
 func (a app) hint() string {
 	switch {
 	case a.tab == tabGit:
-		return dim.Render(a.git.Keys() + "  F1 collections  ? help  q quit")
+		return dim.Render(a.git.keys() + "  F1 collections  ? help  q quit")
 	case a.focus == focusRequest:
-		return dim.Render(a.request.Keys() + "  enter send  tab pane  ? help")
+		return dim.Render(a.request.keys() + "  enter send  tab pane  ? help")
 	case a.focus == focusResponse:
-		return dim.Render(a.response.Keys() + "  tab pane  ? help")
+		return dim.Render(a.response.keys() + "  tab pane  ? help")
 	}
 	return dim.Render("j/k move  enter send/open  e edit  E env  tab pane  2 git  ? help  q quit")
 }
@@ -489,13 +501,13 @@ func (a app) helpLines() []string {
 		"  esc               cancel a request that is being sent",
 		"  e                 edit the selected request (Gostman workspaces only)",
 		"  E                 next environment",
-		"  ?                 this help, any key closes it",
+		"  ?                 this help, j/k scroll, any other key closes it",
 		"  q or ctrl+c       quit",
 	}
 	if len(a.stored.Warnings) > 0 {
 		rows = append(rows, "", bold.Render("Import warnings"))
 		for _, warning := range a.stored.Warnings {
-			rows = append(rows, "  "+gitFlat(warning))
+			rows = append(rows, "  "+flat(warning))
 		}
 	}
 	return rows

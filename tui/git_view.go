@@ -1,11 +1,11 @@
 package tui
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 
 	"github.com/charmbracelet/lipgloss"
-	"github.com/charmbracelet/x/ansi"
 	"github.com/kunalgoesbyken/gostman/gitutil"
 )
 
@@ -16,46 +16,11 @@ const (
 	gitSeparator   = " │ "
 )
 
-func gitInline(text string) string {
-	return strings.ReplaceAll(strings.ReplaceAll(clean(text), "\t", gitTab), "\n", " ")
-}
-
-func gitFlat(text string) string { return strings.Join(strings.Fields(clean(text)), " ") }
-
-func gitPad(text string, width int) string {
-	text = fit(text, width)
-	return text + strings.Repeat(" ", max(0, width-lipgloss.Width(text)))
-}
-
-func gitWrap(text string, width, limit int) []string {
-	if width <= 0 || limit <= 0 || text == "" {
-		return nil
-	}
-	rows := strings.Split(ansi.Wrap(text, width, ""), "\n")
-	if len(rows) > limit {
-		rows = rows[:limit]
-		rows[limit-1] = fit(rows[limit-1]+"…", width)
-	}
-	return rows
-}
-
-func gitColumn(rows []string, width, height int) []string {
-	column := make([]string, height)
-	for i := range column {
-		text := ""
-		if i < len(rows) {
-			text = rows[i]
-		}
-		column[i] = gitPad(text, width)
-	}
-	return column
-}
-
 func gitViewport(rows []string, cursorLine, height int) []string {
 	return window(rows, cursorLine-height/2, height)
 }
 
-func (g gitPane) View(width, height int) string {
+func (g gitPane) view(width, height int) string {
 	width, height = max(0, width), max(0, height)
 	return block(g.frameRows(width, height), width, height)
 }
@@ -78,7 +43,7 @@ func (g gitPane) headerRow() string {
 	if g.status.Upstream == "" {
 		parts = append(parts, dim.Render("no upstream"))
 	} else {
-		parts = append(parts, dim.Render("→ "+gitInline(g.status.Upstream)), fmt.Sprintf("↑%d ↓%d", g.status.Ahead, g.status.Behind))
+		parts = append(parts, dim.Render("→ "+inline(g.status.Upstream)), fmt.Sprintf("↑%d ↓%d", g.status.Ahead, g.status.Behind))
 	}
 	if g.status.Merging {
 		parts = append(parts, warn.Render("MERGING"))
@@ -87,12 +52,12 @@ func (g gitPane) headerRow() string {
 }
 
 func (g gitPane) problemRows(width int) []string {
-	hint := "run git init in " + gitInline(g.root) + ", then press r"
-	if gitProblemTitle(g.problem) == gitProblemTitle(gitutil.ErrNotInstalled) {
+	hint := "run git init in " + inline(g.root) + ", then press r"
+	if errors.Is(g.problem, gitutil.ErrNotInstalled) {
 		hint = "install git, then press r"
 	}
 	rows := []string{bold.Render(gitProblemTitle(g.problem)), dim.Render(hint), ""}
-	for _, row := range gitWrap(gitFlat(g.problem.Error()), width, gitMaxNote) {
+	for _, row := range wrap(flat(g.problem.Error()), width, gitMaxNote) {
 		rows = append(rows, dim.Render(row))
 	}
 	return rows
@@ -116,11 +81,7 @@ func (g gitPane) noteRows(width int) []string {
 	if g.note.failed {
 		style = bad
 	}
-	rows := gitWrap(gitFlat(g.note.text), width, gitMaxNote)
-	for i, row := range rows {
-		rows[i] = style.Render(row)
-	}
-	return rows
+	return styled(wrap(flat(g.note.text), width, gitMaxNote), style)
 }
 
 func (g gitPane) promptRows(width int) []string {
@@ -136,7 +97,7 @@ func (g gitPane) promptRows(width int) []string {
 }
 
 func (g gitPane) confirmText() string {
-	path := gitInline(g.pending.change.Path)
+	path := inline(g.pending.change.Path)
 	if g.pending.change.Untracked {
 		return "delete untracked file " + path + "? (y/n)"
 	}
@@ -146,7 +107,7 @@ func (g gitPane) confirmText() string {
 func (g gitPane) bodyRows(width, height int) []string {
 	if g.mode == gitModeBranches || g.mode == gitModeNewBranch {
 		branchRows, cursorLine := g.branchLines(width)
-		return gitColumn(gitViewport(branchRows, cursorLine, height), width, height)
+		return padded(gitViewport(branchRows, cursorLine, height), width, height)
 	}
 	if width < gitNarrowWidth {
 		listRows, cursorLine := g.listLines(width)
@@ -161,15 +122,15 @@ func (g gitPane) stackedRows(listRows []string, cursorLine, width, height int) [
 	listHeight := (height + 1) / 2
 	diffHeight := height - listHeight
 	g.metrics.diffHeight = diffHeight
-	rows := gitColumn(gitViewport(listRows, cursorLine, listHeight), width, listHeight)
-	return append(rows, gitColumn(g.diffRows(width, diffHeight), width, diffHeight)...)
+	rows := padded(gitViewport(listRows, cursorLine, listHeight), width, listHeight)
+	return append(rows, padded(g.diffRows(width, diffHeight), width, diffHeight)...)
 }
 
 func (g gitPane) sideBySideRows(listRows []string, cursorLine, listWidth, width, height int) []string {
 	diffWidth := width - listWidth - lipgloss.Width(gitSeparator)
 	g.metrics.diffHeight = height
-	left := gitColumn(gitViewport(listRows, cursorLine, height), listWidth, height)
-	right := gitColumn(g.diffRows(diffWidth, height), diffWidth, height)
+	left := padded(gitViewport(listRows, cursorLine, height), listWidth, height)
+	right := padded(g.diffRows(diffWidth, height), diffWidth, height)
 	rows := make([]string, height)
 	for i := range rows {
 		rows[i] = left[i] + dim.Render(gitSeparator) + right[i]
@@ -219,9 +180,9 @@ func gitLetter(row gitRow) string {
 }
 
 func gitRowPath(row gitRow) string {
-	path := gitInline(row.change.Path)
+	path := inline(row.change.Path)
 	if row.staged && row.change.OrigPath != "" {
-		return gitInline(row.change.OrigPath) + " → " + path
+		return inline(row.change.OrigPath) + " → " + path
 	}
 	return path
 }
@@ -244,14 +205,14 @@ func gitRowLine(row gitRow, isCursor bool, width int) string {
 	letter := gitLetter(row)
 	path := gitRowPath(row)
 	if isCursor {
-		return selected.Render(gitPad(letter+" "+path, width))
+		return selected.Render(pad(letter+" "+path, width))
 	}
 	return gitLetterStyle(letter).Render(letter) + " " + path
 }
 
 func (g gitPane) diffRows(width, height int) []string {
 	if g.diff.failure != nil {
-		return gitStyled(gitWrap(gitFlat(g.diff.failure.Error()), width, height), bad)
+		return styled(wrap(flat(g.diff.failure.Error()), width, height), bad)
 	}
 	if len(g.rows) == 0 {
 		return nil
@@ -263,13 +224,6 @@ func (g gitPane) diffRows(width, height int) []string {
 	rows := make([]string, len(visible))
 	for i, line := range visible {
 		rows[i] = gitDiffLine(fit(line, width))
-	}
-	return rows
-}
-
-func gitStyled(rows []string, style lipgloss.Style) []string {
-	for i, row := range rows {
-		rows[i] = style.Render(row)
 	}
 	return rows
 }
@@ -305,10 +259,10 @@ func gitBranchLine(branch gitutil.Branch, isCursor bool, width int) string {
 	if branch.Current {
 		marker = "* "
 	}
-	name := marker + gitInline(branch.Name)
-	subject := gitInline(branch.Subject)
+	name := marker + inline(branch.Name)
+	subject := inline(branch.Subject)
 	if isCursor {
-		return selected.Render(gitPad(name+"  "+subject, width))
+		return selected.Render(pad(name+"  "+subject, width))
 	}
 	if branch.Remote {
 		return dim.Render(name + "  " + subject)

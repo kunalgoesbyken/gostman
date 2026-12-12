@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/runner"
 )
 
@@ -24,7 +25,7 @@ const (
 const readOnlyNotice = "read-only: Bruno/OpenCollection and export files are not edited here"
 
 var (
-	plainBodyTypes = []string{"", "none", "json", "text", "xml", "soap"}
+	plainBodyTypes = []string{"", engine.BodyNone, engine.BodyJSON, engine.BodyText, engine.BodyXML, engine.BodySOAP}
 	socketSchemes  = []string{"ws://", "wss://", "mqtt://", "mqtts://"}
 )
 
@@ -43,7 +44,7 @@ func newRequestPane(editable bool, root string) requestPane {
 	return requestPane{editable: editable, root: root, size: &extent{}}
 }
 
-func (p requestPane) Show(request runner.Request) requestPane {
+func (p requestPane) show(request runner.Request) requestPane {
 	if request.ID != p.current.ID {
 		p.scroll = 0
 	}
@@ -54,9 +55,9 @@ func (p requestPane) Show(request runner.Request) requestPane {
 	return p
 }
 
-func (p requestPane) Capturing() bool { return p.mode == modeEditing }
+func (p requestPane) capturing() bool { return p.mode == modeEditing }
 
-func (p requestPane) Keys() string {
+func (p requestPane) keys() string {
 	if p.mode == modeEditing {
 		return "tab/shift+tab field  left/right method  ctrl+s save  esc cancel"
 	}
@@ -166,7 +167,7 @@ func (p requestPane) noticeRows() []string {
 	return []string{p.notice}
 }
 
-func (p requestPane) View(width, height int) string {
+func (p requestPane) view(width, height int) string {
 	p.size.width, p.size.height = width, height
 	notices := p.noticeRows()
 	area := max(0, height-len(notices))
@@ -177,7 +178,7 @@ func (p requestPane) View(width, height int) string {
 	return block(append(rows, notices...), width, height)
 }
 
-func (p requestPane) Update(msg tea.Msg) (requestPane, tea.Cmd) {
+func (p requestPane) update(msg tea.Msg) (requestPane, tea.Cmd) {
 	switch msg := msg.(type) {
 	case savedMsg:
 		return p.saved(msg), nil

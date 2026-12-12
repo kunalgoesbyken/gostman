@@ -3,6 +3,8 @@ package tui
 import (
 	"errors"
 	"strings"
+	"sync/atomic"
+	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/kunalgoesbyken/gostman/gitutil"
@@ -35,20 +37,18 @@ type gitBranchesMsg struct {
 type gitOpMsg struct {
 	done   string
 	output string
-	leave  bool
 	err    error
 }
 
 type gitOp struct {
-	busy  string
-	done  string
-	leave bool
-	run   func(gitutil.Repo) (string, error)
+	busy string
+	done string
+	run  func(gitutil.Repo) (string, error)
 }
 
-func gitOpenCmd(root string) tea.Cmd {
+func gitOpenCmd(root string, restricted bool) tea.Cmd {
 	return func() tea.Msg {
-		repo, err := gitutil.Open(root, false)
+		repo, err := gitutil.Open(root, restricted)
 		return gitOpenedMsg{repo: repo, err: err}
 	}
 }
@@ -60,8 +60,12 @@ func gitStatusCmd(repo gitutil.Repo, seq int) tea.Cmd {
 	}
 }
 
-func gitDiffCmd(repo gitutil.Repo, seq int, row gitRow) tea.Cmd {
+func gitDiffCmd(repo gitutil.Repo, seq int, latest *atomic.Int64, row gitRow) tea.Cmd {
 	return func() tea.Msg {
+		time.Sleep(gitDiffDelay)
+		if latest.Load() != int64(seq) {
+			return nil
+		}
 		diff, err := repo.Diff(row.change.Path, row.staged, row.change.Untracked)
 		return gitDiffMsg{seq: seq, key: row.key(), diff: diff, err: err}
 	}
@@ -77,7 +81,7 @@ func gitBranchesCmd(repo gitutil.Repo, seq int) tea.Cmd {
 func gitOpCmd(repo gitutil.Repo, op gitOp) tea.Cmd {
 	return func() tea.Msg {
 		output, err := op.run(repo)
-		return gitOpMsg{done: op.done, output: output, leave: op.leave, err: err}
+		return gitOpMsg{done: op.done, output: output, err: err}
 	}
 }
 
@@ -128,7 +132,6 @@ func (g gitPane) diffLoaded(msg gitDiffMsg) (gitPane, tea.Cmd) {
 	if msg.seq != g.diffSeq {
 		return g, nil
 	}
-	g.diff.loading = false
 	g.diff.failure = msg.err
 	g.diff.lines = gitDiffLines(msg.diff)
 	return g, nil
@@ -154,14 +157,15 @@ func (g gitPane) opFinished(msg gitOpMsg) (gitPane, tea.Cmd) {
 		g.note = gitNote{text: gitErrorText(msg.err), failed: true}
 	} else {
 		g.note = gitNote{text: gitSuccessText(msg)}
-		if msg.leave {
-			g = g.endInput(gitModeList)
-		}
+		g = g.endInput(gitModeList)
 	}
 	return g.reload()
 }
 
 func gitErrorText(err error) string {
+	if errors.Is(err, gitutil.ErrRestricted) {
+		return "git is read-only here, start gostman tui with --trust to stage, commit and sync"
+	}
 	kept := []string{}
 	for _, line := range strings.Split(clean(err.Error()), "\n") {
 		if !strings.HasPrefix(strings.TrimSpace(line), "hint:") {
@@ -172,7 +176,7 @@ func gitErrorText(err error) string {
 }
 
 func gitSuccessText(msg gitOpMsg) string {
-	if output := gitFlat(msg.output); output != "" {
+	if output := flat(msg.output); output != "" {
 		return msg.done + ": " + output
 	}
 	return msg.done
@@ -190,6 +194,7 @@ func (g gitPane) startOp(op gitOp) (gitPane, tea.Cmd) {
 func (g gitPane) requestDiff() (gitPane, tea.Cmd) {
 	row, found := g.selectedRow()
 	g.diffSeq++
+	g.latestDiff.Store(int64(g.diffSeq))
 	if !found {
 		g.diff = gitDiffView{}
 		g.diffScroll = 0
@@ -200,8 +205,8 @@ func (g gitPane) requestDiff() (gitPane, tea.Cmd) {
 		g.diff.lines = nil
 	}
 	g.diff.key = row.key()
-	g.diff.loading = true
-	return g, gitDiffCmd(g.repo, g.diffSeq, row)
+	g.latestDiff.Store(int64(g.diffSeq))
+	return g, gitDiffCmd(g.repo, g.diffSeq, g.latestDiff, row)
 }
 
 func (g gitPane) selectedRow() (gitRow, bool) {
@@ -257,21 +262,4 @@ func gitCurrentBranchIndex(branches []gitutil.Branch) int {
 		}
 	}
 	return 0
-}
-
-func gitDiffLines(diff gitutil.Diff) []string {
-	if diff.Binary {
-		return []string{"binary file, no text diff"}
-	}
-	if strings.TrimSpace(diff.Text) == "" && diff.Review != nil {
-		return gitReviewLines(diff.Review)
-	}
-	if strings.TrimSpace(diff.Text) == "" {
-		return []string{"no textual changes"}
-	}
-	rows := lines(diff.Text)
-	for i, row := range rows {
-		rows[i] = strings.ReplaceAll(row, "\t", gitTab)
-	}
-	return rows
 }
