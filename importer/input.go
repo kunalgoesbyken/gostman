@@ -15,7 +15,7 @@ import (
 )
 
 const (
-	DefaultMaxBytes = 32 << 20
+	DefaultMaxBytes = 128 << 20
 	maxFiles        = 5000
 	maxFolderDepth  = 32
 	maxRequests     = 20000

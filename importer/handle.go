@@ -44,6 +44,14 @@ func (c Config) limit() int64 {
 	return DefaultMaxBytes
 }
 
+func (c Config) openAPI() openapi.Options {
+	options := c.OpenAPI
+	if options.MaxBytes == 0 {
+		options.MaxBytes = c.limit()
+	}
+	return options
+}
+
 func Handle(ctx context.Context, query Query, config Config) Reply {
 	switch query.Action {
 	case ActionImport:

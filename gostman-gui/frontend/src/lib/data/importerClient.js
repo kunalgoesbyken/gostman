@@ -1,9 +1,9 @@
-import { formatBytes } from '../byteSize'
+import { formatBytes, formatSizeAndLimit } from '../byteSize'
+import { importFilesLimit } from './importLimits'
 import { IMPORT_TEXT } from './importText'
 import { OPEN_LINK_TEXT } from './openLinkText'
 import { readZip } from './zipReader'
 
-const MAX_FILE_SIZE = 10 * 1024 * 1024
 const MAX_FILES = 5000
 const MAX_DEPTH = 32
 const IMPORTABLE = new Set(['bru', 'json', 'yml', 'yaml', 'xml', 'wsdl', 'xsd', 'har', 'http', 'rest', 'proto', 'hurl', 'raml', 'apib', 'sh', 'curl', 'txt'])
@@ -68,23 +68,24 @@ export async function droppedEntries(dataTransfer) {
 
 const isArchive = ({ name }) => extensionOf(name) === 'zip'
 
-async function expandArchives(entries) {
+async function expandArchives(entries, limit) {
   const expanded = []
   for (const entry of entries) {
     if (!isArchive(entry)) {
       expanded.push(entry)
       continue
     }
-    if (entry.file.size > MAX_FILE_SIZE) throw new Error(IMPORT_TEXT.tooLarge(entry.name, formatBytes(entry.file.size), formatBytes(MAX_FILE_SIZE)))
-    expanded.push(...await readZip(await entry.file.arrayBuffer(), { files: MAX_FILES, bytes: MAX_FILE_SIZE }))
+    if (entry.file.size > limit) throw new Error(IMPORT_TEXT.tooLarge(entry.name, ...formatSizeAndLimit(entry.file.size, limit)))
+    expanded.push(...await readZip(await entry.file.arrayBuffer(), { files: MAX_FILES, bytes: limit }))
   }
   return expanded
 }
 
 export async function readImportFiles(given) {
+  const limit = importFilesLimit()
   let entries
   try {
-    entries = await expandArchives(given)
+    entries = await expandArchives(given, limit)
   } catch (error) {
     return { error: error.message }
   }
@@ -92,9 +93,9 @@ export async function readImportFiles(given) {
   if (relevant.length === 0) return { error: IMPORT_TEXT.noFiles }
   if (relevant.length > MAX_FILES) return { error: IMPORT_TEXT.tooMany(MAX_FILES) }
   const total = relevant.reduce((sum, { file }) => sum + file.size, 0)
-  const oversized = relevant.find(({ file }) => file.size > MAX_FILE_SIZE)
-  if (oversized) return { error: IMPORT_TEXT.tooLarge(oversized.name, formatBytes(oversized.file.size), formatBytes(MAX_FILE_SIZE)) }
-  if (total > MAX_FILE_SIZE) return { error: IMPORT_TEXT.totalTooLarge(formatBytes(MAX_FILE_SIZE)) }
+  const oversized = relevant.find(({ file }) => file.size > limit)
+  if (oversized) return { error: IMPORT_TEXT.tooLarge(oversized.name, ...formatSizeAndLimit(oversized.file.size, limit)) }
+  if (total > limit) return { error: IMPORT_TEXT.totalTooLarge(formatBytes(limit)) }
   try {
     return { files: await Promise.all(relevant.map(readText)) }
   } catch (error) {

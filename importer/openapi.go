@@ -9,7 +9,7 @@ import (
 )
 
 func (c *collector) readOpenAPI(ctx context.Context, doc document, config Config) {
-	loaded, err := openapi.Load(ctx, openapi.Source{Text: doc.file.Text}, config.OpenAPI)
+	loaded, err := openapi.Load(ctx, openapi.Source{Text: doc.file.Text}, config.openAPI())
 	if err != nil {
 		c.skip(locales.ImporterSkipFileError, locales.Params{"file": doc.file.Name, "detail": err.Error()})
 		return

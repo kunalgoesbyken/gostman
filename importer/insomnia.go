@@ -150,12 +150,11 @@ func (c *collector) insomniaV4(root map[string]any) []insomniaSpace {
 			continue
 		}
 		id := text(workspace["_id"])
-		budget := maxInsomniaNodes
 		space := insomniaSpace{
 			name:        text(workspace["name"]),
 			description: text(workspace["description"]),
 			global:      text(workspace["scope"]) == insomniaEnvironment,
-			nodes:       v4Nodes(byParent, id, 0, &budget),
+			nodes:       v4Nodes(byParent, id, 0),
 			protos:      protos,
 		}
 		space.base, space.subs = insomniaEnvironments(resources, id)
@@ -189,7 +188,7 @@ func (c *collector) reportSkippedKinds(skipped map[string]int) {
 	}
 }
 
-func v4Nodes(byParent map[string][]map[string]any, parentID string, depth int, budget *int) []*insomniaNode {
+func v4Nodes(byParent map[string][]map[string]any, parentID string, depth int) []*insomniaNode {
 	if depth > maxFolderDepth {
 		return nil
 	}
@@ -199,14 +198,10 @@ func v4Nodes(byParent map[string][]map[string]any, parentID string, depth int, b
 		if kind != insomniaGroup && !insomniaRequestKinds[kind] {
 			continue
 		}
-		if *budget <= 0 {
-			break
-		}
-		*budget--
 		id := text(resource["_id"])
 		node := &insomniaNode{fields: resource, kind: kind, sortKey: sortKeyOf(resource["metaSortKey"])}
 		if kind == insomniaGroup {
-			node.children = v4Nodes(byParent, id, depth+1, budget)
+			node.children = v4Nodes(byParent, id, depth+1)
 		}
 		for _, payload := range byParent[id] {
 			if payloadKind := text(payload["_type"]); payloadKind == insomniaSocketPayload || payloadKind == insomniaSocketIOPayload {
@@ -278,12 +273,11 @@ func insomniaEnvironments(resources []map[string]any, workspaceID string) (map[s
 }
 
 func insomniaV5(root map[string]any, source string) insomniaSpace {
-	budget := maxInsomniaNodes
 	space := insomniaSpace{
 		name:         text(root["name"]),
 		description:  text(object(root["meta"])["description"]),
 		global:       strings.HasPrefix(text(root["type"]), insomniaEnvironmentKind),
-		nodes:        v5Nodes(list(root["collection"]), 0, &budget),
+		nodes:        v5Nodes(list(root["collection"]), 0),
 		certificates: len(list(root["certificates"])),
 		cookies:      len(list(object(root["cookieJar"])["cookies"])),
 	}
@@ -343,20 +337,16 @@ func mappingChild(node *yaml.Node, key string) *yaml.Node {
 	return nil
 }
 
-func v5Nodes(items []any, depth int, budget *int) []*insomniaNode {
+func v5Nodes(items []any, depth int) []*insomniaNode {
 	if depth > maxFolderDepth {
 		return nil
 	}
 	var nodes []*insomniaNode
 	for _, entry := range objects(items) {
-		if *budget <= 0 {
-			break
-		}
-		*budget--
 		node := &insomniaNode{fields: entry, kind: v5Kind(entry), sortKey: sortKeyOf(object(entry["meta"])["sortKey"])}
 		switch node.kind {
 		case insomniaGroup:
-			node.children = v5Nodes(list(entry["children"]), depth+1, budget)
+			node.children = v5Nodes(list(entry["children"]), depth+1)
 		case insomniaSocket, insomniaSocketIO:
 			if body := object(entry["body"]); body != nil {
 				node.payloads = []map[string]any{body}
@@ -454,7 +444,7 @@ func (s *insomniaImport) specDescription(description string) string {
 }
 
 func (s *insomniaImport) generate(ctx context.Context, config Config) {
-	loaded, err := openapi.Load(ctx, openapi.Source{Text: s.space.spec}, config.OpenAPI)
+	loaded, err := openapi.Load(ctx, openapi.Source{Text: s.space.spec}, config.openAPI())
 	if err != nil {
 		s.c.skip(locales.ImporterSkipFileError, locales.Params{"file": s.space.name, "detail": err.Error()})
 		return
