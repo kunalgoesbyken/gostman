@@ -2,6 +2,7 @@ package engine
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"math"
 	"strconv"
@@ -24,6 +25,44 @@ func (c *timeoutCause) Is(target error) bool {
 }
 
 const maxTimeoutMs int64 = math.MaxInt64 / int64(time.Millisecond)
+
+func (o *Options) UnmarshalJSON(data []byte) error {
+	type plain Options
+	saved := struct {
+		plain
+		TimeoutMs *json.RawMessage `json:"timeoutMs"`
+	}{plain: plain(*o)}
+	if err := json.Unmarshal(data, &saved); err != nil {
+		return err
+	}
+	*o = Options(saved.plain)
+	if saved.TimeoutMs == nil {
+		return nil
+	}
+	timeout, err := clampedMilliseconds(string(*saved.TimeoutMs))
+	if err != nil {
+		return err
+	}
+	o.TimeoutMs = timeout
+	return nil
+}
+
+func clampedMilliseconds(number string) (int, error) {
+	if whole, err := strconv.ParseInt(number, 10, 64); err == nil {
+		return int(max(math.MinInt, min(math.MaxInt, whole))), nil
+	}
+	value, err := strconv.ParseFloat(number, 64)
+	if err != nil && !errors.Is(err, strconv.ErrRange) {
+		return 0, errors.New("options.timeoutMs must be a number of milliseconds")
+	}
+	switch {
+	case value >= math.MaxInt:
+		return math.MaxInt, nil
+	case value <= math.MinInt:
+		return math.MinInt, nil
+	}
+	return int(value), nil
+}
 
 func requestedTimeout(options Options) time.Duration {
 	switch {

@@ -4,6 +4,10 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 
 ## [Unreleased]
 
+### Fixed
+
+- A very large number typed into the **Timeout** field of a request no longer makes the send fail with "the request could not be read" ([#97](https://github.com/kunalgoesbyken/gostman/issues/97)). The field now stops at the largest number it takes, as an import does, and a request that already holds a larger timeout, from saved data or a script, is sent with the largest timeout instead of failing.
+
 ## [1.31.0] - 2026-12-14
 
 ### Added

@@ -13,6 +13,8 @@ export function cleanTimeoutMs(value) {
   return Number.isFinite(milliseconds) && milliseconds > 0 ? Math.min(milliseconds, LARGEST_TIMEOUT_MS) : 0
 }
 
+export const timeoutFromText = (text) => Math.max(0, cleanTimeoutMs(text))
+
 export function appliedTimeoutMs(ownTimeoutMs, { noRequestTimeout, requestTimeoutSeconds }) {
   if (hasOwnTimeout(ownTimeoutMs)) return ownTimeoutMs
   return noRequestTimeout ? NO_TIMEOUT_MS : requestTimeoutSeconds * 1000
