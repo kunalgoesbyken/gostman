@@ -55,6 +55,7 @@
     "queryInvalid": "query params are not valid: {{detail}}",
     "variablesInvalid": "environment variables are not valid JSON: {{detail}}",
     "bodyTooLarge": "request body is larger than 10 MB",
+    "fileMissing": "the file field \"{{name}}\" has no file. Choose a file for it, or turn the row off",
     "tooLargeExpanded": "the request is larger than 10 MB once variables are filled in",
     "variablesTooDeep": "the variables refer to each other too many times to fill in; simplify the variables that contain {{example}}",
     "redirects": "stopped after {{count}} redirects. To see the redirect itself, turn off Follow redirects in the request settings",

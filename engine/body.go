@@ -8,6 +8,8 @@ import (
 	"net/textproto"
 	"net/url"
 	"strings"
+
+	"github.com/kunalgoesbyken/gostman/locales"
 )
 
 const (
@@ -39,6 +41,7 @@ type filePart struct {
 	ContentType string `json:"contentType"`
 	Data        string `json:"data"`
 	Path        string `json:"path"`
+	Empty       bool   `json:"empty"`
 	Enabled     *bool  `json:"enabled"`
 }
 
@@ -47,6 +50,13 @@ const PartTypeFile = "file"
 func (p filePart) isFile() bool { return p.Type == PartTypeFile }
 
 func (p filePart) isAttached() bool { return p.Path != "" && p.FileName != "" }
+
+func (p filePart) requireFile(name string, stream *bodyStream) error {
+	if !p.isFile() || !stream.sending() || p.isAttached() || p.Data != "" || p.Empty {
+		return nil
+	}
+	return locales.Errorf(locales.EngineRequestFileMissing, locales.Params{"name": name})
+}
 
 func (p filePart) disabled() bool { return p.Enabled != nil && !*p.Enabled }
 
@@ -184,6 +194,9 @@ func multipartBody(raw string, substitute func(string) string, stream *bodyStrea
 	for _, part := range parts {
 		if part.disabled() || strings.TrimSpace(part.Key) == "" {
 			continue
+		}
+		if err := part.requireFile(substitute(part.Key), stream); err != nil {
+			return builtBody{}, err
 		}
 		described, err := writePart(writer, part, substitute, stream)
 		if err != nil {

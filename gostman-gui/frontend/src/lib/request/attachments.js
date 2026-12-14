@@ -4,15 +4,15 @@ import { parseJSON } from '../dataUtils'
 const RELAYED_ATTACHMENT_BYTES = 3 * 1024 * 1024
 const LOCAL_ATTACHMENT_BYTES = 5 * 1024 * 1024
 
-export const EMPTY_ATTACHMENT = { fileName: '', contentType: '', data: '' }
+export const EMPTY_ATTACHMENT = { fileName: '', contentType: '', data: '', empty: false }
 
 const PATH_SEPARATORS = /[\\/]/
 
 const textOf = (value) => (typeof value === 'string' ? value : '')
 
-export const shownAttachment = ({ fileName, data, path }) => {
+export const shownAttachment = ({ fileName, data, path, empty }) => {
   const shown = { fileName: textOf(fileName), data: textOf(data), path: textOf(path) }
-  return { ...shown, hasContent: shown.data !== '' || shown.path !== '' }
+  return { ...shown, hasContent: shown.data !== '' || shown.path !== '' || empty === true }
 }
 
 let disk = null
@@ -35,7 +35,7 @@ export async function pickAttachment(title) {
 
 export async function readAttachment(file) {
   const bytes = new Uint8Array(await file.arrayBuffer())
-  return { fileName: file.name, contentType: file.type, data: bytesToBase64(bytes), path: '' }
+  return { fileName: file.name, contentType: file.type, data: bytesToBase64(bytes), path: '', empty: bytes.length === 0 }
 }
 
 const isAttachedFile = (value) => Boolean(value) && typeof value === 'object' && typeof value.path === 'string' && value.path !== '' && 'fileName' in value

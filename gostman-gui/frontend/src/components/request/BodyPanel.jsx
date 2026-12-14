@@ -50,7 +50,7 @@ function BinaryBody({ body, onChange }) {
   const attach = (attachment) => onChange(JSON.stringify(attachment))
   return (
     <PanelBody>
-      <FileField fileName={file.fileName} data={file.data} path={file.path} onChange={attach} />
+      <FileField fileName={file.fileName} data={file.data} path={file.path} empty={file.empty} onChange={attach} />
       <BinaryEncoder onAttach={attach} />
     </PanelBody>
   )

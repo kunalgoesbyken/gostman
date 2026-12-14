@@ -54,6 +54,10 @@ func (b *bodyStream) Write(data []byte) (int, error) {
 	return len(data), nil
 }
 
+func (b *bodyStream) sending() bool {
+	return b.open != nil
+}
+
 func (b *bodyStream) attach(name, path string) error {
 	if b.open == nil {
 		return nil
