@@ -207,7 +207,7 @@ func writePart(writer *multipart.Writer, part filePart, substitute func(string) 
 	header := textproto.MIMEHeader{}
 	header.Set("Content-Disposition", fmt.Sprintf(`form-data; name=%q; filename=%q`, key, part.FileName))
 	if part.isAttached() {
-		described := PreparedPart{Name: key, File: part.FileName, ContentType: attachedType(part.ContentType, part.Path)}
+		described := PreparedPart{Name: key, File: &part.FileName, ContentType: attachedType(part.ContentType, part.Path)}
 		header.Set("Content-Type", described.ContentType)
 		if _, err := writer.CreatePart(header); err != nil {
 			return described, err
@@ -215,7 +215,7 @@ func writePart(writer *multipart.Writer, part filePart, substitute func(string) 
 		return described, stream.attach(part.FileName, part.Path)
 	}
 
-	described := PreparedPart{Name: key, File: part.FileName, ContentType: part.contentType()}
+	described := PreparedPart{Name: key, File: &part.FileName, ContentType: part.contentType()}
 	data, err := part.bytes()
 	if err != nil {
 		return described, err

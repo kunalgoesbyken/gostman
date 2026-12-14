@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"cmp"
 	"net/http"
 	"strings"
 )
@@ -8,6 +9,7 @@ import (
 const (
 	curlJoin          = " \\\n  "
 	curlMultipartType = "multipart/"
+	curlFallbackFile  = "file.bin"
 )
 
 func (r Request) Curl() (string, error) {
@@ -75,10 +77,10 @@ func curlParts(parts []PreparedPart) []string {
 }
 
 func curlPart(part PreparedPart) string {
-	if part.File == "" {
+	if part.File == nil {
 		return "--form-string " + curlQuote(part.Name+"="+part.Value)
 	}
-	field := part.Name + "=@" + part.File
+	field := part.Name + "=@" + cmp.Or(*part.File, curlFallbackFile)
 	if part.ContentType != "" {
 		field += ";type=" + part.ContentType
 	}

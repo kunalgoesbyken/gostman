@@ -1,6 +1,7 @@
 package importer
 
 import (
+	"cmp"
 	"encoding/json"
 	"strings"
 	"time"
@@ -178,7 +179,7 @@ func harParamsOf(rows []row) []harParam {
 	for _, candidate := range enabledRows(rows) {
 		param := harParam{Name: candidate.Key, Value: candidate.Value}
 		if candidate.Type == rowTypeFile {
-			param = harParam{Name: candidate.Key, FileName: candidate.FileName, ContentType: candidate.ContentType}
+			param = harParam{Name: candidate.Key, FileName: cmp.Or(candidate.FileName, fallbackFileName), ContentType: candidate.ContentType}
 		}
 		params = append(params, param)
 	}
