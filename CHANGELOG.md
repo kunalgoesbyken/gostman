@@ -4,6 +4,8 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 
 ## [Unreleased]
 
+## [1.31.0] - 2026-12-14
+
 ### Added
 
 - A request can wait for its answer without a time limit ([#82](https://github.com/kunalgoesbyken/gostman/issues/82)). Turn on **No timeout** in the request **Settings**, or in **Preferences** under **Requests** next to **Default timeout** for every request that sets no timeout of its own; Cancel still stops the request. `gostman send`, `run`, `flow run`, `load` and `mcp` take `--timeout none`, which also covers a coding agent that sends through `gostman mcp`. The web app's hosted relay still ends every request after 30 seconds, so there the box is disabled and says why; a local relay has no limit. Requests sent from scripts keep their 5 second limit.
