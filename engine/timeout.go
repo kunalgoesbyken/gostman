@@ -64,6 +64,20 @@ func clampedMilliseconds(number string) (int, error) {
 	return int(value), nil
 }
 
+func TimeoutFromSeconds(text string) int {
+	seconds, err := strconv.ParseFloat(text, 64)
+	if err != nil && !errors.Is(err, strconv.ErrRange) {
+		return 0
+	}
+	switch {
+	case seconds == 0:
+		return NoTimeoutMs
+	case !(seconds > 0):
+		return 0
+	}
+	return int(max(1, min(seconds*1000, float64(maxTimeoutMs))))
+}
+
 func requestedTimeout(options Options) time.Duration {
 	switch {
 	case options.TimeoutMs == NoTimeoutMs:

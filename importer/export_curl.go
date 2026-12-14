@@ -206,8 +206,8 @@ func (s *curlScript) command(request workspace.Request) string {
 	if !request.Options.NoFollowRedirects {
 		arguments = append(arguments, "-L")
 	}
-	if request.Options.TimeoutMs > 0 {
-		arguments = append(arguments, fmt.Sprintf("--max-time %d", (request.Options.TimeoutMs+999)/1000))
+	if timeout, set := exportedTimeoutMs(request.Options); set {
+		arguments = append(arguments, fmt.Sprintf("--max-time %d", (timeout+999)/1000))
 	}
 	arguments = append(arguments, s.proxyArguments(request.Options.Proxy)...)
 	address, authArguments, authHeaders := s.authorization(request)

@@ -10,6 +10,7 @@ import (
 	"strings"
 	"unicode"
 
+	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/locales"
 	"github.com/kunalgoesbyken/gostman/workspace"
 )
@@ -73,6 +74,16 @@ func Export(format string, collection workspace.Collection, options Options) ([]
 	}
 	archive, err := zipFiles(files)
 	return files, archive, report, err
+}
+
+func exportedTimeoutMs(options engine.Options) (int, bool) {
+	switch {
+	case options.TimeoutMs == engine.NoTimeoutMs:
+		return 0, true
+	case options.TimeoutMs > 0:
+		return options.TimeoutMs, true
+	}
+	return 0, false
 }
 
 func SkippedLinks(problems []workspace.LinkProblem) []string {

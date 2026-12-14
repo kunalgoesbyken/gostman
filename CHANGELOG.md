@@ -7,6 +7,8 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 ### Fixed
 
 - A very large number typed into the **Timeout** field of a request no longer makes the send fail with "the request could not be read" ([#97](https://github.com/kunalgoesbyken/gostman/issues/97)). The field now stops at the largest number it takes, as an import does, and a request that already holds a larger timeout, from saved data or a script, is sent with the largest timeout instead of failing.
+- A request set to **No timeout** now keeps it when exported to a curl script, a `.http` file or a Hurl file ([#95](https://github.com/kunalgoesbyken/gostman/issues/95)). The export writes `--max-time 0`, `# @timeout 0 ms` or `max-time: 0`, where it left the line out before, and the file imported back as the default timeout. Importing a zero timeout from curl, `.http` or Hurl now gives **No timeout**, as zero means in curl, instead of the default timeout.
+- A curl or Hurl `--max-time` too large to count, such as `1e30`, now becomes the largest timeout instead of silently turning into the default timeout. One that is positive but under a millisecond, such as `0.0004`, becomes one millisecond.
 
 ## [1.31.0] - 2026-12-14
 

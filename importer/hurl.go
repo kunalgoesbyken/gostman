@@ -4,7 +4,6 @@ import (
 	"net/url"
 	"path"
 	"slices"
-	"strconv"
 	"strings"
 
 	"github.com/kunalgoesbyken/gostman/engine"
@@ -184,8 +183,8 @@ func (c *collector) hurlOptions(pairs []hurlPair, name string) engine.Options {
 		case "location", "location-trusted":
 			options.NoFollowRedirects = pair.value != "true"
 		case "max-time":
-			if seconds, err := strconv.ParseFloat(strings.TrimSuffix(pair.value, "s"), 64); err == nil && seconds > 0 {
-				options.TimeoutMs = int(seconds * 1000)
+			if timeout := engine.TimeoutFromSeconds(strings.TrimSuffix(pair.value, "s")); timeout != 0 {
+				options.TimeoutMs = timeout
 			}
 		default:
 			unsupported = true

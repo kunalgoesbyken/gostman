@@ -199,8 +199,8 @@ func (w *sectionWriter) text(request workspace.Request) string {
 	if request.Options.NoFollowRedirects {
 		lines = append(lines, "# @no-redirect")
 	}
-	if request.Options.TimeoutMs > 0 {
-		lines = append(lines, fmt.Sprintf("# @timeout %d ms", request.Options.TimeoutMs))
+	if timeout, set := exportedTimeoutMs(request.Options); set {
+		lines = append(lines, fmt.Sprintf("# @timeout %d ms", timeout))
 	}
 	if protocol := unwrittenProtocol(request); protocol != "" {
 		lines = append(lines, "# "+fmt.Sprintf(noteLeftOut, protocol))
