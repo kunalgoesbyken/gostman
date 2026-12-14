@@ -42,7 +42,7 @@ function ColumnLabels({ columns, typed, keyLabel, valueLabel }) {
 
 function ValueCell({ row, label, suggest, onChange }) {
   if (isFileRow(row)) {
-    return <FileField fileName={row.fileName} data={row.data} path={row.path} onChange={onChange} />
+    return <FileField fileName={row.fileName} data={row.data} path={row.path} empty={row.empty} onChange={onChange} />
   }
   return (
     <VariableInput

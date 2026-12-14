@@ -161,6 +161,7 @@ const (
 	EngineRequestBodyTooLarge              Code = "engineMessages.request.bodyTooLarge"
 	EngineRequestExpectedObject            Code = "engineMessages.request.expectedObject"
 	EngineRequestExpectedRows              Code = "engineMessages.request.expectedRows"
+	EngineRequestFileMissing               Code = "engineMessages.request.fileMissing"
 	EngineRequestHeadersInvalid            Code = "engineMessages.request.headersInvalid"
 	EngineRequestNotDefined                Code = "engineMessages.request.notDefined"
 	EngineRequestQueryInvalid              Code = "engineMessages.request.queryInvalid"

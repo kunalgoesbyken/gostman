@@ -12,6 +12,7 @@
   "request.variablesTooDeep": "{{example}} is the literal text of a variable placeholder, with double braces.",
   "request.notDefined": "{{names}} is a list of variable placeholders written with double braces, for example {{token}} and {{host}}. They are variables with no value.",
   "request.urlInvalidMissing": "{{reason}} is a sentence saying which variables are not defined.",
+  "request.fileMissing": "{{name}} is the name of a Multipart form field whose type is File but that has no file chosen. The message ends with two ways to fix it: choose a file, or turn the row off with its checkbox.",
   "request.headersInvalid": "{{detail}} is the technical reason, in English, from the JSON parser.",
   "files": "Errors about the file functions that read a file into a request. {{example}} is the literal text of the function, with double braces.",
   "variables": "Errors about dynamic variables and functions that are written with arguments.",

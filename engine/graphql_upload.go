@@ -112,6 +112,9 @@ func graphqlUploadBody(r Request, files []filePart, substitute func(string) stri
 		return builtBody{}, err
 	}
 	for index, file := range files {
+		if err := file.requireFile(substitute(file.Key), stream); err != nil {
+			return builtBody{}, err
+		}
 		file.Key = strconv.Itoa(index)
 		described, err := writePart(writer, file, substitute, stream)
 		if err != nil {
