@@ -31,7 +31,7 @@ type requestFlags struct {
 	secrets        map[string]bool
 	headers        headerFlags
 	data           string
-	timeoutMs      int
+	timeout        timeoutFlag
 	insecure       bool
 	envFile        string
 	files          fileAccess
@@ -75,7 +75,7 @@ func (r *requestFlags) register(flags *flag.FlagSet) {
 	flags.Var(&r.headers, "header", "")
 	flags.StringVar(&r.data, "d", "", "")
 	flags.StringVar(&r.data, "data", "", "")
-	flags.IntVar(&r.timeoutMs, "timeout", 0, "")
+	flags.Var(&r.timeout, "timeout", "")
 	flags.BoolVar(&r.insecure, "insecure", false, "")
 	flags.StringVar(&r.envFile, "env-file", "", "")
 	r.files.register(flags)
@@ -84,9 +84,6 @@ func (r *requestFlags) register(flags *flag.FlagSet) {
 }
 
 func (r *requestFlags) finish() error {
-	if r.timeoutMs < 0 {
-		return errors.New("--timeout takes a number of milliseconds, zero or more")
-	}
 	if err := mergeSecretEnvFile(r.envFile, r.variables, r.secrets); err != nil {
 		return err
 	}
@@ -127,8 +124,8 @@ func (r requestFlags) compose(client *agent.Client, method, address string) (run
 }
 
 func (r requestFlags) adjusted(target runner.Listed) runner.Listed {
-	if r.timeoutMs > 0 {
-		target.Request.Options.TimeoutMs = r.timeoutMs
+	if r.timeout != 0 {
+		target.Request.Options.TimeoutMs = int(r.timeout)
 	}
 	if r.insecure {
 		target.Request.Options.InsecureTLS = true

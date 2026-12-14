@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"time"
 
 	"github.com/kunalgoesbyken/gostman/agent"
 	"github.com/kunalgoesbyken/gostman/engine"
@@ -33,7 +32,7 @@ type serving struct {
 func parseServing(arguments []string) (serving, error) {
 	parsed := serving{settings: agent.Settings{Variables: map[string]string{}}}
 	settings := &parsed.settings
-	var timeoutMs int
+	var timeout timeoutFlag
 	var envFile string
 	var exposed tagFlag
 	flags := flag.NewFlagSet("mcp", flag.ContinueOnError)
@@ -49,7 +48,7 @@ func parseServing(arguments []string) (serving, error) {
 		return nil
 	})
 	flags.Var(&exposed, "expose-tag", "")
-	flags.IntVar(&timeoutMs, "timeout", 0, "")
+	flags.Var(&timeout, "timeout", "")
 	flags.BoolVar(&settings.Insecure, "insecure", false, "")
 	flags.BoolVar(&parsed.kerberos, "allow-kerberos", false, "")
 	flags.IntVar(&parsed.listen, "listen", 0, "")
@@ -65,11 +64,8 @@ func parseServing(arguments []string) (serving, error) {
 	if settings.SignIn, err = signIn.token(); err != nil {
 		return parsed, err
 	}
-	switch {
-	case flags.NArg() > 0:
+	if flags.NArg() > 0 {
 		return parsed, fmt.Errorf("unexpected argument %q", flags.Arg(0))
-	case timeoutMs < 0:
-		return parsed, errors.New("--timeout takes a number of milliseconds, zero or more")
 	}
 	if err := loopback.CheckPort(parsed.listen); err != nil {
 		return parsed, fmt.Errorf("--listen: %w", err)
@@ -77,7 +73,7 @@ func parseServing(arguments []string) (serving, error) {
 	if _, err := mergeEnvFile(envFile, settings.Variables); err != nil {
 		return parsed, err
 	}
-	settings.Timeout = time.Duration(timeoutMs) * time.Millisecond
+	settings.Timeout = timeout.duration()
 	settings.ExposeTags = exposed
 	return parsed, parsed.network.check()
 }

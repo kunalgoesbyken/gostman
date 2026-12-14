@@ -47,6 +47,8 @@ type OAuth2 struct {
 	TokenEnvironment string `json:"tokenEnvironment"`
 }
 
+const NoTimeoutMs = -1
+
 type Options struct {
 	TimeoutMs         int  `json:"timeoutMs"`
 	NoFollowRedirects bool `json:"noFollowRedirects"`

@@ -4,6 +4,7 @@ import { AI_TEXT } from "../../lib/ai/aiText"
 import { MarkdownField } from "../MarkdownField"
 import { ConditionsFields } from "../conditions/ConditionsFields"
 import { ProxyFields } from "../proxy/ProxyFields"
+import { NoTimeoutToggle } from "./NoTimeoutToggle"
 import { Checkbox } from "../ui/checkbox"
 import { Field } from "../ui/field"
 import { Input } from "../ui/input"
@@ -15,6 +16,7 @@ import { BUILT_IN_TIMEOUT_SECONDS, usePreferences } from "../../lib/appearance/p
 import { optionsWithConditions } from "../../lib/conditions/conditions"
 import { CONDITIONS_TEXT } from "../../lib/conditions/conditionsText"
 import { optionsWithProxy } from "../../lib/proxy/proxy"
+import { NO_TIMEOUT_MS, appliedTimeoutMs, waitsForever } from "../../lib/request/timeout"
 import { REQUEST_SETTINGS_TEXT as TEXT } from "../../lib/request/requestSettingsText"
 import { HTTP_VERSION_CHOICES, RPC_TRANSPORT_CHOICES } from "../../lib/request/requestTransports"
 import { SETTING_CONDITIONS, SETTING_HTTP_VERSION, SETTING_PROXY, SETTING_REDIRECTS, SETTING_RPC_TRANSPORT, SETTING_SEND_COOKIES, SETTING_STORE_COOKIES, SETTING_STREAM, SETTING_TIMEOUT, SETTING_TLS } from "../../lib/request/requestSections"
@@ -23,7 +25,13 @@ import { DEPTH_SETTINGS, depthLabel, isDepthSetting } from "../../lib/json/jsonD
 import { VIEW_FULL, VIEW_VARIABLES } from "../../lib/request/requestView"
 import { useAppStore } from "../../store/appStore"
 
-const defaultTimeoutMs = ({ requestTimeoutSeconds }) => (requestTimeoutSeconds || BUILT_IN_TIMEOUT_SECONDS) * 1000
+function placeholderOf(timeoutMs, preferences) {
+  if (waitsForever(timeoutMs)) return TEXT.noTimeout
+  const inherited = appliedTimeoutMs(0, preferences)
+  if (waitsForever(inherited)) return TEXT.noTimeoutDefault
+  return TEXT.timeoutPlaceholder(inherited || BUILT_IN_TIMEOUT_SECONDS * 1000)
+}
+
 const CHECKBOX_CLASS = "h-7 justify-start self-start"
 
 const SWITCHES = [
@@ -47,18 +55,22 @@ export function SettingsPanel({ options, settings, address, description, tags, d
     <PanelBody className="h-full">
       <div className={FORM_COLUMN}>
         {settings.has(SETTING_TIMEOUT) && (
-          <Field label={TEXT.timeout}>
-            <Input
-              type="number"
-              min={0}
-              step={1000}
-              value={options.timeoutMs || ""}
-              placeholder={TEXT.timeoutPlaceholder(defaultTimeoutMs(preferences))}
-              onChange={(event) => update({ timeoutMs: toWholeNumber(event.target.value) })}
-              dir="ltr"
-              className="font-mono"
-            />
-          </Field>
+          <>
+            <Field label={TEXT.timeout}>
+              <Input
+                type="number"
+                min={0}
+                step={1000}
+                value={options.timeoutMs > 0 ? options.timeoutMs : ""}
+                disabled={waitsForever(options.timeoutMs)}
+                placeholder={placeholderOf(options.timeoutMs, preferences)}
+                onChange={(event) => update({ timeoutMs: toWholeNumber(event.target.value) })}
+                dir="ltr"
+                className="font-mono"
+              />
+            </Field>
+            <NoTimeoutToggle checked={waitsForever(options.timeoutMs)} onChange={(isOn) => update({ timeoutMs: isOn ? NO_TIMEOUT_MS : 0 })} />
+          </>
         )}
         {settings.has(SETTING_HTTP_VERSION) && (
           <Field label={TEXT.httpVersion}>

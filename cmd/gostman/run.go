@@ -60,7 +60,7 @@ type invocation struct {
 type runFlags struct {
 	parsed    invocation
 	delayMs   int
-	timeoutMs int
+	timeout   timeoutFlag
 	reporters reporterFlags
 	output    string
 	signIn    signInFlags
@@ -92,7 +92,7 @@ func newRunFlags(name string) (*flag.FlagSet, *runFlags) {
 	parsed.options.Secrets = parsed.secrets
 	flags.BoolVar(&parsed.options.Bail, "bail", false, "")
 	flags.IntVar(&state.delayMs, "delay", 0, "")
-	flags.IntVar(&state.timeoutMs, "timeout", 0, "")
+	flags.Var(&state.timeout, "timeout", "")
 	flags.BoolVar(&parsed.options.Insecure, "insecure", false, "")
 	parsed.files.register(flags)
 	parsed.aws.register(flags)
@@ -122,8 +122,8 @@ func (r *runFlags) finish(path string) (invocation, error) {
 	parsed := r.parsed
 	var err error
 	switch {
-	case r.delayMs < 0 || r.timeoutMs < 0:
-		return parsed, errors.New("--delay and --timeout take a number of milliseconds, zero or more")
+	case r.delayMs < 0:
+		return parsed, errors.New("--delay takes a number of milliseconds, zero or more")
 	case parsed.flow != "" && r.usesRunOnlyFlags():
 		return parsed, errors.New("--folder, --data, --iterations, --row, --row-label, --parallel, --only, --tags, --exclude-tags, --bail and --delay do not apply to a flow")
 	case (parsed.coverage || parsed.minCoverage != 0) && parsed.contract == "":
@@ -173,7 +173,7 @@ func (r *runFlags) finish(path string) (invocation, error) {
 	parsed.options.Files = parsed.files.beside(parsed.path)
 	parsed.options.Kerberos = kerberos.Open
 	parsed.options.Delay = time.Duration(r.delayMs) * time.Millisecond
-	parsed.options.Timeout = time.Duration(r.timeoutMs) * time.Millisecond
+	parsed.options.Timeout = r.timeout.duration()
 	return parsed, nil
 }
 

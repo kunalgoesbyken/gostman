@@ -54,7 +54,7 @@ func (s *session) sendFromScript(ctx context.Context, target string) (string, er
 		return "", err
 	}
 	limits := s.scripts.Limits()
-	if request.Options.TimeoutMs == 0 {
+	if request.Options.TimeoutMs <= 0 {
 		request.Options.TimeoutMs = int(limits.SendTimeout.Milliseconds())
 	}
 	ctx, cancel := context.WithTimeout(ctx, limits.SendTimeout)

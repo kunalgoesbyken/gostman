@@ -269,15 +269,22 @@ func describe(incoming *http.Response, cookies *cookieLog) Response {
 const maxTimeoutMs int64 = math.MaxInt64 / int64(time.Millisecond)
 
 func requestedTimeout(options Options) time.Duration {
-	if options.TimeoutMs > 0 {
+	switch {
+	case options.TimeoutMs == NoTimeoutMs:
+		return 0
+	case options.TimeoutMs > 0:
 		return time.Duration(min(int64(options.TimeoutMs), maxTimeoutMs)) * time.Millisecond
 	}
 	return defaultTimeout
 }
 
+func (p Policy) caps(timeout time.Duration) bool {
+	return p.MaxTimeout > 0 && (timeout == 0 || timeout > p.MaxTimeout)
+}
+
 func (p Policy) Timeout(options Options) time.Duration {
 	timeout := requestedTimeout(options)
-	if p.MaxTimeout > 0 && timeout > p.MaxTimeout {
+	if p.caps(timeout) {
 		return p.MaxTimeout
 	}
 	return timeout

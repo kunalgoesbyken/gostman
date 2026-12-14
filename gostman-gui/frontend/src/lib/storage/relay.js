@@ -1,3 +1,4 @@
+import { isDesktopApp } from '../shell/platform'
 import { createStoredState } from './storage'
 
 const STORAGE_KEY = 'gostman.relay'
@@ -35,6 +36,8 @@ export const useRelayStore = createStoredState(STORAGE_KEY, (source) => ({
   mode: RELAY_MODES.includes(source.mode) ? source.mode : RELAY_HOSTED,
   address: typeof source.address === 'string' ? source.address : '',
 }))
+
+export const useUsesHostedRelay = () => useRelayStore((state) => state.mode !== RELAY_LOCAL) && !isDesktopApp()
 
 export const updateRelay = (patch) => useRelayStore.getState().update(patch)
 

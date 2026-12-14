@@ -299,7 +299,7 @@ function createScriptSender(backend, trace, givenEnvironmentId) {
     const { requests } = store()
     const request = { ...scriptedRequest(target, requests), givenEnvironmentId }
     if (typeof target !== 'string' && readsFiles(request)) throw new Error(EXECUTION_TEXT.scriptFileReads)
-    const timed = { ...request, options: { ...request.options, timeoutMs: request.options.timeoutMs || SEND_TIMEOUT_MS, noFollowRedirects: true } }
+    const timed = { ...request, options: { ...request.options, timeoutMs: request.options.timeoutMs > 0 ? request.options.timeoutMs : SEND_TIMEOUT_MS, noFollowRedirects: true } }
     const variables = variablesText(timed, {})
     const host = addressHost(timed.url, variables)
     if (host === '') throw new Error(EXECUTION_TEXT.unusableAddress)

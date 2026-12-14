@@ -3,6 +3,7 @@ import { buildCollectionTree, folderDepth, listFolders, MAX_FOLDER_DEPTH, reques
 import { SCRIPT_FIELDS, activeKinds, filePathsIn, hasActiveContent, withoutActiveContent } from '../secrets/activeContent'
 import { isPlainObject, lookup, parseJSON } from '../dataUtils'
 import { sanitizeExamples } from '../request/examples'
+import { cleanTimeoutMs } from '../request/timeout'
 import { readParamRows } from '../request/queryString'
 import { SCHEMES } from '../auth/authSchemes'
 import { AUTH_INHERIT, AUTH_NONE, activeSettingsKinds, hasActiveSettings, normalizeScopeSettings, withoutActiveSettings } from '../request/inheritance'
@@ -490,7 +491,7 @@ function sanitizeAuth(raw, types = AUTH_TYPES) {
   return { ...pickStrings(raw, AUTH_TEXT_FIELDS), type: raw.type, in: apiKeyLocation(raw.in), oauth2: sanitizeOAuth(raw.oauth2), ...sanitizeSections(raw) }
 }
 
-const OPTION_COUNTS = ['timeoutMs', 'streamMaxEvents', 'streamMaxSeconds']
+const OPTION_COUNTS = ['streamMaxEvents', 'streamMaxSeconds']
 const OPTION_FLAGS = ['noFollowRedirects', 'stream', 'streamReconnect', 'skipCookies', 'discardCookies']
 const OPTION_TEXTS = ['socketIoPath', 'socketIoAuth']
 
@@ -502,6 +503,7 @@ function positiveCount(value) {
 function sanitizeOptions(raw) {
   const options = isPlainObject(raw) ? raw : {}
   return {
+    timeoutMs: cleanTimeoutMs(options.timeoutMs),
     ...Object.fromEntries(OPTION_COUNTS.map((key) => [key, positiveCount(options[key])])),
     ...Object.fromEntries(OPTION_FLAGS.map((key) => [key, options[key] === true])),
     ...pickStrings(options, OPTION_TEXTS),

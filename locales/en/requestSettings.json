@@ -2,6 +2,10 @@
   "requestSettings": {
     "timeout": "Timeout (ms)",
     "timeoutPlaceholder": "{{milliseconds}} (default)",
+    "noTimeout": "No timeout",
+    "noTimeoutDefault": "No timeout (default)",
+    "noTimeoutHint": "The request waits until the server answers. Cancel stops it.",
+    "noTimeoutHosted": "The hosted relay ends every request after {{seconds}} seconds, so this has no effect here. Use the desktop app or a local relay to wait longer.",
     "followRedirects": "Follow redirects",
     "verifyTls": "Verify TLS certificates",
     "httpVersion": "HTTP version",

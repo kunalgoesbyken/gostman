@@ -7,6 +7,7 @@ import { isPlainObject, parseJSON } from '../dataUtils.js'
 import { FONT_SLOTS, applyFont } from './fonts.js'
 import { LANGUAGE_VALUES, SYSTEM_LANGUAGE } from '../i18n/languages.js'
 import { AUTHOR_LIMIT } from '../request/notes.js'
+import { appliedTimeoutMs } from '../request/timeout.js'
 import { readStored, writeStored } from '../storage/storage.js'
 import { normalizeTagColors } from '../request/tagColors.js'
 import { DEFAULT_SIDEBAR_VIEWS, normalizeSidebarViews } from '../tree/sidebarViews.js'
@@ -66,6 +67,7 @@ const DEFAULT_PREFERENCES = {
   wrapLines: true,
   editorKeys: 'default',
   requestTimeoutSeconds: 0,
+  noRequestTimeout: false,
   historyEntries: 50,
   historyCalls: 500,
   historyView: HISTORY_VIEW_JOURNAL,
@@ -105,6 +107,7 @@ const VALIDATORS = {
   wrapLines: isFlag,
   editorKeys: oneOf(EDITOR_KEYS),
   requestTimeoutSeconds: integerWithin(REQUEST_TIMEOUT_SECONDS),
+  noRequestTimeout: isFlag,
   historyEntries: integerWithin(HISTORY_ENTRIES),
   historyCalls: integerWithin(HISTORY_CALLS),
   historyView: oneOf(HISTORY_VIEWS),
@@ -189,9 +192,9 @@ export const hasChosenInterface = () => {
 export const useResolvedTheme = () => usePreferencesStore((state) => resolveTheme(state.preferences.theme, state.systemIsDark))
 
 export const withPreferredTimeout = (request) => {
-  const { requestTimeoutSeconds } = getPreferences()
-  if (request.options?.timeoutMs > 0 || requestTimeoutSeconds === 0) return request
-  return { ...request, options: { ...request.options, timeoutMs: requestTimeoutSeconds * 1000 } }
+  const own = request.options?.timeoutMs
+  const timeoutMs = appliedTimeoutMs(own, getPreferences())
+  return timeoutMs === (own || 0) ? request : { ...request, options: { ...request.options, timeoutMs } }
 }
 
 function themeStyleElement() {

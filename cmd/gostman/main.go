@@ -75,7 +75,8 @@ run
                         KEY=value lines; the process environment wins
   --bail                stop at the first failure
   --delay <ms>          wait between requests
-  --timeout <ms>        timeout for requests that do not set their own
+  --timeout <ms|none>   timeout for requests that do not set their own; none
+                        waits for the answer however long it takes
   --insecure            skip TLS certificate verification
   --network <preset>    send every request on a simulated network, whatever its
                         own or its folder's setting: fast3g, slow3g, latency,
