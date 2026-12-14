@@ -8,6 +8,7 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 
 - A pre-request script can now set a request to **No timeout** with `req.setTimeout(-1)` ([#94](https://github.com/kunalgoesbyken/gostman/issues/94)). Before, the script could read -1 from a request on **No timeout** but writing it gave the default timeout. `sendRequest` still stops after 5 seconds, because the script that calls it has its own time limit; the scripting page says so.
 - A monitor no longer gets stuck on a request set to **No timeout** ([#96](https://github.com/kunalgoesbyken/gostman/issues/96)). When the server never answered, the run never ended and no later check ran, in the app and with `gostman run --every`. A monitor now waits for the **Default timeout** (30 seconds unless you change it, or the `--timeout` value) instead, so that run fails and the next one starts. A timeout typed in the request still wins, other sends keep **No timeout**, and `--timeout none` with `--every` now exits 2.
+- `gostman mcp` no longer hides the value of a member named just `key` in a JSON body ([#92](https://github.com/kunalgoesbyken/gostman/issues/92)). With `{"key": "page-1"}` as the body, every request name, id and address that contained `page-1` showed as `{{redacted:body.key}}` to the agent. Names such as `api_key`, `secret_key`, `token` and `password` are still hidden, and so is a Form or Multipart row called `key`. A secret typed under a bare `key` in a JSON body is no longer hidden; keep it in a variable marked secret.
 
 ## [1.32.0] - 2026-12-14
 
