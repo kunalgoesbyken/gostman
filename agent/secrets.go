@@ -26,7 +26,6 @@ const (
 	rowName        = "key"
 	rowValue       = "value"
 	rowType        = "type"
-	rowFile        = "file"
 )
 
 var credentialHeaders = map[string]bool{
@@ -177,7 +176,7 @@ func namedValues(document any) any {
 	for _, member := range rows {
 		row, isRow := member.(map[string]any)
 		name, hasName := row[rowName].(string)
-		if isRow && hasName && row[rowType] != rowFile {
+		if isRow && hasName && row[rowType] != engine.PartTypeFile {
 			named = append(named, map[string]any{name: row[rowValue]})
 		}
 	}

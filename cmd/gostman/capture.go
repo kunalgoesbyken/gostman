@@ -173,20 +173,6 @@ func rulesFor(rulesPath string) ([]capture.Rule, string, error) {
 	return config.Rules, filepath.Dir(rulesPath), err
 }
 
-func describeRules(rules []capture.Rule, stdout io.Writer) {
-	for _, rule := range rules {
-		if rule.Disabled {
-			continue
-		}
-		if rule.MapRemote != "" {
-			fmt.Fprintln(stdout, "  "+rule.Name+": sends matching calls to "+rule.MapRemote)
-		}
-		if rule.Answer != nil && rule.Answer.File != "" {
-			fmt.Fprintln(stdout, "  "+rule.Name+": answers from the file "+rule.Answer.File)
-		}
-	}
-}
-
 func breaksAnywhere(rules []capture.Rule) bool {
 	for _, rule := range rules {
 		if !rule.Disabled && rule.Break != "" {

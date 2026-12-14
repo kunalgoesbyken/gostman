@@ -388,7 +388,7 @@ func (d *Document) mediaExample(media map[string]any, doc *docCtx, mode exampleM
 func bodyKind(contentType string) string {
 	lower := strings.ToLower(contentType)
 	switch {
-	case strings.Contains(lower, "json"):
+	case engine.IsJSONType(lower):
 		return bodyJSON
 	case lower == "application/x-www-form-urlencoded":
 		return bodyForm

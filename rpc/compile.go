@@ -29,10 +29,6 @@ const (
 	descriptorProtoPath = wellKnownFolder + "descriptor.proto"
 )
 
-func compile(ctx context.Context, protos []ProtoFile) (*protoregistry.Files, error) {
-	return compileTarget(ctx, protos, nil, nil, engine.Policy{})
-}
-
 func missingImportHint(err error, roots []string, readsRoots bool) (string, bool) {
 	if !errors.Is(err, os.ErrNotExist) {
 		return "", false

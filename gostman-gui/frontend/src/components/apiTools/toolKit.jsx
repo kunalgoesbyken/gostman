@@ -1,5 +1,5 @@
-import { useRef, useState } from "react"
-import { Check, Copy, Download, ExternalLink, Upload } from "lucide-react"
+import { useState } from "react"
+import { Check, Copy, Download, ExternalLink } from "lucide-react"
 import { Button } from "../ui/button"
 import { CONTROL_BASE } from "../ui/input"
 import { cn } from "../../lib/utils"
@@ -101,42 +101,4 @@ export function OpenInGostmanButton({ build, disabled, label = "Open in Gostman"
       <ErrorNote message={state.error} />
     </div>
   )
-}
-
-export function FilePicker({ accept, onText, label = "Open a file" }) {
-  const input = useRef(null)
-  const read = async (event) => {
-    const [file] = event.target.files
-    event.target.value = ""
-    if (file) onText(await file.text(), file.name)
-  }
-  return (
-    <>
-      <Button variant="outline" size="sm" onClick={() => input.current.click()}>
-        <Upload aria-hidden="true" />
-        {label}
-      </Button>
-      <input ref={input} type="file" accept={accept} onChange={read} className="hidden" />
-    </>
-  )
-}
-
-export function useDroppedText(onText) {
-  const [over, setOver] = useState(false)
-  return {
-    over,
-    handlers: {
-      onDragOver: (event) => {
-        event.preventDefault()
-        setOver(true)
-      },
-      onDragLeave: () => setOver(false),
-      onDrop: async (event) => {
-        event.preventDefault()
-        setOver(false)
-        const [file] = event.dataTransfer.files
-        if (file) onText(await file.text(), file.name)
-      },
-    },
-  }
 }
