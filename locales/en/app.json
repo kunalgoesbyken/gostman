@@ -14,7 +14,10 @@
     "crash": {
       "title": "Gostman ran into an error",
       "description": "Your saved requests are not affected. Reload to continue. If it happens again, report it with this message:\n\n{{error}}",
-      "reload": "Reload"
+      "reload": "Reload",
+      "panelTitle": "This panel ran into an error",
+      "panelDescription": "The rest of the window still works and your saved requests are not affected. Try again, or open another tab. If it happens again, report it with this message:\n\n{{error}}",
+      "retry": "Try again"
     },
     "loadFailure": {
       "title": "Saved data could not be loaded",

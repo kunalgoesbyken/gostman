@@ -3,6 +3,7 @@
     "choose": "Choose file",
     "replace": "Replace",
     "none": "No file selected",
+    "notChosen": "{{name}} (no file chosen)",
     "pickTitle": "Choose a file to send",
     "fromDisk": "Read from {{path}} when the request is sent",
     "tooLarge": "{{name}} is {{size}}. The web app sends files up to {{limit}}, so they fit the {{proxyLimit}} request limit of the hosted relay. The desktop app sends files up to {{desktopLimit}} straight from disk.",

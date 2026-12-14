@@ -23,6 +23,10 @@ const (
 	cookieHeader   = "cookie"
 	queryStart     = "?"
 	fragmentStart  = "#"
+	rowName        = "key"
+	rowValue       = "value"
+	rowType        = "type"
+	rowFile        = "file"
 )
 
 var credentialHeaders = map[string]bool{
@@ -160,7 +164,27 @@ func (c *Client) learnHeader(header engine.HeaderEntry) {
 	}
 }
 
-func (c *Client) learnBody(body, variables string) {
+func isRowBody(bodyType string) bool {
+	return bodyType == engine.BodyForm || bodyType == engine.BodyMultipart
+}
+
+func namedValues(document any) any {
+	rows, isList := document.([]any)
+	if !isList {
+		return document
+	}
+	named := make([]any, 0, len(rows))
+	for _, member := range rows {
+		row, isRow := member.(map[string]any)
+		name, hasName := row[rowName].(string)
+		if isRow && hasName && row[rowType] != rowFile {
+			named = append(named, map[string]any{name: row[rowValue]})
+		}
+	}
+	return named
+}
+
+func (c *Client) learnBody(bodyType, body, variables string) {
 	expansion, err := engine.NewExpansion(variables)
 	if err != nil {
 		return
@@ -168,6 +192,9 @@ func (c *Client) learnBody(body, variables string) {
 	var document any
 	if json.Unmarshal([]byte(expansion.Text(body)), &document) != nil {
 		return
+	}
+	if isRowBody(bodyType) {
+		document = namedValues(document)
 	}
 	redact.MapSensitive(document, func(name, value string) string {
 		c.learnResolved(bodyPrefix+name, value)
@@ -216,7 +243,7 @@ func (c *Client) learnCredentials(headers string, auth engine.Auth, variables st
 func (c *Client) witness(sent engine.Request) {
 	c.learnCredentials(sent.Headers, sent.Auth, sent.Variables)
 	c.learnQuery(sent.URL, sent.Variables)
-	c.learnBody(sent.Body, sent.Variables)
+	c.learnBody(sent.BodyType, sent.Body, sent.Variables)
 }
 
 func (c *Client) Study(stored runner.Collection) error {
@@ -239,7 +266,7 @@ func (c *Client) Study(stored runner.Collection) error {
 		c.learnAll(entry.Request.OwnVariables())
 		c.learnCredentials(entry.Request.Headers, entry.Request.Auth, "")
 		c.learnQuery(entry.Request.URL, "")
-		c.learnBody(entry.Request.Body, "")
+		c.learnBody(entry.Request.BodyType, entry.Request.Body, "")
 	}
 	return nil
 }

@@ -8,6 +8,13 @@ export const EMPTY_ATTACHMENT = { fileName: '', contentType: '', data: '' }
 
 const PATH_SEPARATORS = /[\\/]/
 
+const textOf = (value) => (typeof value === 'string' ? value : '')
+
+export const shownAttachment = ({ fileName, data, path }) => {
+  const shown = { fileName: textOf(fileName), data: textOf(data), path: textOf(path) }
+  return { ...shown, hasContent: shown.data !== '' || shown.path !== '' }
+}
+
 let disk = null
 
 export const allowDiskAttachments = (bindings) => {

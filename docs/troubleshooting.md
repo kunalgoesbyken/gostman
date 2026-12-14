@@ -68,6 +68,8 @@ Problems people run into most often, with the reason and the fix. If yours is no
 
 ## Data
 
+**One panel says "This panel ran into an error".** The request editor or the response failed to draw, and the rest of the window keeps working. Choose **Try again**, or open another tab or section and come back. Your saved requests are not changed. If it keeps happening, [open an issue](https://github.com/kunalgoesbyken/gostman/issues) with the message shown under the title.
+
 **Where is my data?** On the desktop, in the app data folder, or as YAML files in the folder you opened. On the web, in the browser's IndexedDB, with preferences in its local storage, so clearing site data deletes it. Export a **Gostman** backup first; see [Import, export and OpenAPI specs](import-export-and-specs.md).
 
 **"There is no room left in this browser's storage for Gostman" or "Your open tabs and their unsaved changes could not be stored".** The web app keeps your collection and your open tabs in the browser's IndexedDB, which can use the space the browser allows for the site. The message says how much Gostman uses and how much the browser allows; if Gostman uses far less than that, the disk itself is nearly full. Free up disk space, make the body smaller or delete requests you no longer need, and export your data to keep a copy. In a browser without IndexedDB, as in some private windows, the data is in local storage, which holds only about 5 MB. The desktop app saves the collection to a file, but keeps open tabs in its window's storage, which also holds only a few megabytes: save a very large body to the collection and close its tab.

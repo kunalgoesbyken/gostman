@@ -6,6 +6,7 @@ import { OverflowTabsList, TabCount, Tabs, TabsContent } from "../ui/tabs"
 import { SkeletonLines } from "../ui/skeleton"
 import { BodyPanel } from "./BodyPanel"
 import { FeatureHint } from "../features/FeatureHint"
+import { ErrorBoundary, SCOPE_PANEL } from "../shell/ErrorBoundary"
 import { InheritedHeaders } from "./InheritedHeaders"
 import { KeyValueEditor } from "./KeyValueEditor"
 import { HEADER_SUGGESTIONS } from "../../lib/request/httpHeaders"
@@ -240,6 +241,7 @@ export const RequestTabs = memo(function RequestTabs({
       <FeatureHint panel={shownPanel} blurb={shownPanel === SETTINGS_PANEL ? settingsHint(kind) : undefined} />
 
       <div className="min-h-0 flex-1 overflow-hidden">
+        <ErrorBoundary key={`${tabId}:${shownPanel}`} scope={SCOPE_PANEL}>
         <TabsContent value={PARAMS_PANEL} className={PANEL_CLASS}>
           <ParamsPanel key={tabId} url={url} queryParams={queryParams} onChange={onUpdateRequest} />
         </TabsContent>
@@ -424,6 +426,7 @@ export const RequestTabs = memo(function RequestTabs({
             />
           </Suspense>
         </TabsContent>
+        </ErrorBoundary>
       </div>
     </Tabs>
   )
