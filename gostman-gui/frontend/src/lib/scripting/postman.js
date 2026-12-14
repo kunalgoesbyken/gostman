@@ -1,5 +1,6 @@
 import { expect } from 'chai'
 import { isPlainObject } from '../dataUtils'
+import { withoutBom } from '../json/bom'
 import { readParamRows, writeParamRows } from '../request/queryString'
 import { markResponse } from './postmanAssertions'
 import { createPropertyList } from './propertyList'
@@ -106,7 +107,7 @@ function postmanResponse(response) {
     headers: response.headerList,
     get responseTime() { return response.responseTime },
     get responseSize() { return response.size },
-    json: () => (typeof response.body === 'string' ? JSON.parse(response.body) : response.body),
+    json: () => (typeof response.body === 'string' ? JSON.parse(withoutBom(response.body)) : response.body),
     text,
     reason: () => response.statusText,
     size: () => {

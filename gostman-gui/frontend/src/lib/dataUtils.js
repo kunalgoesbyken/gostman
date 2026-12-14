@@ -1,10 +1,12 @@
+import { withoutBom } from './json/bom'
+
 const KILOBYTE = 1024
 const MEGABYTE = KILOBYTE * KILOBYTE
 
 export function parseJSON(jsonString, defaultValue = {}) {
   if (!jsonString || jsonString.trim() === '') return defaultValue
   try {
-    return JSON.parse(jsonString)
+    return JSON.parse(withoutBom(jsonString))
   } catch {
     return defaultValue
   }
