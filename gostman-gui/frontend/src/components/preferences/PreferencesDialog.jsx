@@ -14,6 +14,7 @@ import { Select } from "../ui/select"
 import { AiSection } from "./AiSection"
 import { DataSection } from "./DataSection"
 import { PrivacySection } from "./PrivacySection"
+import { NoTimeoutToggle } from "../request/NoTimeoutToggle"
 import { UpdatesSection } from "./UpdatesSection"
 import { ChoiceRow, PreferenceRow, optionsOf } from "./PreferenceRows"
 import { ThemeSection } from "./ThemeSection"
@@ -98,7 +99,7 @@ const digitsOnly = (text) => {
 
 const NUMBER_FIELD = "flex w-36 items-center gap-1.5 focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-ring focus-within:[outline-style:solid]"
 
-function NumberRow({ label, hint, suffix, range, value, onCommit }) {
+function NumberRow({ label, hint, suffix, range, value, disabled = false, onCommit }) {
   const [draft, setDraft] = useState(String(value))
   const isValid = draft !== "" && isWithin(range, Number(draft))
 
@@ -118,6 +119,7 @@ function NumberRow({ label, hint, suffix, range, value, onCommit }) {
           autoComplete="off"
           aria-label={label}
           aria-invalid={!isValid}
+          disabled={disabled}
           maxLength={String(range.max).length}
           value={draft}
           onChange={change}
@@ -234,8 +236,10 @@ function RequestsSection({ preferences }) {
         suffix={PREFERENCES_TEXT.seconds}
         range={REQUEST_TIMEOUT_SECONDS}
         value={preferences.requestTimeoutSeconds}
+        disabled={preferences.noRequestTimeout}
         onCommit={(requestTimeoutSeconds) => updatePreferences({ requestTimeoutSeconds })}
       />
+      <NoTimeoutToggle checked={preferences.noRequestTimeout} onChange={(noRequestTimeout) => updatePreferences({ noRequestTimeout })} />
       <NumberRow
         label={fields.historyEntries}
         hint={PREFERENCES_TEXT.historyEntriesHint}

@@ -24,11 +24,10 @@ func (c *timeoutCause) Is(target error) bool {
 
 func (p Policy) WithTimeout(ctx context.Context, options Options) (context.Context, context.CancelFunc) {
 	limit := p.Timeout(options)
-	return context.WithTimeoutCause(ctx, limit, &timeoutCause{limit: limit, capped: p.capsTimeout(options)})
-}
-
-func (p Policy) capsTimeout(options Options) bool {
-	return p.MaxTimeout > 0 && requestedTimeout(options) > p.MaxTimeout
+	if limit == 0 {
+		return context.WithCancel(ctx)
+	}
+	return context.WithTimeoutCause(ctx, limit, &timeoutCause{limit: limit, capped: p.caps(requestedTimeout(options))})
 }
 
 func TimeoutMessage(ctx context.Context) locales.Message {

@@ -6,6 +6,7 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 
 ### Added
 
+- A request can wait for its answer without a time limit ([#82](https://github.com/kunalgoesbyken/gostman/issues/82)). Turn on **No timeout** in the request **Settings**, or in **Preferences** under **Requests** next to **Default timeout** for every request that sets no timeout of its own; Cancel still stops the request. `gostman send`, `run`, `flow run`, `load` and `mcp` take `--timeout none`, which also covers a coding agent that sends through `gostman mcp`. The web app's hosted relay still ends every request after 30 seconds, so there the box is disabled and says why; a local relay has no limit. Requests sent from scripts keep their 5 second limit.
 - **View as** in the response toolbar shows the body as JSON, XML, HTML or Text instead of the type Gostman picked ([#81](https://github.com/kunalgoesbyken/gostman/issues/81)). XML bodies now open indented in a Pretty view.
 
 ### Fixed

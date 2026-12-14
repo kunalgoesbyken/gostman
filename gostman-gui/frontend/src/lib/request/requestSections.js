@@ -5,6 +5,7 @@ import { SOCKET_PANEL } from '../realtime/socketSessions'
 import { isConditionsSet } from '../conditions/conditions'
 import { isProxySet } from '../proxy/proxy'
 import { REQUEST_SETTINGS_TEXT as TEXT } from './requestSettingsText'
+import { hasOwnTimeout } from './timeout'
 
 export const PARAMS_PANEL = 'params'
 export const HEADERS_PANEL = 'headers'
@@ -80,7 +81,7 @@ export const SETTING_PROXY = 'proxy'
 export const SETTING_CONDITIONS = 'conditions'
 
 const IS_CHANGED = {
-  [SETTING_TIMEOUT]: (options) => options.timeoutMs > 0,
+  [SETTING_TIMEOUT]: (options) => hasOwnTimeout(options.timeoutMs),
   [SETTING_REDIRECTS]: (options) => options.noFollowRedirects,
   [SETTING_TLS]: (options) => options.insecureTLS,
   [SETTING_SEND_COOKIES]: (options) => options.skipCookies,

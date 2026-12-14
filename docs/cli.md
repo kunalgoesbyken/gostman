@@ -149,7 +149,7 @@ The authorization code, implicit and device code grants need a person in a brows
 
 ### Other run flags
 
-`--only "Folder/Name"` (name, id or path, repeatable), `--bail`, `--delay ms`, `--timeout ms`, `--env-file .env` (KEY=value lines, `--var` wins; also for `send`, `load` and `mcp`; its values count as secret for `--redact`), `--stream-timeout s` (time budget for each streaming (SSE) request, default 10 seconds) and `--insecure`, which is off unless you pass it.
+`--only "Folder/Name"` (name, id or path, repeatable), `--bail`, `--delay ms`, `--timeout ms` (or `--timeout none` to wait for every request without its own timeout until the server answers; it is also a flag of `send`, `flow run`, `load` and `mcp`, and a request's own timeout wins except for `send`, where the flag does), `--env-file .env` (KEY=value lines, `--var` wins; also for `send`, `load` and `mcp`; its values count as secret for `--redact`), `--stream-timeout s` (time budget for each streaming (SSE) request, default 10 seconds) and `--insecure`, which is off unless you pass it.
 
 ## Flows
 

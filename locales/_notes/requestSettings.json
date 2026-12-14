@@ -1,6 +1,9 @@
 {
   "requestSettings.timeout": "Label of the field for the time limit of a request, in milliseconds.",
   "requestSettings.timeoutPlaceholder": "{{milliseconds}} is the default time limit in milliseconds.",
+  "requestSettings.noTimeout": "Checkbox label. When on, the request has no time limit and waits until the server answers.",
+  "requestSettings.noTimeoutDefault": "Placeholder of the timeout field when the default has no time limit.",
+  "requestSettings.noTimeoutHosted": "Reason shown under a disabled checkbox. The hosted relay is the server gostman.com uses to send requests from the web version. {{seconds}} is its time limit.",
   "requestSettings.verifyTls": "Checkbox label. TLS certificates are the certificates of HTTPS servers.",
   "requestSettings.sendCookies": "Checkbox label. The cookie jar is the store of saved cookies.",
   "requestSettings.tags": "Label of the field for tags: short words used to group and filter requests.",

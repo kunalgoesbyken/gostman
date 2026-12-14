@@ -323,7 +323,7 @@ func (c *curlCommand) applyValue(kind, value string) {
 	case "referer":
 		c.addHeader("Referer", value)
 	case "max-time":
-		if seconds, err := strconv.ParseFloat(value, 64); err == nil {
+		if seconds, err := strconv.ParseFloat(value, 64); err == nil && seconds > 0 {
 			c.request.Options.TimeoutMs = int(seconds * 1000)
 		}
 	case "upload":

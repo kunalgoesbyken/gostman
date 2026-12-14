@@ -38,8 +38,7 @@ import { useClipboardCopy } from "../../hooks/useClipboardCopy"
 import { asSentence, lookup } from "../../lib/dataUtils"
 import { RELAY_ERROR, TIMEOUT_ERROR, UNAVAILABLE_ERROR, errorBodyOf, errorHint, isBlocked, isCappedTimeout, unavailableBody } from "../../lib/response/responseError"
 import { maxAttachmentBytes } from "../../lib/request/attachments"
-import { isDesktopApp } from "../../lib/shell/platform"
-import { RELAY_LOCAL, useRelayStore } from "../../lib/storage/relay"
+import { useUsesHostedRelay } from "../../lib/storage/relay"
 import { BlockedActions, DesktopAppLink, RelayActions, SettingsAction } from "./ErrorActions"
 import { formatBytes } from "../../lib/byteSize"
 import { isFailedResponse } from "../../lib/ai/tasks"
@@ -578,8 +577,7 @@ function PastResponseNotice({ past, canCompare, onCompare, onBack, onOpenSent })
 }
 
 export const ResponsePanel = memo(function ResponsePanel({ tabId, response, history = NO_HISTORY, tests, loading, docked = false, jsonDepth = '', method = '', onJsonDepthChange, onDownload, onSaveSent, onExportHar, onExportCalls, onReadKept, onForgetKept, onRemoveHistory, onOpenSent, preferredResponse = null, onSaveExample, onExplain, onTrust, onRetry }) {
-  const relayMode = useRelayStore((state) => state.mode)
-  const usesHostedRelay = !isDesktopApp() && relayMode !== RELAY_LOCAL
+  const usesHostedRelay = useUsesHostedRelay()
   const [isFullscreen, setIsFullscreen] = useState(false)
   const [isCollapsed, setIsCollapsed] = useState(false)
   const [chosenTab, setActiveTab] = useState(TAB_BODY)
