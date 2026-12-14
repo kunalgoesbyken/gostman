@@ -348,17 +348,20 @@ Gostman keeps the responses of each request in its [history](#history), so they 
 
 ### Body views
 
-The Body tab chooses a view from the response type.
+The Body tab chooses a view from the response body and its `Content-Type`.
 
 | Response | Views |
 | --- | --- |
 | JSON | Pretty, Raw and Hex |
+| XML | Pretty (indented), Raw and Hex |
 | HTML | Raw, Preview and Hex |
 | Other text | Raw and Hex |
 | Image, PDF, audio, video | Preview, plus Raw when the content is text such as SVG, and Hex |
 | Binary | Summary (the type and size, and **Save to file**), Hex, MessagePack and CBOR. A `Content-Type` that names MessagePack or CBOR opens that view first. |
 | No body | "Empty response body" with the status. |
 
+- A body that is a valid JSON object or array is shown as JSON, with the JSONPath filter, whatever the `Content-Type` says: servers often label JSON as `text/html`, `text/plain` or `application/octet-stream`, or send no type at all. A byte order mark or blank lines before the JSON do not matter. A bare value such as `123`, `"abc"` or `true`, a page that only contains JSON-looking text, and a body above 500,000 characters keep what the `Content-Type` says (a large body labelled as JSON still offers **Format anyway**), and an image, PDF, audio or video type and a binary body are never shown as JSON.
+- **View as** next to the Body view switch overrides the detected type with JSON, XML, HTML or Text for the response on screen, for example to read a mislabelled XML body as XML or to see a JSON body as plain text. If the body cannot be read as the chosen type, a notice says so and the body stays plain text. The choice applies to that response only; the next response is detected again. It is not offered for binary bodies, images, PDFs, audio, video or an empty body.
 - Hex lists the body as offset, sixteen bytes in hexadecimal and the same bytes as text, with `.` for bytes that are not printable. Only the rows on screen are drawn, so a body of many megabytes scrolls smoothly.
 - MessagePack and CBOR decode the bytes to JSON text, which you can search and copy like Raw. Binary strings show as `{"$binary": "<base64>"}`, MessagePack extension values as `{"$extension": type, "data": "<base64>"}`, CBOR tags other than dates and big numbers as `{"$tag": n, "value": ...}`, and integers beyond 2^53 as strings. Decoding runs in a background worker and is stopped after 5 seconds. A body over 16 MB is not decoded, nesting deeper than 64 levels and lengths larger than the data are refused, and a `Content-Type` that names MessagePack or CBOR opens the decoded view first only for bodies up to 256 KB; for larger ones, choose the view yourself. A body that is not valid shows the reason.
 - Pretty shows a collapsible tree. The first two levels are expanded (three for MCP and GraphQL, and one more for each object around the content that has a single key, up to four), unless the request sets another depth. Very large trees are trimmed, and a notice tells you how many values are hidden. See [Expanding the JSON tree](#expanding-the-json-tree).

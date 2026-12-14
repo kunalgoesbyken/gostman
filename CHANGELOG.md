@@ -4,8 +4,14 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 
 ## [Unreleased]
 
+### Added
+
+- **View as** in the response toolbar shows the body as JSON, XML, HTML or Text instead of the type Gostman picked ([#81](https://github.com/kunalgoesbyken/gostman/issues/81)). XML bodies now open indented in a Pretty view.
+
 ### Fixed
 
+- A JSON response that the server labels with the wrong `Content-Type`, such as `text/html`, is now shown as formatted JSON with the JSONPath filter, instead of only Raw, Preview and Hex ([#81](https://github.com/kunalgoesbyken/gostman/issues/81)). The same goes for `text/plain`, `application/octet-stream` and no type at all. Real HTML pages, bare values such as `123` and binary bodies are unchanged. `gostman send` and the MCP `send_request` and `last_response` tools report `application/json` for such a body, and `gostman tui` formats it.
+- JSON that starts with a byte order mark is now read: the Pretty view, the filter, extract rules, scripts, `gostman send --select` and `gostman tui` all failed on it before ([#81](https://github.com/kunalgoesbyken/gostman/issues/81)).
 - The **Body** tab no longer crashes the app on a Multipart request with a file row that has a name but no file ([#80](https://github.com/kunalgoesbyken/gostman/issues/80)). Imports from Postman, Insomnia and Bruno and request files in a folder workspace make such rows. The row now shows the name with "(no file chosen)" and **Choose file**, so you can pick the file again. The same goes for a File body whose file data is empty or not text.
 - An error in one panel no longer replaces the whole window. The request editor and the response panel each show "This panel ran into an error" with **Try again** while the tabs and the rest of the window keep working.
 - `gostman mcp` no longer hides ordinary words in request names, ids and folder names, such as `file` or `user` ([#80](https://github.com/kunalgoesbyken/gostman/issues/80)). It read the field names of Form URL-encoded and Multipart rows as secrets. It now hides the value of a row whose name looks like a secret (the value of `password`, for example), which also keeps that value out of `get_request`.

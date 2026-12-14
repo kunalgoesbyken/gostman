@@ -5,11 +5,10 @@ import { SoapBody } from "./SoapBody"
 import { SseView } from "../realtime/SseView"
 import { LARGE_BODY_CHARS } from "../../lib/response/largeText"
 import { mcpMedia } from "../../lib/mcp/mcpMedia"
+import { XML_TYPES } from "../../lib/response/response"
 import { readSoapResponse } from "../../lib/request/soap"
 import { selectSession, useSseStore } from "../../lib/realtime/sseSessions"
 import { useAppStore } from "../../store/appStore"
-
-const XML_TYPES = ["text/xml", "application/xml", "application/soap+xml"]
 
 const selectPendingId = (state) => state.tabs.find((tab) => tab.id === state.activeTabId)?.pendingId
 

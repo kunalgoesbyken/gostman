@@ -188,7 +188,7 @@ func (c *Client) Exchange(ctx context.Context, listed runner.Listed, view View) 
 		StatusCode:   result.StatusCode,
 		DurationMs:   result.DurationMs,
 		SizeBytes:    response.Size,
-		ContentType:  response.ContentType,
+		ContentType:  response.ShownType(),
 		Failed:       result.Failed,
 		Error:        result.Error,
 		Unresolved:   result.Unresolved,

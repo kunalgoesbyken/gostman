@@ -10,6 +10,7 @@ import { AiButton } from "../ai/AiButton"
 import { FilterBar, SearchBar } from "./ResponseSearchBar"
 import { BinaryViews } from "./BinaryViews"
 import { TextBody } from "../request/TextBody"
+import { ViewAs } from "./ViewAs"
 import { BINARY_DONE, useBinaryBody } from "../../hooks/useBinaryBody"
 import { FORMAT_NAMES, formatForContentType, isFormat } from "../../lib/binary/formats"
 import { useResponseJump } from "../../hooks/useResponseJump"
@@ -48,6 +49,7 @@ import { RESPONSE_CHECKS_TEXT } from "../../lib/request/checksText"
 import { callsOf } from "../../lib/response/callHistory"
 import { TAB_BODY, TAB_CALLS } from "../../lib/response/responseTabs"
 import { canSaveAsExample } from "../../lib/request/examples"
+import { formatXml } from "../../lib/request/soap"
 import { deepestLevel, trimmedTree } from "../../lib/json/jsonTree"
 import { DEPTH_SETTINGS, depthLabel, depthOfSetting, requestDepth, responseDefaultDepth, settingOfDepth } from "../../lib/json/jsonDepth"
 import { adoptSetting, chooseDepth, collapseTarget, expandAll, hasUnopenedNodes, isExpandedIn, noteToggle, opensBeyondLevel, setFilterPath, useTreeEpoch, useTreeView } from "../../lib/json/jsonTreeView"
@@ -72,7 +74,7 @@ import {
 } from "../../lib/shell/layout"
 import { isRtl } from "../../hooks/direction"
 import {
-  BODY_KINDS, ERROR_TITLES, RESTRICTED_ERROR, bodyBytes, bodyKind, dataUrl, isScriptableImage, looksLikeJson, mimeType, parseJsonBody, statusVariant, textBody,
+  BODY_KINDS, ERROR_TITLES, RESTRICTED_ERROR, TEXT_KINDS, bodyBytes, bodyKind, dataUrl, isScriptableImage, looksLikeJson, mimeType, parseJsonBody, statusVariant, textBody,
 } from "../../lib/response/response"
 import { lazyNamed } from '../../lib/shell/lazyNamed'
 import { LINK_BUTTON } from "../ui/interactive"
@@ -148,18 +150,18 @@ function binaryViews(response) {
   return preferred ? [preferred, 'info', 'hex', ...others] : ['info', 'hex', ...others]
 }
 
-function textViews(kind, isText, isJson) {
-  if (isJson) return ['pretty', 'raw']
+function textViews(kind, isText, isPretty) {
+  if (isPretty) return ['pretty', 'raw']
   if (kind === BODY_KINDS.HTML) return ['raw', 'preview']
-  if (kind === BODY_KINDS.TEXT) return ['raw']
+  if (TEXT_KINDS.includes(kind)) return ['raw']
   if (!MEDIA_KINDS.includes(kind)) return []
   return isText ? ['preview', 'raw'] : ['preview']
 }
 
-function viewsFor(kind, isText, isJson, response) {
+function viewsFor(kind, isText, isPretty, response) {
   if (kind === BODY_KINDS.EMPTY) return []
   if (kind === BODY_KINDS.BINARY) return binaryViews(response)
-  return [...textViews(kind, isText, isJson), 'hex']
+  return [...textViews(kind, isText, isPretty), 'hex']
 }
 
 const isTextView = (view) => view === 'pretty' || view === 'raw' || isFormat(view)
@@ -309,7 +311,7 @@ function HtmlPreview({ response }) {
   )
 }
 
-function ResponseBody({ response, kind, view, json, formatted, filtered, highlight, binary, epoch, onSave }) {
+function ResponseBody({ response, kind, view, json, xml, formatted, filtered, highlight, binary, epoch, onSave }) {
   if (kind === BODY_KINDS.EMPTY) {
     return (
       <EmptyState
@@ -321,6 +323,7 @@ function ResponseBody({ response, kind, view, json, formatted, filtered, highlig
   }
   if (view === 'hex' || isFormat(view)) return <BinaryViews response={response} view={view} binary={binary} highlight={highlight} />
   if (kind === BODY_KINDS.BINARY) return <BinaryBody response={response} onSave={onSave} />
+  if (view === 'pretty' && xml !== null) return <TextBody text={xml} highlight={highlight} />
   if (view === 'pretty') return <PrettyBody json={json} formatted={formatted} filtered={filtered} highlight={highlight} epoch={epoch} />
   if (view === 'raw') return <TextBody text={filtered ? filtered.text : response.body} highlight={highlight} />
   if (kind === BODY_KINDS.HTML) return <HtmlPreview response={response} />
@@ -581,6 +584,7 @@ export const ResponsePanel = memo(function ResponsePanel({ tabId, response, hist
   const [isCollapsed, setIsCollapsed] = useState(false)
   const [chosenTab, setActiveTab] = useState(TAB_BODY)
   const [selectedView, setSelectedView] = useState(null)
+  const [selectedKind, setSelectedKind] = useState(null)
   const [historyMenu, setHistoryMenu] = useState(null)
   const [isComparing, setIsComparing] = useState(false)
   const [isAddingChecks, setIsAddingChecks] = useState(false)
@@ -593,12 +597,16 @@ export const ResponsePanel = memo(function ResponsePanel({ tabId, response, hist
   const shown = loading ? null : past ? past.response : response
   const hasResult = Boolean(shown && !shown.error)
   const text = textBody(shown)
-  const kind = hasResult ? bodyKind(shown) : BODY_KINDS.EMPTY
-  const isLarge = kind === BODY_KINDS.TEXT && text.length > LARGE_BODY_CHARS
+  const detectedKind = useMemo(() => (hasResult ? bodyKind(shown) : BODY_KINDS.EMPTY), [hasResult, shown])
+  const canViewAs = TEXT_KINDS.includes(detectedKind)
+  const kind = canViewAs && selectedKind ? selectedKind : detectedKind
+  const isLarge = canViewAs && kind !== BODY_KINDS.HTML && text.length > LARGE_BODY_CHARS
   const canFormat = isLarge && looksLikeJson(text)
-  const json = useMemo(() => (kind === BODY_KINDS.TEXT && !isLarge ? parseJsonBody(text) : null), [kind, isLarge, text])
+  const json = useMemo(() => (kind === BODY_KINDS.JSON && !isLarge ? parseJsonBody(text) : null), [kind, isLarge, text])
+  const xml = useMemo(() => (kind === BODY_KINDS.XML && !isLarge ? formatXml(text).text ?? null : null), [kind, isLarge, text])
   const { formatted, format } = useOffThreadFormat(text)
-  const views = viewsFor(kind, text !== '', json !== null || formatted.text !== null, shown)
+  const views = viewsFor(kind, text !== '', json !== null || xml !== null || formatted.text !== null, shown)
+  const unreadKind = selectedKind && !isLarge && ((kind === BODY_KINDS.JSON && json === null) || (kind === BODY_KINDS.XML && xml === null)) ? kind : null
   const view = views.includes(selectedView) ? selectedView : views[0]
   const binary = useBinaryBody(hasResult ? shown : null, view)
   const headers = shown?.headers || []
@@ -631,7 +639,7 @@ export const ResponsePanel = memo(function ResponsePanel({ tabId, response, hist
     if (!searching) return ''
     if (filtered) return filtered.text
     if (isFormat(view)) return binary.text ?? ''
-    if (view === 'pretty') return formatted.text ?? JSON.stringify(json, null, 2)
+    if (view === 'pretty') return xml ?? formatted.text ?? JSON.stringify(json, null, 2)
     return text
   }, [searching, view, filtered, json, text, formatted.text, binary.text])
   const matches = useMemo(() => findMatches(searchText, debouncedQuery), [searchText, debouncedQuery])
@@ -655,6 +663,8 @@ export const ResponsePanel = memo(function ResponsePanel({ tabId, response, hist
     setSearchOpen(false)
     setQuery('')
   }, [response])
+
+  useEffect(() => setSelectedKind(null), [shown])
 
   const revealJump = useCallback(({ tab, query: text }) => {
     setActiveTab(tab)
@@ -717,6 +727,7 @@ export const ResponsePanel = memo(function ResponsePanel({ tabId, response, hist
         kind={kind}
         view={view}
         json={json}
+        xml={xml}
         formatted={formatted.text}
         filtered={filtered}
         highlight={highlight}
@@ -858,6 +869,7 @@ export const ResponsePanel = memo(function ResponsePanel({ tabId, response, hist
                 value={view}
                 onChange={setSelectedView}
               />
+              {canViewAs && <ViewAs value={kind} onChange={setSelectedKind} />}
               {epoch && nesting >= 1 && (
                 <TreeControls
                   depth={epoch.depth}
@@ -871,6 +883,10 @@ export const ResponsePanel = memo(function ResponsePanel({ tabId, response, hist
                 />
               )}
             </Toolbar>
+          )}
+
+          {showsBody && unreadKind && (
+            <Notice tone="warning" icon={FileText}>{RESPONSE_TEXT.viewAsFailed(RESPONSE_TEXT.viewAsKinds[unreadKind])}</Notice>
           )}
 
           {showsBody && hasBody && (json !== null || canFormat) && (

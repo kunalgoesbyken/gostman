@@ -203,7 +203,7 @@ func infoRows(outcome runner.Outcome) []string {
 	rows := []string{
 		infoLine("URL", resolvedURL(outcome)),
 		infoLine("Protocol", response.Protocol),
-		infoLine("Type", response.ContentType),
+		infoLine("Type", response.ShownType()),
 		infoLine("Size", fmt.Sprintf("%s (%d bytes)", humanSize(response.Size), response.Size)),
 		infoLine("Duration", fmt.Sprintf("%d ms", response.DurationMs)),
 		infoLine("Cookies", strconv.Itoa(len(response.Cookies))),

@@ -33,6 +33,7 @@ const (
 type record struct {
 	at       time.Time
 	response engine.Response
+	shown    string
 	failure  string
 }
 
@@ -117,7 +118,7 @@ func trimmed(response engine.Response) engine.Response {
 }
 
 func received(response engine.Response) record {
-	kept := record{at: time.Now(), response: trimmed(response)}
+	kept := record{at: time.Now(), response: trimmed(response), shown: response.ShownType()}
 	if response.Error != "" {
 		kept.failure = response.Body
 	}
@@ -126,7 +127,7 @@ func received(response engine.Response) record {
 
 func captured(result runner.Result) record {
 	exchanged := result.Exchange.Response
-	return record{at: time.Now(), failure: result.Error, response: engine.Response{
+	response := engine.Response{
 		Status:       result.Status,
 		StatusCode:   result.StatusCode,
 		Headers:      exchanged.Headers,
@@ -136,7 +137,8 @@ func captured(result runner.Result) record {
 		Size:         exchanged.Size,
 		DurationMs:   result.DurationMs,
 		Truncated:    exchanged.Truncated,
-	}}
+	}
+	return record{at: time.Now(), failure: result.Error, shown: response.ShownType(), response: response}
 }
 
 func (l *responseLog) record(id string, entry record) {
@@ -365,7 +367,7 @@ func (d *Desk) lastResponse(_ context.Context, current scene, arguments response
 		Status:      response.Status,
 		StatusCode:  response.StatusCode,
 		DurationMs:  response.DurationMs,
-		ContentType: response.ContentType,
+		ContentType: kept.shown,
 		Error:       kept.failure,
 		Body:        summary,
 		Text:        text,
