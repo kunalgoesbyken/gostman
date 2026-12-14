@@ -3,6 +3,7 @@ import { isPlainObject, parseJSON } from '../dataUtils'
 import { normalizeRequest } from '../request/request'
 import { parseJsonBody, textBody } from '../response/response'
 import { isSentRow, parseRows, serializeRows } from '../request/rows'
+import { cleanTimeoutMs } from '../request/timeout'
 import { bodyText } from './exchange'
 import { SEND_TIMEOUT_MS } from './limits'
 
@@ -69,7 +70,7 @@ function editedBody(request, body) {
 
 const milliseconds = (value) => Math.max(0, Math.trunc(Number(value)) || 0)
 
-const editedOptions = (request, timeout) => ({ options: { ...request.options, timeoutMs: milliseconds(timeout) } })
+const editedOptions = (request, timeout) => ({ options: { ...request.options, timeoutMs: cleanTimeoutMs(timeout) } })
 
 export function applyRequestEdits(request, edited, layers = []) {
   const original = editable(requestSubject(request, layers))
