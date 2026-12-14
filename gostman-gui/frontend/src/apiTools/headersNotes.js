@@ -80,8 +80,6 @@ const NOTE_BY_NAME = new Map(NOTES)
 
 export const noteFor = (name) => NOTE_BY_NAME.get(String(name).toLowerCase()) || ""
 
-export const NOTE_COUNT = NOTES.length
-
 export const PSEUDO_NOTES = new Map([
   [":authority", "HTTP/2 and HTTP/3 pseudo header: the host the request is for (replaces Host)."],
   [":method", "HTTP/2 and HTTP/3 pseudo header: the request method."],

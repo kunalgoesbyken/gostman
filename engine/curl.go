@@ -429,7 +429,7 @@ func withQuery(address, query string) string {
 func classifyData(data, contentType string) (string, string) {
 	contentType = strings.ToLower(contentType)
 	switch {
-	case strings.Contains(contentType, "json"), contentType == "" && json.Valid([]byte(data)):
+	case IsJSONType(contentType), contentType == "" && json.Valid([]byte(data)):
 		return BodyJSON, data
 	case strings.Contains(contentType, "xml"):
 		return BodyXML, data
@@ -481,7 +481,7 @@ func fileRow(key, spec string) row {
 	if name == "" {
 		name = path[strings.LastIndexAny(path, `/\`)+1:]
 	}
-	return row{Key: key, Enabled: true, Type: "file", FileName: name, ContentType: params[formParamType], Path: path}
+	return row{Key: key, Enabled: true, Type: PartTypeFile, FileName: name, ContentType: params[formParamType], Path: path}
 }
 
 func formParams(spec string) (string, map[string]string) {

@@ -10,14 +10,9 @@ import (
 	"github.com/kunalgoesbyken/gostman/runner"
 )
 
-const (
-	headerKeyField   = "key"
-	headerValueField = "value"
-)
-
 func isCredentialRow(row map[string]any) bool {
-	name, _ := row[headerKeyField].(string)
-	value, _ := row[headerValueField].(string)
+	name, _ := row[rowName].(string)
+	value, _ := row[rowValue].(string)
 	return (isCredentialHeader(name) || redact.IsSensitiveName(name)) && isLiteral(value)
 }
 
@@ -30,7 +25,7 @@ func withoutLiteralHeaders(raw string) (string, []string) {
 	kept := make([]map[string]any, 0, len(rows))
 	for _, row := range rows {
 		if isCredentialRow(row) {
-			name, _ := row[headerKeyField].(string)
+			name, _ := row[rowName].(string)
 			dropped = append(dropped, strings.TrimPrefix(headerLabel(name), hiddenPrefix))
 			continue
 		}

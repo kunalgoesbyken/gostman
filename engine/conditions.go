@@ -71,10 +71,6 @@ func ConditionsCustom(latencyMs, downKbps, upKbps, dropRate int) Conditions {
 	return Conditions{Preset: conditionsCatalogue.Custom, LatencyMs: latencyMs, DownKbps: downKbps, UpKbps: upKbps, DropRate: dropRate}
 }
 
-func ConditionPresets() []Preset {
-	return slices.Clone(conditionsCatalogue.Presets)
-}
-
 func (c Conditions) Set() bool {
 	return c.Preset != ""
 }

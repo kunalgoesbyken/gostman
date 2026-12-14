@@ -70,7 +70,6 @@ var (
 	databaseTypes          = []string{"int", "varchar", "text", "date", "datetime", "tinyint", "time", "timestamp", "smallint", "mediumint", "bigint", "decimal", "float", "double", "real", "bit", "boolean", "serial", "blob", "binary", "enum", "set", "geometry", "point"}
 	databaseCollations     = []string{"utf8_unicode_ci", "utf8_general_ci", "utf8_bin", "ascii_bin", "ascii_general_ci", "cp1250_bin", "cp1250_general_ci", "utf8mb4_unicode_ci"}
 	databaseEngines        = []string{"InnoDB", "MyISAM", "MEMORY", "CSV", "BLACKHOLE", "ARCHIVE"}
-	mailProviders          = []string{"gmail.com", "yahoo.com", "hotmail.com", "outlook.com", "proton.me"}
 	domainSuffixes         = []string{"com", "net", "org", "info", "biz", "io", "dev", "name"}
 	internetProtocols      = []string{"http", "https"}
 	colorNames             = []string{"red", "green", "blue", "yellow", "orange", "purple", "pink", "black", "white", "gray", "teal", "cyan", "magenta", "lime", "maroon", "navy", "olive", "silver", "fuchsia", "indigo", "violet", "turquoise", "salmon", "gold"}

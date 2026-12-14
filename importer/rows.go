@@ -5,12 +5,14 @@ import (
 	"fmt"
 	"net/url"
 	"strings"
+
+	"github.com/kunalgoesbyken/gostman/engine"
 )
 
 const (
 	variableOpen  = "{{"
 	variableClose = "}}"
-	rowTypeFile   = "file"
+	rowTypeFile   = engine.PartTypeFile
 	rowTypeText   = "text"
 )
 

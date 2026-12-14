@@ -56,7 +56,6 @@ type Document struct {
 	byKey    map[string]*Operation
 	schemas  []string
 	security map[string]map[string]any
-	baseURL  string
 }
 
 func Load(ctx context.Context, source Source, opt Options) (*Document, error) {
@@ -269,8 +268,6 @@ func (d *Document) Lookup(key string) (*Operation, bool) {
 	op, ok := d.byKey[key]
 	return op, ok
 }
-
-func (d *Document) SchemaNames() []string { return d.schemas }
 
 func (d *Document) SecurityNames() []string {
 	names := make([]string, 0, len(d.security))

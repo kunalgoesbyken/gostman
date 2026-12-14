@@ -42,7 +42,9 @@ type filePart struct {
 	Enabled     *bool  `json:"enabled"`
 }
 
-func (p filePart) isFile() bool { return p.Type == "file" }
+const PartTypeFile = "file"
+
+func (p filePart) isFile() bool { return p.Type == PartTypeFile }
 
 func (p filePart) isAttached() bool { return p.Path != "" && p.FileName != "" }
 
@@ -107,7 +109,7 @@ func isJSONBody(r Request) bool {
 		return false
 	}
 	if pairs, err := parsePairs(r.Headers); err == nil {
-		if strings.Contains(strings.ToLower(headerValue(pairs, headerContentType)), "json") {
+		if IsJSONType(headerValue(pairs, headerContentType)) {
 			return true
 		}
 	}
