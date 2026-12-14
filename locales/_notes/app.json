@@ -8,6 +8,9 @@
   "app.window.maximize": "Title bar button of the desktop app window.",
   "app.window.restore": "Title bar button that returns a maximized window to its normal size.",
   "app.crash.description": "{{error}} is the technical error text and stays as it is. The blank line before it is part of the message.",
+  "app.crash.panelTitle": "Title shown in place of one panel (the request editor or the response) when that panel fails, while the rest of the window keeps working.",
+  "app.crash.panelDescription": "{{error}} is the technical error text and stays as it is. The blank line before it is part of the message.",
+  "app.crash.retry": "Button that shows the failed panel again.",
   "app.loadFailure.description": "{{reason}} is a sentence explaining what went wrong, already in the interface language.",
   "app.loadFailure.ok": "Button that closes a message.",
   "app.labelled": "Pattern for an accessible label: what the button does, a colon, then the name of the item it acts on. For example \"Pin: Local files\"."

@@ -4,6 +4,12 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 
 ## [Unreleased]
 
+### Fixed
+
+- The **Body** tab no longer crashes the app on a Multipart request with a file row that has a name but no file ([#80](https://github.com/kunalgoesbyken/gostman/issues/80)). Imports from Postman, Insomnia and Bruno and request files in a folder workspace make such rows. The row now shows the name with "(no file chosen)" and **Choose file**, so you can pick the file again. The same goes for a File body whose file data is empty or not text.
+- An error in one panel no longer replaces the whole window. The request editor and the response panel each show "This panel ran into an error" with **Try again** while the tabs and the rest of the window keep working.
+- `gostman mcp` no longer hides ordinary words in request names, ids and folder names, such as `file` or `user` ([#80](https://github.com/kunalgoesbyken/gostman/issues/80)). It read the field names of Form URL-encoded and Multipart rows as secrets. It now hides the value of a row whose name looks like a secret (the value of `password`, for example), which also keeps that value out of `get_request`.
+
 ## [1.30.0] - 2026-12-13
 
 ### Added

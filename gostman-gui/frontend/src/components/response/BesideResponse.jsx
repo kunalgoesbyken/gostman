@@ -1,6 +1,7 @@
 import { X } from "lucide-react"
 import { MethodTag } from "../request/MethodTag"
 import { ResponsePanel } from "./ResponsePanel"
+import { ErrorBoundary, SCOPE_PANEL } from "../shell/ErrorBoundary"
 import { IconButton } from "../ui/button"
 import { Toolbar } from "../ui/panel"
 import { shownMethod } from "../../lib/request/methodLabel"
@@ -15,7 +16,9 @@ export function BesideResponse({ tab, onClose, onExportCalls, onReadKept }) {
         <span dir="auto" className="min-w-0 flex-1 truncate text-xs text-foreground">{tabTitle(tab)}</span>
         <IconButton label={SPLIT_TEXT.close} icon={X} onClick={onClose} />
       </Toolbar>
-      <ResponsePanel docked tabId={tab.id} jsonDepth={tab.request.jsonDepth} method={tab.request.method} response={tab.response} history={tab.responses} tests={tab.tests} loading={tab.pendingId !== null} onExportCalls={onExportCalls} onReadKept={onReadKept} />
+      <ErrorBoundary key={tab.id} scope={SCOPE_PANEL}>
+        <ResponsePanel docked tabId={tab.id} jsonDepth={tab.request.jsonDepth} method={tab.request.method} response={tab.response} history={tab.responses} tests={tab.tests} loading={tab.pendingId !== null} onExportCalls={onExportCalls} onReadKept={onReadKept} />
+      </ErrorBoundary>
     </section>
   )
 }

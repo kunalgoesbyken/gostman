@@ -10,6 +10,7 @@ import { TARGET_REQUEST } from "../lib/comments/commentsSession"
 import { BesideResponse } from "./response/BesideResponse"
 import { ResponsePanel } from "./response/ResponsePanel"
 import { AppDialogs } from "./shell/AppDialogs"
+import { ErrorBoundary, SCOPE_PANEL } from "./shell/ErrorBoundary"
 import { AppHeader } from "./shell/AppHeader"
 import { NoticeToast } from "./shell/NoticeToast"
 import { ProtectedStrip } from "./variables/ProtectedStrip"
@@ -529,7 +530,7 @@ export function LoadedWorkspace({ backend, onBack }) {
                     />}
                   </section>
 
-                  {!isSocketOnly(activeTab) && <ResponsePanel
+                  {!isSocketOnly(activeTab) && <ErrorBoundary key={activeTab.id} scope={SCOPE_PANEL}><ResponsePanel
                     tabId={activeTab.id}
                     response={activeTab.response}
                     history={activeTab.responses}
@@ -551,7 +552,7 @@ export function LoadedWorkspace({ backend, onBack }) {
                     onExplain={isAiOn ? () => actions.ai.start(TASK_EXPLAIN) : null}
                     onTrust={actions.storage?.confirmTrustAndSend}
                     onRetry={actions.send}
-                  />}
+                  /></ErrorBoundary>}
                 </div>
                 </div>
                 {besideTab && <BesideResponse tab={besideTab} onClose={() => setBesideTab('')} onExportCalls={actions.exportCalls} onReadKept={actions.readKeptResponse} />}

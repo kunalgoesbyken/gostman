@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react"
 import { Paperclip } from "lucide-react"
 import { Button } from "../ui/button"
-import { canAttachFromDisk, maxAttachmentBytes, measureAttachment, pickAttachment, readAttachment } from "../../lib/request/attachments"
+import { canAttachFromDisk, maxAttachmentBytes, measureAttachment, pickAttachment, readAttachment, shownAttachment } from "../../lib/request/attachments"
 import { ATTACHMENT_TEXT } from "../../lib/request/attachmentText"
 import { base64ByteLength } from "../../lib/base64"
 import { formatBytes } from "../../lib/byteSize"
@@ -29,9 +29,13 @@ function DiskSummary({ fileName, path }) {
   return <span title={ATTACHMENT_TEXT.fromDisk(path)} className={`${SUMMARY} font-mono text-foreground`}>{sized(fileName, size)}</span>
 }
 
-function FileSummary({ fileName, data, path }) {
+function FileSummary({ fileName, data, path, hasContent }) {
   if (!fileName) return <span className={`${SUMMARY} text-muted-foreground`}>{ATTACHMENT_TEXT.none}</span>
   if (path) return <DiskSummary fileName={fileName} path={path} />
+  if (!hasContent) {
+    const missing = ATTACHMENT_TEXT.notChosen(fileName)
+    return <span title={missing} className={`${SUMMARY} font-mono text-muted-foreground`}>{missing}</span>
+  }
   const summary = sized(fileName, base64ByteLength(data))
   return <span title={summary} className={`${SUMMARY} font-mono text-foreground`}>{summary}</span>
 }
@@ -67,8 +71,9 @@ function useFilePicker(onChange) {
   return { inputRef, error, handleInput, choose }
 }
 
-export function FileField({ fileName, data, path, onChange }) {
+export function FileField({ onChange, ...stored }) {
   const { inputRef, error, handleInput, choose } = useFilePicker(onChange)
+  const { fileName, data, path, hasContent } = shownAttachment(stored)
 
   return (
     <div className="flex min-w-0 flex-col gap-1">
@@ -76,9 +81,9 @@ export function FileField({ fileName, data, path, onChange }) {
         <input ref={inputRef} type="file" className="hidden" onChange={handleInput} />
         <Button variant="outline" size="sm" onClick={choose}>
           <Paperclip />
-          {fileName ? ATTACHMENT_TEXT.replace : ATTACHMENT_TEXT.choose}
+          {fileName && hasContent ? ATTACHMENT_TEXT.replace : ATTACHMENT_TEXT.choose}
         </Button>
-        <FileSummary fileName={fileName} data={data} path={path} />
+        <FileSummary fileName={fileName} data={data} path={path} hasContent={hasContent} />
       </div>
       {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
     </div>
