@@ -18,7 +18,7 @@ import (
 const (
 	httpRootStem       = "requests"
 	httpBoundary       = "GostmanBoundary"
-	httpBinaryFallback = "body.bin"
+	fallbackFileName   = "body.bin"
 	graphQLHeaderValue = "GraphQL"
 	webSocketLabel     = "WebSocket"
 	noteLeftOut        = "This %s request has no .http form and was left out."
@@ -293,7 +293,7 @@ func isInstructionLine(line string) bool {
 func attachedName(location string) string {
 	name := strings.TrimSpace(singleLine(baseName(location)))
 	if name == "" || strings.HasPrefix(name, ".") || strings.Contains(name, variableOpen) || strings.Contains(name, variableClose) {
-		return httpBinaryFallback
+		return fallbackFileName
 	}
 	return name
 }

@@ -1,6 +1,7 @@
 package importer
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"slices"
@@ -356,8 +357,8 @@ func carriesFormSyntax(value string) bool {
 }
 
 func fileField(candidate row) (string, bool) {
-	name := baseName(candidate.FileName)
-	if name == "" || carriesFormSyntax(candidate.Key) || carriesFormSyntax(name) {
+	name := cmp.Or(baseName(candidate.FileName), fallbackFileName)
+	if carriesFormSyntax(candidate.Key) || carriesFormSyntax(name) {
 		return "", false
 	}
 	return candidate.Key + "=@" + name, true

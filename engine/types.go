@@ -106,10 +106,10 @@ type CookieInfo struct {
 }
 
 type PreparedPart struct {
-	Name        string `json:"name"`
-	Value       string `json:"value,omitempty"`
-	File        string `json:"file,omitempty"`
-	ContentType string `json:"contentType,omitempty"`
+	Name        string  `json:"name"`
+	Value       string  `json:"value,omitempty"`
+	File        *string `json:"file,omitzero"`
+	ContentType string  `json:"contentType,omitempty"`
 }
 
 type Prepared struct {
