@@ -18,6 +18,7 @@ type Options struct {
 	Bail            bool
 	Delay           time.Duration
 	Timeout         time.Duration
+	BoundWaits      bool
 	Insecure        bool
 	AllowProtected  bool
 	UpdateSnapshots bool
@@ -45,7 +46,14 @@ type Options struct {
 }
 
 func (o Options) Policy() engine.Policy {
-	return engine.Policy{Network: o.Network, ReadFile: o.Files, AWSProfiles: o.AWSProfiles, Kerberos: o.Kerberos, Permit: o.Permit, Chance: o.Chance, ProxyOverrides: true}
+	policy := engine.Policy{Network: o.Network, ReadFile: o.Files, AWSProfiles: o.AWSProfiles, Kerberos: o.Kerberos, Permit: o.Permit, Chance: o.Chance, ProxyOverrides: true}
+	if o.BoundWaits {
+		policy.NoTimeoutLimit = engine.DefaultTimeout
+		if o.Timeout > 0 {
+			policy.NoTimeoutLimit = o.Timeout
+		}
+	}
+	return policy
 }
 
 func identify(request Request, folder string) Result {

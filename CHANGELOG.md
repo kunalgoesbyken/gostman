@@ -7,6 +7,7 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 ### Fixed
 
 - A pre-request script can now set a request to **No timeout** with `req.setTimeout(-1)` ([#94](https://github.com/kunalgoesbyken/gostman/issues/94)). Before, the script could read -1 from a request on **No timeout** but writing it gave the default timeout. `sendRequest` still stops after 5 seconds, because the script that calls it has its own time limit; the scripting page says so.
+- A monitor no longer gets stuck on a request set to **No timeout** ([#96](https://github.com/kunalgoesbyken/gostman/issues/96)). When the server never answered, the run never ended and no later check ran, in the app and with `gostman run --every`. A monitor now waits for the **Default timeout** (30 seconds unless you change it, or the `--timeout` value) instead, so that run fails and the next one starts. A timeout typed in the request still wins, other sends keep **No timeout**, and `--timeout none` with `--every` now exits 2.
 
 ## [1.32.0] - 2026-12-14
 

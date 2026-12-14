@@ -7,7 +7,7 @@ import { isPlainObject, parseJSON } from '../dataUtils.js'
 import { FONT_SLOTS, applyFont } from './fonts.js'
 import { LANGUAGE_VALUES, SYSTEM_LANGUAGE } from '../i18n/languages.js'
 import { AUTHOR_LIMIT } from '../request/notes.js'
-import { appliedTimeoutMs } from '../request/timeout.js'
+import { appliedTimeoutMs, waitsForever } from '../request/timeout.js'
 import { readStored, writeStored } from '../storage/storage.js'
 import { normalizeTagColors } from '../request/tagColors.js'
 import { DEFAULT_SIDEBAR_VIEWS, normalizeSidebarViews } from '../tree/sidebarViews.js'
@@ -195,6 +195,13 @@ export const withPreferredTimeout = (request) => {
   const own = request.options?.timeoutMs
   const timeoutMs = appliedTimeoutMs(own, getPreferences())
   return timeoutMs === (own || 0) ? request : { ...request, options: { ...request.options, timeoutMs } }
+}
+
+export const withBoundedWait = (request) => {
+  const preferences = getPreferences()
+  if (!waitsForever(appliedTimeoutMs(request.options?.timeoutMs, preferences))) return request
+  const timeoutMs = appliedTimeoutMs(0, { ...preferences, noRequestTimeout: false }) || BUILT_IN_TIMEOUT_SECONDS * 1000
+  return { ...request, options: { ...request.options, timeoutMs } }
 }
 
 function themeStyleElement() {

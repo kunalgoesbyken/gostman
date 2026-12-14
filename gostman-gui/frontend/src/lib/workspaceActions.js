@@ -159,7 +159,7 @@ export function createWorkspaceActions(backend) {
   const agents = createAgentActions(backend, { readKept: (id) => keptResponses.read(id) })
   const loadTest = createLoadTestActions(backend)
   const negative = createNegativeActions(runNegative)
-  const monitors = createMonitorActions(backend, { execute })
+  const monitors = createMonitorActions(backend, { execute: createExecutor(backend, { boundWaits: true }) })
   monitors.start()
   const flows = createFlowActions(backend, { attempt, execute, promptForName })
 

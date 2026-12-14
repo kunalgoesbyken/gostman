@@ -18,7 +18,7 @@ import (
 )
 
 const (
-	defaultTimeout     = 30 * time.Second
+	DefaultTimeout     = 30 * time.Second
 	defaultMaxResponse = 50 << 20
 	maxRedirects       = 10
 	maxRequestBody     = 10 << 20
@@ -32,6 +32,7 @@ type Policy struct {
 	BlockPrivate      bool
 	MaxResponseBytes  int64
 	MaxTimeout        time.Duration
+	NoTimeoutLimit    time.Duration
 	Network           *Network
 	Permit            func(host string) bool
 	RevealSecrets     bool
