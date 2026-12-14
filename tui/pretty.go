@@ -80,13 +80,9 @@ func firstLines(text string, limit int) ([]string, int) {
 	return rows[:min(len(rows), limit)], max(0, total-limit)
 }
 
-func isJSONType(contentType string) bool {
-	return strings.Contains(strings.ToLower(contentType), "json")
-}
-
 func indentedJSON(text string) (string, bool) {
 	var out bytes.Buffer
-	if err := json.Indent(&out, []byte(text), "", jsonIndentUnit); err != nil {
+	if err := json.Indent(&out, []byte(engine.TrimBOM(text)), "", jsonIndentUnit); err != nil {
 		return text, false
 	}
 	return out.String(), true
@@ -111,7 +107,7 @@ func bodyRows(response engine.Response) []string {
 	case len(text) > bodyCapBytes:
 		notes = append(notes, fmt.Sprintf("showing the first %s of %s", humanSize(bodyCapBytes), humanSize(int64(len(text)))))
 		text = strings.ToValidUTF8(text[:bodyCapBytes], "")
-	case isJSONType(response.ContentType):
+	case engine.IsJSONType(response.ShownType()):
 		text, pretty = indentedJSON(text)
 	}
 	if response.Truncated {

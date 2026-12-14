@@ -40,7 +40,7 @@ func newRawBody(outcome runner.Outcome) rawBody {
 	response := outcome.Response
 	return rawBody{
 		name:        outcome.Result.Name,
-		contentType: response.ContentType,
+		contentType: response.ShownType(),
 		text:        response.Body,
 		binary:      response.BodyEncoding == engine.EncodingBase64,
 	}
@@ -57,7 +57,7 @@ func (b rawBody) jsonText() string {
 	if b.binary {
 		return ""
 	}
-	return b.text
+	return engine.TrimBOM(b.text)
 }
 
 func (b rawBody) extension() string {

@@ -88,6 +88,14 @@
       "tooLarge": "This body is {{size}}. Gostman decodes up to {{limit}}, so use Hex or save it to a file."
     },
     "bodyView": "Body view",
+    "viewAs": "View as",
+    "viewAsKinds": {
+      "json": "JSON",
+      "xml": "XML",
+      "html": "HTML",
+      "text": "Text"
+    },
+    "viewAsFailed": "This body could not be read as {{type}}, so it is shown as plain text.",
     "checksPassed": "{{passed}} of {{total}} checks passed",
     "history": {
       "menu": "Earlier responses",

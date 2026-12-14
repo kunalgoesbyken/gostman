@@ -1,5 +1,7 @@
 import { base64ToBytes, textToBase64 } from '../base64'
 import { MCP_OK, MCP_PROTOCOL } from '../mcp/mcp'
+import { withoutBom } from '../json/bom'
+import { LARGE_BODY_CHARS } from './largeText'
 import { ERROR_TITLES_TEXT } from './responseText'
 
 const ENCODING_BASE64 = 'base64'
@@ -7,10 +9,13 @@ const FALLBACK_MIME = 'application/octet-stream'
 const FALLBACK_FILE_NAME = 'response'
 const UNSAFE_FILE_NAME_CHARACTERS = /[\/:*?"<>|]/g
 const JSON_START = /^\s*[[{]/
+const JSON_TYPE = 'application/json'
+const JSON_LABEL = 'json'
 const GRPC_PROTOCOL = 'grpc'
 const GRPC_OK = 0
 
 const HTML_TYPES = ['text/html', 'application/xhtml+xml']
+export const XML_TYPES = ['text/xml', 'application/xml', 'application/soap+xml']
 const SCRIPTABLE_IMAGE = 'image/svg+xml'
 
 const FILE_EXTENSIONS = {
@@ -38,6 +43,7 @@ export { ERROR_TITLES }
 export const BODY_KINDS = {
   EMPTY: 'empty',
   JSON: 'json',
+  XML: 'xml',
   HTML: 'html',
   TEXT: 'text',
   IMAGE: 'image',
@@ -46,6 +52,8 @@ export const BODY_KINDS = {
   VIDEO: 'video',
   BINARY: 'binary',
 }
+
+export const TEXT_KINDS = [BODY_KINDS.JSON, BODY_KINDS.XML, BODY_KINDS.HTML, BODY_KINDS.TEXT]
 
 export const RESTRICTED_ERROR = 'restricted'
 
@@ -80,10 +88,17 @@ export const looksLikeJson = (text) => JSON_START.test(text)
 export function parseJsonBody(text) {
   if (!looksLikeJson(text)) return null
   try {
-    return JSON.parse(text)
+    return JSON.parse(withoutBom(text))
   } catch {
     return null
   }
+}
+
+const hasJsonLabel = (contentType) => contentType.includes(JSON_LABEL)
+
+function hasJsonBody({ body, contentType }) {
+  if (!looksLikeJson(body)) return false
+  return body.length > LARGE_BODY_CHARS ? hasJsonLabel(contentType) : parseJsonBody(body) !== null
 }
 
 function mediaKind(contentType) {
@@ -94,13 +109,25 @@ function mediaKind(contentType) {
   return null
 }
 
+function textKind(response) {
+  if (hasJsonBody(response)) return BODY_KINDS.JSON
+  if (XML_TYPES.includes(response.contentType)) return BODY_KINDS.XML
+  if (HTML_TYPES.includes(response.contentType)) return BODY_KINDS.HTML
+  return BODY_KINDS.TEXT
+}
+
 export function bodyKind(response) {
   if (!response.body) return BODY_KINDS.EMPTY
   const media = mediaKind(response.contentType)
   if (media) return media
   if (isBase64(response)) return BODY_KINDS.BINARY
-  if (HTML_TYPES.includes(response.contentType)) return BODY_KINDS.HTML
-  return BODY_KINDS.TEXT
+  return textKind(response)
+}
+
+function shownType(response) {
+  const declared = response.contentType
+  if (response.error || hasJsonLabel(declared)) return declared
+  return bodyKind(response) === BODY_KINDS.JSON ? JSON_TYPE : declared
 }
 
 export function bodyBytes(response) {
@@ -132,7 +159,7 @@ function lastPathSegment(url) {
 
 export function downloadName(response) {
   const name = lastPathSegment(response.url).replace(UNSAFE_FILE_NAME_CHARACTERS, '_') || FALLBACK_FILE_NAME
-  const extension = FILE_EXTENSIONS[response.contentType]
+  const extension = FILE_EXTENSIONS[shownType(response)]
   if (!extension || name.toLowerCase().endsWith(`.${extension}`)) return name
   return `${name}.${extension}`
 }

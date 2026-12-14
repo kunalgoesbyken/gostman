@@ -1,5 +1,6 @@
 const MAX_TREE_CHILDREN = 200
 const MAX_TREE_NODES = 5000
+const MAX_TREE_DEPTH = 200
 
 const isContainer = (value) => value !== null && typeof value === 'object'
 
@@ -12,6 +13,8 @@ export function deepestLevel(value, level = 0) {
 
 const remainder = (count, noun) => `${count} more ${noun} not shown`
 
+const DEEP_NOTE = 'deeper levels not shown'
+
 const pointerStep = (key) => `/${String(key).replaceAll('~', '~0').replaceAll('/', '~1')}`
 
 function trimTree(value, maxChildren = MAX_TREE_CHILDREN, maxNodes = MAX_TREE_NODES) {
@@ -19,8 +22,12 @@ function trimTree(value, maxChildren = MAX_TREE_CHILDREN, maxNodes = MAX_TREE_NO
   let omitted = 0
   const paths = new WeakMap()
 
-  function visit(node, path) {
+  function visit(node, path, depth) {
     if (!isContainer(node)) return node
+    if (depth >= MAX_TREE_DEPTH) {
+      omitted += 1
+      return DEEP_NOTE
+    }
     const isList = Array.isArray(node)
     const entries = isList ? node.map((item, index) => [index, item]) : Object.entries(node)
     const allowed = Math.max(Math.min(maxChildren, budget), 0)
@@ -29,7 +36,7 @@ function trimTree(value, maxChildren = MAX_TREE_CHILDREN, maxNodes = MAX_TREE_NO
     const copy = isList ? [] : {}
     paths.set(copy, path)
     kept.forEach(([key, item]) => {
-      const trimmed = visit(item, path + pointerStep(key))
+      const trimmed = visit(item, path + pointerStep(key), depth + 1)
       if (isList) copy.push(trimmed)
       else copy[key] = trimmed
     })
@@ -42,7 +49,7 @@ function trimTree(value, maxChildren = MAX_TREE_CHILDREN, maxNodes = MAX_TREE_NO
     return copy
   }
 
-  const trimmed = visit(value, '')
+  const trimmed = visit(value, '', 0)
   return { value: trimmed, omitted, paths }
 }
 

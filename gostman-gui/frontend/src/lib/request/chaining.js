@@ -1,5 +1,6 @@
 import { CHAINING_TEXT } from './chainingText'
 import { isPlainObject, parseJSON } from '../dataUtils'
+import { withoutBom } from '../json/bom'
 import { queryJson } from '../json/jsonPath'
 import { findHeader, textBody } from '../response/response'
 import { SCOPE_ENVIRONMENT, SCOPE_SESSION } from '../scripting/scopes'
@@ -55,7 +56,7 @@ function parseBody(response) {
   const text = textBody(response)
   if (text.trim() === '') return missing(response.body ? CHAINING_TEXT.binaryBody : CHAINING_TEXT.emptyBody)
   try {
-    return { json: JSON.parse(text) }
+    return { json: JSON.parse(withoutBom(text)) }
   } catch {
     return missing(response.truncated ? CHAINING_TEXT.cutOff : CHAINING_TEXT.notJson)
   }

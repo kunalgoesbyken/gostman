@@ -1,4 +1,5 @@
 import { installFromMessage } from '../i18n/core'
+import { withoutBom } from './bom'
 import { filterJson } from '../response/responseSearch'
 
 const PRETTY_INDENT = 2
@@ -8,7 +9,7 @@ let parsedValue
 
 function parse(text) {
   if (text !== parsedText) {
-    parsedValue = JSON.parse(text)
+    parsedValue = JSON.parse(withoutBom(text))
     parsedText = text
   }
   return parsedValue
