@@ -132,6 +132,8 @@ func (r *runFlags) finish(path string) (invocation, error) {
 		return parsed, errors.New("--update-snapshots rewrites request files, so it needs a workspace folder to run, not an export file")
 	case parsed.options.UpdateSnapshots && parsed.flow != "":
 		return parsed, errors.New("--update-snapshots does not apply to a flow")
+	case parsed.monitor.repeating() && r.timeout == engine.NoTimeoutMs:
+		return parsed, errors.New("--timeout none does not apply to a monitor: a request that never answers would stop every later check")
 	case parsed.minCoverage < 0 || parsed.minCoverage > 100:
 		return parsed, errors.New("--min-coverage takes a percentage from 0 to 100")
 	case parsed.flow != "" && (parsed.coverage || parsed.minCoverage != 0):
@@ -159,6 +161,7 @@ func (r *runFlags) finish(path string) (invocation, error) {
 	}
 	if parsed.monitor.repeating() {
 		parsed.options.Conditions = engine.ConditionsNone()
+		parsed.options.BoundWaits = true
 	}
 	if parsed.options.SignIn, err = r.signIn.token(); err != nil {
 		return parsed, err

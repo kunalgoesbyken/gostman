@@ -76,7 +76,9 @@ run
   --bail                stop at the first failure
   --delay <ms>          wait between requests
   --timeout <ms|none>   timeout for requests that do not set their own; none
-                        waits for the answer however long it takes
+                        waits for the answer however long it takes (not with
+                        --every, where a request set to no timeout waits for
+                        this timeout, or 30 seconds, instead)
   --insecure            skip TLS certificate verification
   --network <preset>    send every request on a simulated network, whatever its
                         own or its folder's setting: fast3g, slow3g, latency,

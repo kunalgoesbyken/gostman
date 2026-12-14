@@ -78,14 +78,14 @@ func TimeoutFromSeconds(text string) int {
 	return int(max(1, min(seconds*1000, float64(maxTimeoutMs))))
 }
 
-func requestedTimeout(options Options) time.Duration {
+func (p Policy) requestedTimeout(options Options) time.Duration {
 	switch {
 	case options.TimeoutMs == NoTimeoutMs:
-		return 0
+		return p.NoTimeoutLimit
 	case options.TimeoutMs > 0:
 		return time.Duration(min(int64(options.TimeoutMs), maxTimeoutMs)) * time.Millisecond
 	}
-	return defaultTimeout
+	return DefaultTimeout
 }
 
 func (p Policy) caps(timeout time.Duration) bool {
@@ -93,7 +93,7 @@ func (p Policy) caps(timeout time.Duration) bool {
 }
 
 func (p Policy) Timeout(options Options) time.Duration {
-	timeout := requestedTimeout(options)
+	timeout := p.requestedTimeout(options)
 	if p.caps(timeout) {
 		return p.MaxTimeout
 	}
@@ -105,7 +105,7 @@ func (p Policy) WithTimeout(ctx context.Context, options Options) (context.Conte
 	if limit == 0 {
 		return context.WithCancel(ctx)
 	}
-	return context.WithTimeoutCause(ctx, limit, &timeoutCause{limit: limit, capped: p.caps(requestedTimeout(options))})
+	return context.WithTimeoutCause(ctx, limit, &timeoutCause{limit: limit, capped: p.caps(p.requestedTimeout(options))})
 }
 
 func TimeoutMessage(ctx context.Context) locales.Message {

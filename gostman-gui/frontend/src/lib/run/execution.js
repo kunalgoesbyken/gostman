@@ -7,6 +7,7 @@ import { LOCAL_COMMAND_TEXT, needsApproval } from '../secrets/localCommands'
 import { isLocalCommand, isMcpRequest } from '../mcp/mcp'
 import { mcpOutputChecks } from '../mcp/mcpOutput'
 import { withFreshToken } from '../auth/oauth'
+import { withBoundedWait } from '../appearance/preferences'
 import { RESTRICTED_ERROR, failureResponse } from '../response/response'
 import { isStreamRequest } from '../realtime/sse'
 import { transmitStream } from '../realtime/sseTransport'
@@ -315,8 +316,9 @@ function createScriptSender(backend, trace, givenEnvironmentId) {
   }
 }
 
-export function createExecutor(backend) {
+export function createExecutor(backend, { boundWaits = false } = {}) {
   const checkContract = createContractChecker(backend)
+  const sentAs = boundWaits ? withBoundedWait : (request) => request
 
   const perform = async (original, sendId, runs, trace, prompts) => {
     const stop = (request, message, kind = CONFIG_ERROR) => ({
@@ -364,7 +366,7 @@ export function createExecutor(backend) {
 
     if (isLocalCommand(outgoing) && needsApproval(backend, outgoing, variablesText(outgoing))) return stop(request, LOCAL_COMMAND_TEXT.notApproved)
 
-    const transmit = () => transportFor(backend, outgoing)(sendId, withInheritance(store(), outgoing), variablesText(request, referenced), store().cookies)
+    const transmit = () => transportFor(backend, outgoing)(sendId, sentAs(withInheritance(store(), outgoing)), variablesText(request, referenced), store().cookies)
     const response = await trace.timed(exchangeEntry(ENTRY_KINDS.REQUEST, outgoing), transmit)
     let contractRun = null
     if (!outgoing.options?.discardCookies) store().storeCookies(response.cookies || [])
