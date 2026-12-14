@@ -4,6 +4,10 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 
 ## [Unreleased]
 
+### Fixed
+
+- A pre-request script can now set a request to **No timeout** with `req.setTimeout(-1)` ([#94](https://github.com/kunalgoesbyken/gostman/issues/94)). Before, the script could read -1 from a request on **No timeout** but writing it gave the default timeout. `sendRequest` still stops after 5 seconds, because the script that calls it has its own time limit; the scripting page says so.
+
 ## [1.32.0] - 2026-12-14
 
 ### Fixed
