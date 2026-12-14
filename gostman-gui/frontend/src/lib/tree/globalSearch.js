@@ -1,7 +1,7 @@
 import {
   CONTEXT_CHARS, MAX_HITS_PER_DOCUMENT, MAX_RESULTS, MAX_SCANNED_CHARS, SEARCH_BUDGET_MS,
 } from './globalSearchLimits'
-import { foldText, foldWithOffsets } from '../response/searchFold'
+import { foldText, foldWithOffsets } from './searchFold'
 
 function hitAt(field, offsets, at, length) {
   const start = offsets[at]
