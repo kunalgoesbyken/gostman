@@ -17,9 +17,8 @@ import (
 )
 
 const (
-	scanText    = "text"
-	scanJSON    = "json"
-	scanMaxSize = 64 << 20
+	scanText = "text"
+	scanJSON = "json"
 )
 
 type scanning struct {
@@ -88,11 +87,11 @@ func toWorkspaceCollection(collection runner.Collection) (workspace.Collection, 
 }
 
 func importedTarget(path string) (workspace.Collection, error) {
-	files, err := importer.ReadPath(path, scanMaxSize)
+	files, err := importer.ReadPath(path, importer.DefaultMaxBytes)
 	if err != nil {
 		return workspace.Collection{}, err
 	}
-	config := importer.Config{OpenAPI: openapi.Options{AllowFiles: true}, MaxBytes: scanMaxSize}
+	config := importer.Config{OpenAPI: openapi.Options{AllowFiles: true}, MaxBytes: importer.DefaultMaxBytes}
 	result, err := importer.Import(context.Background(), files, importer.FormatAuto, importer.Options{}, config)
 	if err != nil {
 		return workspace.Collection{}, fmt.Errorf("%s is not a Gostman workspace or a Gostman or Postman export: %w", path, err)

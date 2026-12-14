@@ -47,30 +47,30 @@ function listEntries(view, bytes, limits) {
   return entries
 }
 
-async function inflate(compressed, limit) {
+async function inflate(compressed, limits, remaining) {
   const stream = new Blob([compressed]).stream().pipeThrough(new DecompressionStream('deflate-raw'))
   const reader = stream.getReader()
   const chunks = []
   let total = 0
   for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read()) {
     total += chunk.value.length
-    if (total > limit) {
+    if (total > remaining) {
       await reader.cancel()
-      throw new Error(ZIP_TEXT.tooLarge(limit))
+      throw new Error(ZIP_TEXT.tooLarge(limits.bytes))
     }
     chunks.push(chunk.value)
   }
   return new Blob(chunks)
 }
 
-async function extract(entry, view, bytes, limit) {
+async function extract(entry, view, bytes, limits, remaining) {
   if (entry.flags & FLAG_ENCRYPTED) throw new Error(ZIP_TEXT.unsupported)
-  if (entry.size > limit) throw new Error(ZIP_TEXT.tooLarge(limit))
+  if (entry.size > remaining) throw new Error(ZIP_TEXT.tooLarge(limits.bytes))
   if (entry.local + LOCAL_HEADER_BYTES > view.byteLength || view.getUint32(entry.local, true) !== LOCAL_SIGNATURE) throw new Error(ZIP_TEXT.notZip)
   const start = entry.local + LOCAL_HEADER_BYTES + view.getUint16(entry.local + 26, true) + view.getUint16(entry.local + 28, true)
   const compressed = bytes.subarray(start, start + entry.compressedSize)
   if (entry.method === METHOD_STORED) return new Blob([compressed])
-  if (entry.method === METHOD_DEFLATE) return inflate(compressed, limit)
+  if (entry.method === METHOD_DEFLATE) return inflate(compressed, limits, remaining)
   throw new Error(ZIP_TEXT.unsupported)
 }
 
@@ -81,7 +81,7 @@ export async function readZip(buffer, limits) {
   let remaining = limits.bytes
   for (const entry of listEntries(view, bytes, limits)) {
     if (entry.name.endsWith('/') || !isSafeName(entry.name)) continue
-    const blob = await extract(entry, view, bytes, remaining)
+    const blob = await extract(entry, view, bytes, limits, remaining)
     remaining -= blob.size
     files.push({ name: entry.name, file: new File([blob], entry.name) })
   }

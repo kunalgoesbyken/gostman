@@ -20,7 +20,6 @@ import (
 )
 
 const (
-	importMaxBytes   = 64 << 20
 	exportFilePerm   = 0o600
 	exportFolderPerm = 0o700
 )
@@ -85,11 +84,11 @@ func importCommand(arguments []string, stdout, stderr *os.File) int {
 	if err != nil {
 		return misuse(stderr, err.Error())
 	}
-	files, err := importer.ReadPath(parsed.source, importMaxBytes)
+	files, err := importer.ReadPath(parsed.source, importer.DefaultMaxBytes)
 	if err != nil {
 		return complain(stderr, err)
 	}
-	config := importer.Config{OpenAPI: openapi.Options{AllowFiles: true}, MaxBytes: importMaxBytes}
+	config := importer.Config{OpenAPI: openapi.Options{AllowFiles: true}, MaxBytes: importer.DefaultMaxBytes}
 	result, err := importer.Import(context.Background(), files, parsed.format, importer.Options{SkipStatic: parsed.skip}, config)
 	if err != nil {
 		return complain(stderr, err)
