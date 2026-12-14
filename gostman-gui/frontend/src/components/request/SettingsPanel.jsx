@@ -16,7 +16,7 @@ import { BUILT_IN_TIMEOUT_SECONDS, usePreferences } from "../../lib/appearance/p
 import { optionsWithConditions } from "../../lib/conditions/conditions"
 import { CONDITIONS_TEXT } from "../../lib/conditions/conditionsText"
 import { optionsWithProxy } from "../../lib/proxy/proxy"
-import { NO_TIMEOUT_MS, appliedTimeoutMs, waitsForever } from "../../lib/request/timeout"
+import { NO_TIMEOUT_MS, appliedTimeoutMs, timeoutFromText, waitsForever } from "../../lib/request/timeout"
 import { REQUEST_SETTINGS_TEXT as TEXT } from "../../lib/request/requestSettingsText"
 import { HTTP_VERSION_CHOICES, RPC_TRANSPORT_CHOICES } from "../../lib/request/requestTransports"
 import { SETTING_CONDITIONS, SETTING_HTTP_VERSION, SETTING_PROXY, SETTING_REDIRECTS, SETTING_RPC_TRANSPORT, SETTING_SEND_COOKIES, SETTING_STORE_COOKIES, SETTING_STREAM, SETTING_TIMEOUT, SETTING_TLS } from "../../lib/request/requestSections"
@@ -64,7 +64,7 @@ export function SettingsPanel({ options, settings, address, description, tags, d
                 value={options.timeoutMs > 0 ? options.timeoutMs : ""}
                 disabled={waitsForever(options.timeoutMs)}
                 placeholder={placeholderOf(options.timeoutMs, preferences)}
-                onChange={(event) => update({ timeoutMs: toWholeNumber(event.target.value) })}
+                onChange={(event) => update({ timeoutMs: timeoutFromText(event.target.value) })}
                 dir="ltr"
                 className="font-mono"
               />
