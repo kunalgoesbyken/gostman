@@ -82,7 +82,7 @@ Files ending in `.http` or `.rest` are always read as request files. Pasted text
 - Headers run until the first blank line and the body runs to the next `###`. The body type comes from `Content-Type`: JSON, XML, text, form fields and multipart parts are read into their own body types. A `Content-Type` that matches what Gostman sends for that body type is dropped.
 - `Authorization: Basic user password` (or `user:password`), `Digest user password` and `Bearer token` become the request's authentication.
 - `X-Request-Type: GraphQL`, or the JetBrains `GRAPHQL` method, makes a GraphQL request: the query, then a blank line and the variables as JSON.
-- `# @no-redirect` and `# @timeout` (seconds, or with `ms`, `s` or `m`) set the request options. `# @prompt name` turns `{{name}}` in that request into the prompt `{{?name}}`.
+- `# @no-redirect` and `# @timeout` (seconds, or with `ms`, `s` or `m`; 0 means no timeout) set the request options. `# @prompt name` turns `{{name}}` in that request into the prompt `{{?name}}`.
 - File variables (`@name = value`) become variables of the file's folder.
 - A REST Client request variable such as `{{login.response.body.$.token}}` or `{{login.response.headers.Location}}` adds an extract rule to the `login` request and is replaced with the variable it fills, here `{{login_token}}`. References to `.request.` values or XPath queries are kept as written and listed in the summary.
 
@@ -212,7 +212,7 @@ Insomnia has no export format of its own here: it imports the Postman file and r
 Each folder with requests becomes a `.http` file named after it, inside a folder for each parent folder; requests outside any folder go to `requests.http`. One file is saved as it is, several as a `.zip`.
 
 - Each file starts with `@name = value` lines for the collection and folder variables that apply to it. Variables with secret-looking names or several lines are left out.
-- Each request has a `###` line with its name, its description as `#` lines, `# @name` when the name has no spaces, and `# @no-redirect`, `# @timeout` and `# @prompt` when they apply.
+- Each request has a `###` line with its name, its description as `#` lines, `# @name` when the name has no spaces, and `# @no-redirect`, `# @timeout` and `# @prompt` when they apply. A request with **No timeout** is written as `# @timeout 0 ms`, and in the curl script and Hurl exports as `--max-time 0` and `max-time: 0`; importing them gives **No timeout** back.
 - Basic, Digest and Bearer authentication and API keys are written as headers or query parameters. Other authentication types are noted in a comment.
 - Bodies are written with a matching `Content-Type`. Form fields are URL-encoded and multipart file fields read their file with `< ./name`. GraphQL requests are `POST` requests with `X-Request-Type: GraphQL`.
 - Dynamic variables are written in REST Client form, for example `{{$randomInt 1 10}}` and `{{$dotenv NAME}}`. A variable filled by an extract rule of a named request in the same file is written as a request variable such as `{{login.response.body.$.token}}`.

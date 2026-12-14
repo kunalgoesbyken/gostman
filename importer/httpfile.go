@@ -192,10 +192,14 @@ func timeoutMs(value string) int {
 	compact := strings.Join(strings.Fields(value), "")
 	digits := strings.TrimRightFunc(compact, unicode.IsLetter)
 	amount, err := strconv.Atoi(digits)
-	if err != nil || amount <= 0 || len(digits) > maxTimeoutDigits {
+	unit, known := timeoutUnits[compact[len(digits):]]
+	if err != nil || amount < 0 || len(digits) > maxTimeoutDigits || !known {
 		return 0
 	}
-	return int((time.Duration(amount) * timeoutUnits[compact[len(digits):]]).Milliseconds())
+	if amount == 0 {
+		return engine.NoTimeoutMs
+	}
+	return int((time.Duration(amount) * unit).Milliseconds())
 }
 
 func (s *httpSection) readRequestLine(cursor *lineCursor) {

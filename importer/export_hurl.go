@@ -149,8 +149,8 @@ func hurlOptionLines(request workspace.Request) []string {
 	if !request.Options.NoFollowRedirects {
 		lines = append(lines, "location: true")
 	}
-	if request.Options.TimeoutMs > 0 {
-		lines = append(lines, "max-time: "+strconv.Itoa((request.Options.TimeoutMs+999)/1000))
+	if timeout, set := exportedTimeoutMs(request.Options); set {
+		lines = append(lines, "max-time: "+strconv.Itoa((timeout+999)/1000))
 	}
 	if len(lines) == 0 {
 		return nil
