@@ -43,6 +43,7 @@ const callsFileDirectly = (text) => Array.from(text.matchAll(new RegExp(ENGINE_P
 export const holdsOnlyReferences = (text) => text.replace(TOKEN, '').replace(OPEN_REFERENCE, '').trim() === ''
 
 export function hasFileReference(text) {
+  if (!text.includes("{{") && !text.includes("\\")) return false
   if (callsFileDirectly(text)) return true
   const parsed = parsedJSON(text)
   return Boolean(parsed) && someText(parsed.value, hasFileReference)
