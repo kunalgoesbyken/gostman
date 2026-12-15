@@ -4,9 +4,10 @@ import { checksContract, watchesSpec } from './contractCheck'
 import { parseJSON } from '../dataUtils'
 import { DIALOG_TEXT } from '../shell/dialogText'
 import { compareText } from '../i18n/format'
+import { remark } from '../data/importRemarks'
 import { createSpecClient } from './openapiSpec'
 import { normalizeRequest } from '../request/request'
-import { createLink, diffSpec, keptSnapshot, linkEntry, selectedChanges, specPatch, upgradedLink } from './specSync'
+import { canSyncOperations, createLink, diffSpec, keptSnapshot, linkEntry, selectedChanges, specPatch, syncLimitParams, upgradedLink } from './specSync'
 import { SPEC_ALERTS, SPEC_TEXT } from './specText'
 import { selectActiveVariables, useAppStore } from '../../store/appStore'
 
@@ -39,16 +40,22 @@ export function createSpecActions({ backend, attempt, addImported }) {
   const importSpec = attempt(SPEC_ALERTS.importFailed, async (result) => {
     const { sanitizeImport } = await import('../data/importExport')
     const existing = { requestIds: idsOf(store().requests), folderIds: idsOf(store().folders), flows: store().flows }
-    const data = sanitizeImport({ ...result, folders: owningRoot(result), variables: sharedVariables(result) }, existing)
-    const imported = await addImported(data)
+    const sanitized = sanitizeImport({ ...result, folders: owningRoot(result), variables: sharedVariables(result) }, existing)
     const { source, hash, operations, specId } = result.spec
+    const canSync = canSyncOperations(operations)
+    const data = source && !canSync ? { ...sanitized, remarks: [...sanitized.remarks, remark(SPEC_TEXT.syncLimitNote(syncLimitParams(operations)))] } : sanitized
+    const imported = await addImported(data)
     if (!imported || !source) return
+    const folderId = data.folders[0].id
+    if (!canSync) {
+      store().setSpecLink(folderId, { ...createLink(source, hash, []), sync: false, ...(specId && { specId }) })
+      return
+    }
     const present = new Set(idsOf(store().requests))
     const entries = data.requests
       .map((request, index) => [operations[index], request])
       .filter(([, request]) => present.has(request.id))
       .map(([operation, request]) => [operation.key, linkEntry(request.id, operation.hash, request, operation.operationId)])
-    const folderId = data.folders[0].id
     store().setSpecLink(folderId, { ...createLink(source, hash, entries), ...(specId && { specId }) })
     await rememberSnapshot(folderId, source)
   })
