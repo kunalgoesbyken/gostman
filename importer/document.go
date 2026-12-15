@@ -7,7 +7,7 @@ import (
 	"strings"
 
 	"github.com/kunalgoesbyken/gostman/locales"
-	"gopkg.in/yaml.v3"
+	"github.com/kunalgoesbyken/gostman/yamlvalue"
 )
 
 const (
@@ -117,11 +117,7 @@ func decodeStructured(source string) (any, error) {
 		}
 		return value, nil
 	}
-	var value any
-	if err := yaml.Unmarshal([]byte(trimmed), &value); err != nil {
-		return nil, err
-	}
-	return value, nil
+	return yamlvalue.Decode([]byte(trimmed))
 }
 
 func classify(file File, format string) document {

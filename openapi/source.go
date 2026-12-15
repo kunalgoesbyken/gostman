@@ -13,7 +13,7 @@ import (
 	"time"
 
 	"github.com/kunalgoesbyken/gostman/engine"
-	"gopkg.in/yaml.v3"
+	"github.com/kunalgoesbyken/gostman/yamlvalue"
 )
 
 const (
@@ -203,8 +203,8 @@ func decode(data []byte) (map[string]any, error) {
 			return asRoot(value)
 		}
 	}
-	value = nil
-	if err := yaml.Unmarshal(data, &value); err != nil {
+	value, err := yamlvalue.Decode(data)
+	if err != nil {
 		if jsonErr != nil {
 			return nil, fmt.Errorf("could not read the document as JSON (%v) or YAML (%v)", jsonErr, err)
 		}
