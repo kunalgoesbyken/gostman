@@ -1,4 +1,5 @@
 import { normalizeRequest } from '../request/request'
+import { formatNumber } from '../i18n/format'
 
 const SPEC_FIELDS = ['name', 'description', 'method', 'url', 'headers', 'queryParams', 'body', 'bodyType']
 
@@ -46,6 +47,12 @@ export function upgradedLink(link, requests) {
 }
 
 const SNAPSHOT_LIMIT = 1 << 20
+
+export const SYNC_OPERATION_LIMIT = 10000
+
+export const canSyncOperations = (operations) => operations.length <= SYNC_OPERATION_LIMIT
+
+export const syncLimitParams = (operations) => ({ operations: formatNumber(operations.length), limit: formatNumber(SYNC_OPERATION_LIMIT) })
 
 export const keptSnapshot = (text) => (typeof text === 'string' && text.length <= SNAPSHOT_LIMIT ? text : undefined)
 

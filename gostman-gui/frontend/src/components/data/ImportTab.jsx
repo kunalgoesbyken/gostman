@@ -12,6 +12,7 @@ import { bareAddress, readAddress } from "../../lib/data/importAddress"
 import { droppedEntries, pickedEntries, readImportFiles } from "../../lib/data/importerClient"
 import { FORMAT_LABELS, IMPORT_FORMATS, IMPORT_TEXT } from "../../lib/data/importText"
 import { mayBeSpec } from "../../lib/specs/openapiSpec"
+import { canSyncOperations, syncLimitParams } from "../../lib/specs/specSync"
 import { SHARE_FILE_EXTENSION, findShareReference } from "../../lib/data/share"
 import { SPEC_TEXT } from "../../lib/specs/specText"
 import { cn } from "../../lib/utils"
@@ -72,7 +73,8 @@ function ImportSummary({ result, grow, onImport, onBrowse }) {
   const notes = notesIn(remarks)
   const skipped = skippedOf(result)
   const isUnlinked = result.spec && !result.spec.source
-  const isGrowing = grow && (result.sources?.length > 1 || isUnlinked || notes.length + warnings.length + skipped.length > 0)
+  const exceedsSync = Boolean(result.spec?.source) && !canSyncOperations(result.spec.operations)
+  const isGrowing = grow && (result.sources?.length > 1 || isUnlinked || exceedsSync || notes.length + warnings.length + skipped.length > 0)
   return (
     <div role="status" className={cn("flex items-start gap-3", isGrowing ? "min-h-0 flex-1" : "shrink-0")}>
       <div className={cn("min-w-0 flex-1 overflow-y-auto text-xs [overflow-wrap:anywhere]", isGrowing ? "self-stretch" : "max-h-40")}>
@@ -82,6 +84,7 @@ function ImportSummary({ result, grow, onImport, onBrowse }) {
           </p>
         )}
         {isUnlinked && <p className="pt-1 text-muted-foreground">{SPEC_TEXT.syncNote}</p>}
+        {exceedsSync && <p className="pt-1 text-muted-foreground">{SPEC_TEXT.syncLimitNote(syncLimitParams(result.spec.operations))}</p>}
         {notes.map((note) => (
           <p key={note} className="pt-1 text-muted-foreground">{note}</p>
         ))}

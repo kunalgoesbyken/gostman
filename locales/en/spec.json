@@ -9,6 +9,7 @@
     "chooseSpecFile": "Open spec file",
     "browse": "Browse",
     "syncNote": "Sync is available for specs loaded from an address or an opened file.",
+    "syncLimitNote": "This spec has {{operations}} operations. Sync follows specs of up to {{limit}} operations, so this one is linked for response checks only.",
     "checkForUpdates": "Check for spec updates",
     "watchStart": "Watch this spec",
     "watchStop": "Stop watching this spec",

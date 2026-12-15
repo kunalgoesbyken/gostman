@@ -114,7 +114,7 @@ The summary reads, for example, `name: Postman file, 12 requests, 3 folders and 
 
 - Warnings, in the warning colour.
 - A **Left out** list of what was skipped.
-- For an OpenAPI spec loaded from pasted text, a note that sync is available only for specs loaded from an address or an opened file.
+- For an OpenAPI spec loaded from pasted text, a note that sync is available only for specs loaded from an address or an opened file, and for a spec with more than 10,000 operations, a note that it is linked for response checks only.
 
 For an OpenAPI spec the summary also has a **Browse** button that opens the spec viewer before you import.
 
@@ -275,7 +275,7 @@ See [Command line](cli.md) for the flags of each command.
 
 ### Importing a spec
 
-Load a spec from an address, a file or pasted text, then choose **Import**. Each operation becomes a request. A spec loaded from an address or an opened file is linked to the folder that the import creates, so you can sync it later. Variables that the spec defines, such as `baseUrl`, become the collection variables of that folder (**Environments**, **Collection variables** under its name), kept in its `folder.yaml` in a folder workspace. A path parameter becomes a `{{name}}` placeholder in the URL with a request variable that holds the example value, so `/users/{id}` is imported as `/users/{{id}}`.
+Load a spec from an address, a file or pasted text, then choose **Import**. Each operation becomes a request. A spec loaded from an address or an opened file is linked to the folder that the import creates, so you can sync it later. Sync keeps a record of every operation with the open tabs, which is stored in a space of a few megabytes on the desktop, so a spec with more than 10,000 operations is linked for [response checks](#contract-checks) only: its requests are imported, but the folder menu has no **Check for spec updates** and the spec is not watched. The summary and the **Import complete** message say so. Variables that the spec defines, such as `baseUrl`, become the collection variables of that folder (**Environments**, **Collection variables** under its name), kept in its `folder.yaml` in a folder workspace. A path parameter becomes a `{{name}}` placeholder in the URL with a request variable that holds the example value, so `/users/{id}` is imported as `/users/{{id}}`.
 
 ### Spec viewer
 
