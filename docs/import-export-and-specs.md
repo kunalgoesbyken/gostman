@@ -118,7 +118,7 @@ The summary reads, for example, `name: Postman file, 12 requests, 3 folders and 
 
 For an OpenAPI spec the summary also has a **Browse** button that opens the spec viewer before you import.
 
-When you confirm, an **Import complete** message states how many requests, folders and other items were added, with any notes.
+When you confirm, an **Import complete** message states how many requests, folders and other items were added, with any notes. While a large import is added, a line in the corner shows the step and how many requests it has reached (**Preparing requests**, **Checking requests for scripts and file reads**, **Adding** and, for a spec, **Linking requests to the spec**). The window keeps responding between the steps; adding the requests to the collection at the end is one step that can still take a moment for tens of thousands of requests.
 
 ### What imports never do
 

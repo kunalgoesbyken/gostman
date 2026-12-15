@@ -5,6 +5,9 @@ import { parseJSON } from '../dataUtils'
 import { DIALOG_TEXT } from '../shell/dialogText'
 import { compareText } from '../i18n/format'
 import { remark } from '../data/importRemarks'
+import { reportingProgress } from '../data/importProgress'
+import { mapInSlices } from '../data/importSlices'
+import { IMPORT_TEXT } from '../data/importText'
 import { createSpecClient } from './openapiSpec'
 import { normalizeRequest } from '../request/request'
 import { canSyncOperations, createLink, diffSpec, keptSnapshot, linkEntry, selectedChanges, specPatch, syncLimitParams, upgradedLink } from './specSync'
@@ -38,9 +41,11 @@ export function createSpecActions({ backend, attempt, addImported }) {
   const client = createSpecClient(backend)
 
   const importSpec = attempt(SPEC_ALERTS.importFailed, async (result) => {
-    const { sanitizeImport } = await import('../data/importExport')
+    const { sanitizeImportInSlices } = await import('../data/importExport')
     const existing = { requestIds: idsOf(store().requests), folderIds: idsOf(store().folders), flows: store().flows }
-    const sanitized = sanitizeImport({ ...result, folders: owningRoot(result), variables: sharedVariables(result) }, existing)
+    const sanitized = await reportingProgress(IMPORT_TEXT.readingRequests, (report) => (
+      sanitizeImportInSlices({ ...result, folders: owningRoot(result), variables: sharedVariables(result) }, existing, report)
+    ))
     const { source, hash, operations, specId } = result.spec
     const canSync = canSyncOperations(operations)
     const data = source && !canSync ? { ...sanitized, remarks: [...sanitized.remarks, remark(SPEC_TEXT.syncLimitNote(syncLimitParams(operations)))] } : sanitized
@@ -52,10 +57,10 @@ export function createSpecActions({ backend, attempt, addImported }) {
       return
     }
     const present = new Set(idsOf(store().requests))
-    const entries = data.requests
-      .map((request, index) => [operations[index], request])
-      .filter(([, request]) => present.has(request.id))
-      .map(([operation, request]) => [operation.key, linkEntry(request.id, operation.hash, request, operation.operationId)])
+    const linked = data.requests.map((request, index) => [operations[index], request]).filter(([, request]) => present.has(request.id))
+    const entries = await reportingProgress(IMPORT_TEXT.linkingRequests, (report) => (
+      mapInSlices(linked, ([operation, request]) => [operation.key, linkEntry(request.id, operation.hash, request, operation.operationId)], report)
+    ))
     store().setSpecLink(folderId, { ...createLink(source, hash, entries), ...(specId && { specId }) })
     await rememberSnapshot(folderId, source)
   })

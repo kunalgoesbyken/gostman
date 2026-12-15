@@ -70,7 +70,8 @@ import { linksTo } from './request/links'
 import { describeCounts } from './data/importCounts'
 import { DATA_TEXT } from './dataText'
 import { markDataDeleted } from './storage/storage'
-import { ACTIVE_IMPORT_TEXT, IMPORT_RESULT_TEXT, fileReadsParts } from './data/importText'
+import { ACTIVE_IMPORT_TEXT, IMPORT_RESULT_TEXT, IMPORT_TEXT, fileReadsParts } from './data/importText'
+import { addingRequests, reportingProgress } from './data/importProgress'
 import { withImportedSettings } from './data/importedSettings'
 import { notesIn, remark, warningsIn, withoutRemarksOn } from './data/importRemarks'
 import { filePathsIn, withoutActiveContent } from './secrets/activeContent'
@@ -451,7 +452,7 @@ export function createWorkspaceActions(backend) {
     const workspacePath = store().workspaceStatus.path
     const data = scopedImport(placedAfterRoot(store(), withImportedSettings(imported, workspacePath)), workspacePath)
     const { requests, folders } = data
-    if (requests.length > 0) store().upsertRequests(await backend.saveRequests(requests))
+    if (requests.length > 0) await addingRequests(requests.length, async () => store().upsertRequests(await backend.saveRequests(requests)))
     store().mergeFolders(folders)
     if (data.flows?.length > 0) await flows.addImported(data.flows)
     store().adoptCollectionSettings(data.settings)
@@ -507,15 +508,16 @@ export function createWorkspaceActions(backend) {
 
   const addReviewed = async (data) => {
     const importExport = await loadImportExport()
-    if (importExport.countActiveRequests(data) > 0) return askAboutActive(data, importExport)
+    const active = await reportingProgress(IMPORT_TEXT.checkingRequests, (report) => importExport.countActiveRequestsInSlices(data, report))
+    if (active > 0) return askAboutActive(data, importExport)
     await addImported(data)
     return true
   }
 
   const importData = attempt(TEXT.importFailed, async (imported) => {
-    const { sanitizeImport } = await loadImportExport()
+    const { sanitizeImportInSlices } = await loadImportExport()
     const existing = { requestIds: idsOf(store().requests), folderIds: idsOf(store().folders), flows: store().flows }
-    return addReviewed(sanitizeImport(imported, existing))
+    return addReviewed(await reportingProgress(IMPORT_TEXT.readingRequests, (report) => sanitizeImportInSlices(imported, existing, report)))
   })
 
   const importShared = async (imported) => {

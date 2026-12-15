@@ -20,6 +20,7 @@ import { FLOW_IMPORT_TEXT } from '../flows/flowsText'
 import { IMPORT_EXPORT_TEXT } from './importExportText'
 import { STEP_FLOW, STEP_REQUEST, compactFlow, mapSteps, normalizeFlow } from '../flows/model'
 import { resolveFlow } from '../flows/validate'
+import { mapInSlices } from './importSlices'
 import { AUTH_API_KEY, AUTH_BASIC, AUTH_BEARER, GRAPHQL_METHOD, UNTITLED_REQUEST, apiKeyLocation, asText, sentRows } from './exportFields'
 import { isConditionsSet, normalizeNetworkConditions } from '../conditions/conditions'
 import { HTTP_VERSION_CHOICES, RPC_TRANSPORT_CHOICES, isChoice } from '../request/requestTransports'
@@ -63,9 +64,14 @@ function safeStringify(value) {
 
 const generateId = () => crypto.randomUUID()
 
-export const countActiveRequests = (data) => (
-  data.requests.filter(hasActiveContent).length + [...data.folders, data.settings].filter(hasActiveSettings).length
-)
+const activeSettingsCount = (data) => [...data.folders, data.settings].filter(hasActiveSettings).length
+
+export const countActiveRequests = (data) => data.requests.filter(hasActiveContent).length + activeSettingsCount(data)
+
+export async function countActiveRequestsInSlices(data, onSlice) {
+  const flags = await mapInSlices(data.requests, hasActiveContent, onSlice)
+  return flags.filter(Boolean).length + activeSettingsCount(data)
+}
 
 export const activeKindsOf = (data) => [...new Set([
   ...data.requests.flatMap(activeKinds),
@@ -640,8 +646,9 @@ function flattenDeepFolders(folders) {
   return folders.map((folder) => (isTooDeep(folder) ? { ...folder, parentId: ROOT_ID } : folder))
 }
 
-export function sanitizeImport(data, existing) {
-  const rawRequests = asArray(data?.requests).filter(isPlainObject)
+const rawRequestsOf = (data) => asArray(data?.requests).filter(isPlainObject)
+
+function sanitizedImport(data, existing, rawRequests, sanitizedRequests) {
   const requestsWithoutTls = rawRequests
     .filter((request) => request.options?.insecureTLS)
     .map((request) => cleanName(request.name, UNTITLED_REQUEST))
@@ -652,7 +659,7 @@ export function sanitizeImport(data, existing) {
   const flattenedFolders = flattenDeepFolders(linkedFolders)
   const flattenedCount = flattenedFolders.filter((folder, index) => folder.parentId !== linkedFolders[index].parentId).length
 
-  const requestIds = assignFreshIds(rawRequests.map(sanitizeRequest), existing.requestIds)
+  const requestIds = assignFreshIds(sanitizedRequests, existing.requestIds)
   const placedRequests = requestIds.assigned.map((request) => ({ ...request, folderId: inImport(request.folderId), timestamp: '' }))
   const sourceOf = (request) => requestIds.renamed.get(request.linkedTo)
   const isOrphan = (request) => isLink(request) && (!sourceOf(request) || sourceOf(request) === request.id)
@@ -679,4 +686,14 @@ export function sanitizeImport(data, existing) {
       ...(flattenedCount > 0 ? [remark(IMPORT_EXPORT_TEXT.flattened(flattenedCount, MAX_FOLDER_DEPTH), true)] : []),
     ],
   }
+}
+
+export function sanitizeImport(data, existing) {
+  const rawRequests = rawRequestsOf(data)
+  return sanitizedImport(data, existing, rawRequests, rawRequests.map(sanitizeRequest))
+}
+
+export async function sanitizeImportInSlices(data, existing, onSlice) {
+  const rawRequests = rawRequestsOf(data)
+  return sanitizedImport(data, existing, rawRequests, await mapInSlices(rawRequests, sanitizeRequest, onSlice))
 }
