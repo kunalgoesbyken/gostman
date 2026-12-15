@@ -158,6 +158,8 @@ type HistoryCall struct {
 	Size       *int64            `json:"size,omitempty"`
 	ResponseID string            `json:"responseId,omitempty"`
 	Source     *responses.Source `json:"source,omitempty"`
+	Host       string            `json:"host,omitempty"`
+	Query      string            `json:"query,omitempty"`
 }
 
 var (

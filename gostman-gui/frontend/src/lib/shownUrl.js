@@ -94,7 +94,9 @@ function urlSecrets(address) {
     .filter(({ value }) => !onlyPlaceholders(value))
 }
 
+export const sentSecrets = (resolved, auth) => [...variableSecrets(resolved), ...tokenSecrets(auth?.oauth2)]
+
 export function shownUrl(address, resolved, auth) {
   if (!address || address.trim() === '') return ''
-  return redactText(address, [...variableSecrets(resolved), ...tokenSecrets(auth?.oauth2), ...urlSecrets(address)])
+  return redactText(address, [...sentSecrets(resolved, auth), ...urlSecrets(address)])
 }

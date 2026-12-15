@@ -103,6 +103,7 @@ func exchange(ctx context.Context, r Request, policy Policy, timeline *recorder)
 	response := setup.perform(ctx, policy.ResponseLimit())
 	response.Unresolved = setup.unresolved
 	response.Sent = setup.sent
+	response.Request = setup.sentRequest
 	response.Simulated = setup.simulation.report()
 	response.Proxy = setup.proxy.Decision()
 	return response
@@ -155,13 +156,14 @@ func readResponseBody(incoming *http.Response, limit int64) ([]byte, error) {
 }
 
 type exchangeSetup struct {
-	request    *http.Request
-	client     *http.Client
-	cookies    *cookieLog
-	unresolved []string
-	sent       *SentBody
-	simulation *simulation
-	proxy      *ProxyUse
+	request     *http.Request
+	client      *http.Client
+	cookies     *cookieLog
+	unresolved  []string
+	sent        *SentBody
+	sentRequest *SentRequest
+	simulation  *simulation
+	proxy       *ProxyUse
 }
 
 func newExchange(ctx context.Context, r Request, policy Policy, timeline *recorder) (*exchangeSetup, error) {
@@ -228,7 +230,7 @@ func newExchange(ctx context.Context, r Request, policy Policy, timeline *record
 			return nil
 		},
 	}
-	setup := &exchangeSetup{request: outgoing, client: client, cookies: cookies, unresolved: prepared.Unresolved, simulation: current, proxy: use}
+	setup := &exchangeSetup{request: outgoing, client: client, cookies: cookies, unresolved: prepared.Unresolved, sentRequest: sentRequestOf(prepared, outgoing, r), simulation: current, proxy: use}
 	if policy.RecordBody {
 		setup.sent = sentBody(prepared.body, outgoing.Header.Get(headerContentType))
 	}
@@ -236,13 +238,17 @@ func newExchange(ctx context.Context, r Request, policy Policy, timeline *record
 }
 
 func sentBody(body []byte, contentType string) *SentBody {
+	return sentBodyWithin(body, contentType, maxSentBody)
+}
+
+func sentBodyWithin(body []byte, contentType string, limit int) *SentBody {
 	if len(body) == 0 {
 		return nil
 	}
 	size := int64(len(body))
-	truncated := len(body) > maxSentBody
+	truncated := len(body) > limit
 	if truncated {
-		body = body[:maxSentBody]
+		body = body[:limit]
 	}
 	text, encoding := EncodeBody(body, truncated)
 	return &SentBody{Body: text, BodyEncoding: encoding, ContentType: MediaType(contentType, body), Size: size, Truncated: truncated}

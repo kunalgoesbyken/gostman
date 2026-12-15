@@ -61,6 +61,7 @@ import { SimulationMarker } from "../conditions/SimulationMarker"
 import { ProxyMarker } from "../proxy/ProxySummary"
 import { canProposeChecks } from "../../lib/response/responseChecks"
 import { formatTime, sourceText } from "../../lib/response/responseHistory"
+import { sentViewOf } from "../../lib/response/sentView"
 import { historyCallOf } from "../../lib/response/keptResponses"
 import { durationText, sizeText } from "../../lib/response/callDisplay"
 import { CallStatus } from "./CallStatus"
@@ -97,7 +98,7 @@ const TIMING_VISIBILITY = 'max-md:hidden [html[data-response-layout=right]_&]:ma
 const ResponseCompareDialog = lazyNamed(() => import("./ResponseCompareDialog"), 'ResponseCompareDialog')
 const AddChecksDialog = lazyNamed(() => import("../request/AddChecksDialog"), 'AddChecksDialog')
 const CallsExplorer = lazyNamed(() => import("./CallsExplorer"), 'CallsExplorer')
-const RequestBodyTab = lazyNamed(() => import("../request/RequestBodyTab"), 'RequestBodyTab')
+const SentRequestTab = lazyNamed(() => import("./SentRequestTab"), 'SentRequestTab')
 const TimelineTab = lazyNamed(() => import("./TimelineTab"), 'TimelineTab')
 
 const HISTORY_TEXT = RESPONSE_TEXT.history
@@ -393,12 +394,12 @@ function CallsTab({ calls, entry, loading, onExport, onShowResponse }) {
   )
 }
 
-function responseTabs({ hasResult, hasTimeline, hasSent, showsTests, headers, cookies, calls, tests }) {
+function responseTabs({ hasResult, hasTimeline, hasRequest, showsTests, headers, cookies, calls, tests }) {
   return [
     tabItem(TAB_BODY),
     hasResult && tabItem(TAB_HEADERS, <TabCount>{headers.length}</TabCount>, headers.length > 0),
     hasResult && tabItem(TAB_COOKIES, <TabCount>{cookies.length}</TabCount>, cookies.length > 0),
-    hasSent && tabItem(TAB_REQUEST),
+    hasRequest && tabItem(TAB_REQUEST),
     hasTimeline && tabItem(TAB_TIMELINE),
     showsTests && tabItem(TAB_TESTS, <TabCount tone={testTone(tests)}>{countPassed(tests.results)}/{tests.results.length}</TabCount>, true),
     tabItem(TAB_CONSOLE),
@@ -535,17 +536,20 @@ function ChoiceOutcome({ call }) {
   )
 }
 
-const choiceLabel = (entry) => [formatTime(entry.at), sourceText(entry.source)].filter(Boolean).join(' · ')
+const choiceLabel = (entry, call) => [formatTime(entry.at), call.host, call.query, sourceText(entry.source)].filter(Boolean).join(' · ')
 
 function historyMenuItems(choices, past, hasLatest, select, exportHar, forget, clearRequest) {
   const latest = hasLatest ? [{ id: 'latest', label: HISTORY_TEXT.latest, icon: markOf(!past), onSelect: () => select(null) }] : []
-  const entries = choices.map((entry) => ({
-    id: entry.key,
-    label: choiceLabel(entry),
-    icon: markOf(entry.key === past?.key),
-    detail: <ChoiceOutcome call={entry.call || historyCallOf(entry.response, new Date(entry.at).toISOString())} />,
-    onSelect: () => select(entry.key),
-  }))
+  const entries = choices.map((entry) => {
+    const call = entry.call || historyCallOf(entry.response, new Date(entry.at).toISOString())
+    return {
+      id: entry.key,
+      label: choiceLabel(entry, call),
+      icon: markOf(entry.key === past?.key),
+      detail: <ChoiceOutcome call={call} />,
+      onSelect: () => select(entry.key),
+    }
+  })
   const actions = [
     ...(forget && past?.call ? [{ id: 'forget', label: HISTORY_TEXT.deleteShown, onSelect: () => forget(past.call.responseId) }] : []),
     ...(clearRequest ? [{ id: 'clear', label: HISTORY_TEXT.clearRequest, onSelect: clearRequest }] : []),
@@ -554,7 +558,7 @@ function historyMenuItems(choices, past, hasLatest, select, exportHar, forget, c
   return [...latest, ...entries, ...actions]
 }
 
-function PastResponseNotice({ past, canCompare, onCompare, onBack, onOpenSent }) {
+function PastResponseNotice({ past, canCompare, onCompare, onBack, onOpenSent, onRestore }) {
   const source = sourceText(past.source)
   return (
     <Notice icon={History}>
@@ -562,6 +566,12 @@ function PastResponseNotice({ past, canCompare, onCompare, onBack, onOpenSent })
       {canCompare && (
         <>
           <button type="button" className={LINK_BUTTON} onClick={onCompare}>{HISTORY_TEXT.compare}</button>
+          {' · '}
+        </>
+      )}
+      {onRestore && past.request && (
+        <>
+          <button type="button" className={LINK_BUTTON} onClick={() => onRestore(past)}>{HISTORY_TEXT.restore}</button>
           {' · '}
         </>
       )}
@@ -576,7 +586,7 @@ function PastResponseNotice({ past, canCompare, onCompare, onBack, onOpenSent })
   )
 }
 
-export const ResponsePanel = memo(function ResponsePanel({ tabId, response, history = NO_HISTORY, tests, loading, docked = false, jsonDepth = '', method = '', onJsonDepthChange, onDownload, onSaveSent, onExportHar, onExportCalls, onReadKept, onForgetKept, onRemoveHistory, onOpenSent, preferredResponse = null, onSaveExample, onExplain, onTrust, onRetry }) {
+export const ResponsePanel = memo(function ResponsePanel({ tabId, response, history = NO_HISTORY, tests, loading, docked = false, jsonDepth = '', method = '', onJsonDepthChange, onDownload, onSaveSent, onExportHar, onExportCalls, onReadKept, onForgetKept, onRemoveHistory, onOpenSent, onRestoreSent, preferredResponse = null, onSaveExample, onExplain, onTrust, onRetry }) {
   const usesHostedRelay = useUsesHostedRelay()
   const [isFullscreen, setIsFullscreen] = useState(false)
   const [isCollapsed, setIsCollapsed] = useState(false)
@@ -613,11 +623,13 @@ export const ResponsePanel = memo(function ResponsePanel({ tabId, response, hist
   const hasBody = hasResult && kind !== BODY_KINDS.EMPTY
   const isOpen = isFullscreen || !isCollapsed
   const hasTimeline = Boolean(shown?.timeline)
-  const hasSent = Boolean(shown?.sent)
-  const tabItems = responseTabs({ hasResult, hasTimeline, hasSent, showsTests, headers, cookies, calls, tests })
+  const authored = (past ?? latestEntry)?.request
+  const sentView = useMemo(() => (shown ? sentViewOf(shown, authored) : null), [shown, authored])
+  const hasRequest = sentView !== null
+  const tabItems = responseTabs({ hasResult, hasTimeline, hasRequest, showsTests, headers, cookies, calls, tests })
   const activeTab = tabItems.some((item) => item.value === chosenTab) ? chosenTab : TAB_BODY
   const showsBody = isOpen && activeTab === TAB_BODY
-  const showsTabs = isOpen && (hasResult || hasTimeline || hasSent || calls.length > 0)
+  const showsTabs = isOpen && (hasResult || hasTimeline || hasRequest || calls.length > 0)
 
   const [searchOpen, setSearchOpen] = useState(false)
   const [query, setQuery] = useState('')
@@ -705,7 +717,7 @@ export const ResponsePanel = memo(function ResponsePanel({ tabId, response, hist
     if (past?.pending) return <SkeletonLines label={HISTORY_TEXT.loadingKept} lines={6} />
     if (past?.gone) return <EmptyState icon={FileX} title={HISTORY_TEXT.gone} description={HISTORY_TEXT.goneDescription} />
     if (!shown) return <FeatureEmpty surface="response" icon={FileText} title={RESPONSE_TEXT.noResponseTitle} description={RESPONSE_TEXT.noResponseDescription} />
-    if (activeTab === TAB_REQUEST && hasSent) return <Suspense fallback={null}><RequestBodyTab sent={shown.sent} onSave={past ? undefined : onSaveSent} /></Suspense>
+    if (activeTab === TAB_REQUEST && hasRequest) return <Suspense fallback={null}><SentRequestTab view={sentView} sent={shown.sent} onSaveSent={past ? undefined : onSaveSent} /></Suspense>
     if (activeTab === TAB_TIMELINE && hasTimeline) return <Suspense fallback={null}><TimelineTab timeline={shown.timeline} simulated={shown.simulated} proxy={shown.proxy} /></Suspense>
     if (shown.error) return <ErrorBody response={shown} onExplain={onExplain} onTrust={onTrust} onRetry={onRetry} />
     if (activeTab === TAB_TESTS && showsTests) return <TestResults tests={tests} />
@@ -840,7 +852,7 @@ export const ResponsePanel = memo(function ResponsePanel({ tabId, response, hist
           </Toolbar>
 
           {isOpen && past && (
-            <PastResponseNotice past={past} canCompare={Boolean(latestEntry && past.response)} onCompare={() => setIsComparing(true)} onBack={response ? () => choose(null) : null} onOpenSent={onOpenSent} />
+            <PastResponseNotice past={past} canCompare={Boolean(latestEntry && past.response)} onCompare={() => setIsComparing(true)} onBack={response ? () => choose(null) : null} onOpenSent={onOpenSent} onRestore={onRestoreSent ? (earlier) => onRestoreSent(tabId, earlier) : null} />
           )}
 
           {isOpen && past?.bodyOmitted && (

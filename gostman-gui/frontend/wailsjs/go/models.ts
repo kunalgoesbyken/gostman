@@ -1602,6 +1602,7 @@ export namespace engine {
 	    value?: string;
 	    file?: string;
 	    contentType?: string;
+	    size?: number;
 	
 	    static createFrom(source: any = {}) {
 	        return new PreparedPart(source);
@@ -1613,6 +1614,7 @@ export namespace engine {
 	        this.value = source["value"];
 	        this.file = source["file"];
 	        this.contentType = source["contentType"];
+	        this.size = source["size"];
 	    }
 	}
 	export class Prepared {
@@ -1861,6 +1863,74 @@ export namespace engine {
 	        this.seed = source["seed"];
 	    }
 	}
+	export class SentPart {
+	    name: string;
+	    value?: string;
+	    fileName?: string;
+	    contentType?: string;
+	    size: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new SentPart(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.name = source["name"];
+	        this.value = source["value"];
+	        this.fileName = source["fileName"];
+	        this.contentType = source["contentType"];
+	        this.size = source["size"];
+	    }
+	}
+	export class SentRequest {
+	    method: string;
+	    url: string;
+	    headers: TimelineHeader[];
+	    auth?: string;
+	    bodyType?: string;
+	    body?: SentBody;
+	    file?: string;
+	    parts?: SentPart[];
+	    omitted?: number;
+	    environment?: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new SentRequest(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.method = source["method"];
+	        this.url = source["url"];
+	        this.headers = this.convertValues(source["headers"], TimelineHeader);
+	        this.auth = source["auth"];
+	        this.bodyType = source["bodyType"];
+	        this.body = this.convertValues(source["body"], SentBody);
+	        this.file = source["file"];
+	        this.parts = this.convertValues(source["parts"], SentPart);
+	        this.omitted = source["omitted"];
+	        this.environment = source["environment"];
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
 	export class SentBody {
 	    body: string;
 	    bodyEncoding: string;
@@ -1934,6 +2004,7 @@ export namespace engine {
 	    streamEnd?: string;
 	    timeline?: Timeline;
 	    sent?: SentBody;
+	    request?: SentRequest;
 	    simulated?: Simulated;
 	    proxy?: ProxyDecision;
 	    failed?: boolean;
@@ -1964,6 +2035,7 @@ export namespace engine {
 	        this.streamEnd = source["streamEnd"];
 	        this.timeline = this.convertValues(source["timeline"], Timeline);
 	        this.sent = this.convertValues(source["sent"], SentBody);
+	        this.request = this.convertValues(source["request"], SentRequest);
 	        this.simulated = this.convertValues(source["simulated"], Simulated);
 	        this.proxy = this.convertValues(source["proxy"], ProxyDecision);
 	        this.failed = source["failed"];
@@ -3457,6 +3529,8 @@ export namespace main {
 	    size?: number;
 	    responseId?: string;
 	    source?: responses.Source;
+	    host?: string;
+	    query?: string;
 	
 	    static createFrom(source: any = {}) {
 	        return new HistoryCall(source);
@@ -3472,6 +3546,8 @@ export namespace main {
 	        this.size = source["size"];
 	        this.responseId = source["responseId"];
 	        this.source = this.convertValues(source["source"], responses.Source);
+	        this.host = source["host"];
+	        this.query = source["query"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {

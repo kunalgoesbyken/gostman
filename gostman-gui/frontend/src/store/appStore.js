@@ -730,10 +730,10 @@ export const useAppStore = create(
         startTabRequest: (tabId, pendingId) => set((state) => (
           mapTab(state, tabId, (tab) => ({ ...tab, pendingId }))
         )),
-        finishTabRequest: (tabId, pendingId, response, outcome = {}) => set((state) => (
+        finishTabRequest: (tabId, pendingId, response, outcome = {}, sentRequest = null) => set((state) => (
           mapTab(state, tabId, (tab) => {
             if (tab.pendingId !== pendingId) return tab
-            const responses = rememberResponse(tab.responses, response, Date.now())
+            const responses = rememberResponse(tab.responses, response, Date.now(), sentRequest)
             if (responses[0]?.response === response && !isRestrictedResponse(response)) keepLastResponse(tab.request.id, responses[0])
             return { ...tab, ...outcome, pendingId: null, response, responses }
           })

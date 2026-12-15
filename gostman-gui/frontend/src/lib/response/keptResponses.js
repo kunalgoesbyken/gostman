@@ -2,8 +2,10 @@ import { getPreferences } from '../appearance/preferences'
 import { normalizeRequest } from '../request/request'
 import { withoutActiveContent } from '../secrets/activeContent'
 import { useAppStore } from '../../store/appStore'
+import { shownUrl } from '../shownUrl'
 import { callFromResponse, keptResponseIds } from './callHistory'
 import { httpStatusOf } from './response'
+import { targetOf } from './sentUrl'
 
 const MEGABYTE = 1024 * 1024
 const PRUNE_DELAY_MS = 2000
@@ -22,8 +24,12 @@ export function historyLimits() {
   return { entries: historyEntries, calls: historyCalls, responses: keptResponses }
 }
 
+const NO_VARIABLES = new Map()
+
+const targetOfResponse = (response) => targetOf(shownUrl(response.request?.url ?? response.url, NO_VARIABLES, null))
+
 export const historyCallOf = (response, at, kept) => (
-  callFromResponse(response, httpStatusOf(response), Boolean(response.error) && !response.statusCode, at, kept)
+  callFromResponse(response, httpStatusOf(response), Boolean(response.error) && !response.statusCode, at, { ...targetOfResponse(response), ...kept })
 )
 
 function keptRecordOf(response, request, limits) {
