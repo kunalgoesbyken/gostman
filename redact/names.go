@@ -30,3 +30,13 @@ func IsSensitiveName(name string) bool {
 	}
 	return false
 }
+
+const ambiguousName = "key"
+
+func isAmbiguousName(name string) bool {
+	return strings.EqualFold(name, ambiguousName)
+}
+
+func isSecretName(name string) bool {
+	return IsSensitiveName(name) && !isAmbiguousName(name)
+}

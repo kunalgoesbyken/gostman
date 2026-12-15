@@ -192,10 +192,12 @@ func (c *Client) learnBody(bodyType, body, variables string) {
 	if json.Unmarshal([]byte(expansion.Text(body)), &document) != nil {
 		return
 	}
+	mapSensitive := redact.MapSensitive
 	if isRowBody(bodyType) {
 		document = namedValues(document)
+		mapSensitive = redact.MapSensitiveNames
 	}
-	redact.MapSensitive(document, func(name, value string) string {
+	mapSensitive(document, func(name, value string) string {
 		c.learnResolved(bodyPrefix+name, value)
 		return value
 	})
