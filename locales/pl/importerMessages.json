@@ -30,7 +30,6 @@
     "named": "{{file}}: kolekcja {{collection}} jest w formacie v1 Postmana; wyeksportuj ją z Postmana jako Collection v2.1 i zaimportuj ten plik.",
     "numbered": "{{file}}: kolekcja numer {{number}} jest w formacie v1 Postmana; wyeksportuj ją z Postmana jako Collection v2.1 i zaimportuj ten plik."
   },
-  "tooMany": "Zaimportowano tylko pierwsze {{count}} żądań.",
   "tooManyItems": "Odczytano tylko pierwsze {{count}} elementów; resztę pominięto.",
   "empty": "Nie ma czego importować: nie znaleziono żądań, folderów ani środowisk.",
   "notFormat": "Plik {{file}} nie jest w formacie {{format}}.",

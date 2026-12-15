@@ -44,7 +44,6 @@ const (
 	methodMCP               = "MCP"
 	mockBaseVariable        = "{{mockUrl}}"
 	maxEnvironmentDepth     = 8
-	maxInsomniaNodes        = 20000
 	templateTagOpen         = "{%"
 	insomniaVariableRoot    = "_."
 	baseEnvironmentName     = "Base Environment"
@@ -463,8 +462,7 @@ func (s *insomniaImport) nodes(nodes []*insomniaNode, folderID string, depth int
 		if c.visitedNodes[node] {
 			continue
 		}
-		if len(c.visitedNodes) >= maxInsomniaNodes {
-			c.leadOnce(locales.New(locales.ImporterTooManyItems, locales.Params{"count": maxInsomniaNodes}))
+		if !c.room() {
 			return
 		}
 		c.visitedNodes[node] = true

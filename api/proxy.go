@@ -352,6 +352,7 @@ func runImport(r *http.Request) importer.Reply {
 	config := importer.Config{
 		OpenAPI:  openapi.Options{Policy: Policy, MaxBytes: maxImportBytes, MaxRefs: maxOpenAPIRefs},
 		MaxBytes: maxImportBytes,
+		MaxItems: importer.ItemsFor(maxImportReplyBytes),
 	}
 	return importer.Handle(r.Context(), query, config)
 }

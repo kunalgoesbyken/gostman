@@ -71,6 +71,7 @@ type collector struct {
 	flags     map[locales.Code][]string
 	flagOrder []locales.Code
 	full      bool
+	limit     int
 	inPlace   bool
 	scripts   scriptTally
 
@@ -94,8 +95,8 @@ var flagKinds = map[locales.Code]string{
 	locales.ImporterProxy:           RemarkProxy,
 }
 
-func newCollector() *collector {
-	return &collector{Result: Result{Variables: map[string]string{}}, flags: map[locales.Code][]string{}, visitedNodes: map[*insomniaNode]bool{}, scoped: map[string]scopedFolder{}, places: map[string]int64{}}
+func newCollector(limit int) *collector {
+	return &collector{limit: limit, Result: Result{Variables: map[string]string{}}, flags: map[locales.Code][]string{}, visitedNodes: map[*insomniaNode]bool{}, scoped: map[string]scopedFolder{}, places: map[string]int64{}}
 }
 
 func newID() string {
@@ -159,8 +160,22 @@ func (c *collector) nextPlace(parentID string) int64 {
 
 func (c *collector) addFolder(name, parentID string) string {
 	folder := workspace.Folder{Id: newID(), Name: cleanName(name, untitledFolder), ParentId: parentID, SortOrder: c.nextPlace(parentID)}
-	c.Folders = append(c.Folders, folder)
+	c.keepFolder(folder)
 	return folder.Id
+}
+
+func (c *collector) keepFolder(folder workspace.Folder) {
+	if c.room() {
+		c.Folders = append(c.Folders, folder)
+	}
+}
+
+func (c *collector) room() bool {
+	if len(c.Folders)+len(c.Requests) < c.limit {
+		return true
+	}
+	c.full = true
+	return false
 }
 
 func (c *collector) addRequest(request workspace.Request) {
@@ -169,11 +184,9 @@ func (c *collector) addRequest(request workspace.Request) {
 }
 
 func (c *collector) keepRequest(request workspace.Request) {
-	if len(c.Requests) >= maxRequests {
-		c.full = true
-		return
+	if c.room() {
+		c.Requests = append(c.Requests, request)
 	}
-	c.Requests = append(c.Requests, request)
 }
 
 func (c *collector) skip(code locales.Code, params locales.Params) {
@@ -265,7 +278,7 @@ func (c *collector) result() Result {
 		remarks = append(remarks, remarkOf(flagKinds[code], locales.New(code, locales.Params{"names": listNames(names), "count": len(names)}), true))
 	}
 	if c.full {
-		remarks = append(remarks, remarkOf("", locales.New(locales.ImporterTooMany, locales.Params{"count": maxRequests}), true))
+		remarks = append(remarks, remarkOf("", locales.New(locales.ImporterTooManyItems, locales.Params{"count": c.limit}), true))
 	}
 	result.Remarks = append(remarks, plainRemarks(c.Notes, false)...)
 	result.Warnings, result.Notes = remarkTexts(result.Remarks, true), remarkTexts(result.Remarks, false)

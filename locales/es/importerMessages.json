@@ -27,7 +27,6 @@
     "named": "{{file}}: la colección {{collection}} está en el formato v1 de Postman; expórtala desde Postman como Collection v2.1 e importa ese archivo.",
     "numbered": "{{file}}: la colección número {{number}} está en el formato v1 de Postman; expórtala desde Postman como Collection v2.1 e importa ese archivo."
   },
-  "tooMany": "Solo se importaron las primeras {{count}} solicitudes.",
   "tooManyItems": "Solo se leyeron los primeros {{count}} elementos; el resto se omitió.",
   "empty": "No hay nada que importar: no se encontraron solicitudes, carpetas ni entornos.",
   "notFormat": "{{file}} no está en el formato {{format}}.",

@@ -19,6 +19,7 @@ const (
 type Config struct {
 	OpenAPI  openapi.Options
 	MaxBytes int64
+	MaxItems int
 }
 
 type Query struct {
@@ -42,6 +43,17 @@ func (c Config) limit() int64 {
 		return c.MaxBytes
 	}
 	return DefaultMaxBytes
+}
+
+func ItemsFor(bytes int64) int {
+	return int(bytes / bytesPerItem)
+}
+
+func (c Config) items() int {
+	if c.MaxItems > 0 {
+		return c.MaxItems
+	}
+	return ItemsFor(c.limit())
 }
 
 func (c Config) openAPI() openapi.Options {
@@ -86,7 +98,7 @@ func Import(ctx context.Context, files []File, format string, options Options, c
 	if err := checkSize(files, config.limit()); err != nil {
 		return Result{}, err
 	}
-	c := newCollector()
+	c := newCollector(config.items())
 	c.inPlace = options.InPlace
 	files, c.protos = splitProtoFiles(files)
 	docs := c.accept(files, format)

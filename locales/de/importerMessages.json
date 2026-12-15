@@ -24,7 +24,6 @@
     "named": "{{file}}: Die Sammlung {{collection}} liegt im v1-Format von Postman vor; exportieren Sie sie aus Postman als Collection v2.1 und importieren Sie diese Datei.",
     "numbered": "{{file}}: Die Sammlung Nummer {{number}} liegt im v1-Format von Postman vor; exportieren Sie sie aus Postman als Collection v2.1 und importieren Sie diese Datei."
   },
-  "tooMany": "Nur die ersten {{count}} Anfragen wurden importiert.",
   "tooManyItems": "Nur die ersten {{count}} Elemente wurden gelesen; der Rest wurde ausgelassen.",
   "empty": "Es gibt nichts zu importieren: Es wurden keine Anfragen, Ordner oder Umgebungen gefunden.",
   "notFormat": "{{file}} liegt nicht im Format {{format}} vor.",
