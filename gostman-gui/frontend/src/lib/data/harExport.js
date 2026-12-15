@@ -1,3 +1,4 @@
+import { paramsOf } from '../response/sentUrl'
 import { timelineHops } from '../response/timeline'
 
 export const HAR_FILE_NAME = 'gostman-history.har'
@@ -15,11 +16,44 @@ const isMasked = ({ key, masked }) => masked || MASKED_HEADERS.has(key.toLowerCa
 
 const pairsOf = (headers) => headers.map((header) => ({ name: header.key, value: isMasked(header) ? MASK : header.value }))
 
-const queryOf = (address) => [...new URL(address).searchParams].map(([name, value]) => ({ name, value }))
+const queryOf = (address) => paramsOf(address).map(({ key, value }) => ({ name: key, value }))
 
 const sentHop = (response) => (response.timeline ? timelineHops(response.timeline).at(-1) : undefined)
 
-const requestOf = (response, hop) => ({
+const FORM_TYPE = 'application/x-www-form-urlencoded'
+const MULTIPART_TYPE = 'multipart/form-data'
+
+const headerValue = (headers, name) => headers.find((header) => header.key.toLowerCase() === name)?.value
+
+const partOf = (part) => (part.fileName
+  ? { name: part.name, fileName: part.fileName, ...(part.contentType && { contentType: part.contentType }) }
+  : { name: part.name, value: part.value })
+
+function postDataOf(sent) {
+  const mimeType = sent.body?.contentType || headerValue(sent.headers, 'content-type') || ''
+  if (sent.parts?.length > 0) return { mimeType: headerValue(sent.headers, 'content-type') || MULTIPART_TYPE, params: sent.parts.map(partOf) }
+  if (!sent.body || sent.body.bodyEncoding === ENCODING_BASE64 || sent.body.body === '') return undefined
+  if (mimeType === FORM_TYPE) return { mimeType, params: [...new URLSearchParams(sent.body.body)].map(([name, value]) => ({ name, value })) }
+  return { mimeType, text: sent.body.body }
+}
+
+const recordedRequestOf = (sent) => {
+  const headers = sent.headers ?? []
+  const postData = postDataOf({ ...sent, headers })
+  return {
+    method: sent.method,
+    url: sent.url,
+    httpVersion: HTTP_VERSION,
+    cookies: [],
+    headers: pairsOf(headers),
+    queryString: queryOf(sent.url),
+    ...(postData && { postData }),
+    headersSize: UNKNOWN_SIZE,
+    bodySize: sent.parts?.length > 0 ? UNKNOWN_SIZE : sent.body?.size ?? 0,
+  }
+}
+
+const hopRequestOf = (response, hop) => ({
   method: hop?.method ?? 'GET',
   url: response.url,
   httpVersion: HTTP_VERSION,
@@ -29,6 +63,8 @@ const requestOf = (response, hop) => ({
   headersSize: UNKNOWN_SIZE,
   bodySize: hop?.requestBytes ?? UNKNOWN_SIZE,
 })
+
+const requestOf = (response) => (response.request ? recordedRequestOf(response.request) : hopRequestOf(response, sentHop(response)))
 
 const contentOf = (response) => ({
   size: response.size,
@@ -52,7 +88,7 @@ const responseOf = (response) => ({
 const entryOf = ({ at, response }) => ({
   startedDateTime: new Date(at).toISOString(),
   time: response.durationMs,
-  request: requestOf(response, sentHop(response)),
+  request: requestOf(response),
   response: responseOf(response),
   cache: {},
   timings: { send: 0, wait: response.durationMs, receive: 0 },

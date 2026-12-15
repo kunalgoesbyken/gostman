@@ -4,7 +4,13 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 
 ## [Unreleased]
 
+### Added
+
+- Selecting an earlier response now shows the request that produced it ([#110](https://github.com/kunalgoesbyken/gostman/issues/110)). The new **Request** tab, which replaces **Request body**, lists the method, the full address with variables filled in, the environment that was active, the authentication, the query parameters, every header (inherited and authentication headers included) and the body, with secret values hidden. Your request editor keeps showing your current request. The Earlier responses list now shows the host and the start of the query string of each send, **Compare with the latest** has a **Request sent** view that compares the two requests, and **Restore this request** puts that send's address, parameters, headers, body and authentication back in the editor after you confirm. Responses kept before this version, and ones from the CLI or an agent, show the request as it was written, with a note that variables are not filled in.
+
 ### Fixed
+
+- **Export as HAR** now writes the request that was actually sent ([#110](https://github.com/kunalgoesbyken/gostman/issues/110)). A send that was redirected used to export the address of the last redirect and no body; it now exports the first request, with its `postData` (form fields and file names for a multipart body, never file contents). Secret values in the address and headers are hidden.
 
 - A pre-request script can now set a request to **No timeout** with `req.setTimeout(-1)` ([#94](https://github.com/kunalgoesbyken/gostman/issues/94)). Before, the script could read -1 from a request on **No timeout** but writing it gave the default timeout. `sendRequest` still stops after 5 seconds, because the script that calls it has its own time limit; the scripting page says so.
 - A monitor no longer gets stuck on a request set to **No timeout** ([#96](https://github.com/kunalgoesbyken/gostman/issues/96)). When the server never answered, the run never ended and no later check ran, in the app and with `gostman run --every`. A monitor now waits for the **Default timeout** (30 seconds unless you change it, or the `--timeout` value) instead, so that run fails and the next one starts. A timeout typed in the request still wins, other sends keep **No timeout**, and `--timeout none` with `--every` now exits 2.

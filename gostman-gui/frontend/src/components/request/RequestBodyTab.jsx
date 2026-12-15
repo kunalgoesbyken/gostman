@@ -19,8 +19,8 @@ export function RequestBodyTab({ sent, onSave }) {
       <Toolbar>
         <span dir="ltr" className="min-w-0 flex-1 truncate font-mono text-xs text-muted-foreground">{summary}</span>
         {!isBinary && <CopyTextButton text={sent.body} />}
-        {onSave && !sent.truncated && (
-          <Button variant="outline" size="sm" onClick={() => onSave(sent)}>
+        {onSave && (
+          <Button variant="outline" size="sm" onClick={onSave}>
             <Download />
             {RESPONSE_TEXT.saveToFile}
           </Button>

@@ -31,9 +31,9 @@ export function ResponseCompareDialog({ earlier, latest, onClose }) {
       </DialogHeader>
       <DialogBody className="min-h-0 flex-1 p-0">
         <CodeDiff
-          original={part.text(earlier.response)}
-          modified={part.text(latest.response)}
-          language={part.language(latest.response)}
+          original={part.text(earlier)}
+          modified={part.text(latest)}
+          language={part.language(latest)}
         />
       </DialogBody>
     </Dialog>

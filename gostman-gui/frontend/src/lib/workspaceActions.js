@@ -84,6 +84,8 @@ import { createKeptResponses, historyCallOf, historyLimits } from './response/ke
 import { historyIdentityOf } from './tree/historyIdentity'
 import { TAB_CALLS } from './response/responseTabs'
 import { HISTORY_TEXT } from './tree/sidebarText'
+import { RESPONSE_TEXT } from './response/responseText'
+import { formatTime } from './response/responseHistory'
 import { CALLS_FILE_NAME, CSV_MEDIA_TYPE, callsCsv } from './response/callsCsv'
 import { shownUrl } from './shownUrl'
 import { environmentForFolder, findActiveEnvironment, isFlowTab, isSpecTab, selectActiveTab, selectActiveVariables, selectResolvedVariables, useAppStore } from '../store/appStore'
@@ -135,6 +137,8 @@ function folderDeletionMessage(folder) {
   return TEXT.deleteFolderMessage(folder.name, requestCount, subfolderCount, parent ? parent.name : null)
 }
 
+
+const SENT_FIELDS = ['method', 'url', 'queryParams', 'headers', 'body', 'bodyType', 'graphqlQuery', 'graphqlVariables', 'auth', 'vars']
 
 let sendSequence = 0
 const lastSent = new WeakMap()
@@ -326,11 +330,11 @@ export function createWorkspaceActions(backend) {
     store().startTabRequest(tab.id, pendingId)
     const { auth, response, tests, extraction, sent: outgoing } = await execute(request, pendingId)
     if (outgoing) lastSent.set(response, outgoing)
-    store().finishTabRequest(tab.id, pendingId, response, { tests, extraction })
+    const sent = withoutBodyComments(withoutFormGiven(request))
+    store().finishTabRequest(tab.id, pendingId, response, { tests, extraction }, sent)
     if (auth.oauth2 !== tab.request.auth.oauth2) setToken(tab.id, auth.oauth2)
     if (!UNRECORDED_ERRORS.includes(response.error)) {
       const at = new Date().toISOString()
-      const sent = withoutBodyComments(withoutFormGiven(request))
       const responseId = await keptResponses.keep(response, sent)
       if (responseId) store().markKeptResponse(tab.id, response, responseId)
       store().addToHistory(sent, historyCallOf(response, at, { responseId }), historyLimits())
@@ -776,6 +780,17 @@ export function createWorkspaceActions(backend) {
     announceRemoval({ entry: { ...entry, calls: [compactCall(call)] }, isWhole: false })
   }
 
+  const restoreSentRequest = (tabId, { request, at, source }) => {
+    const text = RESPONSE_TEXT.history
+    const time = formatTime(at)
+    store().showConfirm(text.restoreTitle, text.restoreMessage({ time }), () => {
+      const sent = normalizeRequest(request)
+      const restored = source ? withoutActiveContent(sent) : sent
+      store().updateTabRequest(tabId, Object.fromEntries(SENT_FIELDS.map((field) => [field, restored[field]])))
+      store().showNotice(text.restored({ time }))
+    }, null, 'default', text.restoreConfirm)
+  }
+
   function saveLatestRequest() {
     const [latest] = store().requestHistory
     if (!activeTab().request.url && latest) openHistoryEntry(latest)
@@ -990,6 +1005,7 @@ export function createWorkspaceActions(backend) {
     undoHistoryRemoval,
     readKeptResponse: keptResponses.read,
     forgetKeptResponse: (responseId) => store().forgetKeptResponse(responseId),
+    restoreSentRequest,
     openSentRequest: (request) => store().openRequestTab({ ...normalizeRequest(request), id: '', timestamp: '' }),
     startKeepingResponses: keptResponses.start,
   }

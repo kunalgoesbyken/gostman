@@ -110,6 +110,7 @@ type PreparedPart struct {
 	Value       string  `json:"value,omitempty"`
 	File        *string `json:"file,omitzero"`
 	ContentType string  `json:"contentType,omitempty"`
+	Size        int64   `json:"size,omitempty"`
 }
 
 type Prepared struct {
@@ -159,6 +160,7 @@ type Response struct {
 	StreamEnd    string         `json:"streamEnd,omitempty"`
 	Timeline     *Timeline      `json:"timeline,omitempty"`
 	Sent         *SentBody      `json:"sent,omitempty"`
+	Request      *SentRequest   `json:"request,omitempty"`
 	Simulated    *Simulated     `json:"simulated,omitempty"`
 	Proxy        *ProxyDecision `json:"proxy,omitempty"`
 
@@ -176,6 +178,27 @@ type SentBody struct {
 	ContentType  string `json:"contentType"`
 	Size         int64  `json:"size"`
 	Truncated    bool   `json:"truncated"`
+}
+
+type SentPart struct {
+	Name        string `json:"name"`
+	Value       string `json:"value,omitempty"`
+	FileName    string `json:"fileName,omitempty"`
+	ContentType string `json:"contentType,omitempty"`
+	Size        int64  `json:"size"`
+}
+
+type SentRequest struct {
+	Method      string           `json:"method"`
+	URL         string           `json:"url"`
+	Headers     []TimelineHeader `json:"headers"`
+	Auth        string           `json:"auth,omitempty"`
+	BodyType    string           `json:"bodyType,omitempty"`
+	Body        *SentBody        `json:"body,omitempty"`
+	File        string           `json:"file,omitempty"`
+	Parts       []SentPart       `json:"parts,omitempty"`
+	Omitted     int              `json:"omitted,omitempty"`
+	Environment string           `json:"environment,omitempty"`
 }
 
 type Notification struct {

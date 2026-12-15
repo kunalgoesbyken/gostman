@@ -21,6 +21,10 @@ export const SOURCE_APP = 'app'
 export const SOURCE_KINDS = [SOURCE_APP, 'cli', 'mcp']
 const RESPONSE_ID = /^[0-9]{8}T[0-9]{9}Z-[0-9a-z]{8}(-[0-9a-f]{8})?$/
 const SOURCE_NAME_LIMIT = 80
+const HOST_LIMIT = 253
+const QUERY_LIMIT = 120
+
+const textOf = (value, limit) => (typeof value === 'string' ? value.slice(0, limit) : '')
 
 const responseIdOf = (value) => (typeof value === 'string' && RESPONSE_ID.test(value) ? value : '')
 
@@ -41,6 +45,8 @@ export function normalizeCall(raw) {
     size: measureOf(raw.size),
     responseId: responseIdOf(raw.responseId),
     source: sourceOf(raw.source),
+    host: textOf(raw.host, HOST_LIMIT),
+    query: textOf(raw.query, QUERY_LIMIT),
   }
 }
 
@@ -73,7 +79,7 @@ export const newestFirst = (calls) => [...calls].sort((first, second) => timeOf(
 
 export const recordCall = (calls, call, limit) => newestFirst([call, ...calls]).slice(0, Math.max(1, limit))
 
-export function compactCall({ at, statusCode, noResponse, reason, durationMs, size, responseId, source }) {
+export function compactCall({ at, statusCode, noResponse, reason, durationMs, size, responseId, source, host, query }) {
   return {
     at,
     ...(statusCode > 0 && { statusCode }),
@@ -83,6 +89,8 @@ export function compactCall({ at, statusCode, noResponse, reason, durationMs, si
     ...(size !== null && { size }),
     ...(responseId && { responseId }),
     ...(source && { source }),
+    ...(host && { host }),
+    ...(query && { query }),
   }
 }
 

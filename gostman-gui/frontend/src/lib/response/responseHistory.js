@@ -5,13 +5,14 @@ import { withoutBom } from '../json/bom'
 import { shortMomentText } from './callDisplay'
 import { ERROR_TITLES, textBody } from './response'
 import { RESPONSE_TEXT } from './responseText'
+import { requestText, sentViewOf } from './sentView'
 
 const RESPONSE_HISTORY_LIMIT = 10
 const MAX_KEPT_BODY = 2 * 1024 * 1024
 
-export function rememberResponse(history = [], response, at) {
+export function rememberResponse(history = [], response, at, request = null) {
   if (!response || (response.body || '').length > MAX_KEPT_BODY) return history
-  return [{ at, response }, ...history].slice(0, RESPONSE_HISTORY_LIMIT)
+  return [{ at, response, request }, ...history].slice(0, RESPONSE_HISTORY_LIMIT)
 }
 
 const isToday = (at) => new Date(at).toDateString() === new Date().toDateString()
@@ -50,6 +51,7 @@ const headerText = (response) => (response.headers || [])
   .join('\n')
 
 export const COMPARE_PARTS = {
-  body: { get label() { return RESPONSE_TEXT.history.bodyPart }, text: prettyText, language: (response) => (prettyJson(response) === null ? LANGUAGE_TEXT : LANGUAGE_JSON) },
-  headers: { get label() { return RESPONSE_TEXT.history.headersPart }, text: headerText, language: () => LANGUAGE_TEXT },
+  body: { get label() { return RESPONSE_TEXT.history.bodyPart }, text: ({ response }) => prettyText(response), language: ({ response }) => (prettyJson(response) === null ? LANGUAGE_TEXT : LANGUAGE_JSON) },
+  headers: { get label() { return RESPONSE_TEXT.history.headersPart }, text: ({ response }) => headerText(response), language: () => LANGUAGE_TEXT },
+  request: { get label() { return RESPONSE_TEXT.history.requestPart }, text: ({ response, request }) => requestText(sentViewOf(response, request)), language: () => LANGUAGE_TEXT },
 }

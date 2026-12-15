@@ -214,7 +214,7 @@ func writePart(writer *multipart.Writer, part filePart, substitute func(string) 
 	key := substitute(part.Key)
 	if !part.isFile() {
 		value := substitute(part.Value)
-		return PreparedPart{Name: key, Value: value}, writer.WriteField(key, value)
+		return PreparedPart{Name: key, Value: value, Size: int64(len(value))}, writer.WriteField(key, value)
 	}
 
 	header := textproto.MIMEHeader{}
@@ -225,7 +225,10 @@ func writePart(writer *multipart.Writer, part filePart, substitute func(string) 
 		if _, err := writer.CreatePart(header); err != nil {
 			return described, err
 		}
-		return described, stream.attach(part.FileName, part.Path)
+		attached := stream.attached
+		err := stream.attach(part.FileName, part.Path)
+		described.Size = stream.attached - attached
+		return described, err
 	}
 
 	described := PreparedPart{Name: key, File: &part.FileName, ContentType: part.contentType()}
@@ -233,6 +236,7 @@ func writePart(writer *multipart.Writer, part filePart, substitute func(string) 
 	if err != nil {
 		return described, err
 	}
+	described.Size = int64(len(data))
 	header.Set("Content-Type", described.ContentType)
 	target, err := writer.CreatePart(header)
 	if err != nil {

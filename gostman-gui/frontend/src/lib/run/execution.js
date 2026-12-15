@@ -36,6 +36,7 @@ import { checkValues, environmentProblem, promptNames, referenceTargets, resolve
 import { ENVIRONMENT_TEXT } from '../variables/environmentText'
 import { isPromptName } from '../variables/variableNames'
 import { shownUrl } from '../shownUrl'
+import { withSentRequest } from '../response/sentRequest'
 import { sampleTransport } from '../response/sampleResponses'
 import { isSampleRequest } from '../features/samples'
 import { environmentFor, scriptLayersFor, selectScriptHosts, useAppStore, variableTextFor } from '../../store/appStore'
@@ -390,8 +391,10 @@ export function createExecutor(backend, { boundWaits = false } = {}) {
       runs.push(contractRun)
       runs.push(outputRun(response))
     }
-    const resolvedUrl = shownUrl(response.url, resolveLayers(scopeLayers(store(), request, referenced)), outgoing.auth)
-    return { auth: request.auth, response, tests: report(runs), extraction, resolvedUrl, operation: contractRun?.operation || '', spec: contractRun?.spec || '', sent: { request: outgoing, variables: variablesText(request, referenced) } }
+    const layers = resolveLayers(scopeLayers(store(), request, referenced))
+    const resolvedUrl = shownUrl(response.url, layers, outgoing.auth)
+    const environment = environmentFor(store(), request)?.name ?? ''
+    return { auth: request.auth, response: withSentRequest(response, { resolved: layers, auth: outgoing.auth, environment }), tests: report(runs), extraction, resolvedUrl, operation: contractRun?.operation || '', spec: contractRun?.spec || '', sent: { request: outgoing, variables: variablesText(request, referenced) } }
   }
 
   return async function execute(original, sendId, prompts = askEveryTime) {
