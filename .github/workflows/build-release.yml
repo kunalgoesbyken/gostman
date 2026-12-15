@@ -265,8 +265,13 @@ jobs:
       - name: Take the notes of this version from the changelog
         env:
           VERSION: ${{ needs.plan.outputs.version }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           awk -v heading="## [$VERSION]" 'index($0, heading) == 1 { found = 1; next } found && /^## \[/ { exit } found' CHANGELOG.md > release-notes.md
+          previous="$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --limit 1 --json tagName --jq '.[0].tagName')"
+          if [ -n "$previous" ]; then
+            printf '\n**Full changelog**: https://github.com/%s/compare/%s...v%s\n' "$GITHUB_REPOSITORY" "$previous" "$VERSION" >> release-notes.md
+          fi
 
       - name: Write the checksums the desktop updater verifies
         working-directory: artifacts
@@ -302,7 +307,6 @@ jobs:
             artifacts/gostman-cli-*
             artifacts/SHA256SUMS
             artifacts/SHA256SUMS.sig
-          generate_release_notes: true
 
   image:
     needs: [plan, release]
