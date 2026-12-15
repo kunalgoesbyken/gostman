@@ -27,7 +27,6 @@
     "named": "{{file}}: colecția {{collection}} este în formatul v1 al Postman; exportați-o din Postman ca Collection v2.1 și importați acel fișier.",
     "numbered": "{{file}}: colecția numărul {{number}} este în formatul v1 al Postman; exportați-o din Postman ca Collection v2.1 și importați acel fișier."
   },
-  "tooMany": "Au fost importate doar primele {{count}} cereri.",
   "tooManyItems": "Au fost citite doar primele {{count}} elemente; restul au fost omise.",
   "empty": "Nu există nimic de importat: nu au fost găsite cereri, dosare sau medii.",
   "notFormat": "{{file}} nu este în formatul {{format}}.",

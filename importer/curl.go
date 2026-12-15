@@ -66,7 +66,7 @@ func curlRequestName(request engine.Request) string {
 }
 
 func (c *collector) readCurl(doc document) {
-	entries := engine.ParseCurlScript(doc.file.Text, maxRequests+1)
+	entries := engine.ParseCurlScript(doc.file.Text, c.limit+1)
 	name := strings.TrimSuffix(doc.file.Name, path.Ext(doc.file.Name))
 	c.read(name, FormatCurl, func() {
 		unread := 0

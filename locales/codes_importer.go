@@ -129,7 +129,6 @@ const (
 	ImporterStagePre                     Code = "importerMessages.stage.pre"
 	ImporterStageTest                    Code = "importerMessages.stage.test"
 	ImporterTlsKept                      Code = "importerMessages.tlsKept"
-	ImporterTooMany                      Code = "importerMessages.tooMany"
 	ImporterTooManyExamples              Code = "importerMessages.tooManyExamples"
 	ImporterTooManyItems                 Code = "importerMessages.tooManyItems"
 	ImporterUnitTestTarget               Code = "importerMessages.unitTestTarget"

@@ -21,7 +21,6 @@
     "named": "{{file}}：コレクション{{collection}}はPostmanのv1形式です。PostmanからCollection v2.1としてエクスポートし、そのファイルをインポートしてください。",
     "numbered": "{{file}}：コレクション{{number}}番はPostmanのv1形式です。PostmanからCollection v2.1としてエクスポートし、そのファイルをインポートしてください。"
   },
-  "tooMany": "最初の{{count}}件のリクエストだけをインポートしました。",
   "tooManyItems": "最初の{{count}}個の項目だけを読み込み、残りは除外しました。",
   "empty": "インポートするものがありません。リクエスト、フォルダー、環境が見つかりませんでした。",
   "notFormat": "{{file}}は{{format}}形式ではありません。",

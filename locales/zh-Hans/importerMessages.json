@@ -21,7 +21,6 @@
     "named": "{{file}}：集合 {{collection}} 采用 Postman 的 v1 格式；请从 Postman 中将其导出为 Collection v2.1，再导入该文件。",
     "numbered": "{{file}}：第 {{number}} 个集合采用 Postman 的 v1 格式；请从 Postman 中将其导出为 Collection v2.1，再导入该文件。"
   },
-  "tooMany": "只导入了前 {{count}} 个请求。",
   "tooManyItems": "只读取了前 {{count}} 项，其余已排除。",
   "empty": "没有可导入的内容：未找到请求、文件夹或环境。",
   "notFormat": "{{file}} 不是 {{format}} 格式。",

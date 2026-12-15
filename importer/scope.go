@@ -27,6 +27,9 @@ type scopedFolder struct {
 
 func (c *collector) addScopedFolder(name, parentID string, settings scope) string {
 	id := c.addFolder(name, parentID)
+	if c.full {
+		return id
+	}
 	folder := &c.Folders[len(c.Folders)-1]
 	folder.Description = settings.description
 	folder.Headers = jsonList(settings.headers)

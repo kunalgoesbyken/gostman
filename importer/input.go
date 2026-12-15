@@ -16,9 +16,9 @@ import (
 
 const (
 	DefaultMaxBytes = 128 << 20
+	bytesPerItem    = 1 << 10
 	maxFiles        = 5000
 	maxFolderDepth  = 32
-	maxRequests     = 20000
 	maxNameRunes    = 200
 	maxMethodLength = 16
 )

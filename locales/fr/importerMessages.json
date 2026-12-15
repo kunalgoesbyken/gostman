@@ -27,7 +27,6 @@
     "named": "{{file}} : la collection {{collection}} est au format v1 de Postman ; exportez-la depuis Postman en Collection v2.1 et importez ce fichier.",
     "numbered": "{{file}} : la collection numéro {{number}} est au format v1 de Postman ; exportez-la depuis Postman en Collection v2.1 et importez ce fichier."
   },
-  "tooMany": "Seules les {{count}} premières requêtes ont été importées.",
   "tooManyItems": "Seuls les {{count}} premiers éléments ont été lus ; le reste a été exclu.",
   "empty": "Il n’y a rien à importer : aucune requête, aucun dossier ni aucun environnement n’a été trouvé.",
   "notFormat": "{{file}} n’est pas au format {{format}}.",

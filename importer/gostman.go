@@ -162,7 +162,7 @@ func (c *collector) gostmanFolders(raw []json.RawMessage, ids idMap) {
 		c.withoutProxy(&folder.Proxy, folder.Name)
 		folder.CollectionVariablesMeta = c.withoutReferences(folder.Name, folder.CollectionVariablesMeta)
 		c.flagScripts(folder.Name, folder.PreScript, folder.PostScript)
-		c.Folders = append(c.Folders, folder)
+		c.keepFolder(folder)
 	}
 }
 
