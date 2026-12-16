@@ -39,6 +39,11 @@ const (
 	actionAuth     = "auth"
 )
 
+const (
+	SandboxWorkerPrefix = "/assets/sandbox.worker."
+	SandboxPolicy       = "default-src 'none'; script-src 'unsafe-eval'"
+)
+
 func relayNetwork() *engine.Network {
 	network, err := engine.NewNetwork(engine.NetworkConfig{ProxyMode: engine.ProxySystem, Advice: engine.RelayAdvice})
 	if err != nil {
@@ -198,7 +203,7 @@ func publicHost(r *http.Request) string {
 func send(r *http.Request) engine.Response {
 	var request engine.Request
 	if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
-		return engine.Failure(engine.ErrorConfig, "the request could not be read: "+err.Error())
+		return unreadable(err)
 	}
 	return engine.MarkProxied(engine.Send(r.Context(), request, Policy))
 }
@@ -206,7 +211,7 @@ func send(r *http.Request) engine.Response {
 func streamEvents(w http.ResponseWriter, r *http.Request) {
 	var request engine.Request
 	if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
-		writeJSON(w, engine.Failure(engine.ErrorConfig, "the request could not be read: "+err.Error()))
+		writeJSON(w, unreadable(err))
 		return
 	}
 	w.Header().Set("Content-Type", "application/x-ndjson")
@@ -271,6 +276,17 @@ func parseCurl(r *http.Request) curlResult {
 	return curlResult{Request: &request}
 }
 
+func capped[R any](reply, tooLarge R) R {
+	if encoded, err := json.Marshal(reply); err == nil && len(encoded) > maxOpenAPIReplyBytes {
+		return tooLarge
+	}
+	return reply
+}
+
+func unreadable(err error) engine.Response {
+	return engine.Failure(engine.ErrorConfig, "the request could not be read: "+err.Error())
+}
+
 func readOpenAPI(r *http.Request) openapi.Reply {
 	var query openapi.Query
 	if err := json.NewDecoder(r.Body).Decode(&query); err != nil {
@@ -278,10 +294,7 @@ func readOpenAPI(r *http.Request) openapi.Reply {
 	}
 	query.Source.Path = ""
 	reply := openapi.Handle(r.Context(), query, openapi.Options{Policy: Policy, MaxBytes: maxOpenAPIBytes, MaxRefs: maxOpenAPIRefs})
-	if encoded, err := json.Marshal(reply); err == nil && len(encoded) > maxOpenAPIReplyBytes {
-		return openapi.Reply{Error: "the answer is too large for the web app, so it is read in smaller parts"}
-	}
-	return reply
+	return capped(reply, openapi.Reply{Error: "the answer is too large for the web app, so it is read in smaller parts"})
 }
 
 func lintSpec(r *http.Request) lint.Reply {
@@ -291,10 +304,7 @@ func lintSpec(r *http.Request) lint.Reply {
 	}
 	query.Source = openapi.Source{Text: query.Source.Text, URL: query.Source.URL}
 	reply := lint.Handle(r.Context(), query, openapi.Options{Policy: Policy, MaxBytes: maxOpenAPIBytes})
-	if encoded, err := json.Marshal(reply); err == nil && len(encoded) > maxOpenAPIReplyBytes {
-		return lint.Reply{Error: "the findings are too many to show in the web app"}
-	}
-	return reply
+	return capped(reply, lint.Reply{Error: "the findings are too many to show in the web app"})
 }
 
 const diffTimeLimit = 20 * time.Second
@@ -309,10 +319,7 @@ func diffSpecs(r *http.Request) diff.Reply {
 	ctx, cancel := context.WithTimeout(r.Context(), diffTimeLimit)
 	defer cancel()
 	reply := diff.Handle(ctx, query, openapi.Options{Policy: Policy, MaxBytes: maxOpenAPIBytes})
-	if encoded, err := json.Marshal(reply); err == nil && len(encoded) > maxOpenAPIReplyBytes {
-		return diff.Reply{Error: "the changes are too many to show in the web app"}
-	}
-	return reply
+	return capped(reply, diff.Reply{Error: "the changes are too many to show in the web app"})
 }
 
 func writeImport(w http.ResponseWriter, r *http.Request) {
@@ -463,7 +470,7 @@ func describeGrpc(r *http.Request) describeResult {
 func invokeGrpc(r *http.Request) engine.Response {
 	var call rpc.Call
 	if err := json.NewDecoder(r.Body).Decode(&call); err != nil {
-		return engine.Failure(engine.ErrorConfig, "the request could not be read: "+err.Error())
+		return unreadable(err)
 	}
 	return rpc.Invoke(r.Context(), call, Policy)
 }
@@ -483,7 +490,7 @@ func describeMcp(r *http.Request) catalogResult {
 func invokeMcp(r *http.Request) engine.Response {
 	var call mcpclient.Call
 	if err := json.NewDecoder(r.Body).Decode(&call); err != nil {
-		return engine.Failure(engine.ErrorConfig, "the request could not be read: "+err.Error())
+		return unreadable(err)
 	}
 	return mcpclient.Invoke(r.Context(), call, Policy)
 }

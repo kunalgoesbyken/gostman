@@ -9,6 +9,7 @@ import (
 	"runtime"
 	"strings"
 
+	handler "github.com/kunalgoesbyken/gostman/api"
 	"github.com/wailsapp/wails/v2"
 	"github.com/wailsapp/wails/v2/pkg/menu"
 	"github.com/wailsapp/wails/v2/pkg/options"
@@ -21,16 +22,14 @@ import (
 var assets embed.FS
 
 const (
-	sandboxWorkerPrefix = "/assets/sandbox.worker."
-	sandboxPolicy       = "default-src 'none'; script-src 'unsafe-eval'"
-	singleInstanceID    = "app.gostman.desktop"
-	maxWindowSide       = 16384
+	singleInstanceID = "app.gostman.desktop"
+	maxWindowSide    = 16384
 )
 
 func isolateSandbox(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if strings.HasPrefix(r.URL.Path, sandboxWorkerPrefix) {
-			w.Header().Set("Content-Security-Policy", sandboxPolicy)
+		if strings.HasPrefix(r.URL.Path, handler.SandboxWorkerPrefix) {
+			w.Header().Set("Content-Security-Policy", handler.SandboxPolicy)
 		}
 		next.ServeHTTP(w, r)
 	})
