@@ -1,4 +1,5 @@
 import { isGrpcRequest } from '../grpc/grpc'
+import { requestAfterPast } from '../response/pastRequest'
 import { withInheritance } from '../request/inheritance'
 import { isMcpRequest } from '../mcp/mcp'
 import { getPreferences } from '../appearance/preferences'
@@ -18,7 +19,7 @@ export function createTabActions(backend, attempt, cancelTab, flows, specs) {
   function isDirty(tab) {
     if (isFlowTab(tab)) return flows.isDirty(tab)
     if (isSpecTab(tab)) return specs.isDirty(tab)
-    return isRequestDirty(tab.request, savedFor(tab))
+    return isRequestDirty(requestAfterPast(tab), savedFor(tab))
   }
 
   const closeAll = (tabs) => {

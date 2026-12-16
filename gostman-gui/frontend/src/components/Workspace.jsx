@@ -548,7 +548,8 @@ export function LoadedWorkspace({ backend, onBack }) {
                     onForgetKept={actions.forgetKeptResponse}
                     onRemoveHistory={actions.removeHistoryEntry}
                     onOpenSent={actions.openSentRequest}
-                    onRestoreSent={actions.restoreSentRequest}
+                    onShowPast={actions.showPastRequest}
+                    onLeavePast={actions.leavePastRequest}
                     onSaveExample={actions.examples.saveResponse}
                     onExplain={isAiOn ? () => actions.ai.start(TASK_EXPLAIN) : null}
                     onTrust={actions.storage?.confirmTrustAndSend}

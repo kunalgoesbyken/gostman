@@ -1,8 +1,12 @@
+import { requestAfterPast } from '../lib/response/pastRequest'
+
 const MAX_SESSIONS = 12
 
 export const NO_WORKSPACE = { path: '', name: '', workspaces: [], problems: [], notice: '' }
 
-const sessionOf = ({ tabs, activeTabId, nextTabId, requests }) => ({ tabs, activeTabId, nextTabId, requests })
+const settledTab = (tab) => (tab.pastRequest ? { ...tab, request: requestAfterPast(tab), pastRequest: null } : tab)
+
+const sessionOf = ({ tabs, activeTabId, nextTabId, requests }) => ({ tabs: tabs.map(settledTab), activeTabId, nextTabId, requests })
 
 const newest = (sessions) => Object.fromEntries(Object.entries(sessions).slice(-MAX_SESSIONS))
 

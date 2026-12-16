@@ -24,8 +24,8 @@ const ACTIVE_TAB = "[role=tab][tabindex=\"0\"]"
 
 const Tab = memo(function Tab({ tab, saved, isActive, dropPlace, isDragged, onSelect, onClose, onCloseFromKeyboard, onPin, onOpenMenu, onPointerDown, onStep }) {
   const tabRef = useRef(null)
-  const { request, flowDraft, specDraft } = tab
-  const isDirty = useMemo(() => isTabDirty({ flowId: tab.flowId, flowDraft, specId: tab.specId, specDraft, request }, saved), [tab.flowId, flowDraft, tab.specId, specDraft, request, saved])
+  const { request, pastRequest, flowDraft, specDraft } = tab
+  const isDirty = useMemo(() => isTabDirty({ flowId: tab.flowId, flowDraft, specId: tab.specId, specDraft, request, pastRequest }, saved), [tab.flowId, flowDraft, tab.specId, specDraft, request, pastRequest, saved])
   const title = tabTitle(tab)
   const fromHistory = Boolean(tab.historyId) && !request.id
   const hint = tabHint(tab)
