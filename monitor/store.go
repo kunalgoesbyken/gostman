@@ -56,7 +56,7 @@ func UserRuns(path string) (string, error) {
 }
 
 func Locate(path string) (string, error) {
-	if state, err := workspace.Inspect(path); err == nil && state == workspace.Existing {
+	if workspace.IsWorkspace(path) {
 		absolute, err := filepath.Abs(path)
 		if err != nil {
 			return "", err

@@ -14,11 +14,6 @@ func isDirectory(path string) bool {
 	return err == nil && info.IsDir()
 }
 
-func isWorkspace(root string) bool {
-	state, err := workspace.Inspect(root)
-	return err == nil && state == workspace.Existing
-}
-
 func loadWorkspace(root string) (Collection, error) {
 	state, err := workspace.Inspect(root)
 	if err != nil {
