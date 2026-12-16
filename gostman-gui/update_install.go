@@ -204,13 +204,13 @@ func (a *App) CancelUpdate() {
 }
 
 type updateTarget struct {
-	version string
+	version   string
 	asset     githubAsset
 	companion githubAsset
 	sums      releaseChecksums
 	plan      installPlan
-	client  *http.Client
-	key     ed25519.PublicKey
+	client    *http.Client
+	key       ed25519.PublicKey
 }
 
 type updateFailure struct {

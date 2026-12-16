@@ -28,14 +28,14 @@ type CertificateFiles struct {
 }
 
 type Settings struct {
-	ProxyMode      string             `json:"proxyMode"`
-	ProxyURL       string             `json:"proxyUrl"`
-	ProxyBypass    string             `json:"proxyBypass"`
-	ProxyAuth      string             `json:"proxyAuth"`
-	Certificates   []CertificateFiles `json:"certificates"`
-	CAFile         string             `json:"caFile"`
-	Resolve        []string           `json:"resolve"`
-	IPFamily       string             `json:"ipFamily"`
+	ProxyMode    string             `json:"proxyMode"`
+	ProxyURL     string             `json:"proxyUrl"`
+	ProxyBypass  string             `json:"proxyBypass"`
+	ProxyAuth    string             `json:"proxyAuth"`
+	Certificates []CertificateFiles `json:"certificates"`
+	CAFile       string             `json:"caFile"`
+	Resolve      []string           `json:"resolve"`
+	IPFamily     string             `json:"ipFamily"`
 }
 
 func (s *Settings) UnmarshalJSON(data []byte) error {
@@ -129,14 +129,14 @@ func certificateFiles(certificates []CertificateFiles) []engine.CertificateFiles
 
 func globalConfig(settings Settings) (engine.NetworkConfig, error) {
 	files := engine.NetworkFiles{
-		ProxyMode:      settings.ProxyMode,
-		ProxyURL:       settings.ProxyURL,
-		ProxyBypass:    settings.ProxyBypass,
-		ProxyLevel:     engine.ProxyLevelApp,
-		ProxyAuth:      settings.ProxyAuth,
-		Certificates:   certificateFiles(settings.Certificates),
-		Resolve:        settings.Resolve,
-		IPFamily:       settings.IPFamily,
+		ProxyMode:    settings.ProxyMode,
+		ProxyURL:     settings.ProxyURL,
+		ProxyBypass:  settings.ProxyBypass,
+		ProxyLevel:   engine.ProxyLevelApp,
+		ProxyAuth:    settings.ProxyAuth,
+		Certificates: certificateFiles(settings.Certificates),
+		Resolve:      settings.Resolve,
+		IPFamily:     settings.IPFamily,
 	}
 	if settings.CAFile != "" {
 		files.CAFiles = []string{settings.CAFile}

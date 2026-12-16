@@ -129,16 +129,11 @@ func knownRoot(root string) string {
 	return root
 }
 
-func isExistingWorkspace(path string) bool {
-	state, err := workspace.Inspect(path)
-	return err == nil && state == workspace.Existing
-}
-
 func workspaceAroundFolder(folder string) (string, bool) {
-	if isExistingWorkspace(folder) {
+	if workspace.IsWorkspace(folder) {
 		return folder, true
 	}
-	if nested := filepath.Join(folder, nestedWorkspace); isExistingWorkspace(nested) {
+	if nested := filepath.Join(folder, nestedWorkspace); workspace.IsWorkspace(nested) {
 		return nested, true
 	}
 	return workspace.FindRoot(filepath.Dir(folder))

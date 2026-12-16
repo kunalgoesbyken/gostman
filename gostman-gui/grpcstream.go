@@ -1,7 +1,6 @@
 package main
 
 import (
-	"context"
 	"errors"
 	"sync"
 	"time"
@@ -29,9 +28,8 @@ var (
 )
 
 func (a *App) StreamGrpc(id string, call rpc.Call) engine.Response {
-	ctx, cancel := context.WithCancel(a.ctx)
-	a.track(id, cancel)
-	defer a.release(id)
+	ctx, release := a.tracked(id, 0)
+	defer release()
 	defer forgetLive(id)
 
 	emit := func(events []rpc.Event) {

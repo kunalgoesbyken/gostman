@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/kunalgoesbyken/gostman/engine"
@@ -150,10 +151,10 @@ type HistoryEntry struct {
 }
 
 type HistoryCall struct {
-	At         string `json:"at"`
-	StatusCode int    `json:"statusCode,omitempty"`
-	NoResponse bool   `json:"noResponse,omitempty"`
-	Reason     string `json:"reason,omitempty"`
+	At         string            `json:"at"`
+	StatusCode int               `json:"statusCode,omitempty"`
+	NoResponse bool              `json:"noResponse,omitempty"`
+	Reason     string            `json:"reason,omitempty"`
 	DurationMs *int64            `json:"durationMs,omitempty"`
 	Size       *int64            `json:"size,omitempty"`
 	ResponseID string            `json:"responseId,omitempty"`
@@ -352,9 +353,8 @@ func removeIfPresent(paths ...string) error {
 }
 
 func (a *App) SendRequest(id string, request engine.Request) engine.Response {
-	ctx, cancel := context.WithCancel(a.ctx)
-	a.track(id, cancel)
-	defer a.release(id)
+	ctx, release := a.tracked(id, 0)
+	defer release()
 
 	return engine.Send(ctx, request, a.sendPolicy())
 }
@@ -365,6 +365,18 @@ func (a *App) CancelRequest(id string) {
 	if cancel, ok := a.inFlight[id]; ok {
 		cancel()
 	}
+}
+
+func (a *App) tracked(id string, timeout time.Duration) (context.Context, func()) {
+	var ctx context.Context
+	var cancel context.CancelFunc
+	if timeout > 0 {
+		ctx, cancel = context.WithTimeout(a.ctx, timeout)
+	} else {
+		ctx, cancel = context.WithCancel(a.ctx)
+	}
+	a.track(id, cancel)
+	return ctx, func() { a.release(id) }
 }
 
 func (a *App) track(id string, cancel context.CancelFunc) {

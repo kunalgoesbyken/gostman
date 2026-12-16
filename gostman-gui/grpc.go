@@ -1,8 +1,6 @@
 package main
 
 import (
-	"context"
-
 	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/rpc"
 )
@@ -12,9 +10,8 @@ func (a *App) DescribeGrpc(target rpc.Target) (rpc.Schema, error) {
 }
 
 func (a *App) InvokeGrpc(id string, call rpc.Call) engine.Response {
-	ctx, cancel := context.WithCancel(a.ctx)
-	a.track(id, cancel)
-	defer a.release(id)
+	ctx, release := a.tracked(id, 0)
+	defer release()
 
 	return rpc.Invoke(ctx, call, a.sendPolicy())
 }

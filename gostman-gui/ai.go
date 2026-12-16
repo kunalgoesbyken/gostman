@@ -87,9 +87,8 @@ func aiFailure(err error) *ai.Error {
 }
 
 func (a *App) withAiKey(id string, config ai.Config, call func(ctx context.Context, key string) error) *ai.Error {
-	ctx, cancel := context.WithCancel(a.ctx)
-	a.track(id, cancel)
-	defer a.release(id)
+	ctx, release := a.tracked(id, 0)
+	defer release()
 	key, problem := boundAiKey(config)
 	if problem != nil {
 		return problem
