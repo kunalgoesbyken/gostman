@@ -353,26 +353,26 @@ func bruRows(entries []bruEntry) []row {
 func (c *collector) brunoAuth(file bruFile, mode string) (engine.Auth, bool) {
 	value := func(key string) string { return file.value("auth:"+mode, key) }
 	switch mode {
-	case authNone, authInherit:
+	case authNone, engine.AuthInherit:
 		return engine.Auth{}, mode == authNone
-	case authBasic, authDigest:
+	case engine.AuthBasic, engine.AuthDigest:
 		return credentialsAuth(mode, value("username"), value("password")), true
-	case authBearer:
+	case engine.AuthBearer:
 		return bearerAuth(value("token")), true
-	case authNTLM:
+	case engine.AuthNTLM:
 		return ntlmAuth(value("username"), value("password"), value("domain")), true
-	case authAWS:
+	case engine.AuthAWSV4:
 		return awsAuth(value("accessKeyId"), value("secretAccessKey"), value("sessionToken"), value("region"), value("service")), true
-	case authAPIKey:
+	case engine.AuthAPIKey:
 		return apiKeyAuth(value("key"), value("value"), value("placement") == "queryparams"), true
-	case authOAuth1:
+	case engine.AuthOAuth1:
 		return brunoOAuth1(value), true
 	case brunoEdgeGrid:
-		return engine.Auth{Type: authEdgeGrid, EdgeGrid: engine.EdgeGridAuth{
+		return engine.Auth{Type: engine.AuthEdgeGrid, EdgeGrid: engine.EdgeGridAuth{
 			ClientToken: value("clientToken"), ClientSecret: value("clientSecret"), AccessToken: value("accessToken"),
 			Nonce: value("nonce"), Timestamp: value("timestamp"), HeadersToSign: value("headersToSign"), MaxBody: value("maxBodySize"),
 		}}, true
-	case authOAuth2:
+	case engine.AuthOAuth2:
 		auth, ok := oauth2Auth(oauth2Fields{
 			Grant: value("grant_type"), AuthURL: value("authorization_url"), TokenURL: value("access_token_url"),
 			ClientID: value("client_id"), ClientSecret: value("client_secret"), Scope: value("scope"),
@@ -390,7 +390,7 @@ func brunoOAuth1(value func(string) string) engine.Auth {
 	if _, isFile := fileReference(privateKey); isFile {
 		privateKey = ""
 	}
-	return engine.Auth{Type: authOAuth1, OAuth1: engine.OAuth1Auth{
+	return engine.Auth{Type: engine.AuthOAuth1, OAuth1: engine.OAuth1Auth{
 		ConsumerKey: value("consumer_key"), ConsumerSecret: value("consumer_secret"), Token: value("access_token"),
 		TokenSecret: value("token_secret"), SignatureMethod: value("signature_method"), PrivateKey: privateKey,
 		Realm: value("realm"), Callback: value("callback_url"), Verifier: value("verifier"), Nonce: value("nonce"),
@@ -432,7 +432,7 @@ func (c *collector) importBrunoRequest(ctx treeContext, file brunoFile, folderID
 		}
 		c.brunoHTTP(bru, block, &request)
 	}
-	if mode := bru.value(block, "auth"); mode != "" && mode != authInherit {
+	if mode := bru.value(block, "auth"); mode != "" && mode != engine.AuthInherit {
 		auth, supported := c.brunoAuth(bru, mode)
 		request.auth = c.checkedAuth(name, auth, supported)
 	}
@@ -529,21 +529,21 @@ func brunoMethod(file bruFile) string {
 func (c *collector) brunoBody(file bruFile, method string, request *parts) {
 	switch file.value(method, "body") {
 	case "json":
-		request.body, request.bodyType = file.text("body:json"), bodyJSON
+		request.body, request.bodyType = file.text("body:json"), engine.BodyJSON
 	case "text", "sparql":
-		request.body, request.bodyType = file.text("body:"+file.value(method, "body")), bodyText
+		request.body, request.bodyType = file.text("body:"+file.value(method, "body")), engine.BodyText
 	case "xml":
-		request.body, request.bodyType = file.text("body:xml"), bodyXML
+		request.body, request.bodyType = file.text("body:xml"), engine.BodyXML
 	case "graphql":
 		request.method = methodGraphQL
 		request.graphqlQuery, request.graphqlVars = file.text("body:graphql"), file.text("body:graphql:vars")
 	case "formUrlEncoded":
-		request.body, request.bodyType = jsonList(keyedRows(bruRows(file.entries("body:form-urlencoded")))), bodyForm
+		request.body, request.bodyType = jsonList(keyedRows(bruRows(file.entries("body:form-urlencoded")))), engine.BodyForm
 	case "multipartForm":
 		rows := multipartRows(file.entries("body:multipart-form"))
-		request.body, request.bodyType, request.needsFiles = jsonList(rows), bodyMultipart, anyFile(rows)
+		request.body, request.bodyType, request.needsFiles = jsonList(rows), engine.BodyMultipart, anyFile(rows)
 	case "file":
-		request.bodyType, request.needsFiles = bodyBinary, true
+		request.bodyType, request.needsFiles = engine.BodyBinary, true
 	}
 }
 

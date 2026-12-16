@@ -81,21 +81,21 @@ func (c *collector) httpieBody(request *parts, body map[string]any) {
 	case "text":
 		content := object(body["text"])
 		request.body = text(content["value"])
-		request.bodyType = bodyText
+		request.bodyType = engine.BodyText
 		switch strings.ToLower(text(content["format"])) {
 		case "json":
-			request.bodyType = bodyJSON
+			request.bodyType = engine.BodyJSON
 		case "xml":
-			request.bodyType = bodyXML
+			request.bodyType = engine.BodyXML
 		}
 	case "form":
 		form := object(body["form"])
 		rows := httpieRows(form["fields"])
 		if form["isMultipart"] == true {
-			request.bodyType, request.body = bodyMultipart, jsonList(rows)
+			request.bodyType, request.body = engine.BodyMultipart, jsonList(rows)
 			return
 		}
-		request.bodyType, request.body = bodyForm, jsonList(rows)
+		request.bodyType, request.body = engine.BodyForm, jsonList(rows)
 	case "graphql":
 		graphql := object(body["graphql"])
 		request.method = methodGraphQL

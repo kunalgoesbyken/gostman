@@ -16,7 +16,7 @@ import (
 )
 
 const (
-	authOAuth2 = "oauth2"
+	AuthOAuth2 = "oauth2"
 
 	GrantClientCredentials = "client_credentials"
 	GrantPassword          = "password"
@@ -218,7 +218,7 @@ func clientRequest(exchange TokenExchange, address string, fields []row) Request
 			fields = append(fields, field("client_secret", config.ClientSecret))
 		}
 	} else {
-		request.Auth = Auth{Type: authBasic, Username: config.ClientID, Password: config.ClientSecret}
+		request.Auth = Auth{Type: AuthBasic, Username: config.ClientID, Password: config.ClientSecret}
 	}
 	request.Body = encodeRows(fields)
 	return request

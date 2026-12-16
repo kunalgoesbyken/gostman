@@ -79,7 +79,7 @@ func (c *collector) gostmanSettings(raw json.RawMessage) {
 	settings.Auth = withoutTokens(settings.Auth)
 	c.withoutProxy(&settings.Proxy, labelOuterSettings)
 	c.flagScripts(labelOuterSettings, settings.PreScript, settings.PostScript)
-	if settings.Auth.Type == authOAuth2 {
+	if settings.Auth.Type == engine.AuthOAuth2 {
 		c.flag(locales.ImporterOauth, labelOuterSettings)
 	}
 	c.Settings = &settings
@@ -192,7 +192,7 @@ func (c *collector) gostmanRequests(raw []json.RawMessage, folders, requests idM
 		request.Auth = withoutTokens(request.Auth)
 		request.Timestamp = ""
 		c.flagScripts(request.Name, request.PreScript, request.PostScript)
-		if request.Auth.Type == authOAuth2 {
+		if request.Auth.Type == engine.AuthOAuth2 {
 			c.flag(locales.ImporterOauth, request.Name)
 		}
 		c.keepRequest(request)

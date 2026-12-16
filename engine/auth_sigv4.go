@@ -12,7 +12,7 @@ import (
 )
 
 const (
-	authAWSV4 = "awsv4"
+	AuthAWSV4 = "awsv4"
 
 	sigV4Algorithm = "AWS4-HMAC-SHA256"
 	sigV4Date      = "20060102T150405Z"

@@ -3,13 +3,11 @@ package importer
 import (
 	"strings"
 
+	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/workspace"
 )
 
-const (
-	authNone    = "none"
-	authInherit = "inherit"
-)
+const authNone = "none"
 
 var emptyRows = map[string]bool{"": true, "{}": true, "[]": true}
 
@@ -82,7 +80,7 @@ func CarriesSettings(settings workspace.Settings) bool {
 		return true
 	case !emptyRows[strings.TrimSpace(settings.Headers)]:
 		return true
-	case settings.Auth.Type != "" && settings.Auth.Type != authInherit:
+	case settings.Auth.Type != "" && settings.Auth.Type != engine.AuthInherit:
 		return true
 	}
 	return strings.TrimSpace(settings.PreScript+settings.PostScript+settings.Assertions) != ""

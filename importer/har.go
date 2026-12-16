@@ -4,6 +4,7 @@ import (
 	"net/url"
 	"strings"
 
+	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/locales"
 )
 
@@ -169,7 +170,7 @@ func harBody(post map[string]any, request *parts) {
 	bodyType := bodyTypeOfMime(mime)
 	params := harParams(post["params"], bodyType)
 	switch {
-	case len(params) > 0 && (bodyType == bodyForm || bodyType == bodyMultipart):
+	case len(params) > 0 && (bodyType == engine.BodyForm || bodyType == engine.BodyMultipart):
 		request.body, request.bodyType = jsonList(params), bodyType
 		request.needsFiles = anyFile(params)
 	case text(post["text"]) != "":
@@ -181,7 +182,7 @@ func harParams(value any, bodyType string) []row {
 	var rows []row
 	for _, entry := range objects(value) {
 		candidate := row{Key: text(entry["name"]), Value: text(entry["value"]), Enabled: true}
-		if bodyType == bodyMultipart {
+		if bodyType == engine.BodyMultipart {
 			candidate.Type = rowTypeText
 			if fileName := text(entry["fileName"]); fileName != "" {
 				candidate = row{Key: candidate.Key, Enabled: true, Type: rowTypeFile, FileName: baseName(fileName), ContentType: text(entry["contentType"])}

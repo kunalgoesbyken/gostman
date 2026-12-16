@@ -7,7 +7,7 @@ import (
 	"github.com/Azure/go-ntlmssp"
 )
 
-const authNTLM = "ntlm"
+const AuthNTLM = "ntlm"
 
 type ntlmRoundTripper struct {
 	base     http.RoundTripper

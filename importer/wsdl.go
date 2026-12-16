@@ -5,6 +5,7 @@ import (
 	"strings"
 	"unicode"
 
+	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/locales"
 )
 
@@ -360,7 +361,7 @@ func (c *collector) soapRequest(operation wsdlOperation, version soapVersion, sc
 		method:   "POST",
 		url:      variableOpen + endpoint + variableClose,
 		body:     builder.envelope(version, body),
-		bodyType: bodyXML,
+		bodyType: engine.BodyXML,
 		headers:  soapHeaders(version, operation.action),
 	}
 	c.build(request, folderID)

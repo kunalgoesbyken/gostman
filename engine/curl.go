@@ -315,7 +315,7 @@ func (c *curlCommand) applyValue(kind, value string) {
 		c.formParts = append(c.formParts, textRow(value))
 	case "user":
 		username, password, _ := strings.Cut(value, ":")
-		c.request.Auth = Auth{Type: authBasic, Username: username, Password: password}
+		c.request.Auth = Auth{Type: AuthBasic, Username: username, Password: password}
 	case "cookie":
 		c.addHeader("Cookie", value)
 	case "user-agent":
@@ -331,7 +331,7 @@ func (c *curlCommand) applyValue(kind, value string) {
 	case "url-query":
 		c.query = append(c.query, urlEncodeData(value))
 	case "bearer":
-		c.request.Auth = Auth{Type: authBearer, Token: value}
+		c.request.Auth = Auth{Type: AuthBearer, Token: value}
 	case "proxy", "socks5", "socks5h", "proxy-user", "noproxy":
 		c.proxy.apply(kind, value)
 	case "url":
@@ -397,7 +397,7 @@ func (c *curlCommand) build() (Request, error) {
 	if request.Method == "" {
 		request.Method = c.impliedMethod()
 	}
-	if c.negotiate && (request.Auth.Type == "" || request.Auth.Type == authBasic) {
+	if c.negotiate && (request.Auth.Type == "" || request.Auth.Type == AuthBasic) {
 		request.Auth = NegotiateAuth(request.Auth)
 	}
 	request.Options.Proxy = c.proxy.setting()

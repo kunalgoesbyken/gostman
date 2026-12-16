@@ -159,7 +159,7 @@ func (c *collector) ramlAuth(node, api, schemes *yaml.Node, name string) *engine
 	}
 	scheme := ramlField(schemes, secured.Content[0].Value)
 	if strings.ToLower(ramlText(ramlField(scheme, "type"))) == ramlBasicScheme {
-		auth := credentialsAuth(authBasic, "{{username}}", "{{password}}")
+		auth := credentialsAuth(engine.AuthBasic, "{{username}}", "{{password}}")
 		return &auth
 	}
 	c.flagUnique(locales.ImporterAuthDropped, name)
@@ -185,12 +185,12 @@ func (c *collector) ramlBody(request *parts, body *yaml.Node, defaultType string
 	}
 	request.body, request.bodyType = text, bodyTypeOfMime(contentType)
 	if contentType == "" {
-		request.bodyType = bodyJSON
+		request.bodyType = engine.BodyJSON
 		if !strings.HasPrefix(strings.TrimSpace(text), "{") && !strings.HasPrefix(strings.TrimSpace(text), "[") {
-			request.bodyType = bodyText
+			request.bodyType = engine.BodyText
 		}
 	}
-	if request.bodyType == bodyForm || request.bodyType == bodyMultipart {
-		request.bodyType, request.body = bodyText, text
+	if request.bodyType == engine.BodyForm || request.bodyType == engine.BodyMultipart {
+		request.bodyType, request.body = engine.BodyText, text
 	}
 }

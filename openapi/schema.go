@@ -3,6 +3,8 @@ package openapi
 import (
 	"fmt"
 	"strings"
+
+	"github.com/kunalgoesbyken/gostman/engine"
 )
 
 const (
@@ -278,12 +280,12 @@ func (d *Document) mediaInfos(content map[string]any, doc *docCtx, mode exampleM
 
 func exampleText(contentType string, value any) string {
 	switch bodyKind(contentType) {
-	case bodyJSON:
+	case engine.BodyJSON:
 		if text, ok := value.(string); ok && looksLikeJSON(text) {
 			return text
 		}
 		return prettyJSON(value)
-	case bodyXML:
+	case engine.BodyXML:
 		if text, ok := value.(string); ok {
 			return text
 		}

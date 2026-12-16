@@ -16,7 +16,7 @@ import (
 )
 
 const (
-	authOAuth1 = "oauth1"
+	AuthOAuth1 = "oauth1"
 
 	oauth1NonceSize  = 16
 	oauth1HMACSHA1   = "HMAC-SHA1"

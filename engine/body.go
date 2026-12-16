@@ -27,10 +27,11 @@ const (
 	contentTypeBinary = "application/octet-stream"
 )
 
-var rawContentTypes = map[string]string{
+var DefaultContentTypes = map[string]string{
 	BodyJSON: contentTypeJSON,
 	BodyText: "text/plain",
 	BodyXML:  "application/xml",
+	BodyForm: contentTypeForm,
 }
 
 type filePart struct {
@@ -136,7 +137,7 @@ func rawBody(r Request, substitute func(string) string) ([]byte, string, error) 
 	if body == "" || (isJSON && strings.TrimSpace(body) == "") {
 		return nil, "", nil
 	}
-	contentType := rawContentTypes[r.BodyType]
+	contentType := DefaultContentTypes[r.BodyType]
 	if r.BodyType == "" && json.Valid([]byte(body)) {
 		contentType = contentTypeJSON
 	}
@@ -171,7 +172,7 @@ func formBody(raw string, substitute func(string) string) ([]byte, string, error
 	for _, p := range substitutePairs(pairs, substitute) {
 		fields = append(fields, url.QueryEscape(p.key)+"="+url.QueryEscape(p.value))
 	}
-	return []byte(strings.Join(fields, "&")), "application/x-www-form-urlencoded", nil
+	return []byte(strings.Join(fields, "&")), contentTypeForm, nil
 }
 
 func inline(stream *bodyStream) []byte {

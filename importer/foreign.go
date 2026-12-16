@@ -57,6 +57,24 @@ func classifyForeignText(name, source string) string {
 	return kindUnknown
 }
 
+func (c *collector) placeFolders(pending []map[string]any, folders map[string]string, parentOf, idOf func(map[string]any) string, add func(folder map[string]any, parent string) string) {
+	for round := 0; round < maxFolderDepth && len(pending) > 0; round++ {
+		var later []map[string]any
+		for _, folder := range pending {
+			parent, known := folders[parentOf(folder)]
+			if !known {
+				later = append(later, folder)
+				continue
+			}
+			folders[idOf(folder)] = add(folder, parent)
+		}
+		pending = later
+	}
+	if len(pending) > 0 {
+		c.warnDepth()
+	}
+}
+
 func fieldRows(value any, keyField, valueField string, enabled func(map[string]any) bool) []row {
 	var rows []row
 	for _, item := range objects(value) {

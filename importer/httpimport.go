@@ -20,10 +20,7 @@ const (
 	multipartBoundary   = "boundary"
 )
 
-var (
-	streamMethods       = map[string]bool{"WEBSOCKET": true, "GRPC": true}
-	defaultContentTypes = map[string]string{bodyJSON: "application/json", bodyText: "text/plain", bodyXML: "application/xml", bodyForm: "application/x-www-form-urlencoded"}
-)
+var streamMethods = map[string]bool{"WEBSOCKET": true, "GRPC": true}
 
 func (c *collector) readHTTP(docs []document) {
 	folders := map[string]string{}
@@ -157,12 +154,12 @@ func headerAuth(value string) (engine.Auth, bool) {
 	scheme = strings.ToLower(scheme)
 	fields := strings.Fields(rest)
 	switch {
-	case (scheme == authBasic || scheme == authDigest) && len(fields) == 2:
+	case (scheme == engine.AuthBasic || scheme == engine.AuthDigest) && len(fields) == 2:
 		return credentialsAuth(scheme, fields[0], fields[1]), true
-	case scheme == authBasic && len(fields) == 1 && strings.Contains(fields[0], ":"):
+	case scheme == engine.AuthBasic && len(fields) == 1 && strings.Contains(fields[0], ":"):
 		username, password, _ := strings.Cut(fields[0], ":")
-		return credentialsAuth(authBasic, username, password), true
-	case scheme == authBearer && len(fields) == 1:
+		return credentialsAuth(engine.AuthBasic, username, password), true
+	case scheme == engine.AuthBearer && len(fields) == 1:
 		return bearerAuth(fields[0]), true
 	}
 	return engine.Auth{}, false
@@ -180,25 +177,25 @@ func (c *collector) httpBody(request *parts, body, contentType string, graphQL b
 	}
 	if reference, isFile := fileReferencePath(body); isFile {
 		request.body = objectJSON(map[string]string{"fileName": baseName(reference)})
-		request.bodyType, request.needsFiles = bodyBinary, true
+		request.bodyType, request.needsFiles = engine.BodyBinary, true
 		return
 	}
 	request.body, request.bodyType = body, httpBodyType(body, contentType)
 	switch request.bodyType {
-	case bodyForm:
+	case engine.BodyForm:
 		request.body = jsonList(formRows(body))
-	case bodyMultipart:
+	case engine.BodyMultipart:
 		rows, ok := multipartBody(body, contentType)
 		if !ok {
-			request.bodyType = bodyText
+			request.bodyType = engine.BodyText
 			break
 		}
 		request.body, request.needsFiles = jsonList(rows), anyFile(rows)
 	}
-	if request.bodyType != bodyMultipart && mentionsFile(body) {
+	if request.bodyType != engine.BodyMultipart && mentionsFile(body) {
 		c.flag(locales.ImporterHttpBodyFile, request.name)
 	}
-	if request.bodyType == bodyMultipart || strings.EqualFold(strings.TrimSpace(contentType), defaultContentTypes[request.bodyType]) {
+	if request.bodyType == engine.BodyMultipart || strings.EqualFold(strings.TrimSpace(contentType), engine.DefaultContentTypes[request.bodyType]) {
 		request.headers = withoutContentType(request.headers)
 	}
 }
@@ -214,15 +211,15 @@ func resolveVariables(text string, variables map[string]string) string {
 
 func httpBodyType(body, contentType string) string {
 	if contentType != "" && !strings.Contains(contentType, variableOpen) {
-		if bodyType := bodyTypeOfMime(contentType); bodyType != bodyBinary {
+		if bodyType := bodyTypeOfMime(contentType); bodyType != engine.BodyBinary {
 			return bodyType
 		}
-		return bodyText
+		return engine.BodyText
 	}
 	if json.Valid([]byte(placeholdersAsNumbers(body))) {
-		return bodyJSON
+		return engine.BodyJSON
 	}
-	return bodyText
+	return engine.BodyText
 }
 
 func withoutContentType(headers []row) []row {

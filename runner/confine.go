@@ -122,7 +122,7 @@ func (s *session) signable(request Request) bool {
 		return true
 	}
 	effective := engine.InheritedAuth(request.Auth, request.layers())
-	if effective.Type != authOAuth2 {
+	if effective.Type != engine.AuthOAuth2 {
 		return true
 	}
 	return s.confine.Signs(originOf(request.URL, s.scoped(request)), TokenIdentity(effective.OAuth2))

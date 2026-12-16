@@ -12,7 +12,7 @@ import (
 )
 
 const (
-	authKerberos = "kerberos"
+	AuthKerberos = "kerberos"
 
 	negotiateScheme   = "negotiate"
 	negotiateLegs     = 4
@@ -54,8 +54,8 @@ var (
 )
 
 func NegotiateAuth(basic Auth) Auth {
-	auth := Auth{Type: authKerberos}
-	if basic.Type == authBasic {
+	auth := Auth{Type: AuthKerberos}
+	if basic.Type == AuthBasic {
 		auth.Kerberos = KerberosAuth{Username: basic.Username, Password: basic.Password}
 	}
 	return auth
@@ -81,7 +81,7 @@ func negotiateCause(err error) error {
 }
 
 func (p Policy) checkKerberos(r Request) error {
-	if r.Auth.Type != authKerberos || p.Kerberos != nil {
+	if r.Auth.Type != AuthKerberos || p.Kerberos != nil {
 		return nil
 	}
 	return p.kerberosRefusal()

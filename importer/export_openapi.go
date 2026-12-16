@@ -157,13 +157,16 @@ func openAPIBody(request workspace.Request) map[string]any {
 	var example any
 	switch {
 	case request.Method == methodGraphQL:
-		mime, example = "application/json", map[string]string{"query": request.GraphqlQuery}
-	case request.BodyType == bodyJSON:
-		mime, example = "application/json", jsonExample(request.Body)
-	case request.BodyType == bodyXML || request.BodyType == bodyText:
-		mime, example = bodyMime(request.BodyType), request.Body
-	case request.BodyType == bodyForm || request.BodyType == bodyMultipart:
-		mime = map[string]string{bodyForm: "application/x-www-form-urlencoded", bodyMultipart: "multipart/form-data"}[request.BodyType]
+		mime, example = engine.DefaultContentTypes[engine.BodyJSON], map[string]string{"query": request.GraphqlQuery}
+	case request.BodyType == engine.BodyJSON:
+		mime, example = engine.DefaultContentTypes[engine.BodyJSON], jsonExample(request.Body)
+	case request.BodyType == engine.BodyXML || request.BodyType == engine.BodyText:
+		mime, example = engine.DefaultContentTypes[request.BodyType], request.Body
+	case request.BodyType == engine.BodyForm || request.BodyType == engine.BodyMultipart:
+		mime = "multipart/form-data"
+		if request.BodyType == engine.BodyForm {
+			mime = engine.DefaultContentTypes[engine.BodyForm]
+		}
 		return map[string]any{"content": map[string]any{mime: map[string]any{"schema": formSchema(readRows(request.Body))}}}
 	default:
 		return nil
@@ -193,13 +196,13 @@ func formSchema(rows []row) map[string]any {
 
 func securityScheme(auth engine.Auth) (string, map[string]any) {
 	switch auth.Type {
-	case authBasic:
+	case engine.AuthBasic:
 		return "basicAuth", map[string]any{"type": "http", "scheme": "basic"}
-	case authBearer:
+	case engine.AuthBearer:
 		return "bearerAuth", map[string]any{"type": "http", "scheme": "bearer"}
-	case authDigest:
+	case engine.AuthDigest:
 		return "digestAuth", map[string]any{"type": "http", "scheme": "digest"}
-	case authAPIKey:
+	case engine.AuthAPIKey:
 		location := "header"
 		if auth.In == inQuery {
 			location = "query"

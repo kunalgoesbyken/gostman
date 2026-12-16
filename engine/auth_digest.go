@@ -17,7 +17,7 @@ import (
 )
 
 const (
-	authDigest = "digest"
+	AuthDigest = "digest"
 
 	digestScheme     = "digest"
 	digestSessionTag = "-SESS"
@@ -40,7 +40,7 @@ var (
 )
 
 func authRoute(r Request, origin *url.URL, policy Policy, base http.RoundTripper) http.RoundTripper {
-	if r.Auth.Type != authDigest && r.Auth.Type != authNTLM && r.Auth.Type != authKerberos {
+	if r.Auth.Type != AuthDigest && r.Auth.Type != AuthNTLM && r.Auth.Type != AuthKerberos {
 		return base
 	}
 	expansion, err := newSubstitution(r.Variables)
@@ -50,9 +50,9 @@ func authRoute(r Request, origin *url.URL, policy Policy, base http.RoundTripper
 	username, password := expansion.apply(r.Auth.Username), expansion.apply(r.Auth.Password)
 	authenticated := http.RoundTripper(digestRoundTripper{base: base, username: username, password: password})
 	switch r.Auth.Type {
-	case authNTLM:
+	case AuthNTLM:
 		authenticated = ntlmRoute(base, username, password, expansion.apply(r.Auth.Domain))
-	case authKerberos:
+	case AuthKerberos:
 		authenticated = negotiateRoute(expandedKerberos(r.Auth.Kerberos, expansion.apply), policy, base)
 	}
 	return originBound{origin: originOf(origin), authenticated: authenticated, plain: base}
