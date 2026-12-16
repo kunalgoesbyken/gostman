@@ -6,6 +6,7 @@ import { withRunStreamBudget } from '../run/runStream'
 import { flowAllowance } from '../scripting/limits'
 import { flowTurnInSandbox, sizeSandboxPool } from '../scripting/sandbox'
 import { isSocketAddress } from '../realtime/socketSessions'
+import { messageOf } from '../response/responseError'
 import { timelineHops } from '../response/timeline'
 import { RUNNER_TEXT } from '../run/runnerText'
 import { FLOW_ENGINE_TEXT } from './flowsText'
@@ -373,7 +374,7 @@ export function createFlowRunner(execute, cancel) {
       const done = await drive(tabId, run, flow, topLevel())
       if (done) patchRun(tabId, () => ({ status: done.outcome, message: done.message, finishedAt: new Date() }))
     } catch (error) {
-      if (!run.isStopped) patchRun(tabId, () => ({ status: 'failed', message: error?.message || String(error), finishedAt: new Date() }))
+      if (!run.isStopped) patchRun(tabId, () => ({ status: 'failed', message: messageOf(error), finishedAt: new Date() }))
     } finally {
       publish(tabId, run)
       if (active.get(tabId) === run) active.delete(tabId)

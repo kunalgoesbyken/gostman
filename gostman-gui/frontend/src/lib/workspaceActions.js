@@ -155,7 +155,7 @@ export function createWorkspaceActions(backend) {
     if (!negativeRunner) negativeRunner = (await import('./run/negativeRun')).createNegativeRunner(execute)
     return negativeRunner(plan, options)
   }
-  const examples = createExampleActions(backend)
+  const examples = createExampleActions(backend, attempt)
   const mock = createMockActions(backend)
   const capture = createCaptureActions(backend, mock)
   const agents = createAgentActions(backend, { readKept: (id) => keptResponses.read(id) })
@@ -707,7 +707,7 @@ export function createWorkspaceActions(backend) {
   ai.load()
   const trash = createTrashActions(backend)
   trash.purgeExpired()
-  const storageActions = createStorageActions(backend)
+  const storageActions = createStorageActions(backend, attempt)
   const tree = createTreeActions(backend, attempt)
   const tabActions = createTabActions(backend, attempt, cancelTab, flows, specs)
 

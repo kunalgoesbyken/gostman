@@ -86,6 +86,7 @@ import { withPreferredTimeout } from '../appearance/preferences'
 import { normalizeRequest, toEngineRequest } from '../request/request'
 import { WORKSPACE_TEXT } from '../storage/workspaceText'
 import { failureResponse } from '../response/response'
+import { NETWORK_ERROR, messageOf } from '../response/responseError'
 import { createStorageGate } from './storageGate'
 import { localRecords } from '../storage/storage'
 
@@ -107,7 +108,7 @@ const answering = (run) => async (...args) => {
   try {
     return await run(...args)
   } catch (error) {
-    return failureResponse('network', error?.message || String(error))
+    return failureResponse(NETWORK_ERROR, messageOf(error))
   }
 }
 

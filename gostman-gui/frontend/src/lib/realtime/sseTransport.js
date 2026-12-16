@@ -2,8 +2,7 @@ import { applyMessages, beginSession, removeSession } from './sseSessions'
 import { MESSAGE_EVENT, SSE_PROTOCOL, eventsToText } from './sse'
 import { toEngineRequest } from '../request/request'
 import { failureResponse } from '../response/response'
-
-const NETWORK_ERROR = 'network'
+import { NETWORK_ERROR, messageOf } from '../response/responseError'
 
 function settle(streamId, response, received) {
   if (response.protocol !== SSE_PROTOCOL) {
@@ -25,6 +24,6 @@ export const transmitStream = (backend) => async (streamId, request, variables, 
     return settle(streamId, response, received)
   } catch (error) {
     removeSession(streamId)
-    return failureResponse(NETWORK_ERROR, error?.message || String(error))
+    return failureResponse(NETWORK_ERROR, messageOf(error))
   }
 }

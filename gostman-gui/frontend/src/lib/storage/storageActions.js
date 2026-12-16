@@ -4,7 +4,6 @@ import { createGitActions } from '../git/gitSession'
 import { STORAGE_ACTIONS_TEXT, WORKSPACE_TEXT as TEXT } from './workspaceText'
 import { TREE_TEXT } from '../tree/treeText'
 import { useAppStore } from '../../store/appStore'
-import { messageOf } from '../response/responseError'
 
 const CLONE_PLACEHOLDER = 'https://github.com/owner/repository.git'
 
@@ -16,15 +15,7 @@ function showProblems(problems) {
   store().showAlert(title, [STORAGE_ACTIONS_TEXT.skippedNote, ...problems.map(STORAGE_ACTIONS_TEXT.describeProblem)].join('\n'), DIALOG_TEXT.ok, 'warning')
 }
 
-const attempt = (failureTitle, run) => async (...args) => {
-  try {
-    await run(...args)
-  } catch (error) {
-    store().showAlert(failureTitle, messageOf(error), DIALOG_TEXT.ok, 'warning')
-  }
-}
-
-export function createStorageActions(backend) {
+export function createStorageActions(backend, attempt) {
   const { storage } = backend
   if (!storage) return null
 

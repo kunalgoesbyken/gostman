@@ -8,6 +8,7 @@ import { openExternal } from "../../lib/about"
 import { WEB_APP_URL } from "../../lib/constants"
 import { PRIVACY_TEXT as TEXT } from "../../lib/privacyText"
 import { RELAY_LOCAL, RELAY_MODES, RelayUnreachableError, relayOrigin, updateRelay, useRelayStore } from "../../lib/storage/relay"
+import { messageOf } from "../../lib/response/responseError"
 import { cn } from "../../lib/utils"
 import { TEXT_LINK } from "../ui/interactive"
 
@@ -17,7 +18,7 @@ const CHECKING = "checking"
 const FAILED = "failed"
 
 const checkFailure = (error) => (
-  error instanceof RelayUnreachableError ? TEXT.relayCheckUnreachable(error.origin) : error?.message || String(error)
+  error instanceof RelayUnreachableError ? TEXT.relayCheckUnreachable(error.origin) : messageOf(error)
 )
 
 function RelayRows({ relay }) {

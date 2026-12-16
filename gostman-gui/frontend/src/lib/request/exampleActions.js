@@ -6,7 +6,6 @@ import { DIALOG_TEXT } from '../shell/dialogText'
 import { EXAMPLE_ACTIONS_TEXT as TEXT } from './exampleActionsText'
 import { normalizeRequest } from './request'
 import { selectActiveTab, useAppStore } from '../../store/appStore'
-import { messageOf } from '../response/responseError'
 
 const DESTRUCTIVE = 'destructive'
 
@@ -16,15 +15,7 @@ const tabById = (tabId) => store().tabs.find((candidate) => candidate.id === tab
 
 export const isAsking = () => store().promptDialog.isOpen || store().confirmDialog.isOpen || store().alertDialog.isOpen
 
-const attempt = (failureTitle, run) => async (...args) => {
-  try {
-    await run(...args)
-  } catch (error) {
-    store().showAlert(failureTitle, messageOf(error), DIALOG_TEXT.ok, 'warning')
-  }
-}
-
-export function createExampleActions(backend) {
+export function createExampleActions(backend, attempt) {
   async function keepWithNewRequest(tab, examples) {
     const saved = await backend.saveRequest(normalizeRequest({ ...tab.request, examples }))
     store().upsertRequest(saved)

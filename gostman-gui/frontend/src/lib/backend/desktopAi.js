@@ -2,12 +2,13 @@ import {
   AiCancel, AiCheck, AiComplete, AiKeyStored, AiModels, AiPreview, AiRemoveKey, AiSaveKey,
 } from '../../../wailsjs/go/main/App'
 import { KIND_NETWORK, aiError } from '../ai/errors'
+import { messageOf } from '../response/responseError'
 
 const answering = (run) => async (...args) => {
   try {
     return await run(...args)
   } catch (error) {
-    return { error: aiError(KIND_NETWORK, error?.message || String(error)) }
+    return { error: aiError(KIND_NETWORK, messageOf(error)) }
   }
 }
 
