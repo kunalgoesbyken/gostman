@@ -10,13 +10,26 @@ import (
 	"net"
 	"os"
 	"os/signal"
+	"slices"
 	"strings"
 
+	"github.com/kunalgoesbyken/gostman/loopback"
 	"github.com/kunalgoesbyken/gostman/runner"
 	"github.com/kunalgoesbyken/gostman/runner/report"
 )
 
-var negativeSeverities = map[string]int{"low": 1, "medium": 2, "high": 3}
+var (
+	negativeSeverities = map[string]int{"low": 1, "medium": 2, "high": 3}
+	errFailOn          = errors.New("--fail-on takes low, medium, high or none")
+)
+
+func validFailOn(failOn string) bool {
+	return failOn == "none" || negativeSeverities[failOn] != 0
+}
+
+func reachesSeverity(failOn, severity string) bool {
+	return failOn != "none" && negativeSeverities[severity] >= negativeSeverities[failOn]
+}
 
 type negating struct {
 	source         string
@@ -24,9 +37,8 @@ type negating struct {
 	environment    string
 	folder         string
 	variables      map[string]string
-	secrets        map[string]bool
-	only           listFlag
-	allowHosts     listFlag
+	only           []string
+	allowHosts     []string
 	rate           float64
 	maxRequests    int
 	failOn         string
@@ -41,13 +53,13 @@ func parseNegating(arguments []string) (negating, error) {
 	flags.StringVar(&parsed.environment, "env", "", "")
 	flags.BoolVar(&parsed.allowProtected, "allow-protected", false, "")
 	flags.StringVar(&parsed.folder, "folder", "", "")
-	parsed.secrets = variableFlags(flags, parsed.variables)
-	flags.Var(&parsed.only, "only", "")
-	flags.Var(&parsed.allowHosts, "allow-host", "")
+	variableFlags(flags, parsed.variables)
+	flags.Var(repeated(&parsed.only, missingRequest), "only", "")
+	flags.Var(repeated(&parsed.allowHosts, missingHost), "allow-host", "")
 	flags.Float64Var(&parsed.rate, "rate", runner.DefaultNegativeRate, "")
 	flags.IntVar(&parsed.maxRequests, "max-requests", runner.DefaultNegativeRequests, "")
 	flags.StringVar(&parsed.failOn, "fail-on", "medium", "")
-	flags.StringVar(&parsed.reporter, "reporter", scanText, "")
+	flags.StringVar(&parsed.reporter, "reporter", report.FormatText, "")
 	parsed.network = networkFlags(flags)
 	positional, err := parseInterspersed(flags, arguments)
 	if err != nil {
@@ -56,10 +68,10 @@ func parseNegating(arguments []string) (negating, error) {
 	switch {
 	case len(positional) != 1:
 		return parsed, errors.New("name exactly one workspace folder or export file")
-	case parsed.reporter != scanText && parsed.reporter != scanJSON:
+	case parsed.reporter != report.FormatText && parsed.reporter != report.FormatJSON:
 		return parsed, fmt.Errorf("unknown reporter %q; choose text or json", parsed.reporter)
-	case parsed.failOn != "none" && negativeSeverities[parsed.failOn] == 0:
-		return parsed, errors.New("--fail-on takes low, medium, high or none")
+	case !validFailOn(parsed.failOn):
+		return parsed, errFailOn
 	case parsed.rate <= 0 || parsed.maxRequests <= 0:
 		return parsed, errors.New("--rate and --max-requests take a number above zero")
 	}
@@ -71,13 +83,13 @@ func (n negating) permits(host string) bool {
 	return permitsHost(n.allowHosts, host)
 }
 
-func permitsHost(allowHosts listFlag, host string) bool {
+func permitsHost(allowHosts []string, host string) bool {
 	name := strings.ToLower(host)
 	if stripped, _, err := net.SplitHostPort(name); err == nil {
 		name = stripped
 	}
 	name = strings.Trim(name, "[]")
-	if name == "localhost" || net.ParseIP(name).IsLoopback() {
+	if loopback.IsName(name) {
 		return true
 	}
 	for _, allowed := range allowHosts {
@@ -95,19 +107,13 @@ type negativeDocument struct {
 }
 
 func (n negating) reaches(outcome runner.NegativeReport) bool {
-	if n.failOn == "none" {
-		return false
-	}
-	for _, found := range outcome.Findings {
-		if negativeSeverities[found.Severity] >= negativeSeverities[n.failOn] {
-			return true
-		}
-	}
-	return false
+	return slices.ContainsFunc(outcome.Findings, func(found runner.NegativeFinding) bool {
+		return reachesSeverity(n.failOn, found.Severity)
+	})
 }
 
 func (n negating) write(out io.Writer, outcome runner.NegativeReport) error {
-	if n.reporter == scanJSON {
+	if n.reporter == report.FormatJSON {
 		encoder := json.NewEncoder(out)
 		encoder.SetIndent("", "  ")
 		return encoder.Encode(negativeDocument{NegativeReport: outcome, FailOn: n.failOn, Passed: !n.reaches(outcome)})
@@ -130,10 +136,6 @@ func (n negating) write(out io.Writer, outcome runner.NegativeReport) error {
 
 func negativeCommand(arguments []string, stdout, stderr *os.File) int {
 	parsed, err := parseNegating(arguments)
-	if errors.Is(err, flag.ErrHelp) {
-		fmt.Fprint(stdout, usage)
-		return exitPassed
-	}
 	if err != nil {
 		return misuse(stderr, err.Error())
 	}
@@ -158,7 +160,7 @@ func negativeCommand(arguments []string, stdout, stderr *os.File) int {
 	defer release()
 	outcome, err := session.Negative(ctx, stored, runner.NegativeOptions{
 		Folder: parsed.folder,
-		Rate:   parsed.rate, MaxRequests: parsed.maxRequests, Only: []string(parsed.only),
+		Rate:   parsed.rate, MaxRequests: parsed.maxRequests, Only: parsed.only,
 	}, nil)
 	if err != nil && ctx.Err() == nil {
 		return complain(stderr, err)

@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"os/signal"
 	"strings"
 	"time"
 
@@ -200,10 +199,6 @@ func complain(stderr io.Writer, err error) int {
 
 func runCommand(arguments []string, stdout, stderr *os.File) int {
 	parsed, err := parseInvocation(arguments)
-	if errors.Is(err, flag.ErrHelp) {
-		fmt.Fprint(stdout, usage)
-		return exitPassed
-	}
 	if err != nil {
 		return misuse(stderr, err.Error())
 	}
@@ -245,9 +240,8 @@ func (i invocation) pipeline() func(context.Context, runner.Collection, runner.O
 }
 
 func (i invocation) execute(stored runner.Collection, stdout, stderr *os.File) int {
-	ctx, release := signal.NotifyContext(context.Background(), os.Interrupt)
+	ctx, release := interruptible()
 	defer release()
-	context.AfterFunc(ctx, release)
 
 	warned := map[string]bool{}
 	if i.monitor.repeating() {

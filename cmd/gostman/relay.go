@@ -169,8 +169,8 @@ func relayCommand(arguments []string, stdout, stderr *os.File) int {
 	flags := flag.NewFlagSet("relay", flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
 	port := flags.Int("port", 0, "")
-	var origins originFlags
-	flags.Var(&origins, "origin", "")
+	var origins []string
+	flags.Var(repeated(&origins, missingOrigin), "origin", "")
 	settings := networkFlags(flags)
 	settings.advice = relayAdvice
 	positional, err := parseInterspersed(flags, arguments)

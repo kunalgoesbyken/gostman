@@ -25,34 +25,6 @@ var (
 	}
 )
 
-type fileList []string
-
-func (f *fileList) String() string {
-	return strings.Join(*f, ",")
-}
-
-func (f *fileList) Set(path string) error {
-	if strings.TrimSpace(path) == "" {
-		return errors.New("name a file")
-	}
-	*f = append(*f, path)
-	return nil
-}
-
-type stringList []string
-
-func (l *stringList) String() string {
-	return strings.Join(*l, ",")
-}
-
-func (l *stringList) Set(value string) error {
-	if strings.TrimSpace(value) == "" {
-		return errors.New("give a value")
-	}
-	*l = append(*l, value)
-	return nil
-}
-
 type certificateFiles struct {
 	host string
 	cert string
@@ -93,13 +65,13 @@ func (c *clientCertificates) setUnscoped(path string) error {
 }
 
 type networkSettings struct {
-	authorities   fileList
+	authorities   []string
 	certificates  clientCertificates
 	key           string
 	passphraseEnv string
 	proxy         string
 	bypass        string
-	resolve       stringList
+	resolve       []string
 	onlyIPv4      bool
 	onlyIPv6      bool
 	advice        engine.Advice
@@ -107,13 +79,13 @@ type networkSettings struct {
 
 func networkFlags(flags *flag.FlagSet) *networkSettings {
 	settings := &networkSettings{advice: cliAdvice}
-	flags.Var(&settings.authorities, "cacert", "")
+	flags.Var(repeated(&settings.authorities, "name a file"), "cacert", "")
 	flags.Var(&settings.certificates, "client-cert", "")
 	flags.StringVar(&settings.key, "client-key", "", "")
 	flags.StringVar(&settings.passphraseEnv, "client-cert-pass-env", "", "")
 	flags.StringVar(&settings.proxy, "proxy", "", "")
 	flags.StringVar(&settings.bypass, "noproxy", "", "")
-	flags.Var(&settings.resolve, "resolve", "")
+	flags.Var(repeated(&settings.resolve, "give a value"), "resolve", "")
 	flags.BoolVar(&settings.onlyIPv4, "4", false, "")
 	flags.BoolVar(&settings.onlyIPv6, "6", false, "")
 	return settings

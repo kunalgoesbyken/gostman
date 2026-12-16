@@ -1,9 +1,11 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"io"
 	"os"
+	"os/signal"
 	"runtime/debug"
 	"strings"
 
@@ -667,18 +669,26 @@ func flagName(name string) string {
 	return "--" + name
 }
 
-var helpFlags = map[string]bool{"-h": true, "-help": true, "--help": true}
-
 func asksForHelp(arguments []string) bool {
 	for _, argument := range arguments {
 		if argument == "--" {
 			return false
 		}
-		if helpFlags[argument] {
+		if !strings.HasPrefix(argument, "-") {
+			continue
+		}
+		name, _, _ := strings.Cut(strings.TrimPrefix(strings.TrimPrefix(argument, "-"), "-"), "=")
+		if name == "h" || name == "help" {
 			return true
 		}
 	}
 	return false
+}
+
+func interruptible() (context.Context, func()) {
+	ctx, release := signal.NotifyContext(context.Background(), os.Interrupt)
+	context.AfterFunc(ctx, release)
+	return ctx, release
 }
 
 func dispatch(arguments []string, stdout, stderr *os.File) int {

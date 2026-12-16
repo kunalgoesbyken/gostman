@@ -53,16 +53,11 @@ func flowWorkspace(reference, given string) string {
 	}
 	if isFlowFile(reference) {
 		root := filepath.Dir(filepath.Dir(reference))
-		if isWorkspaceFolder(root) {
+		if workspace.IsWorkspace(root) {
 			return root
 		}
 	}
 	return currentFolder
-}
-
-func isWorkspaceFolder(path string) bool {
-	state, err := workspace.Inspect(path)
-	return err == nil && state == workspace.Existing
 }
 
 func parseFlowRun(arguments []string) (invocation, error) {
@@ -82,10 +77,6 @@ func parseFlowRun(arguments []string) (invocation, error) {
 
 func flowRunCommand(arguments []string, stdout, stderr *os.File) int {
 	parsed, err := parseFlowRun(arguments)
-	if errors.Is(err, flag.ErrHelp) {
-		fmt.Fprint(stdout, helpFor("flow"))
-		return exitPassed
-	}
 	if err != nil {
 		return misuse(stderr, err.Error())
 	}
@@ -122,10 +113,6 @@ func flowListCommand(arguments []string, stdout, stderr *os.File) int {
 	path := flags.String("workspace", currentFolder, "")
 	asJSON := flags.Bool("json", false, "")
 	positional, err := parseInterspersed(flags, arguments)
-	if errors.Is(err, flag.ErrHelp) {
-		fmt.Fprint(stdout, helpFor("flow"))
-		return exitPassed
-	}
 	if err == nil && len(positional) > 0 {
 		err = errors.New("flow list takes no names; point --workspace at a workspace folder or export file")
 	}
