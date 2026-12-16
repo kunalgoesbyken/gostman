@@ -15,6 +15,10 @@ export const isNarrowViewport = () => typeof window !== "undefined" && window.ma
 
 export const clamp = (value, lowest, highest) => Math.max(lowest, Math.min(highest, value))
 
+export const VIEWPORT_MARGIN = 8
+
+export const insideViewport = (start, size, viewport) => clamp(start, VIEWPORT_MARGIN, viewport - size - VIEWPORT_MARGIN)
+
 function storedNumber(key, lowest, highest, fallback) {
   const value = Number(readStored(key))
   return value >= lowest && value <= highest ? value : fallback

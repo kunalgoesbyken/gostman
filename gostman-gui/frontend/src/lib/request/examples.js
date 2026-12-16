@@ -1,5 +1,5 @@
 import { base64ByteLength } from '../base64'
-import { isPlainObject, parseJSON } from '../dataUtils'
+import { isPlainObject, parseJSON, stringOr } from '../dataUtils'
 import { formatBytes } from '../byteSize'
 import { EXAMPLES_TEXT } from './examplesText'
 
@@ -11,9 +11,7 @@ export const ENCODING_UTF8 = 'utf8'
 const DEFAULT_STATUS = 200
 const UNSAVED_HEADERS = ['set-cookie', 'authorization', 'proxy-authenticate', 'www-authenticate']
 
-const asText = (value) => (typeof value === 'string' ? value : '')
-
-const toHeader = (raw) => ({ key: asText(raw?.key), value: asText(raw?.value) })
+const toHeader = (raw) => ({ key: stringOr(raw?.key), value: stringOr(raw?.value) })
 
 const isShareableHeader = (header) => !UNSAVED_HEADERS.includes(header.key.trim().toLowerCase())
 
@@ -23,12 +21,12 @@ const isStored = (raw) => isPlainObject(raw) && typeof raw.id === 'string' && ra
 
 const toExample = (raw) => ({
   id: raw.id,
-  name: asText(raw.name),
+  name: stringOr(raw.name),
   status: Number.isInteger(raw.status) ? raw.status : DEFAULT_STATUS,
   headers: toHeaders(raw.headers),
-  body: asText(raw.body),
+  body: stringOr(raw.body),
   bodyEncoding: raw.bodyEncoding === ENCODING_BASE64 ? ENCODING_BASE64 : ENCODING_UTF8,
-  contentType: asText(raw.contentType),
+  contentType: stringOr(raw.contentType),
   isDefault: raw.isDefault === true,
 })
 
@@ -61,7 +59,7 @@ function withinBodyLimit(example) {
   throw new Error(EXAMPLES_TEXT.bodyTooLarge(formatBytes(size), formatBytes(MAX_BODY_BYTES)))
 }
 
-export const cleanExampleName = (name, fallback) => asText(name).trim().slice(0, MAX_NAME_LENGTH) || fallback
+export const cleanExampleName = (name, fallback) => stringOr(name).trim().slice(0, MAX_NAME_LENGTH) || fallback
 
 export function exampleFromResponse(response, name) {
   return withinBodyLimit({

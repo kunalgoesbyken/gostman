@@ -1,4 +1,4 @@
-import { isPlainObject } from '../dataUtils'
+import { isPlainObject, stringOr } from '../dataUtils'
 
 const SPEC_FORMATS = ['yaml', 'json']
 const DEFAULT_SPEC_FORMAT = 'yaml'
@@ -6,17 +6,15 @@ const DEFAULT_SPEC_FORMAT = 'yaml'
 const WINDOWS_LINE_BREAK = String.fromCharCode(13, 10)
 const LINE_BREAK = String.fromCharCode(10)
 
-const text = (value) => (typeof value === 'string' ? value : '')
-
 const withLineFeeds = (value) => value.replaceAll(WINDOWS_LINE_BREAK, LINE_BREAK)
 
 export function normalizeSpec(raw) {
   const spec = isPlainObject(raw) ? raw : {}
   return {
-    id: text(spec.id),
-    name: text(spec.name),
+    id: stringOr(spec.id),
+    name: stringOr(spec.name),
     format: SPEC_FORMATS.includes(spec.format) ? spec.format : DEFAULT_SPEC_FORMAT,
-    text: withLineFeeds(text(spec.text)),
+    text: withLineFeeds(stringOr(spec.text)),
   }
 }
 

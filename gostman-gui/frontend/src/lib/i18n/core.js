@@ -10,7 +10,7 @@ const GROUP_TRAPS = ['get', 'set', 'has', 'deleteProperty', 'ownKeys', 'getOwnPr
 
 const state = { language: ENGLISH, catalogue: {}, english: {}, cache: new Map(), formatters: new Map(), plainCounts: true }
 
-const hasIntl = (name) => typeof Intl !== 'undefined' && typeof Intl[name] === 'function'
+export const hasIntl = (name) => typeof Intl !== 'undefined' && typeof Intl[name] === 'function'
 const isPlainObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
 const usable = (value) => (typeof value === 'string' && value !== '' ? value : undefined)
 const englishCategory = (count) => (count === 1 ? 'one' : 'other')

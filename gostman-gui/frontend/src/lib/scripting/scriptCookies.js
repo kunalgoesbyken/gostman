@@ -1,6 +1,7 @@
 import { mergeCookies } from '../auth/cookies'
 import { addressParts, isLoopbackHost, isPermittedHost } from './destinations'
 import { createPropertyList } from './propertyList'
+import { asArray } from '../dataUtils'
 
 const ROOT_PATH = '/'
 const PATH_SEPARATOR = '/'
@@ -65,11 +66,9 @@ const visibleTo = (hosts) => (cookie) => isLoopbackHost(cookie.domain) || hosts.
 
 const writableBy = (hosts) => (cookie) => (cookie.expired ? visibleTo(hosts)(cookie) : isPermittedHost(cookie.domain, hosts))
 
-const listed = (items) => (Array.isArray(items) ? items : [])
+export const scriptCookies = (cookies, hosts) => asArray(cookies).filter(visibleTo(asArray(hosts)))
 
-export const scriptCookies = (cookies, hosts) => listed(cookies).filter(visibleTo(listed(hosts)))
-
-export const acceptedCookies = (changes, hosts) => listed(changes).filter(writableBy(listed(hosts)))
+export const acceptedCookies = (changes, hosts) => asArray(changes).filter(writableBy(asArray(hosts)))
 
 export function createCookies(stored, currentAddress) {
   let jar = Array.isArray(stored) ? stored : []

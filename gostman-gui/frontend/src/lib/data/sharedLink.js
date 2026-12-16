@@ -1,3 +1,4 @@
+import { watchFragment, withoutFragment } from './fragmentLink'
 import { findShareReference } from './share'
 
 const CLIENT_PATH = '/web'
@@ -7,11 +8,6 @@ let pending = ''
 
 export const clientUrl = (origin) => `${origin}${CLIENT_PATH}`
 
-function withoutFragment() {
-  const { pathname, search } = window.location
-  window.history.replaceState(window.history.state, '', `${pathname}${search}`)
-}
-
 function capture() {
   const reference = findShareReference(window.location.hash)
   if (reference === null) return
@@ -20,10 +16,7 @@ function capture() {
   listeners.forEach((notify) => notify())
 }
 
-export function watchSharedLinks() {
-  capture()
-  window.addEventListener('hashchange', capture)
-}
+export const watchSharedLinks = () => watchFragment(capture)
 
 export function subscribeToSharedLink(listener) {
   listeners.add(listener)

@@ -1,5 +1,5 @@
 import { bytesToBase64 } from '../base64'
-import { parseJSON } from '../dataUtils'
+import { parseJSON, stringOr } from '../dataUtils'
 
 const RELAYED_ATTACHMENT_BYTES = 3 * 1024 * 1024
 const LOCAL_ATTACHMENT_BYTES = 5 * 1024 * 1024
@@ -8,10 +8,8 @@ export const EMPTY_ATTACHMENT = { fileName: '', contentType: '', data: '', empty
 
 const PATH_SEPARATORS = /[\\/]/
 
-const textOf = (value) => (typeof value === 'string' ? value : '')
-
 export const shownAttachment = ({ fileName, data, path, empty }) => {
-  const shown = { fileName: textOf(fileName), data: textOf(data), path: textOf(path) }
+  const shown = { fileName: stringOr(fileName), data: stringOr(data), path: stringOr(path) }
   return { ...shown, hasContent: shown.data !== '' || shown.path !== '' || empty === true }
 }
 

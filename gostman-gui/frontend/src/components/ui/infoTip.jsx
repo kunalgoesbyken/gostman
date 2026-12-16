@@ -3,9 +3,9 @@ import { createPortal } from "react-dom"
 import { Info } from "lucide-react"
 import { IconButton } from "./button"
 import { LIST_CLASS, useDismiss } from "./select"
+import { VIEWPORT_MARGIN, insideViewport } from "../../lib/shell/layout"
 import { cn } from "../../lib/utils"
 
-const VIEWPORT_MARGIN = 8
 const TIP_GAP = 4
 const TIP_WIDTH = 256
 const MIN_ROOM_BELOW = 120
@@ -17,7 +17,7 @@ function placeTip(anchor) {
   const above = top - VIEWPORT_MARGIN
   const opensUp = below < MIN_ROOM_BELOW && above > below
   return {
-    left: Math.max(VIEWPORT_MARGIN, Math.min(left, window.innerWidth - width - VIEWPORT_MARGIN)),
+    left: insideViewport(left, width, window.innerWidth),
     width,
     maxHeight: Math.max(opensUp ? above : below, 0) - TIP_GAP,
     ...(opensUp ? { bottom: window.innerHeight - top + TIP_GAP } : { top: bottom + TIP_GAP }),

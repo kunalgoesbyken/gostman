@@ -5,18 +5,14 @@ import { SectionLabel } from "./panel"
 import { alignInline } from "../../hooks/direction"
 import { useFocusReturn } from "../../hooks/useFocusReturn"
 import { CLOSING_KEYS, menuTargetIndex } from "../../lib/tree/menuKeys"
+import { insideViewport } from "../../lib/shell/layout"
 import { isOpenMenuOpener } from "../../lib/tree/menuOpener"
 import { cn } from "../../lib/utils"
 import { HOVER_FILL } from "./interactive"
 
-const VIEWPORT_MARGIN = 8
 const INDENT_STEP_PX = 12
 const BASE_PADDING_PX = 12
 const MAX_INDENT_LEVELS = 8
-
-const clampToViewport = (start, size, viewportSize) => (
-  Math.max(VIEWPORT_MARGIN, Math.min(start, viewportSize - size - VIEWPORT_MARGIN))
-)
 
 function MenuItem({ item, onClose }) {
   const Icon = item.icon
@@ -71,8 +67,8 @@ export function ContextMenu({ position, title, items, onClose }) {
   useLayoutEffect(() => {
     const { width, height } = menuRef.current.getBoundingClientRect()
     setPlacement({
-      left: clampToViewport(alignInline(position.x, width), width, window.innerWidth),
-      top: clampToViewport(position.y, height, window.innerHeight),
+      left: insideViewport(alignInline(position.x, width), width, window.innerWidth),
+      top: insideViewport(position.y, height, window.innerHeight),
     })
   }, [position, items])
 

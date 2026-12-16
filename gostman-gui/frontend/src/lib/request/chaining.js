@@ -1,5 +1,5 @@
 import { CHAINING_TEXT } from './chainingText'
-import { isPlainObject, parseJSON } from '../dataUtils'
+import { isPlainObject, parseJSON, stringOr } from '../dataUtils'
 import { withoutBom } from '../json/bom'
 import { queryJson } from '../json/jsonPath'
 import { findHeader, textBody } from '../response/response'
@@ -31,12 +31,10 @@ const parsedBodies = new WeakMap()
 const found = (value) => ({ value })
 const missing = (reason) => ({ reason })
 
-const asText = (value) => (typeof value === 'string' ? value : '')
-
 const toExtractor = (raw) => ({
-  name: asText(raw.name),
+  name: stringOr(raw.name),
   source: SOURCE_VALUES.includes(raw.source) ? raw.source : SOURCE_BODY,
-  expression: asText(raw.expression),
+  expression: stringOr(raw.expression),
   enabled: raw.enabled !== false,
   ...(EXTRACTOR_SCOPES.includes(raw.scope) && { scope: raw.scope }),
 })

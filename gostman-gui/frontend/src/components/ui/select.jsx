@@ -7,8 +7,8 @@ import { SectionLabel } from "./panel"
 import { findByPrefix, isTypedCharacter } from "../../lib/tree/typeahead"
 import { useTypeahead } from "../../hooks/useTypeahead"
 import { HIGHLIGHT } from "./interactive"
+import { VIEWPORT_MARGIN, insideViewport } from "../../lib/shell/layout"
 
-const VIEWPORT_MARGIN = 8
 const LIST_GAP = 4
 const MAX_LIST_HEIGHT = 320
 const STEPS = { ArrowDown: 1, ArrowUp: -1 }
@@ -36,7 +36,7 @@ export function placeBelow(anchor) {
   const above = top - VIEWPORT_MARGIN
   const opensUp = below < Math.min(MAX_LIST_HEIGHT, 160) && above > below
   const maxHeight = Math.min(MAX_LIST_HEIGHT, opensUp ? above : below) - LIST_GAP
-  const placedLeft = Math.max(VIEWPORT_MARGIN, Math.min(left, window.innerWidth - width - VIEWPORT_MARGIN))
+  const placedLeft = insideViewport(left, width, window.innerWidth)
   return {
     left: placedLeft,
     minWidth: width,

@@ -1,3 +1,4 @@
+import { watchFragment, withoutFragment } from './fragmentLink'
 import { findOpenReference, toOpenCandidate } from './openSource'
 
 const listeners = new Set()
@@ -6,11 +7,6 @@ let serial = 0
 const queued = []
 
 const notify = () => listeners.forEach((listener) => listener())
-
-function withoutFragment() {
-  const { pathname, search } = window.location
-  window.history.replaceState(window.history.state, '', `${pathname}${search}`)
-}
 
 export function receiveOpenLink(candidate) {
   if (current === null) current = candidate
@@ -46,7 +42,4 @@ function captureFragment() {
   receiveOpenAddress(reference)
 }
 
-export function watchOpenLinks() {
-  captureFragment()
-  window.addEventListener('hashchange', captureFragment)
-}
+export const watchOpenLinks = () => watchFragment(captureFragment)

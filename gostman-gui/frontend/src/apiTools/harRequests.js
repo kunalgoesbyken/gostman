@@ -2,6 +2,7 @@ import { generateAllSnippets } from "../lib/codegen/codeGenerator"
 import { exportToPostman } from "../lib/data/postmanExport"
 import { isRecord, recordsOf } from "./harDocument"
 import { requestName, savedRequest } from "./requests"
+import { stringOr } from "../lib/dataUtils"
 
 const IGNORED_HEADERS = new Set(["host", "content-length", "connection", "cookie", "proxy-connection", "keep-alive", "transfer-encoding"])
 const ACCEPT_ENCODING = "accept-encoding"
@@ -10,10 +11,8 @@ const MAX_FOLDER_NAME = 80
 const DEFAULT_ROOT_NAME = "HAR"
 const COMPRESSED_FLAG = "--compressed"
 
-const textOf = (value) => (typeof value === "string" ? value : "")
-
 export function bodyTypeOfMime(mime) {
-  const essence = textOf(mime).split(";")[0].trim().toLowerCase()
+  const essence = stringOr(mime).split(";")[0].trim().toLowerCase()
   if (essence === "application/x-www-form-urlencoded") return "form"
   if (essence === "multipart/form-data") return "multipart"
   if (essence === "application/octet-stream") return "binary"
@@ -24,7 +23,7 @@ export function bodyTypeOfMime(mime) {
 
 function requestHeaders(request, { includeCookies }) {
   return recordsOf(request.headers)
-    .map((header) => ({ key: textOf(header.name), value: String(header.value ?? "") }))
+    .map((header) => ({ key: stringOr(header.name), value: String(header.value ?? "") }))
     .filter(({ key }) => {
       const name = key.trim().toLowerCase()
       if (name === "" || name.startsWith(":")) return false
@@ -34,13 +33,13 @@ function requestHeaders(request, { includeCookies }) {
 
 function formBody(params) {
   const search = new URLSearchParams()
-  for (const param of params) search.append(textOf(param.name), String(param.value ?? ""))
+  for (const param of params) search.append(stringOr(param.name), String(param.value ?? ""))
   return search.toString()
 }
 
 function curlBody(postData) {
   if (!isRecord(postData)) return ""
-  const text = textOf(postData.text)
+  const text = stringOr(postData.text)
   if (text !== "") return text
   const params = recordsOf(postData.params)
   return bodyTypeOfMime(postData.mimeType) === "form" && params.length > 0 ? formBody(params) : ""
@@ -62,16 +61,16 @@ export function curlCommand(row, options) {
 export const curlScript = (rows, options) => rows.map((row) => curlCommand(row, options)).join("\n\n")
 
 const cookieNote = (request) => {
-  const names = recordsOf(request.cookies).map((cookie) => textOf(cookie.name)).filter(Boolean)
+  const names = recordsOf(request.cookies).map((cookie) => stringOr(cookie.name)).filter(Boolean)
   return names.length > 0 ? `Cookies sent in the capture (values not imported): ${names.join(", ")}` : ""
 }
 
 function paramRows(params, bodyType) {
   return params
     .map((param) => {
-      const key = textOf(param.name)
-      const fileName = textOf(param.fileName)
-      if (bodyType === "multipart" && fileName !== "") return { key, value: "", enabled: true, type: "file", fileName, contentType: textOf(param.contentType) }
+      const key = stringOr(param.name)
+      const fileName = stringOr(param.fileName)
+      if (bodyType === "multipart" && fileName !== "") return { key, value: "", enabled: true, type: "file", fileName, contentType: stringOr(param.contentType) }
       return { key, value: String(param.value ?? ""), enabled: true, ...(bodyType === "multipart" && { type: "text" }) }
     })
     .filter((row) => row.key.trim() !== "")
@@ -82,7 +81,7 @@ function appBody(postData) {
   const bodyType = bodyTypeOfMime(postData.mimeType)
   const params = paramRows(recordsOf(postData.params), bodyType)
   if (params.length > 0 && (bodyType === "form" || bodyType === "multipart")) return { body: JSON.stringify(params), bodyType }
-  const text = textOf(postData.text)
+  const text = stringOr(postData.text)
   if (text === "") return {}
   return { body: text, bodyType: bodyType === "multipart" ? "text" : bodyType }
 }
@@ -102,7 +101,7 @@ function appRequest(row, options, folderId, sortOrder) {
 }
 
 const cleanName = (name) => {
-  const trimmed = textOf(name).trim().slice(0, MAX_FOLDER_NAME)
+  const trimmed = stringOr(name).trim().slice(0, MAX_FOLDER_NAME)
   return trimmed === "" ? DEFAULT_ROOT_NAME : trimmed
 }
 
