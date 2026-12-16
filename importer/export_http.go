@@ -249,7 +249,7 @@ func httpRequestText(request workspace.Request) (string, string, []row, exported
 	if request.Method == methodGraphQL {
 		headers = append(headers, row{Key: requestTypeHeader, Value: graphQLHeaderValue, Enabled: true})
 		query := graphQLText(request)
-		return "POST", address, withContentType(headers, defaultContentTypes[bodyJSON], false), exportedBody{text: query, instructions: readsAsInstructions(query)}, note
+		return "POST", address, withContentType(headers, engine.DefaultContentTypes[engine.BodyJSON], false), exportedBody{text: query, instructions: readsAsInstructions(query)}, note
 	}
 	method := request.Method
 	if !validMethod(method) {
@@ -257,7 +257,7 @@ func httpRequestText(request workspace.Request) (string, string, []row, exported
 	}
 	body := httpBodyText(request)
 	if body.contentType != "" {
-		headers = withContentType(headers, body.contentType, request.BodyType == bodyMultipart)
+		headers = withContentType(headers, body.contentType, request.BodyType == engine.BodyMultipart)
 	}
 	return method, address, headers, body, note
 }
@@ -320,15 +320,15 @@ func httpAuthorization(auth engine.Auth, headers []row, address string) ([]row, 
 		return append(headers, row{Key: authorizationHeader, Value: value, Enabled: true})
 	}
 	switch auth.Type {
-	case "", authNone, authInherit:
+	case "", authNone, engine.AuthInherit:
 		return headers, address, ""
-	case authBasic:
+	case engine.AuthBasic:
 		return header("Basic " + basicCredentials(auth.Username, auth.Password)), address, ""
-	case authDigest:
+	case engine.AuthDigest:
 		return header("Digest " + auth.Username + " " + auth.Password), address, ""
-	case authBearer:
+	case engine.AuthBearer:
 		return header("Bearer " + auth.Token), address, ""
-	case authAPIKey:
+	case engine.AuthAPIKey:
 		key := row{Key: auth.Key, Value: auth.Value, Enabled: true}
 		if auth.In == inQuery {
 			return headers, appendQuery(address, []row{key}), ""
@@ -351,17 +351,17 @@ func basicCredentials(username, password string) string {
 
 func httpBodyText(request workspace.Request) exportedBody {
 	switch request.BodyType {
-	case bodyJSON, bodyText, bodyXML:
+	case engine.BodyJSON, engine.BodyText, engine.BodyXML:
 		text := strings.Join(trimBlankLines(strings.Split(normalizeNewlines(request.Body), "\n")), "\n")
 		if text == "" {
 			return exportedBody{}
 		}
-		return exportedBody{text: text, contentType: defaultContentTypes[request.BodyType], instructions: readsAsInstructions(text)}
-	case bodyForm:
+		return exportedBody{text: text, contentType: engine.DefaultContentTypes[request.BodyType], instructions: readsAsInstructions(text)}
+	case engine.BodyForm:
 		return formText(enabledRows(readRows(request.Body)))
-	case bodyMultipart:
+	case engine.BodyMultipart:
 		return multipartText(enabledRows(readRows(request.Body)))
-	case bodyBinary:
+	case engine.BodyBinary:
 		return binaryText(request.Body)
 	}
 	return exportedBody{}
@@ -375,7 +375,7 @@ func formText(rows []row) exportedBody {
 	for index, candidate := range rows {
 		pairs[index] = encodeQueryPart(candidate.Key) + "=" + encodeQueryPart(candidate.Value)
 	}
-	return exportedBody{text: strings.Join(pairs, "\n&"), contentType: defaultContentTypes[bodyForm]}
+	return exportedBody{text: strings.Join(pairs, "\n&"), contentType: engine.DefaultContentTypes[engine.BodyForm]}
 }
 
 func multipartText(rows []row) exportedBody {

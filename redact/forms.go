@@ -28,7 +28,7 @@ func distinctBytes(value string) int {
 	return len(seen)
 }
 
-func IsMeaningful(value string) bool {
+func isMeaningful(value string) bool {
 	trimmed := strings.TrimSpace(value)
 	return len(trimmed) >= minimumLength && distinctBytes(trimmed) >= minimumDistinct && !literals[strings.ToLower(trimmed)]
 }

@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/workspace"
 )
 
@@ -158,17 +159,17 @@ func harPostOf(request workspace.Request) *harPost {
 		if strings.TrimSpace(request.GraphqlVariables) != "" {
 			payload += `,"variables":` + request.GraphqlVariables
 		}
-		return &harPost{MimeType: "application/json", Text: payload + "}"}
+		return &harPost{MimeType: engine.DefaultContentTypes[engine.BodyJSON], Text: payload + "}"}
 	}
 	switch request.BodyType {
-	case bodyJSON, bodyText, bodyXML:
+	case engine.BodyJSON, engine.BodyText, engine.BodyXML:
 		if strings.TrimSpace(request.Body) == "" {
 			return nil
 		}
-		return &harPost{MimeType: bodyMime(request.BodyType), Text: request.Body}
-	case bodyForm:
-		return &harPost{MimeType: "application/x-www-form-urlencoded", Params: harParamsOf(readRows(request.Body))}
-	case bodyMultipart:
+		return &harPost{MimeType: engine.DefaultContentTypes[request.BodyType], Text: request.Body}
+	case engine.BodyForm:
+		return &harPost{MimeType: engine.DefaultContentTypes[engine.BodyForm], Params: harParamsOf(readRows(request.Body))}
+	case engine.BodyMultipart:
 		return &harPost{MimeType: "multipart/form-data", Params: harParamsOf(readRows(request.Body))}
 	}
 	return nil

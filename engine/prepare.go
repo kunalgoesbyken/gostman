@@ -15,9 +15,9 @@ import (
 const (
 	methodGraphQL = "GRAPHQL"
 
-	authBasic  = "basic"
-	authBearer = "bearer"
-	authAPIKey = "apikey"
+	AuthBasic  = "basic"
+	AuthBearer = "bearer"
+	AuthAPIKey = "apikey"
 	authQuery  = "query"
 
 	headerContentType   = "Content-Type"
@@ -106,7 +106,7 @@ func prepareWith(r Request, expansion *substitution, stream *bodyStream) (Prepar
 		return Prepared{}, err
 	}
 
-	prepared := Prepared{Method: method, URL: target.String(), Parts: built.parts, File: built.file, HTTPVersion: string(r.Options.HTTPVersion), Negotiate: r.Auth.Type == authKerberos, body: body}
+	prepared := Prepared{Method: method, URL: target.String(), Parts: built.parts, File: built.file, HTTPVersion: string(r.Options.HTTPVersion), Negotiate: r.Auth.Type == AuthKerberos, body: body}
 	if streamed {
 		prepared.stream = stream
 	}
@@ -236,13 +236,13 @@ func overrideQuery(target *url.URL, params []pair) {
 
 func applyAuth(auth Auth, substitute func(string) string, headers []pair, target *url.URL) ([]pair, error) {
 	switch auth.Type {
-	case authBasic:
+	case AuthBasic:
 		credentials := substitute(auth.Username) + ":" + substitute(auth.Password)
 		encoded := base64.StdEncoding.EncodeToString([]byte(credentials))
 		return setHeader(headers, headerAuthorization, "Basic "+encoded), nil
-	case authBearer:
+	case AuthBearer:
 		return setHeader(headers, headerAuthorization, "Bearer "+substitute(auth.Token)), nil
-	case authAPIKey:
+	case AuthAPIKey:
 		key, value := substitute(auth.Key), substitute(auth.Value)
 		if strings.TrimSpace(key) == "" {
 			return headers, nil
@@ -252,14 +252,14 @@ func applyAuth(auth Auth, substitute func(string) string, headers []pair, target
 			return headers, nil
 		}
 		return setHeader(headers, key, value), nil
-	case authOAuth2:
+	case AuthOAuth2:
 		if value, ok := oauthHeader(auth.OAuth2); ok {
 			return setHeader(headers, headerAuthorization, value), nil
 		}
 		return headers, nil
-	case authJWT:
+	case AuthJWT:
 		return labelled(jwtLabel)(applyJWT(auth.JWT, substitute, headers, target))
-	case authASAP:
+	case AuthASAP:
 		return labelled(asapLabel)(applyASAP(auth.ASAP, substitute, headers))
 	default:
 		return headers, nil

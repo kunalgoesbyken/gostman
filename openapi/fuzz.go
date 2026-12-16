@@ -74,7 +74,7 @@ func (d *Document) bodyTarget(o *Operation, b *bundler, target *Target) {
 	body, doc, _ := d.l.resolved(d.l.child(o.op, "requestBody"))
 	content := asMap(body["content"])
 	contentType := pickContentType(content)
-	if bodyKind(contentType) != bodyJSON {
+	if bodyKind(contentType) != engine.BodyJSON {
 		return
 	}
 	media, mediaDoc, _ := d.l.resolved(node{v: content[contentType], d: doc})

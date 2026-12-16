@@ -178,7 +178,7 @@ func (c *collector) openRequest(ctx treeContext, name, location string, item map
 		c.skip(locales.ImporterOpenItemType, locales.Params{"name": name, "type": kind})
 		return
 	}
-	if auth := described["auth"]; text(auth) != authInherit {
+	if auth := described["auth"]; text(auth) != engine.AuthInherit {
 		converted, supported := c.openAuth(auth)
 		request.auth = c.checkedAuth(name, converted, supported)
 	}
@@ -304,17 +304,17 @@ func (c *collector) openAuth(value any) (engine.Auth, bool) {
 	switch kind {
 	case authNone, "":
 		return engine.Auth{}, true
-	case authBasic, authDigest:
+	case engine.AuthBasic, engine.AuthDigest:
 		return credentialsAuth(kind, field("username"), field("password")), true
-	case authBearer:
+	case engine.AuthBearer:
 		return bearerAuth(field("token")), true
-	case authNTLM:
+	case engine.AuthNTLM:
 		return ntlmAuth(field("username"), field("password"), field("domain")), true
-	case authAPIKey:
+	case engine.AuthAPIKey:
 		return apiKeyAuth(field("key"), field("value"), field("placement") == inQuery), true
-	case authAWS:
+	case engine.AuthAWSV4:
 		return awsAuth(field("accessKeyId"), field("secretAccessKey"), field("sessionToken"), field("region"), field("service")), true
-	case authOAuth2:
+	case engine.AuthOAuth2:
 		return openOAuth2(auth)
 	}
 	return engine.Auth{}, false
@@ -345,22 +345,22 @@ func (c *collector) openBody(body map[string]any, request *parts) {
 	data := body["data"]
 	switch text(body["type"]) {
 	case "json":
-		request.body, request.bodyType = text(data), bodyJSON
+		request.body, request.bodyType = text(data), engine.BodyJSON
 	case "text", "sparql":
-		request.body, request.bodyType = text(data), bodyText
+		request.body, request.bodyType = text(data), engine.BodyText
 	case "xml":
-		request.body, request.bodyType = text(data), bodyXML
+		request.body, request.bodyType = text(data), engine.BodyXML
 	case "form-urlencoded":
-		request.body, request.bodyType = jsonList(openRows(data)), bodyForm
+		request.body, request.bodyType = jsonList(openRows(data)), engine.BodyForm
 	case "multipart-form":
 		rows := openMultipart(data)
-		request.body, request.bodyType, request.needsFiles = jsonList(rows), bodyMultipart, anyFile(rows)
+		request.body, request.bodyType, request.needsFiles = jsonList(rows), engine.BodyMultipart, anyFile(rows)
 	case "graphql":
 		graphql := object(data)
 		request.method = methodGraphQL
 		request.graphqlQuery, request.graphqlVars = text(graphql["query"]), graphqlVariables(graphql["variables"])
 	case "file":
-		request.bodyType, request.needsFiles = bodyBinary, true
+		request.bodyType, request.needsFiles = engine.BodyBinary, true
 	}
 	if query := text(body["query"]); query != "" {
 		request.method = methodGraphQL

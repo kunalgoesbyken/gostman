@@ -7,6 +7,7 @@ import (
 
 const (
 	JSONRPCVersion = "2.0"
+	ModernVersion  = "2026-07-28"
 
 	MethodInitialize  = "initialize"
 	MethodInitialized = "notifications/initialized"
@@ -15,10 +16,10 @@ const (
 	MethodCallTool    = "tools/call"
 	methodCancelled   = "notifications/cancelled"
 	methodProgress    = "notifications/progress"
-	methodDiscover    = "server/discover"
+	MethodDiscover    = "server/discover"
 
-	metaVersion      = "io.modelcontextprotocol/protocolVersion"
-	metaCapabilities = "io.modelcontextprotocol/clientCapabilities"
+	MetaVersion      = "io.modelcontextprotocol/protocolVersion"
+	MetaCapabilities = "io.modelcontextprotocol/clientCapabilities"
 	resultComplete   = "complete"
 	privateCache     = "private"
 
@@ -27,15 +28,15 @@ const (
 	CodeMethodNotFound = -32601
 	codeInvalidParams  = -32602
 
-	codeHeaderMismatch     = -32020
-	codeUnsupportedVersion = -32022
+	CodeHeaderMismatch     = -32020
+	CodeUnsupportedVersion = -32022
 
 	contentText = "text"
 )
 
 var ProtocolVersions = []string{"2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"}
 
-var statelessVersions = []string{"2026-07-28"}
+var statelessVersions = []string{ModernVersion}
 
 var absentID = json.RawMessage("null")
 
@@ -135,7 +136,7 @@ type namedParams struct {
 	URI  string `json:"uri"`
 }
 
-type versionRefusal struct {
+type VersionRefusal struct {
 	Supported []string `json:"supported"`
 	Requested string   `json:"requested"`
 }

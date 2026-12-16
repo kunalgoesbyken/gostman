@@ -4,6 +4,7 @@ import (
 	"strings"
 	"unicode"
 
+	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/locales"
 )
 
@@ -280,10 +281,10 @@ func (c *collector) blueprintRequests(action blueprintAction, folderID string) {
 			request.body = body
 			request.bodyType = bodyTypeOfMime(source.contentType)
 			if source.contentType == "" {
-				request.bodyType = bodyText
+				request.bodyType = engine.BodyText
 			}
-			if request.bodyType == bodyForm || request.bodyType == bodyMultipart || request.bodyType == bodyBinary {
-				request.bodyType = bodyText
+			if request.bodyType == engine.BodyForm || request.bodyType == engine.BodyMultipart || request.bodyType == engine.BodyBinary {
+				request.bodyType = engine.BodyText
 			}
 		}
 		c.build(request, folderID)

@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/kunalgoesbyken/gostman/engine"
+	"github.com/kunalgoesbyken/gostman/redact"
 )
 
 const (
@@ -17,8 +18,6 @@ const (
 	harMasked      = "***"
 	harNoSize      = -1
 )
-
-var harMaskedHeaders = []string{"authorization", "cookie", "proxy-authorization", "set-cookie"}
 
 type harPair struct {
 	Name  string `json:"name"`
@@ -92,7 +91,7 @@ func harPairs(headers []engine.HeaderEntry) []harPair {
 	pairs := make([]harPair, 0, len(headers))
 	for _, header := range headers {
 		value := header.Value
-		if isNamed(header, harMaskedHeaders) {
+		if redact.IsCredentialHeader(header.Key) {
 			value = harMasked
 		}
 		pairs = append(pairs, harPair{Name: header.Key, Value: value})

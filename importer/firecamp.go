@@ -4,6 +4,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/locales"
 )
 
@@ -66,21 +67,15 @@ func (c *collector) readFirecamp(doc document) {
 func (c *collector) firecampFolders(collection map[string]any, sources []map[string]any, rootID string) map[string]string {
 	folders := map[string]string{"": rootID, firecampID(collection): rootID}
 	pending := firecampOrdered(sources, firecampOrders(collection, "fOrders"))
-	for round := 0; round < maxFolderDepth && len(pending) > 0; round++ {
-		var later []map[string]any
-		for _, folder := range pending {
-			parent, known := folders[firecampParent(folder)]
-			if !known {
-				later = append(later, folder)
-				continue
-			}
-			folders[firecampID(folder)] = c.addScopedFolder(text(folder["name"]), parent, scope{description: text(folder["description"])})
-		}
-		pending = later
-	}
-	if len(pending) > 0 {
-		c.warnDepth()
-	}
+	c.placeFolders(
+		pending,
+		folders,
+		firecampParent,
+		firecampID,
+		func(folder map[string]any, parent string) string {
+			return c.addScopedFolder(text(folder["name"]), parent, scope{description: text(folder["description"])})
+		},
+	)
 	return folders
 }
 
@@ -154,7 +149,7 @@ func (c *collector) firecampBody(request *parts, body map[string]any) {
 	}
 	content, isText := body["value"].(string)
 	bodyType := bodyTypeOfMime(kind)
-	supported := strings.Contains(kind, "/") && isText && (bodyType == bodyJSON || bodyType == bodyXML || bodyType == bodyText)
+	supported := strings.Contains(kind, "/") && isText && (bodyType == engine.BodyJSON || bodyType == engine.BodyXML || bodyType == engine.BodyText)
 	if !supported {
 		c.flag(locales.ImporterForeignBodies, request.name)
 		return

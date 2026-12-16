@@ -9,7 +9,6 @@ import (
 )
 
 const (
-	authOAuth2   = "oauth2"
 	expiryMargin = 30 * time.Second
 	SignInNeeded = "This request uses an OAuth 2 grant that needs a sign-in in a browser. " +
 		"Pass a token with --oauth-token-env or --oauth-refresh-token-env, or use the client credentials or password grant."
@@ -99,7 +98,7 @@ func (s *session) renewToken(ctx context.Context, config engine.OAuth2, request 
 
 func (s *session) withFreshToken(ctx context.Context, request Request) (Request, error) {
 	effective := engine.InheritedAuth(request.Auth, request.layers())
-	if effective.Type != authOAuth2 {
+	if effective.Type != engine.AuthOAuth2 {
 		return request, nil
 	}
 	request.Auth = effective

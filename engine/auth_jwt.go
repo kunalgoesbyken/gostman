@@ -22,8 +22,8 @@ import (
 )
 
 const (
-	authJWT  = "jwt"
-	authASAP = "asap"
+	AuthJWT  = "jwt"
+	AuthASAP = "asap"
 
 	jwtInQuery         = "query"
 	jwtDefaultPrefix   = "Bearer"

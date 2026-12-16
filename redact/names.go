@@ -31,6 +31,17 @@ func IsSensitiveName(name string) bool {
 	return false
 }
 
+var credentialHeaders = map[string]bool{
+	"authorization":       true,
+	"proxy-authorization": true,
+	"cookie":              true,
+	"set-cookie":          true,
+}
+
+func IsCredentialHeader(name string) bool {
+	return credentialHeaders[strings.ToLower(strings.TrimSpace(name))]
+}
+
 const ambiguousName = "key"
 
 func isAmbiguousName(name string) bool {

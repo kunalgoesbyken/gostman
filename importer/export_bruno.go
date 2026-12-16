@@ -61,7 +61,7 @@ func blankSettings(settings workspace.Settings) bool {
 }
 
 func inherits(auth engine.Auth) bool {
-	return auth.Type == "" || auth.Type == authInherit
+	return auth.Type == "" || auth.Type == engine.AuthInherit
 }
 
 func brunoScopeText(meta []bruEntry, settings workspace.Settings, unset string, variables map[string]string, tests string) string {
@@ -129,7 +129,7 @@ func brunoFolder(tree exportTree, id string) []File {
 	for _, item := range brunoItems(tree, id, "", 0) {
 		if folder := item.folder; folder != nil {
 			meta := []bruEntry{{Key: "name", Value: oneLine(folder.Name), Enabled: true}, {Key: "seq", Value: fmt.Sprint(item.sequence), Enabled: true}}
-			text := brunoScopeText(meta, folder.Settings, authInherit, variableValues(folder.Variables), tree.tests[folder.Id])
+			text := brunoScopeText(meta, folder.Settings, engine.AuthInherit, variableValues(folder.Variables), tree.tests[folder.Id])
 			files = append(files, File{Name: path.Join(item.location, brunoFolderFile), Text: text})
 			continue
 		}
@@ -224,7 +224,7 @@ func disabledOnly(rows []row) []row {
 
 func brunoAuthMode(auth engine.Auth) string {
 	switch auth.Type {
-	case authBasic, authBearer, authDigest, authNTLM, authAWS, authAPIKey, authOAuth2, authInherit:
+	case engine.AuthBasic, engine.AuthBearer, engine.AuthDigest, engine.AuthNTLM, engine.AuthAWSV4, engine.AuthAPIKey, engine.AuthOAuth2, engine.AuthInherit:
 		return auth.Type
 	}
 	return authNone
@@ -233,21 +233,21 @@ func brunoAuthMode(auth engine.Auth) string {
 func writeBrunoAuth(w *bruWriter, auth engine.Auth, mode string) {
 	entry := func(key, value string) bruEntry { return bruEntry{Key: key, Value: value, Enabled: true} }
 	switch mode {
-	case authBasic, authDigest:
+	case engine.AuthBasic, engine.AuthDigest:
 		w.dict("auth:"+mode, []bruEntry{entry("username", auth.Username), entry("password", auth.Password)})
-	case authBearer:
+	case engine.AuthBearer:
 		w.dict("auth:bearer", []bruEntry{entry("token", auth.Token)})
-	case authNTLM:
+	case engine.AuthNTLM:
 		w.dict("auth:ntlm", []bruEntry{entry("username", auth.Username), entry("password", auth.Password), entry("domain", auth.Domain)})
-	case authAWS:
+	case engine.AuthAWSV4:
 		w.dict("auth:awsv4", []bruEntry{entry("accessKeyId", auth.AWS.AccessKey), entry("secretAccessKey", auth.AWS.SecretKey), entry("sessionToken", auth.AWS.SessionToken), entry("service", auth.AWS.Service), entry("region", auth.AWS.Region)})
-	case authAPIKey:
+	case engine.AuthAPIKey:
 		placement := "header"
 		if auth.In == inQuery {
 			placement = "queryparams"
 		}
 		w.dict("auth:apikey", []bruEntry{entry("key", auth.Key), entry("value", auth.Value), entry("placement", placement)})
-	case authOAuth2:
+	case engine.AuthOAuth2:
 		w.dict("auth:oauth2", oauth2Entries(auth.OAuth2))
 	}
 }
@@ -271,15 +271,15 @@ func brunoBodyMode(request workspace.Request) string {
 		return "graphql"
 	}
 	switch request.BodyType {
-	case bodyJSON:
+	case engine.BodyJSON:
 		return "json"
-	case bodyText:
+	case engine.BodyText:
 		return "text"
-	case bodyXML:
+	case engine.BodyXML:
 		return "xml"
-	case bodyForm:
+	case engine.BodyForm:
 		return "formUrlEncoded"
-	case bodyMultipart:
+	case engine.BodyMultipart:
 		return "multipartForm"
 	}
 	return ""

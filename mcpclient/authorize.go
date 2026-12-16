@@ -14,6 +14,7 @@ import (
 	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/loopback"
 	"github.com/kunalgoesbyken/gostman/mcp"
+	"golang.org/x/net/http/httpguts"
 )
 
 const (
@@ -551,7 +552,7 @@ func (s *challengeScanner) skip() {
 
 func (s *challengeScanner) token() string {
 	start := s.position
-	for s.position < len(s.text) && isToken(s.text[s.position:s.position+1]) {
+	for s.position < len(s.text) && httpguts.ValidHeaderFieldName(s.text[s.position:s.position+1]) {
 		s.position++
 	}
 	return s.text[start:s.position]

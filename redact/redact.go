@@ -60,7 +60,7 @@ func Marker(label string) string {
 }
 
 func (r *Redactor) Learn(label, value string) {
-	if r.keeps(label) && IsMeaningful(value) {
+	if r.keeps(label) && isMeaningful(value) {
 		r.remember(label, strings.TrimSpace(value), minimumLength)
 	}
 }

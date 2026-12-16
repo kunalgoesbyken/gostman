@@ -23,7 +23,7 @@ type AWSProfiles interface {
 }
 
 func withAWSProfile(ctx context.Context, r Request, policy Policy) (Request, error) {
-	if r.Auth.Type != authAWSV4 {
+	if r.Auth.Type != AuthAWSV4 {
 		return r, nil
 	}
 	expansion, err := newSubstitution(r.Variables)

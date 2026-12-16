@@ -31,18 +31,9 @@ func thunderKind(root map[string]any) string {
 func sortedBySortNum(items []map[string]any) []map[string]any {
 	sorted := append([]map[string]any(nil), items...)
 	sort.SliceStable(sorted, func(first, second int) bool {
-		return sortNum(sorted[first]) < sortNum(sorted[second])
+		return sortKeyOf(sorted[first]["sortNum"]) < sortKeyOf(sorted[second]["sortNum"])
 	})
 	return sorted
-}
-
-func sortNum(item map[string]any) float64 {
-	number, ok := item["sortNum"].(interface{ Float64() (float64, error) })
-	if !ok {
-		return 0
-	}
-	value, _ := number.Float64()
-	return value
 }
 
 func (c *collector) readThunder(doc document) {
@@ -52,21 +43,13 @@ func (c *collector) readThunder(doc document) {
 		rootID := c.addFolder(name, "")
 		folders := map[string]string{"": rootID}
 		pending := sortedBySortNum(objects(root["folders"]))
-		for round := 0; round < maxFolderDepth && len(pending) > 0; round++ {
-			var later []map[string]any
-			for _, folder := range pending {
-				parent, known := folders[text(folder["containerId"])]
-				if !known {
-					later = append(later, folder)
-					continue
-				}
-				folders[text(folder["_id"])] = c.addFolder(text(folder["name"]), parent)
-			}
-			pending = later
-		}
-		if len(pending) > 0 {
-			c.warnDepth()
-		}
+		c.placeFolders(
+			pending,
+			folders,
+			func(folder map[string]any) string { return text(folder["containerId"]) },
+			func(folder map[string]any) string { return text(folder["_id"]) },
+			func(folder map[string]any, parent string) string { return c.addFolder(text(folder["name"]), parent) },
+		)
 		for _, request := range sortedBySortNum(objects(root["requests"])) {
 			parent, known := folders[text(request["containerId"])]
 			if !known {
@@ -103,7 +86,7 @@ func (c *collector) thunderAuth(source map[string]any, name string) *engine.Auth
 		return nil
 	case "basic":
 		basic := object(source["basic"])
-		auth := credentialsAuth(authBasic, text(basic["username"]), text(basic["password"]))
+		auth := credentialsAuth(engine.AuthBasic, text(basic["username"]), text(basic["password"]))
 		return &auth
 	case "bearer":
 		auth := bearerAuth(text(source["bearer"]))
@@ -117,19 +100,19 @@ func (c *collector) thunderBody(request *parts, body map[string]any) {
 	switch text(body["type"]) {
 	case "", "none":
 	case "json":
-		request.bodyType, request.body = bodyJSON, text(body["raw"])
+		request.bodyType, request.body = engine.BodyJSON, text(body["raw"])
 	case "xml":
-		request.bodyType, request.body = bodyXML, text(body["raw"])
+		request.bodyType, request.body = engine.BodyXML, text(body["raw"])
 	case "text":
-		request.bodyType, request.body = bodyText, text(body["raw"])
+		request.bodyType, request.body = engine.BodyText, text(body["raw"])
 	case "formencoded":
-		request.bodyType, request.body = bodyForm, jsonList(thunderRows(body["form"], false))
+		request.bodyType, request.body = engine.BodyForm, jsonList(thunderRows(body["form"], false))
 	case "formdata":
 		rows := thunderRows(body["form"], false)
 		for _, file := range objects(body["files"]) {
 			rows = append(rows, row{Key: text(file["name"]), Type: rowTypeFile, FileName: baseName(text(file["value"])), Enabled: true})
 		}
-		request.bodyType, request.body, request.needsFiles = bodyMultipart, jsonList(rows), anyFile(rows)
+		request.bodyType, request.body, request.needsFiles = engine.BodyMultipart, jsonList(rows), anyFile(rows)
 	case "graphql":
 		graphql := object(body["graphql"])
 		request.method = methodGraphQL

@@ -139,8 +139,8 @@ func fallsBack(code int) bool {
 }
 
 func modernOrLegacy(reason mcp.Failure, err error) error {
-	if reason.Code == codeUnsupportedVersion {
-		var refused versionRefusal
+	if reason.Code == mcp.CodeUnsupportedVersion {
+		var refused mcp.VersionRefusal
 		json.Unmarshal(reason.Data, &refused)
 		return fallBack(refused.Supported)
 	}

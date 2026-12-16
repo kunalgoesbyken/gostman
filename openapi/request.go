@@ -19,14 +19,6 @@ const (
 	maxExamples     = 6
 	maxExampleBytes = 64 << 10
 	maxNameLength   = 200
-
-	bodyNone      = "none"
-	bodyJSON      = "json"
-	bodyText      = "text"
-	bodyXML       = "xml"
-	bodyForm      = "form"
-	bodyMultipart = "multipart"
-	bodyBinary    = "binary"
 )
 
 var preferredContentTypes = []string{
@@ -37,13 +29,6 @@ var preferredContentTypes = []string{
 	"text/plain",
 	"application/xml",
 	"text/xml",
-}
-
-var engineDefaults = map[string]string{
-	bodyJSON: "application/json",
-	bodyText: "text/plain",
-	bodyXML:  "application/xml",
-	bodyForm: "application/x-www-form-urlencoded",
 }
 
 var reservedHeaders = map[string]bool{"accept": true, "content-type": true, "authorization": true}
@@ -389,45 +374,45 @@ func bodyKind(contentType string) string {
 	lower := strings.ToLower(contentType)
 	switch {
 	case engine.IsJSONType(lower):
-		return bodyJSON
+		return engine.BodyJSON
 	case lower == "application/x-www-form-urlencoded":
-		return bodyForm
+		return engine.BodyForm
 	case lower == "multipart/form-data":
-		return bodyMultipart
+		return engine.BodyMultipart
 	case strings.Contains(lower, "xml"):
-		return bodyXML
+		return engine.BodyXML
 	case strings.HasPrefix(lower, "text/"):
-		return bodyText
+		return engine.BodyText
 	}
-	return bodyBinary
+	return engine.BodyBinary
 }
 
 func shapeBody(contentType string, value any, ok, hasSchema bool) bodyResult {
 	kind := bodyKind(contentType)
 	result := bodyResult{kind: kind}
-	if kind != bodyMultipart && engineDefaults[kind] != contentType {
+	if kind != engine.BodyMultipart && engine.DefaultContentTypes[kind] != contentType {
 		result.contentType = contentType
 	}
-	if kind == bodyBinary {
-		result.kind = bodyNone
+	if kind == engine.BodyBinary {
+		result.kind = engine.BodyNone
 		return result
 	}
 	if !ok {
 		if !hasSchema {
-			result.kind = bodyNone
+			result.kind = engine.BodyNone
 		}
 		return result
 	}
 	switch kind {
-	case bodyJSON:
+	case engine.BodyJSON:
 		if text, isText := value.(string); isText && looksLikeJSON(text) {
 			result.text = text
 		} else {
 			result.text = prettyJSON(value)
 		}
-	case bodyForm, bodyMultipart:
-		result.text = encodeRows(formRows(value, kind == bodyMultipart))
-	case bodyXML:
+	case engine.BodyForm, engine.BodyMultipart:
+		result.text = encodeRows(formRows(value, kind == engine.BodyMultipart))
+	case engine.BodyXML:
 		if text, isText := value.(string); isText {
 			result.text = text
 		} else {
@@ -685,19 +670,19 @@ func (d *Document) exampleFor2(o *Operation, response map[string]any, doc *docCt
 func exampleFrom(label string, status int, contentType string, value any) []Example {
 	var body string
 	switch kind := bodyKind(contentType); kind {
-	case bodyJSON:
+	case engine.BodyJSON:
 		if text, isText := value.(string); isText && looksLikeJSON(text) {
 			body = text
 		} else {
 			body = prettyJSON(value)
 		}
-	case bodyXML:
+	case engine.BodyXML:
 		if text, isText := value.(string); isText {
 			body = text
 		} else {
 			body = xmlDocument("root", value)
 		}
-	case bodyText, bodyForm:
+	case engine.BodyText, engine.BodyForm:
 		body = scalarText(value)
 	default:
 		return nil

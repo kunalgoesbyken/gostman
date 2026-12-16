@@ -144,7 +144,7 @@ func attachedType(contentType, path string) string {
 	return contentTypeBinary
 }
 
-var bodySigners = map[string]bool{authAWSV4: true, authOAuth1: true, authEdgeGrid: true, authHawk: true}
+var bodySigners = map[string]bool{AuthAWSV4: true, AuthOAuth1: true, AuthEdgeGrid: true, AuthHawk: true}
 
 func signsBody(auth Auth) bool {
 	return bodySigners[auth.Type]
