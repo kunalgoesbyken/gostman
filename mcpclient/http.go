@@ -9,13 +9,13 @@ import (
 	"strings"
 
 	"github.com/kunalgoesbyken/gostman/engine"
+	"github.com/kunalgoesbyken/gostman/mcp"
 )
 
 const (
 	headerAccept      = "Accept"
 	headerContentType = "Content-Type"
 	headerSession     = "Mcp-Session-Id"
-	headerVersion     = "Mcp-Protocol-Version"
 
 	typeJSON      = "application/json"
 	typeStream    = "text/event-stream"
@@ -53,7 +53,7 @@ func (l *httpLink) header(extra http.Header) http.Header {
 	setDefault(header, headerAccept, acceptedTypes)
 	setDefault(header, headerContentType, typeJSON)
 	setDefault(header, headerSession, l.id)
-	setDefault(header, headerVersion, l.version)
+	setDefault(header, mcp.HeaderVersion, l.version)
 	for name := range extra {
 		setDefault(header, name, extra.Get(name))
 	}

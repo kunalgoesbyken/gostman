@@ -8,9 +8,9 @@ import (
 )
 
 const (
-	ModernVersion = "2026-07-28"
+	ModernVersion = mcp.ModernVersion
 
-	MethodDiscover      = "server/discover"
+	MethodDiscover      = mcp.MethodDiscover
 	MethodListTools     = mcp.MethodListTools
 	MethodCallTool      = mcp.MethodCallTool
 	MethodListResources = "resources/list"
@@ -20,28 +20,24 @@ const (
 	MethodGetPrompt     = "prompts/get"
 	fieldMeta           = "_meta"
 
-	metaVersion      = "io.modelcontextprotocol/protocolVersion"
-	metaClientInfo   = "io.modelcontextprotocol/clientInfo"
-	metaCapabilities = "io.modelcontextprotocol/clientCapabilities"
-	metaLogLevel     = "io.modelcontextprotocol/logLevel"
-	metaProgress     = "progressToken"
-	logLevelDebug    = "debug"
+	metaClientInfo = "io.modelcontextprotocol/clientInfo"
+	metaLogLevel   = "io.modelcontextprotocol/logLevel"
+	metaProgress   = "progressToken"
+	logLevelDebug  = "debug"
 
 	fieldRequestState = "requestState"
 
 	resultComplete      = "complete"
 	resultInputRequired = "input_required"
 
-	codeHeaderMismatch     = -32020
-	codeMissingCapability  = -32021
-	codeUnsupportedVersion = -32022
+	codeMissingCapability = -32021
 
 	capabilityTools     = "tools"
 	capabilityResources = "resources"
 	capabilityPrompts   = "prompts"
 )
 
-var modernCodes = []int{codeHeaderMismatch, codeMissingCapability, codeUnsupportedVersion}
+var modernCodes = []int{mcp.CodeHeaderMismatch, codeMissingCapability, mcp.CodeUnsupportedVersion}
 
 var operations = map[string]bool{MethodCallTool: true, MethodReadResource: true, MethodGetPrompt: true}
 
@@ -68,10 +64,6 @@ type discoverResult struct {
 	Meta              struct {
 		Server mcp.Implementation `json:"io.modelcontextprotocol/serverInfo"`
 	} `json:"_meta"`
-}
-
-type versionRefusal struct {
-	Supported []string `json:"supported"`
 }
 
 type resultHeader struct {

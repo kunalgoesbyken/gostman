@@ -176,7 +176,7 @@ func supportedVersions() []string {
 func declaredVersion(incoming Message) (string, map[string]json.RawMessage, bool) {
 	var params requestMeta
 	json.Unmarshal(incoming.Params, &params)
-	raw, declared := params.Meta[metaVersion]
+	raw, declared := params.Meta[MetaVersion]
 	var version string
 	json.Unmarshal(raw, &version)
 	return version, params.Meta, declared
@@ -188,11 +188,11 @@ func classify(incoming Message) (bool, *Failure) {
 		return false, nil
 	}
 	if !slices.Contains(statelessVersions, version) {
-		data, _ := json.Marshal(versionRefusal{Supported: supportedVersions(), Requested: version})
-		return true, &Failure{Code: codeUnsupportedVersion, Message: "Unsupported protocol version", Data: data}
+		data, _ := json.Marshal(VersionRefusal{Supported: supportedVersions(), Requested: version})
+		return true, &Failure{Code: CodeUnsupportedVersion, Message: "Unsupported protocol version", Data: data}
 	}
-	if _, found := meta[metaCapabilities]; !found {
-		return true, &Failure{Code: codeInvalidParams, Message: "Invalid params: _meta needs " + metaCapabilities}
+	if _, found := meta[MetaCapabilities]; !found {
+		return true, &Failure{Code: codeInvalidParams, Message: "Invalid params: _meta needs " + MetaCapabilities}
 	}
 	return true, nil
 }
@@ -219,10 +219,10 @@ func (s *Server) discover() discoverResult {
 
 func (s *Server) answer(incoming Message, stateless bool, write writer) {
 	switch {
-	case incoming.Method == methodDiscover && stateless:
+	case incoming.Method == MethodDiscover && stateless:
 		respond(write, incoming.ID, s.discover())
-	case incoming.Method == methodDiscover:
-		fail(write, incoming.ID, codeInvalidParams, "Invalid params: server/discover needs _meta with "+metaVersion+" and "+metaCapabilities)
+	case incoming.Method == MethodDiscover:
+		fail(write, incoming.ID, codeInvalidParams, "Invalid params: server/discover needs _meta with "+MetaVersion+" and "+MetaCapabilities)
 	case incoming.Method == MethodInitialize:
 		s.initialize(incoming, write)
 	case incoming.Method == MethodPing:

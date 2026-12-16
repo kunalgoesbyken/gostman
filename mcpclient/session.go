@@ -167,9 +167,9 @@ func withField(object json.RawMessage, name string, value any) (json.RawMessage,
 func (s *session) meta(method string) map[string]any {
 	meta := map[string]any{}
 	if s.modern {
-		meta[metaVersion] = s.version
+		meta[mcp.MetaVersion] = s.version
 		meta[metaClientInfo] = clientInfo()
-		meta[metaCapabilities] = mcp.Empty{}
+		meta[mcp.MetaCapabilities] = mcp.Empty{}
 		meta[metaLogLevel] = logLevelDebug
 	}
 	if operations[method] {
@@ -199,9 +199,9 @@ func (s *session) header(request rpc) http.Header {
 		return nil
 	}
 	header := http.Header{}
-	header.Set(headerMethod, request.method)
+	header.Set(mcp.HeaderMethod, request.method)
 	if request.name != "" {
-		header.Set(headerName, headerValue(request.name))
+		header.Set(mcp.HeaderName, mcp.EncodeHeader(request.name))
 	}
 	for name, values := range request.extra {
 		header[name] = values

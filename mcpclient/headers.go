@@ -3,7 +3,6 @@ package mcpclient
 import (
 	"bytes"
 	"context"
-	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -11,20 +10,16 @@ import (
 	"strings"
 
 	"github.com/kunalgoesbyken/gostman/mcp"
+	"golang.org/x/net/http/httpguts"
 )
 
 const (
-	headerMethod      = "Mcp-Method"
-	headerName        = "Mcp-Name"
 	headerParamPrefix = "Mcp-Param-"
 
 	annotationKey  = "x-mcp-header"
 	keyProperties  = "properties"
 	keyType        = "type"
 	arrayStep      = "[]"
-	sentinelPrefix = "=?base64?"
-	sentinelSuffix = "?="
-	tokenSymbols   = "!#$%&'*+-.^_`|~"
 	maxSafeInteger = 1<<53 - 1
 )
 
@@ -40,41 +35,6 @@ type annotation struct {
 func (s *session) mirrorsHeaders() bool {
 	_, overHTTP := s.link.(*httpLink)
 	return s.modern && overHTTP
-}
-
-func isPlainHeaderValue(value string) bool {
-	if value != strings.TrimSpace(value) {
-		return false
-	}
-	if strings.HasPrefix(value, sentinelPrefix) && strings.HasSuffix(value, sentinelSuffix) {
-		return false
-	}
-	for _, character := range value {
-		if character != '\t' && (character < ' ' || character > '~') {
-			return false
-		}
-	}
-	return true
-}
-
-func headerValue(value string) string {
-	if isPlainHeaderValue(value) {
-		return value
-	}
-	return sentinelPrefix + base64.StdEncoding.EncodeToString([]byte(value)) + sentinelSuffix
-}
-
-func isToken(name string) bool {
-	if name == "" {
-		return false
-	}
-	for _, character := range name {
-		isAlphanumeric := character < 128 && (character >= '0' && character <= '9' || character >= 'a' && character <= 'z' || character >= 'A' && character <= 'Z')
-		if !isAlphanumeric && !strings.ContainsRune(tokenSymbols, character) {
-			return false
-		}
-	}
-	return true
 }
 
 func isPropertyChain(path []string) bool {
@@ -126,7 +86,7 @@ func annotationsOf(schema json.RawMessage) ([]annotation, string) {
 	for _, mark := range found {
 		folded := strings.ToLower(mark.header)
 		switch {
-		case !mark.valid || !isToken(mark.header):
+		case !mark.valid || !httpguts.ValidHeaderFieldName(mark.header):
 			return nil, fmt.Sprintf("%s value %q is not a valid header name", annotationKey, mark.header)
 		case !isPropertyChain(mark.path):
 			return nil, fmt.Sprintf("%s %q is not on a property reached only through properties", annotationKey, mark.header)
@@ -196,7 +156,7 @@ func mirroredHeaders(schema, arguments json.RawMessage) http.Header {
 			continue
 		}
 		if text, ok := headerText(value); ok {
-			header.Set(headerParamPrefix+mark.header, headerValue(text))
+			header.Set(headerParamPrefix+mark.header, mcp.EncodeHeader(text))
 		}
 	}
 	return header

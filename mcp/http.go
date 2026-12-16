@@ -22,9 +22,9 @@ const (
 	queuedMessages  = 16
 	encodedPrefix   = "=?base64?"
 	encodedSuffix   = "?="
-	versionHeader   = "MCP-Protocol-Version"
-	methodHeader    = "Mcp-Method"
-	nameHeader      = "Mcp-Name"
+	HeaderVersion   = "MCP-Protocol-Version"
+	HeaderMethod    = "Mcp-Method"
+	HeaderName      = "Mcp-Name"
 )
 
 var namedMethods = []string{MethodCallTool, "resources/read", "prompts/get"}
@@ -108,7 +108,29 @@ func (g *Gateway) post(w http.ResponseWriter, r *http.Request) {
 	g.reply(w, messages, done, stateless)
 }
 
-func decodedHeader(value string) string {
+func EncodeHeader(value string) string {
+	if isPlainHeaderValue(value) {
+		return value
+	}
+	return encodedPrefix + base64.StdEncoding.EncodeToString([]byte(value)) + encodedSuffix
+}
+
+func isPlainHeaderValue(value string) bool {
+	if value != strings.TrimSpace(value) {
+		return false
+	}
+	if strings.HasPrefix(value, encodedPrefix) && strings.HasSuffix(value, encodedSuffix) {
+		return false
+	}
+	for _, character := range value {
+		if character != '\t' && (character < ' ' || character > '~') {
+			return false
+		}
+	}
+	return true
+}
+
+func DecodeHeader(value string) string {
 	inner, encoded := strings.CutPrefix(value, encodedPrefix)
 	inner, closed := strings.CutSuffix(inner, encodedSuffix)
 	if !encoded || !closed {
@@ -125,13 +147,13 @@ func headerMismatch(header http.Header, incoming Message) *Failure {
 	version, _, _ := declaredVersion(incoming)
 	var named namedParams
 	json.Unmarshal(incoming.Params, &named)
-	checks := [][3]string{{versionHeader, header.Get(versionHeader), version}, {methodHeader, header.Get(methodHeader), incoming.Method}}
+	checks := [][3]string{{HeaderVersion, header.Get(HeaderVersion), version}, {HeaderMethod, header.Get(HeaderMethod), incoming.Method}}
 	if slices.Contains(namedMethods, incoming.Method) {
-		checks = append(checks, [3]string{nameHeader, decodedHeader(header.Get(nameHeader)), named.Name + named.URI})
+		checks = append(checks, [3]string{HeaderName, DecodeHeader(header.Get(HeaderName)), named.Name + named.URI})
 	}
 	for _, check := range checks {
 		if check[1] != check[2] {
-			return &Failure{Code: codeHeaderMismatch, Message: fmt.Sprintf("Header mismatch: %s header value %q does not match body value %q", check[0], check[1], check[2])}
+			return &Failure{Code: CodeHeaderMismatch, Message: fmt.Sprintf("Header mismatch: %s header value %q does not match body value %q", check[0], check[1], check[2])}
 		}
 	}
 	return nil
@@ -145,7 +167,7 @@ func statusOf(message any, stateless bool) int {
 	switch reply.Error.Code {
 	case CodeMethodNotFound:
 		return http.StatusNotFound
-	case codeInvalidParams, codeUnsupportedVersion, codeHeaderMismatch:
+	case codeInvalidParams, CodeUnsupportedVersion, CodeHeaderMismatch:
 		return http.StatusBadRequest
 	}
 	return http.StatusOK
