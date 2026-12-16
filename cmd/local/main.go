@@ -3,13 +3,13 @@ package main
 import (
 	"errors"
 	"log"
-	"net"
 	"net/http"
 	"os"
 	"time"
 
 	handler "github.com/kunalgoesbyken/gostman/api"
 	"github.com/kunalgoesbyken/gostman/engine"
+	"github.com/kunalgoesbyken/gostman/loopback"
 )
 
 func main() {
@@ -47,16 +47,5 @@ func loopbackOnly(next http.HandlerFunc) http.HandlerFunc {
 }
 
 func isLoopbackHost(hostport string) bool {
-	if hostport == "" {
-		return true
-	}
-	host := hostport
-	if name, _, err := net.SplitHostPort(hostport); err == nil {
-		host = name
-	}
-	if host == "localhost" {
-		return true
-	}
-	ip := net.ParseIP(host)
-	return ip != nil && ip.IsLoopback()
+	return hostport == "" || loopback.IsHost(hostport)
 }

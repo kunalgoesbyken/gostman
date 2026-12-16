@@ -1,3 +1,5 @@
+import { shellQuote } from '../codegen/shellWords'
+
 export const CURL_RAW = 'raw'
 export const CURL_FORM = 'form'
 export const CURL_MULTIPART = 'multipart'
@@ -6,8 +8,6 @@ export const CURL_FILE = 'file'
 const HEAD = 'HEAD'
 const BARE_WORD = /^[A-Za-z]+$/
 const LINE_BREAK = ' \\\n  '
-
-const shellQuote = (text) => `'${text.replaceAll("'", `'\\''`)}'`
 
 const HEADER_NAME = /^[A-Za-z0-9!#$%&'*+.^_`|~-]+$/
 

@@ -238,22 +238,22 @@ func (s *curlScript) authorization(request workspace.Request) (string, []string,
 		address = s.redactor.query(address)
 	}
 	switch auth.Type {
-	case authBasic, authDigest, authNTLM:
-		flagName := map[string]string{authBasic: "-u", authDigest: "--digest -u", authNTLM: "--ntlm -u"}[auth.Type]
+	case engine.AuthBasic, engine.AuthDigest, engine.AuthNTLM:
+		flagName := map[string]string{engine.AuthBasic: "-u", engine.AuthDigest: "--digest -u", engine.AuthNTLM: "--ntlm -u"}[auth.Type]
 		credentials := auth.Username + ":" + s.secret("PASSWORD", auth.Password)
 		return address, []string{flagName + " " + s.quote(credentials)}, nil
-	case authKerberos:
+	case engine.AuthKerberos:
 		credentials := auth.Kerberos.Username + ":" + s.secret("PASSWORD", auth.Kerberos.Password)
 		return address, []string{"--negotiate -u " + s.quote(credentials)}, nil
-	case authBearer:
+	case engine.AuthBearer:
 		return address, nil, []row{{Key: "Authorization", Value: "Bearer " + s.secret("TOKEN", auth.Token), Enabled: true}}
-	case authAPIKey:
+	case engine.AuthAPIKey:
 		value := s.secret("API_KEY", auth.Value)
 		if auth.In == inQuery {
 			return appendQuery(address, []row{{Key: auth.Key, Value: value, Enabled: true}}), nil, nil
 		}
 		return address, nil, []row{{Key: auth.Key, Value: value, Enabled: true}}
-	case authAWS:
+	case engine.AuthAWSV4:
 		if auth.AWS.Profile != "" && auth.AWS.AccessKey == "" && auth.AWS.SecretKey == "" {
 			return address, nil, nil
 		}
@@ -296,25 +296,25 @@ func (s *curlScript) body(request workspace.Request) ([]string, string) {
 		if strings.TrimSpace(request.GraphqlVariables) != "" {
 			payload += `,"variables":` + s.json(request.GraphqlVariables)
 		}
-		return []string{"--data-raw " + s.quote(payload+"}")}, defaultContentTypes[bodyJSON]
+		return []string{"--data-raw " + s.quote(payload+"}")}, engine.DefaultContentTypes[engine.BodyJSON]
 	}
 	switch request.BodyType {
-	case bodyJSON, bodyText, bodyXML:
+	case engine.BodyJSON, engine.BodyText, engine.BodyXML:
 		if strings.TrimSpace(request.Body) == "" {
 			return nil, ""
 		}
 		text := request.Body
-		if request.BodyType == bodyJSON {
+		if request.BodyType == engine.BodyJSON {
 			text = engine.StripJSONComments(text)
 			if strings.TrimSpace(text) == "" {
 				return nil, ""
 			}
 			text = s.json(text)
 		}
-		return []string{"--data-raw " + s.quote(text)}, defaultContentTypes[request.BodyType]
-	case bodyForm:
+		return []string{"--data-raw " + s.quote(text)}, engine.DefaultContentTypes[request.BodyType]
+	case engine.BodyForm:
 		return s.formArguments("--data-urlencode", s.sensitiveRows(readRows(request.Body))), ""
-	case bodyMultipart:
+	case engine.BodyMultipart:
 		return s.multipartArguments(s.sensitiveRows(readRows(request.Body))), ""
 	}
 	return nil, ""

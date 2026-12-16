@@ -8,15 +8,7 @@ import (
 	"github.com/kunalgoesbyken/gostman/workspace"
 )
 
-const (
-	bodyJSON      = "json"
-	bodyText      = "text"
-	bodyXML       = "xml"
-	bodyForm      = "form"
-	bodyMultipart = "multipart"
-	bodyBinary    = "binary"
-	methodGraphQL = "GRAPHQL"
-)
+const methodGraphQL = "GRAPHQL"
 
 type parts struct {
 	name         string
@@ -70,7 +62,7 @@ func (c *collector) build(p parts, folderID string) {
 		request.Id = p.id
 	}
 	c.flagScripts(request.Name, request.PreScript, request.PostScript)
-	if request.Auth.Type == authOAuth2 {
+	if request.Auth.Type == engine.AuthOAuth2 {
 		c.flag(locales.ImporterOauth, request.Name)
 	}
 	if p.needsFiles {
@@ -79,29 +71,19 @@ func (c *collector) build(p parts, folderID string) {
 	c.addRequest(request)
 }
 
-func bodyMime(bodyType string) string {
-	switch bodyType {
-	case bodyJSON:
-		return "application/json"
-	case bodyXML:
-		return "application/xml"
-	}
-	return "text/plain"
-}
-
 func bodyTypeOfMime(mime string) string {
 	essence := strings.ToLower(strings.TrimSpace(strings.SplitN(mime, ";", 2)[0]))
 	switch {
 	case essence == "application/x-www-form-urlencoded":
-		return bodyForm
+		return engine.BodyForm
 	case essence == "multipart/form-data":
-		return bodyMultipart
+		return engine.BodyMultipart
 	case essence == "application/octet-stream":
-		return bodyBinary
+		return engine.BodyBinary
 	case essence == "application/json" || strings.HasSuffix(essence, "+json"):
-		return bodyJSON
+		return engine.BodyJSON
 	case essence == "application/xml" || essence == "text/xml" || strings.HasSuffix(essence, "+xml"):
-		return bodyXML
+		return engine.BodyXML
 	}
-	return bodyText
+	return engine.BodyText
 }

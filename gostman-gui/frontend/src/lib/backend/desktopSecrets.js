@@ -9,6 +9,7 @@ import {
   TestSecretReference,
   UnlockSecretConnection,
 } from '../../../wailsjs/go/main/App'
+import { messageOf } from '../response/responseError'
 
 const listeners = new Set()
 
@@ -16,7 +17,7 @@ const failing = (call) => async (...args) => {
   try {
     return await call(...args)
   } catch (error) {
-    throw new Error(error?.message || String(error))
+    throw new Error(messageOf(error))
   }
 }
 

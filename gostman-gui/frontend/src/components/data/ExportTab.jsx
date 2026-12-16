@@ -17,6 +17,7 @@ import { collectionFolders } from "../../lib/variables/environmentScope"
 import { collectionSelection } from "../../lib/data/shareContent"
 import { brokenLinks, usableLinks } from "../../lib/request/links"
 import { LINK_TEXT } from "../../lib/tree/treeText"
+import { messageOf } from "../../lib/response/responseError"
 import { cn } from "../../lib/utils"
 import {
   exportToGostman,
@@ -195,7 +196,7 @@ function buildExport(format, data) {
   try {
     return { content: format.build(data), error: "" }
   } catch (error) {
-    return { content: "", error: error?.message || String(error) }
+    return { content: "", error: messageOf(error) }
   }
 }
 

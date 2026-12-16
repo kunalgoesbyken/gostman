@@ -7,15 +7,12 @@ import { alignInline } from "../../hooks/direction"
 import { useFocusReturn } from "../../hooks/useFocusReturn"
 import { openGit } from "../../lib/git/gitSession"
 import { CLOSING_KEYS, menuTargetIndex } from "../../lib/tree/menuKeys"
+import { insideViewport } from "../../lib/shell/layout"
 import { isOpenMenuOpener } from "../../lib/tree/menuOpener"
 import { APP_TEXT } from "../../lib/appText"
 import { WORKSPACE_TEXT as TEXT } from "../../lib/storage/workspaceText"
 import { cn } from "../../lib/utils"
 import { HOVER_FILL, RowButton, SELECTED } from "../ui/interactive"
-
-const VIEWPORT_MARGIN = 8
-
-const clamp = (start, size, viewport) => Math.max(VIEWPORT_MARGIN, Math.min(start, viewport - size - VIEWPORT_MARGIN))
 
 function WorkspaceRow({ entry, storage, onClose }) {
   const Icon = entry.current ? Check : Folder
@@ -132,7 +129,7 @@ export function WorkspaceMenu({ anchor, status, storage, isRestricted, onClose }
 
   useLayoutEffect(() => {
     const { width, height } = menuRef.current.getBoundingClientRect()
-    setPlacement({ left: clamp(alignInline(anchor.x, width), width, window.innerWidth), top: clamp(anchor.y, height, window.innerHeight) })
+    setPlacement({ left: insideViewport(alignInline(anchor.x, width), width, window.innerWidth), top: insideViewport(anchor.y, height, window.innerHeight) })
     menuRef.current.querySelector("button[aria-current], button:not(:disabled)")?.focus()
   }, [anchor])
 

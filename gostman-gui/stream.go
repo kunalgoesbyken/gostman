@@ -1,8 +1,6 @@
 package main
 
 import (
-	"context"
-
 	"github.com/kunalgoesbyken/gostman/engine"
 	wailsruntime "github.com/wailsapp/wails/v2/pkg/runtime"
 )
@@ -15,9 +13,8 @@ type StreamBatch struct {
 }
 
 func (a *App) StreamRequest(id string, request engine.Request) engine.Response {
-	ctx, cancel := context.WithCancel(a.ctx)
-	a.track(id, cancel)
-	defer a.release(id)
+	ctx, release := a.tracked(id, 0)
+	defer release()
 
 	return engine.Stream(ctx, request, a.sendPolicy(), func(messages []engine.StreamMessage) {
 		wailsruntime.EventsEmit(a.ctx, streamEventName, StreamBatch{StreamId: id, Messages: messages})

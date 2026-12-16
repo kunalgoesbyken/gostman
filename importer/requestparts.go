@@ -97,7 +97,7 @@ func (c *collector) settingsOptions(name string, settings requestSettings) engin
 	switch {
 	case settings.followRedirects == "false":
 		options.NoFollowRedirects = true
-	case settings.maxRedirects != "" && settings.maxRedirects != defaultMaxRedirects && settings.maxRedirects != authInherit:
+	case settings.maxRedirects != "" && settings.maxRedirects != defaultMaxRedirects && settings.maxRedirects != engine.AuthInherit:
 		c.flag(locales.ImporterMaxRedirects, name)
 	}
 	return options

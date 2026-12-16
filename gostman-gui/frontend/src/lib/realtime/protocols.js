@@ -4,8 +4,7 @@ import { mqttProtocol } from './mqtt'
 import { signalRProtocol } from './signalr'
 import { socketIoProtocol } from './socketIo'
 import { isTcpURL } from './socketUrl'
-
-const METHOD_GRAPHQL = 'GRAPHQL'
+import { GRAPHQL_METHOD } from '../request/request'
 
 const websocketProtocol = {
   createSession: (channel) => ({
@@ -24,7 +23,7 @@ const SELECTABLE = {
   signalr: signalRProtocol,
 }
 
-export const usesGraphQL = (request) => request.method === METHOD_GRAPHQL
+export const usesGraphQL = (request) => request.method === GRAPHQL_METHOD
 
 export function protocolOf(request) {
   if (usesGraphQL(request)) return graphqlProtocol

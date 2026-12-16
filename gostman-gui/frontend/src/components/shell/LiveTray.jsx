@@ -8,13 +8,13 @@ import { usePopoverDismiss } from "../../hooks/usePopoverDismiss"
 import { KIND_FLOW, KIND_GRPC, KIND_SOCKET, KIND_STREAM, PHASE_OPEN, statusLabel, useLiveActivities } from "../../hooks/useTabActivity"
 import { protocolIdOf, PROTOCOL_SSE } from "../../lib/request/requestProtocols"
 import { REQUEST_BAR_TEXT } from "../../lib/request/requestBarText"
+import { insideViewport } from "../../lib/shell/layout"
 import { STATUS_BAR_TEXT as TEXT } from "../../lib/shell/statusBarText"
 import { tabTitle } from "../../lib/tabs/tabDisplay"
 import { cn } from "../../lib/utils"
 import { useAppStore } from "../../store/appStore"
 import { HIGHLIGHT, HOVER_FILL } from "../ui/interactive"
 
-const VIEWPORT_MARGIN = 8
 const ANCHOR_GAP = 4
 const FOCUS_STEPS = { ArrowDown: 1, ArrowUp: -1 }
 
@@ -62,7 +62,7 @@ function LivePopover({ activities, actions, buttonRef, onClose }) {
     const { width } = popoverRef.current.getBoundingClientRect()
     const left = alignInline(inlineStart(anchor), width)
     setPlacement({
-      left: Math.max(VIEWPORT_MARGIN, Math.min(left, window.innerWidth - width - VIEWPORT_MARGIN)),
+      left: insideViewport(left, width, window.innerWidth),
       bottom: window.innerHeight - anchor.top + ANCHOR_GAP,
     })
   }, [buttonRef])

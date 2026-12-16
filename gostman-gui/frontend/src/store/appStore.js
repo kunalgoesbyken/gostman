@@ -2,12 +2,13 @@ import { create } from 'zustand'
 import { devtools, persist } from 'zustand/middleware'
 import { addConsoleGroup } from '../lib/response/consoleLog'
 import { mergeCookies, withoutCookie } from '../lib/auth/cookies'
-import { isPlainObject, parseJSON } from '../lib/dataUtils'
+import { asArray, isPlainObject, parseJSON } from '../lib/dataUtils'
 import { DATA_TEXT } from '../lib/dataText'
 import { APP_STORE_TEXT } from '../lib/appStoreText'
 import { DIALOG_TEXT } from '../lib/shell/dialogText'
 import { TAB_DRAFTS_KEY, isStorageFull, readSeenVersion, writeSeenVersion } from '../lib/storage/storage'
 import { APP_VERSION } from '../lib/appVersion'
+import { messageOf } from '../lib/response/responseError'
 import { updatedNotice } from '../lib/features/updatedNotice'
 import { ENVIRONMENT_TEXT } from '../lib/variables/environmentText'
 import { DEFAULT_SETTINGS, normalizeSettings } from '../lib/auth/network'
@@ -47,7 +48,7 @@ const TAB_ID_PREFIX = 'tab-'
 
 const persistenceFailureMessage = (error) => (isStorageFull(error)
   ? DATA_TEXT.tabsNotStored(error.room)
-  : APP_STORE_TEXT.saveFailed(error?.message || String(error)))
+  : APP_STORE_TEXT.saveFailed(messageOf(error)))
 
 const CLOSED_ALERT = { isOpen: false, title: '', message: '', confirmText: '', variant: 'default' }
 const CLOSED_CONFIRM = { isOpen: false, title: '', message: '', confirmText: '', variant: 'default', onConfirm: null, onCancel: null, alternative: null }
@@ -68,8 +69,6 @@ function initialSeenVersion() {
 }
 
 const createId = (prefix) => `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
-
-const asArray = (value) => (Array.isArray(value) ? value : [])
 
 function createTab(id, request, isPreview = false, historyId = '') {
   const normalized = normalizeRequest(request)

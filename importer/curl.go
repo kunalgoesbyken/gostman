@@ -100,7 +100,7 @@ func (c *collector) curlRequest(entry engine.CurlScriptEntry) {
 		auth := parsed.Auth
 		request.auth = &auth
 	}
-	if parsed.BodyType == bodyMultipart {
+	if parsed.BodyType == engine.BodyMultipart {
 		request.needsFiles = anyFile(readRows(parsed.Body))
 	}
 	request.needsFiles = request.needsFiles || engine.ReadsFiles(parsed.Body)

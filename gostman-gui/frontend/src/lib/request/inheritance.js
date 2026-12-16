@@ -9,25 +9,24 @@ import { cleanColorChoice } from '../appearance/swatches.js'
 import { normalizeTags } from './tags.js'
 import { folderChain } from '../variables/variableScopes'
 import { collectionIdOf, holdsCollections, isCollectionRoot } from '../variables/environmentScope'
+import { stringOr } from '../dataUtils'
 
 export const AUTH_INHERIT = 'inherit'
 export const AUTH_NONE = 'none'
 export const ROOT_SETTINGS_ID = ''
 const EMPTY_ROWS = '{}'
 
-const textOf = (value) => (typeof value === 'string' ? value : '')
-
 export const normalizeScopeSettings = (raw) => ({
-  description: textOf(raw?.description),
-  headers: textOf(raw?.headers) || EMPTY_ROWS,
+  description: stringOr(raw?.description),
+  headers: stringOr(raw?.headers) || EMPTY_ROWS,
   auth: normalizeAuth(raw?.auth?.type ? raw.auth : undefined),
-  preScript: textOf(raw?.preScript),
-  postScript: textOf(raw?.postScript),
-  assertions: textOf(raw?.assertions),
-  notes: textOf(raw?.notes),
-  grpcImportRoots: textOf(raw?.grpcImportRoots),
-  grpcUploadedProtos: textOf(raw?.grpcUploadedProtos),
-  grpcUploadedAt: textOf(raw?.grpcUploadedAt),
+  preScript: stringOr(raw?.preScript),
+  postScript: stringOr(raw?.postScript),
+  assertions: stringOr(raw?.assertions),
+  notes: stringOr(raw?.notes),
+  grpcImportRoots: stringOr(raw?.grpcImportRoots),
+  grpcUploadedProtos: stringOr(raw?.grpcUploadedProtos),
+  grpcUploadedAt: stringOr(raw?.grpcUploadedAt),
   scriptTimeoutMs: Math.max(0, Math.trunc(Number(raw?.scriptTimeoutMs)) || 0),
   conditions: normalizeNetworkConditions(raw?.conditions),
   proxy: normalizeProxy(raw?.proxy),
@@ -39,7 +38,7 @@ export const normalizeFolder = (raw) => ({
   isOpen: Boolean(raw.isOpen),
   parentId: raw.parentId || '',
   sortOrder: cleanOrder(raw.sortOrder),
-  variables: textOf(raw.variables) || EMPTY_ROWS,
+  variables: stringOr(raw.variables) || EMPTY_ROWS,
   color: cleanColorChoice(raw.color),
   tags: normalizeTags(raw.tags),
   ...normalizeScopeSettings(raw),

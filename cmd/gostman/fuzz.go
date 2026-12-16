@@ -24,9 +24,8 @@ type fuzzing struct {
 	spec         string
 	baseURL      string
 	variables    map[string]string
-	secrets      map[string]bool
-	only         listFlag
-	allowHosts   listFlag
+	only         []string
+	allowHosts   []string
 	seed         int64
 	perOperation int
 	rate         float64
@@ -42,16 +41,16 @@ func parseFuzzing(arguments []string) (fuzzing, error) {
 	flags := flag.NewFlagSet("fuzz", flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
 	flags.StringVar(&parsed.baseURL, "base-url", "", "")
-	parsed.secrets = variableFlags(flags, parsed.variables)
-	flags.Var(&parsed.only, "only", "")
-	flags.Var(&parsed.allowHosts, "allow-host", "")
+	variableFlags(flags, parsed.variables)
+	flags.Var(repeated(&parsed.only, missingRequest), "only", "")
+	flags.Var(repeated(&parsed.allowHosts, missingHost), "allow-host", "")
 	flags.Int64Var(&parsed.seed, "seed", 1, "")
 	flags.IntVar(&parsed.perOperation, "per-operation", fuzz.DefaultPerOperation, "")
 	flags.Float64Var(&parsed.rate, "rate", runner.DefaultFuzzRate, "")
 	flags.IntVar(&parsed.maxRequests, "max", runner.DefaultFuzzRequests, "")
 	flags.DurationVar(&parsed.timeout, "timeout", runner.DefaultFuzzTimeout, "")
 	flags.StringVar(&parsed.failOn, "fail-on", "medium", "")
-	flags.StringVar(&parsed.reporter, "reporter", scanText, "")
+	flags.StringVar(&parsed.reporter, "reporter", report.FormatText, "")
 	parsed.network = networkFlags(flags)
 	positional, err := parseInterspersed(flags, arguments)
 	if err != nil {
@@ -60,10 +59,10 @@ func parseFuzzing(arguments []string) (fuzzing, error) {
 	switch {
 	case len(positional) != 1:
 		return parsed, errors.New("name exactly one OpenAPI or Swagger document")
-	case parsed.reporter != scanText && parsed.reporter != scanJSON:
+	case parsed.reporter != report.FormatText && parsed.reporter != report.FormatJSON:
 		return parsed, fmt.Errorf("unknown reporter %q; choose text or json", parsed.reporter)
-	case parsed.failOn != "none" && negativeSeverities[parsed.failOn] == 0:
-		return parsed, errors.New("--fail-on takes low, medium, high or none")
+	case !validFailOn(parsed.failOn):
+		return parsed, errFailOn
 	case parsed.rate <= 0 || parsed.maxRequests <= 0 || parsed.perOperation <= 0 || parsed.timeout <= 0:
 		return parsed, errors.New("--rate, --max, --per-operation and --timeout take a value above zero")
 	}
@@ -101,19 +100,13 @@ type fuzzDocument struct {
 }
 
 func (f fuzzing) reaches(outcome runner.FuzzReport) bool {
-	if f.failOn == "none" {
-		return false
-	}
-	for _, found := range outcome.Findings {
-		if negativeSeverities[found.Severity] >= negativeSeverities[f.failOn] {
-			return true
-		}
-	}
-	return false
+	return slices.ContainsFunc(outcome.Findings, func(found runner.FuzzFinding) bool {
+		return reachesSeverity(f.failOn, found.Severity)
+	})
 }
 
 func (f fuzzing) write(out io.Writer, outcome runner.FuzzReport) error {
-	if f.reporter == scanJSON {
+	if f.reporter == report.FormatJSON {
 		encoder := json.NewEncoder(out)
 		encoder.SetIndent("", "  ")
 		return encoder.Encode(fuzzDocument{FuzzReport: outcome, Seed: f.seed, FailOn: f.failOn, Passed: !f.reaches(outcome)})
@@ -136,10 +129,6 @@ func (f fuzzing) write(out io.Writer, outcome runner.FuzzReport) error {
 
 func fuzzCommand(arguments []string, stdout, stderr *os.File) int {
 	parsed, err := parseFuzzing(arguments)
-	if errors.Is(err, flag.ErrHelp) {
-		fmt.Fprint(stdout, usage)
-		return exitPassed
-	}
 	if err != nil {
 		return misuse(stderr, err.Error())
 	}

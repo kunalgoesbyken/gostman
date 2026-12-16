@@ -72,7 +72,7 @@ func (c *collector) hurlRequest(entry hurlEntry, folderID string) {
 		request.headers = append(request.headers, row{Key: "Cookie", Value: hurlText(pairsHeader(cookies)), Enabled: true})
 	}
 	if basic := entry.sections["basicauth"]; len(basic) > 0 {
-		auth := credentialsAuth(authBasic, basic[0].key, hurlText(basic[0].value))
+		auth := credentialsAuth(engine.AuthBasic, basic[0].key, hurlText(basic[0].value))
 		request.auth = &auth
 	} else {
 		request.auth = c.hurlAuthorization(&request)
@@ -117,20 +117,20 @@ func (c *collector) hurlBody(request *parts, entry hurlEntry) {
 	switch {
 	case len(entry.sections["form"]) > 0 || len(entry.sections["formparams"]) > 0:
 		pairs := append(entry.sections["form"], entry.sections["formparams"]...)
-		request.bodyType, request.body = bodyForm, jsonList(hurlRows(pairs))
+		request.bodyType, request.body = engine.BodyForm, jsonList(hurlRows(pairs))
 	case len(entry.sections["multipartformdata"]) > 0 || len(entry.sections["multipart"]) > 0:
 		rows := hurlMultipart(append(entry.sections["multipartformdata"], entry.sections["multipart"]...))
-		request.bodyType, request.body, request.needsFiles = bodyMultipart, jsonList(rows), anyFile(rows)
+		request.bodyType, request.body, request.needsFiles = engine.BodyMultipart, jsonList(rows), anyFile(rows)
 	case entry.bodyFile:
 		c.flag(locales.ImporterForeignFiles, request.name)
 	case entry.body != "":
 		body := hurlText(entry.body)
 		request.body, request.bodyType = body, hurlBodyType(body, contentType)
-		if request.bodyType == bodyForm {
+		if request.bodyType == engine.BodyForm {
 			request.body = jsonList(formRows(body))
 		}
 	}
-	if request.bodyType == bodyJSON || request.bodyType == bodyXML {
+	if request.bodyType == engine.BodyJSON || request.bodyType == engine.BodyXML {
 		request.headers = withoutContentType(request.headers)
 	}
 }
@@ -142,11 +142,11 @@ func hurlBodyType(body, contentType string) string {
 	trimmed := strings.TrimSpace(body)
 	switch {
 	case strings.HasPrefix(trimmed, "{") || strings.HasPrefix(trimmed, "["):
-		return bodyJSON
+		return engine.BodyJSON
 	case strings.HasPrefix(trimmed, "<"):
-		return bodyXML
+		return engine.BodyXML
 	}
-	return bodyText
+	return engine.BodyText
 }
 
 func hurlRows(pairs []hurlPair) []row {

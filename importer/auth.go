@@ -8,21 +8,8 @@ import (
 )
 
 const (
-	authBasic    = "basic"
-	authBearer   = "bearer"
-	authAPIKey   = "apikey"
-	authDigest   = "digest"
-	authNTLM     = "ntlm"
-	authAWS      = "awsv4"
-	authOAuth1   = "oauth1"
-	authOAuth2   = "oauth2"
-	authEdgeGrid = "edgegrid"
-	authJWT      = "jwt"
-	authASAP     = "asap"
-	authHawk     = "hawk"
-	authKerberos = "kerberos"
-	inHeader     = "header"
-	inQuery      = "query"
+	inHeader = "header"
+	inQuery  = "query"
 
 	jwtSecretBase64 = "base64"
 	hawkIncludeHash = "include"
@@ -58,7 +45,7 @@ func credentialsAuth(kind, username, password string) engine.Auth {
 }
 
 func bearerAuth(token string) engine.Auth {
-	return engine.Auth{Type: authBearer, Token: token}
+	return engine.Auth{Type: engine.AuthBearer, Token: token}
 }
 
 func apiKeyAuth(key, value string, inQueryString bool) engine.Auth {
@@ -66,11 +53,11 @@ func apiKeyAuth(key, value string, inQueryString bool) engine.Auth {
 	if inQueryString {
 		placement = inQuery
 	}
-	return engine.Auth{Type: authAPIKey, Key: key, Value: value, In: placement}
+	return engine.Auth{Type: engine.AuthAPIKey, Key: key, Value: value, In: placement}
 }
 
 func ntlmAuth(username, password, domain string) engine.Auth {
-	auth := credentialsAuth(authNTLM, username, password)
+	auth := credentialsAuth(engine.AuthNTLM, username, password)
 	auth.Domain = domain
 	return auth
 }
@@ -85,20 +72,20 @@ func kerberosFrom(basic *engine.Auth) *engine.Auth {
 }
 
 func awsAuth(accessKey, secretKey, sessionToken, region, service string) engine.Auth {
-	return engine.Auth{Type: authAWS, AWS: engine.AWSAuth{
+	return engine.Auth{Type: engine.AuthAWSV4, AWS: engine.AWSAuth{
 		AccessKey: accessKey, SecretKey: secretKey, SessionToken: sessionToken, Region: region, Service: service,
 	}}
 }
 
 func asapAuth(config engine.ASAPAuth) engine.Auth {
-	return engine.Auth{Type: authASAP, ASAP: config}
+	return engine.Auth{Type: engine.AuthASAP, ASAP: config}
 }
 
 func hawkAuth(config engine.HawkAuth, includeHash bool) engine.Auth {
 	if includeHash {
 		config.PayloadHash = hawkIncludeHash
 	}
-	return engine.Auth{Type: authHawk, Hawk: config}
+	return engine.Auth{Type: engine.AuthHawk, Hawk: config}
 }
 
 func oauth2Auth(fields oauth2Fields) (engine.Auth, bool) {
@@ -108,7 +95,7 @@ func oauth2Auth(fields oauth2Fields) (engine.Auth, bool) {
 	default:
 		return engine.Auth{}, false
 	}
-	auth := engine.Auth{Type: authOAuth2, OAuth2: engine.OAuth2{
+	auth := engine.Auth{Type: engine.AuthOAuth2, OAuth2: engine.OAuth2{
 		Grant:        grant,
 		AuthURL:      fields.AuthURL,
 		TokenURL:     fields.TokenURL,

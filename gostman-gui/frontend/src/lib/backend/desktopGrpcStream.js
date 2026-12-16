@@ -2,10 +2,9 @@ import { EndGrpcStream, SendGrpcMessage, StreamGrpc } from '../../../wailsjs/go/
 import { EventsOn } from '../../../wailsjs/runtime/runtime'
 import { toGrpcCall } from '../grpc/grpc'
 import { failureResponse } from '../response/response'
-import { messageOf } from '../response/responseError'
+import { NETWORK_ERROR, messageOf } from '../response/responseError'
 
 const STREAM_EVENT = 'grpc:events'
-const NETWORK_ERROR = 'network'
 
 const listeners = new Map()
 let isSubscribed = false

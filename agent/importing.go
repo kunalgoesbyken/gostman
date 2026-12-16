@@ -15,7 +15,6 @@ import (
 )
 
 const (
-	authOAuth2     = "oauth2"
 	importedName   = "import"
 	shownImported  = 50
 	shownRefusals  = 5
@@ -91,7 +90,7 @@ func disarm(pre, post *string, auth *engine.Auth, label string) []string {
 		*pre, *post = "", ""
 		removed = append(removed, leftOutScripts)
 	}
-	if auth.Type == authOAuth2 {
+	if auth.Type == engine.AuthOAuth2 {
 		*auth = workspace.BlankRequest("").Auth
 		removed = append(removed, leftOutOAuth)
 	}

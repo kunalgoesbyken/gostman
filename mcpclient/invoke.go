@@ -174,14 +174,14 @@ func (s *session) listing(ctx context.Context, method string) (answer, error) {
 func isHeaderMismatch(err error) bool {
 	var refused *refusal
 	if errors.As(err, &refused) {
-		return refused.reason.Code == codeHeaderMismatch
+		return refused.reason.Code == mcp.CodeHeaderMismatch
 	}
 	var rejected *rejection
 	if !errors.As(err, &rejected) {
 		return false
 	}
 	var body refusalBody
-	return json.Unmarshal([]byte(rejected.body), &body) == nil && body.Error.Code == codeHeaderMismatch
+	return json.Unmarshal([]byte(rejected.body), &body) == nil && body.Error.Code == mcp.CodeHeaderMismatch
 }
 
 func (s *session) failed(ctx context.Context, err error) engine.Response {

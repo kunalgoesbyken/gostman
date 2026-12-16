@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/workspace"
 )
 
@@ -100,14 +101,14 @@ func hurlEntryText(request workspace.Request) string {
 		return strings.Join(append(lines, hurlComment(fmt.Sprintf(noteLeftOut, protocol))), "\n") + "\n"
 	}
 	method, address, headers, _, note := httpRequestText(request)
-	if note != "" && request.Auth.Type != authKerberos {
+	if note != "" && request.Auth.Type != engine.AuthKerberos {
 		lines = append(lines, hurlComment(note))
 	}
 	body, bodyNote := hurlBody(request)
 	if bodyNote != "" {
 		lines = append(lines, hurlComment(bodyNote))
 	}
-	if request.BodyType == bodyMultipart || request.BodyType == bodyForm {
+	if request.BodyType == engine.BodyMultipart || request.BodyType == engine.BodyForm {
 		headers = withoutContentType(headers)
 	}
 	lines = append(lines, method+" "+hurlLine(address))
@@ -143,7 +144,7 @@ func hurlEntryText(request workspace.Request) string {
 
 func hurlOptionLines(request workspace.Request) []string {
 	var lines []string
-	if request.Auth.Type == authKerberos {
+	if request.Auth.Type == engine.AuthKerberos {
 		lines = append(lines, "negotiate: true")
 	}
 	if !request.Options.NoFollowRedirects {
@@ -165,11 +166,11 @@ type hurlBodyParts struct {
 
 func hurlBody(request workspace.Request) (hurlBodyParts, string) {
 	switch request.BodyType {
-	case bodyForm:
+	case engine.BodyForm:
 		return hurlBodyParts{sections: hurlPairLines("[Form]", enabledRows(readRows(request.Body)), false)}, ""
-	case bodyMultipart:
+	case engine.BodyMultipart:
 		return hurlBodyParts{sections: hurlPairLines("[MultipartFormData]", enabledRows(readRows(request.Body)), true)}, ""
-	case bodyJSON, bodyText, bodyXML:
+	case engine.BodyJSON, engine.BodyText, engine.BodyXML:
 		text := strings.TrimSpace(normalizeNewlines(request.Body))
 		if text == "" {
 			return hurlBodyParts{}, ""
@@ -185,7 +186,7 @@ func hurlBody(request workspace.Request) (hurlBodyParts, string) {
 
 func hurlBodyText(text, bodyType string) (string, bool) {
 	text = mapPlaceholders(text, hurlPlaceholder)
-	if bodyType == bodyJSON && json.Valid([]byte(text)) && (strings.HasPrefix(text, "{") || strings.HasPrefix(text, "[")) {
+	if bodyType == engine.BodyJSON && json.Valid([]byte(text)) && (strings.HasPrefix(text, "{") || strings.HasPrefix(text, "[")) {
 		return text, true
 	}
 	if strings.Contains(text, "```") {

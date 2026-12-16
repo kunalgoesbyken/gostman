@@ -11,6 +11,7 @@ import (
 	"github.com/kunalgoesbyken/gostman/kerberos"
 	"github.com/kunalgoesbyken/gostman/runner"
 	"github.com/kunalgoesbyken/gostman/tui"
+	"github.com/kunalgoesbyken/gostman/workspace"
 	"github.com/mattn/go-isatty"
 )
 
@@ -65,7 +66,7 @@ func tuiCommand(arguments []string, stdout, stderr *os.File) int {
 	policy := runner.Options{Network: loaded, Files: files.beside(path), AWSProfiles: aws.profiles(loaded), Kerberos: kerberos.Open}.Policy()
 	root, editable := path, false
 	if isFolder(path) {
-		editable = isWorkspaceFolder(path)
+		editable = workspace.IsWorkspace(path)
 	} else {
 		root = filepath.Dir(path)
 	}

@@ -1,13 +1,11 @@
 package main
 
 import (
-	"context"
 	"errors"
 	"flag"
 	"fmt"
 	"io"
 	"os"
-	"os/signal"
 	"slices"
 	"time"
 
@@ -33,7 +31,7 @@ type loading struct {
 	maxP95     time.Duration
 	maxErrors  string
 	stages     string
-	thresholds stringList
+	thresholds []string
 	config     loadtest.Config
 	given      map[string]bool
 	positional []string
@@ -56,7 +54,7 @@ func parseLoading(arguments []string) (loading, error) {
 	flags.DurationVar(&parsed.maxP95, "max-p95", 0, "")
 	flags.StringVar(&parsed.maxErrors, "max-error-rate", "", "")
 	flags.StringVar(&parsed.stages, "stages", "", "")
-	flags.Var(&parsed.thresholds, "threshold", "")
+	flags.Var(repeated(&parsed.thresholds, "give a value"), "threshold", "")
 
 	positional, err := parseInterspersed(flags, arguments)
 	if err != nil {
@@ -201,9 +199,8 @@ func (l loading) execute(stdout, stderr io.Writer) int {
 	}
 
 	fmt.Fprintf(stderr, "note: %s\n", loadtest.OwnershipNotice)
-	ctx, release := signal.NotifyContext(context.Background(), os.Interrupt)
+	ctx, release := interruptible()
 	defer release()
-	context.AfterFunc(ctx, release)
 
 	outcome, err := client.LoadTest(ctx, l.adjusted(target), l.config, l.progress(stderr))
 	if err != nil {
@@ -217,10 +214,6 @@ func (l loading) execute(stdout, stderr io.Writer) int {
 
 func loadCommand(arguments []string, stdout, stderr *os.File) int {
 	parsed, err := parseLoading(arguments)
-	if errors.Is(err, flag.ErrHelp) {
-		fmt.Fprint(stdout, usage)
-		return exitPassed
-	}
 	if err != nil {
 		return misuse(stderr, err.Error())
 	}

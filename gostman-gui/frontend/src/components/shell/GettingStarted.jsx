@@ -10,6 +10,7 @@ import { APP_TEXT } from "../../lib/appText"
 import { ONBOARDING_TEXT as TEXT } from "../../lib/features/onboardingText"
 import { cn } from "../../lib/utils"
 import { SCOPE_ENVIRONMENT } from "../../lib/scripting/scopes"
+import { VIEWPORT_MARGIN, insideViewport } from "../../lib/shell/layout"
 import { docPath, docSlug } from "../../docs/manifest"
 import { useAppStore } from "../../store/appStore"
 import { isRtl } from "../../hooks/direction"
@@ -19,7 +20,6 @@ import "../variables.css"
 import { TEXT_LINK } from "../ui/interactive"
 
 const TUTORIAL_URL = `${WEB_APP_URL}${docPath(docSlug("tutorial-first-collection.md"))}`
-const VIEWPORT_MARGIN = 8
 const POPOVER_WIDTH = 320
 const VARIABLE_LOOKS = {
   defined: { className: "gm-var-ok", "data-scope": SCOPE_ENVIRONMENT },
@@ -197,7 +197,7 @@ function Popover({ anchor, buttonRef, onClose, children }) {
   }, [])
   const width = Math.min(POPOVER_WIDTH, window.innerWidth - VIEWPORT_MARGIN * 2)
   const endAligned = isRtl() ? anchor.left : anchor.right - width
-  const left = Math.max(VIEWPORT_MARGIN, Math.min(endAligned, window.innerWidth - width - VIEWPORT_MARGIN))
+  const left = insideViewport(endAligned, width, window.innerWidth)
   const style = { top: anchor.bottom + VIEWPORT_MARGIN, left, width }
   return createPortal(
     <div

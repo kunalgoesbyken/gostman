@@ -102,7 +102,7 @@ type exportedCollection struct {
 
 func Load(path string) (Collection, error) {
 	if isDirectory(path) {
-		if isBrunoCollection(path) && !isWorkspace(path) {
+		if isBrunoCollection(path) && !workspace.IsWorkspace(path) {
 			return loadBruno(path)
 		}
 		return loadWorkspace(path)

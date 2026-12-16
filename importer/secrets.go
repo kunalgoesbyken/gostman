@@ -145,9 +145,9 @@ func (r *redactor) request(request workspace.Request) workspace.Request {
 	request.Vars = r.rows(request.Vars)
 	request.URL = r.query(request.URL)
 	switch request.BodyType {
-	case bodyForm, bodyMultipart:
+	case engine.BodyForm, engine.BodyMultipart:
 		request.Body = r.rows(request.Body)
-	case bodyJSON:
+	case engine.BodyJSON:
 		request.Body = r.json(request.Body)
 	}
 	request.GraphqlVariables = r.json(request.GraphqlVariables)

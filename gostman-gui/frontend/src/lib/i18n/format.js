@@ -1,4 +1,4 @@
-import { ENGLISH, activeLanguage, intlLocale } from './core'
+import { ENGLISH, activeLanguage, hasIntl, intlLocale } from './core'
 
 const UNIT_LIST = 'unit'
 const ENGLISH_LIST_WORDS = { conjunction: 'and', disjunction: 'or' }
@@ -9,8 +9,6 @@ const SEARCH_COLLATION = { sensitivity: 'base', numeric: true }
 const NATURAL_COLLATION = { numeric: true }
 
 const cache = new Map()
-
-const hasIntl = (name) => typeof Intl !== 'undefined' && typeof Intl[name] === 'function'
 
 function cached(name, options) {
   if (!hasIntl(name)) return null

@@ -1,4 +1,5 @@
 import { NETWORK_TEXT } from './networkText'
+import { stringOr } from '../dataUtils'
 
 export const PROXY_SYSTEM = 'system'
 export const PROXY_NONE = 'none'
@@ -39,12 +40,10 @@ export const BLANK_CERTIFICATE = { host: '', certFile: '', keyFile: '', passphra
 
 export const DEFAULT_SETTINGS = { proxyMode: PROXY_SYSTEM, proxyUrl: '', proxyBypass: '', proxyAuth: PROXY_AUTH_NONE, certificates: [], caFile: '', resolve: [], ipFamily: '' }
 
-const asText = (value) => (typeof value === 'string' ? value : '')
-
 const toCertificate = (raw) => ({
-  host: asText(raw?.host),
-  certFile: asText(raw?.certFile),
-  keyFile: asText(raw?.keyFile),
+  host: stringOr(raw?.host),
+  certFile: stringOr(raw?.certFile),
+  keyFile: stringOr(raw?.keyFile),
   passphrase: '',
   passphraseSaved: raw?.passphraseSaved === true,
 })
@@ -52,11 +51,11 @@ const toCertificate = (raw) => ({
 export function normalizeSettings(raw) {
   return {
     proxyMode: PROXY_MODES.some((mode) => mode.value === raw?.proxyMode) ? raw.proxyMode : PROXY_SYSTEM,
-    proxyUrl: asText(raw?.proxyUrl),
-    proxyBypass: asText(raw?.proxyBypass),
+    proxyUrl: stringOr(raw?.proxyUrl),
+    proxyBypass: stringOr(raw?.proxyBypass),
     proxyAuth: proxyAuthOf(raw?.proxyAuth, raw?.proxyNegotiate),
     certificates: Array.isArray(raw?.certificates) ? raw.certificates.map(toCertificate) : [],
-    caFile: asText(raw?.caFile),
+    caFile: stringOr(raw?.caFile),
     resolve: Array.isArray(raw?.resolve) ? raw.resolve.filter((line) => typeof line === 'string') : [],
     ipFamily: IP_FAMILIES.some((family) => family.value === raw?.ipFamily) ? raw.ipFamily : '',
   }

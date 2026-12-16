@@ -10,7 +10,9 @@ import { createRunner, requestsToRun } from '../run/runner'
 import { resolveLinks } from '../request/links'
 import { applyConditionsOverride, CONDITIONS_NONE } from '../conditions/conditions'
 import { iterationCount } from '../run/runData'
-import { readStored } from '../storage/storage'
+import { messageOf } from '../response/responseError'
+import { readStoredJSON, writeStored } from '../storage/storage'
+import { clamp } from '../shell/layout'
 import { useAppStore } from '../../store/appStore'
 import { MODELESS_WINDOWS } from '../shell/dialogWindows'
 import { showWindow } from '../shell/windowLayers'
@@ -90,7 +92,7 @@ function normalizeMonitor(raw) {
     id: raw.id,
     name: String(raw.name || ''),
     environmentId: typeof raw.environmentId === 'string' ? raw.environmentId : '',
-    intervalMinutes: Math.min(MAX_INTERVAL_MINUTES, Math.max(MIN_INTERVAL_MINUTES, Number.isFinite(minutes) ? minutes : DEFAULT_INTERVAL_MINUTES)),
+    intervalMinutes: clamp(Number.isFinite(minutes) ? minutes : DEFAULT_INTERVAL_MINUTES, MIN_INTERVAL_MINUTES, MAX_INTERVAL_MINUTES),
     paused: Boolean(raw.paused),
     dataName: typeof raw.dataName === 'string' ? raw.dataName : '',
     notify: raw.notify !== false,
@@ -100,21 +102,11 @@ function normalizeMonitor(raw) {
 }
 
 function loadDefinitions() {
-  try {
-    const parsed = JSON.parse(readStored(keyOf()) || '[]')
-    return Array.isArray(parsed) ? parsed.map(normalizeMonitor).filter(Boolean) : []
-  } catch {
-    return []
-  }
+  const parsed = readStoredJSON(keyOf(), [])
+  return Array.isArray(parsed) ? parsed.map(normalizeMonitor).filter(Boolean) : []
 }
 
-function persistDefinitions(monitors) {
-  try {
-    localStorage.setItem(keyOf(), JSON.stringify(monitors))
-  } catch {
-    return
-  }
-}
+const persistDefinitions = (monitors) => writeStored(keyOf(), JSON.stringify(monitors))
 
 export const nameOfTarget = (monitor, appState) => {
   if (monitor.kind === KIND_FLOW) return appState.flows.find((flow) => flow.id === monitor.targetId)?.name || ''
@@ -238,7 +230,7 @@ export function createMonitorActions(backend, { execute }) {
       const previous = state().histories[id]?.at(-1)
       await history.save(scopeOf(), record, RETENTION)
       patch({ histories: withKey(state().histories, id, [...(state().histories[id] || []), record].slice(-RETENTION)) })
-      await announce(monitor, record, previous).catch((error) => patch({ failures: withKey(state().failures, id, error?.message || String(error)) }))
+      await announce(monitor, record, previous).catch((error) => patch({ failures: withKey(state().failures, id, messageOf(error)) }))
     } finally {
       patch({ running: without(state().running, id) })
     }

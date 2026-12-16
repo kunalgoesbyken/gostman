@@ -14,17 +14,33 @@ import (
 	"github.com/kunalgoesbyken/gostman/workspace"
 )
 
-type listFlag []string
+const (
+	missingRequest = "name a request"
+	missingHost    = "name a host"
+	missingOrigin  = "name an origin such as https://app.example.com"
+)
 
-func (l *listFlag) String() string {
-	return strings.Join(*l, ",")
+type repeatableFlag struct {
+	values  *[]string
+	missing string
 }
 
-func (l *listFlag) Set(value string) error {
-	if strings.TrimSpace(value) == "" {
-		return errors.New("name a request")
+func repeated(values *[]string, missing string) *repeatableFlag {
+	return &repeatableFlag{values: values, missing: missing}
+}
+
+func (r *repeatableFlag) String() string {
+	if r == nil || r.values == nil {
+		return ""
 	}
-	*l = append(*l, value)
+	return strings.Join(*r.values, ",")
+}
+
+func (r *repeatableFlag) Set(value string) error {
+	if strings.TrimSpace(value) == "" {
+		return errors.New(r.missing)
+	}
+	*r.values = append(*r.values, value)
 	return nil
 }
 
@@ -66,20 +82,6 @@ func (r *rowFlag) Set(value string) error {
 	return nil
 }
 
-type originFlags []string
-
-func (o *originFlags) String() string {
-	return strings.Join(*o, ",")
-}
-
-func (o *originFlags) Set(value string) error {
-	if strings.TrimSpace(value) == "" {
-		return errors.New("name an origin such as https://app.example.com")
-	}
-	*o = append(*o, value)
-	return nil
-}
-
 type runExtras struct {
 	dataFile      string
 	envFile       string
@@ -94,8 +96,7 @@ func (e *runExtras) register(flags *flag.FlagSet, options *runner.Options) {
 	flags.IntVar(&options.Parallel, "parallel", 0, "")
 	flags.IntVar(&e.streamSeconds, "stream-timeout", 0, "")
 	flags.StringVar(&e.envFile, "env-file", "", "")
-	only := (*listFlag)(&options.Only)
-	flags.Var(only, "only", "")
+	flags.Var(repeated(&options.Only, missingRequest), "only", "")
 	flags.Var((*tagFlag)(&options.Tags), "tags", "")
 	flags.Var((*tagFlag)(&options.ExcludeTags), "exclude-tags", "")
 }

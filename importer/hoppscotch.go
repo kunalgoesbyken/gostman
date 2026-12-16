@@ -145,20 +145,20 @@ func (c *collector) hoppscotchBody(request *parts, body map[string]any) {
 		return
 	}
 	switch bodyTypeOfMime(contentType) {
-	case bodyForm:
-		request.bodyType = bodyForm
+	case engine.BodyForm:
+		request.bodyType = engine.BodyForm
 		request.body = jsonList(hoppscotchFormRows(body["body"], false))
-	case bodyMultipart:
+	case engine.BodyMultipart:
 		rows := hoppscotchFormRows(body["body"], true)
-		request.bodyType, request.body, request.needsFiles = bodyMultipart, jsonList(rows), anyFile(rows)
-	case bodyBinary:
+		request.bodyType, request.body, request.needsFiles = engine.BodyMultipart, jsonList(rows), anyFile(rows)
+	case engine.BodyBinary:
 		c.flag(locales.ImporterForeignBodies, request.name)
-	case bodyJSON:
-		request.bodyType, request.body = bodyJSON, hoppscotchText(text(body["body"]))
-	case bodyXML:
-		request.bodyType, request.body = bodyXML, hoppscotchText(text(body["body"]))
+	case engine.BodyJSON:
+		request.bodyType, request.body = engine.BodyJSON, hoppscotchText(text(body["body"]))
+	case engine.BodyXML:
+		request.bodyType, request.body = engine.BodyXML, hoppscotchText(text(body["body"]))
 	default:
-		request.bodyType, request.body = bodyText, hoppscotchText(text(body["body"]))
+		request.bodyType, request.body = engine.BodyText, hoppscotchText(text(body["body"]))
 	}
 }
 

@@ -70,7 +70,7 @@ func placeholderNames(text string) []string {
 func headerTexts(raw string) []string {
 	var texts []string
 	for _, header := range headerList(raw) {
-		if !isCredentialHeader(header.Key) && !redact.IsSensitiveName(header.Key) {
+		if !redact.IsCredentialHeader(header.Key) && !redact.IsSensitiveName(header.Key) {
 			texts = append(texts, header.Key, header.Value)
 		}
 	}

@@ -12,7 +12,7 @@ import (
 )
 
 const (
-	authHawk = "hawk"
+	AuthHawk = "hawk"
 
 	hawkHeaderPrefix  = "hawk.1.header"
 	hawkPayloadPrefix = "hawk.1.payload"

@@ -114,6 +114,11 @@ func Inspect(root string) (State, error) {
 	return Empty, nil
 }
 
+func IsWorkspace(path string) bool {
+	state, err := Inspect(path)
+	return err == nil && state == Existing
+}
+
 func hasManifest(directory string) bool {
 	manifest, err := os.Lstat(filepath.Join(directory, ManifestName))
 	return err == nil && manifest.Mode().IsRegular()

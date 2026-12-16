@@ -192,11 +192,7 @@ func postmanRows(value any) []row {
 	if raw, isText := value.(string); isText {
 		return headerLines(raw)
 	}
-	var rows []row
-	for _, entry := range objects(value) {
-		rows = append(rows, row{Key: text(entry["key"]), Value: text(entry["value"]), Enabled: !flag(entry["disabled"])})
-	}
-	return keyedRows(rows)
+	return fieldRows(value, "key", "value", func(entry map[string]any) bool { return !flag(entry["disabled"]) })
 }
 
 func headerLines(raw string) []row {
@@ -323,16 +319,16 @@ func (c *collector) postmanBody(name string, body map[string]any, request *parts
 		language := text(object(object(body["options"])["raw"])["language"])
 		request.bodyType = rawBodyType(language, request.body, request.headers)
 	case "urlencoded":
-		request.body, request.bodyType = jsonList(postmanRows(body["urlencoded"])), bodyForm
+		request.body, request.bodyType = jsonList(postmanRows(body["urlencoded"])), engine.BodyForm
 	case "formdata":
 		rows, typedText := postmanFormRows(objects(body["formdata"]))
-		request.body, request.bodyType = jsonList(rows), bodyMultipart
+		request.body, request.bodyType = jsonList(rows), engine.BodyMultipart
 		request.needsFiles = anyFile(rows)
 		if typedText {
 			c.flag(locales.ImporterPartContentType, name)
 		}
 	case "file":
-		request.bodyType, request.needsFiles = bodyBinary, true
+		request.bodyType, request.needsFiles = engine.BodyBinary, true
 	case "graphql":
 		graphql := object(body["graphql"])
 		request.method = methodGraphQL
@@ -358,11 +354,11 @@ func graphqlVariables(value any) string {
 func rawBodyType(language, body string, headers []row) string {
 	switch strings.ToLower(language) {
 	case "json":
-		return bodyJSON
+		return engine.BodyJSON
 	case "xml":
-		return bodyXML
+		return engine.BodyXML
 	case "text", "html", "javascript":
-		return bodyText
+		return engine.BodyText
 	}
 	for _, header := range headers {
 		if strings.EqualFold(header.Key, "content-type") {
@@ -370,9 +366,9 @@ func rawBodyType(language, body string, headers []row) string {
 		}
 	}
 	if json.Valid([]byte(body)) {
-		return bodyJSON
+		return engine.BodyJSON
 	}
-	return bodyText
+	return engine.BodyText
 }
 
 func postmanFormRows(entries []map[string]any) ([]row, bool) {
@@ -420,40 +416,40 @@ func postmanAuthFields(auth map[string]any, kind string) map[string]string {
 
 func (c *collector) postmanAuth(auth map[string]any) (engine.Auth, bool) {
 	kind := text(auth["type"])
-	if kind == "" || kind == authInherit {
+	if kind == "" || kind == engine.AuthInherit {
 		return engine.Auth{}, false
 	}
 	fields := postmanAuthFields(auth, kind)
 	switch kind {
 	case "noauth":
 		return engine.Auth{}, true
-	case authBasic, authDigest:
+	case engine.AuthBasic, engine.AuthDigest:
 		return credentialsAuth(kind, fields["username"], fields["password"]), true
-	case authBearer:
+	case engine.AuthBearer:
 		return bearerAuth(fields["token"]), true
-	case authNTLM:
+	case engine.AuthNTLM:
 		return ntlmAuth(fields["username"], fields["password"], fields["domain"]), true
-	case authAPIKey:
+	case engine.AuthAPIKey:
 		return apiKeyAuth(fields["key"], fields["value"], fields["in"] == inQuery), true
-	case authAWS:
+	case engine.AuthAWSV4:
 		return awsAuth(fields["accessKey"], fields["secretKey"], fields["sessionToken"], fields["region"], fields["service"]), true
-	case authOAuth1:
+	case engine.AuthOAuth1:
 		return postmanOAuth1(fields), true
-	case authOAuth2:
+	case engine.AuthOAuth2:
 		return c.postmanOAuth2(fields), true
-	case authJWT:
+	case engine.AuthJWT:
 		return postmanJWT(fields), true
-	case authEdgeGrid:
-		return engine.Auth{Type: authEdgeGrid, EdgeGrid: engine.EdgeGridAuth{
+	case engine.AuthEdgeGrid:
+		return engine.Auth{Type: engine.AuthEdgeGrid, EdgeGrid: engine.EdgeGridAuth{
 			ClientToken: fields["clientToken"], ClientSecret: fields["clientSecret"], AccessToken: fields["accessToken"],
 			Nonce: fields["nonce"], Timestamp: fields["timestamp"], HeadersToSign: fields["headersToSign"],
 		}}, true
-	case authASAP:
+	case engine.AuthASAP:
 		return asapAuth(engine.ASAPAuth{
 			Algorithm: fields["alg"], Issuer: fields["iss"], Subject: fields["sub"], Audience: fields["aud"],
 			KeyID: fields["kid"], PrivateKey: fields["privateKey"], Claims: fields["claims"], Expiry: fields["exp"],
 		}), true
-	case authHawk:
+	case engine.AuthHawk:
 		return hawkAuth(engine.HawkAuth{
 			ID: fields["authId"], Key: fields["authKey"], Algorithm: fields["algorithm"], Ext: fields["extraData"],
 			App: fields["app"], Dlg: fields["delegation"], Nonce: fields["nonce"], Timestamp: fields["timestamp"],
@@ -474,11 +470,11 @@ func postmanJWT(fields map[string]string) engine.Auth {
 	if fields["addTokenTo"] == "queryParam" {
 		config.In = inQuery
 	}
-	return engine.Auth{Type: authJWT, JWT: config}
+	return engine.Auth{Type: engine.AuthJWT, JWT: config}
 }
 
 func postmanOAuth1(fields map[string]string) engine.Auth {
-	return engine.Auth{Type: authOAuth1, OAuth1: engine.OAuth1Auth{
+	return engine.Auth{Type: engine.AuthOAuth1, OAuth1: engine.OAuth1Auth{
 		ConsumerKey: fields["consumerKey"], ConsumerSecret: fields["consumerSecret"], Token: fields["token"],
 		TokenSecret: fields["tokenSecret"], SignatureMethod: fields["signatureMethod"], Realm: fields["realm"],
 		Callback: fields["callback"], Verifier: fields["verifier"], Nonce: fields["nonce"], Timestamp: fields["timestamp"],

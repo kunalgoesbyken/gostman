@@ -1,4 +1,4 @@
-import { GRAPHQL_METHOD } from '../graphql/graphqlSchema'
+import { GRAPHQL_METHOD } from './request'
 import { GRPC_METHOD, GRPC_PANEL } from '../grpc/grpc'
 import { MCP_METHOD, MCP_PANEL, isLocalCommand } from '../mcp/mcp'
 import { SOCKET_PANEL } from '../realtime/socketSessions'

@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"crypto/rand"
-	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -123,10 +122,6 @@ func serveHTTP(server *mcp.Server, port int, stderr *os.File) error {
 
 func mcpCommand(arguments []string, stdout, stderr *os.File) int {
 	parsed, err := parseServing(arguments)
-	if errors.Is(err, flag.ErrHelp) {
-		fmt.Fprint(stdout, usage)
-		return exitPassed
-	}
 	if err != nil {
 		return misuse(stderr, err.Error())
 	}

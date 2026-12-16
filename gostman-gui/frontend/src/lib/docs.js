@@ -1,15 +1,15 @@
 import { base64ByteLength } from './base64'
 import { BODY_BINARY, BODY_FORM, BODY_JSON, BODY_MULTIPART, BODY_NONE } from './request/body'
 import { buildCollectionTree, foldersIn, requestsIn, ROOT_ID } from './tree/collectionTree'
-import { formatSize, isPlainObject, lookup, pluralize } from './dataUtils'
+import { asArray, formatSize, isPlainObject, lookup, pluralize, stringOr } from './dataUtils'
 import { isBinaryExample, parseExamples } from './request/examples'
 import { parseProtoFiles } from './grpc/grpc'
-import { AUTH_OAUTH2 } from './request/request'
+import { AUTH_API_KEY, AUTH_BASIC, AUTH_BEARER, AUTH_OAUTH2 } from './request/request'
 import { usableLinks } from './request/links'
 import {
-  AUTH_API_KEY, AUTH_BASIC, AUTH_BEARER, PROTOCOL_GRAPHQL, PROTOCOL_GRPC, PROTOCOL_HTTP, PROTOCOL_SOCKET,
+  PROTOCOL_GRAPHQL, PROTOCOL_GRPC, PROTOCOL_HTTP, PROTOCOL_SOCKET,
   curlExample, fieldValue, fileNameOf, graphqlPayload, protocolOf, readRequest, sentFields, sentHeaders, sentParams,
-  textOf, variablesUsed,
+  variablesUsed,
 } from './docs/describe'
 import { formatJSON } from './docs/json'
 import { createAnchors, html, shorten, toSource, trusted } from './docs/markup'
@@ -68,15 +68,13 @@ const GRANT_LABELS = {
   implicit: 'Implicit',
 }
 
-const asArray = (value) => (Array.isArray(value) ? value : [])
-
 const isFolder = (value) => isPlainObject(value) && typeof value.id === 'string' && value.id !== ''
 
 const readFolder = (raw) => ({
   id: raw.id,
-  name: textOf(raw.name).trim() || UNTITLED_FOLDER,
-  parentId: textOf(raw.parentId),
-  description: textOf(raw.description).trim(),
+  name: stringOr(raw.name).trim() || UNTITLED_FOLDER,
+  parentId: stringOr(raw.parentId),
+  description: stringOr(raw.description).trim(),
 })
 
 function badgeOf(request, protocol) {
@@ -121,7 +119,7 @@ function describeCollection(collection) {
     heading: ROOT_HEADING,
     entries: requestsIn(tree, ROOT_ID).map((request) => describeEntry(request, anchorFor)),
   }
-  const description = textOf(collection?.settings?.description).trim()
+  const description = stringOr(collection?.settings?.description).trim()
   return { requests, description, root, groups: describeGroups(tree, ROOT_ID, [], anchorFor) }
 }
 
@@ -158,12 +156,12 @@ function pairSection(title, rows) {
 const term = (label, value) => (value ? html`<dt>${label}</dt><dd>${value}</dd>` : '')
 
 const AUTH_DETAILS = {
-  [AUTH_API_KEY]: (auth) => term('Sent as', html`${auth.in === IN_QUERY ? 'Query parameter' : 'Header'} <code>${textOf(auth.key)}</code>`),
+  [AUTH_API_KEY]: (auth) => term('Sent as', html`${auth.in === IN_QUERY ? 'Query parameter' : 'Header'} <code>${stringOr(auth.key)}</code>`),
   [AUTH_OAUTH2]: ({ oauth2 }) => [
-    term('Grant', lookup(GRANT_LABELS, oauth2.grant) || textOf(oauth2.grant)),
-    term('Token URL', textOf(oauth2.tokenUrl) && html`<code>${textOf(oauth2.tokenUrl)}</code>`),
-    term('Authorization URL', textOf(oauth2.authUrl) && html`<code>${textOf(oauth2.authUrl)}</code>`),
-    term('Scope', textOf(oauth2.scope) && html`<code>${textOf(oauth2.scope)}</code>`),
+    term('Grant', lookup(GRANT_LABELS, oauth2.grant) || stringOr(oauth2.grant)),
+    term('Token URL', stringOr(oauth2.tokenUrl) && html`<code>${stringOr(oauth2.tokenUrl)}</code>`),
+    term('Authorization URL', stringOr(oauth2.authUrl) && html`<code>${stringOr(oauth2.authUrl)}</code>`),
+    term('Scope', stringOr(oauth2.scope) && html`<code>${stringOr(oauth2.scope)}</code>`),
   ],
 }
 
@@ -250,7 +248,7 @@ const descriptionBlock = (text, headingOffset) => (
   text === '' ? '' : html`<div class="description md">${trusted(markdownToHtml(text, { headingOffset }))}</div>`
 )
 
-const descriptionOf = (request) => descriptionBlock(textOf(request.description).trim(), REQUEST_HEADING_OFFSET)
+const descriptionOf = (request) => descriptionBlock(stringOr(request.description).trim(), REQUEST_HEADING_OFFSET)
 
 function requestArticle(entry, settings) {
   const { request } = entry
@@ -303,26 +301,26 @@ const LOGO_LIMIT = 400000
 const VERSION_LIMIT = 200
 
 function readAccent(value) {
-  const accent = textOf(value).trim()
+  const accent = stringOr(value).trim()
   return ACCENT_PATTERN.test(accent) ? accent : ''
 }
 
 function readLogo(value) {
-  const logo = textOf(value).trim()
+  const logo = stringOr(value).trim()
   return logo.length <= LOGO_LIMIT && LOGO_PATTERN.test(logo) ? logo : ''
 }
 
 function readVersions(value) {
   if (!Array.isArray(value)) return []
   return value
-    .map((version) => ({ label: textOf(version?.label).trim(), href: textOf(version?.href).trim(), current: version?.current === true }))
+    .map((version) => ({ label: stringOr(version?.label).trim(), href: stringOr(version?.href).trim(), current: version?.current === true }))
     .filter((version) => version.label !== '' && VERSION_HREF_PATTERN.test(version.href))
     .slice(0, VERSION_LIMIT)
 }
 
 function readSettings(options) {
   return {
-    title: textOf(options?.title).trim() || DEFAULT_TITLE,
+    title: stringOr(options?.title).trim() || DEFAULT_TITLE,
     includeExamples: options?.includeExamples !== false,
     playground: options?.playground === true,
     accent: readAccent(options?.accent),

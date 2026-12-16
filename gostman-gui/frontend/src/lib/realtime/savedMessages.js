@@ -1,6 +1,4 @@
-import { isPlainObject } from '../dataUtils'
-
-const textOf = (value) => (typeof value === 'string' ? value : '')
+import { isPlainObject, stringOr } from '../dataUtils'
 
 export function readSavedMessages(json) {
   let parsed
@@ -11,8 +9,8 @@ export function readSavedMessages(json) {
   }
   if (!Array.isArray(parsed)) return []
   return parsed
-    .filter((entry) => isPlainObject(entry) && textOf(entry.name).trim())
-    .map((entry) => ({ name: entry.name.trim(), body: textOf(entry.body), target: textOf(entry.target) }))
+    .filter((entry) => isPlainObject(entry) && stringOr(entry.name).trim())
+    .map((entry) => ({ name: entry.name.trim(), body: stringOr(entry.body), target: stringOr(entry.target) }))
 }
 
 const write = (messages) => (messages.length === 0 ? '' : JSON.stringify(messages))

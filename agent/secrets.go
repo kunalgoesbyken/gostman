@@ -28,17 +28,6 @@ const (
 	rowType        = "type"
 )
 
-var credentialHeaders = map[string]bool{
-	"authorization":       true,
-	"proxy-authorization": true,
-	"cookie":              true,
-	"set-cookie":          true,
-}
-
-func isCredentialHeader(name string) bool {
-	return credentialHeaders[strings.ToLower(strings.TrimSpace(name))]
-}
-
 func headerLabel(name string) string {
 	return headerPrefix + strings.ToLower(strings.TrimSpace(name))
 }
@@ -65,7 +54,7 @@ func headerList(raw string) []engine.HeaderEntry {
 
 func literalCredential(headers []engine.HeaderEntry) (string, bool) {
 	for _, header := range headers {
-		if isCredentialHeader(header.Key) && isLiteral(header.Value) {
+		if redact.IsCredentialHeader(header.Key) && isLiteral(header.Value) {
 			return header.Key, true
 		}
 	}
@@ -156,7 +145,7 @@ func (c *Client) learnHeader(header engine.HeaderEntry) {
 	switch {
 	case name == cookieHeader:
 		c.learnCookiePairs(header.Value)
-	case credentialHeaders[name]:
+	case redact.IsCredentialHeader(name):
 		c.learnResolved(headerLabel(name), credentialOf(header.Value))
 	case redact.IsSensitiveName(name):
 		c.learnResolved(headerLabel(name), header.Value)
@@ -300,7 +289,7 @@ func (c *Client) absorbShared() {
 func maskHeaders(headers []engine.HeaderEntry, isHidden func(string) bool) []engine.HeaderEntry {
 	masked := make([]engine.HeaderEntry, 0, len(headers))
 	for _, header := range headers {
-		if isCredentialHeader(header.Key) && isHidden(header.Value) {
+		if redact.IsCredentialHeader(header.Key) && isHidden(header.Value) {
 			header.Value = redact.Marker(headerLabel(header.Key))
 		}
 		masked = append(masked, header)

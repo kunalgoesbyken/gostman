@@ -1,5 +1,6 @@
 import { PROXY_AUTHS, PROXY_AUTH_NONE, PROXY_CUSTOM, PROXY_NONE, PROXY_PAC, PROXY_SYSTEM, proxyAuthOf } from '../auth/network'
 import { PROXY_TEXT as TEXT } from './proxyText'
+import { stringOr } from '../dataUtils'
 
 export const PROXY_INHERIT = ''
 const OPTION_KEY = 'proxy'
@@ -8,15 +9,13 @@ const SET_MODES = [PROXY_SYSTEM, PROXY_NONE, ...ADDRESSED_MODES]
 
 export const NO_PROXY_SETTING = Object.freeze({ mode: PROXY_INHERIT, url: '', bypass: '', auth: PROXY_AUTH_NONE })
 
-const textOf = (value) => (typeof value === 'string' ? value : '')
-
 export function normalizeProxy(raw) {
   const mode = SET_MODES.includes(raw?.mode) ? raw.mode : PROXY_INHERIT
   if (mode === PROXY_INHERIT) return NO_PROXY_SETTING
   return {
     mode,
-    url: ADDRESSED_MODES.includes(mode) ? textOf(raw.url) : '',
-    bypass: mode === PROXY_NONE ? '' : textOf(raw.bypass),
+    url: ADDRESSED_MODES.includes(mode) ? stringOr(raw.url) : '',
+    bypass: mode === PROXY_NONE ? '' : stringOr(raw.bypass),
     auth: mode === PROXY_CUSTOM ? proxyAuthOf(raw.auth, raw.negotiate) : PROXY_AUTH_NONE,
   }
 }

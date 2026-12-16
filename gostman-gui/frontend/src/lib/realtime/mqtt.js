@@ -1,4 +1,5 @@
 import { REALTIME_TEXT } from './realtimeText'
+import { AUTH_BASIC } from '../request/request'
 
 const SUBPROTOCOL = 'mqtt'
 const TEXT = REALTIME_TEXT.mqtt
@@ -25,7 +26,6 @@ const FLAG_PASSWORD = 0x40
 const FLAG_USERNAME = 0x80
 const SUBSCRIBE_FLAGS = 0x02
 const SUBACK_FAILURE = 0x80
-const AUTH_BASIC = 'basic'
 
 
 const encoder = new TextEncoder()

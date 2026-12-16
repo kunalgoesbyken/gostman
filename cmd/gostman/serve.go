@@ -24,7 +24,6 @@ const (
 	siteNotFound       = "404.html"
 	apiPrefix          = "/api/"
 	immutableCache     = "public, max-age=31536000, immutable"
-	sandboxPolicy      = "default-src 'none'; script-src 'unsafe-eval'"
 	allowPrivateNotice = "Warning: --allow-private lets anyone who can reach this server send requests to this computer and its network through it."
 	refusedServeHost   = "this server does not answer to %s; start gostman serve with --host %s to allow that name"
 )
@@ -100,7 +99,7 @@ var siteHeaderRules = []headerRule{
 	{exact: "/install.ps1", headers: map[string]string{"Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-cache"}},
 	{prefix: "/assets/", headers: map[string]string{"Cache-Control": immutableCache}},
 	{prefix: "/docs-images/", headers: map[string]string{"Cache-Control": immutableCache}},
-	{prefix: "/assets/sandbox.worker.", headers: map[string]string{"Content-Security-Policy": sandboxPolicy}},
+	{prefix: handler.SandboxWorkerPrefix, headers: map[string]string{"Content-Security-Policy": handler.SandboxPolicy}},
 }
 
 var siteRewrites = map[string]string{"/oauth-callback": "/" + siteEntry}

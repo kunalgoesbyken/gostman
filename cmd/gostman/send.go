@@ -1,14 +1,12 @@
 package main
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
 	"io"
 	"os"
-	"os/signal"
 	"strings"
 
 	"github.com/kunalgoesbyken/gostman/agent"
@@ -189,7 +187,7 @@ func (s sending) collection() (runner.Collection, error) {
 	if s.workspace != "" {
 		return runner.Load(s.workspace)
 	}
-	if state, err := workspace.Inspect(currentFolder); err == nil && state == workspace.Existing {
+	if workspace.IsWorkspace(currentFolder) {
 		return runner.Load(currentFolder)
 	}
 	if namesSavedRequest(s.positional) {
@@ -281,10 +279,6 @@ func outcomeCode(outcome agent.Outcome) int {
 
 func sendCommand(arguments []string, stdout, stderr *os.File) int {
 	parsed, err := parseSending(arguments)
-	if errors.Is(err, flag.ErrHelp) {
-		fmt.Fprint(stdout, usage)
-		return exitPassed
-	}
 	if err != nil {
 		return misuse(stderr, err.Error())
 	}
@@ -298,9 +292,8 @@ func sendCommand(arguments []string, stdout, stderr *os.File) int {
 		client.Keep(keeping(keeper))
 	}
 
-	ctx, release := signal.NotifyContext(context.Background(), os.Interrupt)
+	ctx, release := interruptible()
 	defer release()
-	context.AfterFunc(ctx, release)
 
 	outcome, err := client.Send(ctx, target, parsed.view)
 	if err != nil {

@@ -104,7 +104,7 @@ func sentTexts(request workspace.Request, chain []workspace.Settings, auth engin
 	for _, settings := range chain {
 		texts = append(texts, settings.Headers)
 	}
-	if auth.Type != authOAuth2 {
+	if auth.Type != engine.AuthOAuth2 {
 		texts = append(texts, encodedText(auth))
 	}
 	return texts
@@ -183,7 +183,7 @@ func (s survey) study(request workspace.Request, chain []workspace.Settings, sco
 	origin := scope.originOf(request.URL)
 	auth := engine.InheritedAuth(request.Auth, layersOf(chain))
 	s.note(origin, scope.variablesSent(sentTexts(request, chain, auth)...))
-	if auth.Type == authOAuth2 {
+	if auth.Type == engine.AuthOAuth2 {
 		s.sign(origin, runner.TokenIdentity(auth.OAuth2))
 		s.note(scope.originOf(auth.OAuth2.TokenURL), scope.variablesSent(encodedText(auth.OAuth2)))
 	}

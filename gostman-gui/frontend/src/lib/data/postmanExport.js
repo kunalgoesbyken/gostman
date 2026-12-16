@@ -2,11 +2,11 @@ import { BODY_BINARY, BODY_FORM, BODY_MULTIPART, BODY_NONE } from '../request/bo
 import { buildCollectionTree, foldersIn, requestsIn, ROOT_ID, ROW_FOLDER, siblingsIn } from '../tree/collectionTree'
 import { isPlainObject, lookup, parseJSON } from '../dataUtils'
 import { exampleLabel, isBinaryExample, parseExamples } from '../request/examples'
-import { AUTH_API_KEY, AUTH_BASIC, AUTH_BEARER, AUTH_IN_HEADER, AUTH_IN_QUERY, GRAPHQL_METHOD, UNTITLED_REQUEST, apiKeyLocation, asText, hasKey, sentRows } from './exportFields'
+import { AUTH_IN_HEADER, AUTH_IN_QUERY, UNTITLED_REQUEST, apiKeyLocation, asText, hasKey, sentRows } from './exportFields'
 import { AUTH_INHERIT } from '../request/inheritance'
 import { GRANT_AUTHORIZATION_CODE, GRANT_PASSWORD } from '../auth/oauth'
 import { readParamRows } from '../request/queryString'
-import { AUTH_OAUTH2, normalizeRequest } from '../request/request'
+import { AUTH_API_KEY, AUTH_BASIC, AUTH_BEARER, AUTH_OAUTH2, GRAPHQL_METHOD, normalizeRequest } from '../request/request'
 import { isFileRow, parseRows, ROW_FILE, ROW_TEXT } from '../request/rows'
 
 const POSTMAN_SCHEMA = 'https://schema.getpostman.com/json/collection/v2.1.0/collection.json'

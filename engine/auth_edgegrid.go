@@ -10,7 +10,7 @@ import (
 )
 
 const (
-	authEdgeGrid = "edgegrid"
+	AuthEdgeGrid = "edgegrid"
 
 	edgeGridAlgorithm   = "EG1-HMAC-SHA256"
 	edgeGridTimeLayout  = "20060102T15:04:05-0700"

@@ -67,7 +67,7 @@ func classify(ctx context.Context, err error) *failure {
 	case errors.Is(ctx.Err(), context.DeadlineExceeded):
 		return localizedFailure(engine.ErrorTimeout, engine.TimeoutMessage(ctx))
 	case errors.Is(ctx.Err(), context.Canceled):
-		return &failure{kind: engine.ErrorCancelled, message: "the request was cancelled"}
+		return localizedFailure(engine.ErrorCancelled, locales.New(locales.EngineFailureCancelled, nil))
 	default:
 		return &failure{kind: engine.ErrorNetwork, message: err.Error()}
 	}

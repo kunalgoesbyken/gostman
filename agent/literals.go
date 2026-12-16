@@ -13,7 +13,7 @@ import (
 func isCredentialRow(row map[string]any) bool {
 	name, _ := row[rowName].(string)
 	value, _ := row[rowValue].(string)
-	return (isCredentialHeader(name) || redact.IsSensitiveName(name)) && isLiteral(value)
+	return (redact.IsCredentialHeader(name) || redact.IsSensitiveName(name)) && isLiteral(value)
 }
 
 func withoutLiteralHeaders(raw string) (string, []string) {

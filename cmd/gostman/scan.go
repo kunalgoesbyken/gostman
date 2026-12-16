@@ -12,13 +12,9 @@ import (
 	"github.com/kunalgoesbyken/gostman/importer"
 	"github.com/kunalgoesbyken/gostman/openapi"
 	"github.com/kunalgoesbyken/gostman/runner"
+	"github.com/kunalgoesbyken/gostman/runner/report"
 	"github.com/kunalgoesbyken/gostman/scan"
 	"github.com/kunalgoesbyken/gostman/workspace"
-)
-
-const (
-	scanText = "text"
-	scanJSON = "json"
 )
 
 type scanning struct {
@@ -48,7 +44,7 @@ func parseScanning(arguments []string) (scanning, error) {
 	parsed := scanning{}
 	flags := flag.NewFlagSet("scan", flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
-	flags.StringVar(&parsed.reporter, "reporter", scanText, "")
+	flags.StringVar(&parsed.reporter, "reporter", report.FormatText, "")
 	flags.StringVar(&parsed.failOn, "fail-on", "medium", "")
 	flags.BoolVar(&parsed.options.SkipExamples, "skip-examples", false, "")
 	positional, err := parseInterspersed(flags, arguments)
@@ -58,7 +54,7 @@ func parseScanning(arguments []string) (scanning, error) {
 	if len(positional) != 1 {
 		return parsed, errors.New("name exactly one workspace folder or export file to scan")
 	}
-	if parsed.reporter != scanText && parsed.reporter != scanJSON {
+	if parsed.reporter != report.FormatText && parsed.reporter != report.FormatJSON {
 		return parsed, fmt.Errorf("unknown reporter %q; choose text or json", parsed.reporter)
 	}
 	parsed.threshold, err = scan.ParseThreshold(parsed.failOn)
@@ -137,19 +133,15 @@ func writeScanText(out io.Writer, report scan.Report, parsed scanning) error {
 	return err
 }
 
-func (s scanning) write(out io.Writer, report scan.Report) error {
-	if s.reporter == scanJSON {
-		return writeScanJSON(out, report, s)
+func (s scanning) write(out io.Writer, outcome scan.Report) error {
+	if s.reporter == report.FormatJSON {
+		return writeScanJSON(out, outcome, s)
 	}
-	return writeScanText(out, report, s)
+	return writeScanText(out, outcome, s)
 }
 
 func scanCommand(arguments []string, stdout, stderr *os.File) int {
 	parsed, err := parseScanning(arguments)
-	if errors.Is(err, flag.ErrHelp) {
-		fmt.Fprint(stdout, usage)
-		return exitPassed
-	}
 	if err != nil {
 		return misuse(stderr, err.Error())
 	}

@@ -18,6 +18,10 @@ export function isPlainObject(value) {
 
 export const pause = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds))
 
+export const asArray = (value) => (Array.isArray(value) ? value : [])
+
+export const stringOr = (value) => (typeof value === 'string' ? value : '')
+
 export const lookup = (table, key) => (Object.hasOwn(table, key) ? table[key] : undefined)
 
 export const pluralize = (count, noun) => `${count} ${noun}${count === 1 ? '' : 's'}`

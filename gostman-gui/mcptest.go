@@ -1,8 +1,6 @@
 package main
 
 import (
-	"context"
-
 	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/mcpclient"
 )
@@ -12,9 +10,8 @@ func (a *App) DescribeMcp(target mcpclient.Target) (mcpclient.Catalog, error) {
 }
 
 func (a *App) InvokeMcp(id string, call mcpclient.Call) engine.Response {
-	ctx, cancel := context.WithCancel(a.ctx)
-	a.track(id, cancel)
-	defer a.release(id)
+	ctx, release := a.tracked(id, 0)
+	defer release()
 
 	return mcpclient.Invoke(ctx, call, a.mcpPolicy())
 }

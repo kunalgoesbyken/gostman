@@ -3,10 +3,9 @@ import { isPlainObject } from '../dataUtils'
 import { GRAPHQL_TEXT } from './graphqlText'
 import { compareText } from '../i18n/format'
 import { asSentence } from '../dataUtils'
+import { GRAPHQL_METHOD } from '../request/request'
 import { errorBodyOf, failureKindOf } from '../response/responseError'
 import { parseJsonBody, textBody } from '../response/response'
-
-export const GRAPHQL_METHOD = 'GRAPHQL'
 
 export const KIND_NON_NULL = 'NON_NULL'
 export const KIND_LIST = 'LIST'

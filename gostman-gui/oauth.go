@@ -10,9 +10,11 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"strconv"
 	"time"
 
 	"github.com/kunalgoesbyken/gostman/engine"
+	"github.com/kunalgoesbyken/gostman/loopback"
 	wailsruntime "github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
@@ -50,18 +52,23 @@ type callbackOutcome struct {
 	err         error
 }
 
+var errCallbackForm = errors.New("the callback URL must look like http://localhost:9876/callback")
+
 func loopbackListener(redirectURI string) (net.Listener, string, error) {
 	callback, err := url.Parse(redirectURI)
 	if err != nil || callback.Scheme != "http" || callback.Port() == "" {
-		return nil, "", fmt.Errorf("the callback URL must look like http://localhost:9876/callback")
+		return nil, "", errCallbackForm
 	}
-	address := net.ParseIP(callback.Hostname())
-	if callback.Hostname() != "localhost" && (address == nil || !address.IsLoopback()) {
+	if !loopback.IsName(callback.Hostname()) {
 		return nil, "", fmt.Errorf("the callback URL must point at localhost so Gostman can receive the sign-in result")
 	}
-	listener, err := net.Listen("tcp", net.JoinHostPort("127.0.0.1", callback.Port()))
+	port, err := strconv.Atoi(callback.Port())
 	if err != nil {
-		return nil, "", fmt.Errorf("port %s is not free for the callback: %w", callback.Port(), err)
+		return nil, "", errCallbackForm
+	}
+	listener, err := loopback.Listen(port)
+	if err != nil {
+		return nil, "", err
 	}
 	path := callback.Path
 	if path == "" {
@@ -178,9 +185,8 @@ func (a *App) Authorize(config engine.OAuth2, variables string) (AuthorizationRe
 	if err != nil {
 		return AuthorizationResult{}, err
 	}
-	ctx, cancel := context.WithTimeout(a.ctx, authorizationTimeout)
-	a.track(authorizationKey, cancel)
-	defer a.release(authorizationKey)
+	ctx, release := a.tracked(authorizationKey, authorizationTimeout)
+	defer release()
 
 	wailsruntime.BrowserOpenURL(a.ctx, started.URL)
 	outcome, err := awaitCallback(ctx, listener, path, started.State, started.Issuer, config.Grant == engine.GrantImplicit)

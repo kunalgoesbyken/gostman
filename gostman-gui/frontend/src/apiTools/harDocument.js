@@ -1,3 +1,5 @@
+import { stringOr } from "../lib/dataUtils"
+
 export const MAX_HAR_CHARS = 50 * 1024 * 1024
 export const MAX_HAR_MB = 50
 export const MAX_ROWS = 1000
@@ -33,8 +35,6 @@ export const isRecord = (value) => typeof value === "object" && value !== null &
 
 export const recordsOf = (value) => (Array.isArray(value) ? value.filter(isRecord) : [])
 
-const textOf = (value) => (typeof value === "string" ? value : "")
-
 const numberOf = (value) => (typeof value === "number" && Number.isFinite(value) ? value : null)
 
 export function parseHar(source) {
@@ -55,7 +55,7 @@ function parseText(text) {
   }
 }
 
-export const mimeEssence = (mime) => textOf(mime).split(";")[0].trim().toLowerCase()
+export const mimeEssence = (mime) => stringOr(mime).split(";")[0].trim().toLowerCase()
 
 export function isStaticAsset(mime, resourceType) {
   const essence = mimeEssence(mime)
@@ -111,13 +111,13 @@ function rowOf(entry, index) {
   const request = entry.request
   const response = record(entry.response)
   const content = record(response.content)
-  const url = textOf(request.url)
-  const method = textOf(request.method).trim() || "GET"
+  const url = stringOr(request.url)
+  const method = stringOr(request.method).trim() || "GET"
   const status = numberOf(response.status) ?? 0
   const mime = mimeEssence(content.mimeType)
-  const resourceType = textOf(entry._resourceType)
+  const resourceType = stringOr(entry._resourceType)
   const { host, path } = addressOf(url)
-  const started = Date.parse(textOf(entry.startedDateTime))
+  const started = Date.parse(stringOr(entry.startedDateTime))
   const time = numberOf(entry.time)
   return {
     index,
@@ -127,7 +127,7 @@ function rowOf(entry, index) {
     host,
     path,
     status,
-    statusText: textOf(response.statusText),
+    statusText: stringOr(response.statusText),
     mime,
     kind: kindOf(mime, resourceType),
     isStatic: isStaticAsset(mime, resourceType),
@@ -144,7 +144,7 @@ export function filterRows(rows, { text = "", hideStatic = false }) {
   return rows.filter((row) => !(hideStatic && row.isStatic) && words.every((word) => row.search.includes(word)))
 }
 
-const requestIdentity = (row) => `${row.method} ${row.url}\n${textOf(record(row.entry.request.postData).text)}`
+const requestIdentity = (row) => `${row.method} ${row.url}\n${stringOr(record(row.entry.request.postData).text)}`
 
 export function uniqueRows(rows) {
   const seen = new Set()
@@ -228,9 +228,9 @@ export function encodeBase64Text(text) {
 
 export function responseBody(content) {
   const mime = mimeEssence(content.mimeType)
-  const text = textOf(content.text)
+  const text = stringOr(content.text)
   if (text === "") return { state: "empty", note: content.size > 0 ? `No body was saved in the file (the response was ${formatBytes(content.size)}).` : "No body." }
-  if (textOf(content.encoding).toLowerCase() !== "base64") return { state: "text", ...shown(text, mime) }
+  if (stringOr(content.encoding).toLowerCase() !== "base64") return { state: "text", ...shown(text, mime) }
   if (!isTextMime(mime)) return { state: "binary", note: `Binary body (${mime || "unknown type"}), stored as base64. It is not decoded here.` }
   if (text.length > BASE64_DECODE_CHARS) return { state: "binary", note: "This base64 body is too large to decode on this page." }
   const decoded = decodeBase64Text(text)
@@ -240,11 +240,11 @@ export function responseBody(content) {
 export function requestBody(postData) {
   if (!isRecord(postData)) return { state: "empty", note: "No body." }
   const mime = mimeEssence(postData.mimeType)
-  const text = textOf(postData.text)
+  const text = stringOr(postData.text)
   if (text !== "") return { state: "text", ...shown(text, mime) }
   const params = recordsOf(postData.params)
   if (params.length === 0) return { state: "empty", note: "No body." }
-  const lines = params.map((param) => `${textOf(param.name)}=${param.fileName ? `(file ${textOf(param.fileName)})` : textOf(param.value)}`)
+  const lines = params.map((param) => `${stringOr(param.name)}=${param.fileName ? `(file ${stringOr(param.fileName)})` : stringOr(param.value)}`)
   return { state: "text", ...shown(lines.join("\n"), "") }
 }
 
@@ -261,6 +261,6 @@ export function timingTotal(rows) {
 }
 
 export function harFileName(name) {
-  const base = textOf(name).replace(/\.(har|json)$/i, "").trim()
+  const base = stringOr(name).replace(/\.(har|json)$/i, "").trim()
   return base === "" ? "capture" : base
 }

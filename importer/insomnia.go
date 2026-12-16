@@ -575,12 +575,12 @@ func (s *insomniaImport) body(body map[string]any, request *parts) {
 		request.method = methodGraphQL
 		request.graphqlQuery, request.graphqlVars = splitGraphQL(content)
 	case mime == "application/x-www-form-urlencoded":
-		request.body, request.bodyType = jsonList(s.rows(body["params"])), bodyForm
+		request.body, request.bodyType = jsonList(s.rows(body["params"])), engine.BodyForm
 	case mime == "multipart/form-data":
 		rows := s.multipart(body["params"])
-		request.body, request.bodyType, request.needsFiles = jsonList(rows), bodyMultipart, anyFile(rows)
+		request.body, request.bodyType, request.needsFiles = jsonList(rows), engine.BodyMultipart, anyFile(rows)
 	case mime == "application/octet-stream":
-		request.bodyType, request.needsFiles = bodyBinary, true
+		request.bodyType, request.needsFiles = engine.BodyBinary, true
 	case content != "":
 		request.body, request.bodyType = content, bodyTypeOfMime(mime)
 	}
@@ -682,7 +682,7 @@ func (s *insomniaImport) mcpRequest(fields map[string]any, request *parts) {
 
 func (s *insomniaImport) auth(auth map[string]any, name string) *engine.Auth {
 	kind := text(auth["type"])
-	if auth == nil || kind == "" || kind == authInherit {
+	if auth == nil || kind == "" || kind == engine.AuthInherit {
 		return nil
 	}
 	converted, supported := s.convertAuth(auth, kind, name)
@@ -695,29 +695,29 @@ func (s *insomniaImport) convertAuth(auth map[string]any, kind, name string) (en
 	}
 	value := func(key string) string { return s.templates.convert(text(auth[key])) }
 	switch kind {
-	case authBasic, authDigest:
+	case engine.AuthBasic, engine.AuthDigest:
 		return credentialsAuth(kind, value("username"), value("password")), true
-	case authBearer:
+	case engine.AuthBearer:
 		if prefix := value("prefix"); prefix != "" && !strings.EqualFold(prefix, "Bearer") {
 			return apiKeyAuth("Authorization", prefix+" "+value("token"), false), true
 		}
 		return bearerAuth(value("token")), true
-	case authNTLM:
+	case engine.AuthNTLM:
 		return ntlmAuth(value("username"), value("password"), value("domain")), true
-	case authAPIKey:
+	case engine.AuthAPIKey:
 		return apiKeyAuth(value("key"), value("value"), value("addTo") == "queryParams"), true
 	case "iam":
 		return awsAuth(value("accessKeyId"), value("secretAccessKey"), value("sessionToken"), value("region"), value("service")), true
-	case authOAuth1:
+	case engine.AuthOAuth1:
 		return insomniaOAuth1(value), true
-	case authHawk:
+	case engine.AuthHawk:
 		return hawkAuth(engine.HawkAuth{ID: value("id"), Key: value("key"), Algorithm: value("algorithm"), Ext: value("ext")}, flag(auth["validatePayload"])), true
-	case authASAP:
+	case engine.AuthASAP:
 		return asapAuth(engine.ASAPAuth{
 			Issuer: value("issuer"), Subject: value("subject"), Audience: value("audience"),
 			KeyID: value("keyId"), PrivateKey: value("privateKey"), Claims: value("additionalClaims"),
 		}), true
-	case authOAuth2:
+	case engine.AuthOAuth2:
 		if value("audience") != "" {
 			s.c.flag(locales.ImporterOauthAudience, name)
 		}
@@ -733,7 +733,7 @@ func (s *insomniaImport) convertAuth(auth map[string]any, kind, name string) (en
 }
 
 func insomniaOAuth1(value func(string) string) engine.Auth {
-	return engine.Auth{Type: authOAuth1, OAuth1: engine.OAuth1Auth{
+	return engine.Auth{Type: engine.AuthOAuth1, OAuth1: engine.OAuth1Auth{
 		ConsumerKey: value("consumerKey"), ConsumerSecret: value("consumerSecret"), Token: value("tokenKey"),
 		TokenSecret: value("tokenSecret"), SignatureMethod: value("signatureMethod"), PrivateKey: value("privateKey"),
 		Realm: value("realm"), Callback: value("callback"), Verifier: value("verifier"), Nonce: value("nonce"), Timestamp: value("timestamp"),
