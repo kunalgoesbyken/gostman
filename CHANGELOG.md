@@ -4,21 +4,30 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 
 ## [Unreleased]
 
-### Added
+## [1.33.0] - 2026-12-16
 
-- Selecting an earlier response now shows the request that produced it ([#110](https://github.com/kunalgoesbyken/gostman/issues/110)). The new **Request** tab, which replaces **Request body**, lists the method, the full address with variables filled in, the environment that was active, the authentication, the query parameters, every header (inherited and authentication headers included) and the body, with secret values hidden. Your request editor keeps showing your current request. The Earlier responses list now shows the host and the start of the query string of each send, **Compare with the latest** has a **Request sent** view that compares the two requests, and **Restore this request** puts that send's address, parameters, headers, body and authentication back in the editor after you confirm. Responses kept before this version, and ones from the CLI or an agent, show the request as it was written, with a note that variables are not filled in.
+Earlier responses now show the request that produced them, and very large imports keep every request.
+
+### Highlights
+
+- **Request tab.** Pick any earlier response to see the method, full address, headers and body it was sent with. It replaces **Request body**, and Compare shows it too. ([#110](https://github.com/kunalgoesbyken/gostman/issues/110))
 
 ### Fixed
 
-- A big import is no longer cut at 20,000 requests ([#66](https://github.com/kunalgoesbyken/gostman/issues/66)). A 25,000-request Insomnia export kept 19,149 requests, and a 100,000-request one kept 19,780. The desktop app, `gostman import` and the coding agent now keep up to 131,072 requests and folders (one for each KiB of the 128 MB file limit), and say so when a file holds more; folders count too, so a file of millions of empty folders is cut instead of filling memory. The web app keeps its own smaller limit.
-- Importing a very large OpenAPI spec no longer ends with the warning that your open tabs could not be stored ([#99](https://github.com/kunalgoesbyken/gostman/issues/99)). A 30 MB spec with 45,500 operations was imported with a record of all its operations kept next to the open tabs, which is more than the desktop app's few megabytes of tab storage, so the tabs were not saved. A spec with more than 10,000 operations is now imported with its requests and linked for response checks only: the summary and the **Import complete** message say that sync is not available for it, and the open tabs are stored as usual.
-- Adding a very large import no longer freezes the window for seconds with nothing on screen ([#100](https://github.com/kunalgoesbyken/gostman/issues/100)). Importing an OpenAPI spec with 45,500 operations (30 MB) froze the app for 3.6 seconds at a stretch and 5.4 seconds in all. The slowest part was the check for scripts and file reads that runs before the requests are added, and it is about five times faster now. The steps that go through every request now work in short pieces, and a line in the corner shows where the import is (**Preparing requests: 12,000 of 45,500**, **Checking requests for scripts and file reads**, **Adding 45,500 requests**, **Linking requests to the spec**). The same import now blocks the window for at most 0.4 seconds at a time and takes 2.5 seconds.
-- Importing a big YAML file no longer gets disproportionately slower as it grows ([#98](https://github.com/kunalgoesbyken/gostman/issues/98)). A YAML OpenAPI file with tens of thousands of paths took 22 seconds to read at 15 MB and 2.5 minutes at 30 MB (a 5 MB one took 1.6 seconds), and an import reads it twice. It now takes 1.3 and 2.6 seconds, and the import of the 15 MB file went from 45 seconds to 4. Files with fewer entries side by side, and Insomnia exports, were already read in step with their size and are unchanged.
-- **Export as HAR** now writes the request that was actually sent ([#110](https://github.com/kunalgoesbyken/gostman/issues/110)). A send that was redirected used to export the address of the last redirect and no body; it now exports the first request, with its `postData` (form fields and file names for a multipart body, never file contents). Secret values in the address and headers are hidden.
-- `gostman mcp` no longer hides an ordinary value because a JSON body member is called `key` ([#92](https://github.com/kunalgoesbyken/gostman/issues/92)). With the body `{"key": "page-1"}`, `page-1` was hidden wherever it appeared, in request names, ids and addresses. A member called just `key` is now hidden only when its value looks like a credential (a prefix such as `sk_`, `ghp_`, `AKIA` or `eyJ`, 16 or more characters, or 8 or more with letters and digits), or when a member with a secret-like name sits next to it or around it. Names such as `api_key`, `token` and `password` still hide their value, and so does a Form or Multipart row called `key`. A short secret such as `hunter2` that stands alone under a bare `key` is no longer hidden, so keep it in a variable marked secret. The mock server's request log and the placeholders written by an export or import without credentials follow the same rule.
+- A big import is no longer cut at 20,000 requests; the limit now follows the file size limit. ([#66](https://github.com/kunalgoesbyken/gostman/issues/66))
+- A 30 MB OpenAPI spec with over 10,000 operations no longer drops your open tabs. ([#99](https://github.com/kunalgoesbyken/gostman/issues/99))
+- Large imports show their progress and no longer freeze the window. ([#100](https://github.com/kunalgoesbyken/gostman/issues/100))
+- Big YAML files import much faster: a 15 MB file went from 45 to 4 seconds. ([#98](https://github.com/kunalgoesbyken/gostman/issues/98))
+- **Export as HAR** writes the request that was sent, not the last redirect. ([#110](https://github.com/kunalgoesbyken/gostman/issues/110))
+- `gostman mcp` no longer hides an ordinary value because a JSON member is called `key`. ([#92](https://github.com/kunalgoesbyken/gostman/issues/92))
+- A script can set **No timeout** with `req.setTimeout(-1)`. ([#94](https://github.com/kunalgoesbyken/gostman/issues/94))
+- A monitor no longer hangs on a request set to **No timeout**. ([#96](https://github.com/kunalgoesbyken/gostman/issues/96))
 
-- A pre-request script can now set a request to **No timeout** with `req.setTimeout(-1)` ([#94](https://github.com/kunalgoesbyken/gostman/issues/94)). Before, the script could read -1 from a request on **No timeout** but writing it gave the default timeout. `sendRequest` still stops after 5 seconds, because the script that calls it has its own time limit; the scripting page says so.
-- A monitor no longer gets stuck on a request set to **No timeout** ([#96](https://github.com/kunalgoesbyken/gostman/issues/96)). When the server never answered, the run never ended and no later check ran, in the app and with `gostman run --every`. A monitor now waits for the **Default timeout** (30 seconds unless you change it, or the `--timeout` value) instead, so that run fails and the next one starts. A timeout typed in the request still wins, other sends keep **No timeout**, and `--timeout none` with `--every` now exits 2.
+### Changed
+
+- In `gostman mcp`, a short plain value under `key` is now shown to the agent. Credential-like values stay hidden. ([#92](https://github.com/kunalgoesbyken/gostman/issues/92))
+
+Thanks to @Arunselvan-AS and @jagdishjadeja for the reports behind #110 and #66.
 
 ## [1.32.0] - 2026-12-14
 
