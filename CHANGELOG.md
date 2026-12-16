@@ -4,6 +4,10 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 
 ## [Unreleased]
 
+### Changed
+
+- Picking an earlier response now loads its request into the editor, and going back to the latest brings your unsent edits back. ([#110](https://github.com/kunalgoesbyken/gostman/issues/110))
+
 ## [1.33.0] - 2026-12-16
 
 Earlier responses now show the request that produced them, and very large imports keep every request.

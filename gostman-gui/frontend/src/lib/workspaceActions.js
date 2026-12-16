@@ -85,8 +85,7 @@ import { createKeptResponses, historyCallOf, historyLimits } from './response/ke
 import { historyIdentityOf } from './tree/historyIdentity'
 import { TAB_CALLS } from './response/responseTabs'
 import { HISTORY_TEXT } from './tree/sidebarText'
-import { RESPONSE_TEXT } from './response/responseText'
-import { formatTime } from './response/responseHistory'
+import { pastRequestOf, requestAfterPast, sentFields } from './response/pastRequest'
 import { CALLS_FILE_NAME, CSV_MEDIA_TYPE, callsCsv } from './response/callsCsv'
 import { shownUrl } from './shownUrl'
 import { environmentForFolder, findActiveEnvironment, isFlowTab, isSpecTab, selectActiveTab, selectActiveVariables, selectResolvedVariables, useAppStore } from '../store/appStore'
@@ -138,8 +137,6 @@ function folderDeletionMessage(folder) {
   return TEXT.deleteFolderMessage(folder.name, requestCount, subfolderCount, parent ? parent.name : null)
 }
 
-
-const SENT_FIELDS = ['method', 'url', 'queryParams', 'headers', 'body', 'bodyType', 'graphqlQuery', 'graphqlVariables', 'auth', 'vars']
 
 let sendSequence = 0
 const lastSent = new WeakMap()
@@ -329,6 +326,7 @@ export function createWorkspaceActions(backend) {
     sendSequence += 1
     const pendingId = `${tab.id}-${sendSequence}`
     store().startTabRequest(tab.id, pendingId)
+    store().patchTab(tab.id, { pastRequest: null })
     const { auth, response, tests, extraction, sent: outgoing } = await execute(request, pendingId)
     if (outgoing) lastSent.set(response, outgoing)
     const sent = withoutBodyComments(withoutFormGiven(request))
@@ -362,6 +360,7 @@ export function createWorkspaceActions(backend) {
     const saved = await backend.saveRequest(normalizeRequest(tabById(tabId).request))
     store().upsertRequest(saved)
     store().updateTabRequest(tabId, { id: saved.id })
+    store().patchTab(tabId, { pastRequest: null })
     store().showNotice(TEXT.saved(saved.name))
   }
 
@@ -684,11 +683,12 @@ export function createWorkspaceActions(backend) {
       return
     }
     const saved = requests.find((request) => request.id === tab.request.id)
-    if (!getPreferences().confirmCloseTab || !isRequestDirty(tab.request, saved)) {
+    if (!getPreferences().confirmCloseTab || !isRequestDirty(requestAfterPast(tab), saved)) {
       close()
       return
     }
     const saveAndClose = attempt(TEXT.saveFailed, async () => {
+      leavePastRequest(tabId)
       await saveTab(tabId)
       close()
     })
@@ -782,15 +782,20 @@ export function createWorkspaceActions(backend) {
     announceRemoval({ entry: { ...entry, calls: [compactCall(call)] }, isWhole: false })
   }
 
-  const restoreSentRequest = (tabId, { request, at, source }) => {
-    const text = RESPONSE_TEXT.history
-    const time = formatTime(at)
-    store().showConfirm(text.restoreTitle, text.restoreMessage({ time }), () => {
-      const sent = normalizeRequest(request)
-      const restored = source ? withoutActiveContent(sent) : sent
-      store().updateTabRequest(tabId, Object.fromEntries(SENT_FIELDS.map((field) => [field, restored[field]])))
-      store().showNotice(text.restored({ time }))
-    }, null, 'default', text.restoreConfirm)
+  const showPastRequest = (tabId, past) => {
+    const tab = tabById(tabId)
+    if (!tab || !past.request) return
+    const shown = sentFields(past)
+    store().updateTabRequest(tabId, shown)
+    store().patchTab(tabId, { pastRequest: pastRequestOf(tab, shown), isPreview: tab.isPreview })
+  }
+
+  const leavePastRequest = (tabId) => {
+    const tab = tabById(tabId)
+    if (!tab?.pastRequest) return
+    const request = requestAfterPast(tab)
+    if (request !== tab.request) store().updateTabRequest(tabId, request)
+    store().patchTab(tabId, { pastRequest: null, isPreview: tab.isPreview })
   }
 
   function saveLatestRequest() {
@@ -1007,7 +1012,8 @@ export function createWorkspaceActions(backend) {
     undoHistoryRemoval,
     readKeptResponse: keptResponses.read,
     forgetKeptResponse: (responseId) => store().forgetKeptResponse(responseId),
-    restoreSentRequest,
+    showPastRequest,
+    leavePastRequest,
     openSentRequest: (request) => store().openRequestTab({ ...normalizeRequest(request), id: '', timestamp: '' }),
     startKeepingResponses: keptResponses.start,
   }

@@ -558,20 +558,15 @@ function historyMenuItems(choices, past, hasLatest, select, exportHar, forget, c
   return [...latest, ...entries, ...actions]
 }
 
-function PastResponseNotice({ past, canCompare, onCompare, onBack, onOpenSent, onRestore }) {
+function PastResponseNotice({ past, inEditor, canCompare, onCompare, onBack, onOpenSent }) {
   const source = sourceText(past.source)
   return (
     <Notice icon={History}>
       {source ? HISTORY_TEXT.showingFrom({ time: formatTime(past.at), source }) : HISTORY_TEXT.showing(formatTime(past.at))}{' '}
+      {inEditor && `${HISTORY_TEXT.inEditor} `}
       {canCompare && (
         <>
           <button type="button" className={LINK_BUTTON} onClick={onCompare}>{HISTORY_TEXT.compare}</button>
-          {' · '}
-        </>
-      )}
-      {onRestore && past.request && (
-        <>
-          <button type="button" className={LINK_BUTTON} onClick={() => onRestore(past)}>{HISTORY_TEXT.restore}</button>
           {' · '}
         </>
       )}
@@ -586,7 +581,7 @@ function PastResponseNotice({ past, canCompare, onCompare, onBack, onOpenSent, o
   )
 }
 
-export const ResponsePanel = memo(function ResponsePanel({ tabId, response, history = NO_HISTORY, tests, loading, docked = false, jsonDepth = '', method = '', onJsonDepthChange, onDownload, onSaveSent, onExportHar, onExportCalls, onReadKept, onForgetKept, onRemoveHistory, onOpenSent, onRestoreSent, preferredResponse = null, onSaveExample, onExplain, onTrust, onRetry }) {
+export const ResponsePanel = memo(function ResponsePanel({ tabId, response, history = NO_HISTORY, tests, loading, docked = false, jsonDepth = '', method = '', onJsonDepthChange, onDownload, onSaveSent, onExportHar, onExportCalls, onReadKept, onForgetKept, onRemoveHistory, onOpenSent, onShowPast, onLeavePast, preferredResponse = null, onSaveExample, onExplain, onTrust, onRetry }) {
   const usesHostedRelay = useUsesHostedRelay()
   const [isFullscreen, setIsFullscreen] = useState(false)
   const [isCollapsed, setIsCollapsed] = useState(false)
@@ -601,7 +596,16 @@ export const ResponsePanel = memo(function ResponsePanel({ tabId, response, hist
   const { containerRef, axis, panelShare, isDragging, startDrag, resetSize, nudgeSize } = usePanelResize(docked)
   const isBeside = isInline(axis)
 
-  const { choices, past, latestEntry, choose } = useEarlierResponses({ tabId, history, calls, response, loading, preferredKey: preferredResponse, onReadKept })
+  const { choices, past, isChosen, latestEntry, choose } = useEarlierResponses({ tabId, history, calls, response, loading, preferredKey: preferredResponse, onReadKept })
+  const pastKey = isChosen && past?.request && onShowPast ? past.key : null
+  const pastRef = useRef(past)
+  pastRef.current = past
+
+  useEffect(() => {
+    if (!pastKey) return undefined
+    onShowPast(tabId, pastRef.current)
+    return () => onLeavePast(tabId)
+  }, [tabId, pastKey, onShowPast, onLeavePast])
   const shown = loading ? null : past ? past.response : response
   const hasResult = Boolean(shown && !shown.error)
   const text = textBody(shown)
@@ -852,7 +856,7 @@ export const ResponsePanel = memo(function ResponsePanel({ tabId, response, hist
           </Toolbar>
 
           {isOpen && past && (
-            <PastResponseNotice past={past} canCompare={Boolean(latestEntry && past.response)} onCompare={() => setIsComparing(true)} onBack={response ? () => choose(null) : null} onOpenSent={onOpenSent} onRestore={onRestoreSent ? (earlier) => onRestoreSent(tabId, earlier) : null} />
+            <PastResponseNotice past={past} inEditor={pastKey !== null} canCompare={Boolean(latestEntry && past.response)} onCompare={() => setIsComparing(true)} onBack={response ? () => choose(null) : null} onOpenSent={onOpenSent} />
           )}
 
           {isOpen && past?.bodyOmitted && (

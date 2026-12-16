@@ -1,4 +1,5 @@
 import { TAB_BAR_TEXT } from './tabBarText'
+import { requestAfterPast } from '../response/pastRequest'
 import { FLOW_TEXT } from '../flows/flowsText'
 import { isFlowDirty } from '../flows/edit'
 import { isRequestDirty } from '../request/requestChanges'
@@ -19,7 +20,7 @@ export const tabHint = (tab) => {
 export function isTabDirty(tab, saved) {
   if (tab.flowId) return isFlowDirty(tab.flowDraft, saved)
   if (tab.specId) return isSpecDirty(tab.specDraft, saved)
-  return isRequestDirty(tab.request, saved)
+  return isRequestDirty(requestAfterPast(tab), saved)
 }
 
 export function savedForTab(tab, { requests, flows, specs }) {

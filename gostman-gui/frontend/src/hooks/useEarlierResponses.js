@@ -44,5 +44,5 @@ export function useEarlierResponses({ tabId, history, calls, response, loading, 
 
   const pending = { response: null, pending: true }
   const past = choice?.call ? { ...choice, ...(loaded?.key === readId ? loaded : pending) } : choice
-  return { choices, past, latestEntry, choose: setChosenKey }
+  return { choices, past, isChosen: activeKey !== null && activeKey === chosenKey, latestEntry, choose: setChosenKey }
 }

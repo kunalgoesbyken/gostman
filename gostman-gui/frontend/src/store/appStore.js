@@ -24,6 +24,7 @@ import { isFlowDirty } from '../lib/flows/edit'
 import { isSpecDirty, normalizeSpec } from '../lib/specs/specDocument'
 import { isBlankRequest, isRequestDirty } from '../lib/request/requestChanges'
 import { rememberResponse } from '../lib/response/responseHistory'
+import { requestAfterPast } from '../lib/response/pastRequest'
 import { forgetLastResponses, keepLastResponse, lastResponseOf } from '../lib/response/lastResponses'
 import { reconcileTabs } from '../lib/tabs/tabReconcile'
 import { withoutRestrictedTabResults } from '../lib/tabs/restrictedResults'
@@ -113,9 +114,10 @@ const savedLookup = (requests) => {
 
 const persistableTab = (requests) => {
   const saved = savedLookup(requests)
-  return ({ id, request, isPreview, historyId, vanished, flowId, flowDraft, specId, specDraft, view, formValues }) => {
+  return ({ id, request: editor, pastRequest, isPreview, historyId, vanished, flowId, flowDraft, specId, specDraft, view, formValues }) => {
     if (flowId) return { id, flowId, flowDraft, request: {} }
     if (specId) return { id, specId, specDraft, request: {} }
+    const request = requestAfterPast({ request: editor, pastRequest })
     const baseline = (request.id && saved.get(request.id)) || vanished
     return { id, isPreview, historyId, view, formValues, isSaved: Boolean(baseline) && !isRequestDirty(request, baseline), request: { ...request, examples: '' } }
   }
