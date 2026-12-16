@@ -1,4 +1,4 @@
-import { GRAPHQL_METHOD } from '../data/exportFields'
+import { GRAPHQL_METHOD } from '../request/request'
 import { MCP_METHOD } from '../mcp/mcp'
 import { RESPONSE_TEXT } from '../response/responseText'
 

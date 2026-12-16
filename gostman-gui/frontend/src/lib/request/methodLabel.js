@@ -1,4 +1,4 @@
-import { GRAPHQL_METHOD } from '../graphql/graphqlSchema'
+import { GRAPHQL_METHOD } from './request'
 import { isSocketURL } from '../realtime/socketUrl'
 
 const SOCKET_METHOD = 'WS'

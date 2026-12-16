@@ -1,6 +1,6 @@
 import { BODY_SOAP, RAW_SOCKET_METHODS } from './body'
 import { HTTP_METHODS } from '../constants'
-import { GRAPHQL_METHOD } from '../graphql/graphqlSchema'
+import { GRAPHQL_METHOD } from './request'
 import { GRPC_METHOD } from '../grpc/grpc'
 import { MCP_METHOD } from '../mcp/mcp'
 import { isStreamRequest } from '../realtime/sse'

@@ -1,6 +1,6 @@
 import { serializeExamples } from '../request/examples'
 import { FEATURE_SAMPLES_TEXT as TEXT } from './featuresText'
-import { normalizeRequest } from '../request/request'
+import { GRAPHQL_METHOD, normalizeRequest } from '../request/request'
 import { TYPE_STRING } from '../flows/declared'
 import { OUTCOME_FAILED, OUTCOME_PASSED, STEP_END, STEP_PARALLEL, STEP_REPEAT, STEP_REQUEST, STEP_SET, STEP_SWITCH, normalizeFlow } from '../flows/model'
 
@@ -144,7 +144,7 @@ export const sampleFlow = () => normalizeFlow({
 })
 
 const PROTOCOL_REQUESTS = {
-  graphql: () => ({ name: TEXT.graphqlRequest, method: 'GRAPHQL' }),
+  graphql: () => ({ name: TEXT.graphqlRequest, method: GRAPHQL_METHOD }),
   grpc: () => ({ name: TEXT.grpcRequest, method: 'GRPC' }),
   mcp: () => ({ name: TEXT.mcpRequest, method: 'MCP' }),
   websocket: () => ({ name: TEXT.websocketRequest, url: 'wss://' }),

@@ -1,9 +1,9 @@
 import { BODY_BINARY, BODY_FORM, BODY_JSON, BODY_MULTIPART, BODY_NONE, BODY_TEXT, BODY_XML } from '../request/body'
-import { isPlainObject, lookup, parseJSON } from '../dataUtils'
+import { isPlainObject, lookup, parseJSON, stringOr } from '../dataUtils'
 import { GRPC_METHOD } from '../grpc/grpc'
 import { placeholderSources } from '../variables/placeholders'
 import { readParamRows } from '../request/queryString'
-import { AUTH_OAUTH2, normalizeRequest } from '../request/request'
+import { AUTH_API_KEY, AUTH_BASIC, AUTH_BEARER, AUTH_OAUTH2, GRAPHQL_METHOD, normalizeRequest } from '../request/request'
 import { isFileRow, isSentRow, parseRows } from '../request/rows'
 import { isSocketURL } from '../realtime/socketUrl'
 import { stripJsonComments } from '../json/jsonc'
@@ -15,11 +15,6 @@ export const PROTOCOL_GRAPHQL = 'graphql'
 export const PROTOCOL_GRPC = 'grpc'
 export const PROTOCOL_SOCKET = 'socket'
 
-export const AUTH_BASIC = 'basic'
-export const AUTH_BEARER = 'bearer'
-export const AUTH_API_KEY = 'apikey'
-
-const GRAPHQL_METHOD = 'GRAPHQL'
 const POST = 'POST'
 const IN_QUERY = 'query'
 const AUTHORIZATION = 'Authorization'
@@ -41,8 +36,6 @@ const VARIABLE_FIELDS = ['url', 'headers', 'queryParams', 'body', 'graphqlQuery'
 const AUTH_VARIABLE_FIELDS = ['username', 'password', 'token', 'key', 'value']
 const OAUTH_VARIABLE_FIELDS = ['authUrl', 'tokenUrl', 'clientId', 'clientSecret', 'scope', 'username', 'password']
 
-export const textOf = (value) => (typeof value === 'string' ? value : '')
-
 const isReadable = ([field, value]) => (
   typeof value === 'string' || (OBJECT_FIELDS.includes(field) && isPlainObject(value))
 )
@@ -58,19 +51,19 @@ export function protocolOf(request) {
   return request.method === GRAPHQL_METHOD ? PROTOCOL_GRAPHQL : PROTOCOL_HTTP
 }
 
-const credential = (value) => maskSecret(textOf(value)) || REDACTED
+const credential = (value) => maskSecret(stringOr(value)) || REDACTED
 
 const AUTH_PARTS = {
   [AUTH_BASIC]: (auth) => ({ ...NO_AUTH, user: `${credential(auth.username)}:${credential(auth.password)}` }),
   [AUTH_BEARER]: (auth) => ({ ...NO_AUTH, headers: [{ key: AUTHORIZATION, value: `${BEARER_PREFIX} ${credential(auth.token)}` }] }),
   [AUTH_API_KEY]: (auth) => {
-    const entry = { key: textOf(auth.key), value: credential(auth.value) }
+    const entry = { key: stringOr(auth.key), value: credential(auth.value) }
     if (entry.key.trim() === '') return NO_AUTH
     return auth.in === IN_QUERY ? { ...NO_AUTH, query: [entry] } : { ...NO_AUTH, headers: [entry] }
   },
   [AUTH_OAUTH2]: (auth) => ({
     ...NO_AUTH,
-    headers: [{ key: AUTHORIZATION, value: `${textOf(auth.oauth2?.headerPrefix).trim() || BEARER_PREFIX} ${ACCESS_TOKEN}` }],
+    headers: [{ key: AUTHORIZATION, value: `${stringOr(auth.oauth2?.headerPrefix).trim() || BEARER_PREFIX} ${ACCESS_TOKEN}` }],
   }),
 }
 
@@ -88,9 +81,9 @@ export function sentParams(request) {
 
 export const sentFields = (request) => parseRows(request.body).filter(isSentRow).map((row) => (isFileRow(row) ? row : maskParameter(row)))
 
-export const fileNameOf = (request) => textOf(parseJSON(request.body, {})?.fileName)
+export const fileNameOf = (request) => stringOr(parseJSON(request.body, {})?.fileName)
 
-export const fieldValue = (row) => (isFileRow(row) ? textOf(row.fileName) : row.value)
+export const fieldValue = (row) => (isFileRow(row) ? stringOr(row.fileName) : row.value)
 
 const hasHeader = (headers, name) => headers.some((header) => header.key.trim().toLowerCase() === name.toLowerCase())
 
@@ -99,7 +92,7 @@ const withMissing = (headers, additions) => [
   ...additions.filter((addition) => !hasHeader(headers, addition.key)),
 ]
 
-const curlField = (row) => (isFileRow(row) ? { key: row.key, fileName: textOf(row.fileName) } : { key: row.key, value: row.value })
+const curlField = (row) => (isFileRow(row) ? { key: row.key, fileName: stringOr(row.fileName) } : { key: row.key, value: row.value })
 
 const CURL_BODIES = {
   [BODY_NONE]: () => null,
@@ -166,8 +159,8 @@ function variableSources(request) {
   const { auth } = request
   return [
     ...VARIABLE_FIELDS.map((field) => request[field]),
-    ...AUTH_VARIABLE_FIELDS.map((field) => textOf(auth[field])),
-    ...OAUTH_VARIABLE_FIELDS.map((field) => textOf(auth.oauth2?.[field])),
+    ...AUTH_VARIABLE_FIELDS.map((field) => stringOr(auth[field])),
+    ...OAUTH_VARIABLE_FIELDS.map((field) => stringOr(auth.oauth2?.[field])),
   ]
 }
 

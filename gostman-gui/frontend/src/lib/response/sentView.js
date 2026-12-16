@@ -1,6 +1,7 @@
 import { isPlainObject } from '../dataUtils'
 import { compareText } from '../i18n/format'
 import { BODY_FORM, BODY_MULTIPART, BODY_NONE } from '../request/body'
+import { GRAPHQL_METHOD } from '../request/request'
 import { isFileRow, isSentRow, parseRows } from '../request/rows'
 import { hostOf, paramsOf } from './sentUrl'
 import { RESPONSE_TEXT } from './responseText'
@@ -14,7 +15,6 @@ const KIND_PARTS = 'parts'
 const KIND_NONE = 'none'
 const SOURCE_RECORDED = 'recorded'
 const SOURCE_AUTHORED = 'authored'
-const GRAPHQL = 'GRAPHQL'
 
 const TEXT = RESPONSE_TEXT.request
 
@@ -71,7 +71,7 @@ function fromRecorded(request) {
 const rowsOf = (json) => parseRows(json).filter(isSentRow).slice(0, MAX_ROWS)
 
 function authoredBody(request) {
-  if (request.method === GRAPHQL) return { kind: KIND_TEXT, text: request.graphqlQuery || '', encoding: 'utf8', contentType: '', size: 0, truncated: false }
+  if (request.method === GRAPHQL_METHOD) return { kind: KIND_TEXT, text: request.graphqlQuery || '', encoding: 'utf8', contentType: '', size: 0, truncated: false }
   if (request.bodyType === BODY_NONE || !request.body) return { kind: KIND_NONE }
   if (request.bodyType === BODY_FORM) {
     const text = rowsOf(request.body).map((row) => `${row.key}=${row.value}`).join('&')
