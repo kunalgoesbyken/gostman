@@ -21,6 +21,8 @@ const (
 var (
 	errNotHostRule = errors.New("write a host name, an IP address, a CIDR range such as 10.0.0.0/24 or a pattern such as *.internal.example, without scheme, port or path")
 	errMappedRange = errors.New("write a range of IPv4 addresses in its IPv4 form")
+	errNumberHost  = errors.New("write an IP address the usual way, such as 127.0.0.1, not as a number or in hexadecimal or octal")
+	hexPrefix      = "0x"
 )
 
 type HostRules struct {
@@ -78,6 +80,9 @@ func ExactHost(entry string) (string, error) {
 	if !isHostName(host) {
 		return "", errNotHostRule
 	}
+	if isNumberHost(host) {
+		return "", errNumberHost
+	}
 	return host, nil
 }
 
@@ -105,14 +110,27 @@ func parseNetwork(text string) (netip.Prefix, error) {
 
 func parseWildcard(domain string) (string, error) {
 	host := CanonicalHost(domain)
-	if _, err := netip.ParseAddr(host); err == nil || !isHostName(host) || isNumeric(host[strings.LastIndex(host, ".")+1:]) {
+	if _, err := netip.ParseAddr(host); err == nil || !isHostName(host) {
 		return "", errNotHostRule
+	}
+	if isNumberHost(host) {
+		return "", errNumberHost
 	}
 	return "." + host, nil
 }
 
-func isNumeric(label string) bool {
-	return !strings.ContainsFunc(label, func(character rune) bool { return character < '0' || character > '9' })
+func isNumberHost(name string) bool {
+	return !slices.ContainsFunc(strings.Split(name, "."), func(label string) bool { return !isNumberLabel(label) })
+}
+
+func isNumberLabel(label string) bool {
+	digits, isHex := strings.CutPrefix(label, hexPrefix)
+	if !isHex && digits == "" {
+		return false
+	}
+	return !strings.ContainsFunc(digits, func(character rune) bool {
+		return (character < '0' || character > '9') && (!isHex || character < 'a' || character > 'f')
+	})
 }
 
 func (r *HostRules) add(entry string) error {
