@@ -39,7 +39,7 @@ func httpieRows(value any) []row {
 }
 
 func (c *collector) httpieRequest(source map[string]any, folderID string) {
-	name := cleanName(text(source["name"]), text(source["method"])+" "+text(source["url"]))
+	name := cleanName(text(source["name"]), defaultRequestName(text(source["method"]), text(source["url"])))
 	request := parts{
 		name:    name,
 		method:  text(source["method"]),

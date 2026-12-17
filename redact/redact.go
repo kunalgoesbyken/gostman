@@ -147,18 +147,28 @@ func merge(found []span) []span {
 	return merged
 }
 
-func (r *Redactor) spans(text string) []span {
+func (r *Redactor) spans(text string, longOnly bool) []span {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 	var found []span
 	for _, wanted := range r.forms {
-		found = append(found, occurrences(text, wanted)...)
+		if !longOnly || !wanted.whole {
+			found = append(found, occurrences(text, wanted)...)
+		}
 	}
 	return merge(found)
 }
 
 func (r *Redactor) Text(text string) string {
-	found := r.spans(text)
+	return r.render(text, false)
+}
+
+func (r *Redactor) LongText(text string) string {
+	return r.render(text, true)
+}
+
+func (r *Redactor) render(text string, longOnly bool) string {
+	found := r.spans(text, longOnly)
 	if len(found) == 0 {
 		return text
 	}
@@ -199,15 +209,26 @@ func (r *Redactor) Excerpt(text string, limit int) (string, bool) {
 }
 
 func (r *Redactor) Find(text string) (string, bool) {
-	found := r.Labels(text)
-	if len(found) == 0 {
+	return first(r.Labels(text))
+}
+
+func (r *Redactor) FindLong(text string) (string, bool) {
+	return first(r.labels(text, true))
+}
+
+func first(labels []string) (string, bool) {
+	if len(labels) == 0 {
 		return "", false
 	}
-	return found[0], true
+	return labels[0], true
 }
 
 func (r *Redactor) Labels(text string) []string {
-	found := r.spans(text)
+	return r.labels(text, false)
+}
+
+func (r *Redactor) labels(text string, longOnly bool) []string {
+	found := r.spans(text, longOnly)
 	labels := make([]string, 0, len(found))
 	for _, hit := range found {
 		labels = append(labels, hit.label)
@@ -256,7 +277,7 @@ func Clean[T any](r *Redactor, value T) (T, error) {
 	}
 	original, target := reflect.ValueOf(value), reflect.ValueOf(&cleaned).Elem()
 	if original.IsValid() && original.Type() == target.Type() {
-		restorePlain(original, target)
+		r.restorePlain(original, target)
 	}
 	return cleaned, nil
 }

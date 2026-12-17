@@ -52,7 +52,7 @@ func (c *collector) readHurl(docs []document) {
 }
 
 func hurlRequestName(entry hurlEntry) string {
-	target := entry.url
+	target := addressWithoutSecrets(entry.url)
 	if parsed, err := url.Parse(entry.url); err == nil && parsed.Host != "" && !strings.Contains(entry.url, "{{") {
 		target = requestTarget(parsed.Host, parsed.Path)
 	}

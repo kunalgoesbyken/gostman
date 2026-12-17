@@ -4,6 +4,7 @@ import (
 	"crypto/rand"
 	"encoding/json"
 	"fmt"
+	"net/url"
 	"slices"
 	"strings"
 	"unicode"
@@ -122,6 +123,26 @@ func cleanName(name, fallback string) string {
 		return fallback
 	}
 	return clip(cleaned, maxNameRunes)
+}
+
+func addressWithoutSecrets(raw string) string {
+	trimmed := raw
+	if cut := strings.IndexAny(raw, "?#"); cut >= 0 {
+		trimmed = raw[:cut]
+	}
+	parsed, err := url.Parse(trimmed)
+	switch {
+	case err == nil && parsed.Host != "":
+		parsed.User = nil
+		return parsed.String()
+	case strings.Contains(trimmed, "@"):
+		return ""
+	}
+	return trimmed
+}
+
+func defaultRequestName(method, address string) string {
+	return strings.TrimSpace(method + " " + addressWithoutSecrets(address))
 }
 
 func cleanMethod(method string) string {

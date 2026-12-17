@@ -60,7 +60,7 @@ func plausibleAddress(address string) bool {
 func curlRequestName(request engine.Request) string {
 	parsed, err := url.Parse(request.URL)
 	if err != nil || parsed.Path == "" {
-		return request.Method + " " + request.URL
+		return defaultRequestName(request.Method, request.URL)
 	}
 	return request.Method + " " + parsed.Path
 }

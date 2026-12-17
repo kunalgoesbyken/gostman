@@ -15,18 +15,35 @@ func hasNestedFields(kind reflect.Kind) bool {
 	return false
 }
 
-func restorePlain(original, cleaned reflect.Value) {
+func (r *Redactor) restoreText(original, cleaned reflect.Value) {
+	switch original.Kind() {
+	case reflect.String:
+		cleaned.SetString(r.LongText(original.String()))
+	case reflect.Slice:
+		if original.Type().Elem().Kind() != reflect.String || cleaned.Len() != original.Len() {
+			cleaned.Set(original)
+			return
+		}
+		for index := range original.Len() {
+			cleaned.Index(index).SetString(r.LongText(original.Index(index).String()))
+		}
+	default:
+		cleaned.Set(original)
+	}
+}
+
+func (r *Redactor) restorePlain(original, cleaned reflect.Value) {
 	switch original.Kind() {
 	case reflect.Pointer:
 		if !original.IsNil() && !cleaned.IsNil() {
-			restorePlain(original.Elem(), cleaned.Elem())
+			r.restorePlain(original.Elem(), cleaned.Elem())
 		}
 	case reflect.Slice, reflect.Array:
 		if !hasNestedFields(original.Type().Elem().Kind()) {
 			return
 		}
 		for index := range min(original.Len(), cleaned.Len()) {
-			restorePlain(original.Index(index), cleaned.Index(index))
+			r.restorePlain(original.Index(index), cleaned.Index(index))
 		}
 	case reflect.Struct:
 		fields := original.Type()
@@ -35,9 +52,9 @@ func restorePlain(original, cleaned reflect.Value) {
 			switch {
 			case !field.IsExported():
 			case field.Tag.Get(plainTag) == plainValue:
-				cleaned.Field(index).Set(original.Field(index))
+				r.restoreText(original.Field(index), cleaned.Field(index))
 			default:
-				restorePlain(original.Field(index), cleaned.Field(index))
+				r.restorePlain(original.Field(index), cleaned.Field(index))
 			}
 		}
 	}

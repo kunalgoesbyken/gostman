@@ -79,7 +79,7 @@ func hoppscotchRows(value any) []row {
 }
 
 func (c *collector) hoppscotchRequest(source map[string]any, folderID string) {
-	name := cleanName(text(source["name"]), text(source["method"])+" "+text(source["endpoint"]))
+	name := cleanName(text(source["name"]), defaultRequestName(text(source["method"]), text(source["endpoint"])))
 	request := parts{
 		name:        name,
 		method:      text(source["method"]),

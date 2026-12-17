@@ -281,6 +281,15 @@ func (d *Desk) refuseSecrets(supplied []string) error {
 	return nil
 }
 
+func (d *Desk) refuseLongSecrets(labels []string) error {
+	for _, text := range labels {
+		if label, found := d.client.guard.FindLong(text); found {
+			return leak(label)
+		}
+	}
+	return nil
+}
+
 func refuseLookalikeRequest(arguments saveArguments, request workspace.Request) error {
 	draft := workspace.Request{Name: request.Name, BodyType: request.BodyType}
 	if arguments.URL != nil {
@@ -348,6 +357,9 @@ type folderPlan struct {
 func (d *Desk) planFolders(existing []workspace.Folder, path string) (folderPlan, error) {
 	segments, err := folderSegments(path)
 	if err != nil {
+		return folderPlan{}, err
+	}
+	if err := d.refuseLongSecrets(segments); err != nil {
 		return folderPlan{}, err
 	}
 	folders, parentID, grown := growFolders(existing, segments)
@@ -423,6 +435,9 @@ func (d *Desk) saveRequest(_ context.Context, current scene, arguments saveArgum
 		return saved{}, err
 	}
 	if err := d.refuseSecrets(change.supplied); err != nil {
+		return saved{}, err
+	}
+	if err := d.refuseLongSecrets(change.labels); err != nil {
 		return saved{}, err
 	}
 	if err := refuseLookalikeRequest(arguments, change.request); err != nil {

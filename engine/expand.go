@@ -59,10 +59,11 @@ func (e *Expansion) PlainHeaders(raw string) map[string]bool {
 	if err != nil {
 		return plain
 	}
+	secret := map[string]bool{}
 	for _, row := range enabledRows(rows) {
-		if row.plain {
-			plain[strings.ToLower(strings.TrimSpace(e.Text(row.key)))] = true
-		}
+		name := strings.ToLower(strings.TrimSpace(e.Text(row.key)))
+		secret[name] = secret[name] || !row.plain
+		plain[name] = !secret[name]
 	}
 	return plain
 }
