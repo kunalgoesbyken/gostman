@@ -18,9 +18,10 @@ const (
 )
 
 type form struct {
-	text  string
-	label string
-	whole bool
+	text    string
+	label   string
+	whole   bool
+	wrapped bool
 }
 
 type span struct {
@@ -82,8 +83,12 @@ func (r *Redactor) remember(label, value string, shortest int) {
 	}
 	r.known[value] = true
 	for _, variant := range variants(value, shortest) {
-		r.forms = append(r.forms, form{text: variant, label: label, whole: len(variant) < wholeTokenBelow})
-		r.margin = max(r.margin, len(variant))
+		reach := len(variant.text)
+		if variant.wrapped {
+			reach *= wrapMargin
+		}
+		r.forms = append(r.forms, form{text: variant.text, label: label, whole: len(variant.text) < wholeTokenBelow, wrapped: variant.wrapped})
+		r.margin = max(r.margin, reach)
 	}
 }
 
@@ -151,8 +156,14 @@ func (r *Redactor) spans(text string, longOnly bool) []span {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 	var found []span
+	unbroken, hasBreaks := unwrap(text)
 	for _, wanted := range r.forms {
-		if !longOnly || !wanted.whole {
+		switch {
+		case longOnly && wanted.whole:
+		case wanted.wrapped && hasBreaks:
+			found = append(found, unbroken.occurrences(wanted)...)
+			found = append(found, occurrences(text, wanted)...)
+		default:
 			found = append(found, occurrences(text, wanted)...)
 		}
 	}

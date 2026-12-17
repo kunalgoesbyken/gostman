@@ -127,6 +127,14 @@ func buildTree(collection workspace.Collection) exportTree {
 	return tree
 }
 
+func notSecretMark(entry map[string]any) *bool {
+	if entry["secret"] != false {
+		return nil
+	}
+	mark := false
+	return &mark
+}
+
 func readRows(source string) []row {
 	var decoded any
 	if strings.TrimSpace(source) == "" || json.Unmarshal([]byte(source), &decoded) != nil {
@@ -138,6 +146,7 @@ func readRows(source string) []row {
 			rows = append(rows, row{
 				Key: text(entry["key"]), Value: text(entry["value"]), Enabled: entry["enabled"] != false,
 				Type: text(entry["type"]), FileName: text(entry["fileName"]), ContentType: text(entry["contentType"]),
+				Secret: notSecretMark(entry),
 			})
 		}
 		return keyedRows(rows)

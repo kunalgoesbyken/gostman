@@ -10,6 +10,7 @@ import (
 	"unicode"
 
 	"github.com/kunalgoesbyken/gostman/locales"
+	"github.com/kunalgoesbyken/gostman/redact"
 	"github.com/kunalgoesbyken/gostman/workspace"
 )
 
@@ -125,20 +126,56 @@ func cleanName(name, fallback string) string {
 	return clip(cleaned, maxNameRunes)
 }
 
+const (
+	schemeMark   = "://"
+	userinfoMark = "@"
+	pathMark     = "/"
+	queryMark    = "?"
+	fragmentMark = "#"
+	pairJoin     = "&"
+	pairAssign   = "="
+)
+
+func withoutUserinfo(address string) string {
+	scheme := strings.Index(address, schemeMark)
+	if scheme < 0 {
+		return address
+	}
+	start := scheme + len(schemeMark)
+	end := len(address)
+	if slash := strings.Index(address[start:], pathMark); slash >= 0 {
+		end = start + slash
+	}
+	authority := address[start:end]
+	if at := strings.LastIndex(authority, userinfoMark); at >= 0 {
+		authority = authority[at+len(userinfoMark):]
+	}
+	return address[:start] + authority + address[end:]
+}
+
+func visibleQuery(query string) string {
+	pairs := strings.Split(query, pairJoin)
+	for index, pair := range pairs {
+		key, _, assigned := strings.Cut(pair, pairAssign)
+		name, err := url.QueryUnescape(key)
+		if err != nil {
+			name = key
+		}
+		if assigned && redact.IsSensitiveName(name) {
+			pairs[index] = key
+		}
+	}
+	return strings.Join(pairs, pairJoin)
+}
+
 func addressWithoutSecrets(raw string) string {
-	trimmed := raw
-	if cut := strings.IndexAny(raw, "?#"); cut >= 0 {
-		trimmed = raw[:cut]
+	withoutFragment, _, _ := strings.Cut(raw, fragmentMark)
+	base, query, hasQuery := strings.Cut(withoutFragment, queryMark)
+	base = withoutUserinfo(base)
+	if !hasQuery {
+		return base
 	}
-	parsed, err := url.Parse(trimmed)
-	switch {
-	case err == nil && parsed.Host != "":
-		parsed.User = nil
-		return parsed.String()
-	case strings.Contains(trimmed, "@"):
-		return ""
-	}
-	return trimmed
+	return base + queryMark + visibleQuery(query)
 }
 
 func defaultRequestName(method, address string) string {

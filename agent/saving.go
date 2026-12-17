@@ -152,7 +152,7 @@ func (r *revision) headers(headers *map[string]string) error {
 	for _, header := range entries {
 		r.supplied = append(r.supplied, header.Key, header.Value)
 	}
-	rows, err := headerRows(entries)
+	rows, err := headerRows(entries, plainPairs(r.request.Headers))
 	r.request.Headers = rows
 	return err
 }

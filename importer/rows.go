@@ -23,6 +23,7 @@ type row struct {
 	Type        string `json:"type,omitempty"`
 	FileName    string `json:"fileName,omitempty"`
 	ContentType string `json:"contentType,omitempty"`
+	Secret      *bool  `json:"secret,omitempty"`
 }
 
 func jsonList[T any](items []T) string {
