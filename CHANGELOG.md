@@ -4,13 +4,31 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 
 ## [Unreleased]
 
-### Added
+## [1.34.0] - 2026-12-17
 
-- Allow a host an agent was refused with one click in **Agent activity**, **Hosts**, with no restart and no variable or file edit that an agent could make itself; `gostman hosts` does the same from a terminal. `--allow-host` also takes a CIDR range such as `10.0.0.0/24` and a pattern such as `*.internal.example`. ([#121](https://github.com/kunalgoesbyken/gostman/issues/121))
+You can allow a host an agent was refused with one click, and short secret values no longer block saving or break the response panel.
+
+### Highlights
+
+- **Allow a refused host.** In **Agent activity**, **Hosts**, press **Allow** on a host the agent was refused, and **Revoke** to take it back. No restart and no file edit an agent could make itself. `gostman hosts` does the same from a terminal. ([#121](https://github.com/kunalgoesbyken/gostman/issues/121))
+- **Patterns for `--allow-host`.** It takes a CIDR range such as `10.0.0.0/24` and a pattern such as `*.internal.example`. ([#121](https://github.com/kunalgoesbyken/gostman/issues/121))
+- **Not a secret.** Mark a header as not secret with the lock button when a short value like `100` was being hidden. Authorization and Cookie headers cannot be marked. ([#122](https://github.com/kunalgoesbyken/gostman/issues/122))
+
+### Fixed
+
+- A short secret is hidden only when it stands alone, so `10008` and `ABC-146960` are no longer cut up or refused when you save. ([#122](https://github.com/kunalgoesbyken/gostman/issues/122))
+- Request, folder and example names, tags and descriptions are no longer masked or refused. ([#122](https://github.com/kunalgoesbyken/gostman/issues/122))
+- A kept response body is stored exactly as received, so an agent response no longer crashes the response panel. A body that cannot be shown offers **Raw** and **Hex**. ([#122](https://github.com/kunalgoesbyken/gostman/issues/122))
+- A hostname written with look-alike characters can no longer pass for an allowed host. ([#121](https://github.com/kunalgoesbyken/gostman/issues/121))
+- Wrapped base64 and the decoded pair of a Basic login are now hidden from agents. ([#122](https://github.com/kunalgoesbyken/gostman/issues/122))
 
 ### Changed
 
 - Picking an earlier response now loads its request into the editor, and going back to the latest brings your unsent edits back. ([#110](https://github.com/kunalgoesbyken/gostman/issues/110))
+- A secret shorter than 8 characters inside a longer word is no longer hidden; keep short secrets in a variable marked secret. ([#122](https://github.com/kunalgoesbyken/gostman/issues/122))
+- Default names for imported requests no longer include the address's user, password or query values. ([#122](https://github.com/kunalgoesbyken/gostman/issues/122))
+
+Thanks to @Arunselvan-AS for the reports behind #121 and #122.
 
 ## [1.33.0] - 2026-12-16
 
