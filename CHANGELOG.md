@@ -4,6 +4,10 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 
 ## [Unreleased]
 
+### Added
+
+- Allow a host an agent was refused with one click in **Agent activity**, **Hosts**, with no restart and no variable or file edit that an agent could make itself; `gostman hosts` does the same from a terminal. `--allow-host` also takes a CIDR range such as `10.0.0.0/24` and a pattern such as `*.internal.example`. ([#121](https://github.com/kunalgoesbyken/gostman/issues/121))
+
 ### Changed
 
 - Picking an earlier response now loads its request into the editor, and going back to the latest brings your unsent edits back. ([#110](https://github.com/kunalgoesbyken/gostman/issues/110))

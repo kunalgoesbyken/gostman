@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react"
 import { AlertTriangle, Bot, ChevronDown, ChevronRight, FolderOpen } from "lucide-react"
 import { Badge } from "../ui/badge"
+import { Button } from "../ui/button"
 import { Dialog } from "../ui/dialog"
 import { EmptyState } from "../ui/emptyState"
 import { Notice, PanelBody, SectionLabel, Toolbar } from "../ui/panel"
@@ -148,12 +149,17 @@ function RequestLinks({ ids, requestsById, onOpen }) {
   )
 }
 
-function HostRow({ host, callers, requestsById, onOpen }) {
-  const isExplained = host.local || host.requests.length > 0
+function HostRow({ host, callers, requestsById, actions }) {
+  const isExplained = host.local || host.approved || host.requests.length > 0
+  const onOpen = actions.openRequest
   return (
     <li className="flex flex-col gap-1 border-b border-border px-4 py-2 text-xs">
-      <span dir="ltr" className="font-mono text-foreground">{host.host}</span>
+      <span className="flex items-center gap-2">
+        <span dir="ltr" className="min-w-0 flex-1 break-all font-mono text-foreground">{host.host}</span>
+        {host.approved && <Button variant="outline" size="sm" title={TEXT.hosts.revokeTitle({ host: host.host })} onClick={() => actions.agents.revokeHost(host.host)}>{TEXT.hosts.revoke}</Button>}
+      </span>
       {host.local && <span className="text-muted-foreground">{TEXT.hosts.local}</span>}
+      {host.approved && <span className="text-muted-foreground">{TEXT.hosts.approved}</span>}
       {host.requests.length > 0 && (
         <span className="flex flex-col gap-0.5 text-muted-foreground">
           {TEXT.hosts.reachedBy(host.requests.length)}
@@ -205,23 +211,44 @@ function NotCounted({ activity, requestsById, onOpen }) {
   )
 }
 
-function HostsView({ activity, sessions, reached, keptUrls, requestsById, actions }) {
+function RefusedHosts({ hosts, onAllow }) {
+  if (hosts.length === 0) return null
+  return (
+    <div className="flex flex-col border-b border-border pb-1">
+      <SectionLabel className="px-4 pb-1 pt-3">{TEXT.hosts.refused}</SectionLabel>
+      <p className="px-4 pb-2 text-xs text-muted-foreground">{TEXT.hosts.refusedNote}</p>
+      <ul className="border-t border-border">
+        {hosts.map((host) => (
+          <li key={host} className="flex items-center gap-2 border-b border-border px-4 py-2 text-xs last:border-b-0">
+            <span dir="ltr" className="min-w-0 flex-1 break-all font-mono text-foreground">{host}</span>
+            <Button variant="outline" size="sm" title={TEXT.hosts.allowTitle({ host })} onClick={() => onAllow(host)}>{TEXT.hosts.allow}</Button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+function HostsView({ activity, sessions, reached, keptUrls, requestsById, hostFailure, actions }) {
   const callers = useMemo(() => calledHosts(sessions, reached, keptUrls), [sessions, reached, keptUrls])
   if (!activity?.folder) return <EmptyState icon={FolderOpen} title={TEXT.unavailable.title} description={TEXT.unavailable.body} />
-  const hosts = [...activity.hosts].sort((first, second) => Number(callers.has(second.host)) - Number(callers.has(first.host)))
+  const refused = new Set(activity.refused)
+  const hosts = activity.hosts.filter((host) => !refused.has(host.host)).sort((first, second) => Number(callers.has(second.host)) - Number(callers.has(first.host)))
   return (
     <PanelBody className="p-0">
+      {hostFailure && <Notice tone="destructive" icon={AlertTriangle} role="alert">{TEXT.hosts.changeFailed({ detail: hostFailure })}</Notice>}
       <div className="flex flex-col gap-1.5 px-4 py-3 text-xs text-muted-foreground">
         <p className="text-foreground">{TEXT.hosts.intro}</p>
         <p>{TEXT.hosts.localRule}</p>
         <p>{TEXT.hosts.flagNote}</p>
         <p>{TEXT.hosts.howToRemove}</p>
       </div>
+      <RefusedHosts hosts={activity.refused} onAllow={actions.agents.allowHost} />
       {hosts.length === 0 ? (
         <p className="border-t border-border px-4 py-3 text-xs text-muted-foreground">{TEXT.hosts.none}</p>
       ) : (
         <ul className="border-t border-border">
-          {hosts.map((host) => <HostRow key={host.host} host={host} callers={callers.get(host.host)} requestsById={requestsById} onOpen={actions.openRequest} />)}
+          {hosts.map((host) => <HostRow key={host.host} host={host} callers={callers.get(host.host)} requestsById={requestsById} actions={actions} />)}
         </ul>
       )}
       <NotCounted activity={activity} requestsById={requestsById} onOpen={actions.openRequest} />
@@ -230,7 +257,7 @@ function HostsView({ activity, sessions, reached, keptUrls, requestsById, action
 }
 
 function AgentsPanel({ requests, actions }) {
-  const { view, activity, reached, keptUrls, failure } = useAgentsStore()
+  const { view, activity, reached, keptUrls, failure, hostFailure } = useAgentsStore()
   const history = useAppStore((state) => state.requestHistory)
   const sessions = useMemo(() => sessionsOf(history, activity?.changes), [history, activity])
   const requestsById = useMemo(() => new Map(requests.map((request) => [request.id, request])), [requests])
@@ -245,7 +272,7 @@ function AgentsPanel({ requests, actions }) {
         <SegmentedControl label={TEXT.viewLabel} options={views} value={view} onChange={actions.agents.setView} />
       </Toolbar>
       {view === VIEW_SESSIONS && <SessionsView sessions={sessions} reached={reached} keptUrls={keptUrls} requestsById={requestsById} actions={actions} />}
-      {view === VIEW_HOSTS && <HostsView activity={activity} sessions={sessions} reached={reached} keptUrls={keptUrls} requestsById={requestsById} actions={actions} />}
+      {view === VIEW_HOSTS && <HostsView activity={activity} sessions={sessions} reached={reached} keptUrls={keptUrls} requestsById={requestsById} hostFailure={hostFailure} actions={actions} />}
     </>
   )
 }

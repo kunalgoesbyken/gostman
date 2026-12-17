@@ -26,6 +26,7 @@ type fuzzing struct {
 	variables    map[string]string
 	only         []string
 	allowHosts   []string
+	allowed      engine.HostRules
 	seed         int64
 	perOperation int
 	rate         float64
@@ -56,6 +57,9 @@ func parseFuzzing(arguments []string) (fuzzing, error) {
 	if err != nil {
 		return parsed, err
 	}
+	if parsed.allowed, err = engine.ParseHostRules(parsed.allowHosts); err != nil {
+		return parsed, fmt.Errorf("--allow-host %w", err)
+	}
 	switch {
 	case len(positional) != 1:
 		return parsed, errors.New("name exactly one OpenAPI or Swagger document")
@@ -71,7 +75,7 @@ func parseFuzzing(arguments []string) (fuzzing, error) {
 }
 
 func (f fuzzing) permits(host string) bool {
-	return permitsHost(f.allowHosts, host)
+	return permitsHost(f.allowed, host)
 }
 
 func (f fuzzing) selected(targets openapi.Targets) openapi.Targets {

@@ -59,10 +59,10 @@ func (s Store) Write(record Record) error {
 	if err != nil {
 		return err
 	}
-	return writeAtomically(s.Dir, path, data)
+	return WriteAtomically(s.Dir, path, data)
 }
 
-func writeAtomically(dir, path string, data []byte) error {
+func WriteAtomically(dir, path string, data []byte) error {
 	if err := os.MkdirAll(dir, folderPerm); err != nil {
 		return err
 	}
@@ -180,5 +180,5 @@ func SaveLimits(archive string, limits Limits) error {
 	if err != nil {
 		return err
 	}
-	return writeAtomically(archive, filepath.Join(archive, limitsName), data)
+	return WriteAtomically(archive, filepath.Join(archive, limitsName), data)
 }

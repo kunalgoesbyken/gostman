@@ -17,6 +17,7 @@ const INITIAL_STATE = {
   reached: new Map(),
   keptUrls: new Map(),
   failure: '',
+  hostFailure: '',
 }
 
 export const useAgentsStore = create(() => INITIAL_STATE)
@@ -60,6 +61,16 @@ export function createAgentActions(backend, { readKept }) {
     return syncing
   }
 
+  async function changeHost(change, host) {
+    try {
+      await change(agents().activity?.workspace ?? '', host)
+      patch({ hostFailure: '' })
+      await sync()
+    } catch (error) {
+      patch({ hostFailure: messageOf(error) })
+    }
+  }
+
   async function open() {
     if (agents().isOpen) return showWindow(MODELESS_WINDOWS.agents.id)
     patch({ isOpen: true })
@@ -76,6 +87,8 @@ export function createAgentActions(backend, { readKept }) {
   return {
     isAvailable: Boolean(server),
     setView: (view) => patch({ view }),
+    allowHost: (host) => changeHost(server.allowHost, host),
+    revokeHost: (host) => changeHost(server.revokeHost, host),
     open,
     close,
   }

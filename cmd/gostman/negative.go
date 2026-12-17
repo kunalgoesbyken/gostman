@@ -7,12 +7,11 @@ import (
 	"flag"
 	"fmt"
 	"io"
-	"net"
 	"os"
 	"os/signal"
 	"slices"
-	"strings"
 
+	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/loopback"
 	"github.com/kunalgoesbyken/gostman/runner"
 	"github.com/kunalgoesbyken/gostman/runner/report"
@@ -39,6 +38,7 @@ type negating struct {
 	variables      map[string]string
 	only           []string
 	allowHosts     []string
+	allowed        engine.HostRules
 	rate           float64
 	maxRequests    int
 	failOn         string
@@ -65,6 +65,9 @@ func parseNegating(arguments []string) (negating, error) {
 	if err != nil {
 		return parsed, err
 	}
+	if parsed.allowed, err = engine.ParseHostRules(parsed.allowHosts); err != nil {
+		return parsed, fmt.Errorf("--allow-host %w", err)
+	}
 	switch {
 	case len(positional) != 1:
 		return parsed, errors.New("name exactly one workspace folder or export file")
@@ -80,24 +83,11 @@ func parseNegating(arguments []string) (negating, error) {
 }
 
 func (n negating) permits(host string) bool {
-	return permitsHost(n.allowHosts, host)
+	return permitsHost(n.allowed, host)
 }
 
-func permitsHost(allowHosts []string, host string) bool {
-	name := strings.ToLower(host)
-	if stripped, _, err := net.SplitHostPort(name); err == nil {
-		name = stripped
-	}
-	name = strings.Trim(name, "[]")
-	if loopback.IsName(name) {
-		return true
-	}
-	for _, allowed := range allowHosts {
-		if strings.EqualFold(strings.TrimSpace(allowed), name) {
-			return true
-		}
-	}
-	return false
+func permitsHost(allowed engine.HostRules, host string) bool {
+	return loopback.IsHost(host) || allowed.Permits(host)
 }
 
 type negativeDocument struct {

@@ -38,6 +38,10 @@ export function AiSaveKey(arg1, arg2) {
   return window['go']['main']['App']['AiSaveKey'](arg1, arg2);
 }
 
+export function AllowAgentHost(arg1, arg2) {
+  return window['go']['main']['App']['AllowAgentHost'](arg1, arg2);
+}
+
 export function AllowProcessVariables(arg1) {
   return window['go']['main']['App']['AllowProcessVariables'](arg1);
 }
@@ -480,6 +484,10 @@ export function RestoreBackup(arg1) {
 
 export function RevealWorkspace(arg1) {
   return window['go']['main']['App']['RevealWorkspace'](arg1);
+}
+
+export function RevokeAgentHost(arg1, arg2) {
+  return window['go']['main']['App']['RevokeAgentHost'](arg1, arg2);
 }
 
 export function RunLoadTest(arg1, arg2) {

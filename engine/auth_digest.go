@@ -79,7 +79,7 @@ func originOf(u *url.URL) string {
 	if port == "" {
 		port = defaultPorts[scheme]
 	}
-	return scheme + "://" + net.JoinHostPort(strings.ToLower(u.Hostname()), port)
+	return scheme + "://" + net.JoinHostPort(CanonicalHost(u.Hostname()), port)
 }
 
 func Origin(address string) string {

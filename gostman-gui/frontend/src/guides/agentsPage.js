@@ -42,7 +42,7 @@ export const agentsPage = {
     title: "Safe by default",
     lead: "Enforced by the server, not by instructions the agent is asked to follow.",
     items: [
-      { icon: "globe", title: "Allowlisted hosts", text: "Only localhost, the hosts of your own requests and the ones you allow. Any other host is refused." },
+      { icon: "globe", title: "Allowlisted hosts", text: "Only localhost, the hosts of your own requests and the ones you allow, with one click in the app or a pattern such as *.internal.example. Any other host is refused." },
       { icon: "key", title: "Values masked from the agent", text: "The agent reads {{API_TOKEN}}, never the token, which is sent only where your own requests send it." },
       { icon: "eye", title: "You see everything it did", text: "Every call lands in History under its session name, and the desktop app's Agents window lists the hosts each session reached and what it saved." },
       { icon: "server", title: "It runs on your machine", text: "The server is a local process. Requests go straight to the hosts you allow, and what it keeps stays in your data folder and workspace." },

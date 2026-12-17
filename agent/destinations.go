@@ -8,19 +8,19 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/loopback"
 	"github.com/kunalgoesbyken/gostman/workspace"
 )
 
-const (
-	AnyHost       = "*"
-	authorityEnds = "/?#\\"
-)
+const authorityEnds = "/?#\\"
 
 type destinations struct {
-	mu      sync.RWMutex
-	allowed map[string]bool
-	survey  survey
+	mu       sync.RWMutex
+	rules    engine.HostRules
+	approved engine.HostRules
+	survey   survey
+	refused  *refusals
 }
 
 type authorship struct {
@@ -28,12 +28,8 @@ type authorship struct {
 	variables workspace.AgentValues
 }
 
-func newDestinations(allowed []string) *destinations {
-	hosts := map[string]bool{}
-	for _, host := range allowed {
-		hosts[strings.ToLower(strings.TrimSpace(host))] = true
-	}
-	return &destinations{allowed: hosts, survey: newSurvey()}
+func newDestinations(rules engine.HostRules, refused *refusals) *destinations {
+	return &destinations{rules: rules, survey: newSurvey(), refused: refused}
 }
 
 func hostOf(address string) string {
@@ -48,7 +44,7 @@ func hostOf(address string) string {
 	if err != nil {
 		return ""
 	}
-	return strings.ToLower(parsed.Hostname())
+	return engine.CanonicalHost(parsed.Hostname())
 }
 
 const (
@@ -218,9 +214,24 @@ func (d *destinations) learn(files workspace.Collection, authors authorship, sta
 	d.survey = found
 }
 
-func (d *destinations) permit(host string) bool {
-	name := strings.ToLower(host)
+func (d *destinations) allows(host string) bool {
 	d.mu.RLock()
 	defer d.mu.RUnlock()
-	return d.allowed[AnyHost] || d.allowed[name] || len(d.survey.hosts[name]) > 0 || loopback.IsName(name)
+	return d.rules.Permits(host) || d.approved.Permits(host) || len(d.survey.hosts[engine.CanonicalHost(host)]) > 0 || loopback.IsName(strings.ToLower(host))
+}
+
+func (d *destinations) permit(host string) bool {
+	if d.allows(host) {
+		return true
+	}
+	d.refused.record(host)
+	return false
+}
+
+func (d *destinations) approve(hosts []string) {
+	rules := engine.ExactHosts(hosts)
+	d.mu.Lock()
+	d.approved = rules
+	d.mu.Unlock()
+	d.refused.settle(d.allows)
 }

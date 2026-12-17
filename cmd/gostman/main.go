@@ -32,6 +32,7 @@ const (
   gostman load [flags] <METHOD> <url>
   gostman mcp [flags]
   gostman changes [workspace folder] [flags]
+  gostman hosts [allow <host> | revoke <host>] [workspace folder]
   gostman tui [folder | export.json] [flags]
   gostman mock [workspace folder] [flags]
   gostman docs <workspace folder | export.json> [flags]
@@ -347,9 +348,12 @@ mcp
   --noproxy             as for run
   --oauth-token-env, --oauth-refresh-token-env
                         as for run
-  --allow-host <host>   let the agent call this host as well (repeatable; * for
-                        any). Without it the agent reaches only localhost and
-                        the hosts of requests a person wrote
+  --allow-host <host>   let the agent call this host as well (repeatable): a
+                        host name, an IP address, a CIDR range such as
+                        10.0.0.0/24, a pattern such as *.internal.example, or
+                        * for any. Without it the agent reaches only localhost,
+                        the hosts of requests a person wrote and the hosts
+                        allowed in the app or with gostman hosts allow
   --block-private       refuse requests to private and loopback addresses
   --expose-tag <tag>    offer each request with this tag as a tool of its own,
                         its {{variables}} as parameters (repeatable)
@@ -373,6 +377,14 @@ changes
   --mine                only the changes of --session
   --session <name>      the session --mine means (default: GOSTMAN_SESSION)
   --json                print the changes and their summary lines as JSON
+
+hosts
+  List the hosts a running gostman mcp refused to an agent and the hosts you
+  allowed for a workspace folder (default: the current folder). Allowed hosts
+  are kept in the Gostman data folder, not in the workspace, so an agent that
+  edits workspace files cannot add one, and a running gostman mcp picks them up
+  without a restart. allow asks you to confirm and needs a terminal; revoke
+  takes a host back.
 
 tui
   Open a workspace in the terminal: browse the requests, edit them, send them
@@ -519,7 +531,8 @@ negative
   parameters. Findings: a 2xx where a rejection was expected, a 5xx, a stack
   trace or database error in the body, and a payload returned unchanged.
   Only localhost and the hosts named with --allow-host are contacted.
-  --allow-host <host>   also send to this host (repeatable)
+  --allow-host <host>   also send to this host (repeatable; a host name, an IP
+                        address, a CIDR range or a *.domain pattern)
   --rate <n>            requests per second (default 5)
   --max-requests <n>    stop after n requests (default 300)
   --only <request>      limit to this request name or id (repeatable)
@@ -545,7 +558,8 @@ fuzz
   --per-operation <n>   inputs per operation, the valid one included (default 25)
   --only <operation>    limit to an operation such as "GET /pets/{id}" (repeatable)
   --timeout <duration>  per request (default 10s)
-  --allow-host <host>   also send to this host (repeatable)
+  --allow-host <host>   also send to this host (repeatable; a host name, an IP
+                        address, a CIDR range or a *.domain pattern)
   --rate <n>            requests per second (default 5)
   --reporter text|json, --fail-on <level>, --var, --var-from-env, --cacert,
   --client-cert, --client-key, --proxy as for negative
@@ -714,6 +728,8 @@ func dispatch(arguments []string, stdout, stderr *os.File) int {
 		return mcpCommand(arguments[1:], stdout, stderr)
 	case "changes":
 		return changesCommand(arguments[1:], stdout, stderr)
+	case "hosts":
+		return hostsCommand(arguments[1:], stdout, stderr)
 	case "mock":
 		return mockCommand(arguments[1:], stdout, stderr)
 	case "tui":

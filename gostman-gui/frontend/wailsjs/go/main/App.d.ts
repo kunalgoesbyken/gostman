@@ -39,6 +39,8 @@ export function AiRemoveKey(arg1:string):Promise<void>;
 
 export function AiSaveKey(arg1:ai.Config,arg2:string):Promise<void>;
 
+export function AllowAgentHost(arg1:string,arg2:string):Promise<void>;
+
 export function AllowProcessVariables(arg1:Array<string>):Promise<main.ProcessEnvironment>;
 
 export function AttachmentSize(arg1:string):Promise<number>;
@@ -260,6 +262,8 @@ export function RestartToUpdate():Promise<void>;
 export function RestoreBackup(arg1:string):Promise<void>;
 
 export function RevealWorkspace(arg1:string):Promise<void>;
+
+export function RevokeAgentHost(arg1:string,arg2:string):Promise<void>;
 
 export function RunLoadTest(arg1:engine.Request,arg2:loadtest.Config):Promise<loadtest.Report>;
 

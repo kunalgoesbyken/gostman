@@ -5,6 +5,7 @@ import (
 	"slices"
 
 	"github.com/kunalgoesbyken/gostman/loopback"
+	"github.com/kunalgoesbyken/gostman/responses"
 	"github.com/kunalgoesbyken/gostman/workspace"
 )
 
@@ -24,14 +25,17 @@ type HostReach struct {
 	Host     string   `json:"host"`
 	Requests []string `json:"requests"`
 	Local    bool     `json:"local"`
+	Approved bool     `json:"approved"`
 }
 
 type Activity struct {
 	Folder    bool               `json:"folder"`
+	Workspace string             `json:"workspace"`
 	Changes   []workspace.Change `json:"changes"`
 	Authored  []string           `json:"authored"`
 	Variables []WrittenVariables `json:"variables"`
 	Hosts     []HostReach        `json:"hosts"`
+	Refused   []string           `json:"refused"`
 	Reached   map[string]string  `json:"reached"`
 }
 
@@ -66,7 +70,7 @@ func writtenBy(authors authorship, files workspace.Collection) []WrittenVariable
 	return written
 }
 
-func reachesOf(found survey, reached map[string]string) []HostReach {
+func reachesOf(found survey, approved []string, reached map[string]string) []HostReach {
 	hosts := map[string]bool{}
 	for host := range found.hosts {
 		hosts[host] = true
@@ -74,11 +78,24 @@ func reachesOf(found survey, reached map[string]string) []HostReach {
 	for _, host := range reached {
 		hosts[host] = true
 	}
+	for _, host := range approved {
+		hosts[host] = true
+	}
 	list := make([]HostReach, 0, len(hosts))
 	for _, host := range slices.Sorted(maps.Keys(hosts)) {
-		list = append(list, HostReach{Host: host, Requests: append([]string{}, slices.Sorted(maps.Keys(found.hosts[host]))...), Local: loopback.IsName(host)})
+		list = append(list, HostReach{Host: host, Requests: append([]string{}, slices.Sorted(maps.Keys(found.hosts[host]))...), Local: loopback.IsName(host), Approved: slices.Contains(approved, host)})
 	}
 	return list
+}
+
+func pendingOf(found survey, approved []string, refused []string) []string {
+	pending := []string{}
+	for _, host := range slices.Backward(refused) {
+		if !slices.Contains(approved, host) && len(found.hosts[host]) == 0 && !loopback.IsName(host) {
+			pending = append(pending, host)
+		}
+	}
+	return pending
 }
 
 func hostsOf(addresses []string) map[string]string {
@@ -92,7 +109,7 @@ func hostsOf(addresses []string) map[string]string {
 }
 
 func ReachOf(addresses []string) Activity {
-	return Activity{Changes: []workspace.Change{}, Authored: []string{}, Variables: []WrittenVariables{}, Hosts: []HostReach{}, Reached: hostsOf(addresses)}
+	return Activity{Changes: []workspace.Change{}, Authored: []string{}, Variables: []WrittenVariables{}, Hosts: []HostReach{}, Refused: []string{}, Reached: hostsOf(addresses)}
 }
 
 func ActivityOf(folder *workspace.Workspace, addresses []string) (Activity, error) {
@@ -111,12 +128,17 @@ func ActivityOf(folder *workspace.Workspace, addresses []string) (Activity, erro
 	files := folder.Collection()
 	authors := authorship{requests: requests, variables: variables}
 	reached := hostsOf(addresses)
+	approvals := OpenApprovals(responses.DataFolder(), folder.Root())
+	approved, _ := approvals.Allowed()
+	found := surveyOf(files, authors, nil)
 	return Activity{
 		Folder:    true,
+		Workspace: folder.Root(),
 		Changes:   append([]workspace.Change{}, changes...),
 		Authored:  append([]string{}, slices.Sorted(maps.Keys(requests))...),
 		Variables: writtenBy(authors, files),
-		Hosts:     reachesOf(surveyOf(files, authors, nil), reached),
+		Hosts:     reachesOf(found, approved, reached),
+		Refused:   pendingOf(found, approved, approvals.Refused()),
 		Reached:   reached,
 	}, nil
 }
