@@ -53,6 +53,21 @@ func (e *Expansion) Headers(raw string, auth Auth) ([]HeaderEntry, error) {
 	return entries, nil
 }
 
+func (e *Expansion) PlainHeaders(raw string) map[string]bool {
+	plain := map[string]bool{}
+	rows, err := parseRows(raw)
+	if err != nil {
+		return plain
+	}
+	secret := map[string]bool{}
+	for _, row := range enabledRows(rows) {
+		name := strings.ToLower(strings.TrimSpace(e.Text(row.key)))
+		secret[name] = secret[name] || !row.plain
+		plain[name] = !secret[name]
+	}
+	return plain
+}
+
 func (e *Expansion) Missing() []string {
 	return slices.Clone(e.substitution.missing)
 }

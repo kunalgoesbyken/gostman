@@ -52,9 +52,16 @@ func (c *Client) keeping(keeper func(runner.Request, engine.Response), learn fun
 		if err != nil {
 			return
 		}
+		body, holdsBody := response.Body, response.Error == ""
+		if holdsBody {
+			response.Body = ""
+		}
 		cleanedResponse, err := redact.Clean(c.guard, response)
 		if err != nil {
 			return
+		}
+		if holdsBody {
+			cleanedResponse.Body = body
 		}
 		keeper(cleanedRequest, cleanedResponse)
 	}

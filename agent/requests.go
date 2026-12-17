@@ -18,11 +18,11 @@ type listArguments struct {
 
 type requestLine struct {
 	ID          string   `json:"id"`
-	Name        string   `json:"name"`
-	Folder      string   `json:"folder"`
+	Name        string   `json:"name" redact:"plain"`
+	Folder      string   `json:"folder" redact:"plain"`
 	Method      string   `json:"method"`
 	URL         string   `json:"url"`
-	Tags        []string `json:"tags,omitempty"`
+	Tags        []string `json:"tags,omitempty" redact:"plain"`
 	HasTests    bool     `json:"hasTests"`
 	HasExamples bool     `json:"hasExamples"`
 	Problem     string   `json:"problem,omitempty"`
@@ -39,15 +39,15 @@ type getArguments struct {
 }
 
 type exampleLine struct {
-	Name   string `json:"name"`
+	Name   string `json:"name" redact:"plain"`
 	Status int    `json:"status"`
 }
 
 type definition struct {
 	ID               string               `json:"id"`
 	Revision         string               `json:"revision"`
-	Name             string               `json:"name"`
-	Folder           string               `json:"folder"`
+	Name             string               `json:"name" redact:"plain"`
+	Folder           string               `json:"folder" redact:"plain"`
 	Method           string               `json:"method"`
 	URL              string               `json:"url"`
 	Headers          []engine.HeaderEntry `json:"headers"`

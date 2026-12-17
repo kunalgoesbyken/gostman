@@ -53,6 +53,7 @@ type editor struct {
 	fields      []editField
 	focus       int
 	headersBase string
+	headerRows  []headerRow
 	bodyBase    string
 	bodyCRLF    bool
 	urlBase     string
@@ -150,6 +151,7 @@ func (e editor) withHeaders(text string) editor {
 		return e
 	}
 	e.headers = newArea(headerEditorText(rows))
+	e.headerRows = rows
 	e.headersBase = e.headers.Value()
 	e.fields = append(e.fields, fieldHeaders)
 	return e
@@ -222,7 +224,7 @@ func (e editor) draft() (draft, error) {
 		changes.url = strings.TrimSpace(e.url.Value())
 	}
 	if e.has(fieldHeaders) && e.headers.Value() != e.headersBase {
-		encoded, err := encodeHeaderRows(parseHeaderEditor(e.headers.Value()))
+		encoded, err := encodeHeaderRows(carryMarks(parseHeaderEditor(e.headers.Value()), e.headerRows))
 		if err != nil {
 			return draft{}, err
 		}

@@ -32,15 +32,15 @@ type importArguments struct {
 
 type importedLine struct {
 	ID     string `json:"id"`
-	Name   string `json:"name"`
-	Folder string `json:"folder,omitempty"`
+	Name   string `json:"name" redact:"plain"`
+	Folder string `json:"folder,omitempty" redact:"plain"`
 	Method string `json:"method"`
 	URL    string `json:"url"`
 }
 
 type importReport struct {
 	Sources      []importer.Source   `json:"sources"`
-	Folder       string              `json:"folder,omitempty"`
+	Folder       string              `json:"folder,omitempty" redact:"plain"`
 	Folders      int                 `json:"folders"`
 	Requests     []importedLine      `json:"requests"`
 	MoreRequests int                 `json:"moreRequests,omitempty"`

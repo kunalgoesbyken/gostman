@@ -47,7 +47,7 @@ type BodySummary struct {
 }
 
 type Outcome struct {
-	Request      string                `json:"request,omitempty"`
+	Request      string                `json:"request,omitempty" redact:"plain"`
 	Method       string                `json:"method"`
 	URL          string                `json:"url"`
 	ResolvedURL  string                `json:"resolvedUrl,omitempty"`

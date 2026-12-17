@@ -65,13 +65,13 @@ type Example struct {
 
 type Route struct {
 	RequestID   string `json:"requestId"`
-	Name        string `json:"name"`
+	Name        string `json:"name" redact:"plain"`
 	Method      string `json:"method"`
 	Path        string `json:"path"`
 	State       string `json:"state"`
 	Reason      string `json:"reason,omitempty"`
 	ExampleID   string `json:"exampleId,omitempty"`
-	ExampleName string `json:"exampleName,omitempty"`
+	ExampleName string `json:"exampleName,omitempty" redact:"plain"`
 
 	Localized *locales.Message `json:"localized,omitempty"`
 }

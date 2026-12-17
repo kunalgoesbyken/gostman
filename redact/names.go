@@ -31,15 +31,29 @@ func IsSensitiveName(name string) bool {
 	return false
 }
 
-var credentialHeaders = map[string]bool{
-	"authorization":       true,
-	"proxy-authorization": true,
-	"cookie":              true,
-	"set-cookie":          true,
+//go:embed credential_headers.json
+var credentialHeadersJSON []byte
+
+var credentialHeaders = loadCredentialHeaders()
+
+func loadCredentialHeaders() map[string]bool {
+	var names []string
+	if err := json.Unmarshal(credentialHeadersJSON, &names); err != nil {
+		panic("redact: credential_headers.json is invalid: " + err.Error())
+	}
+	headers := make(map[string]bool, len(names))
+	for _, name := range names {
+		headers[name] = true
+	}
+	return headers
 }
 
 func IsCredentialHeader(name string) bool {
 	return credentialHeaders[strings.ToLower(strings.TrimSpace(name))]
+}
+
+func IsSecretHeader(name string, markedPlain bool) bool {
+	return IsCredentialHeader(name) || (IsSensitiveName(name) && !markedPlain)
 }
 
 const ambiguousName = "key"

@@ -104,7 +104,7 @@ func (c *collector) setFolderVariables(id string, values map[string]string) {
 }
 
 func (c *collector) httpRequest(section httpSection, label string, variables map[string]string) (parts, bool) {
-	name := cleanName(section.name, section.method+" "+section.url)
+	name := cleanName(section.name, defaultRequestName(section.method, section.url))
 	if streamMethods[section.method] {
 		c.skip(locales.ImporterHttpStream, locales.Params{"name": name, "method": section.method})
 		return parts{}, false

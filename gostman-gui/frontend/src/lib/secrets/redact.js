@@ -2,6 +2,8 @@ import { bytesToBase64 } from '../base64'
 
 const SCRUB_LABEL = 'secret'
 const MIN_SECRET_LENGTH = 3
+const WHOLE_TOKEN_BELOW = 8
+const WORD_SYMBOL = /[\p{L}\p{Nd}]/u
 const LITERALS = new Set(['true', 'false', 'null', 'undefined'])
 const ALIGNMENTS = 3
 const BITS_PER_BYTE = 8
@@ -70,8 +72,12 @@ function base64Encoded(value) {
 
 const isSecret = (value) => value.length >= MIN_SECRET_LENGTH && !LITERALS.has(value.toLowerCase())
 
+const byteLength = (text) => encoder.encode(text).length
+
+const isWholeToken = (form) => byteLength(form) < WHOLE_TOKEN_BELOW
+
 const variants = (value) => [value, ...percentEncoded(value), ...jsonEscaped(value), ...base64Encoded(value)]
-  .filter((form) => form.length >= MIN_SECRET_LENGTH)
+  .filter((form) => byteLength(form) >= (form === value ? MIN_SECRET_LENGTH : WHOLE_TOKEN_BELOW))
 
 const marker = (label) => `{{${label}}}`
 
@@ -82,17 +88,31 @@ function labelledForms(secrets) {
     const trimmed = String(value).trim()
     if (!isSecret(trimmed) || seen.has(trimmed)) continue
     seen.add(trimmed)
-    for (const form of new Set(variants(trimmed))) forms.push({ form, label })
+    for (const form of new Set(variants(trimmed))) forms.push({ form, label, whole: isWholeToken(form) })
   }
   return forms
 }
 
 const formsOf = (secrets) => labelledForms(secrets.map((value) => ({ label: SCRUB_LABEL, value })))
 
-function occurrences(text, { form, label }) {
+const firstSymbol = (text) => Array.from(text.slice(0, 2))[0]
+
+const lastSymbol = (text) => Array.from(text.slice(-2)).at(-1)
+
+const isWordSymbol = (symbol) => symbol !== undefined && WORD_SYMBOL.test(symbol)
+
+function standsAlone(text, { form, whole }, start, end) {
+  if (!whole) return true
+  const gluedBefore = isWordSymbol(firstSymbol(form)) && isWordSymbol(lastSymbol(text.slice(Math.max(0, start - 2), start)))
+  const gluedAfter = isWordSymbol(lastSymbol(form)) && isWordSymbol(firstSymbol(text.slice(end, end + 2)))
+  return !gluedBefore && !gluedAfter
+}
+
+function occurrences(text, wanted) {
   const found = []
-  for (let start = text.indexOf(form); start !== -1; start = text.indexOf(form, start + 1)) {
-    found.push({ start, end: start + form.length, width: form.length, label })
+  for (let start = text.indexOf(wanted.form); start !== -1; start = text.indexOf(wanted.form, start + 1)) {
+    const end = start + wanted.form.length
+    if (standsAlone(text, wanted, start, end)) found.push({ start, end, width: wanted.form.length, label: wanted.label })
   }
   return found
 }

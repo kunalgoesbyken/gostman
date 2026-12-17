@@ -17,6 +17,7 @@ type headerRow struct {
 	Key     string `json:"key"`
 	Value   string `json:"value"`
 	Enabled bool   `json:"enabled"`
+	Secret  *bool  `json:"secret,omitempty"`
 }
 
 func (r *headerRow) UnmarshalJSON(data []byte) error {
@@ -88,6 +89,31 @@ func parseHeaderEditor(text string) []headerRow {
 	return rows
 }
 
+func (r headerRow) shown() headerRow {
+	r.Secret = nil
+	return r
+}
+
+func shownRows(rows []headerRow) []headerRow {
+	shown := make([]headerRow, len(rows))
+	for index, row := range rows {
+		shown[index] = row.shown()
+	}
+	return shown
+}
+
 func survivesEditor(rows []headerRow) bool {
-	return slices.Equal(parseHeaderEditor(headerEditorText(rows)), rows)
+	return slices.Equal(parseHeaderEditor(headerEditorText(rows)), shownRows(rows))
+}
+
+func carryMarks(edited, original []headerRow) []headerRow {
+	for index, row := range edited {
+		for _, before := range original {
+			if before.Secret != nil && before.Key == row.Key && before.Value == row.Value && before.Enabled == row.Enabled {
+				edited[index].Secret = before.Secret
+				break
+			}
+		}
+	}
+	return edited
 }

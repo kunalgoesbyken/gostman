@@ -24,8 +24,8 @@ type LogLine struct {
 
 type Result struct {
 	ID          string                `json:"id"`
-	Name        string                `json:"name"`
-	Folder      string                `json:"folder"`
+	Name        string                `json:"name" redact:"plain"`
+	Folder      string                `json:"folder" redact:"plain"`
 	Method      string                `json:"method"`
 	URL         string                `json:"url"`
 	ResolvedURL string                `json:"resolvedUrl,omitempty"`

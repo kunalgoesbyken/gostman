@@ -12,6 +12,7 @@ const (
 	minimumLength   = 6
 	minimumDistinct = 4
 	secretLength    = 3
+	wholeTokenBelow = 8
 	bitsPerByte     = 8
 	bitsPerSymbol   = 6
 	alignments      = 3
@@ -97,18 +98,35 @@ func isSecret(value string) bool {
 	return len(trimmed) >= secretLength && !literals[strings.ToLower(trimmed)]
 }
 
-func variants(value string, shortest int) []string {
-	candidates := []string{value}
-	candidates = append(candidates, percentEncoded(value)...)
-	candidates = append(candidates, jsonEscaped(value)...)
-	candidates = append(candidates, base64Encoded(value)...)
+func isEncodedForm(candidate, value string) bool {
+	return candidate != value
+}
+
+type variant struct {
+	text    string
+	wrapped bool
+}
+
+func asVariants(texts []string, wrapped bool) []variant {
+	listed := make([]variant, len(texts))
+	for index, text := range texts {
+		listed[index] = variant{text: text, wrapped: wrapped}
+	}
+	return listed
+}
+
+func variants(value string, shortest int) []variant {
+	candidates := []variant{{text: value}}
+	candidates = append(candidates, asVariants(percentEncoded(value), false)...)
+	candidates = append(candidates, asVariants(jsonEscaped(value), false)...)
+	candidates = append(candidates, asVariants(base64Encoded(value), true)...)
 	seen := map[string]bool{}
-	var kept []string
+	var kept []variant
 	for _, candidate := range candidates {
-		if len(candidate) < shortest || seen[candidate] {
+		if len(candidate.text) < shortest || seen[candidate.text] || (isEncodedForm(candidate.text, value) && len(candidate.text) < wholeTokenBelow) {
 			continue
 		}
-		seen[candidate] = true
+		seen[candidate.text] = true
 		kept = append(kept, candidate)
 	}
 	return kept

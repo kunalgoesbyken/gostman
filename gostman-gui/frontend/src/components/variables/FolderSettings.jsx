@@ -339,6 +339,7 @@ export function FolderSettings({ backend, onTestProxy, git, comments, scope, Edi
                 rows={parseRows(settings.headers)}
                 onChange={(rows) => patch({ headers: serializeRows(rows) })}
                 keyLabel={TEXT.headerLabel}
+                secrecy
                 suggestions={HEADER_SUGGESTIONS}
               />
             </Panel>

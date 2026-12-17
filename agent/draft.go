@@ -26,11 +26,24 @@ type draftFields struct {
 	BodyType string `json:"bodyType"`
 }
 
-func headerRows(headers []engine.HeaderEntry) (string, error) {
+type headerRow struct {
+	engine.HeaderEntry
+	Secret *bool `json:"secret,omitempty"`
+}
+
+func headerRows(headers []engine.HeaderEntry, plain map[headerPair]bool) (string, error) {
 	if len(headers) == 0 {
 		return "", nil
 	}
-	encoded, err := json.Marshal(headers)
+	rows := make([]headerRow, len(headers))
+	notSecret := false
+	for index, header := range headers {
+		rows[index] = headerRow{HeaderEntry: header}
+		if plain[pairOf(header)] {
+			rows[index].Secret = &notSecret
+		}
+	}
+	encoded, err := json.Marshal(rows)
 	return string(encoded), err
 }
 
@@ -46,7 +59,7 @@ func (c *Client) Compose(draft Draft) (runner.Listed, error) {
 	if strings.TrimSpace(draft.URL) == "" {
 		return runner.Listed{}, errors.New("give the request a url")
 	}
-	rows, err := headerRows(draft.Headers)
+	rows, err := headerRows(draft.Headers, nil)
 	if err != nil {
 		return runner.Listed{}, err
 	}

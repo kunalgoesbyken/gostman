@@ -41,8 +41,8 @@ type runArguments struct {
 
 type failedRequest struct {
 	ID          string           `json:"id"`
-	Name        string           `json:"name"`
-	Folder      string           `json:"folder"`
+	Name        string           `json:"name" redact:"plain"`
+	Folder      string           `json:"folder" redact:"plain"`
 	Method      string           `json:"method"`
 	URL         string           `json:"url"`
 	ResolvedURL string           `json:"resolvedUrl,omitempty"`
@@ -56,7 +56,7 @@ type failedRequest struct {
 }
 
 type unresolvedRequest struct {
-	Request      string   `json:"request"`
+	Request      string   `json:"request" redact:"plain"`
 	Placeholders []string `json:"placeholders"`
 }
 

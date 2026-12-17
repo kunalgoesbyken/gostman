@@ -253,6 +253,7 @@ export const RequestTabs = memo(function RequestTabs({
               rows={headerRows}
               onChange={(rows) => onUpdateRequest({ headers: serializeRows(rows) })}
               keyLabel={TEXT.headerLabel}
+              secrecy
               suggestions={HEADER_SUGGESTIONS}
             >
               <InheritedHeaders folderId={activeRequest.folderId} ownRows={headerRows} authSource={auth.type === AUTH_INHERIT && AUTHORIZATION_AUTH.includes(authSourceType) ? authSource : null} onOpenAuth={() => setActivePanel(AUTH_PANEL)} />

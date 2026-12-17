@@ -1,6 +1,7 @@
 package agent
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"net/url"
 	"strings"
@@ -19,6 +20,8 @@ const (
 	queryPrefix    = hiddenPrefix + "query."
 	bodyPrefix     = hiddenPrefix + "body."
 	schemeDivider  = " "
+	basicScheme    = "basic"
+	pairDivider    = ":"
 	cookieDivider  = ";"
 	cookieHeader   = "cookie"
 	queryStart     = "?"
@@ -26,6 +29,8 @@ const (
 	rowName        = "key"
 	rowValue       = "value"
 	rowType        = "type"
+	rowSecret      = "secret"
+	rowEnabled     = "enabled"
 )
 
 func headerLabel(name string) string {
@@ -50,6 +55,28 @@ func headerList(raw string) []engine.HeaderEntry {
 		return nil
 	}
 	return rows
+}
+
+type headerPair [2]string
+
+func pairOf(entry engine.HeaderEntry) headerPair {
+	return headerPair{strings.ToLower(strings.TrimSpace(entry.Key)), entry.Value}
+}
+
+func plainPairs(raw string) map[headerPair]bool {
+	var rows []map[string]any
+	plain := map[headerPair]bool{}
+	if json.Unmarshal([]byte(raw), &rows) != nil {
+		return plain
+	}
+	for _, row := range rows {
+		key, _ := row[rowName].(string)
+		value, _ := row[rowValue].(string)
+		if row[rowSecret] == false && row[rowEnabled] != false {
+			plain[pairOf(engine.HeaderEntry{Key: key, Value: value})] = true
+		}
+	}
+	return plain
 }
 
 func literalCredential(headers []engine.HeaderEntry) (string, bool) {
@@ -133,6 +160,26 @@ func credentialOf(value string) string {
 	return credential
 }
 
+func (c *Client) learnBasicPair(label, value string) {
+	scheme, credential, found := strings.Cut(strings.TrimSpace(value), schemeDivider)
+	if !found || !strings.EqualFold(scheme, basicScheme) {
+		return
+	}
+	decoded, err := base64.StdEncoding.DecodeString(strings.TrimSpace(credential))
+	if err != nil {
+		decoded, err = base64.RawStdEncoding.DecodeString(strings.TrimSpace(credential))
+	}
+	if err != nil {
+		return
+	}
+	user, password, _ := strings.Cut(string(decoded), pairDivider)
+	c.learnResolved(label, string(decoded))
+	c.learnResolved(label, password)
+	if password == "" {
+		c.learnResolved(label, user)
+	}
+}
+
 func (c *Client) learnCookiePairs(header string) {
 	for _, pair := range strings.Split(header, cookieDivider) {
 		name, value, _ := strings.Cut(strings.TrimSpace(pair), "=")
@@ -140,14 +187,15 @@ func (c *Client) learnCookiePairs(header string) {
 	}
 }
 
-func (c *Client) learnHeader(header engine.HeaderEntry) {
+func (c *Client) learnHeader(header engine.HeaderEntry, plain map[string]bool) {
 	name := strings.ToLower(strings.TrimSpace(header.Key))
 	switch {
 	case name == cookieHeader:
 		c.learnCookiePairs(header.Value)
 	case redact.IsCredentialHeader(name):
 		c.learnResolved(headerLabel(name), credentialOf(header.Value))
-	case redact.IsSensitiveName(name):
+		c.learnBasicPair(headerLabel(name), header.Value)
+	case redact.IsSecretHeader(name, plain[name]):
 		c.learnResolved(headerLabel(name), header.Value)
 	}
 }
@@ -225,8 +273,9 @@ func (c *Client) learnCredentials(headers string, auth engine.Auth, variables st
 	if err != nil {
 		return
 	}
+	plain := expansion.PlainHeaders(headers)
 	for _, header := range sent {
-		c.learnHeader(header)
+		c.learnHeader(header, plain)
 	}
 }
 
