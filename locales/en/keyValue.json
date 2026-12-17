@@ -13,7 +13,9 @@
     "bulkLabel": "{{keyLabel}} rows as text",
     "bulkPlaceholder": "{{keyLabel}}: value",
     "bulkHint": "One row per line as name: value. Start a line with // or # to keep it without sending it.",
-    "bulkUnavailable": "Rows with a colon in the name, or spaces at the start or end, can only be edited in the table.",
+    "bulkUnavailable": "Rows with a colon in the name, spaces at the start or end, or a value marked as not secret can only be edited in the table.",
+    "headerSecret": "Hidden from coding agents. Mark this value as not secret",
+    "headerNotSecret": "Not secret. Treat this value as secret again",
     "editAsTable": "Edit as table",
     "bulkEdit": "Bulk edit"
   }

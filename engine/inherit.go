@@ -23,6 +23,7 @@ type headerRow struct {
 	Key     string `json:"key"`
 	Value   string `json:"value"`
 	Enabled bool   `json:"enabled"`
+	Secret  *bool  `json:"secret,omitempty"`
 }
 
 func Resolve(r Request) (Request, error) {
@@ -60,8 +61,8 @@ func InheritedAuth(own Auth, layers []Layer) Auth {
 	return Auth{}
 }
 
-func mergeHeaders(own string, layers []Layer) ([]pair, error) {
-	var merged []pair
+func mergeHeaders(own string, layers []Layer) ([]pairRow, error) {
+	var merged []pairRow
 	for _, source := range layerHeaders(own, layers) {
 		rows, err := parseRows(source)
 		if err != nil {
@@ -80,24 +81,28 @@ func layerHeaders(own string, layers []Layer) []string {
 	return append(sources, own)
 }
 
-func overlay(base []pair, rows []pairRow) []pair {
+func overlay(base []pairRow, rows []pairRow) []pairRow {
 	named := make(map[string]bool, len(rows))
 	for _, entry := range rows {
 		named[strings.ToLower(entry.key)] = true
 	}
-	merged := make([]pair, 0, len(base)+len(rows))
+	merged := make([]pairRow, 0, len(base)+len(rows))
 	for _, entry := range base {
 		if !named[strings.ToLower(entry.key)] {
 			merged = append(merged, entry)
 		}
 	}
-	return append(merged, enabledPairs(rows)...)
+	return append(merged, enabledRows(rows)...)
 }
 
-func encodeHeaders(pairs []pair) string {
-	rows := make([]headerRow, len(pairs))
-	for i, entry := range pairs {
+func encodeHeaders(merged []pairRow) string {
+	rows := make([]headerRow, len(merged))
+	for i, entry := range merged {
 		rows[i] = headerRow{Key: entry.key, Value: entry.value, Enabled: true}
+		if entry.plain {
+			notSecret := false
+			rows[i].Secret = &notSecret
+		}
 	}
 	encoded, _ := json.Marshal(rows)
 	return string(encoded)

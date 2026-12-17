@@ -1,5 +1,5 @@
 import { memo, useCallback, useId, useRef, useState } from "react"
-import { X } from "lucide-react"
+import { Lock, LockOpen, X } from "lucide-react"
 import { shallow } from "zustand/shallow"
 import { Button, IconButton } from "../ui/button"
 import { Checkbox } from "../ui/checkbox"
@@ -10,11 +10,13 @@ import { Select } from "../ui/select"
 import { FileField } from "./FileField"
 import { EMPTY_ATTACHMENT } from "../../lib/request/attachments"
 import { ROW_FILE, ROW_TEXT, isBlankFileRow, isBlankRow, isFileRow } from "../../lib/request/rows"
+import { asksHeaderSecrecy, isMarkedNotSecret, NOT_SECRET } from "../../lib/request/headerSecrecy"
 import { bulkTextToRows, fitsBulkText, rowsToBulkText } from "../../lib/request/bulkRows"
 import { KEY_VALUE_TEXT as TEXT } from "../../lib/request/keyValueText"
 import { cn } from "../../lib/utils"
 
 export const PLAIN_COLUMNS = "grid-cols-[1.5rem_minmax(0,1fr)_minmax(0,1fr)_1.75rem]"
+export const HEADER_COLUMNS = "grid-cols-[1.5rem_minmax(0,1fr)_minmax(0,1fr)_1.75rem_1.75rem]"
 const TYPED_COLUMNS = "grid-cols-[1.5rem_minmax(0,1fr)_5rem_minmax(0,1.5fr)_1.75rem]"
 
 export const ROW_GRID = "grid items-center gap-x-2"
@@ -28,15 +30,30 @@ const draftRow = (typed, fileRows) => (fileRows ? asFileRow({ key: "", enabled: 
 const asTextRow = ({ key, enabled }) => ({ key, value: "", enabled, type: ROW_TEXT })
 const asFileRow = ({ key, enabled }) => ({ key, value: "", enabled, type: ROW_FILE, ...EMPTY_ATTACHMENT })
 
-function ColumnLabels({ columns, typed, keyLabel, valueLabel }) {
+function ColumnLabels({ columns, typed, secrecy, keyLabel, valueLabel }) {
   return (
     <div className={cn(ROW_GRID, "h-6", columns)}>
       <span />
       <SectionLabel>{keyLabel}</SectionLabel>
       {typed && <SectionLabel>{TEXT.type}</SectionLabel>}
       <SectionLabel>{valueLabel}</SectionLabel>
+      {secrecy && <span />}
       <span />
     </div>
+  )
+}
+
+function SecrecyToggle({ row, isDraft, onChange }) {
+  if (isDraft || !asksHeaderSecrecy(row.key)) return <span />
+  const isNotSecret = isMarkedNotSecret(row)
+  return (
+    <IconButton
+      label={isNotSecret ? TEXT.headerNotSecret : TEXT.headerSecret}
+      icon={isNotSecret ? LockOpen : Lock}
+      aria-pressed={isNotSecret}
+      onClick={() => onChange({ secret: isNotSecret ? undefined : NOT_SECRET })}
+      className={isNotSecret ? undefined : "text-primary"}
+    />
   )
 }
 
@@ -60,7 +77,7 @@ function ValueCell({ row, label, suggest, onChange }) {
 
 const sameRowProps = ({ row: before, ...beforeRest }, { row: after, ...afterRest }) => shallow(before, after) && shallow(beforeRest, afterRest)
 
-const Row = memo(function Row({ row, index, columns, typed, isDraft, keyLabel, valueLabel, suggestions, onChange, onReplace, onRemove }) {
+const Row = memo(function Row({ row, index, columns, typed, secrecy, isDraft, keyLabel, valueLabel, suggestions, onChange, onReplace, onRemove }) {
   const change = (patch) => onChange(index, patch)
   return (
     <div role="group" aria-label={isDraft ? TEXT.newRow : TEXT.row(index + 1)} className={cn(ROW_GRID, columns, !row.enabled && "opacity-50")}>
@@ -91,6 +108,7 @@ const Row = memo(function Row({ row, index, columns, typed, isDraft, keyLabel, v
         </Select>
       )}
       <ValueCell row={row} label={valueLabel} suggest={suggestions && ((text) => suggestions.values(row.key, text))} onChange={change} />
+      {secrecy && <SecrecyToggle row={row} isDraft={isDraft} onChange={change} />}
       <IconButton label={TEXT.removeRow} icon={X} onClick={() => onRemove(index)} className={cn(isDraft && "invisible")} />
     </div>
   )
@@ -124,8 +142,8 @@ export function BulkEditor({ rows, keyLabel, onChange }) {
   )
 }
 
-function TableEditor({ rows, typed, fileRows, keyLabel, valueLabel, suggestions, onChange }) {
-  const columns = typed ? TYPED_COLUMNS : PLAIN_COLUMNS
+function TableEditor({ rows, typed, secrecy, fileRows, keyLabel, valueLabel, suggestions, onChange }) {
+  const columns = typed ? TYPED_COLUMNS : secrecy ? HEADER_COLUMNS : PLAIN_COLUMNS
   const shown = [...rows, draftRow(typed, fileRows)]
   const latest = useRef(null)
   latest.current = { shown, fileRows, onChange }
@@ -140,7 +158,7 @@ function TableEditor({ rows, typed, fileRows, keyLabel, valueLabel, suggestions,
 
   return (
     <>
-      <ColumnLabels columns={columns} typed={typed} keyLabel={keyLabel} valueLabel={valueLabel} />
+      <ColumnLabels columns={columns} typed={typed} secrecy={secrecy} keyLabel={keyLabel} valueLabel={valueLabel} />
       <div className={ROW_STACK}>
         {shown.map((row, index) => (
           <Row
@@ -149,6 +167,7 @@ function TableEditor({ rows, typed, fileRows, keyLabel, valueLabel, suggestions,
             index={index}
             columns={columns}
             typed={typed}
+            secrecy={secrecy}
             isDraft={index === rows.length}
             keyLabel={keyLabel}
             valueLabel={valueLabel}
@@ -179,7 +198,7 @@ export function ModeSwitch({ rows, showsBulk, onSwitch }) {
   )
 }
 
-export function KeyValueEditor({ rows, onChange, keyLabel = TEXT.key, valueLabel = TEXT.value, typed = false, fileRows = false, suggestions, note, hint, children }) {
+export function KeyValueEditor({ rows, onChange, keyLabel = TEXT.key, valueLabel = TEXT.value, typed = false, secrecy = false, fileRows = false, suggestions, note, hint, children }) {
   const [isBulk, setIsBulk] = useState(false)
   const hasModeSwitch = !typed && !fileRows
   const showsBulk = isBulk && hasModeSwitch
@@ -189,7 +208,7 @@ export function KeyValueEditor({ rows, onChange, keyLabel = TEXT.key, valueLabel
       {showsBulk ? (
         <BulkEditor rows={rows} keyLabel={keyLabel} onChange={onChange} />
       ) : (
-        <TableEditor rows={rows} typed={typed} fileRows={fileRows} keyLabel={keyLabel} valueLabel={valueLabel} suggestions={suggestions} onChange={onChange} />
+        <TableEditor rows={rows} typed={typed} secrecy={secrecy} fileRows={fileRows} keyLabel={keyLabel} valueLabel={valueLabel} suggestions={suggestions} onChange={onChange} />
       )}
       {hint && !showsBulk && <p className="mt-3 text-2xs text-muted-foreground">{hint}</p>}
       {(hasModeSwitch || note) && (

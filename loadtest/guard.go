@@ -22,8 +22,9 @@ func Guard(request engine.Request) *redact.Redactor {
 	if err != nil {
 		return guard
 	}
+	plain := plainHeaders(request)
 	for _, header := range prepared.Headers {
-		learnHeader(guard, header)
+		learnHeader(guard, header, plain)
 	}
 	learnAddress(guard, prepared.URL)
 	return guard
@@ -37,8 +38,20 @@ func learnAuth(guard *redact.Redactor, auth engine.Auth) {
 	}
 }
 
-func learnHeader(guard *redact.Redactor, header engine.HeaderEntry) {
-	if !redact.IsSensitiveName(header.Key) {
+func plainHeaders(request engine.Request) map[string]bool {
+	resolved, err := engine.Resolve(request)
+	if err != nil {
+		return nil
+	}
+	expansion, err := engine.NewExpansion(resolved.Variables)
+	if err != nil {
+		return nil
+	}
+	return expansion.PlainHeaders(resolved.Headers)
+}
+
+func learnHeader(guard *redact.Redactor, header engine.HeaderEntry, plain map[string]bool) {
+	if !redact.IsSecretHeader(header.Key, plain[strings.ToLower(strings.TrimSpace(header.Key))]) {
 		return
 	}
 	_, credential, found := strings.Cut(strings.TrimSpace(header.Value), schemeDivider)

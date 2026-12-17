@@ -2,7 +2,7 @@ import { Suspense, memo, useState, useMemo, useEffect, useRef, useCallback } fro
 import { JsonView, darkStyles } from 'react-json-view-lite'
 import 'react-json-view-lite/dist/index.css'
 import {
-  AlertTriangle, BarChart3, BookmarkPlus, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, ChevronsDownUp, ChevronsUpDown, Cookie, Copy, Download, FileDigit, FileText, FileX, History, List, ListPlus,
+  AlertTriangle, BarChart3, BookmarkPlus, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, ChevronsDownUp, ChevronsUpDown, Cookie, Copy, Download, FileDigit, FileText, FileWarning, FileX, History, List, ListPlus,
   Maximize2, MessageCircleQuestion, Minimize2, Pin, Scissors, Search, ShieldCheck,
 } from "lucide-react"
 import { ConsolePanel } from "./ConsolePanel"
@@ -160,6 +160,7 @@ function textViews(kind, isText, isPretty) {
 
 function viewsFor(kind, isText, isPretty, response) {
   if (kind === BODY_KINDS.EMPTY) return []
+  if (kind === BODY_KINDS.UNDECODABLE) return ['info', 'raw', 'hex']
   if (kind === BODY_KINDS.BINARY) return binaryViews(response)
   return [...textViews(kind, isText, isPretty), 'hex']
 }
@@ -194,6 +195,22 @@ function BinaryBody({ response, onSave }) {
       title={RESPONSE_TEXT.binaryTitle(formatBytes(response.size))}
       description={RESPONSE_TEXT.binaryDescription(mimeType(response))}
       action={onSave && <Button size="sm" variant="outline" onClick={onSave}><Download />{RESPONSE_TEXT.saveToFile}</Button>}
+    />
+  )
+}
+
+function UndecodableBody({ onChooseView }) {
+  return (
+    <EmptyState
+      icon={FileWarning}
+      title={RESPONSE_TEXT.undecodableTitle}
+      description={RESPONSE_TEXT.undecodableDescription}
+      action={(
+        <div className="flex gap-2">
+          <Button size="sm" variant="outline" onClick={() => onChooseView('raw')}>{RESPONSE_TEXT.views.raw}</Button>
+          <Button size="sm" variant="outline" onClick={() => onChooseView('hex')}>{RESPONSE_TEXT.views.hex}</Button>
+        </div>
+      )}
     />
   )
 }
@@ -311,7 +328,7 @@ function HtmlPreview({ response }) {
   )
 }
 
-function ResponseBody({ response, kind, view, json, xml, formatted, filtered, highlight, binary, epoch, onSave }) {
+function ResponseBody({ response, kind, view, json, xml, formatted, filtered, highlight, binary, epoch, onSave, onChooseView }) {
   if (kind === BODY_KINDS.EMPTY) {
     return (
       <EmptyState
@@ -322,6 +339,7 @@ function ResponseBody({ response, kind, view, json, xml, formatted, filtered, hi
     )
   }
   if (view === 'hex' || isFormat(view)) return <BinaryViews response={response} view={view} binary={binary} highlight={highlight} />
+  if (kind === BODY_KINDS.UNDECODABLE && view !== 'raw') return <UndecodableBody onChooseView={onChooseView} />
   if (kind === BODY_KINDS.BINARY) return <BinaryBody response={response} onSave={onSave} />
   if (view === 'pretty' && xml !== null) return <TextBody text={xml} highlight={highlight} />
   if (view === 'pretty') return <PrettyBody json={json} formatted={formatted} filtered={filtered} highlight={highlight} epoch={epoch} />
@@ -608,8 +626,8 @@ export const ResponsePanel = memo(function ResponsePanel({ tabId, response, hist
   }, [tabId, pastKey, onShowPast, onLeavePast])
   const shown = loading ? null : past ? past.response : response
   const hasResult = Boolean(shown && !shown.error)
-  const text = textBody(shown)
   const detectedKind = useMemo(() => (hasResult ? bodyKind(shown) : BODY_KINDS.EMPTY), [hasResult, shown])
+  const text = detectedKind === BODY_KINDS.UNDECODABLE ? shown.body : textBody(shown)
   const canViewAs = TEXT_KINDS.includes(detectedKind)
   const kind = canViewAs && selectedKind ? selectedKind : detectedKind
   const isLarge = canViewAs && kind !== BODY_KINDS.HTML && text.length > LARGE_BODY_CHARS
@@ -748,6 +766,7 @@ export const ResponsePanel = memo(function ResponsePanel({ tabId, response, hist
         binary={binary}
         epoch={epoch}
         onSave={past ? undefined : onDownload}
+        onChooseView={setSelectedView}
       />
     )
   }

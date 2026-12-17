@@ -51,6 +51,7 @@ export const BODY_KINDS = {
   AUDIO: 'audio',
   VIDEO: 'video',
   BINARY: 'binary',
+  UNDECODABLE: 'undecodable',
 }
 
 export const TEXT_KINDS = [BODY_KINDS.JSON, BODY_KINDS.XML, BODY_KINDS.HTML, BODY_KINDS.TEXT]
@@ -77,6 +78,22 @@ export function failureResponse(kind, message) {
 }
 
 export const isBase64 = (response) => response.bodyEncoding === ENCODING_BASE64
+
+const decodability = new WeakMap()
+
+function decodedBody(response) {
+  try {
+    return base64ToBytes(response.body)
+  } catch {
+    return null
+  }
+}
+
+export function hasUndecodableBody(response) {
+  if (!isBase64(response) || !response.body) return false
+  if (!decodability.has(response)) decodability.set(response, decodedBody(response) === null)
+  return decodability.get(response)
+}
 
 export function textBody(response) {
   if (!response || response.error || isBase64(response)) return ''
@@ -118,6 +135,7 @@ function textKind(response) {
 
 export function bodyKind(response) {
   if (!response.body) return BODY_KINDS.EMPTY
+  if (hasUndecodableBody(response)) return BODY_KINDS.UNDECODABLE
   const media = mediaKind(response.contentType)
   if (media) return media
   if (isBase64(response)) return BODY_KINDS.BINARY
@@ -131,7 +149,8 @@ function shownType(response) {
 }
 
 export function bodyBytes(response) {
-  return isBase64(response) ? base64ToBytes(response.body) : new TextEncoder().encode(response.body)
+  const decoded = isBase64(response) ? decodedBody(response) : null
+  return decoded ?? new TextEncoder().encode(response.body)
 }
 
 export function bodyBase64(response) {

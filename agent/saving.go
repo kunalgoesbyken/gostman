@@ -60,8 +60,8 @@ type saveArguments struct {
 
 type saved struct {
 	ID       string `json:"id"`
-	Name     string `json:"name"`
-	Folder   string `json:"folder"`
+	Name     string `json:"name" redact:"plain"`
+	Folder   string `json:"folder" redact:"plain"`
 	Created  bool   `json:"created"`
 	Revision string `json:"revision"`
 	Note     string `json:"note,omitempty"`
@@ -71,6 +71,7 @@ type revision struct {
 	original workspace.Request
 	request  workspace.Request
 	supplied []string
+	labels   []string
 	created  bool
 }
 
@@ -80,6 +81,14 @@ func (r *revision) text(target *string, value *string) {
 	}
 	*target = *value
 	r.supplied = append(r.supplied, *value)
+}
+
+func (r *revision) label(target *string, value *string) {
+	if value == nil {
+		return
+	}
+	*target = *value
+	r.labels = append(r.labels, *value)
 }
 
 func (d *Desk) blankRequest() (workspace.Request, error) {
@@ -205,12 +214,12 @@ func (r *revision) tags(tags *[]string) {
 		return
 	}
 	r.request.Tags = workspace.NormalizeTags(*tags)
-	r.supplied = append(r.supplied, r.request.Tags...)
+	r.labels = append(r.labels, r.request.Tags...)
 }
 
 func (r *revision) apply(arguments saveArguments) error {
-	r.text(&r.request.Name, arguments.Name)
-	r.text(&r.request.Description, arguments.Description)
+	r.label(&r.request.Name, arguments.Name)
+	r.label(&r.request.Description, arguments.Description)
 	r.tags(arguments.Tags)
 	r.text(&r.request.URL, arguments.URL)
 	r.text(&r.request.Body, arguments.Body)
@@ -341,9 +350,6 @@ func (d *Desk) planFolders(existing []workspace.Folder, path string) (folderPlan
 	if err != nil {
 		return folderPlan{}, err
 	}
-	if err := d.refuseSecrets(segments); err != nil {
-		return folderPlan{}, err
-	}
 	folders, parentID, grown := growFolders(existing, segments)
 	return folderPlan{segments: segments, folders: folders, parentID: parentID, grown: grown}, nil
 }
@@ -410,7 +416,7 @@ func (d *Desk) saveRequest(_ context.Context, current scene, arguments saveArgum
 	if err := change.check(); err != nil {
 		return saved{}, err
 	}
-	if err := refuseFileReads(change.supplied); err != nil {
+	if err := refuseFileReads(slices.Concat(change.supplied, change.labels)); err != nil {
 		return saved{}, err
 	}
 	if err := refuseCapabilities(change.request, arguments); err != nil {

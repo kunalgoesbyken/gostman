@@ -14,6 +14,8 @@ import (
 	"github.com/kunalgoesbyken/gostman/locales"
 )
 
+const rowSecretKey = "secret"
+
 type pair struct {
 	key   string
 	value string
@@ -352,6 +354,7 @@ func (s *substitution) apply(input string) string {
 type pairRow struct {
 	pair
 	enabled bool
+	plain   bool
 }
 
 func parseRows(raw string) ([]pairRow, error) {
@@ -388,12 +391,20 @@ func rowsFromPairs(pairs []pair) []pairRow {
 	return rows
 }
 
-func enabledPairs(rows []pairRow) []pair {
-	var pairs []pair
+func enabledRows(rows []pairRow) []pairRow {
+	var enabled []pairRow
 	for _, entry := range rows {
 		if entry.enabled {
-			pairs = append(pairs, entry.pair)
+			enabled = append(enabled, entry)
 		}
+	}
+	return enabled
+}
+
+func enabledPairs(rows []pairRow) []pair {
+	var pairs []pair
+	for _, entry := range enabledRows(rows) {
+		pairs = append(pairs, entry.pair)
 	}
 	return pairs
 }
@@ -429,7 +440,7 @@ func rowsFromList(items []any) []pairRow {
 		if strings.TrimSpace(key) == "" {
 			continue
 		}
-		rows = append(rows, pairRow{pair: pair{key, scalarString(fields["value"])}, enabled: fields["enabled"] != false})
+		rows = append(rows, pairRow{pair: pair{key, scalarString(fields["value"])}, enabled: fields["enabled"] != false, plain: fields[rowSecretKey] == false})
 	}
 	return rows
 }

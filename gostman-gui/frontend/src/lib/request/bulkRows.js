@@ -23,7 +23,7 @@ function lineToRow(line) {
 
 export const bulkTextToRows = (text) => text.split(/\r?\n/).map(lineToRow).filter((row) => !isBlankRow(row))
 
-const sameRow = (left, right) => left.key === right.key && left.value === right.value && left.enabled === right.enabled
+const sameRow = (left, right) => left.key === right.key && left.value === right.value && left.enabled === right.enabled && left.secret === right.secret
 
 export function fitsBulkText(rows) {
   const parsed = bulkTextToRows(rowsToBulkText(rows))

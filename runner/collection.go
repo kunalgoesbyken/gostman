@@ -58,8 +58,8 @@ type Environment struct {
 
 type Request struct {
 	ID               string         `json:"id"`
-	Name             string         `json:"name"`
-	Tags             []string       `json:"tags"`
+	Name             string         `json:"name" redact:"plain"`
+	Tags             []string       `json:"tags" redact:"plain"`
 	URL              string         `json:"url"`
 	Method           string         `json:"method"`
 	Headers          string         `json:"headers"`

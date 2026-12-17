@@ -44,7 +44,7 @@ type responseLog struct {
 }
 
 type savedExample struct {
-	Name         string `json:"name"`
+	Name         string `json:"name" redact:"plain"`
 	Status       int    `json:"status"`
 	Body         string `json:"body"`
 	BodyEncoding string `json:"bodyEncoding"`
@@ -80,7 +80,7 @@ type comparison struct {
 }
 
 type responseReport struct {
-	Request     string               `json:"request"`
+	Request     string               `json:"request" redact:"plain"`
 	ReceivedAt  time.Time            `json:"receivedAt"`
 	Status      string               `json:"status"`
 	StatusCode  int                  `json:"statusCode"`

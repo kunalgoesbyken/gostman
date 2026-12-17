@@ -12,6 +12,7 @@ const (
 	minimumLength   = 6
 	minimumDistinct = 4
 	secretLength    = 3
+	wholeTokenBelow = 8
 	bitsPerByte     = 8
 	bitsPerSymbol   = 6
 	alignments      = 3
@@ -97,6 +98,10 @@ func isSecret(value string) bool {
 	return len(trimmed) >= secretLength && !literals[strings.ToLower(trimmed)]
 }
 
+func isEncodedForm(candidate, value string) bool {
+	return candidate != value
+}
+
 func variants(value string, shortest int) []string {
 	candidates := []string{value}
 	candidates = append(candidates, percentEncoded(value)...)
@@ -105,7 +110,7 @@ func variants(value string, shortest int) []string {
 	seen := map[string]bool{}
 	var kept []string
 	for _, candidate := range candidates {
-		if len(candidate) < shortest || seen[candidate] {
+		if len(candidate) < shortest || seen[candidate] || (isEncodedForm(candidate, value) && len(candidate) < wholeTokenBelow) {
 			continue
 		}
 		seen[candidate] = true

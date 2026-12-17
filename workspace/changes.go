@@ -28,7 +28,7 @@ type Change struct {
 	At      string `json:"at"`
 	Session string `json:"session"`
 	Kind    string `json:"kind"`
-	Name    string `json:"name"`
+	Name    string `json:"name" redact:"plain"`
 	ID      string `json:"id"`
 	Action  string `json:"action"`
 }
@@ -76,7 +76,7 @@ func RecentChanges(changes []Change, window time.Duration, now time.Time, sessio
 
 type ChangeFeed struct {
 	Changes []Change `json:"changes"`
-	Summary []string `json:"summary"`
+	Summary []string `json:"summary" redact:"plain"`
 }
 
 func NewChangeFeed(changes []Change) ChangeFeed {

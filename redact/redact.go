@@ -3,9 +3,11 @@ package redact
 import (
 	"bytes"
 	"encoding/json"
+	"reflect"
 	"sort"
 	"strings"
 	"sync"
+	"unicode"
 	"unicode/utf8"
 )
 
@@ -18,6 +20,7 @@ const (
 type form struct {
 	text  string
 	label string
+	whole bool
 }
 
 type span struct {
@@ -79,7 +82,7 @@ func (r *Redactor) remember(label, value string, shortest int) {
 	}
 	r.known[value] = true
 	for _, variant := range variants(value, shortest) {
-		r.forms = append(r.forms, form{text: variant, label: label})
+		r.forms = append(r.forms, form{text: variant, label: label, whole: len(variant) < wholeTokenBelow})
 		r.margin = max(r.margin, len(variant))
 	}
 }
@@ -96,6 +99,21 @@ func (r *Redactor) longest() int {
 	return r.margin
 }
 
+func isWordRune(symbol rune) bool {
+	return unicode.IsLetter(symbol) || unicode.IsDigit(symbol)
+}
+
+func (f form) standsAlone(text string, start, end int) bool {
+	if !f.whole {
+		return true
+	}
+	first, _ := utf8.DecodeRuneInString(f.text)
+	last, _ := utf8.DecodeLastRuneInString(f.text)
+	before, _ := utf8.DecodeLastRuneInString(text[:start])
+	after, _ := utf8.DecodeRuneInString(text[end:])
+	return !(isWordRune(first) && isWordRune(before)) && !(isWordRune(last) && isWordRune(after))
+}
+
 func occurrences(text string, wanted form) []span {
 	var found []span
 	for offset := 0; ; {
@@ -104,7 +122,10 @@ func occurrences(text string, wanted form) []span {
 			return found
 		}
 		start := offset + index
-		found = append(found, span{start: start, end: start + len(wanted.text), width: len(wanted.text), label: wanted.label})
+		end := start + len(wanted.text)
+		if wanted.standsAlone(text, start, end) {
+			found = append(found, span{start: start, end: end, width: len(wanted.text), label: wanted.label})
+		}
 		offset = start + 1
 	}
 }
@@ -230,5 +251,12 @@ func Clean[T any](r *Redactor, value T) (T, error) {
 	if err != nil {
 		return cleaned, err
 	}
-	return cleaned, json.Unmarshal(rewritten, &cleaned)
+	if err := json.Unmarshal(rewritten, &cleaned); err != nil {
+		return cleaned, err
+	}
+	original, target := reflect.ValueOf(value), reflect.ValueOf(&cleaned).Elem()
+	if original.IsValid() && original.Type() == target.Type() {
+		restorePlain(original, target)
+	}
+	return cleaned, nil
 }

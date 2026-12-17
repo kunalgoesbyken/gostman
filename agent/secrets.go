@@ -26,6 +26,7 @@ const (
 	rowName        = "key"
 	rowValue       = "value"
 	rowType        = "type"
+	rowSecret      = "secret"
 )
 
 func headerLabel(name string) string {
@@ -140,14 +141,14 @@ func (c *Client) learnCookiePairs(header string) {
 	}
 }
 
-func (c *Client) learnHeader(header engine.HeaderEntry) {
+func (c *Client) learnHeader(header engine.HeaderEntry, plain map[string]bool) {
 	name := strings.ToLower(strings.TrimSpace(header.Key))
 	switch {
 	case name == cookieHeader:
 		c.learnCookiePairs(header.Value)
 	case redact.IsCredentialHeader(name):
 		c.learnResolved(headerLabel(name), credentialOf(header.Value))
-	case redact.IsSensitiveName(name):
+	case redact.IsSecretHeader(name, plain[name]):
 		c.learnResolved(headerLabel(name), header.Value)
 	}
 }
@@ -225,8 +226,9 @@ func (c *Client) learnCredentials(headers string, auth engine.Auth, variables st
 	if err != nil {
 		return
 	}
+	plain := expansion.PlainHeaders(headers)
 	for _, header := range sent {
-		c.learnHeader(header)
+		c.learnHeader(header, plain)
 	}
 }
 
