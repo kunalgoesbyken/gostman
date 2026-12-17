@@ -4,6 +4,14 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 
 ## [Unreleased]
 
+## [1.34.1] - 2026-12-17
+
+The self-hosted web app image for 1.34.0 failed to build, so this release publishes it. The app and command line are the same as 1.34.0.
+
+### Fixed
+
+- The self-hosted web app Docker image builds again. ([#122](https://github.com/kunalgoesbyken/gostman/issues/122))
+
 ## [1.34.0] - 2026-12-17
 
 You can allow a host an agent was refused with one click, and short secret values no longer block saving or break the response panel.
