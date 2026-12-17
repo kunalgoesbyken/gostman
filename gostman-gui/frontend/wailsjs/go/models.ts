@@ -4,6 +4,7 @@ export namespace agent {
 	    host: string;
 	    requests: string[];
 	    local: boolean;
+	    approved: boolean;
 	
 	    static createFrom(source: any = {}) {
 	        return new HostReach(source);
@@ -14,6 +15,7 @@ export namespace agent {
 	        this.host = source["host"];
 	        this.requests = source["requests"];
 	        this.local = source["local"];
+	        this.approved = source["approved"];
 	    }
 	}
 	export class WrittenVariables {
@@ -34,10 +36,12 @@ export namespace agent {
 	}
 	export class Activity {
 	    folder: boolean;
+	    workspace: string;
 	    changes: workspace.Change[];
 	    authored: string[];
 	    variables: WrittenVariables[];
 	    hosts: HostReach[];
+	    refused: string[];
 	    reached: Record<string, string>;
 	
 	    static createFrom(source: any = {}) {
@@ -47,10 +51,12 @@ export namespace agent {
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.folder = source["folder"];
+	        this.workspace = source["workspace"];
 	        this.changes = this.convertValues(source["changes"], workspace.Change);
 	        this.authored = source["authored"];
 	        this.variables = this.convertValues(source["variables"], WrittenVariables);
 	        this.hosts = this.convertValues(source["hosts"], HostReach);
+	        this.refused = source["refused"];
 	        this.reached = source["reached"];
 	    }
 	

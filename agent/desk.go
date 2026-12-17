@@ -49,6 +49,9 @@ type Desk struct {
 	insecure       bool
 	mocking        mocking
 	reach          *destinations
+	approvals      Approvals
+	lastWarning    string
+	log            io.Writer
 	responses      responseLog
 	exposed        []exposure
 	seen           *snapshot
@@ -100,7 +103,12 @@ func Open(settings Settings) (*Desk, error) {
 	if err != nil {
 		return nil, err
 	}
-	reach := newDestinations(settings.AllowedHosts)
+	rules, err := engine.ParseHostRules(settings.AllowedHosts)
+	if err != nil {
+		return nil, fmt.Errorf("--allow-host %w", err)
+	}
+	approvals := OpenApprovals(responses.DataFolder(), settings.Root)
+	reach := newDestinations(rules, newRefusals(approvals, func(err error) { warn(settings.Log, err) }))
 	policy := settings.Policy
 	policy.Permit = reach.permit
 	client, err := NewClient(policy)
@@ -119,6 +127,8 @@ func Open(settings Settings) (*Desk, error) {
 		timeout:        settings.Timeout,
 		insecure:       settings.Insecure,
 		reach:          reach,
+		approvals:      approvals,
+		log:            settings.Log,
 		session:        newSession(settings.Session),
 		revisions:      map[string]string{},
 		revisionSecret: newRevisionKey(),
@@ -170,10 +180,29 @@ func (d *Desk) Close() error {
 	return d.mocking.stop()
 }
 
+func warn(log io.Writer, err error) {
+	if log != nil {
+		fmt.Fprintf(log, "warning: %s\n", err)
+	}
+}
+
+func (d *Desk) approve() {
+	hosts, err := d.approvals.Allowed()
+	if message := fmt.Sprint(err); err != nil && message != d.lastWarning {
+		warn(d.log, fmt.Errorf("agent host approvals are ignored: %w", err))
+		d.lastWarning = message
+	}
+	if err == nil {
+		d.lastWarning = ""
+	}
+	d.reach.approve(hosts)
+}
+
 func (d *Desk) refresh() (scene, error) {
 	if err := d.files.Reload(); err != nil {
 		return scene{}, err
 	}
+	d.approve()
 	files := d.files.Collection()
 	authors, err := d.authors()
 	extras := runner.WithFolderFiles(runner.Collection{}, d.files)

@@ -214,7 +214,7 @@ export const guidePages = [
       heading: "Questions about coding agents and secrets",
       entries: [
         { question: "How do I let Claude Code call my APIs without it seeing my API keys?", answer: "Keep the key in a Gostman environment and use {{API_TOKEN}} in the request, then register the server with claude mcp add gostman -- gostman mcp --workspace /path/to/workspace. The agent calls send_request and reads {{API_TOKEN}}, while Gostman fills in the real value only when it sends the request." },
-        { question: "Which hosts can the agent reach?", answer: "Only localhost, the hosts your own saved requests use and the hosts you pass with --allow-host. Requests the agent saves or imports do not add their hosts to that list." },
+        { question: "Which hosts can the agent reach?", answer: "Only localhost, the hosts your own saved requests use, the hosts you allow with a click in the desktop app and the hosts or patterns you pass with --allow-host. Requests the agent saves or imports do not add their hosts to that list." },
         { question: "Does it work with Cursor and Codex?", answer: "Yes. Any MCP client takes the same gostman mcp command." },
         { question: "Can the agent change my collection?", answer: "It can save new requests and checks, which land as YAML files you review in git diff. A save is refused when the request changed since the agent read it." },
       ],

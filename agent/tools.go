@@ -20,7 +20,7 @@ const Instructions = "Gostman sends HTTP, GraphQL and gRPC requests from the API
 	"Write {{name}} wherever a variable's value belongs. Text shown as {{name}} or {{redacted:...}} in a result is a value Gostman hid on purpose; " +
 	"you can keep using {{name}} in later requests, but you cannot read the value. " +
 	"A {{name}} that no variable defines is sent as it is; list_environments shows the defined names, and set_environment chooses the environment. " +
-	"Requests reach only localhost, the hosts the person's own requests use and hosts the developer allowed with --allow-host; when a host is refused, ask the developer to allow it instead of reaching it another way. " +
+	"Requests reach only localhost, the hosts the person's own requests use, hosts the developer allowed in the Gostman app and hosts allowed with --allow-host; when a host is refused, tell the developer which host and ask them to allow it instead of reaching it another way. " +
 	"A secret is filled in only for an address (scheme, host and port) that one of the developer's own requests sends it to; elsewhere its placeholder is sent as written and listed under withheld. " +
 	"To log in, give the login request an extractor with save_request so its token is kept as {{token}} without appearing in a result. " +
 	"Start with list_requests; import_requests adds requests from a spec or curl command."
