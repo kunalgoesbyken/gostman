@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 
 	"github.com/kunalgoesbyken/gostman/childproc"
@@ -88,6 +89,16 @@ func replaceFile(source, target string) error {
 	return nil
 }
 
+func isAsideName(entry, name string) bool {
+	rest, found := strings.CutPrefix(entry, name+replacedSuffix)
+	if !found || rest == "" {
+		return found
+	}
+	attempt, numbered := strings.CutPrefix(rest, ".")
+	_, err := strconv.ParseUint(attempt, 10, 8)
+	return numbered && err == nil
+}
+
 func discardAsides(target string) {
 	os.Remove(target + incomingSuffix)
 	os.Remove(strings.TrimSuffix(target, filepath.Ext(target)) + replacedSuffix)
@@ -97,7 +108,7 @@ func discardAsides(target string) {
 		return
 	}
 	for _, entry := range entries {
-		if strings.HasPrefix(entry.Name(), name+replacedSuffix) {
+		if isAsideName(entry.Name(), name) {
 			os.Remove(filepath.Join(dir, entry.Name()))
 		}
 	}

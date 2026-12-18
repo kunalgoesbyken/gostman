@@ -19,7 +19,11 @@ func fingerprintOf(path string) (fingerprint, bool) {
 }
 
 func WatchExecutable() func() bool {
-	return Watch(Executable())
+	path, err := os.Executable()
+	if err != nil {
+		return func() bool { return false }
+	}
+	return Watch(path)
 }
 
 func (f fingerprint) differs(other fingerprint) bool {

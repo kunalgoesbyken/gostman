@@ -84,8 +84,12 @@ func commandLineVersion(path string) string {
 	if asked.path == path && asked.size == info.Size() && asked.modified.Equal(info.ModTime()) {
 		return asked.version
 	}
-	asked = askedVersion{path: path, size: info.Size(), modified: info.ModTime(), version: queryVersion(path)}
-	return asked.version
+	version := queryVersion(path)
+	if version == "" {
+		return ""
+	}
+	asked = askedVersion{path: path, size: info.Size(), modified: info.ModTime(), version: version}
+	return version
 }
 
 func (a *App) CommandLine() CommandLine {
