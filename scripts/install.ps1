@@ -63,6 +63,32 @@ function Update-GostmanEnvironment {
     [Environment]::SetEnvironmentVariable('GostmanPathRefresh', $null, 'User')
 }
 
+function Get-GostmanAsides {
+    param([string]$Directory)
+    Get-ChildItem -LiteralPath $Directory -Force -ErrorAction SilentlyContinue | Where-Object {
+        $_.Name -eq 'gostman.old' -or $_.Name -match '^gostman\.exe\.old(\.\d+)?$'
+    }
+}
+
+function Remove-GostmanAsides {
+    param([string]$Directory)
+    foreach ($aside in @(Get-GostmanAsides -Directory $Directory)) {
+        Remove-Item -LiteralPath $aside.FullName -Force -ErrorAction SilentlyContinue
+    }
+}
+
+function Get-GostmanFreeAside {
+    param([string]$Installed, [int]$Limit = 64)
+    Remove-GostmanAsides -Directory (Split-Path -Parent $Installed)
+    for ($attempt = 0; $attempt -lt $Limit; $attempt++) {
+        $aside = if ($attempt -eq 0) { "$Installed.old" } else { "$Installed.old.$attempt" }
+        if (-not (Test-Path -LiteralPath $aside)) {
+            return $aside
+        }
+    }
+    return $null
+}
+
 function Install-Gostman {
     $ErrorActionPreference = 'Stop'
     $ProgressPreference = 'SilentlyContinue'
@@ -123,13 +149,14 @@ function Install-Gostman {
 
         New-Item -ItemType Directory -Force -Path $target | Out-Null
         $installed = Join-Path $target 'gostman.exe'
-        $previous = Join-Path $target 'gostman.old'
-        Remove-Item -LiteralPath $previous -Force -ErrorAction SilentlyContinue
-        $movedAside = $false
+        $previous = $null
         if (Test-Path -LiteralPath $installed) {
+            $previous = Get-GostmanFreeAside -Installed $installed
+            if (-not $previous) {
+                throw "Could not find a free name to move $installed aside. Close programs that use gostman and run the command again."
+            }
             try {
                 Move-Item -LiteralPath $installed -Destination $previous -Force
-                $movedAside = $true
             } catch {
                 throw "Could not replace $installed. Close programs that use gostman and run the command again."
             }
@@ -137,12 +164,14 @@ function Install-Gostman {
         try {
             Copy-Item -LiteralPath $fresh -Destination $installed -Force
         } catch {
-            if ($movedAside) {
+            if ($previous) {
                 Move-Item -LiteralPath $previous -Destination $installed -Force -ErrorAction SilentlyContinue
             }
             throw "Could not write $installed. $($_.Exception.Message)"
         }
-        Remove-Item -LiteralPath $previous -Force -ErrorAction SilentlyContinue
+        if ($previous) {
+            Remove-Item -LiteralPath $previous -Force -ErrorAction SilentlyContinue
+        }
         Write-Host "Installed gostman in $installed"
 
         if ($env:GOSTMAN_NO_PATH -eq '1') {
