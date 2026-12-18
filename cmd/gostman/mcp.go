@@ -14,11 +14,16 @@ import (
 	"github.com/kunalgoesbyken/gostman/loopback"
 	"github.com/kunalgoesbyken/gostman/mcp"
 	"github.com/kunalgoesbyken/gostman/runner"
+	"github.com/kunalgoesbyken/gostman/versioncheck"
 )
 
 const (
 	tokenVariable = "GOSTMAN_MCP_TOKEN"
 	shortestToken = 24
+
+	replacedNote = "This gostman mcp server started from an older copy of gostman, which was replaced on disk after it started. " +
+		"Tell the developer to restart this server (restart the agent or reload its MCP servers) to use the new version."
+	olderInstructions = " Note for the developer: %s."
 )
 
 type serving struct {
@@ -120,6 +125,15 @@ func serveHTTP(server *mcp.Server, port int, stderr *os.File) error {
 	return serveUntilInterrupted(listener, &mcp.Gateway{Server: server, Token: token})
 }
 
+func replacedNoteWhen(replaced func() bool) func() string {
+	return func() string {
+		if replaced() {
+			return replacedNote
+		}
+		return ""
+	}
+}
+
 func mcpCommand(arguments []string, stdout, stderr *os.File) int {
 	parsed, err := parseServing(arguments)
 	if err != nil {
@@ -135,12 +149,18 @@ func mcpCommand(arguments []string, stdout, stderr *os.File) int {
 	}
 	defer desk.Close()
 
+	instructions := agent.Instructions
+	if notice := versioncheck.OwnNotice(currentVersion()); notice != "" {
+		fmt.Fprintf(stderr, "%s: %s\n", programName, notice)
+		instructions += fmt.Sprintf(olderInstructions, notice)
+	}
 	server := &mcp.Server{
 		Name:         programName,
 		Version:      currentVersion(),
-		Instructions: agent.Instructions,
+		Instructions: instructions,
 		Tools:        desk.Tools(),
 		Log:          stderr,
+		Note:         replacedNoteWhen(versioncheck.WatchExecutable()),
 	}
 	if parsed.listen != 0 {
 		err = serveHTTP(server, parsed.listen, stderr)

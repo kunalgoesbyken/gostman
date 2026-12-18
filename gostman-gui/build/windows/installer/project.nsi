@@ -186,6 +186,40 @@ ShowInstDetails show # This will always show the installation details.
 !insertmacro gostman.waitForClose ""
 !insertmacro gostman.waitForClose "un."
 
+!macro gostman.cliSweep PREFIX
+    Function ${PREFIX}gostmanCliSweep
+        FindFirst $0 $1 "$INSTDIR\cli\gostman.exe.old*"
+        sweepLoop:
+        StrCmp $1 "" sweepDone
+        Delete "$INSTDIR\cli\$1"
+        FindNext $0 $1
+        Goto sweepLoop
+        sweepDone:
+        FindClose $0
+        Delete "$INSTDIR\cli\gostman.old"
+    FunctionEnd
+!macroend
+
+!insertmacro gostman.cliSweep ""
+!insertmacro gostman.cliSweep "un."
+
+Function gostmanCliAside
+    Call gostmanCliSweep
+    StrCpy $R0 "$INSTDIR\cli\gostman.exe.old"
+    StrCpy $R1 0
+    asideLoop:
+    ${IfNot} ${FileExists} $R0
+        Return
+    ${EndIf}
+    IntOp $R1 $R1 + 1
+    ${If} $R1 > 64
+        StrCpy $R0 ""
+        Return
+    ${EndIf}
+    StrCpy $R0 "$INSTDIR\cli\gostman.exe.old.$R1"
+    Goto asideLoop
+FunctionEnd
+
 Function gostmanDirectoryLeave
     Call gostmanWaitForClose
     ${If} $R0 == "busy"
@@ -291,21 +325,24 @@ SectionEnd
 Section "Command line tool" SecCli
     SetOutPath "$INSTDIR\cli"
 
-    Delete "$INSTDIR\cli\gostman.old"
+    Call gostmanCliAside
+    StrCpy $2 $R0
     ${If} ${FileExists} "$INSTDIR\cli\gostman.exe"
-        Rename "$INSTDIR\cli\gostman.exe" "$INSTDIR\cli\gostman.old"
+    ${AndIf} $2 != ""
+        Rename "$INSTDIR\cli\gostman.exe" "$2"
     ${EndIf}
     ClearErrors
     SetOverwrite try
     File "/oname=gostman.exe" "${ARG_CLI_BINARY}"
     SetOverwrite on
     ${If} ${Errors}
-        ${IfNot} ${FileExists} "$INSTDIR\cli\gostman.exe"
-            Rename "$INSTDIR\cli\gostman.old" "$INSTDIR\cli\gostman.exe"
+        ${If} $2 != ""
+        ${AndIfNot} ${FileExists} "$INSTDIR\cli\gostman.exe"
+            Rename "$2" "$INSTDIR\cli\gostman.exe"
         ${EndIf}
         DetailPrint "The command line tool is in use, so it was left as it was. Close it and run the installer again to update it."
-    ${Else}
-        Delete "$INSTDIR\cli\gostman.old"
+    ${ElseIf} $2 != ""
+        Delete "$2"
     ${EndIf}
 SectionEnd
 
@@ -471,7 +508,7 @@ Section "uninstall"
 
     Delete "$INSTDIR\${PRODUCT_EXECUTABLE}"
     Delete "$INSTDIR\cli\gostman.exe"
-    Delete "$INSTDIR\cli\gostman.old"
+    Call un.gostmanCliSweep
     RMDir "$INSTDIR\cli"
     Delete "$INSTDIR\per-user"
 

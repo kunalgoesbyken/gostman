@@ -2,10 +2,13 @@ package main
 
 import (
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
+	"strings"
 
 	"github.com/kunalgoesbyken/gostman/childproc"
 )
@@ -15,6 +18,8 @@ const (
 	previousBundle = "previous.app"
 	bundleBinaries = "Contents/MacOS"
 	missingBundle  = "the downloaded archive has no Gostman.app"
+	noFreeAside    = "no free name to move %s aside; close the programs that use it and try again"
+	maxAsides      = 64
 )
 
 func copyInto(source, target string) error {
@@ -39,22 +44,74 @@ func copyInto(source, target string) error {
 	return os.Chmod(target, updateFileMode)
 }
 
+func asideName(target string, attempt int) string {
+	if attempt == 0 {
+		return target + replacedSuffix
+	}
+	return fmt.Sprintf("%s%s.%d", target, replacedSuffix, attempt)
+}
+
+func freeAside(target string) (string, error) {
+	for attempt := range maxAsides {
+		aside := asideName(target, attempt)
+		os.Remove(aside)
+		if !exists(aside) {
+			return aside, nil
+		}
+	}
+	return "", fmt.Errorf(noFreeAside, target)
+}
+
 func replaceFile(source, target string) error {
-	incoming, replaced := target+incomingSuffix, target+replacedSuffix
+	incoming := target + incomingSuffix
 	if err := copyInto(source, incoming); err != nil {
 		return err
 	}
-	os.Remove(replaced)
-	if err := os.Rename(target, replaced); err != nil {
-		os.Remove(incoming)
-		return err
+	aside := ""
+	if exists(target) {
+		var err error
+		if aside, err = freeAside(target); err != nil {
+			os.Remove(incoming)
+			return err
+		}
+		if err := os.Rename(target, aside); err != nil {
+			os.Remove(incoming)
+			return err
+		}
 	}
 	if err := os.Rename(incoming, target); err != nil {
-		os.Rename(replaced, target)
+		if aside != "" {
+			os.Rename(aside, target)
+		}
 		os.Remove(incoming)
 		return err
 	}
 	return nil
+}
+
+func isAsideName(entry, name string) bool {
+	rest, found := strings.CutPrefix(entry, name+replacedSuffix)
+	if !found || rest == "" {
+		return found
+	}
+	attempt, numbered := strings.CutPrefix(rest, ".")
+	_, err := strconv.ParseUint(attempt, 10, 8)
+	return numbered && err == nil
+}
+
+func discardAsides(target string) {
+	os.Remove(target + incomingSuffix)
+	os.Remove(strings.TrimSuffix(target, filepath.Ext(target)) + replacedSuffix)
+	dir, name := filepath.Split(target)
+	entries, err := os.ReadDir(filepath.Clean(dir))
+	if err != nil {
+		return
+	}
+	for _, entry := range entries {
+		if isAsideName(entry.Name(), name) {
+			os.Remove(filepath.Join(dir, entry.Name()))
+		}
+	}
 }
 
 func runQuietly(name string, args ...string) error {

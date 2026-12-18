@@ -11,6 +11,7 @@ import (
 	"github.com/kunalgoesbyken/gostman/kerberos"
 	"github.com/kunalgoesbyken/gostman/runner"
 	"github.com/kunalgoesbyken/gostman/tui"
+	"github.com/kunalgoesbyken/gostman/versioncheck"
 	"github.com/kunalgoesbyken/gostman/workspace"
 	"github.com/mattn/go-isatty"
 )
@@ -70,7 +71,7 @@ func tuiCommand(arguments []string, stdout, stderr *os.File) int {
 	} else {
 		root = filepath.Dir(path)
 	}
-	if err := tui.Run(tui.Config{Root: root, Source: path, Stored: stored, Policy: policy, Environment: *environment, Variables: variables, AllowProtected: *allowProtected, TrustGit: *trust, Theme: *theme, Editable: editable}); err != nil {
+	if err := tui.Run(tui.Config{Root: root, Source: path, Stored: stored, Policy: policy, Environment: *environment, Variables: variables, AllowProtected: *allowProtected, TrustGit: *trust, Theme: *theme, Editable: editable, Notice: versioncheck.OwnNotice(currentVersion())}); err != nil {
 		return complain(stderr, fmt.Errorf("tui: %w", err))
 	}
 	return exitPassed

@@ -8,6 +8,9 @@
   "updates.downloadingDetail": "{{received}} and {{total}} are sizes such as 12 MB.",
   "updates.ready": "Status bar button that restarts the app to finish the update.",
   "updates.failedHint": "Preferences, Updates are names of the settings page and section.",
+  "updates.commandLineLabel": "Row label for the gostman command line program that is installed next to the app.",
+  "updates.commandLineOlder": "{{cli}} and {{app}} are version numbers such as v1.34.1. gostman is the program name, kept as written. {{how}} is one of the commandLineHow sentences.",
+  "updates.commandLineNotice": "Status bar text. The command line is the gostman terminal program.",
   "updates.manual.scoop": "{{command}} is a terminal command, kept as written.",
   "updates.manual.homebrew": "{{command}} is a terminal command, kept as written."
 }

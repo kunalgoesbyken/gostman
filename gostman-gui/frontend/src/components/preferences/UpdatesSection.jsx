@@ -1,3 +1,4 @@
+import { useEffect } from "react"
 import { AlertTriangle, ArrowUpCircle, CheckCircle2, RotateCw } from "lucide-react"
 import { Button } from "../ui/button"
 import { Switch } from "../ui/switch"
@@ -5,7 +6,7 @@ import { PreferenceRow } from "./PreferenceRows"
 import { RELEASES_URL, openExternal } from "../../lib/about"
 import {
   PHASE_DOWNLOADING, PHASE_FAILED, PHASE_READY, PHASE_VERIFYING,
-  canInstall, checkNow, confirmRestart, downloadUpdate, restartMessage, setAutoInstall, setUpdateChecks, useUpdateProgress, useUpdateStore,
+  canInstall, checkNow, confirmRestart, downloadUpdate, loadCommandLine, restartMessage, setAutoInstall, setUpdateChecks, useCommandLine, useUpdateProgress, useUpdateStore,
 } from "../../lib/storage/updates"
 import { UPDATES_TEXT as TEXT } from "../../lib/storage/updatesText"
 import { cn } from "../../lib/utils"
@@ -30,6 +31,27 @@ function VersionRow({ updates }) {
           {TEXT.checkNow}
         </Button>
       </span>
+    </PreferenceRow>
+  )
+}
+
+function commandLineHint(commandLine, method) {
+  if (!commandLine.version) return TEXT.commandLineVersionUnknown
+  return commandLine.older ? TEXT.commandLineOlder(commandLine.version, __APP_VERSION__, method) : TEXT.commandLineCurrent
+}
+
+function CommandLineRow({ updates }) {
+  const commandLine = useCommandLine()
+  const method = useUpdateProgress((state) => state.method)
+
+  useEffect(() => {
+    loadCommandLine(updates)
+  }, [updates])
+
+  if (!commandLine.found) return null
+  return (
+    <PreferenceRow label={TEXT.commandLineLabel} hint={<span role="status" className={cn(commandLine.older && "text-destructive")}>{commandLineHint(commandLine, method)}</span>}>
+      <span className="font-mono text-xs">{commandLine.version ? `v${commandLine.version}` : "-"}</span>
     </PreferenceRow>
   )
 }
@@ -143,6 +165,7 @@ export function UpdatesSection({ updates }) {
   return (
     <>
       <VersionRow updates={updates} />
+      <CommandLineRow updates={updates} />
       <UpdateCard updates={updates} />
       <PreferenceRow label={TEXT.checksLabel} hint={TEXT.checksHint}>
         <Switch checked={enabled} label={TEXT.checksLabel} onCheckedChange={setUpdateChecks} />

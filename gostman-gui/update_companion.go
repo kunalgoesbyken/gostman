@@ -7,6 +7,8 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+
+	"github.com/kunalgoesbyken/gostman/versioncheck"
 )
 
 const (
@@ -70,8 +72,8 @@ func applyCompanion(staged stagedUpdate, plan installPlan) error {
 	if digest != staged.CompanionSha256 {
 		return fmt.Errorf(sumMismatch, staged.CompanionSha256, digest)
 	}
-	extracted := filepath.Join(filepath.Dir(companionPath(staged)), cliExecutable)
-	if err := extractEntry(companionPath(staged), cliExecutable, extracted); err != nil {
+	extracted := filepath.Join(filepath.Dir(companionPath(staged)), versioncheck.WindowsCli)
+	if err := extractEntry(companionPath(staged), versioncheck.WindowsCli, extracted); err != nil {
 		return err
 	}
 	defer os.Remove(extracted)

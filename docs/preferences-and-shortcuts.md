@@ -280,12 +280,14 @@ The desktop app has an **Updates** section; the web version is always current, s
 
 | Installed from | How it updates |
 | --- | --- |
-| Windows installer | Runs the new installer silently into the same folder after Gostman closes; Windows asks for permission |
+| Windows installer | Runs the new installer silently into the same folder after Gostman closes; Windows asks for permission. The installer also replaces the `gostman` command in the `cli` folder, moving it aside first when a running `gostman mcp` uses it |
 | Windows portable `.exe` or `.zip` | Replaces the file in place, when its folder can be written; a `cli` folder beside it (the zip) gets the new command line too |
 | macOS `.app` | Replaces the app with the one in the release's `.zip`, when its folder can be written. A copy opened from the disk image or not yet moved to a folder opens the release page instead |
 | Linux AppImage | Replaces the AppImage file |
 | Linux `.deb` | **Download** opens the new package on GitHub to install with your package manager |
 | Scoop or Homebrew | The section shows the command that updates it: `scoop update gostman` or `brew upgrade --cask gostman` |
+
+**Command line.** When a `gostman` command sits next to the app (the `cli` folder of the Windows installers and the portable zip, or `gostman` beside `gostman-desktop` in the Linux package), the section shows its version under the app's. If it is older than the app, for example because a program kept it open while the installer ran, the row says so, with how to update it, and the status bar shows **Command line is older** until you hide it. A command line you installed another way (`install.sh`, `install.ps1`, Homebrew or Scoop on their own) is not next to the app, so the app neither updates nor checks it. To read the version the app runs `gostman version` once, with a 3 second limit, and ignores any answer that is not a version number. A `gostman` that was replaced while a program still uses it is moved aside as `gostman.exe.old`; Gostman and the installer remove it on a later start.
 
 **Reset to defaults** leaves both switches as they are.
 

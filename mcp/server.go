@@ -50,6 +50,7 @@ type Server struct {
 	Instructions string
 	Tools        []Tool
 	Log          io.Writer
+	Note         func() string
 
 	setup   sync.Once
 	slots   chan struct{}
@@ -360,6 +361,7 @@ func (s *Server) start(ctx context.Context, incoming Message, stateless bool, wr
 		defer s.calls.Done()
 		defer close(done)
 		result := s.perform(scoped, tool, params.Arguments)
+		s.annotate(&result)
 		if stateless {
 			s.stamp(&result.completion)
 		}
@@ -368,6 +370,15 @@ func (s *Server) start(ctx context.Context, incoming Message, stateless bool, wr
 		}
 	}()
 	return true
+}
+
+func (s *Server) annotate(result *callResult) {
+	if s.Note == nil {
+		return
+	}
+	if note := s.Note(); note != "" {
+		result.Content = append(result.Content, textContent(note))
+	}
 }
 
 func (s *Server) perform(ctx context.Context, tool Tool, arguments json.RawMessage) callResult {

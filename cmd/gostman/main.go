@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/kunalgoesbyken/gostman/engine"
+	"github.com/kunalgoesbyken/gostman/versioncheck"
 )
 
 const (
@@ -760,6 +761,9 @@ func dispatch(arguments []string, stdout, stderr *os.File) int {
 		return initCommand(arguments[1:], stdout, stderr)
 	case "version", "--version":
 		fmt.Fprintln(stdout, currentVersion())
+		if notice := versioncheck.OwnNotice(currentVersion()); notice != "" {
+			fmt.Fprintf(stderr, "%s: %s\n", programName, notice)
+		}
 		return exitPassed
 	case "help", "--help", "-h":
 		fmt.Fprint(stdout, helpFor(strings.Join(arguments[1:min(len(arguments), 2)], "")))

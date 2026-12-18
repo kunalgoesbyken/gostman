@@ -109,6 +109,10 @@ claude mcp add --transport http gostman http://127.0.0.1:3401/mcp --header "Auth
 
 The server binds to 127.0.0.1 only, refuses requests whose `Host` or `Origin` is not a loopback address, and requires the bearer token it prints when it starts. Set `GOSTMAN_MCP_TOKEN` (at least 24 characters) to keep the same token across restarts. Every connected client shares one session.
 
+### Keeping gostman up to date
+
+An agent keeps the `gostman mcp` process it started until you restart the agent, so a Gostman update does not reach it by itself. When the Gostman app is installed beside the command (the `cli` folder of the Windows installers) and the command is older than the app, `gostman mcp` prints a warning on standard error at start and adds a note for the developer to the server instructions. A running server also checks its own file on each tool call and, once the file was replaced by an update, adds a line to the result asking you to restart the server. `gostman version` prints the same warning on standard error after the version, which stays alone on standard output.
+
 ### Protocol versions
 
 The server speaks MCP 2025-11-25 and earlier, which start with `initialize`, and the stateless 2026-07-28 revision, where every request carries its protocol version and client capabilities in `_meta` and `server/discover` reports the supported versions. Over HTTP, 2026-07-28 requests must send `MCP-Protocol-Version`, `Mcp-Method` and, for `tools/call`, `Mcp-Name` headers that match the body; a mismatch is refused with `400`.

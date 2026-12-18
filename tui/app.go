@@ -124,10 +124,14 @@ func environmentNames(stored runner.Collection) []string {
 }
 
 func (a app) startingStatus() string {
+	var notes []string
 	if len(a.stored.Warnings) > 0 {
-		return fmt.Sprintf("%d import warnings, press ? to read them", len(a.stored.Warnings))
+		notes = append(notes, fmt.Sprintf("%d import warnings, press ? to read them", len(a.stored.Warnings)))
 	}
-	return ""
+	if a.config.Notice != "" {
+		notes = append(notes, a.config.Notice)
+	}
+	return strings.Join(notes, "; ")
 }
 
 func (a app) environmentName() string {
@@ -605,6 +609,9 @@ func (a app) helpLines() []string {
 		for _, warning := range a.stored.Warnings {
 			rows = append(rows, "  "+flat(warning))
 		}
+	}
+	if a.config.Notice != "" {
+		rows = append(rows, "", bold.Render("Command line"), "  "+flat(a.config.Notice))
 	}
 	return rows
 }
