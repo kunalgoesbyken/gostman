@@ -110,6 +110,10 @@ export function CollectionNetwork() {
   return window['go']['main']['App']['CollectionNetwork']();
 }
 
+export function CommandLine() {
+  return window['go']['main']['App']['CommandLine']();
+}
+
 export function CommentsAdd(arg1, arg2, arg3, arg4) {
   return window['go']['main']['App']['CommentsAdd'](arg1, arg2, arg3, arg4);
 }

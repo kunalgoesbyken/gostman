@@ -3322,6 +3322,22 @@ export namespace main {
 		    return a;
 		}
 	}
+	export class CommandLine {
+	    found: boolean;
+	    version?: string;
+	    older: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new CommandLine(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.found = source["found"];
+	        this.version = source["version"];
+	        this.older = source["older"];
+	    }
+	}
 	export class CommentsLoaded {
 	    supported: boolean;
 	    ignored: boolean;

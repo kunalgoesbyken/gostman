@@ -6,6 +6,8 @@ import (
 	"runtime"
 	"strings"
 	"sync"
+
+	"github.com/kunalgoesbyken/gostman/versioncheck"
 )
 
 const (
@@ -23,8 +25,6 @@ const (
 	windowsUserInstallerAsset = "Gostman-windows-amd64-user.exe"
 	windowsPortableAsset      = "Gostman-windows-amd64-portable.exe"
 	windowsCliAsset           = "gostman-cli-windows-amd64.zip"
-	cliFolder                 = "cli"
-	cliExecutable             = "gostman.exe"
 	macBundleAsset            = "Gostman-darwin-universal.zip"
 	linuxAppImageAsset        = "Gostman-linux-x86_64.AppImage"
 	linuxPackageAsset         = "Gostman-linux-amd64.deb"
@@ -72,17 +72,6 @@ func currentInstall() installPlan {
 	return install
 }
 
-func runningExecutable() string {
-	exe, err := os.Executable()
-	if err != nil {
-		return ""
-	}
-	if resolved, err := filepath.EvalSymlinks(exe); err == nil {
-		return resolved
-	}
-	return exe
-}
-
 func exists(path string) bool {
 	_, err := os.Stat(path)
 	return err == nil
@@ -103,7 +92,7 @@ func manualInstall(manager, download string) installPlan {
 }
 
 func detectInstall() installPlan {
-	exe := runningExecutable()
+	exe := versioncheck.Executable()
 	if exe == "" {
 		return manualInstall("", "")
 	}
@@ -130,14 +119,14 @@ func windowsInstall(exe string) installPlan {
 	case exists(filepath.Join(dir, nsisUninstaller)):
 		return installPlan{Method: methodInstaller, Asset: windowsInstallerAsset, Target: exe}
 	case writable(dir):
-		return portablePlan(exe, dir)
+		return portablePlan(exe)
 	}
 	return manualInstall("", "")
 }
 
-func portablePlan(exe, dir string) installPlan {
+func portablePlan(exe string) installPlan {
 	plan := installPlan{Method: methodPortable, Asset: windowsPortableAsset, Target: exe}
-	if cli := filepath.Join(dir, cliFolder, cliExecutable); exists(cli) {
+	if cli := versioncheck.CliBeside(exe); cli != "" {
 		plan.Companion, plan.CompanionTarget = windowsCliAsset, cli
 	}
 	return plan

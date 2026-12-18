@@ -36,6 +36,7 @@ export const useUpdateStore = createStoredState(STORAGE_KEY, (source) => ({
   failed: source.failed === true,
   latest: releaseOf(source.latest),
   dismissed: textOr(source.dismissed, ''),
+  commandLineDismissed: textOr(source.commandLineDismissed, ''),
 }))
 
 const NO_PROGRESS = { version: '', received: 0, total: 0, failure: '', detail: '' }
@@ -48,6 +49,27 @@ export const useUpdateProgress = create(() => ({
   asksPermission: false,
   checking: false,
 }))
+
+const NO_COMMAND_LINE = { found: false, version: '', older: false }
+
+export const useCommandLine = create(() => NO_COMMAND_LINE)
+
+export function loadCommandLine(updates) {
+  return updates.commandLine().then(
+    (reply) => {
+      if (isPlainObject(reply)) useCommandLine.setState({ found: reply.found === true, version: textOr(reply.version, ''), older: reply.older === true })
+    },
+    () => useCommandLine.setState(NO_COMMAND_LINE),
+  )
+}
+
+const commandLineKey = (commandLine) => `${commandLine.version}/${__APP_VERSION__}`
+
+export const dismissCommandLine = () => updateState({ commandLineDismissed: commandLineKey(useCommandLine.getState()) })
+
+export const selectCommandLineNotice = (commandLine, dismissed) => (
+  commandLine.found && commandLine.older && commandLineKey(commandLine) !== dismissed
+)
 
 const updateState = (patch) => useUpdateStore.getState().update(patch)
 
@@ -108,6 +130,7 @@ export function useUpdateCheck(updates) {
   useEffect(() => {
     if (!updates) return undefined
     updates.state().then(receiveProgress)
+    loadCommandLine(updates)
     return updates.onState(receiveProgress)
   }, [updates])
 

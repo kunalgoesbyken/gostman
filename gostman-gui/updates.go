@@ -9,9 +9,10 @@ import (
 	"net/http"
 	"net/url"
 	"slices"
-	"strconv"
 	"strings"
 	"time"
+
+	"github.com/kunalgoesbyken/gostman/versioncheck"
 )
 
 const (
@@ -100,33 +101,6 @@ func (r githubRelease) version() string {
 	return strings.TrimPrefix(r.TagName, "v")
 }
 
-func versionNumbers(version string) []int {
-	core, _, _ := strings.Cut(strings.TrimPrefix(strings.TrimSpace(version), "v"), "-")
-	fields := strings.Split(core, ".")
-	numbers := make([]int, len(fields))
-	for i, field := range fields {
-		number, err := strconv.Atoi(field)
-		if err != nil {
-			return nil
-		}
-		numbers[i] = number
-	}
-	return numbers
-}
-
-func padded(numbers []int, length int) []int {
-	return append(numbers, make([]int, length-len(numbers))...)
-}
-
-func isNewerVersion(candidate, current string) bool {
-	next, now := versionNumbers(candidate), versionNumbers(current)
-	if next == nil || now == nil {
-		return false
-	}
-	length := max(len(next), len(now))
-	return slices.Compare(padded(next, length), padded(now, length)) > 0
-}
-
 func releasePage(address string) string {
 	if strings.HasPrefix(address, releasesPage+"/") {
 		return address
@@ -178,7 +152,7 @@ func (a *App) LatestRelease() (Release, error) {
 	version := latest.version()
 	plan := currentInstall()
 	_, _, installs := installableAsset(latest, source, plan)
-	release := Release{Version: version, URL: releasePage(latest.HTMLURL), Newer: isNewerVersion(version, currentVersion), Installs: installs}
+	release := Release{Version: version, URL: releasePage(latest.HTMLURL), Newer: versioncheck.Newer(version, currentVersion), Installs: installs}
 	if asset, found := latest.asset(plan.Download); found && source.permits(asset.URL) {
 		release.Download = asset.URL
 	}

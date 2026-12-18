@@ -56,7 +56,7 @@ For a silent install or update (`/S`), these switches choose the parts. Put `/D=
 
 Without switches a silent install installs the command line, adds it to the PATH and adds the Explorer menus, and a silent update keeps what the installed copy had. A copy installed before the command line existed gets the command line on its next update, but not the PATH entry.
 
-The portable zip needs none of this: the app updates the `cli` folder beside it together with itself.
+The portable zip needs none of this: the app updates the `cli` folder beside it together with itself. The installers do the same for `cli\gostman.exe`: when a program such as `gostman mcp` is running from it, the old file is renamed to `gostman.exe.old` and the new one is written, and a later install or Gostman start deletes the old one once nothing uses it. If the command line still cannot be replaced, the installer leaves it as it was, and Gostman shows that it is older than the app in **Preferences**, **Updates**. Run the installer again after closing the programs that use it.
 
 The install scripts pick the right archive for your system, check it against the release's `SHA256SUMS` and put `gostman` in your user folder. On macOS and Linux:
 

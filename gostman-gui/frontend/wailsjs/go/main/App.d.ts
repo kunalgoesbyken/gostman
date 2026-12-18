@@ -75,6 +75,8 @@ export function CollectResponses(arg1:responses.Limits):Promise<Array<responses.
 
 export function CollectionNetwork():Promise<main.CollectionNetwork>;
 
+export function CommandLine():Promise<main.CommandLine>;
+
 export function CommentsAdd(arg1:string,arg2:string,arg3:workspace.CommentAuthor,arg4:string):Promise<string>;
 
 export function CommentsDelete(arg1:string):Promise<void>;

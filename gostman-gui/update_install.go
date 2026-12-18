@@ -19,6 +19,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/kunalgoesbyken/gostman/versioncheck"
 	wailsruntime "github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
@@ -229,7 +230,7 @@ func (a *App) resolveUpdate(ctx context.Context) (updateTarget, *updateFailure) 
 		return updateTarget{version: updates.snapshot().Version}, failed(failureNetwork, err)
 	}
 	target := updateTarget{version: release.version(), plan: effectiveInstall(), client: source.client(a.updatePolicy().Transport(false)), key: source.key}
-	if !isNewerVersion(target.version, currentVersion) {
+	if !versioncheck.Newer(target.version, currentVersion) {
 		return target, failed(failureUnsupported, fmt.Errorf(noNewerRelease, target.version, currentVersion))
 	}
 	asset, sums, usable := installableAsset(release, source, target.plan)
@@ -457,7 +458,7 @@ func (a *App) restoreUpdate() {
 		os.RemoveAll(updatesFolder())
 		return
 	}
-	if !isNewerVersion(staged.Version, currentVersion) || staged.Method != plan.Method {
+	if !versioncheck.Newer(staged.Version, currentVersion) || staged.Method != plan.Method {
 		os.RemoveAll(updatesFolder())
 		return
 	}
@@ -480,14 +481,12 @@ func (a *App) restoreUpdate() {
 func clearReplaced(plan installPlan) {
 	switch plan.Method {
 	case methodPortable, methodAppImage:
-		os.Remove(plan.Target + replacedSuffix)
-		os.Remove(plan.Target + incomingSuffix)
-		if plan.CompanionTarget != "" {
-			os.Remove(plan.CompanionTarget + replacedSuffix)
-			os.Remove(plan.CompanionTarget + incomingSuffix)
-		}
+		discardAsides(plan.Target)
 	case methodBundle:
 		os.RemoveAll(filepath.Join(filepath.Dir(plan.Target), bundleStaging))
+	}
+	if cli := versioncheck.CliBeside(plan.Target); cli != "" {
+		discardAsides(cli)
 	}
 }
 

@@ -17,6 +17,7 @@ type Config struct {
 	Editable       bool
 	TrustGit       bool
 	Theme          string
+	Notice         string
 }
 
 func Run(config Config) error {

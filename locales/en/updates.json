@@ -1,6 +1,17 @@
 {
   "updates": {
     "installedLabel": "Installed version",
+    "commandLineLabel": "Command line",
+    "commandLineVersionUnknown": "Gostman could not read the version of the gostman command next to the app.",
+    "commandLineCurrent": "The gostman command installed next to the app.",
+    "commandLineOlder": "The gostman command ({{cli}}) is older than the app ({{app}}), so agents and scripts miss the newer fixes. {{how}}",
+    "commandLineHow": {
+      "installer": "Run the installer to update it.",
+      "portable": "Update Gostman again, or download the portable zip from the releases page.",
+      "other": "Update it the same way you installed Gostman."
+    },
+    "commandLineNotice": "Command line is older",
+    "commandLineNoticeDismiss": "Hide until the next version",
     "checkNow": "Check now",
     "checking": "Checking…",
     "neverChecked": "Not checked yet.",
