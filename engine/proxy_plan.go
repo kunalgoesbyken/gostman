@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"path"
 	"net/http"
 	"net/netip"
 	"net/url"
@@ -158,6 +159,9 @@ func hostMatches(pattern, host string) bool {
 		return !strings.Contains(host, ".")
 	case pattern == ProxyBypassAll:
 		return true
+	case strings.Contains(pattern, ProxyBypassAll) && !strings.HasPrefix(pattern, ProxyBypassAll):
+		matched, _ := path.Match(pattern, host)
+		return matched
 	case isAddress(host):
 		return addressMatches(pattern, host)
 	case strings.HasPrefix(pattern, "*"):
