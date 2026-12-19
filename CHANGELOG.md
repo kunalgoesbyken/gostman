@@ -6,6 +6,7 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 
 ### Fixed
 
+- A bypass entry that ends in `*`, such as `10.*` or `192.168.*` from the Windows proxy exceptions, now skips the proxy for matching addresses.
 - An update no longer skips `cli\gostman.exe` when an older copy is still running: the installer and the in-app updater move the running file aside under a free name and clean it up on a later start. ([#127](https://github.com/kunalgoesbyken/gostman/issues/127))
 - A portable update no longer fails when a leftover `gostman.exe.old` is still in use. ([#127](https://github.com/kunalgoesbyken/gostman/issues/127))
 - `install.ps1` no longer stops with "Could not replace gostman.exe" when an older copy is still running and a leftover from an earlier install is locked: it moves the running file aside under a free name and cleans up the leftovers on the next run. ([#127](https://github.com/kunalgoesbyken/gostman/issues/127))

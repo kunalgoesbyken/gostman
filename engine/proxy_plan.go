@@ -158,6 +158,8 @@ func hostMatches(pattern, host string) bool {
 		return !strings.Contains(host, ".")
 	case pattern == ProxyBypassAll:
 		return true
+	case strings.HasSuffix(pattern, ProxyBypassAll) && !strings.HasPrefix(pattern, ProxyBypassAll):
+		return strings.HasPrefix(host, strings.TrimSuffix(pattern, ProxyBypassAll))
 	case isAddress(host):
 		return addressMatches(pattern, host)
 	case strings.HasPrefix(pattern, "*"):
