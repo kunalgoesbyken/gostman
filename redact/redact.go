@@ -17,6 +17,7 @@ const (
 	markerClose = "}}"
 	growth      = 2
 	mostLearned = 2048
+	hardLearned = 4 * mostLearned
 )
 
 type form struct {
@@ -112,9 +113,14 @@ func (r *Redactor) remember(label, value string, shortest int) {
 	r.known[value] = added
 	r.entries = append(r.entries, added)
 	r.generation++
-	if len(r.entries)-r.pinned > mostLearned {
-		r.forget()
+	for r.loose() > mostLearned && r.forget(false) {
 	}
+	for r.loose() > hardLearned && r.forget(true) {
+	}
+}
+
+func (r *Redactor) loose() int {
+	return len(r.entries) - r.pinned
 }
 
 func (r *Redactor) pin(entry *learned) {
@@ -124,10 +130,10 @@ func (r *Redactor) pin(entry *learned) {
 	}
 }
 
-func (r *Redactor) forget() {
+func (r *Redactor) forget(current bool) bool {
 	oldest := -1
 	for index, entry := range r.entries {
-		if entry.pinned || entry.round == r.round {
+		if entry.pinned || (entry.round == r.round && !current) {
 			continue
 		}
 		if oldest < 0 || entry.used < r.entries[oldest].used {
@@ -135,14 +141,21 @@ func (r *Redactor) forget() {
 		}
 	}
 	if oldest < 0 {
-		return
+		return false
 	}
 	delete(r.known, r.entries[oldest].value)
 	r.entries = slices.Delete(r.entries, oldest, oldest+1)
+	return true
 }
 
 func (r *Redactor) Keep(learn func()) {
 	r.mu.Lock()
+	if r.pinning == 0 {
+		for _, entry := range r.entries {
+			entry.pinned = false
+		}
+		r.pinned = 0
+	}
 	r.pinning++
 	r.mu.Unlock()
 	defer func() {

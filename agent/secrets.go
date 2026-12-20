@@ -365,17 +365,26 @@ func (c *Client) study(stored runner.Collection) error {
 
 func (c *Client) absorb() {
 	c.guard.NextRound()
+	c.learnCookies()
 	c.learnAll(c.session.Variables())
-	c.absorbShared()
+	c.absorbRest()
+}
+
+func (c *Client) learnCookies() {
+	for _, cookie := range c.session.Cookies() {
+		c.guard.Learn(cookiePrefix+cookie.Name, cookie.Value)
+	}
 }
 
 func (c *Client) absorbShared() {
+	c.learnCookies()
+	c.absorbRest()
+}
+
+func (c *Client) absorbRest() {
 	c.learnAll(c.session.Observed())
 	for name, value := range c.session.Resolved() {
 		c.learnResolved(name, value)
-	}
-	for _, cookie := range c.session.Cookies() {
-		c.guard.Learn(cookiePrefix+cookie.Name, cookie.Value)
 	}
 	for _, token := range c.session.Tokens() {
 		for _, secret := range token.Secrets() {
