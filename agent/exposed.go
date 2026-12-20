@@ -10,6 +10,7 @@ import (
 	"unicode"
 
 	"github.com/kunalgoesbyken/gostman/engine"
+	"github.com/kunalgoesbyken/gostman/jsonvalue"
 	"github.com/kunalgoesbyken/gostman/mcp"
 	"github.com/kunalgoesbyken/gostman/redact"
 	"github.com/kunalgoesbyken/gostman/runner"
@@ -266,7 +267,7 @@ func (d *Desk) checkArgument(name, value string, marked map[string]bool) error {
 }
 
 func (d *Desk) checkArguments(values map[string]string, marked map[string]bool) error {
-	for _, name := range sortedKeys(values) {
+	for _, name := range jsonvalue.SortedKeys(values) {
 		if err := d.checkArgument(name, values[name], marked); err != nil {
 			return err
 		}

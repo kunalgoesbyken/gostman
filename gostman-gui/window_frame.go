@@ -45,10 +45,7 @@ func (a *App) SaveSystemTitleBar(enabled bool) (WindowFrame, error) {
 	if enabled {
 		setting = systemFrameSetting
 	}
-	if err := os.MkdirAll(appFolder, 0755); err != nil {
-		return WindowFrame{}, err
-	}
-	if err := os.WriteFile(windowFramePath(), []byte(setting), 0644); err != nil {
+	if err := replacePrivateFile(windowFramePath(), []byte(setting)); err != nil {
 		return WindowFrame{}, err
 	}
 	return a.WindowFrame(), nil

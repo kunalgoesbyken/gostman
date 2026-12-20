@@ -7,9 +7,9 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/kunalgoesbyken/gostman/datafile"
 	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/locales"
-	"github.com/kunalgoesbyken/gostman/runner"
 )
 
 const (
@@ -183,7 +183,7 @@ type decision struct {
 	rule     string
 	answer   answer
 	params   map[string]string
-	row      runner.Row
+	row      datafile.Row
 	behavior Behavior
 }
 

@@ -2,6 +2,8 @@
   "openapiResponseKeys": "These response keys are not a status code (three digits, 1XX to 5XX or default) and were left out: {{names}}.",
   "scripts": "Scripts were kept in {{names}}. Read them before you run them.",
   "foreignCalls": "Scripts in {{names}} still call pm.*, bru.*, pw.* or insomnia.* functions that Gostman cannot translate. Rewrite them before running.",
+  "literalCredentials_one": "The credential {{names}} was imported as plain text. Workspace files usually go into git, so move it into a secret variable before you commit.",
+  "literalCredentials_other": "The credentials {{names}} were imported as plain text. Workspace files usually go into git, so move them into secret variables before you commit.",
   "oauth": "OAuth 2 settings were imported for {{names}} without tokens. Authorize again before sending.",
   "authDropped": "The authentication type of {{names}} is not supported and was left out.",
   "authType": "The authentication type {{type}} is not supported and was left out.",

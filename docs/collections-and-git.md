@@ -253,7 +253,7 @@ If the panel cannot work, it says why:
 
 In a repository, the header shows the current branch (or **Detached HEAD**) and the buttons **Fetch**, **Pull** and **Push**. Pull and Push show how many commits you are behind or ahead. When the collection is one folder of a larger repository, such as `gostman/` in your project, the header also shows that folder: only changes inside it are listed, and **Stage all**, **Commit all changes**, **Stash changes** and the whole-repository history leave other files alone; a commit takes only the staged files inside the folder, and files you staged elsewhere in the repository stay staged (a commit that finishes a merge takes everything, as the merge does), while branches, pull and push apply to the whole repository. In a restricted folder, the panel shows a notice with a **Trust this folder** link and everything that changes the repository is disabled.
 
-The panel has five sections: **Changes**, **Branches**, **Stashes**, **History** and **Remotes**. Output from a Git operation appears in a notice at the top.
+The panel has five sections: **Changes**, **Branches**, **Stashes**, **History** and **Remotes**. Output from a Git operation appears in a notice at the top. If a Git command prints more than 8 MiB, Gostman shows an error that says so instead of a cut-off result.
 
 ### Changes
 

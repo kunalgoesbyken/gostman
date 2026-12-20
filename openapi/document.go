@@ -7,6 +7,8 @@ import (
 	"net/url"
 	"sort"
 	"strings"
+
+	"github.com/kunalgoesbyken/gostman/jsonvalue"
 )
 
 var methodOrder = []string{"get", "put", "post", "delete", "options", "head", "patch", "trace"}
@@ -74,21 +76,21 @@ func Load(ctx context.Context, source Source, opt Options) (*Document, error) {
 func build(ctx context.Context, opt Options, root map[string]any, base, hash string) (*Document, error) {
 	doc := &Document{Hash: hash, Servers: []Server{}, Tags: []Tag{}, schemas: []string{}, source: base, byKey: map[string]*Operation{}, l: newLoader(ctx, opt, root, base)}
 	switch {
-	case asString(root["swagger"]) != "":
-		if !strings.HasPrefix(asString(root["swagger"]), "2") {
-			return nil, fmt.Errorf("Swagger %s is not supported", asString(root["swagger"]))
+	case jsonvalue.AsString(root["swagger"]) != "":
+		if !strings.HasPrefix(jsonvalue.AsString(root["swagger"]), "2") {
+			return nil, fmt.Errorf("Swagger %s is not supported", jsonvalue.AsString(root["swagger"]))
 		}
-		doc.Version, doc.v2 = asString(root["swagger"]), true
-	case asString(root["openapi"]) != "":
-		if !strings.HasPrefix(asString(root["openapi"]), "3.") {
-			return nil, fmt.Errorf("OpenAPI %s is not supported", asString(root["openapi"]))
+		doc.Version, doc.v2 = jsonvalue.AsString(root["swagger"]), true
+	case jsonvalue.AsString(root["openapi"]) != "":
+		if !strings.HasPrefix(jsonvalue.AsString(root["openapi"]), "3.") {
+			return nil, fmt.Errorf("OpenAPI %s is not supported", jsonvalue.AsString(root["openapi"]))
 		}
-		doc.Version = asString(root["openapi"])
+		doc.Version = jsonvalue.AsString(root["openapi"])
 	default:
 		return nil, errors.New("this is not an OpenAPI document: it has no \"openapi\" or \"swagger\" field")
 	}
-	info := asMap(root["info"])
-	doc.Info = Info{Title: asString(info["title"]), Description: asString(info["description"]), Version: asString(info["version"])}
+	info := jsonvalue.AsMap(root["info"])
+	doc.Info = Info{Title: jsonvalue.AsString(info["title"]), Description: jsonvalue.AsString(info["description"]), Version: jsonvalue.AsString(info["version"])}
 	doc.readTags(root)
 	doc.readSecurity(root)
 	doc.readSchemas(root)
@@ -100,19 +102,19 @@ func build(ctx context.Context, opt Options, root map[string]any, base, hash str
 }
 
 func (d *Document) readTags(root map[string]any) {
-	for _, item := range asList(root["tags"]) {
-		tag := asMap(item)
-		if name := asString(tag["name"]); name != "" {
-			d.Tags = append(d.Tags, Tag{Name: name, Description: asString(tag["description"])})
+	for _, item := range jsonvalue.AsList(root["tags"]) {
+		tag := jsonvalue.AsMap(item)
+		if name := jsonvalue.AsString(tag["name"]); name != "" {
+			d.Tags = append(d.Tags, Tag{Name: name, Description: jsonvalue.AsString(tag["description"])})
 		}
 	}
 }
 
 func (d *Document) readSecurity(root map[string]any) {
 	d.security = map[string]map[string]any{}
-	definitions := asMap(root["securityDefinitions"])
-	if components := asMap(root["components"]); components != nil {
-		definitions = asMap(components["securitySchemes"])
+	definitions := jsonvalue.AsMap(root["securityDefinitions"])
+	if components := jsonvalue.AsMap(root["components"]); components != nil {
+		definitions = jsonvalue.AsMap(components["securitySchemes"])
 	}
 	for name, raw := range definitions {
 		scheme, _, _ := d.l.resolved(d.l.root(raw))
@@ -123,11 +125,11 @@ func (d *Document) readSecurity(root map[string]any) {
 }
 
 func (d *Document) readSchemas(root map[string]any) {
-	pool := asMap(root["definitions"])
-	if components := asMap(root["components"]); components != nil {
-		pool = asMap(components["schemas"])
+	pool := jsonvalue.AsMap(root["definitions"])
+	if components := jsonvalue.AsMap(root["components"]); components != nil {
+		pool = jsonvalue.AsMap(components["schemas"])
 	}
-	d.schemas = sortedKeys(pool)
+	d.schemas = jsonvalue.SortedKeys(pool)
 }
 
 func (d *Document) readServers(root map[string]any) {
@@ -135,28 +137,28 @@ func (d *Document) readServers(root map[string]any) {
 		d.readServers2(root)
 		return
 	}
-	for _, raw := range asList(root["servers"]) {
-		server := asMap(raw)
-		address := asString(server["url"])
+	for _, raw := range jsonvalue.AsList(root["servers"]) {
+		server := jsonvalue.AsMap(raw)
+		address := jsonvalue.AsString(server["url"])
 		if address == "" {
 			continue
 		}
-		for name, variable := range asMap(server["variables"]) {
-			address = strings.ReplaceAll(address, "{"+name+"}", asString(asMap(variable)["default"]))
+		for name, variable := range jsonvalue.AsMap(server["variables"]) {
+			address = strings.ReplaceAll(address, "{"+name+"}", jsonvalue.AsString(jsonvalue.AsMap(variable)["default"]))
 		}
-		d.Servers = append(d.Servers, Server{URL: d.absolute(address), Description: asString(server["description"])})
+		d.Servers = append(d.Servers, Server{URL: d.absolute(address), Description: jsonvalue.AsString(server["description"])})
 	}
 }
 
 func (d *Document) readServers2(root map[string]any) {
-	host := asString(root["host"])
-	basePath := strings.TrimRight(asString(root["basePath"]), "/")
-	schemes := asList(root["schemes"])
+	host := jsonvalue.AsString(root["host"])
+	basePath := strings.TrimRight(jsonvalue.AsString(root["basePath"]), "/")
+	schemes := jsonvalue.AsList(root["schemes"])
 	scheme := "https"
 	if len(schemes) > 0 {
-		scheme = asString(schemes[0])
+		scheme = jsonvalue.AsString(schemes[0])
 		for _, candidate := range schemes {
-			if asString(candidate) == "https" {
+			if jsonvalue.AsString(candidate) == "https" {
 				scheme = "https"
 			}
 		}
@@ -192,7 +194,7 @@ func (d *Document) BaseURL() string {
 }
 
 func (d *Document) readOperations(root map[string]any) error {
-	paths := asMap(root["paths"])
+	paths := jsonvalue.AsMap(root["paths"])
 	if len(paths) == 0 {
 		return errors.New("this spec defines no paths, so there is nothing to import")
 	}
@@ -200,7 +202,7 @@ func (d *Document) readOperations(root map[string]any) error {
 	for _, tag := range d.Tags {
 		seenTags[tag.Name] = true
 	}
-	for _, path := range sortedKeys(paths) {
+	for _, path := range jsonvalue.SortedKeys(paths) {
 		if strings.HasPrefix(path, "x-") {
 			continue
 		}
@@ -236,20 +238,20 @@ func (d *Document) readOperations(root map[string]any) error {
 
 func (d *Document) operationFrom(path, method string, op map[string]any, item node, opDoc *docCtx) *Operation {
 	var tags []string
-	for _, tag := range asList(op["tags"]) {
-		if name := asString(tag); name != "" {
+	for _, tag := range jsonvalue.AsList(op["tags"]) {
+		if name := jsonvalue.AsString(tag); name != "" {
 			tags = append(tags, name)
 		}
 	}
 	upper := strings.ToUpper(method)
 	return &Operation{
 		Key:         upper + " " + path,
-		OperationID: asString(op["operationId"]),
+		OperationID: jsonvalue.AsString(op["operationId"]),
 		Method:      upper,
 		Path:        path,
-		Summary:     asString(op["summary"]),
+		Summary:     jsonvalue.AsString(op["summary"]),
 		Tags:        tags,
-		Deprecated:  asBool(op["deprecated"]),
+		Deprecated:  jsonvalue.AsBool(op["deprecated"]),
 		op:          node{v: op, d: opDoc},
 		item:        item,
 	}

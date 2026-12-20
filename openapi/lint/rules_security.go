@@ -3,6 +3,7 @@ package lint
 import (
 	"strconv"
 
+	"github.com/kunalgoesbyken/gostman/jsonvalue"
 	"github.com/kunalgoesbyken/gostman/locales"
 )
 
@@ -15,9 +16,9 @@ func securityRules() []Rule {
 
 func securitySchemeDefined(s *Spec) []Issue {
 	schemes := s.SecuritySchemes()
-	issues := undefinedSchemes(schemes, asList(s.Root["security"]), "/security")
+	issues := undefinedSchemes(schemes, jsonvalue.AsList(s.Root["security"]), "/security")
 	for _, op := range s.Operations {
-		issues = append(issues, undefinedSchemes(schemes, asList(op.Data["security"]), op.Pointer+"/security")...)
+		issues = append(issues, undefinedSchemes(schemes, jsonvalue.AsList(op.Data["security"]), op.Pointer+"/security")...)
 	}
 	return issues
 }
@@ -25,7 +26,7 @@ func securitySchemeDefined(s *Spec) []Issue {
 func undefinedSchemes(schemes map[string]any, requirements []any, at string) []Issue {
 	var issues []Issue
 	for index, requirement := range requirements {
-		for _, name := range sortedKeys(asMap(requirement)) {
+		for _, name := range jsonvalue.SortedKeys(jsonvalue.AsMap(requirement)) {
 			if _, defined := schemes[name]; !defined {
 				issues = append(issues, issueAt(at+"/"+strconv.Itoa(index)+pointer(name), locales.LintSecurityUndefinedScheme, locales.Params{"name": name}))
 			}
@@ -35,7 +36,7 @@ func undefinedSchemes(schemes map[string]any, requirements []any, at string) []I
 }
 
 func operationSecurity(s *Spec, op Operation) []Issue {
-	if len(s.SecuritySchemes()) == 0 || len(asList(s.Root["security"])) > 0 {
+	if len(s.SecuritySchemes()) == 0 || len(jsonvalue.AsList(s.Root["security"])) > 0 {
 		return nil
 	}
 	if _, stated := op.Data["security"]; stated {

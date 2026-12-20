@@ -7,6 +7,8 @@ import (
 	"unicode"
 
 	"github.com/kunalgoesbyken/gostman/engine"
+	"github.com/kunalgoesbyken/gostman/jsonvalue"
+	"github.com/kunalgoesbyken/gostman/locales"
 	"github.com/kunalgoesbyken/gostman/redact"
 	"github.com/kunalgoesbyken/gostman/workspace"
 )
@@ -130,6 +132,32 @@ func RedactSecrets(collection workspace.Collection) (workspace.Collection, []str
 	redacted.Environments = r.environments(collection.Environments)
 	redacted.Variables = clearSensitive(collection.Variables)
 	return redacted, r.names
+}
+
+func literalCredentialNames(collection workspace.Collection) []string {
+	_, names := RedactSecrets(collection)
+	for _, source := range collectionVariableSources(collection) {
+		var values map[string]any
+		if json.Unmarshal([]byte(source), &values) != nil {
+			continue
+		}
+		for _, name := range jsonvalue.SortedKeys(values) {
+			if literal, isText := values[name].(string); isText && literal != "" && !isPlaceholder(literal) && redact.IsSensitiveName(name) {
+				names = appendUnique(names, constantName(name))
+			}
+		}
+	}
+	return names
+}
+
+func (c *collector) noteLiteralCredentials() {
+	collection, err := c.Result.Collection()
+	if err != nil {
+		return
+	}
+	if names := literalCredentialNames(collection); len(names) > 0 {
+		c.lead(locales.New(locales.ImporterLiteralCredentials, locales.Params{"names": listNames(names), "count": len(names)}))
+	}
 }
 
 func (r *redactor) settings(settings workspace.Settings) workspace.Settings {

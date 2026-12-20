@@ -301,11 +301,11 @@ The exit status is the worst of the runs: 3 when a request in any run got no res
 | Code | Meaning |
 | --- | --- |
 | 0 | every request and check passed |
-| 1 | a check, a script or an MCP tool call failed, or the run was interrupted |
+| 1 | a check, a script or an MCP tool call failed, the run was interrupted, or the report or output could not be written |
 | 2 | the command or the input is wrong |
 | 3 | a request got no response: it could not be sent, the connection failed or timed out |
 
-For a flow, 0 means it reached its end or an End step marked passed, and a failure the flow handled does not count; 1 also covers an End step marked failed and a flow stopped by its request limit, and 3 means the request that failed the flow got no response. A run with both kinds of failure exits 3. Scripts that only test for a non-zero code keep working. `load`, `scan` and `lint` exit 1 when their threshold is reached and 2 on wrong input.
+For a flow, 0 means it reached its end or an End step marked passed, and a failure the flow handled does not count; 1 also covers an End step marked failed and a flow stopped by its request limit, and 3 means the request that failed the flow got no response. A run with both kinds of failure exits 3. If the report or output cannot be written (a full disk, a folder that is not writable, a closed pipe), the command prints the error and exits 1, or keeps the higher code the run itself earned. Scripts that only test for a non-zero code keep working. `load`, `scan` and `lint` exit 1 when their threshold is reached and 2 on wrong input.
 
 
 
@@ -339,6 +339,7 @@ gostman scan orders-api --fail-on high
 
 - Findings are listed high before medium, then by location. Each shows at most the first four characters of a value, never the value, plus a short fingerprint that stays the same between runs.
 - `--reporter text|json`, `--fail-on high|medium|none` (default `medium`; exit 1 when a finding is at or above it) and `--skip-examples`.
+- When the target is a file that has to be imported first (an export from another tool, for example), a remote `$ref` is fetched only from public addresses: local and private addresses are refused. `import` does the same.
 - It is a heuristic. It can miss a token glued to other characters, a human-chosen password that does not look random, and files outside the collection such as `.env`. A clean scan is not proof that nothing is exposed.
 - The desktop and web apps have a **Scan for secrets** command, the Share tab warns before you create a link or file when something is found, and the Export tab shows a notice.
 
@@ -377,6 +378,8 @@ Like [Negative tests](#negative-tests), requests are sent for real, only `localh
 ## Linting an OpenAPI spec
 
 `gostman lint <file | address>` checks an OpenAPI 3.x or Swagger 2.0 document (JSON or YAML) against 23 built-in rules: missing operation ids or descriptions, undeclared path parameters, missing error responses, undefined security schemes, broken `$ref`s and similar.
+
+A spec on disk can pull in other files with `$ref`, but only files inside the current folder, or inside the spec's own folder when the spec is outside the current folder; a `$ref` to a file anywhere else is refused. This holds for every command that reads a spec file: `lint`, `diff`, `fuzz`, `mock --openapi` and `run --contract`. In the desktop app the limit is the spec's own folder.
 
 ```bash
 gostman lint openapi.yaml --reporter junit --fail-on warning

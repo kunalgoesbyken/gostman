@@ -39,18 +39,24 @@ import { shownUrl } from '../shownUrl'
 import { withSentRequest } from '../response/sentRequest'
 import { sampleTransport } from '../response/sampleResponses'
 import { isSampleRequest } from '../features/samples'
-import { environmentFor, scriptLayersFor, selectScriptHosts, useAppStore, variableTextFor } from '../../store/appStore'
+import { environmentFor, scriptLayersFor, selectScriptHosts, variableTextFor } from '../../store/selectors'
 
 const CONFIG_ERROR = 'config'
 const CANCELLED_ERROR = 'cancelled'
 const SCRIPT_ERROR = 'script'
 
-const store = () => useAppStore.getState()
-const variablesText = (request, referenced) => variableTextFor(store(), request, referenced)
+const executions = new Map()
+
+export function cancelExecution(backend, sendId) {
+  executions.get(sendId)?.abort()
+  backend.cancel(sendId)
+}
+
+const variablesText = (state, request, referenced) => variableTextFor(state(), request, referenced)
 const hasText = (text) => text.trim() !== ''
 
-function readVariables(request, referenced) {
-  const parsed = parseJSON(variablesText(request, referenced), {})
+function readVariables(state, request, referenced) {
+  const parsed = parseJSON(variablesText(state, request, referenced), {})
   return isPlainObject(parsed) ? parsed : {}
 }
 
@@ -67,18 +73,18 @@ function createTrace() {
   return { entries, timed }
 }
 
-const scriptHosts = () => selectScriptHosts(store())
+const scriptHosts = (state) => selectScriptHosts(state())
 
-async function runStage(stage, job, request, { send, trace, referenced, timeoutMs }) {
-  const layers = scriptLayersFor(store(), request, referenced)
-  const hosts = scriptHosts()
-  const cookies = scriptCookies(store().cookies, hosts)
-  const environment = environmentFor(store(), request)?.name ?? ''
-  const run = await trace.timed(scriptEntry(stage), () => runInSandbox({ ...job, layers, cookies, environment }, send, timeoutMs))
-  if (isPlainObject(run.writes)) store().applyVariableWrites(run.writes, request)
-  if (Array.isArray(run.vaultNames) && run.vaultNames.length > 0) store().markVaultSecrets(run.vaultNames, request)
+async function runStage(stage, job, request, { state, send, trace, referenced, timeoutMs, signal }) {
+  const layers = scriptLayersFor(state(), request, referenced)
+  const hosts = scriptHosts(state)
+  const cookies = scriptCookies(state().cookies, hosts)
+  const environment = environmentFor(state(), request)?.name ?? ''
+  const run = await trace.timed(scriptEntry(stage), () => runInSandbox({ ...job, layers, cookies, environment }, send, timeoutMs, signal))
+  if (isPlainObject(run.writes)) state().applyVariableWrites(run.writes, request)
+  if (Array.isArray(run.vaultNames) && run.vaultNames.length > 0) state().markVaultSecrets(run.vaultNames, request)
   const changed = acceptedCookies(run.cookies, hosts)
-  if (changed.length > 0) store().storeCookies(changed)
+  if (changed.length > 0) state().storeCookies(changed)
   return { ...run, error: run.error ? `${stage}: ${run.error}` : '' }
 }
 
@@ -86,11 +92,11 @@ const withAnswers = (request, answers) => ({ ...request, promptGiven: { ...reque
 
 const offeredAnswer = (text) => (placeholderNames(text).some(isPromptName) ? '' : text)
 
-const askNow = (request, referenced) => (names, isForRun) => {
-  const known = readVariables(request, referenced)
+const askNow = (state, request, referenced) => (names, isForRun) => {
+  const known = readVariables(state, request, referenced)
   const defaults = Object.fromEntries(names.map((name) => [name, offeredAnswer(known[name] ?? '')]))
-  const problemsOf = (answers) => requestVariableProblems(withAnswers(request, answers), referenced)
-  return store().askVariables(names, defaults, isForRun, problemsOf)
+  const problemsOf = (answers) => requestVariableProblems(state, withAnswers(request, answers), referenced)
+  return state().askVariables(names, defaults, isForRun, problemsOf)
 }
 
 const askEveryTime = (names, ask) => ask(names, false)
@@ -121,10 +127,10 @@ export function rememberPrompts() {
   }
 }
 
-async function withAskedValues(request, referenced, prompts) {
+async function withAskedValues(state, request, referenced, prompts) {
   const names = promptNames(withoutBodyComments(request)).filter((name) => !Object.hasOwn(request.promptGiven ?? {}, name))
   if (names.length === 0) return request
-  const answers = await prompts(names, askNow(request, referenced))
+  const answers = await prompts(names, askNow(state, request, referenced))
   return answers === null ? null : withAnswers(request, answers)
 }
 
@@ -141,18 +147,18 @@ const report = (runs) => ({
   notes: runs.map((run) => run.note).filter(Boolean),
 })
 
-const scriptTimeoutOf = (request) => lineageOf(store(), request.folderId)[0]?.settings.scriptTimeoutMs
+const scriptTimeoutOf = (state, request) => lineageOf(state(), request.folderId)[0]?.settings.scriptTimeoutMs
 
 const NO_OUTCOMES = { outcomes: [] }
 
-export async function applyExtractors(request, response) {
+export async function applyExtractors(state, request, response) {
   const extractors = parseExtractors(request.extractors)
   if (extractors.length === 0 || !isUsableResponse(response)) return null
   const enabled = enabledExtractors(extractors)
-  const evaluated = enabled.length > 0 ? await extractInSandbox(enabled, response, extractAllowance(scriptTimeoutOf(request))) : NO_OUTCOMES
+  const evaluated = enabled.length > 0 ? await extractInSandbox(enabled, response, extractAllowance(scriptTimeoutOf(state, request))) : NO_OUTCOMES
   if (evaluated.error) return { error: evaluated.error }
-  const writes = writesFrom(enabled, evaluated.outcomes, defaultExtractScope(store().workspaceStatus.path))
-  return { saved: store().applyVariableWrites(writes, request), written: Object.fromEntries(Object.entries(writes).map(([scope, values]) => [scope, Object.keys(values)])) }
+  const writes = writesFrom(enabled, evaluated.outcomes, defaultExtractScope(state().workspaceStatus.path))
+  return { saved: state().applyVariableWrites(writes, request), written: Object.fromEntries(Object.entries(writes).map(([scope, values]) => [scope, Object.keys(values)])) }
 }
 
 const outputRun = (response) => ({ tests: mcpOutputChecks(response), logs: [], error: '' })
@@ -187,31 +193,31 @@ const namesInUse = (lineage, request) => (
 
 const hasVariables = (request) => hasNamedRows(parseRows(request.vars))
 
-const resolvedFor = (request, referenced) => resolveLayers(scopeLayers(store(), request, referenced))
+const resolvedFor = (state, request, referenced) => resolveLayers(scopeLayers(state(), request, referenced))
 
-const requestVariableProblems = (request, referenced) => (
-  hasVariables(request) ? sentProblems(request, resolvedFor(request, referenced)) : []
+const requestVariableProblems = (state, request, referenced) => (
+  hasVariables(request) ? sentProblems(request, resolvedFor(state, request, referenced)) : []
 )
 
 const NO_VARIABLES = '{}'
 
-async function withGeneratedValues(backend, request, referenced) {
-  const resolved = resolvedFor(request, referenced)
+async function withGeneratedValues(backend, state, request, referenced) {
+  const resolved = resolvedFor(state, request, referenced)
   const pending = generationsFor(parseRows(request.vars), checkValues(resolved))
   if (pending.length === 0) return { request, resolved }
   const expanded = await backend.expand(pending.flatMap(({ placeholders }) => placeholders), NO_VARIABLES)
   const generated = { ...request, vars: sentVariables(request.vars, generatedTexts(pending, expanded)) }
-  return withGeneratedValues(backend, generated, referenced)
+  return withGeneratedValues(backend, state, generated, referenced)
 }
 
-async function checkedVariables(backend, request, referenced) {
+async function checkedVariables(backend, state, request, referenced) {
   if (!hasVariables(request)) return { request, problems: [] }
-  const generated = await withGeneratedValues(backend, request, referenced)
+  const generated = await withGeneratedValues(backend, state, request, referenced)
   return { request: generated.request, problems: sentProblems(generated.request, generated.resolved) }
 }
 
-async function resolveReferences(backend, request, lineage, trace) {
-  const targets = referenceTargets(store(), request, namesInUse(lineage, request))
+async function resolveReferences(backend, state, request, lineage, trace) {
+  const targets = referenceTargets(state(), request, namesInUse(lineage, request))
   if (Object.keys(targets).length === 0) return {}
   if (!backend.secrets) throw Object.assign(new Error(SECRETS_TEXT.desktopOnly), { kind: UNAVAILABLE_ERROR })
   const resolved = await trace.timed(secretsEntry(targets), () => backend.secrets.resolve(targets))
@@ -238,38 +244,38 @@ function transportFor(backend, request) {
   return backend.send
 }
 
-async function renewAuth(backend, request, lineage, variables) {
+async function renewAuth(backend, state, request, lineage, variables) {
   const source = inheritedAuthSource(request.auth, lineage)
-  const environmentId = environmentFor(store(), request)?.id || ''
+  const environmentId = environmentFor(state(), request)?.id || ''
   if (!source) {
     const renewed = await withFreshToken(backend, request, variables, environmentId)
     return { request: renewed, outgoing: renewed }
   }
   const outgoing = await withFreshToken(backend, { ...request, auth: source.settings.auth }, variables, environmentId)
-  if (outgoing.auth !== source.settings.auth) store().updateScopeSettings(source.id, { auth: outgoing.auth })
+  if (outgoing.auth !== source.settings.auth) state().updateScopeSettings(source.id, { auth: outgoing.auth })
   return { request, outgoing }
 }
 
-async function resolveRequest(backend, original, lineage, trace, prompts) {
+async function resolveRequest(backend, state, original, lineage, trace, prompts) {
   const failure = (request, message, kind = CONFIG_ERROR) => ({ failure: { request, message, kind } })
-  if (store().isRestricted && (hasActiveContent(original) || hasActiveInheritance(lineage))) return failure(original, EXECUTION_TEXT.restricted, RESTRICTED_ERROR)
+  if (state().isRestricted && (hasActiveContent(original) || hasActiveInheritance(lineage))) return failure(original, EXECUTION_TEXT.restricted, RESTRICTED_ERROR)
 
-  const brokenInheritance = environmentProblem(store(), original)
+  const brokenInheritance = environmentProblem(state(), original)
   if (brokenInheritance) return failure(original, ENVIRONMENT_TEXT.describeProblem(brokenInheritance))
 
-  const plainProblems = requestVariableProblems(original)
+  const plainProblems = requestVariableProblems(state, original)
   if (plainProblems.length > 0) return failure(original, blockedMessage(plainProblems))
   let referenced
   try {
-    referenced = await resolveReferences(backend, original, lineage, trace)
+    referenced = await resolveReferences(backend, state, original, lineage, trace)
   } catch (error) {
     return failure(original, error.message, error.kind)
   }
-  const early = await withAskedValues(original, referenced, prompts)
+  const early = await withAskedValues(state, original, referenced, prompts)
   if (early === null) return failure(original, EXECUTION_TEXT.promptDeclined, CANCELLED_ERROR)
   let checked
   try {
-    checked = await checkedVariables(backend, early, referenced)
+    checked = await checkedVariables(backend, state, early, referenced)
   } catch (error) {
     return failure(early, error.message)
   }
@@ -277,14 +283,14 @@ async function resolveRequest(backend, original, lineage, trace, prompts) {
   return { request: checked.request, referenced }
 }
 
-export async function prepareOutgoing(backend, original) {
-  const lineage = lineageOf(store(), original.folderId)
-  const resolved = await resolveRequest(backend, original, lineage, createTrace(), askEveryTime)
+export async function prepareOutgoing(backend, state, original) {
+  const lineage = lineageOf(state(), original.folderId)
+  const resolved = await resolveRequest(backend, state, original, lineage, createTrace(), askEveryTime)
   if (resolved.failure) return { error: resolved.failure.message, kind: resolved.failure.kind }
-  const variables = variablesText(resolved.request, resolved.referenced)
+  const variables = variablesText(state, resolved.request, resolved.referenced)
   try {
-    const renewal = await renewAuth(backend, resolved.request, lineage, variables)
-    return { request: withInheritance(store(), renewal.outgoing), variables, referenced: resolved.referenced, auth: renewal.request.auth }
+    const renewal = await renewAuth(backend, state, resolved.request, lineage, variables)
+    return { request: withInheritance(state(), renewal.outgoing), variables, referenced: resolved.referenced, auth: renewal.request.auth }
   } catch (error) {
     return { error: error.message, kind: CONFIG_ERROR }
   }
@@ -293,48 +299,58 @@ export async function prepareOutgoing(backend, original) {
 let scriptSends = 0
 let consoleSequence = 0
 
-function createScriptSender(backend, trace, givenEnvironmentId) {
+function createScriptSender(backend, state, trace, givenEnvironmentId) {
   let sent = 0
-  return async (target) => {
+  return async (target, signal) => {
+    if (signal.aborted) throw new Error(EXECUTION_TEXT.cancelled)
     if (sent >= MAX_SENDS) throw new Error(EXECUTION_TEXT.sendLimit(MAX_SENDS))
     sent += 1
-    const { requests } = store()
+    const { requests } = state()
     const request = { ...scriptedRequest(target, requests), givenEnvironmentId }
     if (typeof target !== 'string' && readsFiles(request)) throw new Error(EXECUTION_TEXT.scriptFileReads)
     const timed = { ...request, options: { ...request.options, timeoutMs: request.options.timeoutMs > 0 ? request.options.timeoutMs : SEND_TIMEOUT_MS, noFollowRedirects: true } }
-    const variables = variablesText(timed, {})
+    const variables = variablesText(state, timed, {})
     const host = addressHost(timed.url, variables)
     if (host === '') throw new Error(EXECUTION_TEXT.unusableAddress)
-    if (!isPermittedHost(host, scriptHosts())) {
+    if (!isPermittedHost(host, scriptHosts(state))) {
       throw new Error(EXECUTION_TEXT.hostNotPermitted(host))
     }
     scriptSends += 1
     const sendId = `script-${scriptSends}`
-    const transmit = () => transportFor(backend, timed)(sendId, timed, variables, store().cookies)
-    const response = await trace.timed(exchangeEntry(ENTRY_KINDS.SEND, timed), transmit)
+    const cancelSend = () => backend.cancel(sendId)
+    signal.addEventListener('abort', cancelSend, { once: true })
+    const transmit = () => transportFor(backend, timed)(sendId, timed, variables, state().cookies)
+    let response
+    try {
+      response = await trace.timed(exchangeEntry(ENTRY_KINDS.SEND, timed), transmit)
+    } finally {
+      signal.removeEventListener('abort', cancelSend)
+    }
     if (response.error) throw new Error(response.body)
     return JSON.stringify(responseSubject(response))
   }
 }
 
-export function createExecutor(backend, { boundWaits = false } = {}) {
+export function createExecutor(backend, { state, boundWaits = false }) {
   const checkContract = createContractChecker(backend)
   const sentAs = boundWaits ? withBoundedWait : (request) => request
 
-  const perform = async (original, sendId, runs, trace, prompts) => {
+  const perform = async (original, sendId, runs, trace, prompts, signal) => {
     const stop = (request, message, kind = CONFIG_ERROR) => ({
       auth: request.auth,
       response: failureResponse(kind, message),
       tests: report(runs),
       extraction: null,
     })
+    const cancelled = (request) => stop(request, EXECUTION_TEXT.cancelled, CANCELLED_ERROR)
 
-    const lineage = lineageOf(store(), original.folderId)
-    const resolved = await resolveRequest(backend, original, lineage, trace, prompts)
+    const lineage = lineageOf(state(), original.folderId)
+    const resolved = await resolveRequest(backend, state, original, lineage, trace, prompts)
     if (resolved.failure) return stop(resolved.failure.request, resolved.failure.message, resolved.failure.kind)
     let request = resolved.request
+    if (signal.aborted) return cancelled(request)
     const { referenced } = resolved
-    const context = { send: createScriptSender(backend, trace, original.givenEnvironmentId), trace, referenced, timeoutMs: lineage[0]?.settings.scriptTimeoutMs }
+    const context = { state, send: createScriptSender(backend, state, trace, original.givenEnvironmentId), trace, referenced, timeoutMs: lineage[0]?.settings.scriptTimeoutMs, signal }
 
     const inherited = layersOf(lineage)
     const preRequestSteps = preSteps(lineage, request)
@@ -343,6 +359,7 @@ export function createExecutor(backend, { boundWaits = false } = {}) {
     for (const step of preRequestSteps) {
       const pre = await runStage(step.label, { script: step.script, request: requestSubject(request, inherited), modules }, request, context)
       runs.push(pre)
+      if (signal.aborted) return cancelled(request)
       request = withoutGiven(request, writtenNames(pre.writes))
       if (pre.error) return stop(request, pre.error, SCRIPT_ERROR)
       if (holdsBack(pre.flow)) return { ...stop(request, reasonFor(pre.flow)), skipped: reasonFor(pre.flow) }
@@ -350,28 +367,30 @@ export function createExecutor(backend, { boundWaits = false } = {}) {
       if (addsFileReads(original, request)) return stop(request, EXECUTION_TEXT.scriptFileReads, SCRIPT_ERROR)
     }
 
-    const late = await withAskedValues(request, referenced, prompts)
+    const late = await withAskedValues(state, request, referenced, prompts)
     if (late === null) return stop(request, EXECUTION_TEXT.promptDeclined, CANCELLED_ERROR)
+    if (signal.aborted) return cancelled(request)
     request = late
-    const scriptedProblems = preRequestSteps.length > 0 ? requestVariableProblems(request, referenced) : []
+    const scriptedProblems = preRequestSteps.length > 0 ? requestVariableProblems(state, request, referenced) : []
     if (scriptedProblems.length > 0) return stop(request, blockedMessage(scriptedProblems))
 
     let renewal
     try {
-      renewal = await renewAuth(backend, request, lineage, variablesText(request, referenced))
+      renewal = await renewAuth(backend, state, request, lineage, variablesText(state, request, referenced))
     } catch (error) {
       return stop(request, error.message)
     }
+    if (signal.aborted) return cancelled(request)
     request = renewal.request
     const { outgoing } = renewal
 
-    if (isLocalCommand(outgoing) && needsApproval(backend, outgoing, variablesText(outgoing))) return stop(request, LOCAL_COMMAND_TEXT.notApproved)
+    if (isLocalCommand(outgoing) && needsApproval(backend, outgoing, variablesText(state, outgoing))) return stop(request, LOCAL_COMMAND_TEXT.notApproved)
 
-    const transmit = () => transportFor(backend, outgoing)(sendId, sentAs(withInheritance(store(), outgoing)), variablesText(request, referenced), store().cookies)
+    const transmit = () => transportFor(backend, outgoing)(sendId, sentAs(withInheritance(state(), outgoing)), variablesText(state, request, referenced), state().cookies)
     const response = await trace.timed(exchangeEntry(ENTRY_KINDS.REQUEST, outgoing), transmit)
     let contractRun = null
-    if (!outgoing.options?.discardCookies) store().storeCookies(response.cookies || [])
-    const extraction = await applyExtractors(request, response)
+    if (!outgoing.options?.discardCookies) state().storeCookies(response.cookies || [])
+    const extraction = await applyExtractors(state, request, response)
     if (extraction?.error) runs.push(extractionRun(extraction))
     request = withoutGiven(request, writtenNames(extraction?.written))
 
@@ -387,22 +406,29 @@ export function createExecutor(backend, { boundWaits = false } = {}) {
         runs.push(post)
         request = withoutGiven(request, writtenNames(post.writes))
       }
-      contractRun = await checkContract(linkFor(store().specLinks, lineage), request, response)
+      contractRun = await checkContract(linkFor(state().specLinks, lineage), request, response)
       runs.push(contractRun)
       runs.push(outputRun(response))
     }
-    const layers = resolveLayers(scopeLayers(store(), request, referenced))
+    const layers = resolveLayers(scopeLayers(state(), request, referenced))
     const resolvedUrl = shownUrl(response.url, layers, outgoing.auth)
-    const environment = environmentFor(store(), request)?.name ?? ''
-    return { auth: request.auth, response: withSentRequest(response, { resolved: layers, auth: outgoing.auth, environment }), tests: report(runs), extraction, resolvedUrl, operation: contractRun?.operation || '', spec: contractRun?.spec || '', sent: { request: outgoing, variables: variablesText(request, referenced) } }
+    const environment = environmentFor(state(), request)?.name ?? ''
+    return { auth: request.auth, response: withSentRequest(response, { resolved: layers, auth: outgoing.auth, environment }), tests: report(runs), extraction, resolvedUrl, operation: contractRun?.operation || '', spec: contractRun?.spec || '', sent: { request: outgoing, variables: variablesText(state, request, referenced) } }
   }
 
   return async function execute(original, sendId, prompts = askEveryTime) {
     const runs = []
     const trace = createTrace()
-    const outcome = await perform(original, sendId, runs, trace, prompts)
+    const controller = new AbortController()
+    executions.set(sendId, controller)
+    let outcome
+    try {
+      outcome = await perform(original, sendId, runs, trace, prompts, controller.signal)
+    } finally {
+      if (executions.get(sendId) === controller) executions.delete(sendId)
+    }
     const logs = runs.flatMap((run) => run.logs)
-    if (logs.length > 0) store().appendConsole(consoleGroup(original, logs, ++consoleSequence))
+    if (logs.length > 0) state().appendConsole(consoleGroup(original, logs, ++consoleSequence))
     return { ...outcome, response: withActivity(outcome.response, trace.entries) }
   }
 }

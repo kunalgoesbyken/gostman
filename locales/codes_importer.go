@@ -59,6 +59,7 @@ const (
 	ImporterLinkSkipped                  Code = "importerMessages.linkSkipped"
 	ImporterLinkWithoutSource            Code = "importerMessages.linkWithoutSource"
 	ImporterLiquidFilters                Code = "importerMessages.liquidFilters"
+	ImporterLiteralCredentials           Code = "importerMessages.literalCredentials"
 	ImporterMaxRedirects                 Code = "importerMessages.maxRedirects"
 	ImporterNotFormat                    Code = "importerMessages.notFormat"
 	ImporterNotRecognized                Code = "importerMessages.notRecognized"

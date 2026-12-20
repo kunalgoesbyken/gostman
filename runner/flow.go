@@ -59,7 +59,7 @@ func (r *Result) flag(message string) {
 }
 
 func (c *schedule) locate(current unit, target string) (int, error) {
-	selector := Options{Only: []string{target}}
+	selector := Options{Selection: Selection{Only: []string{target}}}
 	for cursor, index := range current.indexes {
 		request := c.planned.requests[index]
 		if selector.selects(request, c.planned.folderNames[request.FolderID]) {

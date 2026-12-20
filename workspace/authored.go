@@ -69,6 +69,11 @@ func (w *Workspace) AgentAuthored() (map[string]bool, error) {
 func (w *Workspace) MarkAgentAuthored(ids ...string) error {
 	w.mu.Lock()
 	defer w.mu.Unlock()
+	unlock, err := w.lockLedgers()
+	if err != nil {
+		return err
+	}
+	defer unlock()
 	authored, err := w.readAgentLedger()
 	if err != nil {
 		return err
@@ -109,6 +114,11 @@ func (w *Workspace) MarkAgentVariables(environmentID string, values map[string]s
 	}
 	w.mu.Lock()
 	defer w.mu.Unlock()
+	unlock, err := w.lockLedgers()
+	if err != nil {
+		return err
+	}
+	defer unlock()
 	written, err := w.readVariableLedger()
 	if err != nil {
 		return err

@@ -88,7 +88,7 @@ type CommentSet struct {
 }
 
 func isPlainSegment(name string) bool {
-	if name == "" || len(name) > segmentLimit || isDeviceName(strings.ToLower(name)) {
+	if name == "" || len(name) > segmentLimit || IsDeviceName(strings.ToLower(name)) {
 		return false
 	}
 	for _, r := range name {

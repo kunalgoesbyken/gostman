@@ -53,14 +53,7 @@ func writeWindowState(state windowState) error {
 	if err != nil {
 		return err
 	}
-	if err := os.MkdirAll(appFolder, 0755); err != nil {
-		return err
-	}
-	staged := windowStatePath() + ".tmp"
-	if err := os.WriteFile(staged, content, 0644); err != nil {
-		return err
-	}
-	return os.Rename(staged, windowStatePath())
+	return replacePrivateFile(windowStatePath(), content)
 }
 
 func startingWindow(state windowState, remembered bool) (width, height int, start options.WindowStartState) {

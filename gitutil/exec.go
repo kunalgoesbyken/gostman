@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/kunalgoesbyken/gostman/childproc"
@@ -19,6 +20,8 @@ const (
 	localTimeout    = 30 * time.Second
 	networkTimeout  = 3 * time.Minute
 	outputLimit     = 8 << 20
+	configFlag      = "-c"
+	filterSection   = "filter"
 	installHint     = "Git was not found on this computer. Install it from https://git-scm.com/downloads and restart Gostman."
 	credentialsHint = "Git could not authenticate. Gostman never asks for passwords: sign in through your git credential helper or add your SSH key to the ssh-agent, then try again."
 )
@@ -46,6 +49,13 @@ type Repo struct {
 	Scope      string
 	Restricted bool
 	index      string
+	filters    *filterCache
+}
+
+type filterCache struct {
+	mu        sync.Mutex
+	overrides []string
+	known     bool
 }
 
 type Error struct {
@@ -76,17 +86,6 @@ func environment() []string {
 	)
 }
 
-type cappedBuffer struct {
-	bytes.Buffer
-}
-
-func (b *cappedBuffer) Write(p []byte) (int, error) {
-	if b.Len() < outputLimit {
-		b.Buffer.Write(p)
-	}
-	return len(p), nil
-}
-
 func describeFailure(stderr, stdout string, runErr error) error {
 	text := strings.TrimSpace(Redact(stderr))
 	if text == "" {
@@ -105,18 +104,36 @@ func describeFailure(stderr, stdout string, runErr error) error {
 }
 
 func (r Repo) hardening() []string {
-	args := []string{"--literal-pathspecs", "--no-pager", "-c", "core.quotepath=off", "-c", "core.fsmonitor=false", "-c", "protocol.ext.allow=never", "-c", "protocol.fd.allow=never"}
+	args := []string{"--literal-pathspecs", "--no-pager", configFlag, "core.quotepath=off", configFlag, "core.fsmonitor=false", configFlag, "protocol.ext.allow=never", configFlag, "protocol.fd.allow=never"}
 	if !r.Restricted {
 		return args
 	}
-	out, err := r.exec(context.Background(), localTimeout, nil, "config", "--local", "--name-only", "--get-regexp", `^filter\.`)
-	if err != nil {
-		return args
+	return append(args, r.filterOverrides()...)
+}
+
+func (r Repo) filterOverrides() []string {
+	if r.filters == nil {
+		overrides, _ := r.disabledFilters()
+		return overrides
 	}
+	r.filters.mu.Lock()
+	defer r.filters.mu.Unlock()
+	if !r.filters.known {
+		r.filters.overrides, r.filters.known = r.disabledFilters()
+	}
+	return r.filters.overrides
+}
+
+func (r Repo) disabledFilters() ([]string, bool) {
+	out, err := r.exec(context.Background(), localTimeout, nil, "config", "--local", "--name-only", "--list")
+	if err != nil {
+		return nil, false
+	}
+	var overrides []string
 	seen := map[string]bool{}
 	for _, key := range strings.Fields(out) {
 		parts := strings.Split(key, ".")
-		if len(parts) < 3 {
+		if len(parts) < 3 || parts[0] != filterSection {
 			continue
 		}
 		driver := strings.Join(parts[1:len(parts)-1], ".")
@@ -125,10 +142,22 @@ func (r Repo) hardening() []string {
 		}
 		seen[driver] = true
 		for _, hook := range []string{"clean", "smudge", "process"} {
-			args = append(args, "-c", "filter."+driver+"."+hook+"=")
+			overrides = append(overrides, configFlag, "filter."+driver+"."+hook+"=")
 		}
 	}
-	return args
+	return overrides, true
+}
+
+func subcommand(args []string) string {
+	for index := 0; index < len(args); index++ {
+		switch {
+		case args[index] == configFlag:
+			index++
+		case !strings.HasPrefix(args[index], "-"):
+			return args[index]
+		}
+	}
+	return ""
 }
 
 func (r Repo) exec(ctx context.Context, timeout time.Duration, stdin []byte, args ...string) (string, error) {
@@ -147,14 +176,17 @@ func (r Repo) exec(ctx context.Context, timeout time.Duration, stdin []byte, arg
 	if stdin != nil {
 		command.Stdin = bytes.NewReader(stdin)
 	}
-	var stdout, stderr cappedBuffer
-	command.Stdout, command.Stderr = &stdout, &stderr
+	stdout, stderr := childproc.Capped(outputLimit), childproc.Capped(outputLimit)
+	command.Stdout, command.Stderr = stdout, stderr
 	err := command.Run()
 	if errors.Is(ctx.Err(), context.DeadlineExceeded) {
-		return stdout.String(), &Error{Message: fmt.Sprintf("git %s took longer than %s and was stopped", args[len(args)-1], timeout)}
+		return stdout.String(), &Error{Message: fmt.Sprintf("git %s took longer than %s and was stopped", subcommand(args), timeout)}
 	}
 	if err != nil {
 		return stdout.String(), describeFailure(stderr.String(), stdout.String(), err)
+	}
+	if stdout.Truncated() {
+		return "", &Error{Message: fmt.Sprintf("git %s printed more than %d MiB, which is too much to show", subcommand(args), outputLimit>>20)}
 	}
 	return stdout.String(), nil
 }
@@ -202,7 +234,7 @@ func Open(dir string, restricted bool) (Repo, error) {
 	}
 	top := filepath.Clean(strings.TrimSpace(lines[0]))
 	scope := strings.TrimSuffix(strings.TrimRight(lines[1], "\r"), "/")
-	return Repo{Dir: top, Scope: scope, Restricted: restricted}, nil
+	return Repo{Dir: top, Scope: scope, Restricted: restricted, filters: &filterCache{}}, nil
 }
 
 func (r Repo) scoped(args ...string) []string {

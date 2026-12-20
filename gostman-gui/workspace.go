@@ -24,6 +24,11 @@ const (
 	noFolderChosen  = "choose a folder first"
 	fallbackNotice  = "The folder %s could not be opened: %v. The collection saved on this computer is shown instead."
 	untrustedFiles  = "this folder is not trusted yet, so its requests cannot read files; trust the folder first"
+	trustDeclined   = "trust was not granted"
+	trustTitle      = "Trust this folder?"
+	trustMessage    = "Trusting %s lets its requests and scripts read files on this computer, start programs and open raw network connections. Only trust a folder from a source you know."
+	trustYes        = "Yes"
+	trustNo         = "No"
 
 	renamedEnvironment = "The environment %q of %q is saved as %q, because a folder workspace keeps one list of environments and another one has the same name."
 )
@@ -44,35 +49,19 @@ type folderStore struct {
 	folder *workspace.Workspace
 }
 
-func toFileRequests(requests []Request) []workspace.Request {
-	converted := make([]workspace.Request, len(requests))
-	for i, request := range requests {
-		converted[i] = workspace.Request(request)
-	}
-	return converted
-}
-
 func toFileFolders(folders []Folder) []workspace.Folder {
 	converted := make([]workspace.Folder, len(folders))
 	for i, folder := range folders {
-		converted[i] = workspace.Folder{Id: folder.Id, Name: folder.Name, ParentId: folder.ParentId, SortOrder: folder.SortOrder, Variables: folder.Variables, Color: folder.Color, Tags: folder.Tags, Settings: folder.Settings, CollectionVariables: folder.CollectionVariables, CollectionVariablesMeta: folder.CollectionVariablesMeta}
-	}
-	return converted
-}
-
-func toFileEnvironments(environments []Environment) []workspace.Environment {
-	converted := make([]workspace.Environment, len(environments))
-	for i, environment := range environments {
-		converted[i] = workspace.Environment(environment)
+		converted[i] = folder.Folder
 	}
 	return converted
 }
 
 func toFileCollection(data SavedData) workspace.Collection {
 	return workspace.Collection{
-		Requests:      toFileRequests(data.Requests),
+		Requests:      data.Requests,
 		Folders:       toFileFolders(data.Folders),
-		Environments:  toFileEnvironments(data.Environments),
+		Environments:  data.Environments,
 		Variables:     data.CollectionVariables,
 		VariablesMeta: data.CollectionVariablesMeta,
 		Settings:      data.CollectionSettings,
@@ -92,7 +81,7 @@ func withoutBlankAuth(request Request) Request {
 func fromFileRequests(loaded []workspace.Request, memory workspaceMemory) []Request {
 	requests := make([]Request, len(loaded))
 	for i, request := range loaded {
-		requests[i] = withoutBlankAuth(memory.withTokens(Request(request)))
+		requests[i] = withoutBlankAuth(memory.withTokens(request))
 	}
 	return requests
 }
@@ -100,17 +89,9 @@ func fromFileRequests(loaded []workspace.Request, memory workspaceMemory) []Requ
 func fromFileFolders(loaded []workspace.Folder, memory workspaceMemory) []Folder {
 	folders := make([]Folder, len(loaded))
 	for i, folder := range loaded {
-		folders[i] = Folder{Id: folder.Id, Name: folder.Name, ParentId: folder.ParentId, SortOrder: folder.SortOrder, Variables: folder.Variables, Color: folder.Color, Tags: folder.Tags, Settings: folder.Settings, CollectionVariables: folder.CollectionVariables, CollectionVariablesMeta: folder.CollectionVariablesMeta, IsOpen: !memory.isCollapsed(folder.Id)}
+		folders[i] = Folder{Folder: folder, IsOpen: !memory.isCollapsed(folder.Id)}
 	}
 	return folders
-}
-
-func fromFileEnvironments(loaded []workspace.Environment) []Environment {
-	environments := make([]Environment, len(loaded))
-	for i, environment := range loaded {
-		environments[i] = Environment(environment)
-	}
-	return environments
 }
 
 func (s folderStore) collection(data SavedData) (SavedData, error) {
@@ -122,7 +103,7 @@ func (s folderStore) collection(data SavedData) (SavedData, error) {
 	data.Variables = ""
 	data.Requests = fromFileRequests(loaded.Requests, memory)
 	data.Folders = fromFileFolders(loaded.Folders, memory)
-	data.Environments = fromFileEnvironments(loaded.Environments)
+	data.Environments = loaded.Environments
 	data.ActiveEnvironmentId = memory.ActiveEnvironmentId
 	data.CollectionVariables = loaded.Variables
 	data.CollectionVariablesMeta = loaded.VariablesMeta
@@ -147,7 +128,7 @@ func (s folderStore) saveRequests(requests []Request) error {
 	if err := s.remember(func(memory *workspaceMemory) { memory.keepTokens(requests) }); err != nil {
 		return err
 	}
-	return s.write(func() error { return s.folder.SaveRequests(toFileRequests(requests)) })
+	return s.write(func() error { return s.folder.SaveRequests(requests) })
 }
 
 func (s folderStore) deleteRequests(ids []string) error {
@@ -180,7 +161,7 @@ func (s folderStore) saveEnvironments(environments []Environment, activeId strin
 	if isUntouchedDefault(environments) && len(s.folder.Collection().Environments) == 0 {
 		return nil
 	}
-	return s.write(func() error { return s.folder.SaveEnvironments(toFileEnvironments(environments)) })
+	return s.write(func() error { return s.folder.SaveEnvironments(environments) })
 }
 
 func (s folderStore) saveVariables(text, meta string) error {
@@ -481,10 +462,29 @@ func (a *App) AttachmentSize(path string) (int64, error) {
 	return info.Size(), nil
 }
 
+func (a *App) confirmTrust(root string) (bool, error) {
+	answer, err := wailsruntime.MessageDialog(a.ctx, wailsruntime.MessageDialogOptions{
+		Type:          wailsruntime.QuestionDialog,
+		Title:         trustTitle,
+		Message:       fmt.Sprintf(trustMessage, root),
+		Buttons:       []string{trustYes, trustNo},
+		DefaultButton: trustNo,
+		CancelButton:  trustNo,
+	})
+	return answer == trustYes, err
+}
+
 func (a *App) TrustWorkspace() error {
 	store, isFolder := storage.current().(folderStore)
-	if !isFolder {
+	if !isFolder || trustedFolder(store.folder.Root()) {
 		return nil
+	}
+	confirmed, err := a.confirmTrust(store.folder.Root())
+	if err != nil {
+		return err
+	}
+	if !confirmed {
+		return errors.New(trustDeclined)
 	}
 	return store.remember(trust)
 }

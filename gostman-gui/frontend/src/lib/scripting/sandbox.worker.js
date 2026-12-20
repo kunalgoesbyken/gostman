@@ -3,6 +3,7 @@ import { installFromMessage } from '../i18n/core'
 import { contractChecks } from '../specs/contract'
 import { flowTurn } from '../flows/engine'
 import { runJob } from './job'
+import { errorLine, printable } from './console'
 import { MESSAGE_REPLY, MESSAGE_RESULT, MESSAGE_SEND } from './messages'
 
 const BLOCKED_GLOBALS = [
@@ -34,8 +35,23 @@ self.hostSend = (target) => new Promise((resolve, reject) => {
   self.postMessage({ type: MESSAGE_SEND, id: sequence, target })
 })
 
+const failure = (error) => {
+  const message = error instanceof Error ? error.message : printable(error)
+  return { tests: [], logs: [errorLine(message)], error: message }
+}
+
+async function runSafely(job) {
+  try {
+    return await run(job)
+  } catch (error) {
+    return failure(error)
+  }
+}
+
 function settle({ id, response, error }) {
-  const { resolve, reject } = pending.get(id)
+  const entry = pending.get(id)
+  if (!entry) return
+  const { resolve, reject } = entry
   pending.delete(id)
   if (error) reject(new Error(error))
   else resolve(response)
@@ -47,5 +63,5 @@ self.onmessage = async ({ data }) => {
     settle(data)
     return
   }
-  self.postMessage({ type: MESSAGE_RESULT, result: await run(data.job) })
+  self.postMessage({ type: MESSAGE_RESULT, result: await runSafely(data.job) })
 }

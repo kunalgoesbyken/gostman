@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import { BLOCK_AXIS, clamp, paneWidthStyle, paneWidthValue, rememberPaneWidth, rememberedPaneWidth, widestPaneFor } from "../lib/shell/layout"
-import { isRtl } from "./direction"
+import { isRtl } from "../lib/shell/direction"
 
 const KEY_STEP_PX = 16
 const PRIMARY_BUTTON = 0

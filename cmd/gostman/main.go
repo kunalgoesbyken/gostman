@@ -2,12 +2,14 @@ package main
 
 import (
 	"context"
+	"flag"
 	"fmt"
 	"io"
 	"os"
 	"os/signal"
 	"runtime/debug"
 	"strings"
+	"syscall"
 
 	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/versioncheck"
@@ -17,6 +19,7 @@ const (
 	exitPassed = 0
 	exitFailed = 1
 	exitUsage  = 2
+	exitHelp   = -1
 	exitUnsent = 3
 
 	programName    = "gostman"
@@ -629,8 +632,9 @@ export
 Exit codes:
   0  every request and check passed; for a flow, it reached its end (scan,
      lint, load: no threshold reached)
-  1  a check, a script or an MCP tool call failed, or the run was interrupted
-     (scan, lint, load: a threshold was reached)
+  1  a check, a script or an MCP tool call failed, the run was interrupted, or
+     the report or output could not be written (scan, lint, load: a threshold
+     was reached)
   2  the command or the input is wrong
   3  a request got no response: it could not be sent, the connection failed
      or timed out (run and send)
@@ -653,6 +657,9 @@ func main() {
 }
 
 func misuse(stderr io.Writer, message string) int {
+	if message == flag.ErrHelp.Error() {
+		return exitHelp
+	}
 	fmt.Fprintf(stderr, "%s: %s\n%s\n", programName, plainFlagMessage(message), usageHint)
 	return exitUsage
 }
@@ -700,8 +707,8 @@ func asksForHelp(arguments []string) bool {
 	return false
 }
 
-func interruptible() (context.Context, func()) {
-	ctx, release := signal.NotifyContext(context.Background(), os.Interrupt)
+func interruptContext() (context.Context, func()) {
+	ctx, release := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	context.AfterFunc(ctx, release)
 	return ctx, release
 }
@@ -710,10 +717,15 @@ func dispatch(arguments []string, stdout, stderr *os.File) int {
 	if len(arguments) == 0 {
 		return misuse(stderr, "name a command")
 	}
-	if asksForHelp(arguments[1:]) {
-		fmt.Fprint(stdout, helpFor(arguments[0]))
-		return exitPassed
+	code := route(arguments, stdout, stderr)
+	if code != exitHelp {
+		return code
 	}
+	fmt.Fprint(stdout, helpFor(arguments[0]))
+	return exitPassed
+}
+
+func route(arguments []string, stdout, stderr *os.File) int {
 	switch arguments[0] {
 	case "run":
 		return runCommand(arguments[1:], stdout, stderr)
@@ -760,6 +772,9 @@ func dispatch(arguments []string, stdout, stderr *os.File) int {
 	case "init":
 		return initCommand(arguments[1:], stdout, stderr)
 	case "version", "--version":
+		if asksForHelp(arguments[1:]) {
+			return exitHelp
+		}
 		fmt.Fprintln(stdout, currentVersion())
 		if notice := versioncheck.OwnNotice(currentVersion()); notice != "" {
 			fmt.Fprintf(stderr, "%s: %s\n", programName, notice)

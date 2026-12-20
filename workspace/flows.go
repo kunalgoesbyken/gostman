@@ -20,8 +20,6 @@ const (
 	flowIdPrefix     = "flow-"
 )
 
-var flowKeys = map[string]bool{"id": true, "name": true, "description": true, "maxSends": true, "variables": true, "outputs": true, "steps": true}
-
 type FlowCheck struct {
 	Expression string      `json:"expression,omitempty" yaml:"expression,omitempty"`
 	Operator   string      `json:"operator,omitempty" yaml:"operator,omitempty"`
@@ -142,9 +140,8 @@ type Flow struct {
 }
 
 type flowEntry struct {
-	flow   Flow
-	path   string
-	extras []*yaml.Node
+	flow Flow
+	path string
 }
 
 func IsFlowFile(relative string) bool {
@@ -196,24 +193,31 @@ func readFlow(root *yaml.Node) (flowEntry, error) {
 	if err := root.Decode(&entry.flow); err != nil {
 		return entry, &fileError{line: root.Line, message: strings.TrimPrefix(err.Error(), "yaml: ")}
 	}
-	for index := 0; index+1 < len(root.Content); index += 2 {
-		if !flowKeys[root.Content[index].Value] {
-			entry.extras = append(entry.extras, root.Content[index], root.Content[index+1])
-		}
-	}
 	if entry.flow.Steps == nil {
 		entry.flow.Steps = []FlowStep{}
 	}
 	return entry, nil
 }
 
-func encodeFlow(entry flowEntry) ([]byte, error) {
-	var root yaml.Node
-	if err := root.Encode(entry.flow); err != nil {
-		return nil, err
+func readFlowContent(root *yaml.Node) (Flow, error) {
+	entry, err := readFlow(root)
+	return entry.flow, err
+}
+
+func encodeFlow(flow Flow, previous []byte) ([]byte, error) {
+	before, _ := parseDocument(previous)
+	build := func(builder nodeBuilder) *yaml.Node {
+		root := &yaml.Node{}
+		if err := root.Encode(flow); err != nil {
+			return mappingNode()
+		}
+		graftUnknownKeys(before, root, reflect.TypeOf(flow))
+		if builder.quoteEverything {
+			quoteStrings(root)
+		}
+		return root
 	}
-	root.Content = append(root.Content, entry.extras...)
-	return encodeDocument(&root)
+	return encodeVerified(build, readFlowContent)
 }
 
 func (s *scanner) flowFiles() {
@@ -300,7 +304,11 @@ func (w *Workspace) storeFlow(flow Flow) error {
 	if isStored {
 		return nil
 	}
-	content, err := encodeFlow(flowEntry{flow: flow, extras: entry.extras})
+	var previous []byte
+	if entry.path != "" {
+		previous, _ = w.disk.read(target)
+	}
+	content, err := encodeFlow(flow, previous)
 	if err != nil {
 		return fmt.Errorf("%s: %w", flow.Name, err)
 	}
@@ -321,6 +329,7 @@ func (w *Workspace) dropFlows(kept map[string]bool) error {
 			return err
 		}
 		delete(w.flows, id)
+		w.forgetShown(shownFlow, id)
 	}
 	return nil
 }
@@ -328,6 +337,7 @@ func (w *Workspace) dropFlows(kept map[string]bool) error {
 func (w *Workspace) SaveFlows(flows []Flow) error {
 	w.mu.Lock()
 	defer w.mu.Unlock()
+	defer w.beginListing()()
 	if directoryHoldsRequests(w.disk, FlowsDirectory) {
 		return errors.New("the flows folder of this workspace holds requests, so flows cannot be saved there; rename that folder first")
 	}
@@ -342,7 +352,9 @@ func (w *Workspace) SaveFlows(flows []Flow) error {
 		if err := w.storeFlow(flow); err != nil {
 			return err
 		}
+		w.markShown(shownFlow, flow.Id)
 	}
+	keepUnseen(w, shownFlow, w.flows, kept)
 	return w.dropFlows(kept)
 }
 

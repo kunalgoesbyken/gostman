@@ -180,17 +180,41 @@ func saveSection[T any](s section, items []T) error {
 }
 
 func writeAtomic(path, label string, content []byte) error {
-	if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
-		return fmt.Errorf("failed to create directory: %w", err)
-	}
-	temporary := path + ".tmp"
-	if err := os.WriteFile(temporary, content, 0644); err != nil {
+	if err := replacePrivateFile(path, content); err != nil {
 		return fmt.Errorf("failed to write %s: %w", label, err)
 	}
-	if err := os.Rename(temporary, path); err != nil {
-		return fmt.Errorf("failed to replace %s: %w", label, err)
-	}
 	return nil
+}
+
+func replacePrivateFile(path string, content []byte) error {
+	folder := filepath.Dir(path)
+	if err := os.MkdirAll(folder, privateFolder); err != nil {
+		return err
+	}
+	if err := os.Chmod(folder, privateFolder); err != nil {
+		return err
+	}
+	temporary := path + ".tmp"
+	if err := writeSynced(temporary, content); err != nil {
+		_ = os.Remove(temporary)
+		return err
+	}
+	return os.Rename(temporary, path)
+}
+
+func writeSynced(path string, content []byte) error {
+	file, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, privateFile)
+	if err != nil {
+		return err
+	}
+	_, err = file.Write(content)
+	if err == nil {
+		err = file.Sync()
+	}
+	if closeErr := file.Close(); err == nil {
+		err = closeErr
+	}
+	return err
 }
 
 func writeStored(stored storedData) error {

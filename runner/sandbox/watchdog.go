@@ -1,6 +1,7 @@
 package sandbox
 
 import (
+	"runtime"
 	"runtime/metrics"
 	"sync"
 	"time"
@@ -12,6 +13,7 @@ const (
 	memoryAllowance = 512 << 20
 	memoryInterval  = 50 * time.Millisecond
 
+	liveHeapMetric    = "/gc/heap/live:bytes"
 	heapObjectsMetric = "/memory/classes/heap/objects:bytes"
 )
 
@@ -24,16 +26,28 @@ type watchdog struct {
 	done     chan struct{}
 }
 
-func heapInUse() uint64 {
-	sample := []metrics.Sample{{Name: heapObjectsMetric}}
+func readMetric(name string) uint64 {
+	sample := []metrics.Sample{{Name: name}}
 	metrics.Read(sample)
 	return sample[0].Value.Uint64()
+}
+
+func liveHeap() uint64 {
+	return readMetric(liveHeapMetric)
+}
+
+func overCeiling(ceiling uint64) bool {
+	if readMetric(heapObjectsMetric) <= ceiling {
+		return false
+	}
+	runtime.GC()
+	return liveHeap() > ceiling
 }
 
 func watch(vm *goja.Runtime, limit time.Duration) *watchdog {
 	guard := &watchdog{vm: vm, ticker: time.NewTicker(memoryInterval), done: make(chan struct{})}
 	guard.timer = time.AfterFunc(limit, func() { guard.interrupt(errExpired) })
-	ceiling := heapInUse() + memoryAllowance
+	ceiling := liveHeap() + memoryAllowance
 	go guard.audit(ceiling)
 	return guard
 }
@@ -44,7 +58,7 @@ func (w *watchdog) audit(ceiling uint64) {
 		case <-w.done:
 			return
 		case <-w.ticker.C:
-			if heapInUse() > ceiling {
+			if overCeiling(ceiling) {
 				w.interrupt(errMemory)
 				return
 			}

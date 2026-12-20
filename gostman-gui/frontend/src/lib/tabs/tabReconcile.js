@@ -1,5 +1,6 @@
 import { withoutActiveContent } from '../secrets/activeContent'
 import { isRequestDirty } from '../request/requestChanges'
+import { withSavedAuthSecrets } from '../auth/authSecrets'
 
 const byId = (items) => new Map(items.map((item) => [item.id, item]))
 
@@ -38,7 +39,15 @@ export function reconcileTabs(tabs, previousRequests, requests, folders, wasRest
     return changedUnderDraft || diskChange ? current : null
   }
 
-  return tabs.map((tab) => ({
+  const withSavedSecrets = (tab) => {
+    const current = tab.strippedAuth && tab.request.id ? saved.get(tab.request.id) : null
+    if (!current) return tab
+    const { strippedAuth, ...rest } = tab
+    const filled = (request) => ({ ...request, auth: withSavedAuthSecrets(request.auth, current.auth, strippedAuth) })
+    return { ...rest, request: filled(tab.request), ...(tab.vanished && { vanished: filled(tab.vanished) }) }
+  }
+
+  return tabs.map(withSavedSecrets).map((tab) => ({
     ...tab,
     request: inKnownFolder(refresh(tab)),
     diskChange: diskChangeOf(tab),

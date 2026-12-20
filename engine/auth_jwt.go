@@ -19,6 +19,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/kunalgoesbyken/gostman/engine/dynamic"
 )
 
 const (
@@ -147,7 +149,7 @@ func applyASAP(config ASAPAuth, substitute func(string) string, headers []pair) 
 		return headers, err
 	}
 	now := clock()
-	claims["iss"], claims["aud"], claims["jti"] = issuer, audience, newGUID()
+	claims["iss"], claims["aud"], claims["jti"] = issuer, audience, dynamic.NewGUID()
 	claims["iat"], claims["exp"] = now.Unix(), now.Add(lifetime).Unix()
 	if subject := strings.TrimSpace(substitute(config.Subject)); subject != "" {
 		claims["sub"] = subject

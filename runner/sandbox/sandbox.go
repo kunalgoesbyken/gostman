@@ -1,19 +1,30 @@
 package sandbox
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"time"
 )
 
-const (
-	limitExport       = "TIMEOUT_MS"
-	allowanceExport   = "scriptAllowance"
-	extractExport     = "extractAllowance"
-	sendTimeoutExport = "SEND_TIMEOUT_MS"
-	sendsExport       = "MAX_SENDS"
-	stepsExport       = "MAX_FLOW_STEPS"
-)
+const internalLimit = time.Minute
+
+type stopped struct {
+	message string
+	cause   error
+}
+
+func (e *stopped) Error() string {
+	return e.message
+}
+
+func (e *stopped) Unwrap() error {
+	return e.cause
+}
+
+func spoiled(err error) bool {
+	return errors.Is(err, errExpired) || errors.Is(err, errMemory) || errors.Is(err, errPanicked)
+}
 
 type Limits struct {
 	SendTimeout time.Duration
@@ -40,25 +51,26 @@ func New() (*Sandbox, error) {
 	return around(boot())
 }
 
-func Spare() (*Sandbox, error) {
-	return around(spares.take())
+func Spare(ctx context.Context) (*Sandbox, error) {
+	return around(spares.take(ctx))
 }
 
 func around(shared *machine, err error) (*Sandbox, error) {
 	if err != nil {
 		return nil, err
 	}
-	sandbox := &Sandbox{
-		shared:   shared,
-		standard: Allowance{Limit: shared.exports.Get(limitExport).ToInteger()},
+	return &Sandbox{
+		shared: shared,
+		standard: Allowance{
+			Limit:   internalLimit.Milliseconds(),
+			Message: fmt.Sprintf("the script runtime took more than %d seconds on its own work and was stopped", int(internalLimit.Seconds())),
+		},
 		limits: Limits{
 			SendTimeout: time.Duration(shared.exports.Get(sendTimeoutExport).ToInteger()) * time.Millisecond,
 			Sends:       int(shared.exports.Get(sendsExport).ToInteger()),
 			FlowSteps:   int(shared.exports.Get(stepsExport).ToInteger()),
 		},
-	}
-	sandbox.standard, err = sandbox.Allowance(sandbox.standard.Limit, true)
-	return sandbox, err
+	}, nil
 }
 
 func (s *Sandbox) Allowance(milliseconds int64, script bool) (Allowance, error) {
@@ -90,14 +102,14 @@ func (s *Sandbox) Shared(allowance Allowance, function string, result any, argum
 		s.shared = shared
 	}
 	err := s.run(s.shared, allowance, function, result, arguments)
-	if err != nil {
+	if spoiled(err) {
 		s.shared = nil
 	}
 	return err
 }
 
-func (s *Sandbox) Isolated(allowance Allowance, bridge Bridge, function string, result any, arguments ...any) error {
-	isolated, err := spares.take()
+func (s *Sandbox) Isolated(ctx context.Context, allowance Allowance, bridge Bridge, function string, result any, arguments ...any) error {
+	isolated, err := spares.take(ctx)
 	if err != nil {
 		return err
 	}
@@ -110,10 +122,10 @@ func (s *Sandbox) Isolated(allowance Allowance, bridge Bridge, function string, 
 func (s *Sandbox) run(target *machine, allowance Allowance, function string, result any, arguments []any) error {
 	encoded, err := target.invoke(function, allowance.duration(), arguments)
 	if errors.Is(err, errExpired) {
-		return errors.New(allowance.Message)
+		return &stopped{message: allowance.Message, cause: errExpired}
 	}
 	if errors.Is(err, errMemory) {
-		return fmt.Errorf("The script used more than %d MB of memory and was stopped.", memoryAllowance>>20)
+		return &stopped{message: fmt.Sprintf("the script used more than %d MB of memory and was stopped", memoryAllowance>>20), cause: errMemory}
 	}
 	if err != nil {
 		return err

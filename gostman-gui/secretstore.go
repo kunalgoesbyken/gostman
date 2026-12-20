@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"log"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -25,43 +26,84 @@ const (
 	vaultIndexName  = "secrets-index.json"
 	vaultKeyBytes   = 32
 	privateFile     = 0o600
+	privateFolder   = 0o700
+
+	fallbackVaultNotice = "The system keychain could not store a secret, so it was saved in an encrypted file in the Gostman data folder instead. The key for that file is stored next to it."
 )
+
+var errSecretNotFound = errors.New("the secret is not stored")
 
 type secretVault struct {
 	mu         sync.Mutex
 	directory  string
 	useKeyring bool
+	unreadable map[string]bool
+	fellBack   bool
 }
 
-var vault = &secretVault{directory: appFolder, useKeyring: true}
+var vault = &secretVault{directory: appFolder, useKeyring: true, unreadable: map[string]bool{}}
 
 func (v *secretVault) path(name string) string {
 	return filepath.Join(v.directory, name)
 }
 
 func (v *secretVault) get(key string) (string, bool) {
+	value, err := v.lookup(key)
+	return value, err == nil
+}
+
+func (v *secretVault) lookup(key string) (string, error) {
 	v.mu.Lock()
 	defer v.mu.Unlock()
+	value, err := v.read(key)
+	if err != nil && !errors.Is(err, errSecretNotFound) {
+		v.unreadable[key] = true
+	} else {
+		delete(v.unreadable, key)
+	}
+	return value, err
+}
+
+func (v *secretVault) read(key string) (string, error) {
+	var keychainErr error
 	if v.useKeyring {
-		if value, err := keyring.Get(keychainService, key); err == nil {
-			return value, true
+		value, err := keyring.Get(keychainService, key)
+		if err == nil {
+			return value, nil
+		}
+		if !errors.Is(err, keyring.ErrNotFound) {
+			keychainErr = err
 		}
 	}
 	values, err := v.readFile()
 	if err != nil {
-		return "", false
+		return "", err
 	}
-	value, found := values[key]
-	return value, found
+	if value, found := values[key]; found {
+		return value, nil
+	}
+	if keychainErr != nil {
+		return "", keychainErr
+	}
+	return "", errSecretNotFound
+}
+
+func (v *secretVault) isUnreadable(key string) bool {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	return v.unreadable[key]
 }
 
 func (v *secretVault) set(key, value string) error {
 	v.mu.Lock()
 	defer v.mu.Unlock()
+	delete(v.unreadable, key)
 	if v.useKeyring {
-		if err := keyring.Set(keychainService, key, value); err == nil {
+		err := keyring.Set(keychainService, key, value)
+		if err == nil {
 			return v.dropFromFile(key)
 		}
+		v.announceFallback(err)
 	}
 	values, err := v.readFile()
 	if err != nil {
@@ -69,6 +111,15 @@ func (v *secretVault) set(key, value string) error {
 	}
 	values[key] = value
 	return v.writeFile(values)
+}
+
+func (v *secretVault) announceFallback(cause error) {
+	log.Printf("the keychain could not store a secret: %v", cause)
+	if v.fellBack {
+		return
+	}
+	v.fellBack = true
+	storage.announce(fallbackVaultNotice)
 }
 
 func (v *secretVault) remove(key string) error {
@@ -110,20 +161,31 @@ func (v *secretVault) dropFromFile(key string) error {
 	return v.writeFile(values)
 }
 
-func (v *secretVault) cipher() (cipher.AEAD, error) {
+func (v *secretVault) vaultKey() ([]byte, error) {
 	key, err := os.ReadFile(v.path(vaultKeyName))
 	if errors.Is(err, fs.ErrNotExist) {
-		key = make([]byte, vaultKeyBytes)
-		if _, err := rand.Read(key); err != nil {
-			return nil, err
-		}
-		if err := os.MkdirAll(v.directory, 0o755); err != nil {
-			return nil, err
-		}
-		if err := os.WriteFile(v.path(vaultKeyName), key, privateFile); err != nil {
-			return nil, err
-		}
-	} else if err != nil {
+		return v.createKey()
+	}
+	if err != nil {
+		return nil, err
+	}
+	if len(key) != vaultKeyBytes {
+		return nil, fmt.Errorf("the secrets key file is damaged: it holds %d bytes instead of %d", len(key), vaultKeyBytes)
+	}
+	return key, nil
+}
+
+func (v *secretVault) createKey() ([]byte, error) {
+	key := make([]byte, vaultKeyBytes)
+	if _, err := rand.Read(key); err != nil {
+		return nil, err
+	}
+	return key, replacePrivateFile(v.path(vaultKeyName), key)
+}
+
+func (v *secretVault) cipher() (cipher.AEAD, error) {
+	key, err := v.vaultKey()
+	if err != nil {
 		return nil, err
 	}
 	block, err := aes.NewCipher(key)
@@ -173,15 +235,7 @@ func (v *secretVault) writeFile(values map[string]string) error {
 	if _, err := rand.Read(nonce); err != nil {
 		return err
 	}
-	sealed := aead.Seal(nonce, nonce, plain, nil)
-	if err := os.MkdirAll(v.directory, 0o755); err != nil {
-		return err
-	}
-	temporary := v.path(vaultFileName) + ".tmp"
-	if err := os.WriteFile(temporary, sealed, privateFile); err != nil {
-		return err
-	}
-	return os.Rename(temporary, v.path(vaultFileName))
+	return replacePrivateFile(v.path(vaultFileName), aead.Seal(nonce, nonce, plain, nil))
 }
 
 func (v *secretVault) readIndex() map[string]string {
@@ -198,10 +252,7 @@ func (v *secretVault) writeIndex(index map[string]string) error {
 	if err != nil {
 		return err
 	}
-	if err := os.MkdirAll(v.directory, 0o755); err != nil {
-		return err
-	}
-	return os.WriteFile(v.path(vaultIndexName), content, privateFile)
+	return replacePrivateFile(v.path(vaultIndexName), content)
 }
 
 func (v *secretVault) reconcile(scope string, wanted map[string]bool) error {
@@ -348,7 +399,7 @@ func (v *secretVault) keep(scope string, entries []secretEntry) error {
 	for _, entry := range entries {
 		key := secretKey(scope, entry.environmentId, entry.name)
 		wanted[key] = true
-		if !entry.known {
+		if !entry.known || (entry.value == "" && v.isUnreadable(key)) {
 			continue
 		}
 		if err := v.set(key, entry.value); err != nil {

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"maps"
 	"strings"
+	"sync"
 
 	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/runner"
@@ -227,18 +228,40 @@ func (d *destinations) sends(origin, name string) bool {
 	return d.survey.secrets[origin][name]
 }
 
+const mostMemoized = 1024
+
 type labelMemo struct {
-	size   int
-	labels []string
+	mu         sync.Mutex
+	generation uint64
+	labels     map[string][]string
+}
+
+func (m *labelMemo) lookup(generation uint64, value string) ([]string, bool) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.generation != generation {
+		return nil, false
+	}
+	labels, found := m.labels[value]
+	return labels, found
+}
+
+func (m *labelMemo) store(generation uint64, value string, labels []string) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.generation != generation || len(m.labels) >= mostMemoized {
+		m.generation, m.labels = generation, map[string][]string{}
+	}
+	m.labels[value] = labels
 }
 
 func (c *Client) labelsIn(value string) []string {
-	size := c.guard.Size()
-	if memo, found := c.labels.Load(value); found && memo.(labelMemo).size == size {
-		return memo.(labelMemo).labels
+	generation := c.guard.Generation()
+	if labels, found := c.labels.lookup(generation, value); found {
+		return labels
 	}
 	labels := c.guard.Labels(value)
-	c.labels.Store(value, labelMemo{size: size, labels: labels})
+	c.labels.store(generation, value, labels)
 	return labels
 }
 

@@ -1,6 +1,6 @@
 {
     "framework": "vite",
-    "buildCommand": "cd gostman-gui/frontend && npm install && npm run build:web",
+    "buildCommand": "cd gostman-gui/frontend && npm ci && npm run build:web",
     "outputDirectory": "gostman-gui/frontend/dist-web",
     "functions": {
         "api/proxy.go": {
@@ -35,6 +35,12 @@
             ]
         },
         {
+            "source": "/((?!assets/sandbox\\.worker\\.).*)",
+            "headers": [
+                { "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self' https: http: ws: wss: data: blob:; worker-src 'self'; frame-src about: blob: data:; object-src blob:; base-uri 'none'; form-action 'self'; manifest-src 'self'; frame-ancestors 'none'" }
+            ]
+        },
+        {
             "source": "/assets/sandbox.worker.(.*)",
             "headers": [
                 {
@@ -45,10 +51,6 @@
         }
     ],
     "rewrites": [
-        {
-            "source": "/api/(.*)",
-            "destination": "/api/$1"
-        },
         {
             "source": "/oauth-callback",
             "destination": "/index.html"

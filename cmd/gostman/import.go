@@ -14,6 +14,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/importer"
 	"github.com/kunalgoesbyken/gostman/openapi"
 	"github.com/kunalgoesbyken/gostman/workspace"
@@ -88,7 +89,7 @@ func importCommand(arguments []string, stdout, stderr *os.File) int {
 	if err != nil {
 		return complain(stderr, err)
 	}
-	config := importer.Config{OpenAPI: openapi.Options{AllowFiles: true}, MaxBytes: importer.DefaultMaxBytes}
+	config := importer.Config{OpenAPI: openapi.Options{Policy: engine.Policy{BlockPrivate: true}}, MaxBytes: importer.DefaultMaxBytes}
 	result, err := importer.Import(context.Background(), files, parsed.format, importer.Options{SkipStatic: parsed.skip}, config)
 	if err != nil {
 		return complain(stderr, err)

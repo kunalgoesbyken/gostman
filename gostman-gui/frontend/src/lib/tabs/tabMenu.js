@@ -1,6 +1,6 @@
 import { ArrowLeft, ArrowRight, Columns2, Copy, FolderSearch, Pin, X } from "lucide-react"
 import { TAB_TEXT } from "../tree/treeText"
-import { isRtl } from "../../hooks/direction"
+import { isRtl } from "../shell/direction"
 import { isDocumentTab } from "../../store/appStore"
 
 export function tabMenuItems(tab, tabs, actions, closeTab, besideTabId) {

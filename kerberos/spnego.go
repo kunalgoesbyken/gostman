@@ -8,9 +8,6 @@ import (
 const (
 	tagNegTokenInit = 0
 	tagNegTokenResp = 1
-
-	negStateCompleted = 0
-	negStateRejected  = 2
 )
 
 var (

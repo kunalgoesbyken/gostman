@@ -118,6 +118,8 @@ While a connection is off:
 
 Gostman reads password managers through the same connection and reference as the secret managers. Each one has its own way of letting Gostman in.
 
+The 1Password and Bitwarden CLIs are run without a shell. If one prints more than 1 MiB, the read fails with an error that names the CLI and the limit, and nothing is used.
+
 #### KeePassXC
 
 Gostman connects to KeePassXC the way its browser extension does, so KeePassXC does not have to be your system's Secret Service and your master password never reaches Gostman.

@@ -3,10 +3,12 @@ package agent
 import (
 	"encoding/base64"
 	"encoding/json"
+	"encoding/xml"
 	"net/url"
 	"strings"
 
 	"github.com/kunalgoesbyken/gostman/engine"
+	"github.com/kunalgoesbyken/gostman/jsonvalue"
 	"github.com/kunalgoesbyken/gostman/redact"
 	"github.com/kunalgoesbyken/gostman/runner"
 	"github.com/kunalgoesbyken/gostman/workspace"
@@ -19,6 +21,7 @@ const (
 	awsIssuedLabel = hiddenPrefix + "aws.profile"
 	queryPrefix    = hiddenPrefix + "query."
 	bodyPrefix     = hiddenPrefix + "body."
+	userinfoLabel  = hiddenPrefix + "url.userinfo"
 	schemeDivider  = " "
 	basicScheme    = "basic"
 	pairDivider    = ":"
@@ -98,8 +101,8 @@ func maskAuth(auth engine.Auth) engine.Auth {
 }
 
 func variableNames(environment runner.Environment) []string {
-	values, _ := environment.Values()
-	return sortedKeys(values)
+	values, _ := runner.EnvironmentValues(environment)
+	return jsonvalue.SortedKeys(values)
 }
 
 func (c *Client) learnResolved(label, value string) {
@@ -148,7 +151,7 @@ func (c *Client) markSecrets(stored runner.Collection) {
 }
 
 func (c *Client) learnEnvironment(environment runner.Environment) {
-	values, _ := environment.Values()
+	values, _ := runner.EnvironmentValues(environment)
 	c.learnAll(values)
 }
 
@@ -225,8 +228,11 @@ func (c *Client) learnBody(bodyType, body, variables string) {
 	if err != nil {
 		return
 	}
+	text := expansion.Text(body)
 	var document any
-	if json.Unmarshal([]byte(expansion.Text(body)), &document) != nil {
+	if json.Unmarshal([]byte(text), &document) != nil {
+		c.learnMarkup(text)
+		c.learnForm(text)
 		return
 	}
 	mapSensitive := redact.MapSensitive
@@ -234,18 +240,70 @@ func (c *Client) learnBody(bodyType, body, variables string) {
 		document = namedValues(document)
 		mapSensitive = redact.MapSensitiveNames
 	}
-	mapSensitive(document, func(name, value string) string {
-		c.learnResolved(bodyPrefix+name, value)
-		return value
-	})
+	mapSensitive(document, c.learnBodyMember)
 }
 
-func (c *Client) learnQuery(address, variables string) {
+func (c *Client) learnBodyMember(name, value string) string {
+	c.learnResolved(bodyPrefix+name, value)
+	return value
+}
+
+func (c *Client) learnMember(name, value string) {
+	redact.MapSensitive(map[string]any{name: value}, c.learnBodyMember)
+}
+
+func (c *Client) learnMarkup(text string) {
+	decoder := xml.NewDecoder(strings.NewReader(text))
+	var element string
+	for {
+		token, err := decoder.Token()
+		if err != nil {
+			return
+		}
+		switch node := token.(type) {
+		case xml.StartElement:
+			element = node.Name.Local
+		case xml.EndElement:
+			element = ""
+		case xml.CharData:
+			c.learnMember(element, strings.TrimSpace(string(node)))
+		}
+	}
+}
+
+func (c *Client) learnForm(text string) {
+	fields, _ := url.ParseQuery(text)
+	for name, values := range fields {
+		for _, value := range values {
+			c.learnMember(name, value)
+		}
+	}
+}
+
+func (c *Client) learnAddress(address, variables string) {
 	expansion, err := engine.NewExpansion(variables)
 	if err != nil {
 		return
 	}
-	_, query, found := strings.Cut(expansion.Text(address), queryStart)
+	expanded := expansion.Text(address)
+	c.learnUserinfo(expanded)
+	c.learnQuery(expanded)
+}
+
+func (c *Client) learnUserinfo(address string) {
+	parsed, err := url.Parse(address)
+	if err != nil || parsed.User == nil {
+		return
+	}
+	password, hasPassword := parsed.User.Password()
+	if !hasPassword || password == "" {
+		password = parsed.User.Username()
+	}
+	c.learnResolved(userinfoLabel, password)
+}
+
+func (c *Client) learnQuery(address string) {
+	_, query, found := strings.Cut(address, queryStart)
 	if !found {
 		return
 	}
@@ -281,11 +339,17 @@ func (c *Client) learnCredentials(headers string, auth engine.Auth, variables st
 
 func (c *Client) witness(sent engine.Request) {
 	c.learnCredentials(sent.Headers, sent.Auth, sent.Variables)
-	c.learnQuery(sent.URL, sent.Variables)
+	c.learnAddress(sent.URL, sent.Variables)
 	c.learnBody(sent.BodyType, sent.Body, sent.Variables)
 }
 
 func (c *Client) Study(stored runner.Collection) error {
+	var err error
+	c.guard.Keep(func() { err = c.study(stored) })
+	return err
+}
+
+func (c *Client) study(stored runner.Collection) error {
 	c.markSecrets(stored)
 	for _, environment := range stored.Environments {
 		c.learnEnvironment(environment)
@@ -304,24 +368,34 @@ func (c *Client) Study(stored runner.Collection) error {
 	for _, entry := range listed {
 		c.learnAll(entry.Request.OwnVariables())
 		c.learnCredentials(entry.Request.Headers, entry.Request.Auth, "")
-		c.learnQuery(entry.Request.URL, "")
+		c.learnAddress(entry.Request.URL, "")
 		c.learnBody(entry.Request.BodyType, entry.Request.Body, "")
 	}
 	return nil
 }
 
 func (c *Client) absorb() {
+	c.guard.NextRound()
+	c.learnCookies()
 	c.learnAll(c.session.Variables())
-	c.absorbShared()
+	c.absorbRest()
+}
+
+func (c *Client) learnCookies() {
+	for _, cookie := range c.session.Cookies() {
+		c.guard.Learn(cookiePrefix+cookie.Name, cookie.Value)
+	}
 }
 
 func (c *Client) absorbShared() {
+	c.learnCookies()
+	c.absorbRest()
+}
+
+func (c *Client) absorbRest() {
 	c.learnAll(c.session.Observed())
 	for name, value := range c.session.Resolved() {
 		c.learnResolved(name, value)
-	}
-	for _, cookie := range c.session.Cookies() {
-		c.guard.Learn(cookiePrefix+cookie.Name, cookie.Value)
 	}
 	for _, token := range c.session.Tokens() {
 		for _, secret := range token.Secrets() {

@@ -3,13 +3,13 @@ package ai
 import (
 	"context"
 	"errors"
-	"net"
 	"net/http"
 	"net/url"
 	"slices"
 	"strings"
 	"time"
 
+	"github.com/kunalgoesbyken/gostman/loopback"
 	"github.com/kunalgoesbyken/gostman/redact"
 )
 
@@ -23,7 +23,6 @@ const (
 	RequestTimeout  = 120 * time.Second
 	checkPrompt     = "Reply with the single word ok."
 	checkSystem     = "You are a connection test."
-	localhostName   = "localhost"
 	secretLabel     = "secret"
 	noAnswer        = "The provider returned no answer"
 	cutOff          = "The answer was cut off because it reached the length limit"
@@ -39,14 +38,6 @@ func newClient() *http.Client {
 	}
 }
 
-func isLoopbackHost(host string) bool {
-	if strings.EqualFold(host, localhostName) {
-		return true
-	}
-	address := net.ParseIP(host)
-	return address != nil && address.IsLoopback()
-}
-
 func resolveBase(config Config, preset Preset) (string, *Error) {
 	base := strings.TrimSpace(config.BaseURL)
 	if base == "" {
@@ -56,7 +47,7 @@ func resolveBase(config Config, preset Preset) (string, *Error) {
 	if err != nil || parsed.Host == "" || parsed.User != nil {
 		return "", failure(KindConfig, "The base URL is not a valid address")
 	}
-	if parsed.Scheme == "https" || (parsed.Scheme == "http" && (isLoopbackHost(parsed.Hostname()) || config.AllowInsecure)) {
+	if parsed.Scheme == "https" || (parsed.Scheme == "http" && (loopback.IsName(parsed.Hostname()) || config.AllowInsecure)) {
 		return strings.TrimRight(parsed.String(), "/"), nil
 	}
 	if parsed.Scheme == "http" {

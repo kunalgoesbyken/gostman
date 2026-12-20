@@ -22,13 +22,14 @@ const (
 	DefaultBodyBytes  = 2 << 20
 	DefaultTotal      = 1000
 
-	archiveName = "responses"
-	inboxName   = "inbox"
-	limitsName  = "limits.json"
-	idTime      = "20060102T150405.000Z"
-	atLayout    = "2006-01-02T15:04:05.000Z"
-	idAlphabet  = "0123456789abcdefghijklmnopqrstuvwxyz"
-	idRandom    = 8
+	appFolderName = "Gostman"
+	archiveName   = "responses"
+	inboxName     = "inbox"
+	limitsName    = "limits.json"
+	idTime        = "20060102T150405.000Z"
+	atLayout      = "2006-01-02T15:04:05.000Z"
+	idAlphabet    = "0123456789abcdefghijklmnopqrstuvwxyz"
+	idRandom      = 8
 )
 
 var validID = regexp.MustCompile(`^[0-9]{8}T[0-9]{9}Z-[0-9a-z]{8}(-[0-9a-f]{8})?$`)
@@ -54,10 +55,34 @@ type Limits struct {
 }
 
 func DataFolder() string {
-	if runtime.GOOS == "windows" {
-		return filepath.Join(os.Getenv("APPDATA"), "Gostman")
+	return dataFolderFor(runtime.GOOS, os.Getenv("HOME"), os.Getenv("APPDATA"), os.Getenv("XDG_DATA_HOME"))
+}
+
+func dataFolderFor(goos, home, appData, dataHome string) string {
+	switch goos {
+	case "windows":
+		return filepath.Join(appData, appFolderName)
+	case "darwin":
+		return preferred(home, filepath.Join(home, "Library", "Application Support"))
 	}
-	return filepath.Join(os.Getenv("HOME"), ".local", "share", "Gostman")
+	if !filepath.IsAbs(dataHome) {
+		dataHome = filepath.Join(home, ".local", "share")
+	}
+	return preferred(home, dataHome)
+}
+
+func preferred(home, base string) string {
+	native := filepath.Join(base, appFolderName)
+	legacy := filepath.Join(home, ".local", "share", appFolderName)
+	if folderExists(legacy) && !folderExists(native) {
+		return legacy
+	}
+	return native
+}
+
+func folderExists(path string) bool {
+	info, err := os.Stat(path)
+	return err == nil && info.IsDir()
 }
 
 func ArchiveIn(dataFolder string) string {

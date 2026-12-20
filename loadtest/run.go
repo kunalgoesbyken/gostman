@@ -2,11 +2,13 @@ package loadtest
 
 import (
 	"context"
+	"fmt"
 	"sync"
 	"sync/atomic"
 	"time"
 
 	"github.com/kunalgoesbyken/gostman/engine"
+	"github.com/kunalgoesbyken/gostman/wait"
 )
 
 const ResponseBytesReadLimit = 4 << 20
@@ -94,7 +96,7 @@ func (r *run) work(worker int) {
 		r.workStaged(worker, stages)
 		return
 	}
-	if !pause(r.issuing, r.rampDelay(worker)) {
+	if !wait.For(r.issuing, r.rampDelay(worker)) {
 		return
 	}
 	for r.claim() {
@@ -105,7 +107,7 @@ func (r *run) work(worker int) {
 func (r *run) workStaged(worker int, stages []Stage) {
 	for r.issuing.Err() == nil {
 		if worker >= targetAt(stages, time.Since(r.started)) {
-			pause(r.issuing, stagePoll)
+			wait.For(r.issuing, stagePoll)
 			continue
 		}
 		if !r.claim() {
@@ -125,11 +127,20 @@ func (r *run) claim() bool {
 
 func (r *run) send() {
 	begun := time.Now()
-	outcome := engine.Send(r.sending, r.plan.Request, r.plan.Policy)
+	outcome := r.transmit()
 	if r.sending.Err() != nil {
 		return
 	}
 	r.collected.record(sample{latency: time.Since(begun), outcome: outcome})
+}
+
+func (r *run) transmit() (outcome engine.Response) {
+	defer func() {
+		if recovered := recover(); recovered != nil {
+			outcome = engine.Failure(engine.ErrorInternal, fmt.Sprintf("the request stopped on an internal error: %v", recovered))
+		}
+	}()
+	return engine.Send(r.sending, r.plan.Request, r.plan.Policy)
 }
 
 func (r *run) activeWorkers(now time.Time) int {

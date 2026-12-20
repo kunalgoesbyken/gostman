@@ -40,6 +40,7 @@ import { HOVER_FILL, HOVER_FILL_ENABLED } from "../ui/interactive"
 
 const PATH_SEPARATOR = " / "
 const CHOICE_HEIGHT_PX = 36
+const RESULT_PAGE = 200
 
 const toCount = (text) => Math.max(0, Math.trunc(Number(text)) || 0)
 
@@ -159,6 +160,23 @@ export const ResultRow = memo(function ResultRow({ result }) {
     </li>
   )
 })
+
+function ResultList({ results }) {
+  const [shown, setShown] = useState(RESULT_PAGE)
+  const hidden = results.length - shown
+  return (
+    <>
+      <ul aria-label={RUNNER_TEXT.results}>
+        {results.slice(0, shown).map((result, index) => <ResultRow key={index} result={result} />)}
+      </ul>
+      {hidden > 0 && (
+        <div className="flex justify-center py-2">
+          <Button variant="ghost" size="sm" onClick={() => setShown(shown + RESULT_PAGE)}>{RUNNER_TEXT.showMore(hidden)}</Button>
+        </div>
+      )}
+    </>
+  )
+}
 
 function idleTitle(isRunning, total) {
   if (isRunning) return RUNNER_TEXT.running
@@ -289,7 +307,7 @@ export function RunnerDialog({ folders, requests, actions }) {
   const scoped = useMemo(() => requestsInScope({ folders, requests, sharedOrder }, folderId, tagFilter), [folders, requests, sharedOrder, folderId, tagFilter])
   const excluded = useMemo(() => new Set(excludedIds), [excludedIds])
   const requestCount = useMemo(() => scoped.filter((request) => !excluded.has(request.id)).length, [scoped, excluded])
-  const { isRunning, results } = runner
+  const { isRunning, results, starts } = runner
   const [coverage, setCoverage] = useState(null)
   const hasOperations = !isRunning && results.some((result) => result.operation)
 
@@ -423,9 +441,7 @@ export function RunnerDialog({ folders, requests, actions }) {
           ) : (
             <>
               {coverage && <CoverageSection coverage={coverage} />}
-              <ul aria-label={RUNNER_TEXT.results}>
-                {results.map((result, index) => <ResultRow key={index} result={result} />)}
-              </ul>
+              <ResultList key={starts} results={results} />
             </>
           )}
         </div>

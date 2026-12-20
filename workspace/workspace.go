@@ -70,6 +70,9 @@ type Workspace struct {
 	flows        map[string]*flowEntry
 	specs        map[string]Spec
 	problems     []Problem
+	shown        shownSet
+	listings     map[string]map[string]bool
+	orders       map[string]int64
 }
 
 func isHidden(name string) bool {
@@ -403,5 +406,6 @@ func (w *Workspace) Collection() Collection {
 	}
 	collection.Flows = w.orderedFlows()
 	collection.Specs = w.orderedSpecs()
+	w.rememberShown(collection)
 	return collection
 }

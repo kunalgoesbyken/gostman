@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/kunalgoesbyken/gostman/engine"
+	"github.com/kunalgoesbyken/gostman/jsonvalue"
 	"github.com/kunalgoesbyken/gostman/locales"
 	"github.com/kunalgoesbyken/gostman/workspace"
 )
@@ -91,7 +92,7 @@ func (c *collector) withoutReferences(owner, meta string) string {
 		return ""
 	}
 	kept := map[string]variableFlags{}
-	for _, name := range sortedKeys(marks) {
+	for _, name := range jsonvalue.SortedKeys(marks) {
 		if marks[name].Ref != nil {
 			c.flag(locales.ImporterReferencesDropped, owner+"/"+name)
 		}

@@ -5,6 +5,7 @@ import (
 	"sync"
 	"sync/atomic"
 
+	"github.com/kunalgoesbyken/gostman/wait"
 	"github.com/kunalgoesbyken/gostman/runner/sandbox"
 )
 
@@ -40,18 +41,18 @@ func sequence(count int) []int {
 	return indexes
 }
 
-func (s *session) spawn() (*session, error) {
-	scripts, err := sandbox.Spare()
+func (s *session) spawn(ctx context.Context) (*session, error) {
+	scripts, err := sandbox.Spare(ctx)
 	if err != nil {
 		return nil, err
 	}
-	return &session{scripts: scripts, policy: s.policy, values: s.values, common: s.common, library: s.library, hosts: s.hosts, modules: s.modules, contract: s.contract, confine: s.confine, updateSnapshots: s.updateSnapshots}, nil
+	return &session{scripts: scripts, policy: s.policy, values: s.values, common: s.common, library: s.library, libraryValue: s.libraryValue, hosts: s.hosts, modules: s.modules, contract: s.contract, confine: s.confine, updateSnapshots: s.updateSnapshots}, nil
 }
 
-func (s *session) crew(wanted int) []*session {
+func (s *session) crew(ctx context.Context, wanted int) []*session {
 	crew := []*session{s}
 	for len(crew) < wanted {
-		worker, err := s.spawn()
+		worker, err := s.spawn(ctx)
 		if err != nil {
 			break
 		}
@@ -111,7 +112,7 @@ func (c *schedule) work(ctx context.Context, worker *session, queue <-chan int) 
 			isLast := following >= len(current.indexes) && position == len(c.units)-1
 			cursor = following
 			if !isLast {
-				pause(ctx, c.options.Delay)
+				wait.For(ctx, c.options.Delay)
 			}
 			if ctx.Err() != nil || c.halted.Load() {
 				break
@@ -171,7 +172,7 @@ func (s *session) runAll(ctx context.Context, planned plan, options Options, obs
 	}
 	units, waves := planUnits(options.iterationCount(), len(planned.requests), options.Parallel)
 	run := &schedule{planned: planned, options: options, units: units, outputs: make([][]Result, len(units)), observe: observe}
-	crew := s.crew(min(max(options.Parallel, 1), max(len(planned.requests), 1)))
+	crew := s.crew(ctx, min(max(options.Parallel, 1), max(len(planned.requests), 1)))
 	give := s.values.giver()
 	for iteration, wave := range waves {
 		if run.halted.Load() || ctx.Err() != nil {

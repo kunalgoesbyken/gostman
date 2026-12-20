@@ -137,7 +137,7 @@ Mark a row as secret with its lock. Environment variables, global variables and 
 - **Web**: there is no keychain in a browser, so values stay in the browser's storage (IndexedDB) and are still left out of exports and share links.
 - **CLI**: provide the value yourself, for example `gostman run <collection> --var-from-env API_TOKEN` (the environment variable name becomes the variable name) or `--var token=value`.
 - **A variable you do not mark is saved as plain text.** When the value of an unmarked variable looks like a credential (a known token format such as a GitHub or AWS key, a JSON Web Token, a private key, or a random-looking value under a name such as `token` or `api_key`), the row shows a warning with a **Mark as secret** button. The check runs in your window and never sends the value anywhere. Short passwords are not recognised, so mark those yourself.
-- **`.gitignore`**: a new workspace folder gets a `.gitignore` that keeps `.env`, `.env.*` (except `.env.example`) and the `.gostman-*.tmp` leftovers of an interrupted save out of Git. An existing `.gitignore` is never changed, and workspaces created by earlier versions get the file when you run `gostman init` on them.
+- **`.gitignore`**: a new workspace folder gets a `.gitignore` that keeps `.env`, `.env.*` (except `.env.example`) and the `.gostman-*.tmp` leftovers of an interrupted save out of Git, along with local files in `.gostman`: `runs/`, `changes.jsonl`, `agent-variables.json` and `ledger.lock`. An existing `.gitignore` is never changed, and workspaces created by earlier versions get the file when you run `gostman init` on them.
 
 ## Secret managers
 
@@ -271,7 +271,7 @@ In the CLI, `--var name=value` (or `--var-from-env`) supplies the value, and a t
 
 ## .env files
 
-In a folder workspace, a `.env` file next to `gostman.yaml` is read as process environment variables and exposed as `{{process.env.NAME}}`. Lines look like `NAME=value`, `export NAME=value` or `NAME="quoted value"`; `#` starts a comment. The file is listed read-only in the Environments dialog (values masked), is never written back and never exported. `gostman run` on a workspace folder reads it too. Other operating system variables are not exposed unless you allow them, see below; in the command line pass them with `--var-from-env`.
+In a folder workspace, a `.env` file next to `gostman.yaml` is read as process environment variables and exposed as `{{process.env.NAME}}`. Lines look like `NAME=value`, `export NAME=value`, `NAME="quoted value"` or `NAME='quoted value'`. A double-quoted value understands `\n`, `\t`, `\r`, `\"` and `\\`, and a single-quoted value is used as written; a `#` inside quotes is part of the value. A line that starts with `#`, or a `#` after a space that follows an unquoted value, is a comment. The file is listed read-only in the Environments dialog (values masked), is never written back and never exported. `gostman run` on a workspace folder reads it too. Other operating system variables are not exposed unless you allow them, see below; in the command line pass them with `--var-from-env`.
 
 ### Operating system variables
 

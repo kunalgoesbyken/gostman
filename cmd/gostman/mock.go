@@ -1,12 +1,10 @@
 package main
 
 import (
-	"context"
 	"flag"
 	"fmt"
 	"io"
 	"os"
-	"os/signal"
 	"path/filepath"
 
 	"github.com/kunalgoesbyken/gostman/agent"
@@ -119,7 +117,7 @@ func serveMock(root, environment, specLocation string, settings mock.Settings, v
 	printRoutes(stdout, server.Routes())
 	fmt.Fprintf(stdout, "\nMock server listening on %s. Press Ctrl+C to stop.\n\n", server.Address())
 
-	interrupted, release := signal.NotifyContext(context.Background(), os.Interrupt)
+	interrupted, release := interruptContext()
 	defer release()
 	<-interrupted.Done()
 	return server.Stop()

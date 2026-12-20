@@ -3,6 +3,8 @@ package runner
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"strings"
 
 	"github.com/kunalgoesbyken/gostman/engine"
@@ -10,6 +12,8 @@ import (
 	"github.com/kunalgoesbyken/gostman/rpc"
 	"github.com/kunalgoesbyken/gostman/runner/sandbox"
 )
+
+var errPanicked = errors.New("the request stopped on an internal error")
 
 const (
 	grpcMethod    = "GRPC"
@@ -21,17 +25,18 @@ const (
 )
 
 type session struct {
-	scripts  *sandbox.Sandbox
-	policy   engine.Policy
-	values   *values
-	once     variables
-	common   *shared
-	library  []Request
-	hosts    []string
-	learned  *hostsMemo
-	modules  map[string]string
-	contract *contract
-	confine  Confinement
+	scripts      *sandbox.Sandbox
+	policy       engine.Policy
+	values       *values
+	once         variables
+	common       *shared
+	library      []Request
+	libraryValue *sandbox.Reused
+	hosts        []string
+	learned      *hostsMemo
+	modules      map[string]string
+	contract     *contract
+	confine      Confinement
 
 	updateSnapshots bool
 }
@@ -106,7 +111,7 @@ func (s *session) runStage(ctx context.Context, stage string, work job, request 
 	work.Layers = layers
 	work.Modules = s.modules
 	work.Environment = s.values.environmentName(request.Lineage)
-	if err := s.scripts.Call("scriptCookies", &work.Cookies, s.cookiesFor(request), s.hosts); err != nil {
+	if err := s.scripts.Call(sandbox.ScriptCookies, &work.Cookies, s.cookiesFor(request), s.hosts); err != nil {
 		return stageRun{Error: stage + ": " + err.Error()}
 	}
 	allowance, err := s.scripts.Allowance(request.scriptTimeout(), hasText(work.Script))
@@ -129,9 +134,9 @@ func (s *session) runStage(ctx context.Context, stage string, work job, request 
 
 func (s *session) runJob(ctx context.Context, allowance sandbox.Allowance, work job, run *stageRun) error {
 	if hasText(work.Script) {
-		return s.scripts.Isolated(allowance, s.bridge(ctx), "runJob", run, work)
+		return s.scripts.Isolated(ctx, allowance, s.bridge(ctx), sandbox.RunJob, run, work)
 	}
-	return s.scripts.Shared(allowance, "runJob", run, work)
+	return s.scripts.Shared(allowance, sandbox.RunJob, run, work)
 }
 
 func (s *session) subject(function string, sources ...any) (json.RawMessage, error) {
@@ -141,7 +146,7 @@ func (s *session) subject(function string, sources ...any) (json.RawMessage, err
 }
 
 func (s *session) runPreRequest(ctx context.Context, request Request, scripted step, outcome *exchange) (Request, bool, error) {
-	described, err := s.subject("requestSubject", request, request.layers())
+	described, err := s.subject(sandbox.RequestSubject, request, request.layers())
 	if err != nil {
 		return request, false, err
 	}
@@ -152,7 +157,7 @@ func (s *session) runPreRequest(ctx context.Context, request Request, scripted s
 		return request, false, nil
 	}
 	var edited Request
-	if err := s.scripts.Call("applyRequestEdits", &edited, request, run.Request, request.layers()); err != nil {
+	if err := s.scripts.Call(sandbox.ApplyRequestEdits, &edited, request, run.Request, request.layers()); err != nil {
 		return request, false, err
 	}
 	edited.Lineage = request.Lineage
@@ -178,7 +183,7 @@ func (s *session) transmit(ctx context.Context, request Request) (engine.Respons
 			Request
 			Inherited []engine.Layer `json:"inherited"`
 		}{request, request.layers()}
-		if err := s.scripts.Call("toGrpcCall", &call, inheriting, scope.text()); err != nil {
+		if err := s.scripts.Call(sandbox.ToGrpcCall, &call, inheriting, scope.text()); err != nil {
 			return engine.Response{}, err
 		}
 		return rpc.Invoke(ctx, call, s.policy), nil
@@ -186,7 +191,7 @@ func (s *session) transmit(ctx context.Context, request Request) (engine.Respons
 	if request.Method == mcpMethod {
 		var call mcpclient.Call
 		scope, _ := s.sendable(request)
-		if err := s.scripts.Call("toMcpCall", &call, request, scope.text()); err != nil {
+		if err := s.scripts.Call(sandbox.ToMcpCall, &call, request, scope.text()); err != nil {
 			return engine.Response{}, err
 		}
 		call.Target.Inherited = request.layers()
@@ -207,7 +212,7 @@ func (s *session) transmit(ctx context.Context, request Request) (engine.Respons
 func (s *session) httpRequest(request Request) (engine.Request, error) {
 	var prepared engine.Request
 	scope, _ := s.sendable(request)
-	if err := s.scripts.Call("toEngineRequest", &prepared, request, scope.text(), s.cookiesFor(request)); err != nil {
+	if err := s.scripts.Call(sandbox.ToEngineRequest, &prepared, request, scope.text(), s.cookiesFor(request)); err != nil {
 		return prepared, err
 	}
 	prepared.Inherited = request.layers()
@@ -229,7 +234,7 @@ func (s *session) storeCookies(request Request, received []engine.CookieInfo) er
 	s.common.mu.Lock()
 	defer s.common.mu.Unlock()
 	var merged []engine.CookieInfo
-	if err := s.scripts.Call("mergeCookies", &merged, s.common.cookies, received); err != nil {
+	if err := s.scripts.Call(sandbox.MergeCookies, &merged, s.common.cookies, received); err != nil {
 		return err
 	}
 	s.common.cookies = merged
@@ -249,7 +254,7 @@ func (s *session) storeScriptCookies(request Request, changes []engine.CookieInf
 		return nil
 	}
 	var accepted []engine.CookieInfo
-	if err := s.scripts.Call("acceptedCookies", &accepted, changes, s.hosts); err != nil {
+	if err := s.scripts.Call(sandbox.AcceptedCookies, &accepted, changes, s.hosts); err != nil {
 		return err
 	}
 	return s.storeCookies(request, accepted)
@@ -264,7 +269,7 @@ func (s *session) extract(request Request, response engine.Response) error {
 		return err
 	}
 	var extracted scopedWrites
-	if err := s.scripts.Shared(allowance, "extractWrites", &extracted, request, response); err != nil {
+	if err := s.scripts.Shared(allowance, sandbox.ExtractWrites, &extracted, request, response); err != nil {
 		return err
 	}
 	s.keepWrites(request, extracted)
@@ -276,7 +281,7 @@ func (s *session) isWorthRunning(scripted step) (bool, error) {
 		return true, nil
 	}
 	var active int
-	err := s.scripts.Call("countActiveAssertions", &active, scripted.assertions)
+	err := s.scripts.Call(sandbox.CountActiveAssertions, &active, scripted.assertions)
 	return active > 0, err
 }
 
@@ -299,11 +304,11 @@ func (s *session) runPostResponse(ctx context.Context, request Request, outcome 
 	if err != nil || len(steps) == 0 {
 		return err
 	}
-	sent, err := s.subject("requestSubject", request, request.layers())
+	sent, err := s.subject(sandbox.RequestSubject, request, request.layers())
 	if err != nil {
 		return err
 	}
-	received, err := s.subject("responseSubject", outcome.response)
+	received, err := s.subject(sandbox.ResponseSubject, outcome.response)
 	if err != nil {
 		return err
 	}
@@ -320,7 +325,7 @@ func (s *session) runPostResponse(ctx context.Context, request Request, outcome 
 
 func (s *session) isSocket(request Request) (bool, error) {
 	var socket bool
-	err := s.scripts.Call("isSocketAddress", &socket, request.URL, s.scoped(request).text())
+	err := s.scripts.Call(sandbox.IsSocketAddress, &socket, request.URL, s.scoped(request).text())
 	return socket, err
 }
 
@@ -336,7 +341,7 @@ func (s *session) generatedValues(request Request) (map[string]string, error) {
 		return generated, nil
 	}
 	var pending []pendingGeneration
-	if err := s.scripts.Call("pendingGenerations", &pending, request.Vars, s.scoped(request).text()); err != nil {
+	if err := s.scripts.Call(sandbox.PendingGenerations, &pending, request.Vars, s.scoped(request).text()); err != nil {
 		return nil, err
 	}
 	var placeholders []string
@@ -350,7 +355,7 @@ func (s *session) generatedValues(request Request) (map[string]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	err = s.scripts.Call("generatedTexts", &generated, pending, expanded)
+	err = s.scripts.Call(sandbox.GeneratedTexts, &generated, pending, expanded)
 	return generated, err
 }
 
@@ -359,7 +364,7 @@ func (s *session) declaredValues(request Request) (variables, error) {
 	if !request.hasVariables() {
 		return declared, nil
 	}
-	err := s.scripts.Call("declaredVariables", &declared, request.Vars, s.scoped(request).text())
+	err := s.scripts.Call(sandbox.DeclaredVariables, &declared, request.Vars, s.scoped(request).text())
 	return declared, err
 }
 
@@ -367,7 +372,7 @@ func (s *session) withSentRows(request Request, generated map[string]string) (Re
 	if !request.hasVariables() {
 		return request, nil
 	}
-	err := s.scripts.Call("sentVariables", &request.Vars, request.Vars, generated)
+	err := s.scripts.Call(sandbox.SentVariables, &request.Vars, request.Vars, generated)
 	return request, err
 }
 
@@ -376,7 +381,7 @@ func (s *session) variableMessage(request Request) (string, error) {
 		return "", nil
 	}
 	var message string
-	err := s.scripts.Call("variableMessage", &message, request.Vars, s.scoped(request).text())
+	err := s.scripts.Call(sandbox.VariableMessage, &message, request.Vars, s.scoped(request).text())
 	return message, err
 }
 
@@ -411,7 +416,16 @@ func (s *session) withTypedVariables(request Request) (Request, string, error) {
 	}
 }
 
-func (s *session) execute(ctx context.Context, request Request) (exchange, error) {
+func (s *session) execute(ctx context.Context, request Request) (outcome exchange, err error) {
+	defer func() {
+		if recovered := recover(); recovered != nil {
+			outcome, err = exchange{}, fmt.Errorf("%w: %v", errPanicked, recovered)
+		}
+	}()
+	return s.dispatch(ctx, request)
+}
+
+func (s *session) dispatch(ctx context.Context, request Request) (exchange, error) {
 	var outcome exchange
 	if request.LinkProblem != "" {
 		outcome.stop(request.LinkProblem)
@@ -488,7 +502,7 @@ func (s *session) checkMcpOutput(outcome *exchange) error {
 		return nil
 	}
 	var checks []Check
-	if err := s.scripts.Call("mcpOutputChecks", &checks, outcome.response); err != nil {
+	if err := s.scripts.Call(sandbox.McpOutputChecks, &checks, outcome.response); err != nil {
 		return err
 	}
 	outcome.tests = append(outcome.tests, checks...)

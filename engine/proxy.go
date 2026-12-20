@@ -5,12 +5,13 @@ import (
 	"net/url"
 	"strings"
 
+	"github.com/kunalgoesbyken/gostman/engine/proxy"
 	"github.com/kunalgoesbyken/gostman/locales"
 )
 
 const (
 	ProxyPAC       = "pac"
-	ProxyBypassAll = "*"
+	ProxyBypassAll = proxy.BypassAll
 
 	ProxyLevelRequest   = "request"
 	ProxyLevelFolder    = "folder"

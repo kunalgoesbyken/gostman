@@ -107,7 +107,7 @@ Gostman keeps your requests, history, cookies and backups in a data folder, and 
 
 - **App:** quit Gostman and drag it from Applications to the Bin.
 - **Homebrew:** `brew uninstall --cask gostman`.
-- **Data folder:** `rm -rf ~/.local/share/Gostman`.
+- **Data folder:** `rm -rf ~/Library/Application\ Support/Gostman`. Older versions kept it in `~/.local/share/Gostman`; Gostman keeps using that folder until the new one exists, so remove it too if it is there.
 - **Keychain:** open Keychain Access and search for "Gostman", or use **Delete all data** first.
 
 **Linux**
@@ -115,7 +115,7 @@ Gostman keeps your requests, history, cookies and backups in a data folder, and 
 - **deb:** `sudo apt remove gostman`. This removes both `gostman-desktop` and the `gostman` command line.
 - **AppImage:** delete the file.
 - **tar.gz:** delete `/usr/bin/gostman`, `/usr/bin/gostman-desktop`, `/usr/share/applications/gostman.desktop`, `/usr/share/pixmaps/gostman.png` and `/usr/share/doc/gostman`.
-- **Data folder:** `rm -rf ~/.local/share/Gostman`.
+- **Data folder:** `rm -rf ~/.local/share/Gostman`, or `$XDG_DATA_HOME/Gostman` when `XDG_DATA_HOME` is set to an absolute path (a relative value is ignored).
 
 The command line from `install.sh`, `install.ps1` or a `gostman-cli` archive is one file: delete `gostman` (`gostman.exe` on Windows). With Homebrew, run `brew uninstall gostman-cli`; with Scoop, `scoop uninstall gostman-cli`.
 

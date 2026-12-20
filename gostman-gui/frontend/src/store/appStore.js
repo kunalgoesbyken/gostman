@@ -1,6 +1,5 @@
 import { create } from 'zustand'
 import { devtools, persist } from 'zustand/middleware'
-import { addConsoleGroup } from '../lib/response/consoleLog'
 import { mergeCookies, withoutCookie } from '../lib/auth/cookies'
 import { asArray, isPlainObject, parseJSON } from '../lib/dataUtils'
 import { DATA_TEXT } from '../lib/dataText'
@@ -12,12 +11,12 @@ import { messageOf } from '../lib/response/responseError'
 import { updatedNotice } from '../lib/features/updatedNotice'
 import { ENVIRONMENT_TEXT } from '../lib/variables/environmentText'
 import { DEFAULT_SETTINGS, normalizeSettings } from '../lib/auth/network'
-import { ROOT_SETTINGS_ID, isBlankScope, normalizeFolder, normalizeScopeSettings, updatedScope } from '../lib/request/inheritance'
+import { isBlankScope, normalizeFolder, normalizeScopeSettings, updatedScope } from '../lib/request/inheritance'
 import { normalizeRequest } from '../lib/request/request'
+import { knownSecretPaths, withoutAuthSecrets } from '../lib/auth/authSecrets'
 import { openableRequest } from '../lib/request/links'
 import { LINK_TEXT } from '../lib/tree/treeText'
 import { callsOf, compactCall, keptWithin, newestFirst, recordCall } from '../lib/response/callHistory'
-import { HISTORY_IDENTITY_FIELDS } from '../lib/tree/historyIdentity'
 import { TAB_BODY } from '../lib/response/responseTabs'
 import { VIEW_FULL, defaultViewOf, viewOf } from '../lib/request/requestView'
 import { normalizeFlow } from '../lib/flows/model'
@@ -33,15 +32,16 @@ import { isRestrictedResponse } from '../lib/response/response'
 import { isNarrowViewport, rememberSidebarOpen, rememberedSidebarOpen } from '../lib/shell/layout'
 import { reorderTabs, stepTab } from '../lib/tabs/tabOrder'
 import { SCOPE_COLLECTION, SCOPE_ENVIRONMENT, SCOPE_GLOBAL, SCOPE_SESSION } from '../lib/scripting/scopes'
-import { collectionHostsBy } from '../lib/scripting/destinations'
-import { resolveLayers, scopeLayers, scriptLayers, variableText, withSecretMarks } from '../lib/variables/variableScopes'
+import { withSecretMarks } from '../lib/variables/variableScopes'
 import { currentFormValues } from '../lib/variables/variablesForm'
-import { choiceFor, chosenEnvironment, isSameScope, isScoped, variableHolderFor } from '../lib/variables/environmentScope'
+import { choiceFor, isSameScope, isScoped, variableHolderFor } from '../lib/variables/environmentScope'
 import { isWelcomeDismissed, rememberWelcomeDismissed } from '../lib/features/welcome'
 import { rememberSteps, rememberedSteps } from '../lib/features/onboarding'
 import { NO_WORKSPACE, enterWorkspace, leaveWorkspace, persistableSessions, restoreSessions } from './workspaceSessions'
+import { createDialogSlice, selectIsDialogOpen } from './dialogSlice'
+import { createRunSlice } from './runSlice'
+import { contextFolderId, environmentFor, findActiveEnvironment, isFlowTab, isSameCall, isSpecTab, selectActiveTab } from './selectors'
 
-const IMPORT_TAB = 'import'
 const DEFAULT_REQUEST_PANEL = 'params'
 const EMPTY_VARIABLES = '{}'
 const TAB_ID_PREFIX = 'tab-'
@@ -50,14 +50,6 @@ const persistenceFailureMessage = (error) => (isStorageFull(error)
   ? DATA_TEXT.tabsNotStored(error.room)
   : APP_STORE_TEXT.saveFailed(messageOf(error)))
 
-const CLOSED_ALERT = { isOpen: false, title: '', message: '', confirmText: '', variant: 'default' }
-const CLOSED_CONFIRM = { isOpen: false, title: '', message: '', confirmText: '', variant: 'default', onConfirm: null, onCancel: null, alternative: null }
-const CLOSED_RUNNER = { isOpen: false, folderId: '', isRunning: false, planned: 0, results: [], openings: 0 }
-const CLOSED_DEPENDENCY_GRAPH = { isOpen: false, folderId: '' }
-const keepsRunner = (runner, folderId) => runner.isOpen && (runner.isRunning || folderId === undefined)
-const CLOSED_VARIABLE_PROMPT = { isOpen: false, names: [], defaults: {}, isForRun: false, problemsOf: () => [], resolve: null }
-const CLOSED_PROMPT = { isOpen: false, title: '', message: '', placeholder: '', defaultValue: '', confirmText: '', onConfirm: null }
-const CLOSED_DELETE_DATA = { isOpen: false, onDelete: null }
 
 const MAX_CLOSED_TABS = 10
 
@@ -79,12 +71,6 @@ function createTab(id, request, isPreview = false, historyId = '') {
 const createFlowTab = (id, flow) => ({ ...createTab(id), flowId: flow.id, flowDraft: normalizeFlow(flow) })
 
 const createSpecTab = (id, spec) => ({ ...createTab(id), specId: spec.id, specDraft: normalizeSpec(spec) })
-
-export const isFlowTab = (tab) => Boolean(tab?.flowId)
-
-export const isSpecTab = (tab) => Boolean(tab?.specId)
-
-export const isDocumentTab = (tab) => isFlowTab(tab) || isSpecTab(tab)
 
 const isReusableTab = (tab) => !isFlowTab(tab) && !isSpecTab(tab) && isBlankRequest(tab.request) && tab.pendingId === null
 
@@ -113,20 +99,28 @@ const savedLookup = (requests) => {
 
 const persistableTab = (requests) => {
   const saved = savedLookup(requests)
-  return ({ id, request: editor, pastRequest, isPreview, historyId, vanished, flowId, flowDraft, specId, specDraft, view, formValues }) => {
+  return ({ id, request: editor, pastRequest, isPreview, historyId, vanished, flowId, flowDraft, specId, specDraft, view, formValues, strippedAuth }) => {
     if (flowId) return { id, flowId, flowDraft, request: {} }
     if (specId) return { id, specId, specDraft, request: {} }
     const request = requestAfterPast({ request: editor, pastRequest })
     const baseline = (request.id && saved.get(request.id)) || vanished
-    return { id, isPreview, historyId, view, formValues, isSaved: Boolean(baseline) && !isRequestDirty(request, baseline), request: { ...request, examples: '' } }
+    const { auth, paths } = withoutAuthSecrets(request.auth)
+    const stripped = [...new Set([...knownSecretPaths(strippedAuth), ...paths])]
+    return {
+      id, isPreview, historyId, view, formValues,
+      isSaved: Boolean(baseline) && !isRequestDirty(request, baseline),
+      request: { ...request, auth, examples: '' },
+      ...(stripped.length > 0 && { strippedAuth: stripped }),
+    }
   }
 }
 
-const restoreTab = ({ id, request, isPreview, historyId, isSaved, flowId, flowDraft, specId, specDraft, view, formValues }) => {
+const restoreTab = ({ id, request, isPreview, historyId, isSaved, flowId, flowDraft, specId, specDraft, view, formValues, strippedAuth }) => {
   if (flowId) return createFlowTab(id, { ...flowDraft, id: flowId })
   if (specId) return createSpecTab(id, { ...specDraft, id: specId })
   const created = createTab(id, request, isPreview === true, typeof historyId === 'string' ? historyId : '')
-  const tab = { ...created, view: viewOf({ ...created, view }), formValues: isPlainObject(formValues) ? formValues : {} }
+  const stripped = knownSecretPaths(strippedAuth)
+  const tab = { ...created, view: viewOf({ ...created, view }), formValues: isPlainObject(formValues) ? formValues : {}, ...(stripped.length > 0 && { strippedAuth: stripped }) }
   return isSaved === true ? { ...tab, vanished: tab.request } : tab
 }
 
@@ -200,14 +194,6 @@ const restoreEnvironments = (data) => {
     ? environments
     : [createEnvironment(ENVIRONMENT_TEXT.defaultName, data.variables || EMPTY_VARIABLES)]
 }
-
-const contextFolderId = (state, request) => (request || selectActiveTab(state)?.request)?.folderId || ''
-
-export const environmentFor = (state, request) => chosenEnvironment(state, contextFolderId(state, request), request?.givenEnvironmentId)
-
-export const environmentForFolder = (state, folderId) => chosenEnvironment(state, folderId)
-
-export const findActiveEnvironment = (state) => environmentFor(state)
 
 const mapEnvironment = (state, id, update) => ({
   environments: state.environments.map((environment) => (environment.id === id ? update(environment) : environment)),
@@ -318,8 +304,6 @@ const historyStatus = (value) => (Number.isSafeInteger(value) && value > 0 ? val
 
 const historyEntry = (raw) => ({ ...normalizeRequest(raw), statusCode: historyStatus(raw?.statusCode), noResponse: raw?.noResponse === true, calls: callsOf(raw).map(compactCall), requestId: typeof raw?.requestId === 'string' ? raw.requestId : '' })
 
-const isSameCall = (first, second) => HISTORY_IDENTITY_FIELDS.every((field) => first[field] === second[field])
-
 function withCalls(entry, calls) {
   const sorted = newestFirst(calls)
   const [latest] = sorted
@@ -393,6 +377,8 @@ export const useAppStore = create(
   devtools(
     persist(
       (set, get) => ({
+        ...createDialogSlice(set, get, initialSeenVersion()),
+        ...createRunSlice(set),
         hydrated: false,
         isRestricted: false,
         requests: [],
@@ -411,65 +397,30 @@ export const useAppStore = create(
         collectionVariablesMeta: '',
         sessionVariables: {},
         collectionSettings: normalizeScopeSettings(),
-        folderSettings: null,
         dotEnv: {},
         processEnv: NO_PROCESS_ENV,
         sharedOrder: false,
-        runExclusions: {},
         secretConnections: null,
-        environmentDialogOpen: false,
-        pendingVariable: '',
-        variablePrompt: CLOSED_VARIABLE_PROMPT,
         tabs: [FIRST_TAB],
         activeTabId: FIRST_TAB.id,
         nextTabId: 2,
         workspaceStatus: NO_WORKSPACE,
         workspaceSessions: {},
-        workspaceMenuOpen: false,
         welcomeVisible: !isWelcomeDismissed(),
         welcomeDismissed: isWelcomeDismissed(),
         onboardingSteps: rememberedSteps(),
-        aboutOpen: false,
-        exploreOpen: false,
-        exploreFocus: '',
-        exploreQuery: '',
-        whatsNewOpen: false,
-        seenVersion: initialSeenVersion(),
         sidebarViewRequest: null,
         requestPanel: DEFAULT_REQUEST_PANEL,
-        codeDialogOpen: false,
-        codeSnippets: null,
-        sentCodeSnippets: null,
-        importDialogOpen: false,
-        importDialogTab: IMPORT_TAB,
-        importDialogFolderId: '',
-        commandPaletteOpen: false,
-        commandPaletteMode: 'commands',
         globalSearch: { nonce: 0, query: '' },
         responseJump: null,
-        shortcutsDialogOpen: false,
-        preferencesDialogOpen: false,
         isSidebarOpen: rememberedSidebarOpen(),
         closedTabs: [],
-        cookiesDialogOpen: false,
-        scanDialogOpen: false,
-        settingsDialogOpen: false,
-        examplesDialogOpen: false,
-        mockDialogOpen: false,
         specLinks: {},
-        specDialog: null,
-        runner: CLOSED_RUNNER,
-        dependencyGraph: CLOSED_DEPENDENCY_GRAPH,
         besideTabId: '',
-        consoleGroups: [],
         persistenceFailureReported: false,
         treeClipboard: null,
         notice: updatedNotice(readSeenVersion()),
         revealTarget: null,
-        alertDialog: CLOSED_ALERT,
-        confirmDialog: CLOSED_CONFIRM,
-        promptDialog: CLOSED_PROMPT,
-        deleteDataDialog: CLOSED_DELETE_DATA,
 
         hydrate: (data) => set((state) => {
           const environments = restoreEnvironments(data)
@@ -521,22 +472,12 @@ export const useAppStore = create(
           rememberSteps(updated)
           set({ onboardingSteps: updated })
         },
-        openAbout: () => set({ aboutOpen: true, commandPaletteOpen: false }),
-        openExplore: (focusId = '', query = '') => set({ exploreOpen: true, exploreFocus: focusId, exploreQuery: query, commandPaletteOpen: false }),
-        closeExplore: () => set({ exploreOpen: false, exploreFocus: '', exploreQuery: '' }),
-        openWhatsNew: () => set({ whatsNewOpen: true, commandPaletteOpen: false }),
-        closeWhatsNew: () => {
-          writeSeenVersion(APP_VERSION)
-          set({ whatsNewOpen: false, seenVersion: APP_VERSION })
-        },
         requestSidebarView: (view) => set({ sidebarViewRequest: { view, nonce: Date.now() }, isSidebarOpen: true }),
-        closeAbout: () => set({ aboutOpen: false }),
         adoptWorkspaceStatus: (status) => set({ workspaceStatus: status }),
         leaveWorkspace: (path) => {
           forgetLastResponses()
           set((state) => leaveWorkspace(state, path))
         },
-        setWorkspaceMenuOpen: (workspaceMenuOpen) => set({ workspaceMenuOpen, commandPaletteOpen: false }),
         setProcessEnv: (processEnv) => set({ processEnv: restoreProcessEnv(processEnv) }),
         liftRestriction: () => set((state) => ({ isRestricted: false, tabs: withoutRestrictedTabResults(state.tabs) })),
         setSecretConnections: (secretConnections) => set({ secretConnections }),
@@ -755,6 +696,14 @@ export const useAppStore = create(
         setRequestPanel: (requestPanel) => set({ requestPanel }),
         openEditorPanel: (tabId, requestPanel) => set((state) => ({ requestPanel, ...mapTab(state, tabId, (tab) => ({ ...tab, view: VIEW_FULL })) })),
 
+        toggleSidebar: () => set((state) => ({ isSidebarOpen: !state.isSidebarOpen })),
+        openGlobalSearch: (query = '') => set((state) => ({ isSidebarOpen: true, globalSearch: { nonce: state.globalSearch.nonce + 1, query } })),
+        jumpToResponse: (tabId, query) => set({ activeTabId: tabId, responseJump: { tabId, query, tab: TAB_BODY } }),
+        showResponseTab: (tabId, tab) => set({ activeTabId: tabId, responseJump: { tabId, query: '', tab } }),
+        settleResponseJump: (jump) => set((state) => (state.responseJump === jump ? { responseJump: null } : state)),
+        closeSidebar: () => set({ isSidebarOpen: false }),
+        setSpecLink: (folderId, link) => set((state) => ({ specLinks: { ...state.specLinks, [folderId]: link } })),
+
         setActiveEnvironment: (id) => set((state) => choiceFor(state, contextFolderId(state), id)),
         updateEnvironment: (scope, id, patch) => set((state) => {
           const { list } = ENVIRONMENT_LISTS[scope]
@@ -785,19 +734,7 @@ export const useAppStore = create(
           return true
         },
         updateScopeSettings: (folderId, patch) => set((state) => updatedScope(state, folderId, patch)),
-        openFolderSettings: (folderId = ROOT_SETTINGS_ID) => set({ folderSettings: { folderId } }),
-        closeFolderSettings: () => set({ folderSettings: null }),
         adoptCollectionSettings: (incoming) => set((state) => (isBlankScope(state.collectionSettings) ? { collectionSettings: normalizeScopeSettings(incoming) } : state)),
-        openEnvironmentDialog: () => set({ environmentDialogOpen: true, pendingVariable: '' }),
-        defineVariable: (name) => set({ environmentDialogOpen: true, pendingVariable: name }),
-        closeEnvironmentDialog: () => set({ environmentDialogOpen: false, pendingVariable: '' }),
-        askVariables: (names, defaults, isForRun, problemsOf) => new Promise((resolve) => set({
-          variablePrompt: { isOpen: true, names, defaults, isForRun, problemsOf, resolve },
-        })),
-        answerVariables: (answers) => {
-          get().variablePrompt.resolve?.(answers)
-          set({ variablePrompt: CLOSED_VARIABLE_PROMPT })
-        },
         setActiveVariables: (variables, request) => set((state) => (
           mapEnvironment(state, environmentFor(state, request)?.id, (environment) => ({ ...environment, variables }))
         )),
@@ -861,72 +798,6 @@ export const useAppStore = create(
           return { skipped: skippedNames, joined: joinedNames }
         },
 
-        openCodeDialog: (snippets, sentSnippets = null) => set({ codeDialogOpen: true, codeSnippets: snippets, sentCodeSnippets: sentSnippets }),
-        closeCodeDialog: () => set({ codeDialogOpen: false, codeSnippets: null, sentCodeSnippets: null }),
-        openImportDialog: (tab = IMPORT_TAB, folderId = '') => set({ importDialogOpen: true, importDialogTab: tab, importDialogFolderId: folderId }),
-        closeImportDialog: () => set({ importDialogOpen: false }),
-        openCommandPalette: (mode) => set({ commandPaletteOpen: true, commandPaletteMode: mode === 'requests' ? 'requests' : 'commands' }),
-        openShortcutsDialog: () => set({ shortcutsDialogOpen: true, commandPaletteOpen: false }),
-        closeShortcutsDialog: () => set({ shortcutsDialogOpen: false }),
-        openPreferencesDialog: () => set({ preferencesDialogOpen: true, commandPaletteOpen: false }),
-        closePreferencesDialog: () => set({ preferencesDialogOpen: false }),
-        toggleSidebar: () => set((state) => ({ isSidebarOpen: !state.isSidebarOpen })),
-        openGlobalSearch: (query = '') => set((state) => ({ isSidebarOpen: true, globalSearch: { nonce: state.globalSearch.nonce + 1, query } })),
-        jumpToResponse: (tabId, query) => set({ activeTabId: tabId, responseJump: { tabId, query, tab: TAB_BODY } }),
-        showResponseTab: (tabId, tab) => set({ activeTabId: tabId, responseJump: { tabId, query: '', tab } }),
-        settleResponseJump: (jump) => set((state) => (state.responseJump === jump ? { responseJump: null } : state)),
-        closeSidebar: () => set({ isSidebarOpen: false }),
-        closeCommandPalette: () => set({ commandPaletteOpen: false }),
-        openCookiesDialog: () => set({ cookiesDialogOpen: true }),
-        closeCookiesDialog: () => set({ cookiesDialogOpen: false }),
-        openScanDialog: () => set({ scanDialogOpen: true, commandPaletteOpen: false }),
-        closeScanDialog: () => set({ scanDialogOpen: false }),
-        openSettingsDialog: () => set({ settingsDialogOpen: true }),
-        closeSettingsDialog: () => set({ settingsDialogOpen: false }),
-        openExamplesDialog: () => set({ examplesDialogOpen: true }),
-        closeExamplesDialog: () => set({ examplesDialogOpen: false }),
-        openMockDialog: () => set({ mockDialogOpen: true }),
-        closeMockDialog: () => set({ mockDialogOpen: false }),
-        setSpecLink: (folderId, link) => set((state) => ({ specLinks: { ...state.specLinks, [folderId]: link } })),
-        openSpecDialog: (specDialog) => set({ specDialog }),
-        closeSpecDialog: () => set({ specDialog: null }),
-
-        openRunner: (folderId) => set((state) => (keepsRunner(state.runner, folderId) ? state : { runner: { ...CLOSED_RUNNER, isOpen: true, folderId: folderId ?? '', openings: state.runner.openings + 1 } })),
-        closeRunner: () => set({ runner: CLOSED_RUNNER }),
-        openDependencyGraph: (folderId = '') => set({ dependencyGraph: { isOpen: true, folderId }, commandPaletteOpen: false }),
-        closeDependencyGraph: () => set({ dependencyGraph: CLOSED_DEPENDENCY_GRAPH }),
-        setRunExclusions: (folderId, ids) => set((state) => ({ runExclusions: { ...state.runExclusions, [folderId]: ids } })),
-        startRun: (planned) => set((state) => ({ runner: { ...state.runner, isRunning: true, planned, results: [] } })),
-        addRunResult: (result) => set((state) => ({
-          runner: { ...state.runner, results: [...state.runner.results, result] },
-        })),
-        finishRun: () => set((state) => ({ runner: { ...state.runner, isRunning: false } })),
-        appendConsole: (group) => set((state) => ({ consoleGroups: addConsoleGroup(state.consoleGroups, group) })),
-        clearConsole: () => set({ consoleGroups: [] }),
-
-        showAlert: (title, message, confirmText = DIALOG_TEXT.ok, variant = 'default') => set({
-          alertDialog: { isOpen: true, title, message, confirmText, variant },
-        }),
-        closeAlert: () => set({ alertDialog: CLOSED_ALERT }),
-        showConfirm: (title, message, onConfirm, onCancel = null, variant = 'default', confirmText = '', alternative = null) => set({
-          confirmDialog: {
-            isOpen: true,
-            title,
-            message,
-            confirmText: confirmText || (variant === 'destructive' ? APP_STORE_TEXT.delete : DIALOG_TEXT.ok),
-            variant,
-            onConfirm,
-            onCancel,
-            alternative,
-          },
-        }),
-        closeConfirm: () => set({ confirmDialog: CLOSED_CONFIRM }),
-        showPrompt: (title, message, defaultValue = '', placeholder = '', onConfirm, confirmText = DIALOG_TEXT.ok) => set({
-          promptDialog: { ...CLOSED_PROMPT, isOpen: true, title, message, placeholder, defaultValue, onConfirm, confirmText },
-        }),
-        closePrompt: () => set({ promptDialog: CLOSED_PROMPT }),
-        showDeleteData: (onDelete) => set({ deleteDataDialog: { isOpen: true, onDelete }, commandPaletteOpen: false }),
-        closeDeleteData: () => set({ deleteDataDialog: CLOSED_DELETE_DATA }),
 
         reportPersistenceFailure: (error) => {
           if (get().persistenceFailureReported) return
@@ -987,89 +858,11 @@ useAppStore.subscribe((state, previous) => {
   if (state.responseJump && state.activeTabId !== previous.activeTabId && state.responseJump.tabId !== state.activeTabId) useAppStore.setState({ responseJump: null })
 })
 
-export const selectActiveTab = (state) => state.tabs.find((tab) => tab.id === state.activeTabId) || state.tabs[0]
+export {
+  environmentFor, environmentForFolder, findActiveEnvironment, isDocumentTab, isFlowTab, isSpecTab, resolvedVariablesFor, scriptLayersFor,
+  selectActiveRequestId, selectActiveTab, selectActiveVariables, selectResolvedVariables, selectScriptHosts, selectShowsWelcome, selectTabHistoryEntry, variableTextFor,
+} from './selectors'
 
-export function selectTabHistoryEntry(state, tabId) {
-  const tab = state.tabs.find((candidate) => candidate.id === tabId)
-  if (!tab) return undefined
-  const request = normalizeRequest(tab.request)
-  return state.requestHistory.find((entry) => isSameCall(entry, request))
-}
-
-const sameInputs = (first, second) => first !== null && first.every((input, index) => Object.is(input, second[index]))
-
-function onceFor(inputsOf, compute) {
-  let lastInputs = null
-  let lastValue = null
-  return (state) => {
-    const inputs = inputsOf(state)
-    if (sameInputs(lastInputs, inputs)) return lastValue
-    lastInputs = inputs
-    lastValue = compute(state)
-    return lastValue
-  }
-}
-
-const scopeInputs = (state) => [
-  state.globalEnvironments, state.activeGlobalEnvironmentId, state.collectionVariables, state.collectionVariablesMeta, state.environments,
-  state.activeEnvironmentId, state.environmentChoices, state.folders, state.dotEnv, state.processEnv, state.sessionVariables, state.isRestricted,
-]
-
-export const selectResolvedVariables = onceFor(
-  (state) => {
-    const request = selectActiveTab(state)?.request
-    return [...scopeInputs(state), request?.folderId, request?.vars]
-  },
-  (state) => resolveLayers(scopeLayers(state, selectActiveTab(state)?.request)),
-)
-
-export const variableTextFor = (state, request, referenced = {}) => variableText(resolveLayers(scopeLayers(state, request, referenced)))
-
-export const scriptLayersFor = (state, request, referenced = {}) => scriptLayers(scopeLayers(state, request, referenced))
-
-export const selectActiveVariables = (state) => variableText(selectResolvedVariables(state))
-
-function addressVariableText(state) {
-  const texts = new Map()
-  return (request) => {
-    const folderId = request.folderId ?? ''
-    if (!texts.has(folderId)) texts.set(folderId, new Map())
-    const forFolder = texts.get(folderId)
-    if (!forFolder.has(request.vars)) forFolder.set(request.vars, variableTextFor(state, request))
-    return forFolder.get(request.vars)
-  }
-}
-
-export const selectScriptHosts = onceFor(
-  (state) => [state.requests, ...scopeInputs(state)],
-  (state) => collectionHostsBy(state.requests, addressVariableText(state)),
-)
-
-export const resolvedVariablesFor = (state, folderId) => resolveLayers(scopeLayers(state, { folderId }))
-
-export const selectIsDialogOpen = (state) => (
-  state.codeDialogOpen
-  || state.importDialogOpen
-  || state.commandPaletteOpen
-  || state.workspaceMenuOpen
-  || state.aboutOpen
-  || state.exploreOpen
-  || state.whatsNewOpen
-  || state.shortcutsDialogOpen
-  || state.preferencesDialogOpen
-  || state.cookiesDialogOpen
-  || state.scanDialogOpen
-  || state.settingsDialogOpen
-  || state.examplesDialogOpen
-  || state.environmentDialogOpen
-  || state.folderSettings !== null
-  || state.variablePrompt.isOpen
-  || state.specDialog !== null
-  || state.dependencyGraph.isOpen
-  || state.alertDialog.isOpen
-  || state.confirmDialog.isOpen
-  || state.promptDialog.isOpen
-  || state.deleteDataDialog.isOpen
-)
+export { selectIsDialogOpen }
 
 export const useActiveTab = () => useAppStore(selectActiveTab)

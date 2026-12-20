@@ -15,7 +15,7 @@ func loadContract(location string, network *engine.Network) (*openapi.Contract, 
 	if location == "" {
 		return nil, nil
 	}
-	document, err := openapi.Load(context.Background(), specSourceOf(location), openapi.Options{Policy: engine.Policy{Network: network}, AllowFiles: true})
+	document, err := openapi.Load(context.Background(), specSourceOf(location), specFileOptions(engine.Policy{Network: network}))
 	if err != nil {
 		return nil, fmt.Errorf("--contract %s: %w", location, err)
 	}

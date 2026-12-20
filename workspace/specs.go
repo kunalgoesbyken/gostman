@@ -120,6 +120,7 @@ func (w *Workspace) storeSpec(spec Spec) (Spec, error) {
 			return Spec{}, err
 		}
 		delete(w.specs, current.Id)
+		w.forgetShown(shownSpec, current.Id)
 	}
 	if err := w.disk.write(target, []byte(spec.Text)); err != nil {
 		return Spec{}, err
@@ -138,6 +139,7 @@ func (w *Workspace) dropSpecs(kept map[string]bool) error {
 			return err
 		}
 		delete(w.specs, id)
+		w.forgetShown(shownSpec, id)
 	}
 	return nil
 }
@@ -149,6 +151,7 @@ func validSpecFormat(format string) bool {
 func (w *Workspace) SaveSpecs(specs []Spec) ([]Spec, error) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
+	defer w.beginListing()()
 	if directoryHoldsRequests(w.disk, SpecsDirectory) {
 		return nil, errors.New("the specs folder of this workspace holds requests, so specs cannot be saved there; rename that folder first")
 	}
@@ -168,7 +171,9 @@ func (w *Workspace) SaveSpecs(specs []Spec) ([]Spec, error) {
 			return nil, err
 		}
 		kept[stored.Id] = true
+		w.markShown(shownSpec, stored.Id)
 		saved = append(saved, stored)
 	}
+	keepUnseen(w, shownSpec, w.specs, kept)
 	return saved, w.dropSpecs(kept)
 }

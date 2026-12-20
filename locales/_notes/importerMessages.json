@@ -20,5 +20,6 @@
   "liquidFilters": "{{example}} is the literal text of a template expression with a filter, with double braces.",
   "fileTags": "{{example}} is the literal text of a file function, with double braces.",
   "authType": "{{type}} is the name of the authentication type in the other tool, for example digest.",
-  "documentRead": "{{detail}} is the technical reason from the file parser, in English."
+  "documentRead": "{{detail}} is the technical reason from the file parser, in English.",
+  "literalCredentials": "{{names}} lists the names of the credential fields (headers, query parameters, auth fields, variables) that hold a real value."
 }

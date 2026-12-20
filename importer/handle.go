@@ -103,6 +103,7 @@ func Import(ctx context.Context, files []File, format string, options Options, c
 	files, c.protos = splitProtoFiles(files)
 	docs := c.accept(files, format)
 	c.importDocuments(ctx, docs, options, config)
+	c.noteLiteralCredentials()
 	result := c.result()
 	if len(result.Requests) == 0 && len(result.Folders) == 0 && len(result.Environments) == 0 && len(result.Globals) == 0 {
 		return Result{}, emptyError(files, result)

@@ -1,9 +1,9 @@
 package lint
 
 import (
-	"sort"
 	"strings"
 
+	"github.com/kunalgoesbyken/gostman/jsonvalue"
 	"github.com/kunalgoesbyken/gostman/locales"
 )
 
@@ -53,21 +53,12 @@ func eachOperation(check func(*Spec, Operation) []Issue) func(*Spec) []Issue {
 	}
 }
 
-func sortedKeys(m map[string]any) []string {
-	keys := make([]string, 0, len(m))
-	for key := range m {
-		keys = append(keys, key)
-	}
-	sort.Strings(keys)
-	return keys
-}
-
 func operationAt(path string) string {
 	tokens := strings.Split(strings.TrimPrefix(path, "/"), "/")
 	if len(tokens) < 3 || tokens[0] != "paths" || !isMethod(tokens[2]) {
 		return ""
 	}
-	return strings.ToUpper(tokens[2]) + " " + unescapeToken(tokens[1])
+	return strings.ToUpper(tokens[2]) + " " + jsonvalue.Unescape(tokens[1])
 }
 
 func isMethod(name string) bool {

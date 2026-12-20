@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/kunalgoesbyken/gostman/jsonvalue"
 	"github.com/kunalgoesbyken/gostman/locales"
 )
 
@@ -24,7 +25,7 @@ func statusClass(status string, digit byte) bool {
 }
 
 func hasResponse(op Operation, match func(string) bool) bool {
-	for status := range asMap(op.Data["responses"]) {
+	for status := range jsonvalue.AsMap(op.Data["responses"]) {
 		if match(status) {
 			return true
 		}
@@ -47,16 +48,16 @@ func errorResponse(_ *Spec, op Operation) []Issue {
 }
 
 func responseSchema(s *Spec, op Operation) []Issue {
-	responses := asMap(op.Data["responses"])
+	responses := jsonvalue.AsMap(op.Data["responses"])
 	var issues []Issue
-	for _, status := range sortedKeys(responses) {
+	for _, status := range jsonvalue.SortedKeys(responses) {
 		response := s.resolve(responses[status])
 		at := op.Pointer + pointer("responses", status)
 		if s.V2 {
 			issues = append(issues, swaggerResponseSchema(response, op, status, at)...)
 			continue
 		}
-		issues = append(issues, mediaWithoutSchema(asMap(response["content"]), status, at)...)
+		issues = append(issues, mediaWithoutSchema(jsonvalue.AsMap(response["content"]), status, at)...)
 	}
 	return issues
 }
@@ -73,8 +74,8 @@ func swaggerResponseSchema(response map[string]any, op Operation, status, at str
 
 func mediaWithoutSchema(content map[string]any, status, at string) []Issue {
 	var issues []Issue
-	for _, media := range sortedKeys(content) {
-		if item := asMap(content[media]); item != nil && item["schema"] == nil {
+	for _, media := range jsonvalue.SortedKeys(content) {
+		if item := jsonvalue.AsMap(content[media]); item != nil && item["schema"] == nil {
 			issues = append(issues, issueAt(at+pointer("content", media), locales.LintResponsesMediaWithoutSchema, locales.Params{"status": status, "media": media}))
 		}
 	}
@@ -106,10 +107,10 @@ func swaggerBodyParameters(s *Spec, op Operation) []Issue {
 
 func requestBodyExample(s *Spec, op Operation) []Issue {
 	body := s.resolve(op.Data["requestBody"])
-	content := asMap(body["content"])
+	content := jsonvalue.AsMap(body["content"])
 	var issues []Issue
-	for _, media := range sortedKeys(content) {
-		item := asMap(content[media])
+	for _, media := range jsonvalue.SortedKeys(content) {
+		item := jsonvalue.AsMap(content[media])
 		if item != nil && !s.hasExample(item) {
 			issues = append(issues, issueAt(op.Pointer+pointer("requestBody", "content", media), locales.LintResponsesNoBodyExample, locales.Params{"media": media}))
 		}

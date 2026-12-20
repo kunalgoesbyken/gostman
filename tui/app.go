@@ -9,6 +9,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
+	"github.com/kunalgoesbyken/gostman/loader"
 	"github.com/kunalgoesbyken/gostman/runner"
 )
 
@@ -449,7 +450,7 @@ func (a app) reopen(outcome runner.Outcome) (app, tea.Cmd) {
 func (a app) reload() tea.Cmd {
 	path := a.config.Source
 	return func() tea.Msg {
-		stored, err := runner.Load(path)
+		stored, err := loader.Load(path)
 		return reloadedMsg{stored: stored, err: err}
 	}
 }

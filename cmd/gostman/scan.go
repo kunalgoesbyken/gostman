@@ -9,9 +9,10 @@ import (
 	"io"
 	"os"
 
+	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/importer"
+	"github.com/kunalgoesbyken/gostman/loader"
 	"github.com/kunalgoesbyken/gostman/openapi"
-	"github.com/kunalgoesbyken/gostman/runner"
 	"github.com/kunalgoesbyken/gostman/runner/report"
 	"github.com/kunalgoesbyken/gostman/scan"
 	"github.com/kunalgoesbyken/gostman/workspace"
@@ -63,9 +64,9 @@ func parseScanning(arguments []string) (scanning, error) {
 }
 
 func loadScanTarget(path string) (workspace.Collection, error) {
-	collection, err := runner.Load(path)
+	collection, err := loader.Load(path)
 	if err == nil {
-		return toWorkspaceCollection(collection)
+		return collection.Stored()
 	}
 	if info, statErr := os.Stat(path); statErr != nil || info.IsDir() {
 		return workspace.Collection{}, err
@@ -73,21 +74,12 @@ func loadScanTarget(path string) (workspace.Collection, error) {
 	return importedTarget(path)
 }
 
-func toWorkspaceCollection(collection runner.Collection) (workspace.Collection, error) {
-	encoded, err := json.Marshal(collection)
-	if err != nil {
-		return workspace.Collection{}, err
-	}
-	var converted workspace.Collection
-	return converted, json.Unmarshal(encoded, &converted)
-}
-
 func importedTarget(path string) (workspace.Collection, error) {
 	files, err := importer.ReadPath(path, importer.DefaultMaxBytes)
 	if err != nil {
 		return workspace.Collection{}, err
 	}
-	config := importer.Config{OpenAPI: openapi.Options{AllowFiles: true}, MaxBytes: importer.DefaultMaxBytes}
+	config := importer.Config{OpenAPI: openapi.Options{Policy: engine.Policy{BlockPrivate: true}}, MaxBytes: importer.DefaultMaxBytes}
 	result, err := importer.Import(context.Background(), files, importer.FormatAuto, importer.Options{}, config)
 	if err != nil {
 		return workspace.Collection{}, fmt.Errorf("%s is not a Gostman workspace or a Gostman or Postman export: %w", path, err)
@@ -150,11 +142,12 @@ func scanCommand(arguments []string, stdout, stderr *os.File) int {
 		return complain(stderr, err)
 	}
 	report := scan.Scan(collection, parsed.options)
-	if err := parsed.write(stdout, report); err != nil {
-		return complain(stderr, err)
-	}
+	code := exitPassed
 	if report.Reaches(parsed.threshold) {
-		return exitFailed
+		code = exitFailed
 	}
-	return exitPassed
+	if err := parsed.write(stdout, report); err != nil {
+		return outputFailed(stderr, err, code)
+	}
+	return code
 }

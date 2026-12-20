@@ -27,7 +27,7 @@ type referenceFlags map[string]struct {
 	Ref     *secrets.Ref `json:"ref"`
 }
 
-func (e Environment) references() (map[string]secrets.Ref, []string, error) {
+func environmentReferences(e Environment) (map[string]secrets.Ref, []string, error) {
 	plain, err := parseVariables(e.Variables)
 	if err != nil {
 		return nil, nil, fmt.Errorf("environment %q cannot be used: %w", e.Name, err)
@@ -58,7 +58,7 @@ func referencedVariables(environments []Environment, folders []Folder, environme
 	}
 	wanted := map[string]secrets.Ref{}
 	for _, link := range chain {
-		found, defined, err := link.references()
+		found, defined, err := environmentReferences(link)
 		if err != nil {
 			return nil, err
 		}

@@ -4,6 +4,7 @@ import { FLOW_TEXT } from './flowsText'
 import { requestCatalog, withReferenceNames } from './catalog'
 import { blankFlow, copiedFlow, exampleFlow, isFlowDirty, uniqueFlowName } from './edit'
 import { confirmProtected } from '../run/protectedGuard'
+import { cancelExecution } from '../run/execution'
 import { requestsOfFlow } from './flowRequests'
 import { createFlowRunner, runResults, useFlowRunStore } from './flowRunner'
 import { compactFlow, normalizeFlow, slugOf } from './model'
@@ -20,7 +21,7 @@ const flowById = (flowId) => store().flows.find((flow) => flow.id === flowId)
 const reportName = (name) => `${slugOf(name, 'flow')}-report.html`
 
 export function createFlowActions(backend, { attempt, execute, promptForName }) {
-  const runner = createFlowRunner(execute, (sendId) => backend.cancel(sendId))
+  const runner = createFlowRunner(execute, (sendId) => cancelExecution(backend, sendId), store)
   const catalog = () => requestCatalog(store().requests, store().folders)
   const named = (flow) => withReferenceNames(normalizeFlow(flow), catalog(), store().flows)
 

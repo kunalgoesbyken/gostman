@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"time"
+
+	"github.com/kunalgoesbyken/gostman/runner/sandbox"
 )
 
 const (
@@ -124,13 +126,13 @@ func (s *Session) Negative(ctx context.Context, stored Collection, options Negat
 
 func (s *Session) negativeVariantsOf(stored Collection, request Request) ([]negativeVariant, error) {
 	var variants []negativeVariant
-	err := s.state.scripts.Call("negativeVariants", &variants, request, inheritsAuth(stored, request))
+	err := s.state.scripts.Call(sandbox.NegativeVariants, &variants, request, inheritsAuth(stored, request))
 	return variants, err
 }
 
 func (s *Session) judgeNegative(variant negativeVariant, status int, body string) ([]negativeVerdict, error) {
 	var verdicts []negativeVerdict
-	err := s.state.scripts.Call("negativeFindings", &verdicts, variant, negativeResponse{StatusCode: status, Body: body})
+	err := s.state.scripts.Call(sandbox.NegativeFindings, &verdicts, variant, negativeResponse{StatusCode: status, Body: body})
 	return verdicts, err
 }
 

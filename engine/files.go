@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/kunalgoesbyken/gostman/engine/dynamic"
 	"github.com/kunalgoesbyken/gostman/locales"
 )
 
@@ -81,20 +82,20 @@ func anyText(value any, test func(string) bool) bool {
 }
 
 func readsFile(name string) bool {
-	invocation, isCall := parseCall(name)
+	invocation, isCall := dynamic.ParseCall(name)
 	if !isCall {
 		return false
 	}
-	if _, isFile := fileModes[invocation.name]; isFile {
+	if _, isFile := fileModes[invocation.Name]; isFile {
 		return true
 	}
-	_, isEncoder := encoders[invocation.name]
-	return isEncoder && readsFile(strings.TrimSpace(invocation.argument))
+	_, isEncoder := encoders[invocation.Name]
+	return isEncoder && readsFile(strings.TrimSpace(invocation.Argument))
 }
 
-func fileReferenceOf(invocation call) (fileReference, bool) {
-	mode, isFile := fileModes[invocation.name]
-	return fileReference{path: strings.TrimSpace(invocation.argument), mode: mode}, isFile
+func fileReferenceOf(invocation dynamic.Call) (fileReference, bool) {
+	mode, isFile := fileModes[invocation.Name]
+	return fileReference{path: strings.TrimSpace(invocation.Argument), mode: mode}, isFile
 }
 
 func (r fileReference) encode(data []byte) string {

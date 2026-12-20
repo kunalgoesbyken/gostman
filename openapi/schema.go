@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/kunalgoesbyken/gostman/engine"
+	"github.com/kunalgoesbyken/gostman/jsonvalue"
 )
 
 const (
@@ -70,12 +71,12 @@ func (b *schemaBuilder) build(n node, depth int) *SchemaNode {
 	defer delete(b.stack, id)
 
 	result.Type = typeLabel(m)
-	result.Format = asString(m["format"])
-	result.Title = asString(m["title"])
-	result.Description = strings.TrimSpace(asString(m["description"]))
-	result.Nullable = asBool(m["nullable"]) || typeAllowsNull(m)
-	result.ReadOnly, result.WriteOnly, result.Deprecated = asBool(m["readOnly"]), asBool(m["writeOnly"]), asBool(m["deprecated"])
-	for _, item := range asList(m["enum"]) {
+	result.Format = jsonvalue.AsString(m["format"])
+	result.Title = jsonvalue.AsString(m["title"])
+	result.Description = strings.TrimSpace(jsonvalue.AsString(m["description"]))
+	result.Nullable = jsonvalue.AsBool(m["nullable"]) || typeAllowsNull(m)
+	result.ReadOnly, result.WriteOnly, result.Deprecated = jsonvalue.AsBool(m["readOnly"]), jsonvalue.AsBool(m["writeOnly"]), jsonvalue.AsBool(m["deprecated"])
+	for _, item := range jsonvalue.AsList(m["enum"]) {
 		result.Enum = append(result.Enum, scalarText(item))
 	}
 	if value, ok := m["default"]; ok {
@@ -88,11 +89,11 @@ func (b *schemaBuilder) build(n node, depth int) *SchemaNode {
 
 	here := func(v any) node { return node{v: v, d: d} }
 	required := map[string]bool{}
-	for _, name := range asList(m["required"]) {
-		required[asString(name)] = true
+	for _, name := range jsonvalue.AsList(m["required"]) {
+		required[jsonvalue.AsString(name)] = true
 	}
 	b.addProperties(result, m, here, required, depth)
-	for _, part := range asList(m["allOf"]) {
+	for _, part := range jsonvalue.AsList(m["allOf"]) {
 		sub := b.build(here(part), depth+1)
 		if sub.Circular || sub.Truncated {
 			result.Options = append(result.Options, sub)
@@ -107,7 +108,7 @@ func (b *schemaBuilder) build(n node, depth int) *SchemaNode {
 		}
 	}
 	for _, key := range []string{"oneOf", "anyOf"} {
-		parts := asList(m[key])
+		parts := jsonvalue.AsList(m[key])
 		if len(parts) == 0 {
 			continue
 		}
@@ -119,15 +120,15 @@ func (b *schemaBuilder) build(n node, depth int) *SchemaNode {
 	if items, ok := m["items"]; ok {
 		result.Items = b.build(here(items), depth+1)
 	}
-	if extra := asMap(m["additionalProperties"]); extra != nil {
+	if extra := jsonvalue.AsMap(m["additionalProperties"]); extra != nil {
 		result.AdditionalProperties = b.build(here(extra), depth+1)
 	}
 	return result
 }
 
 func (b *schemaBuilder) addProperties(result *SchemaNode, m map[string]any, here func(any) node, required map[string]bool, depth int) {
-	properties := asMap(m["properties"])
-	for _, name := range sortedKeys(properties) {
+	properties := jsonvalue.AsMap(m["properties"])
+	for _, name := range jsonvalue.SortedKeys(properties) {
 		child := b.build(here(properties[name]), depth+1)
 		child.Name = name
 		child.Required = required[name]
@@ -139,7 +140,7 @@ func typeLabel(m map[string]any) string {
 	if list, ok := m["type"].([]any); ok {
 		var names []string
 		for _, item := range list {
-			if name := asString(item); name != "null" {
+			if name := jsonvalue.AsString(item); name != "null" {
 				names = append(names, name)
 			}
 		}
@@ -149,8 +150,8 @@ func typeLabel(m map[string]any) string {
 }
 
 func typeAllowsNull(m map[string]any) bool {
-	for _, item := range asList(m["type"]) {
-		if asString(item) == "null" {
+	for _, item := range jsonvalue.AsList(m["type"]) {
+		if jsonvalue.AsString(item) == "null" {
 			return true
 		}
 	}
@@ -166,10 +167,10 @@ func constraintsOf(m map[string]any) string {
 			}
 		}
 	}
-	if pattern := asString(m["pattern"]); pattern != "" {
+	if pattern := jsonvalue.AsString(m["pattern"]); pattern != "" {
 		parts = append(parts, "pattern "+pattern)
 	}
-	if asBool(m["uniqueItems"]) {
+	if jsonvalue.AsBool(m["uniqueItems"]) {
 		parts = append(parts, "unique items")
 	}
 	return strings.Join(parts, ", ")
@@ -177,9 +178,9 @@ func constraintsOf(m map[string]any) string {
 
 func (d *Document) Schema(name string) (*SchemaNode, error) {
 	root := d.l.main.root
-	pool := asMap(root["definitions"])
-	if components := asMap(root["components"]); components != nil {
-		pool = asMap(components["schemas"])
+	pool := jsonvalue.AsMap(root["definitions"])
+	if components := jsonvalue.AsMap(root["components"]); components != nil {
+		pool = jsonvalue.AsMap(components["schemas"])
 	}
 	raw, ok := pool[name]
 	if !ok {
@@ -229,7 +230,7 @@ func (d *Document) Detail(o *Operation) Detail {
 	detail := Detail{
 		Operation:   *o,
 		Request:     request,
-		Description: strings.TrimSpace(asString(asMap(o.op.v)["description"])),
+		Description: strings.TrimSpace(jsonvalue.AsString(jsonvalue.AsMap(o.op.v)["description"])),
 		Parameters:  []ParameterInfo{},
 	}
 	for _, p := range d.params(o) {
@@ -259,12 +260,12 @@ func (d *Document) bodyInfos(o *Operation) ([]BodyInfo, bool) {
 		return []BodyInfo{}, false
 	}
 	body, doc, _ := d.l.resolved(d.l.child(o.op, "requestBody"))
-	return d.mediaInfos(asMap(body["content"]), doc, forRequest), asBool(body["required"])
+	return d.mediaInfos(jsonvalue.AsMap(body["content"]), doc, forRequest), jsonvalue.AsBool(body["required"])
 }
 
 func (d *Document) mediaInfos(content map[string]any, doc *docCtx, mode exampleMode) []BodyInfo {
 	infos := []BodyInfo{}
-	for _, contentType := range sortedKeys(content) {
+	for _, contentType := range jsonvalue.SortedKeys(content) {
 		media, mediaDoc, _ := d.l.resolved(node{v: content[contentType], d: doc})
 		info := BodyInfo{ContentType: contentType}
 		if schema, ok := media["schema"]; ok {
@@ -295,14 +296,14 @@ func exampleText(contentType string, value any) string {
 }
 
 func (d *Document) responseInfos(o *Operation) []ResponseInfo {
-	responses := asMap(asMap(o.op.v)["responses"])
+	responses := jsonvalue.AsMap(jsonvalue.AsMap(o.op.v)["responses"])
 	infos := []ResponseInfo{}
-	for _, code := range sortedKeys(responses) {
+	for _, code := range jsonvalue.SortedKeys(responses) {
 		response, doc, _ := d.l.resolved(node{v: responses[code], d: o.op.d})
 		if response == nil {
 			continue
 		}
-		info := ResponseInfo{Status: code, Description: strings.TrimSpace(asString(response["description"]))}
+		info := ResponseInfo{Status: code, Description: strings.TrimSpace(jsonvalue.AsString(response["description"]))}
 		if d.v2 {
 			if schema, ok := response["schema"]; ok {
 				body := BodyInfo{ContentType: pickAmong(stringList(d.l.main.root["produces"]), "application/json"), Schema: d.l.schemaTree(node{v: schema, d: doc})}
@@ -312,7 +313,7 @@ func (d *Document) responseInfos(o *Operation) []ResponseInfo {
 				info.Bodies = append(info.Bodies, body)
 			}
 		} else {
-			info.Bodies = d.mediaInfos(asMap(response["content"]), doc, forResponse)
+			info.Bodies = d.mediaInfos(jsonvalue.AsMap(response["content"]), doc, forResponse)
 		}
 		infos = append(infos, info)
 	}
@@ -321,12 +322,12 @@ func (d *Document) responseInfos(o *Operation) []ResponseInfo {
 
 func (d *Document) securityNames(o *Operation) []string {
 	requirements := d.l.main.root["security"]
-	if given, ok := asMap(o.op.v)["security"]; ok {
+	if given, ok := jsonvalue.AsMap(o.op.v)["security"]; ok {
 		requirements = given
 	}
 	names := []string{}
-	for _, raw := range asList(requirements) {
-		keys := sortedKeys(asMap(raw))
+	for _, raw := range jsonvalue.AsList(requirements) {
+		keys := jsonvalue.SortedKeys(jsonvalue.AsMap(raw))
 		if len(keys) == 0 {
 			continue
 		}

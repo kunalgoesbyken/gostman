@@ -446,7 +446,7 @@ func (d *Desk) saveRequest(_ context.Context, current scene, arguments saveArgum
 	if err := d.place(current, &change, arguments.Folder); err != nil {
 		return saved{}, err
 	}
-	if change.created || redirected(change.original, change.request) || addsPlaceholders(change.original, change.request) {
+	if change.created || widensReach(change.original, change.request) {
 		if err := d.files.MarkAgentAuthored(change.request.Id); err != nil {
 			return saved{}, err
 		}

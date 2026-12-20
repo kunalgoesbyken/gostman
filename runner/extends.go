@@ -8,7 +8,7 @@ import (
 const maxExtendsDepth = 5
 
 func (s environmentScope) offers(child, parent Environment) bool {
-	return s.isShared(parent) || (!s.isShared(child) && s.chain[parent.FolderID])
+	return s.isShared(parent) || (!s.isShared(child) && s.chain[parent.FolderId])
 }
 
 func (c Collection) EnvironmentChain(environment Environment) ([]Environment, error) {
@@ -17,20 +17,20 @@ func (c Collection) EnvironmentChain(environment Environment) ([]Environment, er
 
 func environmentChain(environments []Environment, folders []Folder, environment Environment) ([]Environment, error) {
 	chain := []Environment{environment}
-	seen := map[string]bool{environment.ID: true}
+	seen := map[string]bool{environment.Id: true}
 	for current := environment; current.Extends != ""; current = chain[len(chain)-1] {
 		parent, found := findEnvironment(environments, current.Extends)
 		switch {
 		case !found:
 			return nil, refusedChain(environment, "it extends an environment that does not exist (id %q)", current.Extends)
-		case seen[parent.ID]:
+		case seen[parent.Id]:
 			return nil, refusedChain(environment, "its parents form a cycle (%s)", cycleText(chain, parent))
 		case len(chain) > maxExtendsDepth:
 			return nil, refusedChain(environment, "it extends more than %d levels of parents, which is too deep", maxExtendsDepth)
-		case !newEnvironmentScope(folders, current.FolderID).offers(current, parent):
+		case !newEnvironmentScope(folders, current.FolderId).offers(current, parent):
 			return nil, refusedChain(environment, "its parent %q is not available to the same requests as %q", parent.Name, current.Name)
 		}
-		seen[parent.ID] = true
+		seen[parent.Id] = true
 		chain = append(chain, parent)
 	}
 	for left, right := 0, len(chain)-1; left < right; left, right = left+1, right-1 {

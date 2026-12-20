@@ -3,6 +3,7 @@ package diff
 import (
 	"context"
 	"fmt"
+	"github.com/kunalgoesbyken/gostman/jsonvalue"
 	"github.com/kunalgoesbyken/gostman/locales"
 	"slices"
 	"sort"
@@ -70,7 +71,7 @@ func (b *budget) tooDeep(depth int) bool {
 }
 
 func (b *budget) firstVisit(oldSchema, newSchema any, way direction, depth int) bool {
-	oldRef, newRef := textOf(objectOf(oldSchema)["$ref"]), textOf(objectOf(newSchema)["$ref"])
+	oldRef, newRef := textOf(jsonvalue.AsMap(oldSchema)["$ref"]), textOf(jsonvalue.AsMap(newSchema)["$ref"])
 	if oldRef == "" || newRef == "" {
 		return true
 	}
@@ -80,16 +81,6 @@ func (b *budget) firstVisit(oldSchema, newSchema any, way direction, depth int) 
 	}
 	b.compared[key] = depth
 	return true
-}
-
-func objectOf(value any) map[string]any {
-	object, _ := value.(map[string]any)
-	return object
-}
-
-func listOf(value any) []any {
-	list, _ := value.([]any)
-	return list
 }
 
 func textOf(value any) string {
@@ -115,35 +106,18 @@ func numberOf(value any) (float64, bool) {
 
 func resolve(root map[string]any, value any) any {
 	for hops := 0; hops < maxSchemaDepth; hops++ {
-		reference := textOf(objectOf(value)["$ref"])
+		reference := textOf(jsonvalue.AsMap(value)["$ref"])
 		pointer, local := strings.CutPrefix(reference, "#")
 		if !local || reference == "" {
 			return value
 		}
-		found := walk(root, pointer)
-		if found == nil {
+		found, err := jsonvalue.Walk(root, pointer)
+		if err != nil || found == nil {
 			return value
 		}
 		value = found
 	}
 	return value
-}
-
-func walk(root any, pointer string) any {
-	current := root
-	for _, token := range strings.Split(strings.TrimPrefix(pointer, "/"), "/") {
-		if token == "" {
-			continue
-		}
-		token = strings.ReplaceAll(strings.ReplaceAll(token, "~1", "/"), "~0", "~")
-		switch typed := current.(type) {
-		case map[string]any:
-			current = typed[token]
-		default:
-			return nil
-		}
-	}
-	return current
 }
 
 type schemaView struct {
@@ -171,13 +145,13 @@ func (r resolver) view(root map[string]any, schema any, depth int) schemaView {
 }
 
 func (r resolver) collect(root map[string]any, schema any, view *schemaView, depth int) {
-	if reference := textOf(objectOf(schema)["$ref"]); reference != "" {
+	if reference := textOf(jsonvalue.AsMap(schema)["$ref"]); reference != "" {
 		if view.merged[reference] {
 			return
 		}
 		view.merged[reference] = true
 	}
-	object := objectOf(resolve(root, schema))
+	object := jsonvalue.AsMap(resolve(root, schema))
 	if object == nil || r.budget.tooDeep(depth) || !r.budget.spend() {
 		return
 	}
@@ -202,12 +176,12 @@ func (r resolver) collect(root map[string]any, schema any, view *schemaView, dep
 			view.enum = appendOnce(view.enum, fmt.Sprintf("%v", value))
 		}
 	}
-	for name, property := range objectOf(object["properties"]) {
+	for name, property := range jsonvalue.AsMap(object["properties"]) {
 		if _, seen := view.properties[name]; !seen {
 			view.properties[name] = property
 		}
 	}
-	for _, name := range listOf(object["required"]) {
+	for _, name := range jsonvalue.AsList(object["required"]) {
 		view.required[textOf(name)] = true
 	}
 	if object["items"] != nil && view.items == nil {
@@ -224,11 +198,11 @@ func (r resolver) collect(root map[string]any, schema any, view *schemaView, dep
 	if pattern := textOf(object["pattern"]); pattern != "" {
 		view.pattern = pattern
 	}
-	for _, part := range listOf(object["allOf"]) {
+	for _, part := range jsonvalue.AsList(object["allOf"]) {
 		r.collect(root, part, view, depth+1)
 	}
 	for _, keyword := range []string{"oneOf", "anyOf"} {
-		if parts := listOf(object[keyword]); len(parts) > 0 {
+		if parts := jsonvalue.AsList(object[keyword]); len(parts) > 0 {
 			view.composed[keyword] = len(parts)
 		}
 	}

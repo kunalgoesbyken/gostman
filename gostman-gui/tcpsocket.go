@@ -7,6 +7,7 @@ import (
 	"io"
 	"net"
 	"net/url"
+	"time"
 
 	"github.com/gorilla/websocket"
 	"github.com/kunalgoesbyken/gostman/engine"
@@ -38,6 +39,7 @@ func (p *tcpPipe) read() (int, []byte, error) {
 }
 
 func (p *tcpPipe) write(_ int, data []byte) error {
+	p.conn.SetWriteDeadline(time.Now().Add(wsWriteWait))
 	_, err := p.conn.Write(data)
 	return err
 }

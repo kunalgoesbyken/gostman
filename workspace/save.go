@@ -21,6 +21,9 @@ func numbered(stem string, attempt int) string {
 }
 
 func (w *Workspace) takenNames(directory string) (map[string]bool, error) {
+	if cached, listed := w.listings[directory]; listed {
+		return cached, nil
+	}
 	entries, err := w.disk.list(directory)
 	if err != nil {
 		return nil, err
@@ -34,6 +37,9 @@ func (w *Workspace) takenNames(directory string) (map[string]bool, error) {
 	}
 	for _, entry := range entries {
 		taken[strings.ToLower(entry.Name())] = true
+	}
+	if w.listings != nil {
+		w.listings[directory] = taken
 	}
 	return taken, nil
 }
@@ -50,6 +56,7 @@ func (w *Workspace) freePath(directory, stem, extension, current string) (string
 			return current, nil
 		}
 		if !taken[strings.ToLower(name)] && !w.disk.exists(candidate) {
+			taken[strings.ToLower(name)] = true
 			return candidate, nil
 		}
 	}
@@ -62,19 +69,37 @@ func (w *Workspace) directoryOf(folderId string) string {
 	return ""
 }
 
-func (w *Workspace) nextOrder(directory string) int64 {
-	var highest int64
+func (w *Workspace) orderIndex() map[string]int64 {
+	if w.orders != nil {
+		return w.orders
+	}
+	highest := map[string]int64{}
 	for _, entry := range w.requests {
-		if parentOf(entry.path) == directory {
-			highest = max(highest, entry.order)
-		}
+		directory := parentOf(entry.path)
+		highest[directory] = max(highest[directory], entry.order)
 	}
 	for _, entry := range w.folders {
-		if parentOf(entry.dir) == directory {
-			highest = max(highest, entry.order)
-		}
+		directory := parentOf(entry.dir)
+		highest[directory] = max(highest[directory], entry.order)
 	}
-	return highest + 1
+	if w.listings != nil {
+		w.orders = highest
+	}
+	return highest
+}
+
+func (w *Workspace) nextOrder(directory string) int64 {
+	return w.orderIndex()[directory] + 1
+}
+
+func (w *Workspace) settleOrder(directory string, was, now int64) {
+	switch {
+	case w.orders == nil:
+	case now < was:
+		w.orders = nil
+	default:
+		w.orders[directory] = max(w.orders[directory], now)
+	}
 }
 
 func (w *Workspace) nextEnvironmentOrder() int64 {
@@ -101,6 +126,8 @@ func (w *Workspace) relocate(from, to string) error {
 	if from == to {
 		return nil
 	}
+	clear(w.listings)
+	w.orders = nil
 	err := w.disk.move(from, to)
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil
@@ -162,7 +189,9 @@ func (w *Workspace) storeRequest(request Request) error {
 	if err := w.disk.write(target, content); err != nil {
 		return err
 	}
+	was := entry.order
 	entry.request, entry.path, entry.order = normalized, target, order
+	w.settleOrder(parentOf(target), was, order)
 	w.requests[request.Id] = entry
 	return nil
 }
@@ -170,6 +199,7 @@ func (w *Workspace) storeRequest(request Request) error {
 func (w *Workspace) SaveRequests(requests []Request) error {
 	w.mu.Lock()
 	defer w.mu.Unlock()
+	defer w.beginListing()()
 	for _, request := range requests {
 		if err := w.storeRequest(request); err != nil {
 			return err
@@ -250,6 +280,10 @@ func (w *Workspace) moveFolder(entry *folderEntry, folder Folder, parent string)
 }
 
 func (w *Workspace) storeFolder(folder Folder) error {
+	plainVariables, _, err := WithoutSecretVariables(folder.CollectionVariables, folder.CollectionVariablesMeta)
+	if err != nil {
+		return fmt.Errorf("%s: %w", folder.Name, err)
+	}
 	parent := w.directoryOf(folder.ParentId)
 	entry := w.folders[folder.Id]
 	if entry == nil {
@@ -261,10 +295,12 @@ func (w *Workspace) storeFolder(folder Folder) error {
 	} else if err := w.moveFolder(entry, folder, parent); err != nil {
 		return err
 	}
+	was := entry.order
 	if folder.SortOrder > 0 {
 		entry.order = folder.SortOrder
 	}
-	folder.CollectionVariables, _ = WithoutSecretVariables(folder.CollectionVariables, folder.CollectionVariablesMeta)
+	w.settleOrder(parentOf(entry.dir), was, entry.order)
+	folder.CollectionVariables = plainVariables
 	document := folderDocument{folderContent: folderContent{folder: folder, order: entry.order}, extras: entry.extras}
 	content, err := normalizeFolder(document)
 	if err != nil {
@@ -371,6 +407,7 @@ func (w *Workspace) removedFolders(kept map[string]bool) []*folderEntry {
 }
 
 func (w *Workspace) dropFolder(entry *folderEntry) error {
+	defer w.forgetShown(shownFolder, entry.folder.Id)
 	if !entry.broken {
 		if err := w.disk.remove(joinPath(entry.dir, FolderFileName)); err != nil {
 			return err
@@ -386,16 +423,19 @@ func (w *Workspace) dropFolder(entry *folderEntry) error {
 func (w *Workspace) SaveFolders(folders []Folder) error {
 	w.mu.Lock()
 	defer w.mu.Unlock()
+	defer w.beginListing()()
 	arranged := arrangeFolders(folders)
 	kept := map[string]bool{}
 	for _, folder := range arranged {
 		kept[folder.Id] = true
 	}
+	keepUnseen(w, shownFolder, w.folders, kept)
 	w.adoptOrphans(kept)
 	for _, folder := range arranged {
 		if err := w.storeFolder(folder); err != nil {
 			return err
 		}
+		w.markShown(shownFolder, folder.Id)
 	}
 	if err := w.placeRequests(); err != nil {
 		return err
@@ -419,7 +459,10 @@ func (w *Workspace) storeEnvironment(environment Environment) error {
 	if environment.Id == "" {
 		return errMissingId
 	}
-	environment, _ = WithoutSecretValues(environment)
+	environment, _, err := withoutSecretValues(environment)
+	if err != nil {
+		return fmt.Errorf("%s: %w", environment.Name, err)
+	}
 	entry := w.environments[environment.Id]
 	if entry == nil {
 		entry = &environmentEntry{order: w.nextEnvironmentOrder()}
@@ -464,6 +507,7 @@ func (w *Workspace) dropEnvironments(kept map[string]bool) error {
 			return err
 		}
 		delete(w.environments, id)
+		w.forgetShown(shownEnvironment, id)
 	}
 	return nil
 }
@@ -471,6 +515,7 @@ func (w *Workspace) dropEnvironments(kept map[string]bool) error {
 func (w *Workspace) SaveEnvironments(environments []Environment) error {
 	w.mu.Lock()
 	defer w.mu.Unlock()
+	defer w.beginListing()()
 	if len(environments) > 0 {
 		if err := w.disk.makeDirectory(EnvironmentsDirectory); err != nil {
 			return err
@@ -482,6 +527,8 @@ func (w *Workspace) SaveEnvironments(environments []Environment) error {
 		if err := w.storeEnvironment(environment); err != nil {
 			return err
 		}
+		w.markShown(shownEnvironment, environment.Id)
 	}
+	keepUnseen(w, shownEnvironment, w.environments, kept)
 	return w.dropEnvironments(kept)
 }

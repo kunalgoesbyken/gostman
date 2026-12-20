@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/kunalgoesbyken/gostman/engine"
+	"github.com/kunalgoesbyken/gostman/jsonvalue"
 )
 
 const (
@@ -87,16 +88,16 @@ func (d *Document) params(o *Operation) []param {
 	byIdentity := map[string]param{}
 	var order []string
 	collect := func(owner node) {
-		for _, raw := range asList(d.l.child(owner, "parameters").v) {
+		for _, raw := range jsonvalue.AsList(d.l.child(owner, "parameters").v) {
 			meta, doc, _ := d.l.resolved(node{v: raw, d: owner.d})
 			if meta == nil {
 				continue
 			}
 			p := param{
-				name:        asString(meta["name"]),
-				in:          asString(meta["in"]),
-				required:    asBool(meta["required"]) || asString(meta["in"]) == "path",
-				description: asString(meta["description"]),
+				name:        jsonvalue.AsString(meta["name"]),
+				in:          jsonvalue.AsString(meta["in"]),
+				required:    jsonvalue.AsBool(meta["required"]) || jsonvalue.AsString(meta["in"]) == "path",
+				description: jsonvalue.AsString(meta["description"]),
 				meta:        meta,
 				doc:         doc,
 			}
@@ -124,8 +125,8 @@ func (d *Document) paramValue(p param) string {
 	if value, ok := p.meta["example"]; ok && value != nil {
 		return paramText(value)
 	}
-	if named := asMap(p.meta["examples"]); len(named) > 0 {
-		first, _, _ := d.l.resolved(node{v: named[sortedKeys(named)[0]], d: p.doc})
+	if named := jsonvalue.AsMap(p.meta["examples"]); len(named) > 0 {
+		first, _, _ := d.l.resolved(node{v: named[jsonvalue.SortedKeys(named)[0]], d: p.doc})
 		if value, ok := first["value"]; ok {
 			return paramText(value)
 		}
@@ -265,14 +266,14 @@ func (d *Document) requestBody(o *Operation, params []param) bodyResult {
 		return d.requestBody2(o, params)
 	}
 	body, doc, _ := d.l.resolved(d.l.child(o.op, "requestBody"))
-	content := asMap(body["content"])
+	content := jsonvalue.AsMap(body["content"])
 	contentType := pickContentType(content)
 	if contentType == "" {
 		return bodyResult{}
 	}
 	media, mediaDoc, _ := d.l.resolved(node{v: content[contentType], d: doc})
 	value, ok := d.mediaExample(media, mediaDoc, forRequest)
-	return shapeBody(contentType, value, ok, asMap(media["schema"]) != nil)
+	return shapeBody(contentType, value, ok, jsonvalue.AsMap(media["schema"]) != nil)
 }
 
 func (d *Document) requestBody2(o *Operation, params []param) bodyResult {
@@ -299,13 +300,13 @@ func (d *Document) requestBody2(o *Operation, params []param) bodyResult {
 	}
 	contentType := pickAmong(consumes, "application/x-www-form-urlencoded")
 	for _, p := range form {
-		if asString(p.meta["type"]) == "file" {
+		if jsonvalue.AsString(p.meta["type"]) == "file" {
 			contentType = "multipart/form-data"
 		}
 	}
 	fields := &ordered{vals: map[string]any{}}
 	for _, p := range form {
-		if asString(p.meta["type"]) == "file" {
+		if jsonvalue.AsString(p.meta["type"]) == "file" {
 			fields.set(p.name, "")
 			continue
 		}
@@ -330,8 +331,8 @@ func pickAmong(list []string, fallback string) string {
 
 func stringList(v any) []string {
 	var list []string
-	for _, item := range asList(v) {
-		if text := asString(item); text != "" {
+	for _, item := range jsonvalue.AsList(v) {
+		if text := jsonvalue.AsString(item); text != "" {
 			list = append(list, text)
 		}
 	}
@@ -344,7 +345,7 @@ func pickContentType(content map[string]any) string {
 			return preferred
 		}
 	}
-	keys := sortedKeys(content)
+	keys := jsonvalue.SortedKeys(content)
 	if len(keys) > 0 {
 		return keys[0]
 	}
@@ -358,8 +359,8 @@ func (d *Document) mediaExample(media map[string]any, doc *docCtx, mode exampleM
 	if value, ok := media["example"]; ok && value != nil {
 		return value, true
 	}
-	if named := asMap(media["examples"]); len(named) > 0 {
-		first, _, _ := d.l.resolved(node{v: named[sortedKeys(named)[0]], d: doc})
+	if named := jsonvalue.AsMap(media["examples"]); len(named) > 0 {
+		first, _, _ := d.l.resolved(node{v: named[jsonvalue.SortedKeys(named)[0]], d: doc})
 		if value, ok := first["value"]; ok {
 			return value, true
 		}
@@ -444,7 +445,7 @@ func formRows(value any, multipart bool) []Row {
 			add(key, typed.vals[key])
 		}
 	case map[string]any:
-		for _, key := range sortedKeys(typed) {
+		for _, key := range jsonvalue.SortedKeys(typed) {
 			add(key, typed[key])
 		}
 	case string:
@@ -464,15 +465,15 @@ func formRows(value any, multipart bool) []Row {
 
 func (d *Document) authFor(o *Operation) (engine.Auth, string) {
 	requirements, defined := d.l.child(o.op, "security").v, false
-	if _, ok := asMap(o.op.v)["security"]; ok {
+	if _, ok := jsonvalue.AsMap(o.op.v)["security"]; ok {
 		defined = true
 	}
 	if !defined {
 		requirements = d.l.main.root["security"]
 	}
 	var alternatives [][]string
-	for _, raw := range asList(requirements) {
-		names := sortedKeys(asMap(raw))
+	for _, raw := range jsonvalue.AsList(requirements) {
+		names := jsonvalue.SortedKeys(jsonvalue.AsMap(raw))
 		if len(names) > 0 {
 			alternatives = append(alternatives, names)
 		}
@@ -499,11 +500,11 @@ func (d *Document) authFor(o *Operation) (engine.Auth, string) {
 
 func (d *Document) schemeLabel(name string) string {
 	scheme := d.security[name]
-	switch kind := asString(scheme["type"]); kind {
+	switch kind := jsonvalue.AsString(scheme["type"]); kind {
 	case "http":
-		return "HTTP " + asString(scheme["scheme"])
+		return "HTTP " + jsonvalue.AsString(scheme["scheme"])
 	case "apiKey":
-		return "API key in " + asString(scheme["in"]) + " " + asString(scheme["name"])
+		return "API key in " + jsonvalue.AsString(scheme["in"]) + " " + jsonvalue.AsString(scheme["name"])
 	case "":
 		return "unknown"
 	default:
@@ -512,9 +513,9 @@ func (d *Document) schemeLabel(name string) string {
 }
 
 func (d *Document) authFromScheme(scheme map[string]any) (engine.Auth, bool) {
-	switch asString(scheme["type"]) {
+	switch jsonvalue.AsString(scheme["type"]) {
 	case "http":
-		switch strings.ToLower(asString(scheme["scheme"])) {
+		switch strings.ToLower(jsonvalue.AsString(scheme["scheme"])) {
 		case "bearer":
 			return engine.Auth{Type: "bearer", Token: "{{token}}"}, true
 		case "basic":
@@ -525,9 +526,9 @@ func (d *Document) authFromScheme(scheme map[string]any) (engine.Auth, bool) {
 	case "oauth2", "openIdConnect":
 		return engine.Auth{Type: "bearer", Token: "{{accessToken}}"}, true
 	case "apiKey":
-		location := asString(scheme["in"])
+		location := jsonvalue.AsString(scheme["in"])
 		if location == "header" || location == "query" {
-			return engine.Auth{Type: "apikey", Key: asString(scheme["name"]), Value: "{{apiKey}}", In: location}, true
+			return engine.Auth{Type: "apikey", Key: jsonvalue.AsString(scheme["name"]), Value: "{{apiKey}}", In: location}, true
 		}
 	}
 	return engine.Auth{}, false
@@ -535,7 +536,7 @@ func (d *Document) authFromScheme(scheme map[string]any) (engine.Auth, bool) {
 
 func (d *Document) describe(o *Operation, params []param, authNote string) string {
 	var out []string
-	text := strings.TrimSpace(asString(asMap(o.op.v)["description"]))
+	text := strings.TrimSpace(jsonvalue.AsString(jsonvalue.AsMap(o.op.v)["description"]))
 	if text == "" {
 		text = strings.TrimSpace(o.Summary)
 	}
@@ -570,9 +571,9 @@ func (d *Document) describe(o *Operation, params []param, authNote string) strin
 }
 
 func (d *Document) responseExamples(o *Operation) string {
-	responses := asMap(asMap(o.op.v)["responses"])
+	responses := jsonvalue.AsMap(jsonvalue.AsMap(o.op.v)["responses"])
 	var examples []Example
-	for _, code := range sortedKeys(responses) {
+	for _, code := range jsonvalue.SortedKeys(responses) {
 		if len(examples) >= maxExamples {
 			break
 		}
@@ -626,14 +627,14 @@ func statusOf(code string) (int, bool) {
 }
 
 func (d *Document) exampleFor(o *Operation, response map[string]any, doc *docCtx, status int, code string) []Example {
-	label := strings.TrimSpace(code + " " + firstLine(asString(response["description"])))
+	label := strings.TrimSpace(code + " " + firstLine(jsonvalue.AsString(response["description"])))
 	if runes := []rune(label); len(runes) > 80 {
 		label = string(runes[:80])
 	}
 	if d.v2 {
 		return d.exampleFor2(o, response, doc, status, label)
 	}
-	content := asMap(response["content"])
+	content := jsonvalue.AsMap(response["content"])
 	contentType := pickContentType(content)
 	if contentType == "" {
 		return nil
@@ -652,10 +653,10 @@ func (d *Document) exampleFor2(o *Operation, response map[string]any, doc *docCt
 		produces = stringList(d.l.main.root["produces"])
 	}
 	contentType := pickAmong(produces, "application/json")
-	if given := asMap(response["examples"]); len(given) > 0 {
+	if given := jsonvalue.AsMap(response["examples"]); len(given) > 0 {
 		key := contentType
 		if _, ok := given[key]; !ok {
-			key = sortedKeys(given)[0]
+			key = jsonvalue.SortedKeys(given)[0]
 		}
 		return exampleFrom(label, status, key, given[key])
 	}

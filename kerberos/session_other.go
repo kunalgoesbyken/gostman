@@ -34,6 +34,9 @@ const (
 	fileCache      = "FILE"
 	cacheSeparator = ":"
 	tgtService     = "krbtgt"
+
+	negStateCompleted = 0
+	negStateRejected  = 2
 )
 
 var mutualFlags = []int{gssapi.ContextFlagInteg, gssapi.ContextFlagConf, gssapi.ContextFlagMutual}

@@ -1,5 +1,5 @@
 import { buildCollectionTree, collectRequests, inheritedTags } from '../tree/collectionTree'
-import { rememberPrompts } from './execution'
+import { cancelExecution, rememberPrompts } from './execution'
 import { STEP_RUN } from '../features/onboarding'
 import { iterationCount, iterationVariables, withdrawnValues } from './runData'
 import { createFlowFollower } from './runFlow'
@@ -11,25 +11,23 @@ import { matchesTags } from '../request/tags'
 import { resolveLinks } from '../request/links'
 import { folderChain } from '../variables/variableScopes'
 import { RUNNER_TEXT } from './runnerText'
-import { environmentFor, useAppStore, variableTextFor } from '../../store/appStore'
+import { environmentFor, variableTextFor } from '../../store/selectors'
 import { pause } from '../dataUtils'
 
 const BODY_LIMIT = 64 * 1024
 const BASE64 = 'base64'
 const FOLDER_SEPARATOR = '/'
 
-const store = () => useAppStore.getState()
+export const folderPathOf = (state) => (folderId) => folderChain(state().folders, folderId).map((folder) => folder.name).join(FOLDER_SEPARATOR)
 
-const folderPath = (folderId) => folderChain(store().folders, folderId).map((folder) => folder.name).join(FOLDER_SEPARATOR)
-
-const identify = ({ id, name, method, url, folderId, givenEnvironmentId }) => ({ id, name, method, url, folder: folderPath(folderId), environmentId: givenEnvironmentId })
+const identify = ({ id, name, method, url, folderId, givenEnvironmentId }, folderPath) => ({ id, name, method, url, folder: folderPath(folderId), environmentId: givenEnvironmentId })
 
 const flagged = (result, problem) => ({ ...result, error: [result.error, problem].filter(Boolean).join('\n'), hasFailed: true })
 
-export const skipped = (request, reason, flow = { action: '' }) => ({ ...identify(request), skipped: reason, tests: [], logs: [], flow, hasFailed: false })
+export const skipped = (request, reason, folderPath, flow = { action: '' }) => ({ ...identify(request, folderPath), skipped: reason, tests: [], logs: [], flow, hasFailed: false })
 
-const brokenLink = (request, iteration) => ({
-  ...identify(request),
+const brokenLink = (request, iteration, folderPath) => ({
+  ...identify(request, folderPath),
   iteration,
   resolvedUrl: '',
   status: '',
@@ -59,10 +57,10 @@ function capture(request, response) {
   }
 }
 
-export function runResult(request, { response, tests, resolvedUrl, operation = '', spec = '' }, iteration = 0) {
+export function runResult(request, { response, tests, resolvedUrl, operation = '', spec = '' }, iteration = 0, folderPath) {
   const failures = tests.results.filter((result) => !result.passed)
   return {
-    ...identify(request),
+    ...identify(request, folderPath),
     iteration,
     resolvedUrl,
     status: response.status,
@@ -100,38 +98,62 @@ export function requestsToRun(state, folderId, tagFilter) {
   return requestsInScope(state, folderId, tagFilter).filter((request) => !excluded.has(request.id))
 }
 
-export function sessionGiver(before) {
+export function sessionGiver(state, before) {
   let given = {}
   return (next) => {
-    const { restored, forgotten } = withdrawnValues(before, given, store().sessionVariables)
-    store().storeSessionVariables({ ...restored, ...next }, forgotten)
+    const { restored, forgotten } = withdrawnValues(before, given, state().sessionVariables)
+    state().storeSessionVariables({ ...restored, ...next }, forgotten)
     given = next
   }
 }
 
-const STORE_SINK = {
-  start: (planned) => store().startRun(planned),
-  add: (result) => store().addRunResult(result),
-  finish: () => store().finishRun(),
+const RESULT_FLUSH_MS = 100
+
+function storeSink(state) {
+  let queued = []
+  let timer = 0
+  const flush = () => {
+    clearTimeout(timer)
+    timer = 0
+    if (queued.length === 0) return
+    const batch = queued
+    queued = []
+    state().addRunResults(batch)
+  }
+  return {
+    start: (planned) => {
+      queued = []
+      state().startRun(planned)
+    },
+    add: (result) => {
+      queued.push(result)
+      if (!timer) timer = setTimeout(flush, RESULT_FLUSH_MS)
+    },
+    finish: () => {
+      flush()
+      state().finishRun()
+    },
+  }
 }
 
-const inStartingEnvironment = (request) => ({ ...request, givenEnvironmentId: environmentFor(store(), request)?.id })
+const inStartingEnvironment = (state) => (request) => ({ ...request, givenEnvironmentId: environmentFor(state(), request)?.id })
 
-export function createRunner(backend, execute, sink = STORE_SINK) {
+export function createRunner(backend, execute, state, sink = storeSink(state)) {
+  const folderPath = folderPathOf(state)
   let current = null
   let sequence = 0
   let lastRun = null
 
   async function runOne(run, request, iteration) {
-    if (request.linkProblem) return brokenLink(request, iteration)
-    if (isSocketAddress(request.url, variableTextFor(store(), request))) return skipped(request, RUNNER_TEXT.socketSkipped)
+    if (request.linkProblem) return brokenLink(request, iteration, folderPath)
+    if (isSocketAddress(request.url, variableTextFor(state(), request))) return skipped(request, RUNNER_TEXT.socketSkipped, folderPath)
     sequence += 1
     const sendId = `run-${sequence}`
     run.sendIds.add(sendId)
     const outcome = await execute(withRunStreamBudget(request), sendId, run.prompts)
     run.sendIds.delete(sendId)
-    if (outcome.skipped) return skipped(request, outcome.skipped, outcome.tests.flow)
-    return runResult(request, outcome, iteration)
+    if (outcome.skipped) return skipped(request, outcome.skipped, folderPath, outcome.tests.flow)
+    return runResult(request, outcome, iteration, folderPath)
   }
 
   async function runIteration(run, requests, iteration, options) {
@@ -155,20 +177,20 @@ export function createRunner(backend, execute, sink = STORE_SINK) {
     await Promise.all(lanes)
     if (run.isStopped) return
     passedOver.forEach((reason, request) => {
-      if (!attempted.has(request)) sink.add({ ...skipped(request, reason), iteration })
+      if (!attempted.has(request)) sink.add({ ...skipped(request, reason, folderPath), iteration })
     })
   }
 
   async function start({ folderId, delayMs, stopOnFailure, parallel = 1, rows = [], iterations = 0, tagFilter = NO_TAG_FILTER, conditions = NO_CONDITIONS }) {
-    const run = { isStopped: false, isHalted: false, sendIds: new Set(), prompts: rememberPrompts(), giveSession: sessionGiver(store().sessionVariables) }
+    const run = { isStopped: false, isHalted: false, sendIds: new Set(), prompts: rememberPrompts(), giveSession: sessionGiver(state, state().sessionVariables) }
     current = run
-    const requests = requestsToRun(store(), folderId, tagFilter).map(inStartingEnvironment).map((request) => applyConditionsOverride(request, conditions))
+    const requests = requestsToRun(state(), folderId, tagFilter).map(inStartingEnvironment(state)).map((request) => applyConditionsOverride(request, conditions))
     const count = iterationCount(rows, iterations)
     const isIterating = rows.length > 0 || count > 1
     sizeSandboxPool(parallel)
     lastRun = { startedAt: new Date(), planned: requests.length * count, iterations: isIterating ? count : 0, parallel, finishedAt: null }
     sink.start(lastRun.planned)
-    store().completeOnboardingStep(STEP_RUN)
+    state().completeOnboardingStep(STEP_RUN)
     for (let iteration = 0; iteration < count && !run.isStopped && !run.isHalted; iteration += 1) {
       if (isIterating) run.giveSession(iterationVariables(rows, iteration, count))
       await runIteration(run, requests, isIterating ? iteration + 1 : 0, { delayMs, stopOnFailure, parallel })
@@ -183,7 +205,7 @@ export function createRunner(backend, execute, sink = STORE_SINK) {
     if (!current) return
     current.isStopped = true
     current.giveSession({})
-    current.sendIds.forEach((sendId) => backend.cancel(sendId))
+    current.sendIds.forEach((sendId) => cancelExecution(backend, sendId))
     current = null
     sink.finish()
   }

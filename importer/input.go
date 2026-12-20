@@ -11,7 +11,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"golang.org/x/text/encoding/unicode"
+	"github.com/kunalgoesbyken/gostman/datafile"
 )
 
 const (
@@ -24,9 +24,8 @@ const (
 )
 
 var (
-	byteOrderMark = []byte{0xef, 0xbb, 0xbf}
-	errBinary     = errors.New("the content is binary, not text")
-	errEmpty      = errors.New("the content is empty")
+	errBinary = errors.New("the content is binary, not text")
+	errEmpty  = errors.New("the content is empty")
 
 	folderExtensions = map[string]bool{".bru": true, ".json": true, ".yml": true, ".yaml": true, ".xml": true, ".wsdl": true, ".xsd": true, ".har": true, httpExtension: true, restExtension: true, protoExtension: true, hurlExtension: true, ".raml": true, ".apib": true, shellExtension: true, curlExtension: true}
 )
@@ -37,17 +36,14 @@ type File struct {
 }
 
 func DecodeText(data []byte) (string, error) {
-	if len(data) >= 2 && (data[0] == 0xff && data[1] == 0xfe || data[0] == 0xfe && data[1] == 0xff) {
-		decoded, err := unicode.UTF16(unicode.LittleEndian, unicode.UseBOM).NewDecoder().Bytes(data)
-		if err != nil {
-			return "", err
-		}
-		data = decoded
+	decoded, err := datafile.DecodeText(data)
+	if err != nil {
+		return "", err
 	}
-	if !utf8.Valid(data) || bytes.IndexByte(data, 0) >= 0 {
+	if !utf8.Valid(decoded) || bytes.IndexByte(decoded, 0) >= 0 {
 		return "", errBinary
 	}
-	return string(bytes.TrimPrefix(data, byteOrderMark)), nil
+	return string(decoded), nil
 }
 
 func readLimited(reader io.Reader, limit int64) ([]byte, error) {

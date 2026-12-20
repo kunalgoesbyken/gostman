@@ -9,9 +9,7 @@ import (
 	"net"
 	"net/http"
 	"os"
-	"os/signal"
 	"sync"
-	"syscall"
 	"time"
 
 	handler "github.com/kunalgoesbyken/gostman/api"
@@ -129,8 +127,8 @@ func serveRelay(port int, origins []string, network *engine.Network, stdout, std
 	if err := loopback.CheckPort(port); err != nil {
 		return err
 	}
-	handler.Policy = engine.Policy{Network: network, RecordBody: true, ProxyOverrides: true}
-	guard, err := newRelayGuard(origins, http.HandlerFunc(handler.Handler), stderr)
+	relay := handler.NewHandler(engine.Policy{Network: network, RecordBody: true, ProxyOverrides: true})
+	guard, err := newRelayGuard(origins, relay, stderr)
 	if err != nil {
 		return err
 	}
@@ -150,7 +148,7 @@ func serveServerUntilInterrupted(listener net.Listener, server *http.Server) err
 	failed := make(chan error, 1)
 	go func() { failed <- server.Serve(listener) }()
 
-	interrupted, release := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	interrupted, release := interruptContext()
 	defer release()
 	select {
 	case err := <-failed:

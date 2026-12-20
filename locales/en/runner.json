@@ -49,6 +49,7 @@
     "selectNone": "Select none",
     "chooseRequests": "Choose requests",
     "showResults": "Show results",
+    "showMoreResults": "Show more ({{hidden}} not shown)",
     "rows_one": "{{count}} row",
     "rows_other": "{{count}} rows",
     "dataOverrides": "Each row sets {{columns}}, in place of any request, folder or environment variable with the same name.",

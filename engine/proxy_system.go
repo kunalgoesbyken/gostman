@@ -4,45 +4,13 @@ import (
 	"net/http"
 	"os"
 	"strings"
-	"sync"
-	"time"
+
+	"github.com/kunalgoesbyken/gostman/engine/proxy"
 )
 
-const (
-	osSettingsLifetime = 30 * time.Second
-	osSocksKey         = "socks"
-
-	ProxySourceGnome       = "gnome"
-	ProxySourceKDE         = "kde"
-	ProxySourceEnvironment = "environment"
-)
+const ProxySourceEnvironment = "environment"
 
 var environmentProxyNames = []string{"HTTPS_PROXY", "HTTP_PROXY", "ALL_PROXY", "https_proxy", "http_proxy", "all_proxy"}
-
-type osSettings struct {
-	servers              map[string]string
-	bypass               string
-	pac                  string
-	source               string
-	overridesEnvironment bool
-}
-
-var osCache struct {
-	mu       sync.Mutex
-	loadedAt time.Time
-	settings osSettings
-	found    bool
-}
-
-func currentOSSettings() (osSettings, bool) {
-	osCache.mu.Lock()
-	defer osCache.mu.Unlock()
-	if time.Since(osCache.loadedAt) > osSettingsLifetime {
-		osCache.settings, osCache.found = readOSSettings()
-		osCache.loadedAt = time.Now()
-	}
-	return osCache.settings, osCache.found
-}
 
 func environmentProxySet() bool {
 	for _, name := range environmentProxyNames {
@@ -55,8 +23,8 @@ func environmentProxySet() bool {
 
 func (n *Network) systemPicker() proxyPicker {
 	return func(request *http.Request) (proxyVerdict, error) {
-		settings, found := currentOSSettings()
-		if found && settings.overridesEnvironment {
+		settings, found := proxy.Current()
+		if found && settings.OverridesEnvironment {
 			return n.osPicker(settings)(request)
 		}
 		if environmentProxySet() {
@@ -77,14 +45,14 @@ func environmentVerdict(request *http.Request) (proxyVerdict, error) {
 	return proxyVerdict{via: via, reason: ProxyReasonProxy, source: ProxySourceEnvironment}, nil
 }
 
-func (n *Network) osPicker(settings osSettings) proxyPicker {
-	bypassed := splitHosts(strings.ReplaceAll(settings.bypass, ";", ","))
-	if settings.pac != "" {
-		if pick, err := n.pacFor(settings.pac); err == nil {
-			return sourced(bypassing(pick, bypassed), settings.source)
+func (n *Network) osPicker(settings proxy.Settings) proxyPicker {
+	bypassed := proxy.SplitHosts(strings.ReplaceAll(settings.Bypass, ";", ","))
+	if settings.PAC != "" {
+		if pick, err := n.pacFor(settings.PAC); err == nil {
+			return sourced(bypassing(pick, bypassed), settings.Source)
 		}
 	}
-	return sourced(bypassing(serverPicker(settings.servers), bypassed), settings.source)
+	return sourced(bypassing(serverPicker(settings.Servers), bypassed), settings.Source)
 }
 
 func sourced(inner proxyPicker, source string) proxyPicker {
@@ -110,7 +78,7 @@ func serverPicker(servers map[string]string) proxyPicker {
 }
 
 func serverFor(servers map[string]string, scheme string) (string, bool) {
-	for _, key := range []string{scheme, osSocksKey} {
+	for _, key := range []string{scheme, proxy.SocksKey} {
 		if address := servers[key]; address != "" {
 			return withSocksScheme(key, address), true
 		}
@@ -119,7 +87,7 @@ func serverFor(servers map[string]string, scheme string) (string, bool) {
 }
 
 func withSocksScheme(key, address string) string {
-	if key == osSocksKey && !strings.Contains(address, "://") {
+	if key == proxy.SocksKey && !strings.Contains(address, "://") {
 		return "socks5://" + address
 	}
 	return address

@@ -7,15 +7,19 @@ import (
 	"io"
 	"log"
 	"mime"
+	"net"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/kunalgoesbyken/gostman/deeplink"
 	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/importer"
 	"github.com/kunalgoesbyken/gostman/locales"
+	"github.com/kunalgoesbyken/gostman/loopback"
 	"github.com/kunalgoesbyken/gostman/mcpclient"
 	"github.com/kunalgoesbyken/gostman/openapi"
 	"github.com/kunalgoesbyken/gostman/openapi/diff"
@@ -26,17 +30,32 @@ import (
 
 const (
 	maxRequestBytes      = 14 << 20
+	maxProxiedReplyBytes = 3 << 20
 	maxOpenAPIReplyBytes = 4 << 20
-	maxOpenAPIRefs       = 10
 	maxOpenAPIBytes      = openapi.DefaultMaxBytes
 	maxImportBytes       = 10 << 20
 	maxImportReplyBytes  = 40 << 20
 	gzipReplyFloor       = 1 << 20
 	maxLinkBytes         = 4 << 20
+	maxOpenAPIRefs       = 10
+)
 
+const (
+	maxSendTimeout    = 30 * time.Second
+	maxStreamDuration = 50 * time.Second
+	minStreamRetry    = time.Second
+	diffTimeLimit     = 20 * time.Second
+)
+
+const (
 	actionDescribe = "describe"
 	actionInvoke   = "invoke"
 	actionAuth     = "auth"
+	actionStart    = "start"
+	actionToken    = "token"
+	actionDevice   = "device"
+	actionDiscover = "discover"
+	jsonMediaType  = "application/json"
 )
 
 const (
@@ -56,10 +75,10 @@ var Policy = engine.Policy{
 	BlockPrivate:      true,
 	Network:           relayNetwork(),
 	RecordBody:        true,
-	MaxResponseBytes:  3 << 20,
-	MaxTimeout:        30 * time.Second,
-	MaxStreamDuration: 60 * time.Second,
-	MinStreamRetry:    time.Second,
+	MaxResponseBytes:  maxProxiedReplyBytes,
+	MaxTimeout:        maxSendTimeout,
+	MaxStreamDuration: maxStreamDuration,
+	MinStreamRetry:    minStreamRetry,
 }
 
 type prepareResult struct {
@@ -103,6 +122,10 @@ type curlResult struct {
 	Localized *locales.Message `json:"localized,omitempty"`
 }
 
+type linkPayload struct {
+	URL string `json:"url"`
+}
+
 type describeResult struct {
 	Schema    *rpc.Schema      `json:"schema,omitempty"`
 	Error     string           `json:"error,omitempty"`
@@ -117,7 +140,35 @@ type catalogResult struct {
 	Localized *locales.Message   `json:"localized,omitempty"`
 }
 
+type server struct {
+	policy engine.Policy
+	admit  func(http.ResponseWriter, *http.Request) bool
+	routes []route
+}
+
+func NewHandler(policy engine.Policy) http.Handler {
+	return newServer(policy, admitAll)
+}
+
+func newServer(policy engine.Policy, admit func(http.ResponseWriter, *http.Request) bool) *server {
+	s := &server{policy: policy, admit: admit}
+	s.routes = s.routeTable()
+	return s
+}
+
+func admitAll(http.ResponseWriter, *http.Request) bool {
+	return true
+}
+
+var hosted = sync.OnceValue(func() http.Handler {
+	return newServer(Policy, hostedAdmission(newLimiter(clientRequestsPerWindow, rateWindow)))
+})
+
 func Handler(w http.ResponseWriter, r *http.Request) {
+	hosted().ServeHTTP(w, r)
+}
+
+func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
@@ -126,60 +177,21 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "cross-site requests are not allowed", http.StatusForbidden)
 		return
 	}
-	if !limitRequestBody(w, r) {
+	if !s.admit(w, r) || !limitRequestBody(w, r) {
 		return
 	}
-
 	query := r.URL.Query()
-	switch {
-	case query.Has("sse"):
-		streamEvents(w, r)
-	case query.Get("grpc") == actionDescribe:
-		writeJSON(w, describeGrpc(r))
-	case query.Get("grpc") == actionInvoke:
-		writeJSON(w, invokeGrpc(r))
-	case query.Get("mcp") == actionDescribe:
-		writeJSON(w, describeMcp(r))
-	case query.Get("mcp") == actionInvoke:
-		writeJSON(w, invokeMcp(r))
-	case query.Get("mcp") == actionAuth:
-		writeJSON(w, discoverMcpAuthorization(r))
-	case query.Has("proxytest"):
-		writeJSON(w, testProxy(r))
-	case query.Has("openapi"):
-		writeJSON(w, readOpenAPI(r))
-	case query.Has("link"):
-		writeJSON(w, fetchLink(r))
-	case query.Has("lint"):
-		writeJSON(w, lintSpec(r))
-	case query.Has("diff"):
-		writeJSON(w, diffSpecs(r))
-	case query.Has("import"):
-		writeImport(w, r)
-	case query.Has("scan"):
-		writeJSON(w, scanSecrets(r))
-	case query.Has("curl"):
-		writeJSON(w, parseCurl(r))
-	case query.Has("prepare"):
-		writeJSON(w, prepare(r))
-	case query.Has("expand"):
-		writeJSON(w, expandTexts(r))
-	case query.Get("oauth") == "start":
-		writeJSON(w, startAuthorization(r))
-	case query.Get("oauth") == "token":
-		writeJSON(w, fetchToken(r))
-	case query.Get("oauth") == "device":
-		writeJSON(w, startDeviceAuthorization(r))
-	case query.Get("oauth") == "discover":
-		writeJSON(w, discoverIssuer(r))
-	default:
-		writeJSON(w, send(r))
+	for _, candidate := range s.routes {
+		if candidate.matches(query) {
+			candidate.serve(w, r)
+			return
+		}
 	}
 }
 
 func isSameOriginJSON(r *http.Request) bool {
 	mediaType, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
-	if err != nil || mediaType != "application/json" {
+	if err != nil || mediaType != jsonMediaType {
 		return false
 	}
 	if site := r.Header.Get("Sec-Fetch-Site"); site != "" && site != "same-origin" && site != "none" {
@@ -200,17 +212,13 @@ func publicHost(r *http.Request) string {
 	return r.Host
 }
 
-func send(r *http.Request) engine.Response {
-	var request engine.Request
-	if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
-		return unreadable(err)
-	}
-	return engine.MarkProxied(engine.Send(r.Context(), request, Policy))
+func (s *server) sendRequest(ctx context.Context, request engine.Request) engine.Response {
+	return engine.MarkProxied(engine.Send(ctx, request, s.policy))
 }
 
-func streamEvents(w http.ResponseWriter, r *http.Request) {
-	var request engine.Request
-	if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
+func (s *server) streamEvents(w http.ResponseWriter, r *http.Request) {
+	request, err := decode[engine.Request](r)
+	if err != nil {
 		writeJSON(w, unreadable(err))
 		return
 	}
@@ -228,15 +236,11 @@ func streamEvents(w http.ResponseWriter, r *http.Request) {
 		}
 		controller.Flush()
 	}
-	response := engine.Stream(r.Context(), request, Policy, write)
+	response := engine.Stream(r.Context(), request, s.policy, write)
 	write([]engine.StreamMessage{{Kind: engine.StreamResponse, Response: &response}})
 }
 
-func prepare(r *http.Request) prepareResult {
-	var request engine.Request
-	if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
-		return prepareResult{Error: err.Error()}
-	}
+func prepare(_ context.Context, request engine.Request) prepareResult {
 	prepared, err := engine.Prepare(request)
 	if err != nil {
 		return prepareResult{Error: err.Error()}
@@ -244,11 +248,7 @@ func prepare(r *http.Request) prepareResult {
 	return prepareResult{Prepared: &prepared}
 }
 
-func expandTexts(r *http.Request) expandResult {
-	var payload expandPayload
-	if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
-		return expandResult{Error: err.Error()}
-	}
+func expandTexts(_ context.Context, payload expandPayload) expandResult {
 	texts, err := engine.ExpandTexts(payload.Texts, payload.Variables)
 	if err != nil {
 		return expandResult{Error: err.Error()}
@@ -256,19 +256,11 @@ func expandTexts(r *http.Request) expandResult {
 	return expandResult{Texts: texts}
 }
 
-func scanSecrets(r *http.Request) scan.Reply {
-	var query scan.Query
-	if err := json.NewDecoder(r.Body).Decode(&query); err != nil {
-		return scan.Reply{Error: "the collection could not be read"}
-	}
+func scanSecrets(_ context.Context, query scan.Query) scan.Reply {
 	return scan.Handle(query)
 }
 
-func parseCurl(r *http.Request) curlResult {
-	var payload curlPayload
-	if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
-		return curlResult{Error: err.Error()}
-	}
+func parseCurl(_ context.Context, payload curlPayload) curlResult {
 	request, err := engine.ParseCurl(payload.Command)
 	if err != nil {
 		return curlResult{Error: err.Error(), Localized: locales.Whole(err)}
@@ -287,43 +279,29 @@ func unreadable(err error) engine.Response {
 	return engine.Failure(engine.ErrorConfig, "the request could not be read: "+err.Error())
 }
 
-func readOpenAPI(r *http.Request) openapi.Reply {
-	var query openapi.Query
-	if err := json.NewDecoder(r.Body).Decode(&query); err != nil {
-		return openapi.Reply{Error: err.Error()}
-	}
+func (s *server) readOpenAPI(ctx context.Context, query openapi.Query) openapi.Reply {
 	query.Source.Path = ""
-	reply := openapi.Handle(r.Context(), query, openapi.Options{Policy: Policy, MaxBytes: maxOpenAPIBytes, MaxRefs: maxOpenAPIRefs})
+	reply := openapi.Handle(ctx, query, openapi.Options{Policy: s.policy, MaxBytes: maxOpenAPIBytes, MaxRefs: maxOpenAPIRefs})
 	return capped(reply, openapi.Reply{Error: "the answer is too large for the web app, so it is read in smaller parts"})
 }
 
-func lintSpec(r *http.Request) lint.Reply {
-	var query lint.Query
-	if err := json.NewDecoder(r.Body).Decode(&query); err != nil {
-		return lint.Reply{Error: err.Error()}
-	}
+func (s *server) lintSpec(ctx context.Context, query lint.Query) lint.Reply {
 	query.Source = openapi.Source{Text: query.Source.Text, URL: query.Source.URL}
-	reply := lint.Handle(r.Context(), query, openapi.Options{Policy: Policy, MaxBytes: maxOpenAPIBytes})
+	reply := lint.Handle(ctx, query, openapi.Options{Policy: s.policy, MaxBytes: maxOpenAPIBytes})
 	return capped(reply, lint.Reply{Error: "the findings are too many to show in the web app"})
 }
 
-const diffTimeLimit = 20 * time.Second
-
-func diffSpecs(r *http.Request) diff.Reply {
-	var query diff.Query
-	if err := json.NewDecoder(r.Body).Decode(&query); err != nil {
-		return diff.Reply{Error: err.Error()}
-	}
+func (s *server) diffSpecs(ctx context.Context, query diff.Query) diff.Reply {
 	query.Old = openapi.Source{Text: query.Old.Text, URL: query.Old.URL}
 	query.New = openapi.Source{Text: query.New.Text, URL: query.New.URL}
-	ctx, cancel := context.WithTimeout(r.Context(), diffTimeLimit)
+	ctx, cancel := context.WithTimeout(ctx, diffTimeLimit)
 	defer cancel()
-	reply := diff.Handle(ctx, query, openapi.Options{Policy: Policy, MaxBytes: maxOpenAPIBytes})
+	reply := diff.Handle(ctx, query, openapi.Options{Policy: s.policy, MaxBytes: maxOpenAPIBytes})
 	return capped(reply, diff.Reply{Error: "the changes are too many to show in the web app"})
 }
 
-func writeImport(w http.ResponseWriter, r *http.Request) {
-	reply := runImport(r)
+func (s *server) writeImport(w http.ResponseWriter, r *http.Request) {
+	reply := s.runImport(r)
 	encoded, err := json.Marshal(reply)
 	if err == nil && len(encoded) > maxImportReplyBytes {
 		encoded, err = json.Marshal(importer.Reply{Error: "the result is too large for the web app"})
@@ -333,7 +311,7 @@ func writeImport(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
 	}
-	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Content-Type", jsonMediaType)
 	if len(encoded) > gzipReplyFloor && acceptsGzip(r) {
 		w.Header().Set("Content-Encoding", "gzip")
 		w.Header().Add("Vary", "Accept-Encoding")
@@ -351,13 +329,13 @@ func writeImport(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func runImport(r *http.Request) importer.Reply {
-	var query importer.Query
-	if err := json.NewDecoder(r.Body).Decode(&query); err != nil {
+func (s *server) runImport(r *http.Request) importer.Reply {
+	query, err := decode[importer.Query](r)
+	if err != nil {
 		return importer.Reply{Error: err.Error()}
 	}
 	config := importer.Config{
-		OpenAPI:  openapi.Options{Policy: Policy, MaxBytes: maxImportBytes, MaxRefs: maxOpenAPIRefs},
+		OpenAPI:  openapi.Options{Policy: s.policy, MaxBytes: maxImportBytes, MaxRefs: maxOpenAPIRefs},
 		MaxBytes: maxImportBytes,
 		MaxItems: importer.ItemsFor(maxImportReplyBytes),
 	}
@@ -401,21 +379,11 @@ func acceptsGzip(r *http.Request) bool {
 	return false
 }
 
-func fetchLink(r *http.Request) deeplink.Reply {
-	var payload struct {
-		URL string `json:"url"`
-	}
-	if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
-		return deeplink.Reply{Error: err.Error()}
-	}
-	return deeplink.Fetch(r.Context(), payload.URL, maxLinkBytes)
+func fetchLink(ctx context.Context, payload linkPayload) deeplink.Reply {
+	return deeplink.Fetch(ctx, payload.URL, maxLinkBytes)
 }
 
-func startAuthorization(r *http.Request) authorizationResult {
-	var payload authorizationPayload
-	if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
-		return authorizationResult{Error: err.Error()}
-	}
+func startAuthorization(_ context.Context, payload authorizationPayload) authorizationResult {
 	started, err := engine.StartAuthorization(payload.Config, payload.Variables)
 	if err != nil {
 		return authorizationResult{Error: err.Error()}
@@ -423,89 +391,202 @@ func startAuthorization(r *http.Request) authorizationResult {
 	return authorizationResult{Authorization: &started}
 }
 
-func testProxy(r *http.Request) engine.ProxyProbe {
-	var payload proxyTestPayload
-	if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
-		return engine.ProxyProbe{Stage: engine.ProbeInvalid, Failed: true, Text: "the proxy test could not be read: " + err.Error()}
-	}
-	return Policy.TestProxy(r.Context(), payload.Proxy, payload.Target, payload.Variables)
+func (s *server) testProxy(ctx context.Context, payload proxyTestPayload) engine.ProxyProbe {
+	return s.policy.TestProxy(ctx, payload.Proxy, payload.Target, payload.Variables)
 }
 
-func fetchToken(r *http.Request) engine.Token {
-	var exchange engine.TokenExchange
-	if err := json.NewDecoder(r.Body).Decode(&exchange); err != nil {
-		return engine.Token{Error: "the token request could not be read: " + err.Error()}
-	}
-	return engine.FetchToken(r.Context(), exchange, Policy)
+func (s *server) fetchToken(ctx context.Context, exchange engine.TokenExchange) engine.Token {
+	return engine.FetchToken(ctx, exchange, s.policy)
 }
 
-func startDeviceAuthorization(r *http.Request) engine.DeviceAuthorization {
-	var exchange engine.TokenExchange
-	if err := json.NewDecoder(r.Body).Decode(&exchange); err != nil {
-		return engine.DeviceAuthorization{Error: "the device sign-in request could not be read: " + err.Error()}
-	}
-	return engine.StartDeviceAuthorization(r.Context(), exchange, Policy)
+func (s *server) startDeviceAuthorization(ctx context.Context, exchange engine.TokenExchange) engine.DeviceAuthorization {
+	return engine.StartDeviceAuthorization(ctx, exchange, s.policy)
 }
 
-func discoverIssuer(r *http.Request) engine.Discovery {
-	var query engine.DiscoveryQuery
-	if err := json.NewDecoder(r.Body).Decode(&query); err != nil {
-		return engine.Discovery{Error: "the discovery request could not be read: " + err.Error()}
-	}
-	return engine.Discover(r.Context(), query, Policy)
+func (s *server) discoverIssuer(ctx context.Context, query engine.DiscoveryQuery) engine.Discovery {
+	return engine.Discover(ctx, query, s.policy)
 }
 
-func describeGrpc(r *http.Request) describeResult {
-	var target rpc.Target
-	if err := json.NewDecoder(r.Body).Decode(&target); err != nil {
-		return describeResult{Error: err.Error()}
-	}
-	schema, err := rpc.Describe(r.Context(), target, Policy)
+func (s *server) describeGrpc(ctx context.Context, target rpc.Target) describeResult {
+	schema, err := rpc.Describe(ctx, target, s.policy)
 	if err != nil {
 		return describeResult{Error: err.Error(), Kind: engine.KindOf(err), Localized: locales.Whole(err)}
 	}
 	return describeResult{Schema: &schema}
 }
 
-func invokeGrpc(r *http.Request) engine.Response {
-	var call rpc.Call
-	if err := json.NewDecoder(r.Body).Decode(&call); err != nil {
-		return unreadable(err)
-	}
-	return rpc.Invoke(r.Context(), call, Policy)
+func (s *server) invokeGrpc(ctx context.Context, call rpc.Call) engine.Response {
+	return rpc.Invoke(ctx, call, s.policy)
 }
 
-func describeMcp(r *http.Request) catalogResult {
-	var target mcpclient.Target
-	if err := json.NewDecoder(r.Body).Decode(&target); err != nil {
-		return catalogResult{Error: err.Error()}
-	}
-	catalog, err := mcpclient.Describe(r.Context(), target, Policy)
+func (s *server) describeMcp(ctx context.Context, target mcpclient.Target) catalogResult {
+	catalog, err := mcpclient.Describe(ctx, target, s.policy)
 	if err != nil {
 		return catalogResult{Error: err.Error(), Kind: engine.KindOf(err), Localized: locales.Whole(err)}
 	}
 	return catalogResult{Catalog: &catalog}
 }
 
-func invokeMcp(r *http.Request) engine.Response {
-	var call mcpclient.Call
-	if err := json.NewDecoder(r.Body).Decode(&call); err != nil {
-		return unreadable(err)
-	}
-	return mcpclient.Invoke(r.Context(), call, Policy)
+func (s *server) invokeMcp(ctx context.Context, call mcpclient.Call) engine.Response {
+	return mcpclient.Invoke(ctx, call, s.policy)
 }
 
-func discoverMcpAuthorization(r *http.Request) mcpclient.AuthPlan {
-	var query mcpclient.AuthQuery
-	if err := json.NewDecoder(r.Body).Decode(&query); err != nil {
-		return mcpclient.AuthPlan{Steps: []mcpclient.AuthStep{{Step: mcpclient.StepProbe, Outcome: mcpclient.OutcomeFailed, Detail: err.Error()}}}
-	}
-	return mcpclient.DiscoverAuthorization(r.Context(), query, Policy)
+func (s *server) discoverMcpAuthorization(ctx context.Context, query mcpclient.AuthQuery) mcpclient.AuthPlan {
+	return mcpclient.DiscoverAuthorization(ctx, query, s.policy)
 }
 
 func writeJSON(w http.ResponseWriter, payload any) {
-	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Content-Type", jsonMediaType)
 	if err := json.NewEncoder(w).Encode(payload); err != nil {
 		log.Printf("proxy: failed to write response: %v", err)
 	}
+}
+
+type route struct {
+	param string
+	value string
+	serve http.HandlerFunc
+}
+
+func (c route) matches(query url.Values) bool {
+	switch {
+	case c.param == "":
+		return true
+	case c.value == "":
+		return query.Has(c.param)
+	default:
+		return query.Get(c.param) == c.value
+	}
+}
+
+func decode[T any](r *http.Request) (T, error) {
+	var value T
+	err := json.NewDecoder(r.Body).Decode(&value)
+	return value, err
+}
+
+func serveJSON[Q, R any](failed func(error) R, run func(context.Context, Q) R) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		query, err := decode[Q](r)
+		if err != nil {
+			writeJSON(w, failed(err))
+			return
+		}
+		writeJSON(w, run(r.Context(), query))
+	}
+}
+
+func errorText[R any](reply func(string) R) func(error) R {
+	return func(err error) R { return reply(err.Error()) }
+}
+
+func prefixed[R any](prefix string, reply func(string) R) func(error) R {
+	return func(err error) R { return reply(prefix + err.Error()) }
+}
+
+func (s *server) routeTable() []route {
+	return []route{
+		{param: "sse", serve: s.streamEvents},
+		{param: "grpc", value: actionDescribe, serve: serveJSON(errorText(func(text string) describeResult { return describeResult{Error: text} }), s.describeGrpc)},
+		{param: "grpc", value: actionInvoke, serve: serveJSON(unreadable, s.invokeGrpc)},
+		{param: "mcp", value: actionDescribe, serve: serveJSON(errorText(func(text string) catalogResult { return catalogResult{Error: text} }), s.describeMcp)},
+		{param: "mcp", value: actionInvoke, serve: serveJSON(unreadable, s.invokeMcp)},
+		{param: "mcp", value: actionAuth, serve: serveJSON(mcpAuthFailure, s.discoverMcpAuthorization)},
+		{param: "proxytest", serve: serveJSON(prefixed("the proxy test could not be read: ", func(text string) engine.ProxyProbe {
+			return engine.ProxyProbe{Stage: engine.ProbeInvalid, Failed: true, Text: text}
+		}), s.testProxy)},
+		{param: "openapi", serve: serveJSON(errorText(func(text string) openapi.Reply { return openapi.Reply{Error: text} }), s.readOpenAPI)},
+		{param: "link", serve: serveJSON(errorText(func(text string) deeplink.Reply { return deeplink.Reply{Error: text} }), fetchLink)},
+		{param: "lint", serve: serveJSON(errorText(func(text string) lint.Reply { return lint.Reply{Error: text} }), s.lintSpec)},
+		{param: "diff", serve: serveJSON(errorText(func(text string) diff.Reply { return diff.Reply{Error: text} }), s.diffSpecs)},
+		{param: "import", serve: s.writeImport},
+		{param: "scan", serve: serveJSON(func(error) scan.Reply { return scan.Reply{Error: "the collection could not be read"} }, scanSecrets)},
+		{param: "curl", serve: serveJSON(errorText(func(text string) curlResult { return curlResult{Error: text} }), parseCurl)},
+		{param: "prepare", serve: serveJSON(errorText(func(text string) prepareResult { return prepareResult{Error: text} }), prepare)},
+		{param: "expand", serve: serveJSON(errorText(func(text string) expandResult { return expandResult{Error: text} }), expandTexts)},
+		{param: "oauth", value: actionStart, serve: serveJSON(errorText(func(text string) authorizationResult { return authorizationResult{Error: text} }), startAuthorization)},
+		{param: "oauth", value: actionToken, serve: serveJSON(prefixed("the token request could not be read: ", func(text string) engine.Token { return engine.Token{Error: text} }), s.fetchToken)},
+		{param: "oauth", value: actionDevice, serve: serveJSON(prefixed("the device sign-in request could not be read: ", func(text string) engine.DeviceAuthorization {
+			return engine.DeviceAuthorization{Error: text}
+		}), s.startDeviceAuthorization)},
+		{param: "oauth", value: actionDiscover, serve: serveJSON(prefixed("the discovery request could not be read: ", func(text string) engine.Discovery { return engine.Discovery{Error: text} }), s.discoverIssuer)},
+		{serve: serveJSON(unreadable, s.sendRequest)},
+	}
+}
+
+func mcpAuthFailure(err error) mcpclient.AuthPlan {
+	return mcpclient.AuthPlan{Steps: []mcpclient.AuthStep{{Step: mcpclient.StepProbe, Outcome: mcpclient.OutcomeFailed, Detail: err.Error()}}}
+}
+
+const (
+	clientRequestsPerWindow = 120
+	rateWindow              = time.Minute
+	maxTrackedClients       = 10000
+)
+
+type limiter struct {
+	mu        sync.Mutex
+	limit     int
+	window    time.Duration
+	windowEnd time.Time
+	counts    map[string]int
+}
+
+func newLimiter(limit int, window time.Duration) *limiter {
+	return &limiter{limit: limit, window: window, counts: make(map[string]int)}
+}
+
+func (l *limiter) allow(key string) (time.Duration, bool) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	now := time.Now()
+	if now.After(l.windowEnd) {
+		clear(l.counts)
+		l.windowEnd = now.Add(l.window)
+	}
+	wait := l.windowEnd.Sub(now)
+	count, tracked := l.counts[key]
+	if count >= l.limit || (!tracked && len(l.counts) >= maxTrackedClients) {
+		return wait, false
+	}
+	l.counts[key] = count + 1
+	return wait, true
+}
+
+func hostedAdmission(l *limiter) func(http.ResponseWriter, *http.Request) bool {
+	return func(w http.ResponseWriter, r *http.Request) bool {
+		if isLocalPeer(r) {
+			return true
+		}
+		if !isBrowser(r) {
+			http.Error(w, "the hosted relay answers the web app in a browser only", http.StatusForbidden)
+			return false
+		}
+		wait, allowed := l.allow(clientKey(r))
+		if allowed {
+			return true
+		}
+		w.Header().Set("Retry-After", strconv.Itoa(int((wait+time.Second-1)/time.Second)))
+		http.Error(w, "too many requests, try again shortly", http.StatusTooManyRequests)
+		return false
+	}
+}
+
+func isBrowser(r *http.Request) bool {
+	return r.Header.Get("Origin") != "" || r.Header.Get("Sec-Fetch-Site") != ""
+}
+
+func isLocalPeer(r *http.Request) bool {
+	return r.Header.Get("X-Forwarded-For") == "" && loopback.IsHost(r.RemoteAddr)
+}
+
+func clientKey(r *http.Request) string {
+	if forwarded, _, _ := strings.Cut(r.Header.Get("X-Forwarded-For"), ","); strings.TrimSpace(forwarded) != "" {
+		return strings.TrimSpace(forwarded)
+	}
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		return r.RemoteAddr
+	}
+	return host
 }

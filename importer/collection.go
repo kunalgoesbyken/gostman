@@ -5,6 +5,7 @@ import (
 	"maps"
 	"slices"
 
+	"github.com/kunalgoesbyken/gostman/jsonvalue"
 	"github.com/kunalgoesbyken/gostman/workspace"
 )
 
@@ -44,7 +45,7 @@ func (r Result) GlobalsAsVariables() Result {
 }
 
 func markedNames(marks map[string]bool) []string {
-	return slices.DeleteFunc(sortedKeys(marks), func(name string) bool { return !marks[name] })
+	return slices.DeleteFunc(jsonvalue.SortedKeys(marks), func(name string) bool { return !marks[name] })
 }
 
 func valuesWithoutSecrets(environment workspace.Environment) (map[string]string, []string) {

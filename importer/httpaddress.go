@@ -3,6 +3,8 @@ package importer
 import (
 	"net"
 	"strings"
+
+	"github.com/kunalgoesbyken/gostman/loopback"
 )
 
 const (
@@ -49,10 +51,5 @@ func addressFromHost(host, target string) string {
 }
 
 func isLoopbackName(name string) bool {
-	lower := strings.ToLower(name)
-	if lower == localhostAddress || strings.HasSuffix(lower, localSuffix) {
-		return true
-	}
-	ip := net.ParseIP(lower)
-	return ip != nil && ip.IsLoopback()
+	return loopback.IsName(name) || strings.HasSuffix(strings.ToLower(name), localSuffix)
 }

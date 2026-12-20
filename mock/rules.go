@@ -5,8 +5,8 @@ import (
 	"strings"
 	"sync/atomic"
 
+	"github.com/kunalgoesbyken/gostman/datafile"
 	"github.com/kunalgoesbyken/gostman/engine"
-	"github.com/kunalgoesbyken/gostman/runner"
 )
 
 const (
@@ -116,7 +116,7 @@ func (c Condition) validate() error {
 
 type ruleHit struct {
 	params map[string]string
-	row    runner.Row
+	row    datafile.Row
 }
 
 func (r *compiledRule) matches(e *exchange, routeParams map[string]string) (ruleHit, bool) {
@@ -185,7 +185,7 @@ func (c Condition) observed(e *exchange) ([]string, bool) {
 	return []string{textOf(value)}, present
 }
 
-func (r *compiledRule) overlay(base answer, row runner.Row) answer {
+func (r *compiledRule) overlay(base answer, row datafile.Row) answer {
 	if r.Status != 0 {
 		base.status = r.Status
 	}

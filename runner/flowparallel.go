@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/kunalgoesbyken/gostman/engine"
+	"github.com/kunalgoesbyken/gostman/runner/sandbox"
 )
 
 const (
@@ -34,7 +35,7 @@ type branchDone struct {
 	held   []flowNote
 }
 
-func (r *flowRun) borrow() (*session, func(), error) {
+func (r *flowRun) borrow(ctx context.Context) (*session, func(), error) {
 	r.ledger.mu.Lock()
 	if count := len(r.ledger.idle); count > 0 {
 		worker := r.ledger.idle[count-1]
@@ -43,7 +44,7 @@ func (r *flowRun) borrow() (*session, func(), error) {
 		return worker, r.giveBack(worker), nil
 	}
 	r.ledger.mu.Unlock()
-	worker, err := r.session.spawn()
+	worker, err := r.session.spawn(ctx)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -102,7 +103,7 @@ func (r *flowRun) runBranch(ctx context.Context, action flowAction) branchDone {
 	if ctx.Err() != nil {
 		return branchDone{step: action.Step, input: branchInput{State: branchCancelled}}
 	}
-	worker, release, err := r.borrow()
+	worker, release, err := r.borrow(ctx)
 	if err != nil {
 		return branchDone{step: action.Step, input: branchInput{State: branchFailed, Message: err.Error()}}
 	}
@@ -173,7 +174,7 @@ func (r *flowRun) parallel(ctx context.Context, turn flowTurn) (flowTurn, error)
 				continue
 			}
 			partial := flowInput{Branches: maps.Clone(states), Order: slices.Clone(order), ElapsedMs: time.Since(began).Milliseconds()}
-			next, err := r.call("flowAdvance", r.flow, turn.State, partial, r.context())
+			next, err := r.call(sandbox.FlowAdvance, r.flow, turn.State, partial, r.context())
 			if err != nil {
 				failure, stopping = err, true
 				cancel()
@@ -192,5 +193,5 @@ func (r *flowRun) parallel(ctx context.Context, turn flowTurn) (flowTurn, error)
 		return flowTurn{}, failure
 	}
 	settled := flowInput{Branches: states, Order: order, ElapsedMs: time.Since(began).Milliseconds(), Settled: true, TimedOut: timedOut, DoneAt: doneAt}
-	return r.call("flowAdvance", r.flow, turn.State, settled, r.context())
+	return r.call(sandbox.FlowAdvance, r.flow, turn.State, settled, r.context())
 }

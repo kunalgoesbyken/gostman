@@ -4,16 +4,18 @@ import (
 	"fmt"
 	"net"
 	"strconv"
+	"strings"
 )
 
 const (
 	bindAddress = "127.0.0.1"
 	highestPort = 65535
+	localName   = "localhost"
 )
 
 func CheckPort(port int) error {
 	if port < 0 || port > highestPort {
-		return fmt.Errorf("port %d is not valid, choose one between 1 and %d", port, highestPort)
+		return fmt.Errorf("port %d is not valid, choose 0 for any free port or one between 1 and %d", port, highestPort)
 	}
 	return nil
 }
@@ -34,7 +36,7 @@ func IsHost(hostport string) bool {
 }
 
 func IsName(host string) bool {
-	if host == "localhost" {
+	if strings.EqualFold(host, localName) {
 		return true
 	}
 	address := net.ParseIP(host)

@@ -62,8 +62,8 @@ func (r Repo) CreateGitHubRepository(name string, private bool) (string, error) 
 	command.Dir = r.Dir
 	childproc.NoWindow(command)
 	command.Env = append(os.Environ(), "GH_PROMPT_DISABLED=1", "NO_COLOR=1", "GH_NO_UPDATE_NOTIFIER=1")
-	var stdout, stderr cappedBuffer
-	command.Stdout, command.Stderr = &stdout, &stderr
+	stdout, stderr := childproc.Capped(outputLimit), childproc.Capped(outputLimit)
+	command.Stdout, command.Stderr = stdout, stderr
 	if err := command.Run(); err != nil {
 		return "", describeFailure(stderr.String(), stdout.String(), err)
 	}

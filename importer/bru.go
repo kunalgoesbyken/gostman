@@ -14,6 +14,8 @@ const (
 	sectionOpen     = ": {"
 	sectionClose    = "}"
 	annotationStart = "("
+
+	maxSectionDepth = 8
 )
 
 var brunoBlocks = map[string]bool{
@@ -211,12 +213,16 @@ type bruSection struct {
 }
 
 func parseSection(lines []string) bruSection {
+	return parseSectionAt(lines, 0)
+}
+
+func parseSectionAt(lines []string, depth int) bruSection {
 	lines = strings.Split(dedent(lines), "\n")
 	section := bruSection{sections: map[string]bruSection{}}
 	var plain []string
 	for index := 0; index < len(lines); index++ {
 		name, opens := strings.CutSuffix(strings.TrimRight(lines[index], " \t"), sectionOpen)
-		if !opens || strings.HasPrefix(name, " ") {
+		if !opens || strings.HasPrefix(name, " ") || depth >= maxSectionDepth {
 			plain = append(plain, lines[index])
 			continue
 		}
@@ -224,7 +230,7 @@ func parseSection(lines []string) bruSection {
 		for end < len(lines) && strings.TrimRight(lines[end], " \t") != sectionClose {
 			end++
 		}
-		section.sections[name] = parseSection(lines[index+1 : min(end, len(lines))])
+		section.sections[name] = parseSectionAt(lines[index+1:min(end, len(lines))], depth+1)
 		index = end
 	}
 	section.entries = bruEntries(plain)

@@ -3,7 +3,7 @@ import { AlertTriangle, ChevronDown, Folder, HardDrive, ShieldAlert } from "luci
 import { Button, ICON_ONLY_BELOW_MD } from "../ui/button"
 import { DialogPending } from "../ui/dialog"
 import { WorkspaceMenu } from "./WorkspaceMenu"
-import { inlineStart } from "../../hooks/direction"
+import { inlineStart } from "../../lib/shell/direction"
 import { useShortcutLabel } from "../../hooks/useShortcuts"
 import { hintWithShortcut } from "../../lib/shell/shortcuts"
 import { APP_TEXT } from "../../lib/appText"
@@ -65,6 +65,8 @@ function FolderStorage({ storage }) {
 
   useEffect(() => {
     refresh()
+    window.addEventListener("focus", refresh)
+    return () => window.removeEventListener("focus", refresh)
   }, [refresh])
 
   const closeMenu = useCallback(() => setOpen(false), [setOpen])

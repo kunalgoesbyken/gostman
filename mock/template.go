@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/kunalgoesbyken/gostman/datafile"
 	"github.com/kunalgoesbyken/gostman/engine"
-	"github.com/kunalgoesbyken/gostman/runner"
 )
 
 const (
@@ -20,12 +20,12 @@ var errResponseTooLarge = fmt.Errorf("the response is larger than %d MB once the
 
 type renderer struct {
 	exchange  *exchange
-	row       runner.Row
+	row       datafile.Row
 	expansion *engine.Expansion
 	written   int
 }
 
-func (a answer) render(e *exchange, row runner.Row) (answer, error) {
+func (a answer) render(e *exchange, row datafile.Row) (answer, error) {
 	filler := &renderer{exchange: e, row: row}
 	headers := make([]Header, len(a.headers))
 	for i, header := range a.headers {

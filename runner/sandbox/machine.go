@@ -23,18 +23,28 @@ const (
 	encodedAbsent = "null"
 
 	patternAllowance = time.Second
+	mostReused       = 8
 )
 
 var (
-	errExpired = errors.New("the script ran out of time")
-	errMemory  = errors.New("the script used too much memory")
-	errStalled = errors.New("The script is waiting for something that never happens.")
+	errExpired  = errors.New("the script ran out of time")
+	errMemory   = errors.New("the script used too much memory")
+	errStalled  = errors.New("the script is waiting for something that never happens")
+	errPanicked = errors.New("the script runtime stopped on an internal error")
 )
 
 var promiseType = reflect.TypeOf((*goja.Promise)(nil))
 
-func init() {
+var limitPatterns = sync.OnceFunc(func() {
 	regexp2.DefaultMatchTimeout = patternAllowance
+})
+
+type Reused struct {
+	value any
+}
+
+func Reuse(value any) *Reused {
+	return &Reused{value: value}
 }
 
 var compiled = sync.OnceValues(func() (*goja.Program, error) {
@@ -47,9 +57,11 @@ type machine struct {
 	timers    *timers
 	parse     goja.Callable
 	stringify goja.Callable
+	reused    map[*Reused]goja.Value
 }
 
 func boot() (*machine, error) {
+	limitPatterns()
 	program, err := compiled()
 	if err != nil {
 		return nil, fmt.Errorf("the script runtime does not compile: %w", err)
@@ -64,6 +76,9 @@ func boot() (*machine, error) {
 		return nil, fmt.Errorf("the script runtime does not start: %w", err)
 	}
 	exports := vm.Get(exportsName).ToObject(vm)
+	if err := checkExports(exports); err != nil {
+		return nil, err
+	}
 	if err := vm.Set(exportsName, goja.Undefined()); err != nil {
 		return nil, fmt.Errorf("the script runtime does not start: %w", err)
 	}
@@ -76,10 +91,16 @@ func boot() (*machine, error) {
 		timers:    pending,
 		parse:     parse,
 		stringify: stringify,
+		reused:    map[*Reused]goja.Value{},
 	}, nil
 }
 
-func (m *machine) invoke(function string, limit time.Duration, arguments []any) (string, error) {
+func (m *machine) invoke(function string, limit time.Duration, arguments []any) (encoded string, err error) {
+	defer func() {
+		if recovered := recover(); recovered != nil {
+			encoded, err = "", fmt.Errorf("%w: %v", errPanicked, recovered)
+		}
+	}()
 	callee, ok := goja.AssertFunction(m.exports.Get(function))
 	if !ok {
 		return "", fmt.Errorf("the script runtime has no %s function", function)
@@ -107,17 +128,44 @@ func (m *machine) invoke(function string, limit time.Duration, arguments []any) 
 func (m *machine) decodeAll(arguments []any) ([]goja.Value, error) {
 	values := make([]goja.Value, 0, len(arguments))
 	for _, argument := range arguments {
-		encoded, err := json.Marshal(argument)
+		value, err := m.decode(argument)
 		if err != nil {
 			return nil, err
-		}
-		value, err := m.parse(goja.Undefined(), m.vm.ToValue(string(encoded)))
-		if err != nil {
-			return nil, m.failure(err)
 		}
 		values = append(values, value)
 	}
 	return values, nil
+}
+
+func (m *machine) decode(argument any) (goja.Value, error) {
+	reused, ok := argument.(*Reused)
+	if !ok || reused == nil {
+		return m.convert(argument)
+	}
+	if value, held := m.reused[reused]; held {
+		return value, nil
+	}
+	value, err := m.convert(reused.value)
+	if err != nil {
+		return nil, err
+	}
+	if len(m.reused) >= mostReused {
+		clear(m.reused)
+	}
+	m.reused[reused] = value
+	return value, nil
+}
+
+func (m *machine) convert(argument any) (goja.Value, error) {
+	encoded, err := json.Marshal(argument)
+	if err != nil {
+		return nil, err
+	}
+	value, err := m.parse(goja.Undefined(), m.vm.ToValue(string(encoded)))
+	if err != nil {
+		return nil, m.failure(err)
+	}
+	return value, nil
 }
 
 func (m *machine) encode(value goja.Value) (string, error) {

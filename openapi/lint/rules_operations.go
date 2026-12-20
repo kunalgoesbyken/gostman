@@ -3,6 +3,7 @@ package lint
 import (
 	"fmt"
 
+	"github.com/kunalgoesbyken/gostman/jsonvalue"
 	"github.com/kunalgoesbyken/gostman/locales"
 )
 
@@ -27,7 +28,7 @@ func operationIDUnique(s *Spec) []Issue {
 	first := map[string]string{}
 	var issues []Issue
 	for _, op := range s.Operations {
-		id := asString(op.Data["operationId"])
+		id := jsonvalue.AsString(op.Data["operationId"])
 		if id == "" {
 			continue
 		}
@@ -50,16 +51,16 @@ func operationSummary(_ *Spec, op Operation) []Issue {
 
 func declaredTags(root map[string]any) map[string]bool {
 	declared := map[string]bool{}
-	for _, raw := range asList(root["tags"]) {
-		declared[asString(asMap(raw)["name"])] = true
+	for _, raw := range jsonvalue.AsList(root["tags"]) {
+		declared[jsonvalue.AsString(jsonvalue.AsMap(raw)["name"])] = true
 	}
 	return declared
 }
 
 func operationTagsDeclared(s *Spec, op Operation) []Issue {
 	var issues []Issue
-	for index, raw := range asList(op.Data["tags"]) {
-		if tag := asString(raw); !s.Tags[tag] {
+	for index, raw := range jsonvalue.AsList(op.Data["tags"]) {
+		if tag := jsonvalue.AsString(raw); !s.Tags[tag] {
 			issues = append(issues, issueAt(fmt.Sprintf("%s/tags/%d", op.Pointer, index), locales.LintOperationsUndeclaredTag, locales.Params{"tag": tag}))
 		}
 	}
@@ -67,7 +68,7 @@ func operationTagsDeclared(s *Spec, op Operation) []Issue {
 }
 
 func deprecatedDescription(_ *Spec, op Operation) []Issue {
-	if !asBool(op.Data["deprecated"]) || !blank(op.Data["description"]) {
+	if !jsonvalue.AsBool(op.Data["deprecated"]) || !blank(op.Data["description"]) {
 		return nil
 	}
 	return []Issue{issueAt(op.Pointer+"/deprecated", locales.LintOperationsDeprecatedWithoutDescription, nil)}

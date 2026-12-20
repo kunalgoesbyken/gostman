@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"github.com/kunalgoesbyken/gostman/engine"
-	"github.com/kunalgoesbyken/gostman/openapi"
 	"github.com/kunalgoesbyken/gostman/openapi/diff"
 )
 
@@ -51,7 +50,7 @@ func diffCommand(arguments []string, stdout, stderr *os.File) int {
 	if err != nil {
 		return misuse(stderr, err.Error())
 	}
-	options := openapi.Options{Policy: engine.Policy{}, AllowFiles: true}
+	options := specFileOptions(engine.Policy{})
 	ctx, cancel := context.WithTimeout(context.Background(), parsed.timeout)
 	defer cancel()
 	report, err := diff.Run(ctx, specSourceOf(parsed.oldLocation), specSourceOf(parsed.newLocation), options)

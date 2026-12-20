@@ -1,5 +1,6 @@
 {
   "execution": {
+    "cancelled": "The request was cancelled before it was sent.",
     "promptDeclined": "The request was not sent because the values it asks for were not provided.",
     "unusableAddress": "The address cannot be used by a script.",
     "sendLimit": "A script may call sendRequest {{limit}} times.",

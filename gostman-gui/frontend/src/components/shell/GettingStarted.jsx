@@ -13,10 +13,10 @@ import { SCOPE_ENVIRONMENT } from "../../lib/scripting/scopes"
 import { VIEWPORT_MARGIN, insideViewport } from "../../lib/shell/layout"
 import { docPath, docSlug } from "../../docs/manifest"
 import { useAppStore } from "../../store/appStore"
-import { isRtl } from "../../hooks/direction"
+import { isRtl } from "../../lib/shell/direction"
 import { usePopoverDismiss } from "../../hooks/usePopoverDismiss"
 import { wrapTab } from "../../hooks/useFocusTrap"
-import "../variables.css"
+import "../variables/variables.css"
 import { TEXT_LINK } from "../ui/interactive"
 
 const TUTORIAL_URL = `${WEB_APP_URL}${docPath(docSlug("tutorial-first-collection.md"))}`

@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/kunalgoesbyken/gostman/datafile"
 	"github.com/kunalgoesbyken/gostman/engine"
-	"github.com/kunalgoesbyken/gostman/runner"
 )
 
 const (
@@ -29,7 +29,7 @@ type DataLookup struct {
 
 type dataset struct {
 	lookup DataLookup
-	rows   map[string]runner.Row
+	rows   map[string]datafile.Row
 }
 
 func (l DataLookup) validate() error {
@@ -59,14 +59,14 @@ func (l DataLookup) load(files engine.FileReader) (*dataset, error) {
 	if err != nil {
 		return nil, err
 	}
-	rows, err := runner.ParseData(l.File, content)
+	rows, err := datafile.Parse(l.File, content)
 	if err != nil {
 		return nil, err
 	}
 	if len(rows) > maxDataRows {
 		return nil, fmt.Errorf("%s has %d rows; the mock server takes at most %d", l.File, len(rows), maxDataRows)
 	}
-	loaded := &dataset{lookup: l, rows: make(map[string]runner.Row, len(rows))}
+	loaded := &dataset{lookup: l, rows: make(map[string]datafile.Row, len(rows))}
 	for _, row := range rows {
 		key := rowText(row[l.Column])
 		if _, taken := loaded.rows[key]; key != "" && !taken {
@@ -79,7 +79,7 @@ func (l DataLookup) load(files engine.FileReader) (*dataset, error) {
 	return loaded, nil
 }
 
-func (d *dataset) pick(e *exchange, params map[string]string) (runner.Row, bool) {
+func (d *dataset) pick(e *exchange, params map[string]string) (datafile.Row, bool) {
 	key := d.observed(e, params)
 	if key == "" {
 		return nil, false
@@ -111,7 +111,7 @@ func rowText(raw json.RawMessage) string {
 	return string(raw)
 }
 
-func rowJSON(row runner.Row) []byte {
+func rowJSON(row datafile.Row) []byte {
 	encoded, err := json.Marshal(row)
 	if err != nil {
 		return []byte("{}")

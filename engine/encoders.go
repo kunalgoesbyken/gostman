@@ -4,6 +4,8 @@ import (
 	"encoding/base64"
 	"net/url"
 	"strings"
+
+	"github.com/kunalgoesbyken/gostman/engine/dynamic"
 )
 
 var encoders = map[string]func(string) string{
@@ -13,12 +15,12 @@ var encoders = map[string]func(string) string{
 }
 
 func UnencodedName(name string) string {
-	invocation, isCall := parseCall(name)
+	invocation, isCall := dynamic.ParseCall(name)
 	if !isCall {
 		return name
 	}
-	if _, isEncoder := encoders[invocation.name]; !isEncoder {
+	if _, isEncoder := encoders[invocation.Name]; !isEncoder {
 		return name
 	}
-	return UnencodedName(strings.TrimSpace(invocation.argument))
+	return UnencodedName(strings.TrimSpace(invocation.Argument))
 }

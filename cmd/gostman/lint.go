@@ -9,7 +9,6 @@ import (
 	"os"
 
 	"github.com/kunalgoesbyken/gostman/engine"
-	"github.com/kunalgoesbyken/gostman/openapi"
 	"github.com/kunalgoesbyken/gostman/openapi/lint"
 )
 
@@ -65,7 +64,7 @@ func (l linting) run() (lint.Report, error) {
 	if err != nil {
 		return lint.Report{}, err
 	}
-	options := openapi.Options{Policy: engine.Policy{}, AllowFiles: true}
+	options := specFileOptions(engine.Policy{})
 	return lint.Run(context.Background(), specSourceOf(l.location), options, config)
 }
 

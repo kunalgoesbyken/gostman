@@ -190,9 +190,9 @@ func (s site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	http.ServeContent(w, r, info.Name(), info.ModTime(), file)
 }
 
-func newServeHandler(files site) http.Handler {
+func newServeHandler(files site, policy engine.Policy) http.Handler {
 	mux := http.NewServeMux()
-	mux.HandleFunc(relayPath, handler.Handler)
+	mux.Handle(relayPath, handler.NewHandler(policy))
 	mux.Handle(apiPrefix, http.NotFoundHandler())
 	mux.Handle("/", files)
 	return mux
@@ -205,13 +205,12 @@ func proxyPolicy(allowPrivate bool) engine.Policy {
 }
 
 func serveWebApp(root *os.Root, addr string, hosts []string, allowPrivate bool, stdout, stderr io.Writer) error {
-	handler.Policy = proxyPolicy(allowPrivate)
 	listener, err := net.Listen("tcp", addr)
 	if err != nil {
 		return fmt.Errorf("--addr %q could not be opened: %w", addr, err)
 	}
 	server := &http.Server{
-		Handler:           newHostGuard(hosts, newServeHandler(site{root: root})),
+		Handler:           newHostGuard(hosts, newServeHandler(site{root: root}, proxyPolicy(allowPrivate))),
 		ReadHeaderTimeout: headerTimeout,
 		ReadTimeout:       serveReadTimeout,
 		WriteTimeout:      serveWriteTimeout,

@@ -6,11 +6,12 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
-	"sort"
+	"path"
 	"strings"
 	"unicode"
 
 	"github.com/kunalgoesbyken/gostman/engine"
+	"github.com/kunalgoesbyken/gostman/jsonvalue"
 	"github.com/kunalgoesbyken/gostman/locales"
 	"github.com/kunalgoesbyken/gostman/workspace"
 )
@@ -27,8 +28,6 @@ const (
 	fallbackStem   = "request"
 	folderFallback = "folder"
 )
-
-var reservedStems = map[string]bool{"con": true, "prn": true, "aux": true, "nul": true}
 
 type exportTree struct {
 	folders  map[string][]workspace.Folder
@@ -127,6 +126,22 @@ func buildTree(collection workspace.Collection) exportTree {
 	return tree
 }
 
+func folderFiles[S any](tree exportTree, id, directory, extension string, scope S, used map[string]bool, depth int, enter func(folder workspace.Folder, outer S) S, render func(inner S, requests []workspace.Request) string) []File {
+	if depth >= maxFolderDepth {
+		return nil
+	}
+	var files []File
+	for _, folder := range tree.folders[id] {
+		stem := uniqueName(used, safeStem(folder.Name, folderFallback), "")
+		inner := enter(folder, scope)
+		if requests := tree.requests[folder.Id]; len(requests) > 0 {
+			files = append(files, File{Name: path.Join(directory, stem+extension), Text: render(inner, requests)})
+		}
+		files = append(files, folderFiles(tree, folder.Id, path.Join(directory, stem), extension, inner, map[string]bool{}, depth+1, enter, render)...)
+	}
+	return files
+}
+
 func notSecretMark(entry map[string]any) *bool {
 	if entry["secret"] != false {
 		return nil
@@ -155,11 +170,7 @@ func readRows(source string) []row {
 }
 
 func objectRows(values map[string]any) []row {
-	keys := make([]string, 0, len(values))
-	for key := range values {
-		keys = append(keys, key)
-	}
-	sort.Strings(keys)
+	keys := jsonvalue.SortedKeys(values)
 	rows := make([]row, 0, len(keys))
 	for _, key := range keys {
 		rows = append(rows, row{Key: key, Value: text(values[key]), Enabled: true})
@@ -191,7 +202,7 @@ func safeStem(name, fallback string) string {
 	if stem == "" {
 		return fallback
 	}
-	if reservedStems[strings.ToLower(stem)] {
+	if workspace.IsDeviceName(strings.ToLower(stem)) {
 		return "_" + stem
 	}
 	return stem

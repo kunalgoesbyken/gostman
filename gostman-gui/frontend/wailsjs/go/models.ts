@@ -3378,36 +3378,9 @@ export namespace main {
 		    return a;
 		}
 	}
-	export class Environment {
-	    id: string;
-	    name: string;
-	    variables: string;
-	    color: string;
-	    extends: string;
-	    meta: string;
-	    folderId?: string;
-	    protected?: boolean;
-	
-	    static createFrom(source: any = {}) {
-	        return new Environment(source);
-	    }
-	
-	    constructor(source: any = {}) {
-	        if ('string' === typeof source) source = JSON.parse(source);
-	        this.id = source["id"];
-	        this.name = source["name"];
-	        this.variables = source["variables"];
-	        this.color = source["color"];
-	        this.extends = source["extends"];
-	        this.meta = source["meta"];
-	        this.folderId = source["folderId"];
-	        this.protected = source["protected"];
-	    }
-	}
 	export class Folder {
 	    id: string;
 	    name: string;
-	    isOpen: boolean;
 	    parentId: string;
 	    sortOrder: number;
 	    variables: string;
@@ -3428,6 +3401,7 @@ export namespace main {
 	    proxy: engine.Proxy;
 	    collectionVariables?: string;
 	    collectionVariablesMeta?: string;
+	    isOpen: boolean;
 	
 	    static createFrom(source: any = {}) {
 	        return new Folder(source);
@@ -3437,7 +3411,6 @@ export namespace main {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.id = source["id"];
 	        this.name = source["name"];
-	        this.isOpen = source["isOpen"];
 	        this.parentId = source["parentId"];
 	        this.sortOrder = source["sortOrder"];
 	        this.variables = source["variables"];
@@ -3458,6 +3431,7 @@ export namespace main {
 	        this.proxy = this.convertValues(source["proxy"], engine.Proxy);
 	        this.collectionVariables = source["collectionVariables"];
 	        this.collectionVariablesMeta = source["collectionVariablesMeta"];
+	        this.isOpen = source["isOpen"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -3826,104 +3800,6 @@ export namespace main {
 	        this.download = source["download"];
 	    }
 	}
-	export class Request {
-	    id: string;
-	    name: string;
-	    description: string;
-	    tags?: string[];
-	    url: string;
-	    method: string;
-	    headers: string;
-	    body: string;
-	    bodyType: string;
-	    queryParams: string;
-	    folderId: string;
-	    graphqlQuery: string;
-	    graphqlVariables: string;
-	    auth: engine.Auth;
-	    options: engine.Options;
-	    extractors: string;
-	    assertions: string;
-	    examples: string;
-	    preScript: string;
-	    postScript: string;
-	    grpcMethod: string;
-	    grpcMessage: string;
-	    grpcProtos: string;
-	    grpcImportRoots?: string;
-	    mcpMethod: string;
-	    mcpTool: string;
-	    mcpArguments: string;
-	    socketProtocol: string;
-	    socketMessages: string;
-	    vars: string;
-	    notes: string;
-	    jsonDepth: string;
-	    defaultView: string;
-	    timestamp: string;
-	    sortOrder: number;
-	
-	    static createFrom(source: any = {}) {
-	        return new Request(source);
-	    }
-	
-	    constructor(source: any = {}) {
-	        if ('string' === typeof source) source = JSON.parse(source);
-	        this.id = source["id"];
-	        this.name = source["name"];
-	        this.description = source["description"];
-	        this.tags = source["tags"];
-	        this.url = source["url"];
-	        this.method = source["method"];
-	        this.headers = source["headers"];
-	        this.body = source["body"];
-	        this.bodyType = source["bodyType"];
-	        this.queryParams = source["queryParams"];
-	        this.folderId = source["folderId"];
-	        this.graphqlQuery = source["graphqlQuery"];
-	        this.graphqlVariables = source["graphqlVariables"];
-	        this.auth = this.convertValues(source["auth"], engine.Auth);
-	        this.options = this.convertValues(source["options"], engine.Options);
-	        this.extractors = source["extractors"];
-	        this.assertions = source["assertions"];
-	        this.examples = source["examples"];
-	        this.preScript = source["preScript"];
-	        this.postScript = source["postScript"];
-	        this.grpcMethod = source["grpcMethod"];
-	        this.grpcMessage = source["grpcMessage"];
-	        this.grpcProtos = source["grpcProtos"];
-	        this.grpcImportRoots = source["grpcImportRoots"];
-	        this.mcpMethod = source["mcpMethod"];
-	        this.mcpTool = source["mcpTool"];
-	        this.mcpArguments = source["mcpArguments"];
-	        this.socketProtocol = source["socketProtocol"];
-	        this.socketMessages = source["socketMessages"];
-	        this.vars = source["vars"];
-	        this.notes = source["notes"];
-	        this.jsonDepth = source["jsonDepth"];
-	        this.defaultView = source["defaultView"];
-	        this.timestamp = source["timestamp"];
-	        this.sortOrder = source["sortOrder"];
-	    }
-	
-		convertValues(a: any, classs: any, asMap: boolean = false): any {
-		    if (!a) {
-		        return a;
-		    }
-		    if (a.slice && a.map) {
-		        return (a as any[]).map(elem => this.convertValues(elem, classs));
-		    } else if ("object" === typeof a) {
-		        if (asMap) {
-		            for (const key of Object.keys(a)) {
-		                a[key] = new classs(a[key]);
-		            }
-		            return a;
-		        }
-		        return new classs(a);
-		    }
-		    return a;
-		}
-	}
 	export class Settings {
 	    proxyMode: string;
 	    proxyUrl: string;
@@ -3970,15 +3846,15 @@ export namespace main {
 	}
 	export class SavedData {
 	    variables?: string;
-	    environments: Environment[];
+	    environments: workspace.Environment[];
 	    activeEnvironmentId: string;
-	    requests: Request[];
+	    requests: workspace.Request[];
 	    folders: Folder[];
 	    history: HistoryEntry[];
 	    cookies: engine.CookieInfo[];
 	    settings: Settings;
 	    restricted?: boolean;
-	    globals?: Environment[];
+	    globals?: workspace.Environment[];
 	    activeGlobalId?: string;
 	    collectionVariables?: string;
 	    collectionVariablesMeta?: string;
@@ -3995,15 +3871,15 @@ export namespace main {
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.variables = source["variables"];
-	        this.environments = this.convertValues(source["environments"], Environment);
+	        this.environments = this.convertValues(source["environments"], workspace.Environment);
 	        this.activeEnvironmentId = source["activeEnvironmentId"];
-	        this.requests = this.convertValues(source["requests"], Request);
+	        this.requests = this.convertValues(source["requests"], workspace.Request);
 	        this.folders = this.convertValues(source["folders"], Folder);
 	        this.history = this.convertValues(source["history"], HistoryEntry);
 	        this.cookies = this.convertValues(source["cookies"], engine.CookieInfo);
 	        this.settings = this.convertValues(source["settings"], Settings);
 	        this.restricted = source["restricted"];
-	        this.globals = this.convertValues(source["globals"], Environment);
+	        this.globals = this.convertValues(source["globals"], workspace.Environment);
 	        this.activeGlobalId = source["activeGlobalId"];
 	        this.collectionVariables = source["collectionVariables"];
 	        this.collectionVariablesMeta = source["collectionVariablesMeta"];

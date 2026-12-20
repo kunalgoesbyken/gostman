@@ -10,10 +10,14 @@ import (
 	"sync"
 	"time"
 
+	"github.com/kunalgoesbyken/gostman/engine/lru"
 	"github.com/kunalgoesbyken/gostman/mcp"
 )
 
-const probeTimeout = 10 * time.Second
+const (
+	probeTimeout    = 10 * time.Second
+	legacyCacheSize = 256
+)
 
 var legacyVersions = []string{"2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"}
 
@@ -26,15 +30,38 @@ func (legacyFallback) Error() string {
 	return "the server speaks an MCP version with an initialize handshake"
 }
 
-var legacyServers sync.Map
+type legacyCache struct {
+	mu      sync.Mutex
+	entries *lru.Cache[string, string]
+}
+
+func (c *legacyCache) load(address string) (string, bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.entries.Get(address)
+}
+
+func (c *legacyCache) store(address, version string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.entries.Put(address, version)
+}
+
+func (c *legacyCache) forget(address string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.entries.Delete(address)
+}
+
+var legacyServers = &legacyCache{entries: lru.New[string, string](legacyCacheSize, nil)}
 
 func (s *session) connect(ctx context.Context) error {
-	if version, known := legacyServers.Load(s.address); known {
-		err := s.initialize(ctx, version.(string))
+	if version, known := legacyServers.load(s.address); known {
+		err := s.initialize(ctx, version)
 		if err == nil || ctx.Err() != nil || isAuthRejection(err) {
 			return err
 		}
-		legacyServers.Delete(s.address)
+		legacyServers.forget(s.address)
 		if err := s.restartCommand(ctx); err != nil {
 			return err
 		}
@@ -52,7 +79,7 @@ func (s *session) connect(ctx context.Context) error {
 	if err := s.initialize(ctx, legacy.version); err != nil {
 		return err
 	}
-	legacyServers.Store(s.address, legacy.version)
+	legacyServers.store(s.address, legacy.version)
 	return nil
 }
 

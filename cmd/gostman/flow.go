@@ -12,6 +12,7 @@ import (
 	"text/tabwriter"
 
 	"github.com/kunalgoesbyken/gostman/agent"
+	"github.com/kunalgoesbyken/gostman/loader"
 	"github.com/kunalgoesbyken/gostman/runner"
 	"github.com/kunalgoesbyken/gostman/runner/report"
 	"github.com/kunalgoesbyken/gostman/workspace"
@@ -27,6 +28,9 @@ type flowPipeline func(context.Context, runner.Collection, workspace.Flow, runne
 func flowCommand(arguments []string, stdout, stderr *os.File) int {
 	if len(arguments) == 0 {
 		return misuse(stderr, "name a flow command: run or list")
+	}
+	if asksForHelp(arguments[:1]) {
+		return exitHelp
 	}
 	switch arguments[0] {
 	case flowRunCommandName:
@@ -119,7 +123,7 @@ func flowListCommand(arguments []string, stdout, stderr *os.File) int {
 	if err != nil {
 		return misuse(stderr, err.Error())
 	}
-	stored, err := runner.Load(*path)
+	stored, err := loader.Load(*path)
 	if err != nil {
 		return complain(stderr, err)
 	}

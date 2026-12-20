@@ -1,4 +1,5 @@
 import { SCHEMES, isSecretField } from '../auth/authSchemes'
+import { AUTH_SECRET_FIELDS, OAUTH2_SECRET_FIELDS } from '../auth/authSecrets'
 import { isPlainObject, parseJSON } from '../dataUtils'
 import { isFileRow, parseRows } from '../request/rows'
 import { textBody } from '../response/response'
@@ -138,9 +139,6 @@ export function describeResponse(response, includeValues) {
   }
 }
 
-const AUTH_SECRET_FIELDS = ['password', 'token', 'value']
-const OAUTH_SECRET_FIELDS = ['clientSecret', 'accessToken', 'refreshToken', 'idToken', 'password']
-
 const fieldValues = (source, fields) => fields.map((field) => source?.[field]).filter(Boolean)
 
 const schemeSecrets = (auth) => Object.values(SCHEMES).flatMap(({ section, fields }) => (
@@ -148,7 +146,7 @@ const schemeSecrets = (auth) => Object.values(SCHEMES).flatMap(({ section, field
 ))
 
 const authSecrets = (auth) => (
-  isPlainObject(auth) ? [...fieldValues(auth, AUTH_SECRET_FIELDS), ...fieldValues(auth.oauth2, OAUTH_SECRET_FIELDS), ...schemeSecrets(auth)] : []
+  isPlainObject(auth) ? [...fieldValues(auth, AUTH_SECRET_FIELDS), ...fieldValues(auth.oauth2, OAUTH2_SECRET_FIELDS), ...schemeSecrets(auth)] : []
 )
 
 export const requestSecrets = (request, lineage = []) => [request.auth, ...lineage.map(({ settings }) => settings.auth)].flatMap(authSecrets)

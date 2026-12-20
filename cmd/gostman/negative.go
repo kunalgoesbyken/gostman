@@ -1,17 +1,16 @@
 package main
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
 	"io"
 	"os"
-	"os/signal"
 	"slices"
 
 	"github.com/kunalgoesbyken/gostman/engine"
+	"github.com/kunalgoesbyken/gostman/loader"
 	"github.com/kunalgoesbyken/gostman/loopback"
 	"github.com/kunalgoesbyken/gostman/runner"
 	"github.com/kunalgoesbyken/gostman/runner/report"
@@ -129,7 +128,7 @@ func negativeCommand(arguments []string, stdout, stderr *os.File) int {
 	if err != nil {
 		return misuse(stderr, err.Error())
 	}
-	stored, err := runner.Load(parsed.source)
+	stored, err := loader.Load(parsed.source)
 	if err != nil {
 		return complain(stderr, err)
 	}
@@ -137,7 +136,7 @@ func negativeCommand(arguments []string, stdout, stderr *os.File) int {
 	if err != nil {
 		return complain(stderr, err)
 	}
-	session, err := runner.NewSession(runner.Options{Network: network, Permit: parsed.permits}.Policy())
+	session, err := runner.NewSession(runner.Options{Transport: runner.Transport{Network: network}, Access: runner.Access{Permit: parsed.permits}}.Policy())
 	if err != nil {
 		return complain(stderr, err)
 	}
@@ -146,7 +145,7 @@ func negativeCommand(arguments []string, stdout, stderr *os.File) int {
 		return complain(stderr, err)
 	}
 	session.Remember(parsed.variables)
-	ctx, release := signal.NotifyContext(context.Background(), os.Interrupt)
+	ctx, release := interruptContext()
 	defer release()
 	outcome, err := session.Negative(ctx, stored, runner.NegativeOptions{
 		Folder: parsed.folder,
@@ -155,11 +154,12 @@ func negativeCommand(arguments []string, stdout, stderr *os.File) int {
 	if err != nil && ctx.Err() == nil {
 		return complain(stderr, err)
 	}
-	if err := parsed.write(stdout, outcome); err != nil {
-		return complain(stderr, err)
-	}
+	code := exitPassed
 	if ctx.Err() != nil || parsed.reaches(outcome) {
-		return exitFailed
+		code = exitFailed
 	}
-	return exitPassed
+	if err := parsed.write(stdout, outcome); err != nil {
+		return outputFailed(stderr, err, code)
+	}
+	return code
 }

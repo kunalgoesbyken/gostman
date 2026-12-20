@@ -11,9 +11,9 @@ import (
 	"github.com/kunalgoesbyken/gostman/agent"
 	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/kerberos"
+	"github.com/kunalgoesbyken/gostman/loader"
 	"github.com/kunalgoesbyken/gostman/loopback"
 	"github.com/kunalgoesbyken/gostman/mcp"
-	"github.com/kunalgoesbyken/gostman/runner"
 	"github.com/kunalgoesbyken/gostman/versioncheck"
 )
 
@@ -86,7 +86,7 @@ func (s *serving) connect() error {
 	if info, err := os.Stat(s.settings.Root); err != nil || !info.IsDir() {
 		return fmt.Errorf("%s is not a folder; --workspace takes the folder that holds gostman.yaml, which \"gostman init\" creates", s.settings.Root)
 	}
-	stored, err := runner.Load(s.settings.Root)
+	stored, err := loader.Load(s.settings.Root)
 	if err != nil {
 		return err
 	}

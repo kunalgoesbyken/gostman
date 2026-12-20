@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"reflect"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -15,6 +16,9 @@ const (
 	markerOpen  = "{{"
 	markerClose = "}}"
 	growth      = 2
+	mostLearned = 2048
+	hardLearned = 4 * mostLearned
+	Withheld    = "redacted:withheld"
 )
 
 type form struct {
@@ -22,6 +26,14 @@ type form struct {
 	label   string
 	whole   bool
 	wrapped bool
+}
+
+type learned struct {
+	value  string
+	forms  []form
+	used   uint64
+	round  uint64
+	pinned bool
 }
 
 type span struct {
@@ -40,11 +52,23 @@ const (
 )
 
 type Redactor struct {
-	mu     sync.RWMutex
-	scope  Scope
-	known  map[string]bool
-	forms  []form
-	margin int
+	mu         sync.RWMutex
+	scope      Scope
+	known      map[string]*learned
+	entries    []*learned
+	clock      uint64
+	generation uint64
+	margin     int
+	round      uint64
+	pinning    int
+	pinned     int
+	refused    map[string]pending
+	lost       bool
+}
+
+type pending struct {
+	label    string
+	shortest int
 }
 
 func New() *Redactor {
@@ -52,7 +76,7 @@ func New() *Redactor {
 }
 
 func NewScoped(scope Scope) *Redactor {
-	return &Redactor{scope: scope, known: map[string]bool{}}
+	return &Redactor{scope: scope, known: map[string]*learned{}, refused: map[string]pending{}}
 }
 
 func (r *Redactor) keeps(label string) bool {
@@ -65,37 +89,118 @@ func Marker(label string) string {
 
 func (r *Redactor) Learn(label, value string) {
 	if r.keeps(label) && isMeaningful(value) {
-		r.remember(label, strings.TrimSpace(value), minimumLength)
+		r.remember(label, strings.TrimSpace(value), minimumLength, false)
 	}
 }
 
 func (r *Redactor) LearnSecret(label, value string) {
 	if r.scope != NoValues && isSecret(value) {
-		r.remember(label, strings.TrimSpace(value), secretLength)
+		r.remember(label, strings.TrimSpace(value), secretLength, true)
 	}
 }
 
-func (r *Redactor) remember(label, value string, shortest int) {
+func (r *Redactor) remember(label, value string, shortest int, secret bool) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	if r.known[value] {
+	r.store(label, value, shortest, secret)
+}
+
+func (r *Redactor) store(label, value string, shortest int, secret bool) {
+	r.clock++
+	if known, found := r.known[value]; found {
+		known.used, known.round = r.clock, r.round
+		r.pin(known)
 		return
 	}
-	r.known[value] = true
+	if !secret && r.pinning == 0 && r.loose() >= hardLearned && !r.forget() {
+		r.refuse(label, value, shortest)
+		return
+	}
+	delete(r.refused, value)
+	added := &learned{value: value, used: r.clock, round: r.round}
+	r.pin(added)
 	for _, variant := range variants(value, shortest) {
 		reach := len(variant.text)
 		if variant.wrapped {
 			reach *= wrapMargin
 		}
-		r.forms = append(r.forms, form{text: variant.text, label: label, whole: len(variant.text) < wholeTokenBelow, wrapped: variant.wrapped})
+		added.forms = append(added.forms, form{text: variant.text, label: label, whole: len(variant.text) < wholeTokenBelow, wrapped: variant.wrapped})
 		r.margin = max(r.margin, reach)
+	}
+	r.known[value] = added
+	r.entries = append(r.entries, added)
+	r.generation++
+	for r.loose() > mostLearned && r.forget() {
 	}
 }
 
-func (r *Redactor) Size() int {
+func (r *Redactor) refuse(label, value string, shortest int) {
+	if _, found := r.refused[value]; !found && len(r.refused) >= hardLearned {
+		r.lost = true
+	} else {
+		r.refused[value] = pending{label: label, shortest: shortest}
+	}
+	r.generation++
+}
+
+func (r *Redactor) overflowed() bool {
+	return r.lost || len(r.refused) > 0
+}
+
+func (r *Redactor) loose() int {
+	return len(r.entries) - r.pinned
+}
+
+func (r *Redactor) pin(entry *learned) {
+	if r.pinning > 0 && !entry.pinned {
+		entry.pinned = true
+		r.pinned++
+	}
+}
+
+func (r *Redactor) forget() bool {
+	oldest := -1
+	for index, entry := range r.entries {
+		if entry.pinned || entry.round == r.round {
+			continue
+		}
+		if oldest < 0 || entry.used < r.entries[oldest].used {
+			oldest = index
+		}
+	}
+	if oldest < 0 {
+		return false
+	}
+	delete(r.known, r.entries[oldest].value)
+	r.entries = slices.Delete(r.entries, oldest, oldest+1)
+	return true
+}
+
+func (r *Redactor) Keep(learn func()) {
+	r.mu.Lock()
+	r.pinning++
+	r.mu.Unlock()
+	defer func() {
+		r.mu.Lock()
+		r.pinning--
+		r.mu.Unlock()
+	}()
+	learn()
+}
+
+func (r *Redactor) NextRound() {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.round++
+	for value, waiting := range r.refused {
+		r.store(waiting.label, value, waiting.shortest, false)
+	}
+}
+
+func (r *Redactor) Generation() uint64 {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
-	return len(r.forms)
+	return r.generation
 }
 
 func (r *Redactor) longest() int {
@@ -155,16 +260,21 @@ func merge(found []span) []span {
 func (r *Redactor) spans(text string, longOnly bool) []span {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
+	if r.overflowed() && text != "" {
+		return []span{{start: 0, end: len(text), width: len(text), label: Withheld}}
+	}
 	var found []span
 	unbroken, hasBreaks := unwrap(text)
-	for _, wanted := range r.forms {
-		switch {
-		case longOnly && wanted.whole:
-		case wanted.wrapped && hasBreaks:
-			found = append(found, unbroken.occurrences(wanted)...)
-			found = append(found, occurrences(text, wanted)...)
-		default:
-			found = append(found, occurrences(text, wanted)...)
+	for _, entry := range r.entries {
+		for _, wanted := range entry.forms {
+			switch {
+			case longOnly && wanted.whole:
+			case wanted.wrapped && hasBreaks:
+				found = append(found, unbroken.occurrences(wanted)...)
+				found = append(found, occurrences(text, wanted)...)
+			default:
+				found = append(found, occurrences(text, wanted)...)
+			}
 		}
 	}
 	return merge(found)
@@ -251,6 +361,8 @@ func (r *Redactor) tree(node any) any {
 	switch value := node.(type) {
 	case string:
 		return r.Text(value)
+	case json.Number:
+		return r.number(value)
 	case []any:
 		for index, item := range value {
 			value[index] = r.tree(item)
@@ -265,6 +377,14 @@ func (r *Redactor) tree(node any) any {
 	default:
 		return node
 	}
+}
+
+func (r *Redactor) number(value json.Number) any {
+	text := value.String()
+	if len(r.spans(text, true)) > 0 {
+		return r.LongText(text)
+	}
+	return value
 }
 
 func Clean[T any](r *Redactor, value T) (T, error) {

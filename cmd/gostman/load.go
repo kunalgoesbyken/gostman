@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/kunalgoesbyken/gostman/agent"
+	"github.com/kunalgoesbyken/gostman/loader"
 	"github.com/kunalgoesbyken/gostman/loadtest"
 	"github.com/kunalgoesbyken/gostman/runner"
 	"github.com/kunalgoesbyken/gostman/runner/report"
@@ -140,7 +141,7 @@ func (l loading) collection() (runner.Collection, error) {
 	if l.isAdHoc() {
 		return runner.Collection{}, nil
 	}
-	return runner.Load(l.positional[0])
+	return loader.Load(l.positional[0])
 }
 
 func (l loading) target(client *agent.Client, stored runner.Collection) (runner.Listed, error) {
@@ -199,17 +200,18 @@ func (l loading) execute(stdout, stderr io.Writer) int {
 	}
 
 	fmt.Fprintf(stderr, "note: %s\n", loadtest.OwnershipNotice)
-	ctx, release := interruptible()
+	ctx, release := interruptContext()
 	defer release()
 
 	outcome, err := client.LoadTest(ctx, l.adjusted(target), l.config, l.progress(stderr))
 	if err != nil {
 		return complain(stderr, errors.New(client.Text(err.Error())))
 	}
+	code := l.verdict(stderr, outcome, ctx.Err() != nil)
 	if err := printLoad(stdout, l.reporter, outcome); err != nil {
-		return complain(stderr, err)
+		return outputFailed(stderr, err, code)
 	}
-	return l.verdict(stderr, outcome, ctx.Err() != nil)
+	return code
 }
 
 func loadCommand(arguments []string, stdout, stderr *os.File) int {

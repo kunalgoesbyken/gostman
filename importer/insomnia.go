@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/kunalgoesbyken/gostman/engine"
+	"github.com/kunalgoesbyken/gostman/jsonvalue"
 	"github.com/kunalgoesbyken/gostman/locales"
 	"github.com/kunalgoesbyken/gostman/openapi"
 	"gopkg.in/yaml.v3"
@@ -182,7 +183,7 @@ func (space *insomniaSpace) addV4Child(child map[string]any, byParent map[string
 }
 
 func (c *collector) reportSkippedKinds(skipped map[string]int) {
-	for _, kind := range sortedKeys(skipped) {
+	for _, kind := range jsonvalue.SortedKeys(skipped) {
 		c.skip(locales.ImporterSkipUnsupportedItems, locales.Params{"count": skipped[kind], "kind": kind})
 	}
 }
@@ -877,10 +878,10 @@ func (s *insomniaImport) flatten(data map[string]any) []envVariable {
 	var variables []envVariable
 	var walk func(prefix string, value map[string]any, depth int)
 	walk = func(prefix string, value map[string]any, depth int) {
-		for _, key := range sortedKeys(value) {
+		for _, key := range jsonvalue.SortedKeys(value) {
 			item := value[key]
 			if key == insomniaVault && prefix == "" {
-				for _, secret := range sortedKeys(object(item)) {
+				for _, secret := range jsonvalue.SortedKeys(object(item)) {
 					variables = append(variables, envVariable{name: insomniaVaultRoot + secret, enabled: true, secret: true})
 				}
 				continue
@@ -898,7 +899,7 @@ func (s *insomniaImport) flatten(data map[string]any) []envVariable {
 
 func (s *insomniaImport) report(name string) {
 	c := s.c
-	for _, tag := range sortedKeys(s.templates.unmapped) {
+	for _, tag := range jsonvalue.SortedKeys(s.templates.unmapped) {
 		owners := listNames(s.templates.unmapped[tag])
 		if tag == filterMark {
 			c.lead(locales.New(locales.ImporterLiquidFilters, locales.Params{"names": owners, "example": "{{ name | upcase }}"}))

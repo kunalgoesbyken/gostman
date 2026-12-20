@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"path/filepath"
 	"time"
 
 	"github.com/kunalgoesbyken/gostman/engine"
@@ -36,6 +37,7 @@ type Source struct {
 type Options struct {
 	Policy     engine.Policy
 	AllowFiles bool
+	Root       string
 	MaxBytes   int64
 	MaxRefs    int
 	spent      *allowance
@@ -163,12 +165,54 @@ func (o Options) readFile(path string) ([]byte, error) {
 		return nil, err
 	}
 	defer file.Close()
+	return o.readAll(file)
+}
+
+func (o Options) readAll(file io.Reader) ([]byte, error) {
 	data, err := readLimited(file, o.allowed())
 	if err != nil {
 		return nil, err
 	}
 	o.charge(data)
 	return data, nil
+}
+
+func fileRoot(configured, base string) string {
+	spec, err := filepath.Abs(base)
+	if err != nil {
+		return ""
+	}
+	if allowed, err := filepath.Abs(configured); err == nil && configured != "" {
+		if relative, err := filepath.Rel(allowed, spec); err == nil && filepath.IsLocal(relative) {
+			return allowed
+		}
+	}
+	return filepath.Dir(spec)
+}
+
+func (o Options) readInside(root, path string) ([]byte, error) {
+	if !o.AllowFiles {
+		return nil, errors.New("local files cannot be read here")
+	}
+	absolute, err := filepath.Abs(path)
+	if err != nil {
+		return nil, err
+	}
+	relative, err := filepath.Rel(root, absolute)
+	if err != nil || !filepath.IsLocal(relative) {
+		return nil, fmt.Errorf("%s is outside the folder the spec may read from (%s)", path, root)
+	}
+	scope, err := os.OpenRoot(root)
+	if err != nil {
+		return nil, err
+	}
+	defer scope.Close()
+	file, err := scope.Open(relative)
+	if err != nil {
+		return nil, err
+	}
+	defer file.Close()
+	return o.readAll(file)
 }
 
 func (o Options) read(ctx context.Context, source Source) ([]byte, string, error) {
