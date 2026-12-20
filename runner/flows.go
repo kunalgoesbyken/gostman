@@ -207,7 +207,7 @@ func (s *Session) RunFlow(ctx context.Context, stored Collection, flow workspace
 	sandbox.Warm()
 	run := newFlowRun(s.state, stored.Flows, flow, planned, options, watch)
 	started := time.Now()
-	first, err := run.call("flowBegin", run.flow, run.context())
+	first, err := run.call(sandbox.FlowBegin, run.flow, run.context())
 	if err == nil && len(first.Problems) > 0 {
 		return Report{}, errors.New(first.Action.Message)
 	}
@@ -281,13 +281,13 @@ func (r *flowRun) drive(ctx context.Context, turn flowTurn, err error) flowActio
 		if ctx.Err() != nil {
 			return r.stopped()
 		}
-		turn, err = r.call("flowAdvance", r.flow, turn.State, input, r.context())
+		turn, err = r.call(sandbox.FlowAdvance, r.flow, turn.State, input, r.context())
 	}
 }
 
 func (r *flowRun) metrics(totalMs int64) *FlowMetrics {
 	var metrics FlowMetrics
-	if err := r.session.scripts.Call("flowMetrics", &metrics, r.flow, r.timeline, totalMs); err != nil {
+	if err := r.session.scripts.Call(sandbox.FlowMetrics, &metrics, r.flow, r.timeline, totalMs); err != nil {
 		return nil
 	}
 	return &metrics
@@ -409,7 +409,7 @@ func (r *flowRun) runNested(ctx context.Context, action flowAction) flowInput {
 	child := r.child(called, given, &left)
 	r.notify(FlowEvent{Step: action.Step, Kind: flowStepFlow, Title: action.Title, Status: flowEventRunning, Summary: fmt.Sprintf("Runs the flow %q.", called.Name), Depth: r.depth})
 	began := time.Now()
-	first, err := child.call("flowBegin", child.flow, child.context())
+	first, err := child.call(sandbox.FlowBegin, child.flow, child.context())
 	done := child.drive(ctx, first, err)
 	r.measure(flowMoment{Step: action.Step}, began)
 	r.nested[action.Step] = &FlowEvent{Step: action.Step, Kind: flowStepFlow, Title: action.Title, Depth: r.depth, Steps: child.steps, DurationMs: time.Since(began).Milliseconds()}
@@ -422,7 +422,7 @@ func (r *flowRun) filled(request Request, inputs json.RawMessage) (Request, erro
 		return request, nil
 	}
 	var filled filledRequest
-	if err := r.session.scripts.Call("applyInputs", &filled, request, inputs); err != nil {
+	if err := r.session.scripts.Call(sandbox.ApplyInputs, &filled, request, inputs); err != nil {
 		return request, err
 	}
 	if !filled.Ok {

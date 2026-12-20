@@ -72,7 +72,7 @@ func normalize(scripts *sandbox.Sandbox, stored Collection) ([]Request, error) {
 	if len(stored.Requests) == 0 {
 		return requests, nil
 	}
-	if err := scripts.Call("normalizeRequests", &requests, stored.Requests); err == nil {
+	if err := scripts.Call(sandbox.NormalizeRequests, &requests, stored.Requests); err == nil {
 		return requests, nil
 	}
 	return normalizeEach(scripts, stored)
@@ -82,7 +82,7 @@ func normalizeEach(scripts *sandbox.Sandbox, stored Collection) ([]Request, erro
 	requests := make([]Request, 0, len(stored.Requests))
 	for index, raw := range stored.Requests {
 		var request Request
-		if err := scripts.Call("normalizeRequest", &request, raw); err != nil {
+		if err := scripts.Call(sandbox.NormalizeRequest, &request, raw); err != nil {
 			return nil, fmt.Errorf("request %d of the collection cannot be read: %w", index+1, err)
 		}
 		requests = append(requests, request)
@@ -149,7 +149,7 @@ func inFolder(scripts *sandbox.Sandbox, folders []Folder, requests []Request, fo
 		placements[index] = placement{Index: index, FolderID: request.FolderID, SortOrder: request.SortOrder}
 	}
 	var placed []placement
-	if err := scripts.Call("requestsInFolder", &placed, folders, placements, folderID, sharedOrder); err != nil {
+	if err := scripts.Call(sandbox.RequestsInFolder, &placed, folders, placements, folderID, sharedOrder); err != nil {
 		return nil, err
 	}
 	ordered := make([]Request, len(placed))
@@ -164,7 +164,7 @@ func resolveLinks(scripts *sandbox.Sandbox, requests []Request) ([]Request, erro
 		return requests, nil
 	}
 	var resolved []Request
-	err := scripts.Call("resolveLinks", &resolved, requests)
+	err := scripts.Call(sandbox.ResolveLinks, &resolved, requests)
 	return resolved, err
 }
 
@@ -179,7 +179,7 @@ func prepare(scripts *sandbox.Sandbox, stored Collection, options Options) (plan
 	}
 	folders := append([]Folder{}, stored.Folders...)
 	var paths []folderPath
-	if err := scripts.Call("folderPaths", &paths, folders); err != nil {
+	if err := scripts.Call(sandbox.FolderPaths, &paths, folders); err != nil {
 		return plan{}, err
 	}
 	folderID, err := chooseFolder(paths, options.Folder)

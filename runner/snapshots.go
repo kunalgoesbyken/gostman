@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 
+	"github.com/kunalgoesbyken/gostman/runner/sandbox"
 	"github.com/kunalgoesbyken/gostman/workspace"
 )
 
@@ -22,7 +23,7 @@ func (s *session) refreshSnapshots(request Request, received json.RawMessage, ou
 		return nil
 	}
 	var refreshes []SnapshotUpdate
-	if err := s.scripts.Call("snapshotRefreshes", &refreshes, request.Assertions, received); err != nil {
+	if err := s.scripts.Call(sandbox.SnapshotRefreshes, &refreshes, request.Assertions, received); err != nil {
 		return err
 	}
 	for _, refresh := range refreshes {

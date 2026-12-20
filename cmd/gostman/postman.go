@@ -11,10 +11,9 @@ import (
 )
 
 const (
-	exportPostman  = "postman"
-	postmanBuilder = "exportToPostman"
-	postmanFile    = "collection.postman_collection.json"
-	postmanIndent  = "  "
+	exportPostman = "postman"
+	postmanFile   = "collection.postman_collection.json"
+	postmanIndent = "  "
 )
 
 type postmanOptions struct {
@@ -38,7 +37,7 @@ func exportPostmanCollection(source string, collection workspace.Collection, inc
 	report.Warnings = append(report.Warnings, importer.SkippedLinks(skipped)...)
 	options := postmanOptions{DefaultName: workspaceName(source), Variables: postmanVariables(placeholders, collection.Variables, soleCollectionList(collection)), Settings: collection.Settings, SharedOrder: collection.SharedOrder}
 	var exported json.RawMessage
-	if err := sandbox.Render(postmanBuilder, &exported, collection.Requests, collection.Folders, options); err != nil {
+	if err := sandbox.Render(sandbox.ExportToPostman, &exported, collection.Requests, collection.Folders, options); err != nil {
 		return nil, report, err
 	}
 	var indented bytes.Buffer

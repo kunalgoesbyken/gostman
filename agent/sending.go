@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/kunalgoesbyken/gostman/datafile"
 	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/mcp"
 	"github.com/kunalgoesbyken/gostman/runner"
@@ -31,12 +32,12 @@ type sendArguments struct {
 }
 
 type runArguments struct {
-	Folder      string       `json:"folder"`
-	Bail        bool         `json:"bail"`
-	Tags        []string     `json:"tags"`
-	ExcludeTags []string     `json:"exclude_tags"`
-	Data        []runner.Row `json:"data"`
-	Iterations  int          `json:"iterations"`
+	Folder      string         `json:"folder"`
+	Bail        bool           `json:"bail"`
+	Tags        []string       `json:"tags"`
+	ExcludeTags []string       `json:"exclude_tags"`
+	Data        []datafile.Row `json:"data"`
+	Iterations  int            `json:"iterations"`
 }
 
 type failedRequest struct {

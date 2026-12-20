@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+
+	"github.com/kunalgoesbyken/gostman/runner/sandbox"
 )
 
 type environmentScope struct {
@@ -27,15 +29,15 @@ func newEnvironmentScope(folders []Folder, folderID string) environmentScope {
 }
 
 func (s environmentScope) isShared(environment Environment) bool {
-	_, known := s.folders[environment.FolderID]
-	return environment.FolderID == "" || !known
+	_, known := s.folders[environment.FolderId]
+	return environment.FolderId == "" || !known
 }
 
 func (s environmentScope) label(environment Environment) string {
 	if s.isShared(environment) {
 		return environment.Name
 	}
-	return s.folders[environment.FolderID].Name + pathSeparator + environment.Name
+	return s.folders[environment.FolderId].Name + pathSeparator + environment.Name
 }
 
 func (s environmentScope) labels(environments []Environment) []string {
@@ -66,7 +68,7 @@ func (c Collection) ChooseEnvironment(folderID, name string) (Environment, error
 	scope := newEnvironmentScope(c.Folders, folderID)
 	var own, shared, offered []Environment
 	for _, environment := range c.Environments {
-		isOwn, isShared := scope.chain[environment.FolderID], scope.isShared(environment)
+		isOwn, isShared := scope.chain[environment.FolderId], scope.isShared(environment)
 		if isOwn {
 			own = append(own, environment)
 		}
@@ -102,7 +104,7 @@ func single(matches []Environment, name string) (Environment, error) {
 	}
 	ids := make([]string, 0, len(matches))
 	for _, environment := range matches {
-		ids = append(ids, environment.ID)
+		ids = append(ids, environment.Id)
 	}
 	return Environment{}, fmt.Errorf("%d environments are named %q (ids %s), so --env cannot tell which one you mean; rename one of them", len(matches), name, strings.Join(ids, ", "))
 }
@@ -112,7 +114,7 @@ func (s *Session) folderID(folders []Folder, wanted string) (string, error) {
 		return "", nil
 	}
 	var paths []folderPath
-	if err := s.state.scripts.Call("folderPaths", &paths, append([]Folder{}, folders...)); err != nil {
+	if err := s.state.scripts.Call(sandbox.FolderPaths, &paths, append([]Folder{}, folders...)); err != nil {
 		return "", err
 	}
 	return chooseFolder(paths, wanted)
@@ -122,7 +124,7 @@ func (c Collection) collectionsWithEnvironments() []string {
 	lineageOf := c.lineages()
 	var ids []string
 	for _, environment := range c.Environments {
-		if id := collectionOf(lineageOf(environment.FolderID)); id != "" && !slices.Contains(ids, id) {
+		if id := collectionOf(lineageOf(environment.FolderId)); id != "" && !slices.Contains(ids, id) {
 			ids = append(ids, id)
 		}
 	}

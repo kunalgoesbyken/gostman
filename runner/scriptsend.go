@@ -29,7 +29,7 @@ func (s *session) learn(library []Request) error {
 		s.hosts = s.learned.hosts
 		return nil
 	}
-	if err := s.scripts.Call("collectionHosts", &s.hosts, library, scope); err != nil {
+	if err := s.scripts.Call(sandbox.CollectionHosts, &s.hosts, library, scope); err != nil {
 		return err
 	}
 	s.learned = &hostsMemo{library: library, scope: scope, hosts: s.hosts}
@@ -50,7 +50,7 @@ func (s *session) scripted() *session {
 
 func (s *session) sendFromScript(ctx context.Context, target string) (string, error) {
 	var request Request
-	if err := s.scripts.Call("scriptedRequest", &request, json.RawMessage(target), s.library); err != nil {
+	if err := s.scripts.Call(sandbox.ScriptedRequest, &request, json.RawMessage(target), s.library); err != nil {
 		return "", err
 	}
 	limits := s.scripts.Limits()
@@ -66,7 +66,7 @@ func (s *session) sendFromScript(ctx context.Context, target string) (string, er
 	if response.Error != "" {
 		return "", errors.New(response.Body)
 	}
-	described, err := s.subject("responseSubject", response)
+	described, err := s.subject(sandbox.ResponseSubject, response)
 	return string(described), err
 }
 

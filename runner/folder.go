@@ -69,12 +69,51 @@ func unreadableFiles(problems []workspace.Problem) error {
 }
 
 func FromWorkspace(stored workspace.Collection) (Collection, error) {
-	encoded, err := json.Marshal(stored)
-	if err != nil {
-		return Collection{}, err
+	requests := make([]json.RawMessage, len(stored.Requests))
+	for index, request := range stored.Requests {
+		encoded, err := json.Marshal(request)
+		if err != nil {
+			return Collection{}, err
+		}
+		requests[index] = encoded
 	}
-	var collection Collection
-	return collection, json.Unmarshal(encoded, &collection)
+	folders := make([]Folder, len(stored.Folders))
+	for index, folder := range stored.Folders {
+		folders[index] = Folder{ID: folder.Id, Name: folder.Name, ParentID: folder.ParentId, SortOrder: folder.SortOrder, Variables: folder.Variables, Tags: folder.Tags, Settings: folder.Settings, CollectionVariables: folder.CollectionVariables, CollectionVariablesMeta: folder.CollectionVariablesMeta}
+	}
+	return Collection{
+		Requests:      requests,
+		Folders:       folders,
+		Environments:  stored.Environments,
+		Variables:     stored.Variables,
+		VariablesMeta: stored.VariablesMeta,
+		Settings:      stored.Settings,
+		SharedOrder:   stored.SharedOrder,
+		Flows:         stored.Flows,
+	}, nil
+}
+
+func (c Collection) Stored() (workspace.Collection, error) {
+	requests := make([]workspace.Request, len(c.Requests))
+	for index, raw := range c.Requests {
+		if err := json.Unmarshal(raw, &requests[index]); err != nil {
+			return workspace.Collection{}, err
+		}
+	}
+	folders := make([]workspace.Folder, len(c.Folders))
+	for index, folder := range c.Folders {
+		folders[index] = workspace.Folder{Id: folder.ID, Name: folder.Name, ParentId: folder.ParentID, SortOrder: folder.SortOrder, Variables: folder.Variables, Tags: folder.Tags, Settings: folder.Settings, CollectionVariables: folder.CollectionVariables, CollectionVariablesMeta: folder.CollectionVariablesMeta}
+	}
+	return workspace.Collection{
+		Requests:      requests,
+		Folders:       folders,
+		Environments:  c.Environments,
+		Variables:     c.Variables,
+		VariablesMeta: c.VariablesMeta,
+		Settings:      c.Settings,
+		SharedOrder:   c.SharedOrder,
+		Flows:         c.Flows,
+	}, nil
 }
 
 func scriptModules(root string) map[string]string {

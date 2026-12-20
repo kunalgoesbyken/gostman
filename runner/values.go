@@ -6,6 +6,8 @@ import (
 	"slices"
 	"strings"
 	"sync"
+
+	"github.com/kunalgoesbyken/gostman/datafile"
 )
 
 const (
@@ -94,7 +96,7 @@ func (v *values) slot(lineage []Folder) *environmentSlot {
 func (v *values) collectionLists(lineage []Folder) []variables {
 	lists := []variables{edited(v.collection, v.edits[rootList])}
 	for _, holder := range holders(lineage) {
-		own, err := Environment{Variables: holder.CollectionVariables, Meta: holder.CollectionVariablesMeta}.ownScope()
+		own, err := ownVariables(Environment{Variables: holder.CollectionVariables, Meta: holder.CollectionVariablesMeta})
 		if err != nil {
 			own = variables{}
 		}
@@ -251,12 +253,12 @@ func (v *values) environmentNames() string {
 	return strings.Join(names, ", ")
 }
 
-func (v *values) giver() func(Row) {
+func (v *values) giver() func(datafile.Row) {
 	v.mu.Lock()
 	before := layered(v.session)
 	v.mu.Unlock()
-	var given Row
-	return func(next Row) {
+	var given datafile.Row
+	return func(next datafile.Row) {
 		v.mu.Lock()
 		defer v.mu.Unlock()
 		v.session.withdraw(given, before)

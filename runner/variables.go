@@ -57,7 +57,7 @@ type variableFlags map[string]struct {
 	Enabled *bool `json:"enabled"`
 }
 
-func (e Environment) ownScope() (variables, error) {
+func ownVariables(e Environment) (variables, error) {
 	parsed, err := parseVariables(e.Variables)
 	if err != nil {
 		return nil, fmt.Errorf("environment %q cannot be used: %w", e.Name, err)
@@ -83,7 +83,7 @@ func environmentScopes(environments []Environment, folders []Folder, environment
 	}
 	scopes := make([]variables, 0, len(chain))
 	for _, link := range chain {
-		scope, err := link.ownScope()
+		scope, err := ownVariables(link)
 		if err != nil {
 			return nil, err
 		}
@@ -94,7 +94,7 @@ func environmentScopes(environments []Environment, folders []Folder, environment
 
 func findEnvironment(environments []Environment, id string) (Environment, bool) {
 	for _, candidate := range environments {
-		if id != "" && candidate.ID == id {
+		if id != "" && candidate.Id == id {
 			return candidate, true
 		}
 	}
@@ -277,7 +277,7 @@ func (v variables) forget(changes variables) {
 }
 
 func baseScopes(stored Collection) (variables, variables, variables, error) {
-	collection, err := Environment{Variables: stored.Variables, Meta: stored.VariablesMeta}.ownScope()
+	collection, err := ownVariables(Environment{Variables: stored.Variables, Meta: stored.VariablesMeta})
 	if err != nil {
 		return nil, nil, nil, fmt.Errorf("the collection variables are not a JSON object")
 	}

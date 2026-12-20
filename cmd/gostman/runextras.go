@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/kunalgoesbyken/gostman/datafile"
 	"github.com/kunalgoesbyken/gostman/runner"
 	"github.com/kunalgoesbyken/gostman/workspace"
 )
@@ -110,7 +111,7 @@ func (e runExtras) validate(options runner.Options) error {
 
 func (e runExtras) apply(options *runner.Options, capture bool, secrets map[string]bool) error {
 	if e.dataFile != "" {
-		rows, err := runner.LoadData(e.dataFile)
+		rows, err := datafile.Load(e.dataFile)
 		if err != nil {
 			return err
 		}
@@ -167,7 +168,7 @@ func mergeSecretEnvFile(path string, variables map[string]string, secrets map[st
 }
 
 func readEnvFile(path string) (map[string]string, error) {
-	content, err := runner.ReadText(path)
+	content, err := datafile.ReadText(path)
 	if err != nil {
 		return nil, fmt.Errorf("cannot read the env file: %w", err)
 	}

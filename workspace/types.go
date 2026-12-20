@@ -20,8 +20,8 @@ type Request struct {
 	FolderId         string         `json:"folderId"`
 	GraphqlQuery     string         `json:"graphqlQuery"`
 	GraphqlVariables string         `json:"graphqlVariables"`
-	Auth             engine.Auth    `json:"auth"`
-	Options          engine.Options `json:"options"`
+	Auth             engine.Auth    `json:"auth,omitzero"`
+	Options          engine.Options `json:"options,omitzero"`
 	Extractors       string         `json:"extractors"`
 	Assertions       string         `json:"assertions"`
 	Examples         string         `json:"examples"`

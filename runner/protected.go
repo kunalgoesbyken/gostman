@@ -51,7 +51,7 @@ func (c Collection) protectedAmong(environments []Environment) []string {
 func environmentIDs(environments []Environment) []string {
 	ids := make([]string, len(environments))
 	for index, environment := range environments {
-		ids[index] = environment.ID
+		ids[index] = environment.Id
 	}
 	return ids
 }

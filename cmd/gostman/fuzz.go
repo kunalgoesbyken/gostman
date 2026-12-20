@@ -47,9 +47,9 @@ func parseFuzzing(arguments []string) (fuzzing, error) {
 	flags.Var(repeated(&parsed.allowHosts, missingHost), "allow-host", "")
 	flags.Int64Var(&parsed.seed, "seed", 1, "")
 	flags.IntVar(&parsed.perOperation, "per-operation", fuzz.DefaultPerOperation, "")
-	flags.Float64Var(&parsed.rate, "rate", runner.DefaultFuzzRate, "")
-	flags.IntVar(&parsed.maxRequests, "max", runner.DefaultFuzzRequests, "")
-	flags.DurationVar(&parsed.timeout, "timeout", runner.DefaultFuzzTimeout, "")
+	flags.Float64Var(&parsed.rate, "rate", fuzz.DefaultRate, "")
+	flags.IntVar(&parsed.maxRequests, "max", fuzz.DefaultRequests, "")
+	flags.DurationVar(&parsed.timeout, "timeout", fuzz.DefaultTimeout, "")
 	flags.StringVar(&parsed.failOn, "fail-on", "medium", "")
 	flags.StringVar(&parsed.reporter, "reporter", report.FormatText, "")
 	parsed.network = networkFlags(flags)
@@ -97,23 +97,23 @@ func (f fuzzing) guard() *redact.Redactor {
 }
 
 type fuzzDocument struct {
-	runner.FuzzReport
+	fuzz.Report
 	Seed   int64  `json:"seed"`
 	FailOn string `json:"failOn"`
 	Passed bool   `json:"passed"`
 }
 
-func (f fuzzing) reaches(outcome runner.FuzzReport) bool {
-	return slices.ContainsFunc(outcome.Findings, func(found runner.FuzzFinding) bool {
+func (f fuzzing) reaches(outcome fuzz.Report) bool {
+	return slices.ContainsFunc(outcome.Findings, func(found fuzz.Finding) bool {
 		return reachesSeverity(f.failOn, found.Severity)
 	})
 }
 
-func (f fuzzing) write(out io.Writer, outcome runner.FuzzReport) error {
+func (f fuzzing) write(out io.Writer, outcome fuzz.Report) error {
 	if f.reporter == report.FormatJSON {
 		encoder := json.NewEncoder(out)
 		encoder.SetIndent("", "  ")
-		return encoder.Encode(fuzzDocument{FuzzReport: outcome, Seed: f.seed, FailOn: f.failOn, Passed: !f.reaches(outcome)})
+		return encoder.Encode(fuzzDocument{Report: outcome, Seed: f.seed, FailOn: f.failOn, Passed: !f.reaches(outcome)})
 	}
 	for _, found := range outcome.Findings {
 		if _, err := fmt.Fprintf(out, "%-6s %s  %s [%s] %s (status %d)\n", found.Severity, report.Printable(found.Operation), report.Printable(found.Input), found.Rule, report.Printable(found.Message), found.Status); err != nil {
@@ -164,7 +164,7 @@ func fuzzCommand(arguments []string, stdout, stderr *os.File) int {
 	cases := fuzz.Cases(parsed.selected(document.Targets()), parsed.seed, parsed.perOperation)
 	ctx, release := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer release()
-	outcome, err := session.Fuzz(ctx, cases, runner.FuzzOptions{Rate: parsed.rate, MaxRequests: parsed.maxRequests, Timeout: parsed.timeout}, nil)
+	outcome, err := fuzz.Run(ctx, session, cases, fuzz.Options{Rate: parsed.rate, MaxRequests: parsed.maxRequests, Timeout: parsed.timeout}, nil)
 	if err != nil && ctx.Err() == nil {
 		return complain(stderr, err)
 	}

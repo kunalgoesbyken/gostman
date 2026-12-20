@@ -65,21 +65,12 @@ func parseScanning(arguments []string) (scanning, error) {
 func loadScanTarget(path string) (workspace.Collection, error) {
 	collection, err := runner.Load(path)
 	if err == nil {
-		return toWorkspaceCollection(collection)
+		return collection.Stored()
 	}
 	if info, statErr := os.Stat(path); statErr != nil || info.IsDir() {
 		return workspace.Collection{}, err
 	}
 	return importedTarget(path)
-}
-
-func toWorkspaceCollection(collection runner.Collection) (workspace.Collection, error) {
-	encoded, err := json.Marshal(collection)
-	if err != nil {
-		return workspace.Collection{}, err
-	}
-	var converted workspace.Collection
-	return converted, json.Unmarshal(encoded, &converted)
 }
 
 func importedTarget(path string) (workspace.Collection, error) {

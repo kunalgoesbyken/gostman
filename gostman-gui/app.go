@@ -78,69 +78,15 @@ type SavedData struct {
 	Specs                   []workspace.Spec   `json:"specs,omitempty"`
 }
 
-type Environment struct {
-	Id        string `json:"id"`
-	Name      string `json:"name"`
-	Variables string `json:"variables"`
-	Color     string `json:"color"`
-	Extends   string `json:"extends"`
-	Meta      string `json:"meta"`
-	FolderId  string `json:"folderId,omitempty"`
-	Protected bool   `json:"protected,omitempty"`
-}
-
 type Folder struct {
-	Id        string   `json:"id"`
-	Name      string   `json:"name"`
-	IsOpen    bool     `json:"isOpen"`
-	ParentId  string   `json:"parentId"`
-	SortOrder int64    `json:"sortOrder"`
-	Variables string   `json:"variables"`
-	Color     string   `json:"color,omitempty"`
-	Tags      []string `json:"tags,omitempty"`
-	workspace.Settings
-	CollectionVariables     string `json:"collectionVariables,omitempty"`
-	CollectionVariablesMeta string `json:"collectionVariablesMeta,omitempty"`
+	workspace.Folder
+	IsOpen bool `json:"isOpen"`
 }
 
-type Request struct {
-	Id               string         `json:"id"`
-	Name             string         `json:"name"`
-	Description      string         `json:"description"`
-	Tags             []string       `json:"tags,omitempty"`
-	URL              string         `json:"url"`
-	Method           string         `json:"method"`
-	Headers          string         `json:"headers"`
-	Body             string         `json:"body"`
-	BodyType         string         `json:"bodyType"`
-	QueryParams      string         `json:"queryParams"`
-	FolderId         string         `json:"folderId"`
-	GraphqlQuery     string         `json:"graphqlQuery"`
-	GraphqlVariables string         `json:"graphqlVariables"`
-	Auth             engine.Auth    `json:"auth,omitzero"`
-	Options          engine.Options `json:"options,omitzero"`
-	Extractors       string         `json:"extractors"`
-	Assertions       string         `json:"assertions"`
-	Examples         string         `json:"examples"`
-	PreScript        string         `json:"preScript"`
-	PostScript       string         `json:"postScript"`
-	GrpcMethod       string         `json:"grpcMethod"`
-	GrpcMessage      string         `json:"grpcMessage"`
-	GrpcProtos       string         `json:"grpcProtos"`
-	GrpcImportRoots  string         `json:"grpcImportRoots,omitempty"`
-	McpMethod        string         `json:"mcpMethod"`
-	McpTool          string         `json:"mcpTool"`
-	McpArguments     string         `json:"mcpArguments"`
-	SocketProtocol   string         `json:"socketProtocol"`
-	SocketMessages   string         `json:"socketMessages"`
-	Vars             string         `json:"vars"`
-	Notes            string         `json:"notes"`
-	JsonDepth        string         `json:"jsonDepth"`
-	DefaultView      string         `json:"defaultView"`
-	Timestamp        string         `json:"timestamp"`
-	SortOrder        int64          `json:"sortOrder"`
-	LinkedTo         string         `json:"linkedTo,omitempty"`
-}
+type (
+	Request     = workspace.Request
+	Environment = workspace.Environment
+)
 
 type HistoryEntry struct {
 	Request

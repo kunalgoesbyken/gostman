@@ -2,6 +2,8 @@ package runner
 
 import (
 	"fmt"
+
+	"github.com/kunalgoesbyken/gostman/runner/sandbox"
 )
 
 type CoverageTotals struct {
@@ -51,7 +53,7 @@ func (s *session) coverageOf(results []Result) (*Coverage, error) {
 		return nil, nil
 	}
 	var coverage Coverage
-	if err := s.scripts.Call("contractCoverage", &coverage, s.contract.spec.Outline(), coverageHits(results)); err != nil {
+	if err := s.scripts.Call(sandbox.ContractCoverage, &coverage, s.contract.spec.Outline(), coverageHits(results)); err != nil {
 		return nil, err
 	}
 	return &coverage, nil

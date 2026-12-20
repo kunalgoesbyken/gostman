@@ -9,12 +9,11 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/kunalgoesbyken/gostman/datafile"
 	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/importer"
 	"github.com/kunalgoesbyken/gostman/workspace"
 )
-
-const byteOrderMark = "\xef\xbb\xbf"
 
 type Collection struct {
 	Requests      []json.RawMessage   `json:"requests"`
@@ -46,15 +45,7 @@ type Folder struct {
 	CollectionVariablesMeta string `json:"collectionVariablesMeta"`
 }
 
-type Environment struct {
-	ID        string `json:"id"`
-	Name      string `json:"name"`
-	Variables string `json:"variables"`
-	Extends   string `json:"extends"`
-	Meta      string `json:"meta"`
-	FolderID  string `json:"folderId"`
-	Protected bool   `json:"protected"`
-}
+type Environment = workspace.Environment
 
 type Request struct {
 	ID               string         `json:"id"`
@@ -107,7 +98,7 @@ func Load(path string) (Collection, error) {
 		}
 		return loadWorkspace(path)
 	}
-	content, err := ReadText(path)
+	content, err := datafile.ReadText(path)
 	if err != nil {
 		return Collection{}, fmt.Errorf("cannot read the collection: %w", err)
 	}

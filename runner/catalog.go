@@ -3,6 +3,8 @@ package runner
 import (
 	"fmt"
 	"strings"
+
+	"github.com/kunalgoesbyken/gostman/runner/sandbox"
 )
 
 type Listed struct {
@@ -27,7 +29,7 @@ func (s *Session) Catalog(stored Collection, folder string) ([]Listed, error) {
 	listed := make([]Listed, 0, len(planned.requests))
 	for _, request := range planned.requests {
 		var checks int
-		if err := s.state.scripts.Call("countActiveAssertions", &checks, request.Assertions); err != nil {
+		if err := s.state.scripts.Call(sandbox.CountActiveAssertions, &checks, request.Assertions); err != nil {
 			return nil, err
 		}
 		listed = append(listed, Listed{Request: request, Folder: planned.folderNames[request.FolderID], Checks: checks})

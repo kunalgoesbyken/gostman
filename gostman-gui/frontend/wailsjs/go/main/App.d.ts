@@ -279,7 +279,7 @@ export function SaveCollectionToFolder(arg1:string):Promise<main.WorkspaceStatus
 
 export function SaveCookies(arg1:Array<engine.CookieInfo>):Promise<void>;
 
-export function SaveEnvironments(arg1:Array<main.Environment>,arg2:string):Promise<void>;
+export function SaveEnvironments(arg1:Array<workspace.Environment>,arg2:string):Promise<void>;
 
 export function SaveFile(arg1:string,arg2:string):Promise<boolean>;
 
@@ -295,11 +295,11 @@ export function SaveMonitorRun(arg1:string,arg2:monitor.Record,arg3:number):Prom
 
 export function SaveMonitorWebhook(arg1:string,arg2:string):Promise<void>;
 
-export function SaveRequest(arg1:main.Request):Promise<main.Request>;
+export function SaveRequest(arg1:workspace.Request):Promise<workspace.Request>;
 
-export function SaveRequests(arg1:Array<main.Request>):Promise<Array<main.Request>>;
+export function SaveRequests(arg1:Array<workspace.Request>):Promise<Array<workspace.Request>>;
 
-export function SaveScopes(arg1:Array<main.Environment>,arg2:string,arg3:string,arg4:string):Promise<void>;
+export function SaveScopes(arg1:Array<workspace.Environment>,arg2:string,arg3:string,arg4:string):Promise<void>;
 
 export function SaveSecretConnection(arg1:main.SecretConnection):Promise<void>;
 

@@ -1,4 +1,4 @@
-package runner
+package fuzz
 
 import (
 	"context"
@@ -8,26 +8,26 @@ import (
 	"time"
 
 	"github.com/kunalgoesbyken/gostman/engine"
-	"github.com/kunalgoesbyken/gostman/fuzz"
 	"github.com/kunalgoesbyken/gostman/openapi"
+	"github.com/kunalgoesbyken/gostman/runner"
 )
 
 const (
-	DefaultFuzzRate     = 5
-	DefaultFuzzRequests = 200
-	DefaultFuzzTimeout  = 10 * time.Second
-	fuzzContractRule    = "contract"
-	fuzzServerRule      = "server-error"
-	fuzzTimeoutRule     = "timeout"
+	DefaultRate     = 5
+	DefaultRequests = 200
+	DefaultTimeout  = 10 * time.Second
+	contractRule    = "contract"
+	serverRule      = "server-error"
+	timeoutRule     = "timeout"
 )
 
-type FuzzOptions struct {
+type Options struct {
 	Rate        float64
 	MaxRequests int
 	Timeout     time.Duration
 }
 
-type FuzzFinding struct {
+type Finding struct {
 	Operation string `json:"operation"`
 	Input     string `json:"input"`
 	Kind      string `json:"kind"`
@@ -37,12 +37,12 @@ type FuzzFinding struct {
 	Status    int    `json:"status"`
 }
 
-type FuzzReport struct {
-	Operations int           `json:"operations"`
-	Sent       int           `json:"sent"`
-	Unsent     int           `json:"unsent"`
-	Capped     bool          `json:"capped"`
-	Findings   []FuzzFinding `json:"findings"`
+type Report struct {
+	Operations int       `json:"operations"`
+	Sent       int       `json:"sent"`
+	Unsent     int       `json:"unsent"`
+	Capped     bool      `json:"capped"`
+	Findings   []Finding `json:"findings"`
 }
 
 type headerRow struct {
@@ -51,17 +51,17 @@ type headerRow struct {
 	Enabled bool   `json:"enabled"`
 }
 
-func (s *Session) Fuzz(ctx context.Context, cases []fuzz.Case, options FuzzOptions, observe func(FuzzFinding)) (FuzzReport, error) {
-	report := FuzzReport{Findings: []FuzzFinding{}}
+func Run(ctx context.Context, session *runner.Session, cases []Case, options Options, observe func(Finding)) (Report, error) {
+	report := Report{Findings: []Finding{}}
 	rate, limit, timeout := options.Rate, options.MaxRequests, options.Timeout
 	if rate <= 0 {
-		rate = DefaultFuzzRate
+		rate = DefaultRate
 	}
 	if limit <= 0 {
-		limit = DefaultFuzzRequests
+		limit = DefaultRequests
 	}
 	if timeout <= 0 {
-		timeout = DefaultFuzzTimeout
+		timeout = DefaultTimeout
 	}
 	pause := time.Duration(float64(time.Second) / rate)
 	operations := map[string]bool{}
@@ -75,17 +75,17 @@ func (s *Session) Fuzz(ctx context.Context, cases []fuzz.Case, options FuzzOptio
 		}
 		operations[c.Target.Key] = true
 		report.Operations = len(operations)
-		request, err := fuzzRequest(c, timeout)
+		request, err := requestOf(c, timeout)
 		if err != nil {
 			return report, err
 		}
-		sent := s.Send(ctx, request, "", nil)
+		sent := session.Send(ctx, request, "", nil)
 		if sent.Response.Error != "" && !timedOut(sent.Response) {
 			report.Unsent++
 			continue
 		}
 		report.Sent++
-		for _, found := range judgeFuzz(c, sent) {
+		for _, found := range judge(c, sent) {
 			report.Findings = append(report.Findings, found)
 			if observe != nil {
 				observe(found)
@@ -103,9 +103,9 @@ func timedOut(response engine.Response) bool {
 	return response.Error == engine.ErrorTimeout
 }
 
-func judgeFuzz(c fuzz.Case, sent Outcome) []FuzzFinding {
-	base := FuzzFinding{Operation: c.Target.Key, Input: c.Label, Kind: c.Kind, Status: sent.Response.StatusCode}
-	var found []FuzzFinding
+func judge(c Case, sent runner.Outcome) []Finding {
+	base := Finding{Operation: c.Target.Key, Input: c.Label, Kind: c.Kind, Status: sent.Response.StatusCode}
+	var found []Finding
 	add := func(rule, severity, message string) {
 		finding := base
 		finding.Rule, finding.Severity, finding.Message = rule, severity, message
@@ -113,30 +113,30 @@ func judgeFuzz(c fuzz.Case, sent Outcome) []FuzzFinding {
 	}
 	switch {
 	case timedOut(sent.Response):
-		add(fuzzTimeoutRule, "medium", "No answer before the timeout")
+		add(timeoutRule, "medium", "No answer before the timeout")
 	case sent.Response.StatusCode >= 500:
-		add(fuzzServerRule, "high", "The server answered "+sent.Response.Status)
+		add(serverRule, "high", "The server answered "+sent.Response.Status)
 	}
 	for _, check := range sent.Result.Tests {
-		if check.Kind == ContractKind && !check.Passed {
-			add(fuzzContractRule, "medium", check.Name+": "+check.Message)
+		if check.Kind == runner.ContractKind && !check.Passed {
+			add(contractRule, "medium", check.Name+": "+check.Message)
 		}
 	}
 	return found
 }
 
-func fuzzRequest(c fuzz.Case, timeout time.Duration) (Request, error) {
-	request := Request{
+func requestOf(c Case, timeout time.Duration) (runner.Request, error) {
+	request := runner.Request{
 		Name:    c.Target.Key,
 		Method:  c.Target.Method,
-		URL:     "{{" + openapi.BaseURLVariable + "}}" + fuzzURL(c),
+		URL:     "{{" + openapi.BaseURLVariable + "}}" + urlOf(c),
 		Auth:    c.Target.Auth,
 		Options: engine.Options{TimeoutMs: int(timeout.Milliseconds())},
 	}
 	var rows []headerRow
 	for _, input := range c.Target.Params {
-		if value, present := c.Params[fuzz.ParamKey(input)]; present && input.In == "header" {
-			rows = append(rows, headerRow{Key: input.Name, Value: fuzz.Text(value), Enabled: true})
+		if value, present := c.Params[ParamKey(input)]; present && input.In == "header" {
+			rows = append(rows, headerRow{Key: input.Name, Value: Text(value), Enabled: true})
 		}
 	}
 	if c.HasBody {
@@ -157,19 +157,19 @@ func fuzzRequest(c fuzz.Case, timeout time.Duration) (Request, error) {
 	return request, nil
 }
 
-func fuzzURL(c fuzz.Case) string {
+func urlOf(c Case) string {
 	path := c.Target.Path
 	var query []string
 	for _, input := range c.Target.Params {
-		value, present := c.Params[fuzz.ParamKey(input)]
+		value, present := c.Params[ParamKey(input)]
 		if !present {
 			continue
 		}
 		switch input.In {
 		case "path":
-			path = strings.ReplaceAll(path, "{"+input.Name+"}", url.PathEscape(fuzz.Text(value)))
+			path = strings.ReplaceAll(path, "{"+input.Name+"}", url.PathEscape(Text(value)))
 		case "query":
-			query = append(query, url.QueryEscape(input.Name)+"="+url.QueryEscape(fuzz.Text(value)))
+			query = append(query, url.QueryEscape(input.Name)+"="+url.QueryEscape(Text(value)))
 		}
 	}
 	if len(query) == 0 {

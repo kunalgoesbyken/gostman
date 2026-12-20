@@ -5,6 +5,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/kunalgoesbyken/gostman/datafile"
 	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/mcpclient"
 	"github.com/kunalgoesbyken/gostman/openapi"
@@ -22,7 +23,7 @@ type Options struct {
 	Insecure        bool
 	AllowProtected  bool
 	UpdateSnapshots bool
-	Data            []Row
+	Data            []datafile.Row
 	Rows            []int
 	RowLabel        string
 	Iterations      int

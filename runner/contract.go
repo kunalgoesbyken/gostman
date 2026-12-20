@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/kunalgoesbyken/gostman/openapi"
+	"github.com/kunalgoesbyken/gostman/runner/sandbox"
 )
 
 const (
@@ -33,7 +34,7 @@ func (s *session) checkContract(request Request, outcome *exchange) error {
 		return nil
 	}
 	var match operationMatch
-	if err := s.scripts.Call("operationKey", &match, s.contract.index, request.Method, outcome.response.URL); err != nil {
+	if err := s.scripts.Call(sandbox.OperationKey, &match, s.contract.index, request.Method, outcome.response.URL); err != nil {
 		return err
 	}
 	if match.Note != "" {
@@ -45,7 +46,7 @@ func (s *session) checkContract(request Request, outcome *exchange) error {
 	}
 	outcome.operation = operation.Key
 	var checks []Check
-	if err := s.scripts.Call("contractChecks", &checks, operation, root, outcome.response); err != nil {
+	if err := s.scripts.Call(sandbox.ContractChecks, &checks, operation, root, outcome.response); err != nil {
 		return err
 	}
 	outcome.tests = append(outcome.tests, checks...)

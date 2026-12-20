@@ -98,7 +98,7 @@ func maskAuth(auth engine.Auth) engine.Auth {
 }
 
 func variableNames(environment runner.Environment) []string {
-	values, _ := environment.Values()
+	values, _ := runner.EnvironmentValues(environment)
 	return sortedKeys(values)
 }
 
@@ -148,7 +148,7 @@ func (c *Client) markSecrets(stored runner.Collection) {
 }
 
 func (c *Client) learnEnvironment(environment runner.Environment) {
-	values, _ := environment.Values()
+	values, _ := runner.EnvironmentValues(environment)
 	c.learnAll(values)
 }
 

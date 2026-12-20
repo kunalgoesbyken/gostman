@@ -56,7 +56,7 @@ func (s *Session) Enter(stored Collection, folder, name string, overrides map[st
 	chosen := map[string]string{}
 	used := []Environment{primary}
 	for _, collection := range slices.Sorted(maps.Keys(byCollection)) {
-		chosen[collection] = byCollection[collection].ID
+		chosen[collection] = byCollection[collection].Id
 		used = append(used, byCollection[collection])
 	}
 	if err := s.refuseProtected(stored, used); err != nil {
@@ -69,7 +69,7 @@ func (s *Session) Enter(stored Collection, folder, name string, overrides map[st
 	if err != nil {
 		return err
 	}
-	s.state.values.useEnvironments(primary.ID, slots, chosen, stored.lineages()(folderID))
+	s.state.values.useEnvironments(primary.Id, slots, chosen, stored.lineages()(folderID))
 	s.usedEnvironments = environmentIDs(used)
 	s.resolved = resolved
 	s.state.common.keepSecrets(resolved)
@@ -81,14 +81,14 @@ func startingSlots(environments []Environment, folders []Folder, used []Environm
 	slots := map[string]*environmentSlot{}
 	resolved := map[string]string{}
 	for _, environment := range used {
-		if slots[environment.ID] != nil {
+		if slots[environment.Id] != nil {
 			continue
 		}
 		found, err := resolveReferences(context.Background(), environments, folders, environment, overrides)
 		if err != nil {
 			return nil, nil, err
 		}
-		if slots[environment.ID], err = startingSlot(environments, folders, environment, overrides, found); err != nil {
+		if slots[environment.Id], err = startingSlot(environments, folders, environment, overrides, found); err != nil {
 			return nil, nil, err
 		}
 		maps.Copy(resolved, found)
@@ -142,7 +142,7 @@ func (v variables) plain() map[string]string {
 	return values
 }
 
-func (e Environment) Values() (map[string]string, error) {
+func EnvironmentValues(e Environment) (map[string]string, error) {
 	parsed, err := parseVariables(e.Variables)
 	return parsed.plain(), err
 }
@@ -245,7 +245,7 @@ func (s *Session) Run(ctx context.Context, stored Collection, options Options, o
 
 func (s *Session) Normalize(draft any) (Request, error) {
 	var request Request
-	return request, s.state.scripts.Call("normalizeRequest", &request, draft)
+	return request, s.state.scripts.Call(sandbox.NormalizeRequest, &request, draft)
 }
 
 func (s *Session) Select(response engine.Response, path string) (string, bool, error) {
@@ -254,7 +254,7 @@ func (s *Session) Select(response engine.Response, path string) (string, bool, e
 		return "", false, err
 	}
 	var found variables
-	if err := s.state.scripts.Call("extract", &found, Request{Extractors: string(rules)}, response); err != nil {
+	if err := s.state.scripts.Call(sandbox.Extract, &found, Request{Extractors: string(rules)}, response); err != nil {
 		return "", false, err
 	}
 	selected, ok := found[selectionName]

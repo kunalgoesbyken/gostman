@@ -1,4 +1,4 @@
-package runner
+package datafile
 
 import (
 	"archive/zip"

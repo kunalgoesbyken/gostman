@@ -1,4 +1,4 @@
-package runner
+package datafile
 
 import (
 	"bytes"
@@ -6,6 +6,8 @@ import (
 
 	"golang.org/x/text/encoding/unicode"
 )
+
+const byteOrderMark = "\xef\xbb\xbf"
 
 var (
 	utf16LittleEndianMark = []byte{0xff, 0xfe}

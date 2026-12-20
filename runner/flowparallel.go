@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/kunalgoesbyken/gostman/engine"
+	"github.com/kunalgoesbyken/gostman/runner/sandbox"
 )
 
 const (
@@ -173,7 +174,7 @@ func (r *flowRun) parallel(ctx context.Context, turn flowTurn) (flowTurn, error)
 				continue
 			}
 			partial := flowInput{Branches: maps.Clone(states), Order: slices.Clone(order), ElapsedMs: time.Since(began).Milliseconds()}
-			next, err := r.call("flowAdvance", r.flow, turn.State, partial, r.context())
+			next, err := r.call(sandbox.FlowAdvance, r.flow, turn.State, partial, r.context())
 			if err != nil {
 				failure, stopping = err, true
 				cancel()
@@ -192,5 +193,5 @@ func (r *flowRun) parallel(ctx context.Context, turn flowTurn) (flowTurn, error)
 		return flowTurn{}, failure
 	}
 	settled := flowInput{Branches: states, Order: order, ElapsedMs: time.Since(began).Milliseconds(), Settled: true, TimedOut: timedOut, DoneAt: doneAt}
-	return r.call("flowAdvance", r.flow, turn.State, settled, r.context())
+	return r.call(sandbox.FlowAdvance, r.flow, turn.State, settled, r.context())
 }

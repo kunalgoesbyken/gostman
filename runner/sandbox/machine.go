@@ -64,6 +64,9 @@ func boot() (*machine, error) {
 		return nil, fmt.Errorf("the script runtime does not start: %w", err)
 	}
 	exports := vm.Get(exportsName).ToObject(vm)
+	if err := checkExports(exports); err != nil {
+		return nil, err
+	}
 	if err := vm.Set(exportsName, goja.Undefined()); err != nil {
 		return nil, fmt.Errorf("the script runtime does not start: %w", err)
 	}

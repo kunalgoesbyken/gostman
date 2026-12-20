@@ -6,15 +6,6 @@ import (
 	"time"
 )
 
-const (
-	limitExport       = "TIMEOUT_MS"
-	allowanceExport   = "scriptAllowance"
-	extractExport     = "extractAllowance"
-	sendTimeoutExport = "SEND_TIMEOUT_MS"
-	sendsExport       = "MAX_SENDS"
-	stepsExport       = "MAX_FLOW_STEPS"
-)
-
 type Limits struct {
 	SendTimeout time.Duration
 	Sends       int

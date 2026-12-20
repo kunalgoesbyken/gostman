@@ -19,7 +19,6 @@ import (
 )
 
 const (
-	docsBuilder     = "buildDocs"
 	docsPermissions = 0o644
 	docsLogoLimit   = 300 << 10
 	docsPage        = "index.html"
@@ -217,7 +216,7 @@ func (d documenting) render() (string, error) {
 		return "", err
 	}
 	var page string
-	return page, sandbox.Render(docsBuilder, &page, collection, d.options)
+	return page, sandbox.Render(sandbox.BuildDocs, &page, collection, d.options)
 }
 
 func (d documenting) deliver(page string, stdout io.Writer) error {
