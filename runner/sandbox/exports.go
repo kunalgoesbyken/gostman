@@ -15,7 +15,6 @@ func export(name string) string {
 }
 
 var (
-	limitExport       = export("TIMEOUT_MS")
 	allowanceExport   = export("scriptAllowance")
 	extractExport     = export("extractAllowance")
 	sendTimeoutExport = export("SEND_TIMEOUT_MS")

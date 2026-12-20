@@ -124,15 +124,6 @@ func (s *session) attempt(ctx context.Context, request Request, folder string, c
 	return result
 }
 
-func pause(ctx context.Context, delay time.Duration) {
-	timer := time.NewTimer(delay)
-	defer timer.Stop()
-	select {
-	case <-timer.C:
-	case <-ctx.Done():
-	}
-}
-
 func Run(ctx context.Context, stored Collection, options Options, observe func(Result)) (Report, error) {
 	session, err := NewSession(options.Policy())
 	if err != nil {

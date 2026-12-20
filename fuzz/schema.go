@@ -11,11 +11,12 @@ import (
 )
 
 const (
-	maxDepth      = 5
-	maxRefHops    = 8
-	maxTextLength = 10000
-	maxItems      = 8
-	longText      = 10000
+	maxDepth        = 5
+	maxFlattenDepth = 32
+	maxFlattenWork  = 2000
+	maxTextLength   = 10000
+	maxItems        = 8
+	longText        = 10000
 )
 
 var sampleFormats = map[string]string{
@@ -43,35 +44,73 @@ type generator struct {
 	rng     *rand.Rand
 }
 
-func (g *generator) flatten(schema map[string]any) map[string]any {
-	for hop := 0; hop < maxRefHops; hop++ {
-		switch {
-		case schema["$ref"] != nil:
-			target, ok := g.targets.Resolve(text(schema["$ref"]))
-			if !ok {
-				return map[string]any{}
-			}
-			schema = target
-		case len(list(schema["allOf"])) > 0:
-			schema = g.merged(schema)
-		case len(list(schema["oneOf"])) > 0:
-			schema = object(list(schema["oneOf"])[0])
-		case len(list(schema["anyOf"])) > 0:
-			schema = object(list(schema["anyOf"])[0])
-		default:
-			return schema
-		}
-	}
-	return map[string]any{}
+type trail struct {
+	depth int
+	refs  []string
+	work  *int
 }
 
-func (g *generator) merged(schema map[string]any) map[string]any {
+func newTrail() trail {
+	return trail{work: new(int)}
+}
+
+func (t trail) descend() (trail, bool) {
+	*t.work++
+	t.depth++
+	return t, t.depth <= maxFlattenDepth && *t.work <= maxFlattenWork
+}
+
+func (t trail) follow(ref string) (trail, bool) {
+	if slices.Contains(t.refs, ref) {
+		return t, false
+	}
+	t.refs = append(slices.Clip(t.refs), ref)
+	return t.descend()
+}
+
+func (g *generator) flatten(schema map[string]any) map[string]any {
+	return g.resolve(schema, newTrail())
+}
+
+func (g *generator) resolve(schema map[string]any, path trail) map[string]any {
+	switch {
+	case schema["$ref"] != nil:
+		ref := text(schema["$ref"])
+		target, ok := g.targets.Resolve(ref)
+		next, allowed := path.follow(ref)
+		if !ok || !allowed {
+			return map[string]any{}
+		}
+		return g.resolve(target, next)
+	case len(list(schema["allOf"])) > 0:
+		next, allowed := path.descend()
+		if !allowed {
+			return map[string]any{}
+		}
+		return g.merged(schema, next)
+	case len(list(schema["oneOf"])) > 0:
+		return g.first(list(schema["oneOf"]), path)
+	case len(list(schema["anyOf"])) > 0:
+		return g.first(list(schema["anyOf"]), path)
+	}
+	return schema
+}
+
+func (g *generator) first(options []any, path trail) map[string]any {
+	next, allowed := path.descend()
+	if !allowed {
+		return map[string]any{}
+	}
+	return g.resolve(object(options[0]), next)
+}
+
+func (g *generator) merged(schema map[string]any, path trail) map[string]any {
 	out := map[string]any{}
 	properties := map[string]any{}
 	var required []any
 	parts := append([]any{without(schema, "allOf")}, list(schema["allOf"])...)
 	for _, part := range parts {
-		flat := g.flatten(object(part))
+		flat := g.resolve(object(part), path)
 		for key, value := range flat {
 			switch key {
 			case "properties":

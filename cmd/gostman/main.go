@@ -2,12 +2,14 @@ package main
 
 import (
 	"context"
+	"flag"
 	"fmt"
 	"io"
 	"os"
 	"os/signal"
 	"runtime/debug"
 	"strings"
+	"syscall"
 
 	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/versioncheck"
@@ -17,6 +19,7 @@ const (
 	exitPassed = 0
 	exitFailed = 1
 	exitUsage  = 2
+	exitHelp   = -1
 	exitUnsent = 3
 
 	programName    = "gostman"
@@ -653,6 +656,9 @@ func main() {
 }
 
 func misuse(stderr io.Writer, message string) int {
+	if message == flag.ErrHelp.Error() {
+		return exitHelp
+	}
 	fmt.Fprintf(stderr, "%s: %s\n%s\n", programName, plainFlagMessage(message), usageHint)
 	return exitUsage
 }
@@ -700,8 +706,8 @@ func asksForHelp(arguments []string) bool {
 	return false
 }
 
-func interruptible() (context.Context, func()) {
-	ctx, release := signal.NotifyContext(context.Background(), os.Interrupt)
+func interruptContext() (context.Context, func()) {
+	ctx, release := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	context.AfterFunc(ctx, release)
 	return ctx, release
 }
@@ -710,10 +716,15 @@ func dispatch(arguments []string, stdout, stderr *os.File) int {
 	if len(arguments) == 0 {
 		return misuse(stderr, "name a command")
 	}
-	if asksForHelp(arguments[1:]) {
-		fmt.Fprint(stdout, helpFor(arguments[0]))
-		return exitPassed
+	code := route(arguments, stdout, stderr)
+	if code != exitHelp {
+		return code
 	}
+	fmt.Fprint(stdout, helpFor(arguments[0]))
+	return exitPassed
+}
+
+func route(arguments []string, stdout, stderr *os.File) int {
 	switch arguments[0] {
 	case "run":
 		return runCommand(arguments[1:], stdout, stderr)
@@ -760,6 +771,9 @@ func dispatch(arguments []string, stdout, stderr *os.File) int {
 	case "init":
 		return initCommand(arguments[1:], stdout, stderr)
 	case "version", "--version":
+		if asksForHelp(arguments[1:]) {
+			return exitHelp
+		}
 		fmt.Fprintln(stdout, currentVersion())
 		if notice := versioncheck.OwnNotice(currentVersion()); notice != "" {
 			fmt.Fprintf(stderr, "%s: %s\n", programName, notice)

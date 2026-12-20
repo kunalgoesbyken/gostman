@@ -12,7 +12,7 @@ const (
 	memoryAllowance = 512 << 20
 	memoryInterval  = 50 * time.Millisecond
 
-	heapObjectsMetric = "/memory/classes/heap/objects:bytes"
+	liveHeapMetric = "/gc/heap/live:bytes"
 )
 
 type watchdog struct {
@@ -24,8 +24,8 @@ type watchdog struct {
 	done     chan struct{}
 }
 
-func heapInUse() uint64 {
-	sample := []metrics.Sample{{Name: heapObjectsMetric}}
+func liveHeap() uint64 {
+	sample := []metrics.Sample{{Name: liveHeapMetric}}
 	metrics.Read(sample)
 	return sample[0].Value.Uint64()
 }
@@ -33,7 +33,7 @@ func heapInUse() uint64 {
 func watch(vm *goja.Runtime, limit time.Duration) *watchdog {
 	guard := &watchdog{vm: vm, ticker: time.NewTicker(memoryInterval), done: make(chan struct{})}
 	guard.timer = time.AfterFunc(limit, func() { guard.interrupt(errExpired) })
-	ceiling := heapInUse() + memoryAllowance
+	ceiling := liveHeap() + memoryAllowance
 	go guard.audit(ceiling)
 	return guard
 }
@@ -44,7 +44,7 @@ func (w *watchdog) audit(ceiling uint64) {
 		case <-w.done:
 			return
 		case <-w.ticker.C:
-			if heapInUse() > ceiling {
+			if liveHeap() > ceiling {
 				w.interrupt(errMemory)
 				return
 			}

@@ -1,6 +1,7 @@
 package sandbox
 
 import (
+	"context"
 	"runtime"
 	"sync"
 )
@@ -27,11 +28,17 @@ func Warm() {
 	spares.start.Do(spares.fill)
 }
 
-func (p *sparePool) take() (*machine, error) {
+func (p *sparePool) take(ctx context.Context) (*machine, error) {
 	p.start.Do(p.fill)
-	next := <-p.ready
-	go p.prepare()
-	return next.machine, next.err
+	select {
+	case next := <-p.ready:
+		if ctx.Err() == nil {
+			go p.prepare()
+		}
+		return next.machine, next.err
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
 }
 
 func (p *sparePool) fill() {

@@ -48,6 +48,9 @@ func listHosts(stdout *os.File, approvals agent.Approvals) int {
 }
 
 func hostsCommand(arguments []string, stdout, stderr *os.File) int {
+	if asksForHelp(arguments) {
+		return exitHelp
+	}
 	action := ""
 	if len(arguments) > 0 && (arguments[0] == allowAction || arguments[0] == revokeAction) {
 		action, arguments = arguments[0], arguments[1:]

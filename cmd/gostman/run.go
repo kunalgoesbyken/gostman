@@ -65,7 +65,33 @@ type runFlags struct {
 	signIn    signInFlags
 }
 
-func parseInterspersed(flags *flag.FlagSet, arguments []string) ([]string, error) {
+func takesValue(flags *flag.FlagSet, argument string) bool {
+	name, isFlag := strings.CutPrefix(argument, "-")
+	name = strings.TrimPrefix(name, "-")
+	if !isFlag || strings.Contains(name, "=") {
+		return false
+	}
+	known := flags.Lookup(name)
+	if known == nil {
+		return false
+	}
+	boolean, isBoolean := known.Value.(interface{ IsBoolFlag() bool })
+	return !isBoolean || !boolean.IsBoolFlag()
+}
+
+func endOfOptions(flags *flag.FlagSet, arguments []string) int {
+	for index := 0; index < len(arguments); index++ {
+		if arguments[index] == "--" {
+			return index
+		}
+		if takesValue(flags, arguments[index]) {
+			index++
+		}
+	}
+	return len(arguments)
+}
+
+func parseOptions(flags *flag.FlagSet, arguments []string) ([]string, error) {
 	var positional []string
 	for {
 		if err := flags.Parse(arguments); err != nil {
@@ -77,6 +103,15 @@ func parseInterspersed(flags *flag.FlagSet, arguments []string) ([]string, error
 		positional = append(positional, flags.Arg(0))
 		arguments = flags.Args()[1:]
 	}
+}
+
+func parseInterspersed(flags *flag.FlagSet, arguments []string) ([]string, error) {
+	end := endOfOptions(flags, arguments)
+	positional, err := parseOptions(flags, arguments[:end])
+	if err != nil || end == len(arguments) {
+		return positional, err
+	}
+	return append(positional, arguments[end+1:]...), nil
 }
 
 func newRunFlags(name string) (*flag.FlagSet, *runFlags) {
@@ -197,6 +232,27 @@ func complain(stderr io.Writer, err error) int {
 	return exitUsage
 }
 
+func outputFailed(stderr io.Writer, err error, code int) int {
+	fmt.Fprintf(stderr, "%s: %s\n", programName, err)
+	return max(code, exitFailed)
+}
+
+type deliveryError struct {
+	error
+}
+
+func (e deliveryError) Unwrap() error {
+	return e.error
+}
+
+func (i invocation) failed(stderr io.Writer, outcome runner.Report, err error) int {
+	var undelivered deliveryError
+	if !errors.As(err, &undelivered) {
+		return complain(stderr, err)
+	}
+	return outputFailed(stderr, err, i.codeOf(outcome, stderr))
+}
+
 func runCommand(arguments []string, stdout, stderr *os.File) int {
 	parsed, err := parseInvocation(arguments)
 	if err != nil {
@@ -240,7 +296,7 @@ func (i invocation) pipeline() func(context.Context, runner.Collection, runner.O
 }
 
 func (i invocation) execute(stored runner.Collection, stdout, stderr *os.File) int {
-	ctx, release := interruptible()
+	ctx, release := interruptContext()
 	defer release()
 
 	warned := map[string]bool{}
@@ -249,7 +305,7 @@ func (i invocation) execute(stored runner.Collection, stdout, stderr *os.File) i
 	}
 	outcome, scrub, err := i.cycle(ctx, stored, warned, stdout, stderr)
 	if err != nil {
-		return complain(stderr, err)
+		return i.failed(stderr, outcome, err)
 	}
 	code := i.codeOf(outcome, stderr)
 	record := i.record(outcome, code, scrub, stderr)
@@ -317,13 +373,13 @@ func (i invocation) cycle(ctx context.Context, stored runner.Collection, warned 
 	outcome.Collection = i.path
 	for _, reporter := range reporters {
 		if err := reporter.Finish(outcome); err != nil {
-			return runner.Report{}, nil, err
+			return outcome, nil, deliveryError{err}
 		}
 	}
 	if i.options.UpdateSnapshots {
 		updated, err := runner.UpdateSnapshotFiles(i.path, outcome.Results)
 		if err != nil {
-			return runner.Report{}, nil, err
+			return outcome, nil, deliveryError{err}
 		}
 		fmt.Fprintf(stderr, "updated %s in %s\n", plural(updated, "snapshot"), i.path)
 	}

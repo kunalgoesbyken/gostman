@@ -6,6 +6,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/kunalgoesbyken/gostman/wait"
 	"github.com/kunalgoesbyken/gostman/engine"
 )
 
@@ -94,7 +95,7 @@ func (r *run) work(worker int) {
 		r.workStaged(worker, stages)
 		return
 	}
-	if !pause(r.issuing, r.rampDelay(worker)) {
+	if !wait.For(r.issuing, r.rampDelay(worker)) {
 		return
 	}
 	for r.claim() {
@@ -105,7 +106,7 @@ func (r *run) work(worker int) {
 func (r *run) workStaged(worker int, stages []Stage) {
 	for r.issuing.Err() == nil {
 		if worker >= targetAt(stages, time.Since(r.started)) {
-			pause(r.issuing, stagePoll)
+			wait.For(r.issuing, stagePoll)
 			continue
 		}
 		if !r.claim() {

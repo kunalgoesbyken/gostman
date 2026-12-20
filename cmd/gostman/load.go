@@ -199,17 +199,18 @@ func (l loading) execute(stdout, stderr io.Writer) int {
 	}
 
 	fmt.Fprintf(stderr, "note: %s\n", loadtest.OwnershipNotice)
-	ctx, release := interruptible()
+	ctx, release := interruptContext()
 	defer release()
 
 	outcome, err := client.LoadTest(ctx, l.adjusted(target), l.config, l.progress(stderr))
 	if err != nil {
 		return complain(stderr, errors.New(client.Text(err.Error())))
 	}
+	code := l.verdict(stderr, outcome, ctx.Err() != nil)
 	if err := printLoad(stdout, l.reporter, outcome); err != nil {
-		return complain(stderr, err)
+		return outputFailed(stderr, err, code)
 	}
-	return l.verdict(stderr, outcome, ctx.Err() != nil)
+	return code
 }
 
 func loadCommand(arguments []string, stdout, stderr *os.File) int {

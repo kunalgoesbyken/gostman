@@ -11,6 +11,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/kunalgoesbyken/gostman/wait"
 	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/runner/sandbox"
 	"github.com/kunalgoesbyken/gostman/workspace"
@@ -363,12 +364,12 @@ func (r *flowRun) perform(ctx context.Context, action flowAction) flowInput {
 	}
 	if action.Kind == flowWait {
 		began := time.Now()
-		pause(ctx, time.Duration(action.Ms)*time.Millisecond)
+		wait.For(ctx, time.Duration(action.Ms)*time.Millisecond)
 		r.measure(flowMoment{Step: action.Step}, began)
 		return flowInput{}
 	}
 	if action.DelayMs > 0 {
-		pause(ctx, time.Duration(action.DelayMs)*time.Millisecond)
+		wait.For(ctx, time.Duration(action.DelayMs)*time.Millisecond)
 	}
 	if ctx.Err() != nil {
 		return flowInput{}

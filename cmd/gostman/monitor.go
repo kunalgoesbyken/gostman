@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/kunalgoesbyken/gostman/wait"
 	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/monitor"
 	"github.com/kunalgoesbyken/gostman/runner"
@@ -172,20 +173,6 @@ func (i invocation) summaryLine(number int, record monitor.Record) string {
 		(time.Duration(record.DurationMs) * time.Millisecond).Round(time.Millisecond))
 }
 
-func pause(ctx context.Context, wait time.Duration) bool {
-	if wait <= 0 {
-		return ctx.Err() == nil
-	}
-	timer := time.NewTimer(wait)
-	defer timer.Stop()
-	select {
-	case <-ctx.Done():
-		return false
-	case <-timer.C:
-		return true
-	}
-}
-
 func (i invocation) monitored(ctx context.Context, stored runner.Collection, warned map[string]bool, stdout, stderr *os.File) int {
 	worst := exitPassed
 	previousFailed := false
@@ -205,7 +192,7 @@ func (i invocation) monitored(ctx context.Context, stored runner.Collection, war
 		code := exitUnsent
 		if err != nil {
 			if number == 1 {
-				return complain(stderr, err)
+				return i.failed(stderr, outcome, err)
 			}
 			fmt.Fprintf(stderr, "%s: %s\n", programName, err)
 		} else {
@@ -219,7 +206,7 @@ func (i invocation) monitored(ctx context.Context, stored runner.Collection, war
 		if (i.monitor.untilFail && code != exitPassed) || (i.monitor.times > 0 && number >= i.monitor.times) {
 			break
 		}
-		if !pause(ctx, i.monitor.every-time.Since(started)) {
+		if !wait.For(ctx, i.monitor.every-time.Since(started)) {
 			break
 		}
 	}

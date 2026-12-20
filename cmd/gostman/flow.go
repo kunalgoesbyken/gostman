@@ -28,6 +28,9 @@ func flowCommand(arguments []string, stdout, stderr *os.File) int {
 	if len(arguments) == 0 {
 		return misuse(stderr, "name a flow command: run or list")
 	}
+	if asksForHelp(arguments[:1]) {
+		return exitHelp
+	}
 	switch arguments[0] {
 	case flowRunCommandName:
 		return flowRunCommand(arguments[1:], stdout, stderr)

@@ -1,13 +1,11 @@
 package main
 
 import (
-	"context"
 	"crypto/rand"
 	"flag"
 	"fmt"
 	"io"
 	"os"
-	"os/signal"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -152,7 +150,7 @@ func serveCapture(settings capture.Settings, collecting *collector, harPath stri
 	}
 	fmt.Fprintln(stdout)
 
-	interrupted, release := signal.NotifyContext(context.Background(), os.Interrupt)
+	interrupted, release := interruptContext()
 	defer release()
 	<-interrupted.Done()
 	err = server.Stop()

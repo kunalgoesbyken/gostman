@@ -141,11 +141,12 @@ func scanCommand(arguments []string, stdout, stderr *os.File) int {
 		return complain(stderr, err)
 	}
 	report := scan.Scan(collection, parsed.options)
-	if err := parsed.write(stdout, report); err != nil {
-		return complain(stderr, err)
-	}
+	code := exitPassed
 	if report.Reaches(parsed.threshold) {
-		return exitFailed
+		code = exitFailed
 	}
-	return exitPassed
+	if err := parsed.write(stdout, report); err != nil {
+		return outputFailed(stderr, err, code)
+	}
+	return code
 }

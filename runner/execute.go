@@ -21,17 +21,18 @@ const (
 )
 
 type session struct {
-	scripts  *sandbox.Sandbox
-	policy   engine.Policy
-	values   *values
-	once     variables
-	common   *shared
-	library  []Request
-	hosts    []string
-	learned  *hostsMemo
-	modules  map[string]string
-	contract *contract
-	confine  Confinement
+	scripts      *sandbox.Sandbox
+	policy       engine.Policy
+	values       *values
+	once         variables
+	common       *shared
+	library      []Request
+	libraryValue *sandbox.Reused
+	hosts        []string
+	learned      *hostsMemo
+	modules      map[string]string
+	contract     *contract
+	confine      Confinement
 
 	updateSnapshots bool
 }
@@ -129,7 +130,7 @@ func (s *session) runStage(ctx context.Context, stage string, work job, request 
 
 func (s *session) runJob(ctx context.Context, allowance sandbox.Allowance, work job, run *stageRun) error {
 	if hasText(work.Script) {
-		return s.scripts.Isolated(allowance, s.bridge(ctx), sandbox.RunJob, run, work)
+		return s.scripts.Isolated(ctx, allowance, s.bridge(ctx), sandbox.RunJob, run, work)
 	}
 	return s.scripts.Shared(allowance, sandbox.RunJob, run, work)
 }

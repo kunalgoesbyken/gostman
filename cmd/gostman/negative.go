@@ -1,14 +1,12 @@
 package main
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
 	"io"
 	"os"
-	"os/signal"
 	"slices"
 
 	"github.com/kunalgoesbyken/gostman/engine"
@@ -146,7 +144,7 @@ func negativeCommand(arguments []string, stdout, stderr *os.File) int {
 		return complain(stderr, err)
 	}
 	session.Remember(parsed.variables)
-	ctx, release := signal.NotifyContext(context.Background(), os.Interrupt)
+	ctx, release := interruptContext()
 	defer release()
 	outcome, err := session.Negative(ctx, stored, runner.NegativeOptions{
 		Folder: parsed.folder,
@@ -155,11 +153,12 @@ func negativeCommand(arguments []string, stdout, stderr *os.File) int {
 	if err != nil && ctx.Err() == nil {
 		return complain(stderr, err)
 	}
-	if err := parsed.write(stdout, outcome); err != nil {
-		return complain(stderr, err)
-	}
+	code := exitPassed
 	if ctx.Err() != nil || parsed.reaches(outcome) {
-		return exitFailed
+		code = exitFailed
 	}
-	return exitPassed
+	if err := parsed.write(stdout, outcome); err != nil {
+		return outputFailed(stderr, err, code)
+	}
+	return code
 }

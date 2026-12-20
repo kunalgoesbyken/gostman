@@ -16,6 +16,7 @@ type hostsMemo struct {
 	library []Request
 	scope   string
 	hosts   []string
+	shared  *sandbox.Reused
 }
 
 func (m *hostsMemo) holds(library []Request, scope string) bool {
@@ -27,12 +28,14 @@ func (s *session) learn(library []Request) error {
 	scope := s.values.known().text()
 	if s.learned.holds(library, scope) {
 		s.hosts = s.learned.hosts
+		s.libraryValue = s.learned.shared
 		return nil
 	}
 	if err := s.scripts.Call(sandbox.CollectionHosts, &s.hosts, library, scope); err != nil {
 		return err
 	}
-	s.learned = &hostsMemo{library: library, scope: scope, hosts: s.hosts}
+	s.libraryValue = sandbox.Reuse(library)
+	s.learned = &hostsMemo{library: library, scope: scope, hosts: s.hosts, shared: s.libraryValue}
 	return nil
 }
 
@@ -50,7 +53,7 @@ func (s *session) scripted() *session {
 
 func (s *session) sendFromScript(ctx context.Context, target string) (string, error) {
 	var request Request
-	if err := s.scripts.Call(sandbox.ScriptedRequest, &request, json.RawMessage(target), s.library); err != nil {
+	if err := s.scripts.Call(sandbox.ScriptedRequest, &request, json.RawMessage(target), s.libraryValue); err != nil {
 		return "", err
 	}
 	limits := s.scripts.Limits()

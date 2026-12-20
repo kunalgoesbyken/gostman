@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"os/signal"
 	"slices"
 	"time"
 
@@ -162,7 +161,7 @@ func fuzzCommand(arguments []string, stdout, stderr *os.File) int {
 	contract := document.Contract()
 	session.UseContract(&contract)
 	cases := fuzz.Cases(parsed.selected(document.Targets()), parsed.seed, parsed.perOperation)
-	ctx, release := signal.NotifyContext(context.Background(), os.Interrupt)
+	ctx, release := interruptContext()
 	defer release()
 	outcome, err := fuzz.Run(ctx, session, cases, fuzz.Options{Rate: parsed.rate, MaxRequests: parsed.maxRequests, Timeout: parsed.timeout}, nil)
 	if err != nil && ctx.Err() == nil {
@@ -172,11 +171,12 @@ func fuzzCommand(arguments []string, stdout, stderr *os.File) int {
 	for index := range outcome.Findings {
 		outcome.Findings[index].Message = guard.Text(outcome.Findings[index].Message)
 	}
-	if err := parsed.write(stdout, outcome); err != nil {
-		return complain(stderr, err)
-	}
+	code := exitPassed
 	if ctx.Err() != nil || parsed.reaches(outcome) {
-		return exitFailed
+		code = exitFailed
 	}
-	return exitPassed
+	if err := parsed.write(stdout, outcome); err != nil {
+		return outputFailed(stderr, err, code)
+	}
+	return code
 }

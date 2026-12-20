@@ -292,7 +292,7 @@ func sendCommand(arguments []string, stdout, stderr *os.File) int {
 		client.Keep(keeping(keeper))
 	}
 
-	ctx, release := interruptible()
+	ctx, release := interruptContext()
 	defer release()
 
 	outcome, err := client.Send(ctx, target, parsed.view)
@@ -300,7 +300,7 @@ func sendCommand(arguments []string, stdout, stderr *os.File) int {
 		return complain(stderr, errors.New(client.Text(err.Error())))
 	}
 	if err := printOutcome(stdout, stderr, outcome, parsed.asJSON); err != nil {
-		return complain(stderr, err)
+		return outputFailed(stderr, err, outcomeCode(outcome))
 	}
 	warnUnresolved(stderr, "", outcome.Unresolved)
 	if ctx.Err() != nil {

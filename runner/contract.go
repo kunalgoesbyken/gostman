@@ -1,6 +1,7 @@
 package runner
 
 import (
+	"sync"
 	"time"
 
 	"github.com/kunalgoesbyken/gostman/openapi"
@@ -13,8 +14,15 @@ const (
 )
 
 type contract struct {
-	spec  *openapi.Contract
-	index openapi.Contract
+	spec   *openapi.Contract
+	index  *sandbox.Reused
+	scopes sync.Map
+}
+
+type operationScope struct {
+	key       string
+	operation *sandbox.Reused
+	root      *sandbox.Reused
 }
 
 type operationMatch struct {
@@ -26,7 +34,20 @@ func newContract(spec *openapi.Contract) *contract {
 	if spec == nil {
 		return nil
 	}
-	return &contract{spec: spec, index: spec.Index()}
+	return &contract{spec: spec, index: sandbox.Reuse(spec.Index())}
+}
+
+func (c *contract) scope(key string) (operationScope, bool) {
+	if cached, held := c.scopes.Load(key); held {
+		return cached.(operationScope), true
+	}
+	operation, root, found := c.spec.Operation(key)
+	if !found {
+		return operationScope{}, false
+	}
+	scope := operationScope{key: operation.Key, operation: sandbox.Reuse(operation), root: sandbox.Reuse(root)}
+	cached, _ := c.scopes.LoadOrStore(key, scope)
+	return cached.(operationScope), true
 }
 
 func (s *session) checkContract(request Request, outcome *exchange) error {
@@ -40,13 +61,13 @@ func (s *session) checkContract(request Request, outcome *exchange) error {
 	if match.Note != "" {
 		outcome.logs = append(outcome.logs, LogLine{Level: contractNoteLevel, Text: match.Note, At: time.Now().UnixMilli()})
 	}
-	operation, root, found := s.contract.spec.Operation(match.Key)
+	scope, found := s.contract.scope(match.Key)
 	if !found {
 		return nil
 	}
-	outcome.operation = operation.Key
+	outcome.operation = scope.key
 	var checks []Check
-	if err := s.scripts.Call(sandbox.ContractChecks, &checks, operation, root, outcome.response); err != nil {
+	if err := s.scripts.Call(sandbox.ContractChecks, &checks, scope.operation, scope.root, outcome.response); err != nil {
 		return err
 	}
 	outcome.tests = append(outcome.tests, checks...)
