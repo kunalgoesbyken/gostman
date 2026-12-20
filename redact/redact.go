@@ -18,6 +18,7 @@ const (
 	growth      = 2
 	mostLearned = 2048
 	hardLearned = 4 * mostLearned
+	withheld    = "withheld"
 )
 
 type form struct {
@@ -61,6 +62,7 @@ type Redactor struct {
 	round      uint64
 	pinning    int
 	pinned     int
+	refused    uint64
 }
 
 func New() *Redactor {
@@ -100,6 +102,10 @@ func (r *Redactor) remember(label, value string, shortest int) {
 		r.pin(known)
 		return
 	}
+	if r.pinning == 0 && r.loose() >= hardLearned && !r.forget() {
+		r.refused = r.round + 1
+		return
+	}
 	added := &learned{value: value, used: r.clock, round: r.round}
 	r.pin(added)
 	for _, variant := range variants(value, shortest) {
@@ -113,10 +119,12 @@ func (r *Redactor) remember(label, value string, shortest int) {
 	r.known[value] = added
 	r.entries = append(r.entries, added)
 	r.generation++
-	for r.loose() > mostLearned && r.forget(false) {
+	for r.loose() > mostLearned && r.forget() {
 	}
-	for r.loose() > hardLearned && r.forget(true) {
-	}
+}
+
+func (r *Redactor) overflowed() bool {
+	return r.refused > 0 && r.round < r.refused+1
 }
 
 func (r *Redactor) loose() int {
@@ -130,10 +138,10 @@ func (r *Redactor) pin(entry *learned) {
 	}
 }
 
-func (r *Redactor) forget(current bool) bool {
+func (r *Redactor) forget() bool {
 	oldest := -1
 	for index, entry := range r.entries {
-		if entry.pinned || (entry.round == r.round && !current) {
+		if entry.pinned || entry.round == r.round {
 			continue
 		}
 		if oldest < 0 || entry.used < r.entries[oldest].used {
@@ -150,12 +158,6 @@ func (r *Redactor) forget(current bool) bool {
 
 func (r *Redactor) Keep(learn func()) {
 	r.mu.Lock()
-	if r.pinning == 0 {
-		for _, entry := range r.entries {
-			entry.pinned = false
-		}
-		r.pinned = 0
-	}
 	r.pinning++
 	r.mu.Unlock()
 	defer func() {
@@ -235,6 +237,9 @@ func merge(found []span) []span {
 func (r *Redactor) spans(text string, longOnly bool) []span {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
+	if r.overflowed() && text != "" {
+		return []span{{start: 0, end: len(text), width: len(text), label: withheld}}
+	}
 	var found []span
 	unbroken, hasBreaks := unwrap(text)
 	for _, entry := range r.entries {
