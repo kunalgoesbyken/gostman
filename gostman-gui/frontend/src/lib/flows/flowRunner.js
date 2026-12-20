@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { parseJSON } from '../dataUtils'
 import { rememberPrompts } from '../run/execution'
-import { runResult, sessionGiver, skipped } from '../run/runner'
+import { folderPathOf, runResult, sessionGiver, skipped } from '../run/runner'
 import { withRunStreamBudget } from '../run/runStream'
 import { flowAllowance } from '../scripting/limits'
 import { flowTurnInSandbox, sizeSandboxPool } from '../scripting/sandbox'
@@ -10,7 +10,7 @@ import { messageOf } from '../response/responseError'
 import { timelineHops } from '../response/timeline'
 import { RUNNER_TEXT } from '../run/runnerText'
 import { FLOW_ENGINE_TEXT } from './flowsText'
-import { useAppStore, variableTextFor } from '../../store/appStore'
+import { variableTextFor } from '../../store/selectors'
 import { requestCatalog } from './catalog'
 import { declaredTypes } from './declared'
 import { ACTION_DONE, ACTION_FLOW, ACTION_PARALLEL, ACTION_WAIT, EVENT_HANDLED } from './engine'
@@ -51,8 +51,6 @@ function branchScope(scope) {
 
 export const useFlowRunStore = create(() => ({ runs: {} }))
 
-const store = () => useAppStore.getState()
-
 const patchRun = (tabId, change) => useFlowRunStore.setState((state) => {
   const current = state.runs[tabId]
   return current ? { runs: { ...state.runs, [tabId]: { ...current, ...change(current) } } } : state
@@ -77,12 +75,12 @@ const openEntry = (action, place) => ({
   event: { step: action.step, kind: STEP_FLOW, title: action.title, status: NODE_RUNNING, summary: '' },
 })
 
-const context = (scope) => {
-  const state = store()
+const context = (state, scope) => {
+  const current = state()
   return {
-    requests: requestCatalog(state.requests, state.folders),
-    flows: state.flows,
-    variables: { ...parseJSON(variableTextFor(state, ROOT_SCOPE), {}), ...scope.given },
+    requests: requestCatalog(current.requests, current.folders),
+    flows: current.flows,
+    variables: { ...parseJSON(variableTextFor(current, ROOT_SCOPE), {}), ...scope.given },
     ...(scope.depth > 0 && { sendsLeft: scope.sendsLeft }),
   }
 }
@@ -156,7 +154,8 @@ const forgetRun = (tabId) => useFlowRunStore.setState((state) => {
   return { runs }
 })
 
-export function createFlowRunner(execute, cancel) {
+export function createFlowRunner(execute, cancel, state) {
+  const folderPath = folderPathOf(state)
   const active = new Map()
 
   function pause(run, scope, milliseconds) {
@@ -202,7 +201,7 @@ export function createFlowRunner(execute, cancel) {
   async function send(tabId, run, action, scope) {
     if (action.delayMs > 0) await pause(run, scope, action.delayMs)
     if (run.isStopped || scope.isCancelled()) return {}
-    const [request] = resolveLinks([store().requests.find((candidate) => candidate.id === action.requestId)], store().requests)
+    const [request] = resolveLinks([state().requests.find((candidate) => candidate.id === action.requestId)], state().requests)
     const filled = applyInputs(request, action.inputs)
     if (!filled.ok) return { unfilled: filled.message }
     markRunning(tabId, scope, action.step, { attempt: action.attempt, attempts: action.attempts })
@@ -216,21 +215,21 @@ export function createFlowRunner(execute, cancel) {
     const outgoing = scope.concurrent ? { ...filled.request, flowGiven: given } : filled.request
     if (!scope.concurrent) overlaid(run, sendId, given)
     const began = Date.now()
-    const outcome = isSocketAddress(outgoing.url, variableTextFor(store(), outgoing))
+    const outcome = isSocketAddress(outgoing.url, variableTextFor(state(), outgoing))
       ? { skipped: RUNNER_TEXT.socketSkipped }
       : await execute(withRunStreamBudget(outgoing), sendId, run.prompts)
     measure(tabId, run, scope, { step: action.step, ms: Date.now() - began, sent: sentBytes(outcome.response), received: outcome.response?.size || 0, send: !outcome.skipped })
     if (!scope.concurrent) overlaid(run, sendId, null)
     run.sendIds.delete(sendId)
     scope.sendIds.delete(sendId)
-    const result = outcome.skipped ? skipped(request, outcome.skipped) : runResult(filled.request, outcome)
+    const result = outcome.skipped ? skipped(request, outcome.skipped, folderPath) : runResult(filled.request, outcome, 0, folderPath)
     scope.pending.set(action.step, { ...result, step: action.step, attempt: action.attempt, attempts: action.attempts })
     return { response: outcome.skipped ? undefined : outcome.response, failed: result.hasFailed, skipped: outcome.skipped }
   }
 
   async function runNested(tabId, run, action, scope) {
     markRunning(tabId, scope, action.step)
-    const called = store().flows.find((candidate) => candidate.id === action.flowId)
+    const called = state().flows.find((candidate) => candidate.id === action.flowId)
     if (!called) return { outcome: OUTCOME_FAILED, message: FLOW_ENGINE_TEXT.missingFlow(action.flowId), sends: 0 }
     addEntry(tabId, openEntry(action, placeOf(scope)))
     const nested = nestedScopeOf(scope, action)
@@ -244,8 +243,8 @@ export function createFlowRunner(execute, cancel) {
     const began = Date.now()
     const input = branch.kind === ACTION_FLOW ? await flowBranch(tabId, run, branch, scope) : await sendBranch(tabId, run, branch, scope)
     const ms = Date.now() - began
-    const state = scope.isCancelled() && input.state !== BRANCH_PASSED ? BRANCH_CANCELLED : input.state
-    return { input: { ...input, state, ms }, result: scope.pending.get(branch.step) || null }
+    const settledState = scope.isCancelled() && input.state !== BRANCH_PASSED ? BRANCH_CANCELLED : input.state
+    return { input: { ...input, state: settledState, ms }, result: scope.pending.get(branch.step) || null }
   }
 
   async function flowBranch(tabId, run, branch, scope) {
@@ -281,7 +280,7 @@ export function createFlowRunner(execute, cancel) {
     const ask = async () => {
       if (control.stopping) return
       const input = { branches: { ...states }, order: [...order], elapsedMs: Date.now() - began }
-      const next = await decide({ flow, state: turn.state, input, context: context(scope) })
+      const next = await decide({ flow, state: turn.state, input, context: context(state, scope) })
       if (next.action.stop && !control.stopping) {
         control.doneAt = input
         stopAll()
@@ -307,7 +306,7 @@ export function createFlowRunner(execute, cancel) {
     measure(tabId, run, scope, { step: action.step, ms: Date.now() - began })
     if (run.isStopped || scope.isCancelled()) return null
     const settled = { branches: states, order, elapsedMs: Date.now() - began, settled: true, timedOut: control.timedOut, ...(control.doneAt && { doneAt: control.doneAt }) }
-    return decide({ flow, state: turn.state, input: settled, context: context(scope) })
+    return decide({ flow, state: turn.state, input: settled, context: context(state, scope) })
   }
 
   async function perform(tabId, run, action, scope) {
@@ -330,7 +329,7 @@ export function createFlowRunner(execute, cancel) {
 
   function adopt(tabId, run, turn, scope) {
     const changed = [...Object.keys(turn.writes), ...turn.forgets]
-    if (changed.length > 0) store().storeSessionVariables(turn.writes, turn.forgets)
+    if (changed.length > 0) state().storeSessionVariables(turn.writes, turn.forgets)
     scope.given = withoutNames(scope.given, changed)
     watchVariables(tabId, run, turn, scope)
     absorb(tabId, run, turn.events, scope)
@@ -339,7 +338,7 @@ export function createFlowRunner(execute, cancel) {
   const isLive = (run, scope) => !run.isStopped && !scope.isCancelled()
 
   async function drive(tabId, run, flow, scope) {
-    let turn = await decide({ flow, context: context(scope) })
+    let turn = await decide({ flow, context: context(state, scope) })
     while (turn && isLive(run, scope)) {
       adopt(tabId, run, turn, scope)
       if (turn.action.kind === ACTION_DONE) return turn.action
@@ -347,7 +346,7 @@ export function createFlowRunner(execute, cancel) {
         turn = await parallel(tabId, run, flow, turn, scope)
       } else {
         const input = await perform(tabId, run, turn.action, scope)
-        turn = isLive(run, scope) ? await decide({ flow, state: turn.state, input, context: context(scope) }) : null
+        turn = isLive(run, scope) ? await decide({ flow, state: turn.state, input, context: context(state, scope) }) : null
       }
     }
     return null
@@ -356,7 +355,7 @@ export function createFlowRunner(execute, cancel) {
   async function start(tabId, flow) {
     if (active.has(tabId)) return
     const run = {
-      isStopped: false, sendIds: new Set(), prompts: rememberPrompts(), giveSession: sessionGiver(store().sessionVariables), overlays: new Map(), sends: 0, wakers: new Set(),
+      isStopped: false, sendIds: new Set(), prompts: rememberPrompts(), giveSession: sessionGiver(state, state().sessionVariables), overlays: new Map(), sends: 0, wakers: new Set(),
       index: stepIndexOf(flow), meter: emptyMeter(), began: Date.now(), written: {},
     }
     active.set(tabId, run)

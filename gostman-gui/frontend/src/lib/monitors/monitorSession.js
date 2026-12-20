@@ -138,7 +138,7 @@ export function createMonitorActions(backend, { execute }) {
 
   async function runFolder(monitor, rows) {
     const results = []
-    const runner = createRunner(backend, executeIn(monitor.environmentId), { ...QUIET, add: (result) => results.push(result) })
+    const runner = createRunner(backend, executeIn(monitor.environmentId), app, { ...QUIET, add: (result) => results.push(result) })
     const planned = requestsToRun(app(), monitor.targetId, NO_TAGS).length * iterationCount(rows, 0)
     await runner.start({ folderId: monitor.targetId, delayMs: 0, stopOnFailure: false, parallel: 1, rows, iterations: 0, tagFilter: NO_TAGS })
     return { results, planned, outcome: '' }
@@ -148,7 +148,7 @@ export function createMonitorActions(backend, { execute }) {
     const flow = app().flows.find((candidate) => candidate.id === monitor.targetId)
     if (!flow) throw new Error(MONITORS_TEXT.form.targetRequired)
     const tabId = `monitor-${monitor.id}`
-    const flowRunner = createFlowRunner(executeIn(monitor.environmentId), (sendId) => backend.cancel(sendId))
+    const flowRunner = createFlowRunner(executeIn(monitor.environmentId), (sendId) => backend.cancel(sendId), app)
     await flowRunner.start(tabId, normalizeFlow(flow))
     const run = useFlowRunStore.getState().runs[tabId]
     const results = runResults(run)

@@ -1,0 +1,150 @@
+import { getPreferences } from '../appearance/preferences'
+import { isUntouchedRequest, normalizeRequest } from '../request/request'
+import { isRequestDirty } from '../request/requestChanges'
+import { requestAfterPast } from '../response/pastRequest'
+import { keepRequest } from '../tree/trashSession'
+import { isFlowTab, isSpecTab } from '../../store/selectors'
+import { focusAddressSoon } from '../shell/panes'
+import { filePathsIn, withoutActiveContent } from '../secrets/activeContent'
+import { CURL_FILES_TEXT } from '../request/requestBarText'
+import { fileReadsParts } from '../data/importText'
+import { curlCommands } from '../request/curlPaste'
+import { DIALOG_TEXT } from '../shell/dialogText'
+import { WORKSPACE_ACTIONS_TEXT as TEXT } from '../workspaceActionsText'
+import { joinedNotes, linkNote } from './deletionNotes'
+
+const DESTRUCTIVE = 'destructive'
+
+export function createRequestActions(ctx) {
+  const { backend, store, activeTab, tabById, attempt, promptForName, cancelTab } = ctx
+
+  async function saveTab(tabId) {
+    const saved = await backend.saveRequest(normalizeRequest(tabById(tabId).request))
+    store().upsertRequest(saved)
+    store().updateTabRequest(tabId, { id: saved.id })
+    store().patchTab(tabId, { pastRequest: null })
+    store().showNotice(TEXT.saved(saved.name))
+  }
+
+  const saveRequestTab = attempt(TEXT.saveFailed, () => saveTab(activeTab().id))
+
+  function save() {
+    const tab = activeTab()
+    if (isFlowTab(tab)) return ctx.flows.save(tab.id)
+    if (isSpecTab(tab)) return ctx.specs.save(tab.id)
+    return saveRequestTab()
+  }
+
+  async function updateSavedRequest(request, changes) {
+    const saved = await backend.saveRequest(normalizeRequest({ ...request, ...changes }))
+    store().upsertRequest(saved)
+    store().patchOpenRequest(saved.id, changes)
+  }
+
+  const duplicateRequest = attempt(TEXT.duplicateFailed, async (request) => {
+    const copy = { ...request, id: '', timestamp: '', sortOrder: 0, name: TEXT.copyName(request.name) }
+    store().upsertRequest(await backend.saveRequest(normalizeRequest(copy)))
+  })
+
+  const removeRequest = attempt(TEXT.deleteRequestFailed, async (id) => {
+    const request = store().requests.find((candidate) => candidate.id === id)
+    if (request) await keepRequest(request)
+    await backend.deleteRequests([id])
+    store().removeRequest(id)
+  })
+
+  const setRequestTags = attempt(TEXT.tagsFailed, (request, tags) => updateSavedRequest(request, { tags }))
+
+  function renameRequest(request) {
+    const rename = attempt(TEXT.renameRequestFailed, (name) => updateSavedRequest(request, { name }))
+    promptForName(TEXT.renameRequest, TEXT.requestName, request.name, rename)
+  }
+
+  function deleteRequest(request) {
+    store().showConfirm(
+      TEXT.deleteRequest,
+      joinedNotes(TEXT.deleteRequestMessage(request.name), linkNote(store, [request.id])),
+      () => removeRequest(request.id),
+      null,
+      DESTRUCTIVE,
+    )
+  }
+
+  const fillFromCurl = (tabId, parsed) => {
+    const tab = tabById(tabId)
+    if (!tab) return
+    const { id, name, folderId, extractors, examples: kept } = tab.request
+    store().updateTabRequest(tabId, { ...parsed, id, name, folderId, extractors, examples: kept })
+  }
+
+  const askAboutCurlFiles = (tabId, parsed, paths) => store().showConfirm(
+    CURL_FILES_TEXT.title,
+    [CURL_FILES_TEXT.message, ...fileReadsParts(paths)],
+    () => fillFromCurl(tabId, parsed),
+    null,
+    'outline',
+    CURL_FILES_TEXT.withThem,
+    { text: CURL_FILES_TEXT.withoutThem, run: () => fillFromCurl(tabId, withoutActiveContent(parsed)) },
+  )
+
+  const pasteCurl = attempt(TEXT.curlFailed, async (text) => {
+    const tabId = activeTab().id
+    const [command, ...others] = curlCommands(text)
+    const parsed = normalizeRequest(await backend.parseCurl(command ?? text))
+    const paths = filePathsIn([parsed])
+    if (paths.length > 0) askAboutCurlFiles(tabId, parsed, paths)
+    else fillFromCurl(tabId, parsed)
+    if (others.length > 0) store().showNotice(TEXT.curlMore(others.length), null, { label: TEXT.curlImportAll, run: () => store().openImportDialog() })
+  })
+
+  const openNewRequest = (folderId = '') => {
+    const waiting = store().tabs.find((tab) => !tab.response && (tab.request.folderId || '') === folderId && isUntouchedRequest(tab.request))
+    if (waiting) store().setActiveTab(waiting.id)
+    else store().newTab(folderId)
+    focusAddressSoon()
+  }
+
+  function closeTab(tabId) {
+    const { tabs, requests } = store()
+    const tab = tabs.find((candidate) => candidate.id === tabId)
+    if (!tab) return
+    const close = () => {
+      cancelTab(tab)
+      store().closeTab(tabId)
+    }
+    if (isFlowTab(tab)) {
+      if (getPreferences().confirmCloseTab) ctx.flows.close(tabId, close)
+      else {
+        ctx.flows.discard(tabId)
+        close()
+      }
+      return
+    }
+    if (isSpecTab(tab)) {
+      if (getPreferences().confirmCloseTab) ctx.specs.close(tabId, close)
+      else close()
+      return
+    }
+    const saved = requests.find((request) => request.id === tab.request.id)
+    if (!getPreferences().confirmCloseTab || !isRequestDirty(requestAfterPast(tab), saved)) {
+      close()
+      return
+    }
+    const saveAndClose = attempt(TEXT.saveFailed, async () => {
+      ctx.history.leavePastRequest(tabId)
+      await saveTab(tabId)
+      close()
+    })
+    store().showConfirm(
+      TEXT.closeTab,
+      TEXT.closeTabMessage(tab.request.name),
+      close,
+      null,
+      DESTRUCTIVE,
+      TEXT.dontSave,
+      { text: DIALOG_TEXT.save, run: saveAndClose },
+    )
+  }
+
+  return { save, duplicateRequest, setRequestTags, renameRequest, deleteRequest, pasteCurl, openNewRequest, closeTab }
+}

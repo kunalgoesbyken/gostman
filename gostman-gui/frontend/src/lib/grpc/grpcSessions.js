@@ -28,6 +28,8 @@ const CANCELLED_ERROR = 'cancelled'
 const STATUS_OK = 0
 const MS_PER_SECOND = 1000
 
+const app = () => useAppStore.getState()
+
 const streamLog = createSessionLog({ status: STREAM_IDLE, method: '', headers: [], trailers: [], outcome: null })
 
 export const useGrpcStreamStore = streamLog.useStore
@@ -127,11 +129,11 @@ export function createGrpcStreamActions(backend) {
   }
 
   function persistToken(tab, auth) {
-    if (auth.oauth2 !== tab.request.auth.oauth2) useAppStore.getState().updateTabRequest(tab.id, { auth: { ...tab.request.auth, oauth2: auth.oauth2 } })
+    if (auth.oauth2 !== tab.request.auth.oauth2) app().updateTabRequest(tab.id, { auth: { ...tab.request.auth, oauth2: auth.oauth2 } })
   }
 
   async function open(tabId) {
-    const tab = useAppStore.getState().tabs.find((candidate) => candidate.id === tabId)
+    const tab = app().tabs.find((candidate) => candidate.id === tabId)
     if (!tab || !isSupported || sessionOf(tabId).status !== STREAM_IDLE) return
     const method = findMethod(tab.grpcSchema?.services ?? [], tab.request.grpcMethod)
     if (!isStreamingMethod(method)) {
@@ -143,7 +145,7 @@ export function createGrpcStreamActions(backend) {
     const link = { id: `grpc-live-${sequence}`, ended: false, limitMs: 0, requested: false, referenced: {} }
     links.set(tabId, link)
     patch(tabId, () => ({ status: STREAM_OPENING, method: method.fullName, headers: [], trailers: [], outcome: null }))
-    const prepared = await prepareOutgoing(backend, tab.request)
+    const prepared = await prepareOutgoing(backend, app, tab.request)
     if (links.get(tabId) !== link) return
     if (prepared.error) {
       fail(tabId, link, prepared.error)
@@ -158,9 +160,9 @@ export function createGrpcStreamActions(backend) {
 
   function send(tabId) {
     const link = links.get(tabId)
-    const tab = useAppStore.getState().tabs.find((candidate) => candidate.id === tabId)
+    const tab = app().tabs.find((candidate) => candidate.id === tabId)
     if (!link || !tab || sessionOf(tabId).status !== STREAM_OPEN) return
-    const variables = variableTextFor(useAppStore.getState(), tab.request, link.referenced)
+    const variables = variableTextFor(app(), tab.request, link.referenced)
     const previous = outgoing.get(tabId) || Promise.resolve()
     outgoing.set(tabId, previous
       .then(() => backend.sendGrpcMessage(link.id, tab.request.grpcMessage, variables))

@@ -1,0 +1,40 @@
+import { failureText as failureOf } from '../response/responseError'
+import { DIALOG_TEXT } from '../shell/dialogText'
+import { findActiveEnvironment, selectActiveTab, selectActiveVariables } from '../../store/selectors'
+
+let sendSequence = 0
+
+export const nextSendSequence = () => {
+  sendSequence += 1
+  return sendSequence
+}
+
+export function createActionContext(backend, appStore) {
+  const store = () => appStore.getState()
+  const activeTab = () => selectActiveTab(store())
+  const tabById = (tabId) => store().tabs.find((candidate) => candidate.id === tabId)
+  const activeVariables = () => selectActiveVariables(store())
+  const activeEnvironmentId = () => findActiveEnvironment(store())?.id || ''
+  const warn = (title, error) => store().showAlert(title, failureOf(error), DIALOG_TEXT.ok, 'warning')
+
+  const attempt = (failureTitle, run) => async (...args) => {
+    try {
+      return await run(...args)
+    } catch (error) {
+      warn(failureTitle, error)
+    }
+  }
+
+  const promptForName = (title, message, currentName, onName, confirmText = DIALOG_TEXT.rename) => {
+    store().showPrompt(title, message, currentName, '', (name) => {
+      const trimmed = name?.trim()
+      if (trimmed && trimmed !== currentName) onName(trimmed)
+    }, confirmText)
+  }
+
+  const cancelTab = (tab) => {
+    if (tab?.pendingId) backend.cancel(tab.pendingId)
+  }
+
+  return { backend, appStore, store, activeTab, tabById, activeVariables, activeEnvironmentId, attempt, promptForName, cancelTab }
+}

@@ -20,7 +20,7 @@ const flowById = (flowId) => store().flows.find((flow) => flow.id === flowId)
 const reportName = (name) => `${slugOf(name, 'flow')}-report.html`
 
 export function createFlowActions(backend, { attempt, execute, promptForName }) {
-  const runner = createFlowRunner(execute, (sendId) => backend.cancel(sendId))
+  const runner = createFlowRunner(execute, (sendId) => backend.cancel(sendId), store)
   const catalog = () => requestCatalog(store().requests, store().folders)
   const named = (flow) => withReferenceNames(normalizeFlow(flow), catalog(), store().flows)
 

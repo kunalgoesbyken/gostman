@@ -289,7 +289,7 @@ export function RunnerDialog({ folders, requests, actions }) {
   const scoped = useMemo(() => requestsInScope({ folders, requests, sharedOrder }, folderId, tagFilter), [folders, requests, sharedOrder, folderId, tagFilter])
   const excluded = useMemo(() => new Set(excludedIds), [excludedIds])
   const requestCount = useMemo(() => scoped.filter((request) => !excluded.has(request.id)).length, [scoped, excluded])
-  const { isRunning, results } = runner
+  const { isRunning, results, starts } = runner
   const [coverage, setCoverage] = useState(null)
   const hasOperations = !isRunning && results.some((result) => result.operation)
 
@@ -424,7 +424,7 @@ export function RunnerDialog({ folders, requests, actions }) {
             <>
               {coverage && <CoverageSection coverage={coverage} />}
               <ul aria-label={RUNNER_TEXT.results}>
-                {results.map((result, index) => <ResultRow key={index} result={result} />)}
+                {results.map((result, index) => <ResultRow key={`${starts}-${index}`} result={result} />)}
               </ul>
             </>
           )}
