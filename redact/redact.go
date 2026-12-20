@@ -18,7 +18,7 @@ const (
 	growth      = 2
 	mostLearned = 2048
 	hardLearned = 4 * mostLearned
-	withheld    = "withheld"
+	Withheld    = "redacted:withheld"
 )
 
 type form struct {
@@ -62,7 +62,13 @@ type Redactor struct {
 	round      uint64
 	pinning    int
 	pinned     int
-	refused    uint64
+	refused    map[string]pending
+	lost       bool
+}
+
+type pending struct {
+	label    string
+	shortest int
 }
 
 func New() *Redactor {
@@ -70,7 +76,7 @@ func New() *Redactor {
 }
 
 func NewScoped(scope Scope) *Redactor {
-	return &Redactor{scope: scope, known: map[string]*learned{}}
+	return &Redactor{scope: scope, known: map[string]*learned{}, refused: map[string]pending{}}
 }
 
 func (r *Redactor) keeps(label string) bool {
@@ -83,29 +89,34 @@ func Marker(label string) string {
 
 func (r *Redactor) Learn(label, value string) {
 	if r.keeps(label) && isMeaningful(value) {
-		r.remember(label, strings.TrimSpace(value), minimumLength)
+		r.remember(label, strings.TrimSpace(value), minimumLength, false)
 	}
 }
 
 func (r *Redactor) LearnSecret(label, value string) {
 	if r.scope != NoValues && isSecret(value) {
-		r.remember(label, strings.TrimSpace(value), secretLength)
+		r.remember(label, strings.TrimSpace(value), secretLength, true)
 	}
 }
 
-func (r *Redactor) remember(label, value string, shortest int) {
+func (r *Redactor) remember(label, value string, shortest int, secret bool) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	r.store(label, value, shortest, secret)
+}
+
+func (r *Redactor) store(label, value string, shortest int, secret bool) {
 	r.clock++
 	if known, found := r.known[value]; found {
 		known.used, known.round = r.clock, r.round
 		r.pin(known)
 		return
 	}
-	if r.pinning == 0 && r.loose() >= hardLearned && !r.forget() {
-		r.refused = r.round + 1
+	if !secret && r.pinning == 0 && r.loose() >= hardLearned && !r.forget() {
+		r.refuse(label, value, shortest)
 		return
 	}
+	delete(r.refused, value)
 	added := &learned{value: value, used: r.clock, round: r.round}
 	r.pin(added)
 	for _, variant := range variants(value, shortest) {
@@ -123,8 +134,17 @@ func (r *Redactor) remember(label, value string, shortest int) {
 	}
 }
 
+func (r *Redactor) refuse(label, value string, shortest int) {
+	if _, found := r.refused[value]; !found && len(r.refused) >= hardLearned {
+		r.lost = true
+	} else {
+		r.refused[value] = pending{label: label, shortest: shortest}
+	}
+	r.generation++
+}
+
 func (r *Redactor) overflowed() bool {
-	return r.refused > 0 && r.round < r.refused+1
+	return r.lost || len(r.refused) > 0
 }
 
 func (r *Redactor) loose() int {
@@ -172,6 +192,9 @@ func (r *Redactor) NextRound() {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.round++
+	for value, waiting := range r.refused {
+		r.store(waiting.label, value, waiting.shortest, false)
+	}
 }
 
 func (r *Redactor) Generation() uint64 {
@@ -238,7 +261,7 @@ func (r *Redactor) spans(text string, longOnly bool) []span {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 	if r.overflowed() && text != "" {
-		return []span{{start: 0, end: len(text), width: len(text), label: withheld}}
+		return []span{{start: 0, end: len(text), width: len(text), label: Withheld}}
 	}
 	var found []span
 	unbroken, hasBreaks := unwrap(text)
