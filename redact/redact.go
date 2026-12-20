@@ -27,9 +27,11 @@ type form struct {
 }
 
 type learned struct {
-	value string
-	forms []form
-	used  uint64
+	value  string
+	forms  []form
+	used   uint64
+	round  uint64
+	pinned bool
 }
 
 type span struct {
@@ -55,6 +57,9 @@ type Redactor struct {
 	clock      uint64
 	generation uint64
 	margin     int
+	round      uint64
+	pinning    int
+	pinned     int
 }
 
 func New() *Redactor {
@@ -90,10 +95,12 @@ func (r *Redactor) remember(label, value string, shortest int) {
 	defer r.mu.Unlock()
 	r.clock++
 	if known, found := r.known[value]; found {
-		known.used = r.clock
+		known.used, known.round = r.clock, r.round
+		r.pin(known)
 		return
 	}
-	added := &learned{value: value, used: r.clock}
+	added := &learned{value: value, used: r.clock, round: r.round}
+	r.pin(added)
 	for _, variant := range variants(value, shortest) {
 		reach := len(variant.text)
 		if variant.wrapped {
@@ -105,20 +112,51 @@ func (r *Redactor) remember(label, value string, shortest int) {
 	r.known[value] = added
 	r.entries = append(r.entries, added)
 	r.generation++
-	if len(r.entries) > mostLearned {
+	if len(r.entries)-r.pinned > mostLearned {
 		r.forget()
 	}
 }
 
+func (r *Redactor) pin(entry *learned) {
+	if r.pinning > 0 && !entry.pinned {
+		entry.pinned = true
+		r.pinned++
+	}
+}
+
 func (r *Redactor) forget() {
-	oldest := 0
+	oldest := -1
 	for index, entry := range r.entries {
-		if entry.used < r.entries[oldest].used {
+		if entry.pinned || entry.round == r.round {
+			continue
+		}
+		if oldest < 0 || entry.used < r.entries[oldest].used {
 			oldest = index
 		}
 	}
+	if oldest < 0 {
+		return
+	}
 	delete(r.known, r.entries[oldest].value)
 	r.entries = slices.Delete(r.entries, oldest, oldest+1)
+}
+
+func (r *Redactor) Keep(learn func()) {
+	r.mu.Lock()
+	r.pinning++
+	r.mu.Unlock()
+	defer func() {
+		r.mu.Lock()
+		r.pinning--
+		r.mu.Unlock()
+	}()
+	learn()
+}
+
+func (r *Redactor) NextRound() {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.round++
 }
 
 func (r *Redactor) Generation() uint64 {

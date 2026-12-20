@@ -333,6 +333,12 @@ func (c *Client) witness(sent engine.Request) {
 }
 
 func (c *Client) Study(stored runner.Collection) error {
+	var err error
+	c.guard.Keep(func() { err = c.study(stored) })
+	return err
+}
+
+func (c *Client) study(stored runner.Collection) error {
 	c.markSecrets(stored)
 	for _, environment := range stored.Environments {
 		c.learnEnvironment(environment)
@@ -358,6 +364,7 @@ func (c *Client) Study(stored runner.Collection) error {
 }
 
 func (c *Client) absorb() {
+	c.guard.NextRound()
 	c.learnAll(c.session.Variables())
 	c.absorbShared()
 }
