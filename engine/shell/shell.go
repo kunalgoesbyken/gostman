@@ -1,4 +1,4 @@
-package engine
+package shell
 
 import (
 	"strings"
@@ -13,16 +13,16 @@ const (
 	hereStringMark     = "<<<"
 	heredocEnds        = ";&|<>()"
 	maxStatementTokens = 100000
-	shebangStart       = "#!"
+	shebangMark        = "!"
 	variableOpen       = "{{"
 	variableClose      = "}}"
 )
 
-type scriptCommand struct {
-	comment  string
-	tokens   []string
-	position int
-	unclosed bool
+type Command struct {
+	Comment  string
+	Tokens   []string
+	Position int
+	Unclosed bool
 	heredocs []*heredoc
 }
 
@@ -37,7 +37,7 @@ type heredoc struct {
 type shellScanner struct {
 	runes     []rune
 	separate  bool
-	emit      func(scriptCommand) bool
+	emit      func(Command) bool
 	tokens    []string
 	current   strings.Builder
 	inToken   bool
@@ -45,30 +45,26 @@ type shellScanner struct {
 	remarked  bool
 	position  int
 	heredocs  []*heredoc
-	held      []scriptCommand
+	held      []Command
 	hereOff   bool
 	stopped   bool
 	awaitHere bool
 }
 
-func shellSplit(command string) ([]string, error) {
-	var found scriptCommand
-	scanner := &shellScanner{runes: []rune(command), emit: func(command scriptCommand) bool {
+func Split(command string) ([]string, error) {
+	var found Command
+	scanner := &shellScanner{runes: []rune(command), emit: func(command Command) bool {
 		found = command
 		return false
 	}}
 	if scanner.run() {
 		return nil, locales.Errorf(locales.EngineCurlUnclosedQuote, nil)
 	}
-	return found.withStdin(found.tokens), nil
+	return found.WithStdin(found.Tokens), nil
 }
 
-func scanScript(script string, emit func(scriptCommand) bool) {
+func Scan(script string, emit func(Command) bool) {
 	(&shellScanner{runes: []rune(script), separate: true, emit: emit}).run()
-}
-
-func HasShebang(text string) bool {
-	return strings.HasPrefix(strings.TrimLeftFunc(text, unicode.IsSpace), shebangStart)
 }
 
 func (s *shellScanner) flush() {
@@ -94,7 +90,7 @@ func (s *shellScanner) endStatement(unclosed bool) {
 	if len(s.tokens) == 0 {
 		return
 	}
-	s.send(scriptCommand{comment: s.comment, tokens: s.tokens, position: s.position, unclosed: unclosed, heredocs: s.heredocs})
+	s.send(Command{Comment: s.comment, Tokens: s.tokens, Position: s.position, Unclosed: unclosed, heredocs: s.heredocs})
 	s.position++
 	s.tokens, s.comment, s.heredocs = nil, "", nil
 }
@@ -109,7 +105,7 @@ func (s *shellScanner) endLine() {
 	s.remarked = false
 }
 
-func (s *shellScanner) send(command scriptCommand) {
+func (s *shellScanner) send(command Command) {
 	if len(s.held) > 0 || len(command.heredocs) > 0 {
 		s.held = append(s.held, command)
 		return
@@ -117,7 +113,7 @@ func (s *shellScanner) send(command scriptCommand) {
 	s.deliver(command)
 }
 
-func (s *shellScanner) deliver(command scriptCommand) {
+func (s *shellScanner) deliver(command Command) {
 	if !s.stopped && !s.emit(command) {
 		s.stopped = true
 	}
@@ -280,7 +276,7 @@ func (s *shellScanner) run() bool {
 				end++
 			}
 			if len(s.tokens) == 0 {
-				s.comment, s.remarked = scriptComment(string(runes[i+1:end]), s.comment), true
+				s.comment, s.remarked = comment(string(runes[i+1:end]), s.comment), true
 			}
 			i = end - 1
 		case s.separate && commandEndLength(runes, i, s.inToken) > 0:
@@ -383,7 +379,7 @@ func variablePlaceholder(runes []rune, at int) (string, int, bool) {
 		start++
 	}
 	end := start
-	for end < len(runes) && isNameRune(runes[end], end == start) {
+	for end < len(runes) && IsNameRune(runes[end], end == start) {
 		end++
 	}
 	if end == start {
@@ -398,7 +394,7 @@ func variablePlaceholder(runes []rune, at int) (string, int, bool) {
 	return variableOpen + string(runes[start:end]) + variableClose, end - 1, true
 }
 
-func isNameRune(char rune, first bool) bool {
+func IsNameRune(char rune, first bool) bool {
 	return char == '_' || char >= 'a' && char <= 'z' || char >= 'A' && char <= 'Z' || !first && char >= '0' && char <= '9'
 }
 
@@ -425,4 +421,31 @@ func expandHeredoc(body string) string {
 		}
 	}
 	return out.String()
+}
+
+func comment(text, previous string) string {
+	if strings.HasPrefix(text, shebangMark) {
+		return previous
+	}
+	return strings.TrimSpace(text)
+}
+
+func (c Command) WithStdin(words []string) []string {
+	var body *heredoc
+	for _, document := range c.heredocs {
+		if document.found {
+			body = document
+		}
+	}
+	if body == nil {
+		return words
+	}
+	fed := make([]string, len(words))
+	for index, word := range words {
+		fed[index] = word
+		if word == stdinToken {
+			fed[index] = body.body
+		}
+	}
+	return fed
 }

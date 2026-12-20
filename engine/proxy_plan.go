@@ -1,11 +1,11 @@
 package engine
 
 import (
-	"path"
 	"net/http"
-	"net/netip"
 	"net/url"
 	"strings"
+
+	"github.com/kunalgoesbyken/gostman/engine/proxy"
 )
 
 const (
@@ -15,8 +15,6 @@ const (
 	ProxyReasonPACDirect    = "pac-direct"
 	ProxyReasonSystemDirect = "system-direct"
 	ProxyReasonDatagram     = "udp-direct"
-
-	localHostPattern = "<local>"
 )
 
 type proxyVerdict struct {
@@ -57,7 +55,7 @@ func (n *Network) build(setting Proxy) (*proxyPlan, error) {
 	if _, known := proxyAuthNames[setting.Auth]; setting.Auth != "" && !known {
 		return nil, unsupportedProxyAuth(setting.Auth)
 	}
-	bypassed := splitHosts(setting.Bypass)
+	bypassed := proxy.SplitHosts(setting.Bypass)
 	switch setting.Mode {
 	case ProxyNone:
 		return &proxyPlan{mode: ProxyNone, pick: func(*http.Request) (proxyVerdict, error) { return direct(ProxyReasonOff), nil }}, nil
@@ -111,7 +109,7 @@ func bypassing(inner proxyPicker, bypassed []string) proxyPicker {
 		return inner
 	}
 	return func(request *http.Request) (proxyVerdict, error) {
-		if matched, found := matchingPattern(bypassed, strings.ToLower(request.URL.Hostname())); found {
+		if matched, found := proxy.MatchingPattern(bypassed, strings.ToLower(request.URL.Hostname())); found {
 			return proxyVerdict{reason: ProxyReasonBypass, matched: matched}, nil
 		}
 		return inner(request)
@@ -132,55 +130,4 @@ func parseProxyAddress(raw string) (*url.URL, error) {
 		return nil, unsupportedProxyScheme(via.Scheme)
 	}
 	return via, nil
-}
-
-func splitHosts(list string) []string {
-	var hosts []string
-	for _, entry := range strings.Split(list, ",") {
-		if host := strings.ToLower(strings.TrimSpace(entry)); host != "" {
-			hosts = append(hosts, host)
-		}
-	}
-	return hosts
-}
-
-func matchingPattern(patterns []string, host string) (string, bool) {
-	for _, pattern := range patterns {
-		if hostMatches(pattern, host) {
-			return pattern, true
-		}
-	}
-	return "", false
-}
-
-func hostMatches(pattern, host string) bool {
-	switch {
-	case pattern == localHostPattern:
-		return !strings.Contains(host, ".")
-	case pattern == ProxyBypassAll:
-		return true
-	case strings.Contains(pattern, ProxyBypassAll) && !strings.HasPrefix(pattern, ProxyBypassAll):
-		matched, _ := path.Match(pattern, host)
-		return matched
-	case isAddress(host):
-		return addressMatches(pattern, host)
-	case strings.HasPrefix(pattern, "*"):
-		return strings.HasSuffix(host, pattern[1:])
-	case strings.HasPrefix(pattern, "."):
-		return strings.HasSuffix(host, pattern) || host == pattern[1:]
-	}
-	return pattern == host
-}
-
-func addressMatches(pattern, host string) bool {
-	if prefix, err := netip.ParsePrefix(pattern); err == nil {
-		address, _ := netip.ParseAddr(host)
-		return prefix.Contains(address)
-	}
-	return pattern == host
-}
-
-func isAddress(host string) bool {
-	_, err := netip.ParseAddr(host)
-	return err == nil
 }

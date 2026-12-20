@@ -9,6 +9,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/kunalgoesbyken/gostman/engine/proxy"
 )
 
 const (
@@ -174,7 +176,7 @@ func rootsFor(authorities []*x509.Certificate) *x509.CertPool {
 func (n *Network) certificateFor(host string) int {
 	host = strings.ToLower(host)
 	for index, entry := range n.certificates {
-		if hostMatches(entry.host, host) {
+		if proxy.HostMatches(entry.host, host) {
 			return index
 		}
 	}

@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/kunalgoesbyken/gostman/engine/dynamic"
 	"github.com/kunalgoesbyken/gostman/locales"
 )
 
@@ -209,9 +210,9 @@ func (s *substitution) value(name string, readsFiles bool, at slot) (string, boo
 	if value, ok := s.resolve(name); ok {
 		return value, true
 	}
-	if invocation, isCall := parseCall(name); isCall {
-		if encode, isEncoder := encoders[invocation.name]; isEncoder {
-			return s.encoded(encode, name, strings.TrimSpace(invocation.argument), readsFiles, at)
+	if invocation, isCall := dynamic.ParseCall(name); isCall {
+		if encode, isEncoder := encoders[invocation.Name]; isEncoder {
+			return s.encoded(encode, name, strings.TrimSpace(invocation.Argument), readsFiles, at)
 		}
 		if reference, isFile := fileReferenceOf(invocation); isFile {
 			if !readsFiles {

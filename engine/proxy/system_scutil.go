@@ -1,6 +1,6 @@
 //go:build darwin
 
-package engine
+package proxy
 
 import (
 	"bufio"
@@ -12,20 +12,20 @@ const (
 	scutilEnabled   = "1"
 )
 
-var scutilServers = []struct{ key, scheme string }{{"HTTP", "http"}, {"HTTPS", "https"}, {"SOCKS", osSocksKey}}
+var scutilServers = []struct{ key, scheme string }{{"HTTP", "http"}, {"HTTPS", "https"}, {"SOCKS", SocksKey}}
 
-func parseScutil(output string) (osSettings, bool) {
+func parseScutil(output string) (Settings, bool) {
 	values, exceptions := scutilValues(output)
-	settings := osSettings{servers: map[string]string{}, bypass: strings.Join(exceptions, ",")}
+	settings := Settings{Servers: map[string]string{}, Bypass: strings.Join(exceptions, ",")}
 	for _, server := range scutilServers {
 		if values[server.key+"Enable"] == scutilEnabled && values[server.key+"Proxy"] != "" {
-			settings.servers[server.scheme] = values[server.key+"Proxy"] + ":" + values[server.key+"Port"]
+			settings.Servers[server.scheme] = values[server.key+"Proxy"] + ":" + values[server.key+"Port"]
 		}
 	}
 	if values["ProxyAutoConfigEnable"] == scutilEnabled {
-		settings.pac = values["ProxyAutoConfigURLString"]
+		settings.PAC = values["ProxyAutoConfigURLString"]
 	}
-	return settings, len(settings.servers) > 0 || settings.pac != ""
+	return settings, len(settings.Servers) > 0 || settings.PAC != ""
 }
 
 func scutilValues(output string) (map[string]string, []string) {

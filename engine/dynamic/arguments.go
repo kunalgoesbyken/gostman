@@ -1,4 +1,4 @@
-package engine
+package dynamic
 
 import (
 	"errors"
@@ -19,17 +19,17 @@ const (
 	maxExactDigits       = 15
 )
 
-type call struct {
-	name     string
-	argument string
+type Call struct {
+	Name     string
+	Argument string
 }
 
-func parseCall(text string) (call, bool) {
+func ParseCall(text string) (Call, bool) {
 	open := strings.IndexByte(text, callOpen)
 	if open < 0 || text[len(text)-1] != callClose {
-		return call{}, false
+		return Call{}, false
 	}
-	return call{name: text[:open], argument: text[open+1 : len(text)-1]}, true
+	return Call{Name: text[:open], Argument: text[open+1 : len(text)-1]}, true
 }
 
 type moment struct {
@@ -49,6 +49,11 @@ var moments = map[string]moment{
 }
 
 var calledGenerators = buildCalledGenerators()
+
+func Called(name string) (func(argument string) (string, error), bool) {
+	generate, ok := calledGenerators[name]
+	return generate, ok
+}
 
 func buildCalledGenerators() map[string]func(argument string) (string, error) {
 	generators := map[string]func(string) (string, error){

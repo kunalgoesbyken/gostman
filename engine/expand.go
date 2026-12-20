@@ -1,22 +1,17 @@
 package engine
 
 import (
-	"math/rand/v2"
 	"net/url"
 	"slices"
-	"strconv"
 	"strings"
 
+	"github.com/kunalgoesbyken/gostman/engine/dynamic"
 	"github.com/kunalgoesbyken/gostman/locales"
 )
 
 const (
-	promptPrefix       = "?"
-	dynamicPrefix      = "$"
-	maxRandomIntSpan   = 1 << 31
-	defaultRandomLimit = 1000
-	hexDigits          = "0123456789abcdef"
-	alphaNumerics      = "abcdefghijklmnopqrstuvwxyz0123456789"
+	promptPrefix  = "?"
+	dynamicPrefix = "$"
 )
 
 type Expansion struct {
@@ -116,37 +111,21 @@ func PromptName(name string) (string, bool) {
 	return "", false
 }
 
-func pick(options []string) string {
-	return options[rand.IntN(len(options))]
-}
-
-func randomFrom(alphabet string, length int) string {
-	out := make([]byte, length)
-	for i := range out {
-		out[i] = alphabet[rand.IntN(len(alphabet))]
-	}
-	return string(out)
-}
-
-func randomEmail() string {
-	return strings.ToLower(pick(firstNames)) + "." + strings.ToLower(pick(lastNames)) + strconv.Itoa(rand.IntN(1000)) + "@" + pick(mailHosts)
-}
-
 func IsDynamicVariable(name string) bool {
 	_, known, err := dynamicValue(name)
 	return known && err == nil
 }
 
 func dynamicValue(name string) (string, bool, error) {
-	if invocation, isCall := parseCall(name); isCall {
-		generate, known := calledGenerators[builtIns.canonical(invocation.name)]
+	if invocation, isCall := dynamic.ParseCall(name); isCall {
+		generate, known := dynamic.Called(builtIns.canonical(invocation.Name))
 		if !known {
 			return "", false, nil
 		}
-		value, err := generate(invocation.argument)
+		value, err := generate(invocation.Argument)
 		return value, true, err
 	}
-	if generate, known := generatorOf(name); known {
+	if generate, known := dynamic.Generator(builtIns.canonical(name)); known {
 		return generate(), true, nil
 	}
 	return "", false, nil

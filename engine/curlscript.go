@@ -2,11 +2,13 @@ package engine
 
 import (
 	"strings"
+	"unicode"
 
+	"github.com/kunalgoesbyken/gostman/engine/shell"
 	"github.com/kunalgoesbyken/gostman/locales"
 )
 
-const shebangMark = "!"
+const shebangStart = "#!"
 
 var (
 	commandWrappers = wordSet("sudo env time command exec nohup")
@@ -24,16 +26,13 @@ type CurlScriptEntry struct {
 	Position int
 }
 
-func scriptComment(text, previous string) string {
-	if strings.HasPrefix(text, shebangMark) {
-		return previous
-	}
-	return strings.TrimSpace(text)
+func HasShebang(text string) bool {
+	return strings.HasPrefix(strings.TrimLeftFunc(text, unicode.IsSpace), shebangStart)
 }
 
-func scriptCommands(script string, emit func(scriptCommand) bool) {
+func scriptCommands(script string, emit func(shell.Command) bool) {
 	if !isCmdScript(script) {
-		scanScript(script, emit)
+		shell.Scan(script, emit)
 		return
 	}
 	position := 0
@@ -42,7 +41,7 @@ func scriptCommands(script string, emit func(scriptCommand) bool) {
 		if len(tokens) == 0 {
 			continue
 		}
-		if !emit(scriptCommand{tokens: tokens, position: position}) {
+		if !emit(shell.Command{Tokens: tokens, Position: position}) {
 			return
 		}
 		position++
@@ -86,10 +85,10 @@ type scriptReader struct {
 	depth int
 }
 
-func (r *scriptReader) entry(command scriptCommand) (CurlScriptEntry, bool) {
-	words, nested := commandWords(command.tokens)
+func (r *scriptReader) entry(command shell.Command) (CurlScriptEntry, bool) {
+	words, nested := commandWords(command.Tokens)
 	entry, found := curlEntry(command, words, nested || r.depth > 0)
-	switch first := command.tokens[0]; {
+	switch first := command.Tokens[0]; {
 	case blockOpeners[first]:
 		r.depth++
 	case blockClosers[first] && r.depth > 0:
@@ -101,7 +100,7 @@ func (r *scriptReader) entry(command scriptCommand) (CurlScriptEntry, bool) {
 func ParseCurlScript(script string, limit int) []CurlScriptEntry {
 	var entries []CurlScriptEntry
 	reader := &scriptReader{}
-	scriptCommands(strings.ReplaceAll(script, "\r\n", "\n"), func(command scriptCommand) bool {
+	scriptCommands(strings.ReplaceAll(script, "\r\n", "\n"), func(command shell.Command) bool {
 		if entry, found := reader.entry(command); found {
 			entries = append(entries, entry)
 		}
@@ -113,48 +112,28 @@ func ParseCurlScript(script string, limit int) []CurlScriptEntry {
 func LeadingCurl(script string) (CurlScriptEntry, bool) {
 	var entry CurlScriptEntry
 	var found bool
-	scriptCommands(strings.ReplaceAll(script, "\r\n", "\n"), func(command scriptCommand) bool {
+	scriptCommands(strings.ReplaceAll(script, "\r\n", "\n"), func(command shell.Command) bool {
 		entry, found = (&scriptReader{}).entry(command)
 		return false
 	})
 	return entry, found
 }
 
-func curlEntry(command scriptCommand, words []string, nested bool) (CurlScriptEntry, bool) {
-	entry := CurlScriptEntry{Name: command.comment, Position: command.position}
+func curlEntry(command shell.Command, words []string, nested bool) (CurlScriptEntry, bool) {
+	entry := CurlScriptEntry{Name: command.Comment, Position: command.Position}
 	curl := len(words) > 0 && isCurlProgram(words[0])
 	switch {
-	case curl && !nested && !command.unclosed:
-		entry.Request, entry.Err = parseCurlTokens(command.withStdin(words))
-	case curl || containsCurl(command.tokens, words):
+	case curl && !nested && !command.Unclosed:
+		entry.Request, entry.Err = parseCurlTokens(command.WithStdin(words))
+	case curl || containsCurl(command.Tokens, words):
 		entry.Err = locales.Errorf(locales.EngineCurlNested, nil)
-		if command.unclosed {
+		if command.Unclosed {
 			entry.Err = locales.Errorf(locales.EngineCurlUnclosedQuote, nil)
 		}
 	default:
 		return entry, false
 	}
 	return entry, true
-}
-
-func (c scriptCommand) withStdin(words []string) []string {
-	var body *heredoc
-	for _, document := range c.heredocs {
-		if document.found {
-			body = document
-		}
-	}
-	if body == nil {
-		return words
-	}
-	fed := make([]string, len(words))
-	for index, word := range words {
-		fed[index] = word
-		if word == stdinToken {
-			fed[index] = body.body
-		}
-	}
-	return fed
 }
 
 func commandWords(tokens []string) ([]string, bool) {
@@ -215,7 +194,7 @@ func isAssignment(token string) bool {
 		return false
 	}
 	for position, char := range name {
-		if !isNameRune(char, position == 0) {
+		if !shell.IsNameRune(char, position == 0) {
 			return false
 		}
 	}

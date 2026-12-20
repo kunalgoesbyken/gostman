@@ -1,13 +1,13 @@
 //go:build darwin
 
-package engine
+package proxy
 
 import "os/exec"
 
-func readOSSettings() (osSettings, bool) {
+func read() (Settings, bool) {
 	output, err := exec.Command("/usr/sbin/scutil", "--proxy").Output()
 	if err != nil {
-		return osSettings{}, false
+		return Settings{}, false
 	}
 	return parseScutil(string(output))
 }

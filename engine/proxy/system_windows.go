@@ -1,6 +1,6 @@
 //go:build windows
 
-package engine
+package proxy
 
 import (
 	"strings"
@@ -10,20 +10,20 @@ import (
 
 const internetSettingsKey = `Software\Microsoft\Windows\CurrentVersion\Internet Settings`
 
-func readOSSettings() (osSettings, bool) {
+func read() (Settings, bool) {
 	key, err := registry.OpenKey(registry.CURRENT_USER, internetSettingsKey, registry.QUERY_VALUE)
 	if err != nil {
-		return osSettings{}, false
+		return Settings{}, false
 	}
 	defer key.Close()
-	settings := osSettings{servers: map[string]string{}}
-	settings.pac, _, _ = key.GetStringValue("AutoConfigURL")
+	settings := Settings{Servers: map[string]string{}}
+	settings.PAC, _, _ = key.GetStringValue("AutoConfigURL")
 	if enabled, _, err := key.GetIntegerValue("ProxyEnable"); err == nil && enabled == 1 {
 		server, _, _ := key.GetStringValue("ProxyServer")
-		settings.servers = parseWindowsServers(server)
-		settings.bypass, _, _ = key.GetStringValue("ProxyOverride")
+		settings.Servers = parseWindowsServers(server)
+		settings.Bypass, _, _ = key.GetStringValue("ProxyOverride")
 	}
-	return settings, len(settings.servers) > 0 || settings.pac != ""
+	return settings, len(settings.Servers) > 0 || settings.PAC != ""
 }
 
 func parseWindowsServers(list string) map[string]string {

@@ -1,4 +1,4 @@
-package engine
+package dynamic
 
 import (
 	"fmt"
@@ -24,11 +24,11 @@ var dynamicGenerators = buildGenerators()
 
 func buildGenerators() map[string]func() string {
 	generators := map[string]func() string{
-		"$guid":                newGUID,
-		"$uuid":                newGUID,
+		"$guid":                NewGUID,
+		"$uuid":                NewGUID,
 		"$timestamp":           func() string { return strconv.FormatInt(time.Now().Unix(), 10) },
 		"$timestampMs":         func() string { return strconv.FormatInt(time.Now().UnixMilli(), 10) },
-		"$uuidV4":              newGUID,
+		"$uuidV4":              NewGUID,
 		"$uuidV7":              newUUIDv7,
 		"$randomInt":           func() string { return strconv.Itoa(rand.IntN(defaultRandomLimit + 1)) },
 		"$randomFloat":         func() string { return randomFloatBetween(0, defaultRandomLimit, defaultFloatDecimals) },
@@ -43,7 +43,7 @@ func buildGenerators() map[string]func() string {
 		"$randomWord":          func() string { return pick(words) },
 		"$randomIP":            randomIPv4,
 		"$randomColor":         randomHexColor,
-		"$randomUUID":          newGUID,
+		"$randomUUID":          NewGUID,
 		"$randomHexColor":      randomHexColor,
 		"$randomColorName":     func() string { return pick(colorNames) },
 		"$randomAbbreviation":  func() string { return pick(hackerAbbreviations) },
@@ -149,8 +149,8 @@ func buildGenerators() map[string]func() string {
 	return generators
 }
 
-func generatorOf(name string) (func() string, bool) {
-	generate, ok := dynamicGenerators[builtIns.canonical(name)]
+func Generator(name string) (func() string, bool) {
+	generate, ok := dynamicGenerators[name]
 	return generate, ok
 }
 

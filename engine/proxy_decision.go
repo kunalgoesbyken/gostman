@@ -4,6 +4,7 @@ import (
 	"net/url"
 	"strconv"
 
+	"github.com/kunalgoesbyken/gostman/engine/proxy"
 	"github.com/kunalgoesbyken/gostman/locales"
 )
 
@@ -40,8 +41,8 @@ var proxyWhat = map[string]locales.Code{
 }
 
 var proxySources = map[string]locales.Code{
-	ProxySourceGnome:       locales.EngineProxySourceGnome,
-	ProxySourceKDE:         locales.EngineProxySourceKde,
+	proxy.SourceGnome:      locales.EngineProxySourceGnome,
+	proxy.SourceKDE:        locales.EngineProxySourceKde,
 	ProxySourceEnvironment: locales.EngineProxySourceEnvironment,
 }
 

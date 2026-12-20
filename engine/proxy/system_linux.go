@@ -1,6 +1,6 @@
 //go:build linux
 
-package engine
+package proxy
 
 import (
 	"context"
@@ -17,34 +17,34 @@ const (
 	gsettingsCommand      = "gsettings"
 )
 
-func readOSSettings() (osSettings, bool) {
-	readers := []func() (osSettings, bool){readGnome, readKDE}
+func read() (Settings, bool) {
+	readers := []func() (Settings, bool){readGnome, readKDE}
 	if kdeNamed(os.Getenv("XDG_CURRENT_DESKTOP")) {
 		readers[0], readers[1] = readers[1], readers[0]
 	}
 	for _, read := range readers {
 		if settings, found := read(); found {
-			settings.overridesEnvironment = true
+			settings.OverridesEnvironment = true
 			return settings, true
 		}
 	}
-	return osSettings{}, false
+	return Settings{}, false
 }
 
-func readGnome() (osSettings, bool) {
+func readGnome() (Settings, bool) {
 	ctx, cancel := context.WithTimeout(context.Background(), desktopCommandTimeout)
 	defer cancel()
 	command := exec.CommandContext(ctx, gsettingsCommand, "list-recursively", gnomeSchema)
 	pipe, err := command.StdoutPipe()
 	if err != nil || command.Start() != nil {
-		return osSettings{}, false
+		return Settings{}, false
 	}
 	output, _ := io.ReadAll(io.LimitReader(pipe, desktopReadLimit))
 	command.Wait()
 	return parseGnome(string(output))
 }
 
-func readKDE() (osSettings, bool) {
+func readKDE() (Settings, bool) {
 	for _, path := range kdeConfigPaths() {
 		if content, err := readLimited(path); err == nil {
 			if settings, found := parseKDE(content); found {
@@ -52,7 +52,7 @@ func readKDE() (osSettings, bool) {
 			}
 		}
 	}
-	return osSettings{}, false
+	return Settings{}, false
 }
 
 func kdeConfigPaths() []string {

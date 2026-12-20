@@ -1,6 +1,6 @@
 //go:build linux
 
-package engine
+package proxy
 
 import (
 	"net"
@@ -18,18 +18,19 @@ const (
 	kdeTypePAC       = "2"
 	kdeDesktopName   = "KDE"
 	desktopListSplit = ":"
+	byteOrderMark    = "\uFEFF"
 )
 
 var gnomeServers = []struct{ schema, scheme string }{
 	{gnomeSchema + ".http", "http"},
 	{gnomeSchema + ".https", "https"},
-	{gnomeSchema + ".socks", osSocksKey},
+	{gnomeSchema + ".socks", SocksKey},
 }
 
 var kdeServers = []struct{ key, scheme string }{
 	{"httpProxy", "http"},
 	{"httpsProxy", "https"},
-	{"socksProxy", osSocksKey},
+	{"socksProxy", SocksKey},
 }
 
 func kdeNamed(desktop string) bool {
@@ -105,28 +106,28 @@ func gnomeLogin(values map[string]string) *url.Userinfo {
 	return url.UserPassword(name, firstQuoted(values[schema+" authentication-password"]))
 }
 
-func parseGnome(output string) (osSettings, bool) {
+func parseGnome(output string) (Settings, bool) {
 	values := gsettingsValues(output)
-	settings := osSettings{servers: map[string]string{}, source: ProxySourceGnome}
+	settings := Settings{Servers: map[string]string{}, Source: SourceGnome}
 	switch firstQuoted(values[gnomeSchema+" mode"]) {
 	case gnomeModeManual:
 		login := gnomeLogin(values)
 		for _, server := range gnomeServers {
 			if address := gnomeAddress(values, server.schema, login); address != "" {
-				settings.servers[server.scheme] = address
+				settings.Servers[server.scheme] = address
 			}
 		}
-		settings.bypass = strings.Join(quotedStrings(values[gnomeSchema+" ignore-hosts"]), ",")
+		settings.Bypass = strings.Join(quotedStrings(values[gnomeSchema+" ignore-hosts"]), ",")
 	case gnomeModeAuto:
-		settings.pac = firstQuoted(values[gnomeSchema+" autoconfig-url"])
+		settings.PAC = firstQuoted(values[gnomeSchema+" autoconfig-url"])
 	}
-	return settings, len(settings.servers) > 0 || settings.pac != ""
+	return settings, len(settings.Servers) > 0 || settings.PAC != ""
 }
 
 func kdeValues(content string) map[string]string {
 	values := map[string]string{}
 	inSection := false
-	for _, line := range strings.Split(strings.TrimPrefix(content, string(byteOrderMark)), "\n") {
+	for _, line := range strings.Split(strings.TrimPrefix(content, byteOrderMark), "\n") {
 		line = strings.TrimSpace(line)
 		switch {
 		case strings.HasPrefix(line, "["):
@@ -163,9 +164,9 @@ func cutLast(text, separator string) (string, string, bool) {
 	return text[:index], text[index+len(separator):], true
 }
 
-func parseKDE(content string) (osSettings, bool) {
+func parseKDE(content string) (Settings, bool) {
 	values := kdeValues(content)
-	settings := osSettings{servers: map[string]string{}, source: ProxySourceKDE}
+	settings := Settings{Servers: map[string]string{}, Source: SourceKDE}
 	if strings.EqualFold(values["ReversedException"], "true") {
 		return settings, false
 	}
@@ -173,12 +174,12 @@ func parseKDE(content string) (osSettings, bool) {
 	case kdeTypeManual:
 		for _, server := range kdeServers {
 			if address := kdeAddress(values[server.key]); address != "" {
-				settings.servers[server.scheme] = address
+				settings.Servers[server.scheme] = address
 			}
 		}
-		settings.bypass = values["NoProxyFor"]
+		settings.Bypass = values["NoProxyFor"]
 	case kdeTypePAC:
-		settings.pac = values["Proxy Config Script"]
+		settings.PAC = values["Proxy Config Script"]
 	}
-	return settings, len(settings.servers) > 0 || settings.pac != ""
+	return settings, len(settings.Servers) > 0 || settings.PAC != ""
 }

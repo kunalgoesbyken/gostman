@@ -1,4 +1,4 @@
-package engine
+package dynamic
 
 import (
 	cryptorand "crypto/rand"
@@ -15,7 +15,7 @@ const (
 	uuidStampSize = 6
 )
 
-func newGUID() string {
+func NewGUID() string {
 	return formatUUID(randomUUIDBytes(), uuidVersion4)
 }
 
