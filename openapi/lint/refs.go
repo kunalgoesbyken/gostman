@@ -3,9 +3,10 @@ package lint
 import (
 	"errors"
 	"fmt"
-	"sort"
 	"strconv"
 	"strings"
+
+	"github.com/kunalgoesbyken/gostman/jsonvalue"
 )
 
 const maxRefHops = 32
@@ -23,7 +24,7 @@ type refUse struct {
 }
 
 func refOf(v any) (string, bool) {
-	ref, ok := asMap(v)["$ref"].(string)
+	ref, ok := jsonvalue.AsMap(v)["$ref"].(string)
 	return ref, ok && ref != ""
 }
 
@@ -32,39 +33,11 @@ func lookupLocal(root map[string]any, ref string) (any, error) {
 	if !local {
 		return nil, errExternalRef
 	}
-	if fragment == "" || fragment == "/" {
-		return root, nil
+	found, err := jsonvalue.Walk(root, fragment)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", ref, err)
 	}
-	if !strings.HasPrefix(fragment, "/") {
-		return nil, fmt.Errorf("%q is not a JSON pointer", ref)
-	}
-	var current any = root
-	for _, raw := range strings.Split(fragment[1:], "/") {
-		next, err := step(current, unescapeToken(raw))
-		if err != nil {
-			return nil, fmt.Errorf("%s: %w", ref, err)
-		}
-		current = next
-	}
-	return current, nil
-}
-
-func step(current any, token string) (any, error) {
-	switch typed := current.(type) {
-	case map[string]any:
-		next, ok := typed[token]
-		if !ok {
-			return nil, fmt.Errorf("%q does not exist", token)
-		}
-		return next, nil
-	case []any:
-		index, err := strconv.Atoi(token)
-		if err != nil || index < 0 || index >= len(typed) {
-			return nil, fmt.Errorf("%q is not an index in the list", token)
-		}
-		return typed[index], nil
-	}
-	return nil, fmt.Errorf("%q cannot be followed", token)
+	return found, nil
 }
 
 func followRef(root map[string]any, ref string) (any, error) {
@@ -99,13 +72,13 @@ func (s *Spec) follow(ref string) (any, error) {
 func (s *Spec) resolve(v any) map[string]any {
 	ref, isRef := refOf(v)
 	if !isRef {
-		return asMap(v)
+		return jsonvalue.AsMap(v)
 	}
 	target, err := s.follow(ref)
 	if err != nil {
 		return nil
 	}
-	return asMap(target)
+	return jsonvalue.AsMap(target)
 }
 
 func collectRefs(root map[string]any) []refUse {
@@ -126,12 +99,7 @@ func collect(value any, at string, uses *[]refUse) {
 }
 
 func collectMap(items map[string]any, at string, uses *[]refUse) {
-	keys := make([]string, 0, len(items))
-	for key := range items {
-		keys = append(keys, key)
-	}
-	sort.Strings(keys)
-	for _, key := range keys {
+	for _, key := range jsonvalue.SortedKeys(items) {
 		if ref, isString := items[key].(string); isString && key == "$ref" {
 			*uses = append(*uses, refUse{Pointer: at, Ref: ref})
 			continue

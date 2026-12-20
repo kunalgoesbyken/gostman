@@ -139,7 +139,7 @@ func fuzzCommand(arguments []string, stdout, stderr *os.File) int {
 	if err != nil {
 		return complain(stderr, err)
 	}
-	document, err := openapi.Load(context.Background(), specSourceOf(parsed.spec), openapi.Options{Policy: engine.Policy{Network: network}, AllowFiles: true})
+	document, err := openapi.Load(context.Background(), specSourceOf(parsed.spec), specFileOptions(engine.Policy{Network: network}))
 	if err != nil {
 		return complain(stderr, err)
 	}

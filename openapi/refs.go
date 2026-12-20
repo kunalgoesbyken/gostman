@@ -7,9 +7,9 @@ import (
 	"net/url"
 	"path/filepath"
 	"reflect"
-	"sort"
-	"strconv"
 	"strings"
+
+	"github.com/kunalgoesbyken/gostman/jsonvalue"
 )
 
 type docCtx struct {
@@ -25,6 +25,7 @@ type node struct {
 type loader struct {
 	ctx      context.Context
 	opt      Options
+	readable string
 	main     *docCtx
 	docs     map[string]*docCtx
 	fetched  int
@@ -34,7 +35,7 @@ type loader struct {
 
 func newLoader(ctx context.Context, opt Options, root map[string]any, base string) *loader {
 	main := &docCtx{root: root, base: base}
-	return &loader{ctx: ctx, opt: opt, main: main, docs: map[string]*docCtx{}, warnings: map[string]struct{}{}}
+	return &loader{ctx: ctx, opt: opt, readable: fileRoot(opt.Root, base), main: main, docs: map[string]*docCtx{}, warnings: map[string]struct{}{}}
 }
 
 func (l *loader) warn(message string) {
@@ -92,7 +93,7 @@ func (l *loader) follow(from *docCtx, ref string) (node, string, error) {
 		}
 		target = loaded
 	}
-	value, err := walkPointer(target.root, pointer)
+	value, err := jsonvalue.Walk(target.root, pointer)
 	if err != nil {
 		return node{}, "", err
 	}
@@ -105,44 +106,7 @@ func (l *loader) follow(from *docCtx, ref string) (node, string, error) {
 
 func pointerName(pointer string) string {
 	tokens := strings.Split(strings.TrimPrefix(pointer, "/"), "/")
-	return unescapeToken(tokens[len(tokens)-1])
-}
-
-func unescapeToken(token string) string {
-	if decoded, err := url.PathUnescape(token); err == nil {
-		token = decoded
-	}
-	return strings.ReplaceAll(strings.ReplaceAll(token, "~1", "/"), "~0", "~")
-}
-
-func walkPointer(root any, pointer string) (any, error) {
-	if pointer == "" || pointer == "/" {
-		return root, nil
-	}
-	if !strings.HasPrefix(pointer, "/") {
-		return nil, errors.New("only JSON pointers are supported")
-	}
-	current := root
-	for _, raw := range strings.Split(pointer[1:], "/") {
-		token := unescapeToken(raw)
-		switch typed := current.(type) {
-		case map[string]any:
-			next, ok := typed[token]
-			if !ok {
-				return nil, fmt.Errorf("%q does not exist", token)
-			}
-			current = next
-		case []any:
-			index, err := strconv.Atoi(token)
-			if err != nil || index < 0 || index >= len(typed) {
-				return nil, fmt.Errorf("%q is not an index in the list", token)
-			}
-			current = typed[index]
-		default:
-			return nil, fmt.Errorf("%q cannot be followed", token)
-		}
-	}
-	return current, nil
+	return jsonvalue.Unescape(tokens[len(tokens)-1])
 }
 
 func (l *loader) document(from *docCtx, location string) (*docCtx, error) {
@@ -161,7 +125,7 @@ func (l *loader) document(from *docCtx, location string) (*docCtx, error) {
 	if isRemote {
 		data, err = l.opt.fetch(l.ctx, target)
 	} else {
-		data, err = l.opt.readFile(target)
+		data, err = l.opt.readInside(l.readable, target)
 	}
 	if err != nil {
 		return nil, err
@@ -209,37 +173,8 @@ func identity(v any) uintptr {
 	return 0
 }
 
-func asMap(v any) map[string]any {
-	m, _ := v.(map[string]any)
-	return m
-}
-
-func asList(v any) []any {
-	list, _ := v.([]any)
-	return list
-}
-
-func asString(v any) string {
-	s, _ := v.(string)
-	return s
-}
-
-func asBool(v any) bool {
-	b, _ := v.(bool)
-	return b
-}
-
-func sortedKeys(m map[string]any) []string {
-	keys := make([]string, 0, len(m))
-	for key := range m {
-		keys = append(keys, key)
-	}
-	sort.Strings(keys)
-	return keys
-}
-
 func (l *loader) child(n node, key string) node {
-	m := asMap(n.v)
+	m := jsonvalue.AsMap(n.v)
 	if m == nil {
 		return node{d: n.d}
 	}
@@ -248,5 +183,5 @@ func (l *loader) child(n node, key string) node {
 
 func (l *loader) resolved(n node) (map[string]any, *docCtx, string) {
 	r, name := l.deref(n)
-	return asMap(r.v), r.d, name
+	return jsonvalue.AsMap(r.v), r.d, name
 }

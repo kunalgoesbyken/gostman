@@ -44,7 +44,12 @@ func loadWorkspace(root string) (Collection, error) {
 
 func WithFolderFiles(collection Collection, files *workspace.Workspace) Collection {
 	collection.DotEnv = files.DotEnv()
-	collection.Modules = scriptModules(files.Root())
+	modules, err := workspace.ReadScriptModules(files.Root())
+	if err != nil {
+		collection.Warnings = append(collection.Warnings, "script files were not loaded, so require() of a local file fails: "+err.Error())
+		return collection
+	}
+	collection.Modules = modules
 	return collection
 }
 
@@ -114,12 +119,4 @@ func (c Collection) Stored() (workspace.Collection, error) {
 		SharedOrder:   c.SharedOrder,
 		Flows:         c.Flows,
 	}, nil
-}
-
-func scriptModules(root string) map[string]string {
-	modules, err := workspace.ReadScriptModules(root)
-	if err != nil {
-		return nil
-	}
-	return modules
 }

@@ -9,6 +9,7 @@ import (
 	"io"
 	"os"
 
+	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/importer"
 	"github.com/kunalgoesbyken/gostman/openapi"
 	"github.com/kunalgoesbyken/gostman/runner"
@@ -78,7 +79,7 @@ func importedTarget(path string) (workspace.Collection, error) {
 	if err != nil {
 		return workspace.Collection{}, err
 	}
-	config := importer.Config{OpenAPI: openapi.Options{AllowFiles: true}, MaxBytes: importer.DefaultMaxBytes}
+	config := importer.Config{OpenAPI: openapi.Options{Policy: engine.Policy{BlockPrivate: true}}, MaxBytes: importer.DefaultMaxBytes}
 	result, err := importer.Import(context.Background(), files, importer.FormatAuto, importer.Options{}, config)
 	if err != nil {
 		return workspace.Collection{}, fmt.Errorf("%s is not a Gostman workspace or a Gostman or Postman export: %w", path, err)

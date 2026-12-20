@@ -4,13 +4,13 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
-	"path"
 	"slices"
 	"strconv"
 	"strings"
 	"unicode"
 
 	"github.com/kunalgoesbyken/gostman/engine"
+	"github.com/kunalgoesbyken/gostman/jsonvalue"
 	"github.com/kunalgoesbyken/gostman/redact"
 	"github.com/kunalgoesbyken/gostman/workspace"
 )
@@ -48,7 +48,7 @@ func exportHTTP(collection workspace.Collection, options Options) []File {
 		files = append(files, File{Name: httpRootStem + httpExtension, Text: httpFileText(shared, requests)})
 	}
 	used := map[string]bool{httpRootStem: true}
-	files = append(files, httpFolderFiles(tree, "", "", shared, used, 0)...)
+	files = append(files, folderFiles(tree, "", "", httpExtension, shared, used, 0, httpScope, httpFileText)...)
 	files = append(files, httpEnvironmentFiles(collection.Environments, options.IncludeSecrets)...)
 	if len(files) == 0 {
 		return []File{{Name: httpRootStem + httpExtension, Text: httpFileText(shared, nil)}}
@@ -56,20 +56,8 @@ func exportHTTP(collection workspace.Collection, options Options) []File {
 	return files
 }
 
-func httpFolderFiles(tree exportTree, id, directory string, inherited map[string]string, used map[string]bool, depth int) []File {
-	if depth >= maxFolderDepth {
-		return nil
-	}
-	var files []File
-	for _, folder := range tree.folders[id] {
-		stem := uniqueName(used, safeStem(folder.Name, folderFallback), "")
-		variables := mergedValues(mergedValues(inherited, variableValues(folder.CollectionVariables)), variableValues(folder.Variables))
-		if requests := tree.requests[folder.Id]; len(requests) > 0 {
-			files = append(files, File{Name: path.Join(directory, stem+httpExtension), Text: httpFileText(variables, requests)})
-		}
-		files = append(files, httpFolderFiles(tree, folder.Id, path.Join(directory, stem), variables, map[string]bool{}, depth+1)...)
-	}
-	return files
+func httpScope(folder workspace.Folder, inherited map[string]string) map[string]string {
+	return mergedValues(mergedValues(inherited, variableValues(folder.CollectionVariables)), variableValues(folder.Variables))
 }
 
 func variableValues(source string) map[string]string {
@@ -97,7 +85,7 @@ func mergedValues(outer, inner map[string]string) map[string]string {
 
 func httpFileText(variables map[string]string, requests []workspace.Request) string {
 	var out strings.Builder
-	for _, name := range sortedKeys(variables) {
+	for _, name := range jsonvalue.SortedKeys(variables) {
 		if line, ok := fileVariableLine(name, variables[name]); ok {
 			out.WriteString(line + "\n")
 		}

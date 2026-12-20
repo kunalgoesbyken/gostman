@@ -17,6 +17,10 @@ func specSourceOf(location string) openapi.Source {
 	return openapi.Source{Path: location}
 }
 
+func specFileOptions(policy engine.Policy) openapi.Options {
+	return openapi.Options{Policy: policy, AllowFiles: true, Root: currentFolder}
+}
+
 func loadSpec(location string) (mock.Spec, error) {
-	return mock.FromSpec(context.Background(), specSourceOf(location), openapi.Options{Policy: engine.Policy{}, AllowFiles: true})
+	return mock.FromSpec(context.Background(), specSourceOf(location), specFileOptions(engine.Policy{}))
 }

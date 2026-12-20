@@ -3,6 +3,8 @@ package importer
 import (
 	"path"
 	"strings"
+
+	"github.com/kunalgoesbyken/gostman/jsonvalue"
 )
 
 type openSet struct {
@@ -51,7 +53,7 @@ func (c *collector) readWorkspaceEnvironments(docs []document) []document {
 			kept = append(kept, doc)
 		}
 	}
-	for _, workspace := range sortedKeys(drafts) {
+	for _, workspace := range jsonvalue.SortedKeys(drafts) {
 		c.read(workspace, FormatBruno, func() { c.addDraftEnvironments(drafts[workspace]) })
 	}
 	return kept

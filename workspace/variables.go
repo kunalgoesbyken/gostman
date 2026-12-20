@@ -1,7 +1,6 @@
 package workspace
 
 import (
-	"bufio"
 	"bytes"
 	"errors"
 	"strings"
@@ -81,7 +80,10 @@ func (w *Workspace) saveVariables(text, meta string) error {
 	if err != nil {
 		return err
 	}
-	plain, _ := WithoutSecretVariables(text, meta)
+	plain, _, err := WithoutSecretVariables(text, meta)
+	if err != nil {
+		return err
+	}
 	if err := setObject(root, variablesKey, plain); err != nil {
 		return err
 	}
@@ -122,9 +124,8 @@ func ParseDotEnv(content []byte) map[string]string {
 		return values
 	}
 	content = bytes.TrimPrefix(content, []byte("\xef\xbb\xbf"))
-	scanner := bufio.NewScanner(bytes.NewReader(content))
-	for scanner.Scan() {
-		line := strings.TrimSpace(scanner.Text())
+	for _, raw := range strings.Split(string(content), "\n") {
+		line := strings.TrimSpace(raw)
 		if line == "" || strings.HasPrefix(line, "#") {
 			continue
 		}
@@ -139,15 +140,35 @@ func ParseDotEnv(content []byte) map[string]string {
 	return values
 }
 
-func dotEnvValue(raw string) string {
-	if len(raw) >= 2 {
-		quote := raw[0]
-		if (quote == '"' || quote == '\'') && strings.IndexByte(raw[1:], quote) >= 0 {
-			inner := raw[1 : 1+strings.IndexByte(raw[1:], quote)]
-			if quote == '"' {
-				return strings.NewReplacer(`\n`, "\n", `\t`, "\t", `\"`, `"`, `\\`, `\`).Replace(inner)
+var dotEnvEscapes = map[byte]byte{'n': '\n', 't': '\t', 'r': '\r', '"': '"', '\\': '\\'}
+
+func quotedDotEnvValue(raw string) (string, bool) {
+	quote := raw[0]
+	var value strings.Builder
+	for index := 1; index < len(raw); index++ {
+		character := raw[index]
+		switch {
+		case character == quote:
+			return value.String(), true
+		case character == '\\' && quote == '"' && index+1 < len(raw):
+			index++
+			if replacement, known := dotEnvEscapes[raw[index]]; known {
+				value.WriteByte(replacement)
+				continue
 			}
-			return inner
+			value.WriteByte(character)
+			value.WriteByte(raw[index])
+		default:
+			value.WriteByte(character)
+		}
+	}
+	return "", false
+}
+
+func dotEnvValue(raw string) string {
+	if raw != "" && (raw[0] == '"' || raw[0] == '\'') {
+		if value, closed := quotedDotEnvValue(raw); closed {
+			return value
 		}
 	}
 	if comment := strings.Index(raw, " #"); comment >= 0 {

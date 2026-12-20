@@ -10,10 +10,11 @@ import (
 )
 
 const (
-	MaxModuleFiles = 200
-	MaxModuleBytes = 1_000_000
-	maxModuleFile  = 256 << 10
-	nodeModules    = "node_modules"
+	MaxModuleFiles  = 200
+	MaxModuleBytes  = 1_000_000
+	MaxModuleVisits = 100_000
+	maxModuleFile   = 256 << 10
+	nodeModules     = "node_modules"
 )
 
 var (
@@ -21,6 +22,7 @@ var (
 
 	ErrModulesTooMany = fmt.Errorf("the folder has more than %d script files", MaxModuleFiles)
 	ErrModulesTooBig  = fmt.Errorf("the script files together are larger than %d KB", MaxModuleBytes/1000)
+	ErrModulesScan    = fmt.Errorf("the folder has more than %d files and folders to scan for script files", MaxModuleVisits)
 )
 
 func ReadScriptModules(root string) (map[string]string, error) {
@@ -29,10 +31,13 @@ func ReadScriptModules(root string) (map[string]string, error) {
 		return nil, err
 	}
 	modules := map[string]string{}
-	total := 0
+	total, visited := 0, 0
 	walk := func(path string, entry fs.DirEntry, err error) error {
 		if err != nil {
 			return err
+		}
+		if visited++; visited > MaxModuleVisits {
+			return ErrModulesScan
 		}
 		if entry.IsDir() {
 			return skipDirectory(base, path, entry)

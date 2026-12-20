@@ -3,6 +3,7 @@ package lint
 import (
 	"strings"
 
+	"github.com/kunalgoesbyken/gostman/jsonvalue"
 	"github.com/kunalgoesbyken/gostman/locales"
 )
 
@@ -16,7 +17,7 @@ func pathRules() []Rule {
 }
 
 func pathsDefined(s *Spec) []Issue {
-	if len(asMap(s.Root["paths"])) > 0 {
+	if len(jsonvalue.AsMap(s.Root["paths"])) > 0 {
 		return nil
 	}
 	return []Issue{issueAt("/paths", locales.LintPathsNone, nil)}

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"strings"
 )
 
@@ -61,19 +62,25 @@ func EncodeVariableEntries(entries []VariableEntry) string {
 	return encoded.String()
 }
 
-func secretVariables(meta string) map[string]bool {
-	var flags secretFlags
-	json.Unmarshal([]byte(meta), &flags)
+func secretVariables(meta string) (map[string]bool, error) {
 	secret := map[string]bool{}
+	if strings.TrimSpace(meta) == "" {
+		return secret, nil
+	}
+	var flags secretFlags
+	if err := json.Unmarshal([]byte(meta), &flags); err != nil {
+		return nil, fmt.Errorf("the variable marks cannot be read: %w", err)
+	}
 	for name, flag := range flags {
 		secret[name] = flag.Secret
 	}
-	return secret
+	return secret, nil
 }
 
 func SecretNames(meta string) map[string]bool {
+	flags, _ := secretVariables(meta)
 	names := map[string]bool{}
-	for name, secret := range secretVariables(meta) {
+	for name, secret := range flags {
 		if secret {
 			names[name] = true
 		}
@@ -82,16 +89,32 @@ func SecretNames(meta string) map[string]bool {
 }
 
 func WithoutSecretValues(environment Environment) (Environment, []string) {
-	var removed []string
-	environment.Variables, removed = WithoutSecretVariables(environment.Variables, environment.Meta)
-	return environment, removed
+	stripped, removed, err := withoutSecretValues(environment)
+	if err != nil {
+		environment.Variables = emptyObject
+		return environment, nil
+	}
+	return stripped, removed
 }
 
-func WithoutSecretVariables(variables, meta string) (string, []string) {
-	secret := secretVariables(meta)
+func withoutSecretValues(environment Environment) (Environment, []string, error) {
+	var removed []string
+	var err error
+	environment.Variables, removed, err = WithoutSecretVariables(environment.Variables, environment.Meta)
+	return environment, removed, err
+}
+
+func WithoutSecretVariables(variables, meta string) (string, []string, error) {
+	secret, err := secretVariables(meta)
+	if err != nil {
+		return "", nil, err
+	}
+	if !hasSecret(secret) {
+		return variables, nil, nil
+	}
 	entries, err := ParseVariableEntries(variables)
-	if err != nil || len(secret) == 0 {
-		return variables, nil
+	if err != nil {
+		return "", nil, fmt.Errorf("the variables cannot be read, so their secret values cannot be left out: %w", err)
 	}
 	var removed []string
 	kept := make([]VariableEntry, 0, len(entries))
@@ -103,9 +126,18 @@ func WithoutSecretVariables(variables, meta string) (string, []string) {
 		kept = append(kept, entry)
 	}
 	if len(removed) == 0 {
-		return variables, nil
+		return variables, nil, nil
 	}
-	return EncodeVariableEntries(kept), removed
+	return EncodeVariableEntries(kept), removed, nil
+}
+
+func hasSecret(flags map[string]bool) bool {
+	for _, secret := range flags {
+		if secret {
+			return true
+		}
+	}
+	return false
 }
 
 type variableMark struct {

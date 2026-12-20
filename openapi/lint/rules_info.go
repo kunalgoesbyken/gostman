@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/kunalgoesbyken/gostman/jsonvalue"
 	"github.com/kunalgoesbyken/gostman/locales"
 )
 
@@ -21,7 +22,7 @@ func infoRules() []Rule {
 
 func infoField(name string) func(*Spec) []Issue {
 	return func(s *Spec) []Issue {
-		if !blank(asMap(s.Root["info"])[name]) {
+		if !blank(jsonvalue.AsMap(s.Root["info"])[name]) {
 			return nil
 		}
 		return []Issue{issueAt(pointer("info", name), locales.LintInfoFieldMissing, locales.Params{"field": name})}
@@ -32,7 +33,7 @@ func serversDefined(s *Spec) []Issue {
 	if s.V2 {
 		return hostDefined(s)
 	}
-	if len(asList(s.Root["servers"])) > 0 {
+	if len(jsonvalue.AsList(s.Root["servers"])) > 0 {
 		return nil
 	}
 	return []Issue{issueAt("/servers", locales.LintInfoNoServers, nil)}
@@ -50,8 +51,8 @@ func serversHTTPS(s *Spec) []Issue {
 		return schemesHTTPS(s)
 	}
 	var issues []Issue
-	for index, raw := range asList(s.Root["servers"]) {
-		address := asString(asMap(raw)["url"])
+	for index, raw := range jsonvalue.AsList(s.Root["servers"]) {
+		address := jsonvalue.AsString(jsonvalue.AsMap(raw)["url"])
 		if insecureAddress(address) {
 			issues = append(issues, issueAt(pointer("servers", strconv.Itoa(index), "url"), locales.LintInfoServerNotHttps, locales.Params{"url": address}))
 		}
@@ -61,10 +62,10 @@ func serversHTTPS(s *Spec) []Issue {
 
 func schemesHTTPS(s *Spec) []Issue {
 	offers := map[string]bool{}
-	for _, scheme := range asList(s.Root["schemes"]) {
-		offers[asString(scheme)] = true
+	for _, scheme := range jsonvalue.AsList(s.Root["schemes"]) {
+		offers[jsonvalue.AsString(scheme)] = true
 	}
-	if !offers["http"] || offers["https"] || loopbackHost(hostOf(asString(s.Root["host"]))) {
+	if !offers["http"] || offers["https"] || loopbackHost(hostOf(jsonvalue.AsString(s.Root["host"]))) {
 		return nil
 	}
 	return []Issue{issueAt("/schemes", locales.LintInfoHttpOnly, nil)}

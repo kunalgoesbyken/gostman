@@ -3,7 +3,6 @@ package importer
 import (
 	"encoding/json"
 	"fmt"
-	"path"
 	"regexp"
 	"strconv"
 	"strings"
@@ -42,26 +41,19 @@ func exportHurl(collection workspace.Collection) []File {
 		files = append(files, File{Name: hurlRootStem + hurlExtension, Text: hurlFileText(requests)})
 	}
 	used := map[string]bool{hurlRootStem: true}
-	files = append(files, hurlFolderFiles(tree, "", "", used, 0)...)
+	files = append(files, folderFiles(tree, "", "", hurlExtension, struct{}{}, used, 0, hurlScope, hurlFolderText)...)
 	if len(files) == 0 {
 		return []File{{Name: hurlRootStem + hurlExtension}}
 	}
 	return files
 }
 
-func hurlFolderFiles(tree exportTree, id, directory string, used map[string]bool, depth int) []File {
-	if depth >= maxFolderDepth {
-		return nil
-	}
-	var files []File
-	for _, folder := range tree.folders[id] {
-		stem := uniqueName(used, safeStem(folder.Name, folderFallback), "")
-		if requests := tree.requests[folder.Id]; len(requests) > 0 {
-			files = append(files, File{Name: path.Join(directory, stem+hurlExtension), Text: hurlFileText(requests)})
-		}
-		files = append(files, hurlFolderFiles(tree, folder.Id, path.Join(directory, stem), map[string]bool{}, depth+1)...)
-	}
-	return files
+func hurlScope(_ workspace.Folder, scope struct{}) struct{} {
+	return scope
+}
+
+func hurlFolderText(_ struct{}, requests []workspace.Request) string {
+	return hurlFileText(requests)
 }
 
 func hurlFileText(requests []workspace.Request) string {

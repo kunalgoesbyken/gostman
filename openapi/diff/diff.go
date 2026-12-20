@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/kunalgoesbyken/gostman/jsonvalue"
 	"github.com/kunalgoesbyken/gostman/locales"
 	"sort"
 	"strings"
@@ -150,8 +151,8 @@ func (c *comparison) general(severity Severity, where string, said locales.Messa
 }
 
 func (c *comparison) compareInfo() {
-	oldVersion := textOf(objectOf(c.old["info"])["version"])
-	newVersion := textOf(objectOf(c.new["info"])["version"])
+	oldVersion := textOf(jsonvalue.AsMap(c.old["info"])["version"])
+	newVersion := textOf(jsonvalue.AsMap(c.new["info"])["version"])
 	if oldVersion != newVersion {
 		c.general(Informational, "info.version", locales.New(locales.LintDiffVersionChanged, locales.Params{"old": oldVersion, "new": newVersion}))
 	}
@@ -162,8 +163,8 @@ func (c *comparison) compareInfo() {
 
 func serversText(root map[string]any) string {
 	var urls []string
-	for _, server := range listOf(root["servers"]) {
-		urls = append(urls, textOf(objectOf(server)["url"]))
+	for _, server := range jsonvalue.AsList(root["servers"]) {
+		urls = append(urls, textOf(jsonvalue.AsMap(server)["url"]))
 	}
 	if host := textOf(root["host"]); host != "" {
 		urls = append(urls, host+textOf(root["basePath"]))
@@ -173,21 +174,21 @@ func serversText(root map[string]any) string {
 }
 
 func (c *comparison) comparePaths() {
-	oldPaths, newPaths := objectOf(c.old["paths"]), objectOf(c.new["paths"])
-	for _, path := range sortedKeys(oldPaths) {
+	oldPaths, newPaths := jsonvalue.AsMap(c.old["paths"]), jsonvalue.AsMap(c.new["paths"])
+	for _, path := range jsonvalue.SortedKeys(oldPaths) {
 		after, kept := newPaths[path]
 		if !kept {
 			c.removedPath(path, oldPaths[path])
 			continue
 		}
-		c.comparePath(path, objectOf(resolve(c.old, oldPaths[path])), objectOf(resolve(c.new, after)))
+		c.comparePath(path, jsonvalue.AsMap(resolve(c.old, oldPaths[path])), jsonvalue.AsMap(resolve(c.new, after)))
 	}
-	for _, path := range sortedKeys(newPaths) {
+	for _, path := range jsonvalue.SortedKeys(newPaths) {
 		if _, existed := oldPaths[path]; existed {
 			continue
 		}
 		for _, method := range methods {
-			if objectOf(resolve(c.new, newPaths[path]))[method] != nil {
+			if jsonvalue.AsMap(resolve(c.new, newPaths[path]))[method] != nil {
 				c.method, c.path = strings.ToUpper(method), path
 				c.add(NonBreaking, "", locales.New(locales.LintDiffOperationAdded, nil))
 			}
@@ -198,7 +199,7 @@ func (c *comparison) comparePaths() {
 func (c *comparison) removedPath(path string, item any) {
 	found := false
 	for _, method := range methods {
-		if objectOf(resolve(c.old, item))[method] != nil {
+		if jsonvalue.AsMap(resolve(c.old, item))[method] != nil {
 			found = true
 			c.method, c.path = strings.ToUpper(method), path
 			c.add(Breaking, "", locales.New(locales.LintDiffOperationRemoved, nil))
@@ -210,19 +211,10 @@ func (c *comparison) removedPath(path string, item any) {
 	}
 }
 
-func sortedKeys(values map[string]any) []string {
-	keys := make([]string, 0, len(values))
-	for key := range values {
-		keys = append(keys, key)
-	}
-	sort.Strings(keys)
-	return keys
-}
-
 func (c *comparison) comparePath(path string, oldItem, newItem map[string]any) {
 	for _, method := range methods {
 		c.method, c.path = strings.ToUpper(method), path
-		before, after := objectOf(resolve(c.old, oldItem[method])), objectOf(resolve(c.new, newItem[method]))
+		before, after := jsonvalue.AsMap(resolve(c.old, oldItem[method])), jsonvalue.AsMap(resolve(c.new, newItem[method]))
 		switch {
 		case before == nil && after == nil:
 			continue
@@ -250,9 +242,9 @@ func (c *comparison) compareOperation(oldItem, newItem, before, after map[string
 
 func (c *comparison) parameters(root map[string]any, item, operation map[string]any) map[string]map[string]any {
 	found := map[string]map[string]any{}
-	for _, source := range [][]any{listOf(item["parameters"]), listOf(operation["parameters"])} {
+	for _, source := range [][]any{jsonvalue.AsList(item["parameters"]), jsonvalue.AsList(operation["parameters"])} {
 		for _, entry := range source {
-			parameter := objectOf(resolve(root, entry))
+			parameter := jsonvalue.AsMap(resolve(root, entry))
 			if parameter != nil {
 				found[textOf(parameter["in"])+" "+textOf(parameter["name"])] = parameter
 			}
@@ -306,12 +298,12 @@ func sortedParameterKeys(values map[string]map[string]any) []string {
 }
 
 func (c *comparison) bodyOf(root map[string]any, operation map[string]any) (map[string]any, bool, bool) {
-	body := objectOf(resolve(root, operation["requestBody"]))
+	body := jsonvalue.AsMap(resolve(root, operation["requestBody"]))
 	if body != nil {
-		return objectOf(body["content"]), body["required"] == true, true
+		return jsonvalue.AsMap(body["content"]), body["required"] == true, true
 	}
-	for _, entry := range listOf(operation["parameters"]) {
-		parameter := objectOf(resolve(root, entry))
+	for _, entry := range jsonvalue.AsList(operation["parameters"]) {
+		parameter := jsonvalue.AsMap(resolve(root, entry))
 		if textOf(parameter["in"]) == "body" {
 			return map[string]any{"*": map[string]any{"schema": parameter["schema"]}}, parameter["required"] == true, true
 		}
@@ -337,15 +329,15 @@ func (c *comparison) compareBody(before, after map[string]any) {
 	case newRequired && !oldRequired:
 		c.add(Breaking, bodyPlace, locales.New(locales.LintDiffBodyNowRequired, nil))
 	}
-	for _, media := range sortedKeys(oldContent) {
+	for _, media := range jsonvalue.SortedKeys(oldContent) {
 		next, kept := newContent[media]
 		if !kept {
 			c.add(Breaking, bodyPlace+"."+media, locales.New(locales.LintDiffContentTypeNotAccepted, nil))
 			continue
 		}
-		c.schemas(objectOf(oldContent[media])["schema"], objectOf(next)["schema"], asRequest, bodyPlace, c.add)
+		c.schemas(jsonvalue.AsMap(oldContent[media])["schema"], jsonvalue.AsMap(next)["schema"], asRequest, bodyPlace, c.add)
 	}
-	for _, media := range sortedKeys(newContent) {
+	for _, media := range jsonvalue.SortedKeys(newContent) {
 		if _, existed := oldContent[media]; !existed {
 			c.add(NonBreaking, bodyPlace+"."+media, locales.New(locales.LintDiffContentTypeAdded, nil))
 		}
@@ -353,8 +345,8 @@ func (c *comparison) compareBody(before, after map[string]any) {
 }
 
 func (c *comparison) responseContent(root map[string]any, response any) map[string]any {
-	resolved := objectOf(resolve(root, response))
-	content := objectOf(resolved["content"])
+	resolved := jsonvalue.AsMap(resolve(root, response))
+	content := jsonvalue.AsMap(resolved["content"])
 	if content == nil && resolved["schema"] != nil {
 		return map[string]any{"*": map[string]any{"schema": resolved["schema"]}}
 	}
@@ -362,8 +354,8 @@ func (c *comparison) responseContent(root map[string]any, response any) map[stri
 }
 
 func (c *comparison) compareResponses(before, after map[string]any) {
-	oldResponses, newResponses := objectOf(before["responses"]), objectOf(after["responses"])
-	for _, code := range sortedKeys(oldResponses) {
+	oldResponses, newResponses := jsonvalue.AsMap(before["responses"]), jsonvalue.AsMap(after["responses"])
+	for _, code := range jsonvalue.SortedKeys(oldResponses) {
 		next, kept := newResponses[code]
 		where := "responses." + code
 		if !kept {
@@ -375,16 +367,16 @@ func (c *comparison) compareResponses(before, after map[string]any) {
 			continue
 		}
 		oldContent, newContent := c.responseContent(c.old, oldResponses[code]), c.responseContent(c.new, next)
-		for _, media := range sortedKeys(oldContent) {
+		for _, media := range jsonvalue.SortedKeys(oldContent) {
 			nextMedia, present := newContent[media]
 			if !present {
 				c.add(Breaking, where+"."+media, locales.New(locales.LintDiffContentTypeNotReturned, nil))
 				continue
 			}
-			c.schemas(objectOf(oldContent[media])["schema"], objectOf(nextMedia)["schema"], asResponse, where, c.add)
+			c.schemas(jsonvalue.AsMap(oldContent[media])["schema"], jsonvalue.AsMap(nextMedia)["schema"], asResponse, where, c.add)
 		}
 	}
-	for _, code := range sortedKeys(newResponses) {
+	for _, code := range jsonvalue.SortedKeys(newResponses) {
 		if _, existed := oldResponses[code]; !existed {
 			c.add(Informational, "responses."+code, locales.New(locales.LintDiffResponseAdded, nil))
 		}
@@ -397,8 +389,8 @@ func (c *comparison) requirements(root, operation map[string]any) []string {
 		source = root["security"]
 	}
 	var sets []string
-	for _, entry := range listOf(source) {
-		names := sortedKeys(objectOf(entry))
+	for _, entry := range jsonvalue.AsList(source) {
+		names := jsonvalue.SortedKeys(jsonvalue.AsMap(entry))
 		sets = append(sets, strings.Join(names, "+"))
 	}
 	sort.Strings(sets)
@@ -440,24 +432,24 @@ func missing(set, known []string) []string {
 }
 
 func (c *comparison) schemesOf(root map[string]any) map[string]any {
-	if components := objectOf(root["components"]); components != nil {
-		return objectOf(components["securitySchemes"])
+	if components := jsonvalue.AsMap(root["components"]); components != nil {
+		return jsonvalue.AsMap(components["securitySchemes"])
 	}
-	return objectOf(root["securityDefinitions"])
+	return jsonvalue.AsMap(root["securityDefinitions"])
 }
 
 func (c *comparison) compareSecuritySchemes() {
 	oldSchemes, newSchemes := c.schemesOf(c.old), c.schemesOf(c.new)
-	for _, name := range sortedKeys(oldSchemes) {
+	for _, name := range jsonvalue.SortedKeys(oldSchemes) {
 		next, kept := newSchemes[name]
 		switch {
 		case !kept:
 			c.general(Breaking, "securitySchemes."+name, locales.New(locales.LintDiffSchemeRemoved, nil))
-		case textOf(objectOf(oldSchemes[name])["type"]) != textOf(objectOf(next)["type"]):
+		case textOf(jsonvalue.AsMap(oldSchemes[name])["type"]) != textOf(jsonvalue.AsMap(next)["type"]):
 			c.general(Breaking, "securitySchemes."+name, locales.New(locales.LintDiffSchemeTypeChanged, nil))
 		}
 	}
-	for _, name := range sortedKeys(newSchemes) {
+	for _, name := range jsonvalue.SortedKeys(newSchemes) {
 		if _, existed := oldSchemes[name]; !existed {
 			c.general(Informational, "securitySchemes."+name, locales.New(locales.LintDiffSchemeAdded, nil))
 		}

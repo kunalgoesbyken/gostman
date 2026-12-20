@@ -4,6 +4,7 @@ import (
 	"errors"
 	"strings"
 
+	"github.com/kunalgoesbyken/gostman/jsonvalue"
 	"github.com/kunalgoesbyken/gostman/locales"
 )
 
@@ -25,9 +26,9 @@ func componentRules() []Rule {
 
 func (s *Spec) componentPool(kind string) map[string]any {
 	if s.V2 {
-		return asMap(s.Root[kind])
+		return jsonvalue.AsMap(s.Root[kind])
 	}
-	return asMap(asMap(s.Root["components"])[kind])
+	return jsonvalue.AsMap(jsonvalue.AsMap(s.Root["components"])[kind])
 }
 
 func (s *Spec) componentPointer(key componentKey) string {
@@ -59,7 +60,7 @@ func (s *Spec) keyOf(ref string) (componentKey, bool) {
 	if len(tokens) < 2 {
 		return componentKey{}, false
 	}
-	return componentKey{kind: unescapeToken(tokens[0]), name: unescapeToken(tokens[1])}, true
+	return componentKey{kind: jsonvalue.Unescape(tokens[0]), name: jsonvalue.Unescape(tokens[1])}, true
 }
 
 func (s *Spec) usedComponents() map[componentKey]bool {
@@ -82,7 +83,7 @@ func componentUnused(s *Spec) []Issue {
 	var issues []Issue
 	for _, kind := range s.kinds() {
 		pool := s.componentPool(kind)
-		for _, name := range sortedKeys(pool) {
+		for _, name := range jsonvalue.SortedKeys(pool) {
 			key := componentKey{kind: kind, name: name}
 			if !used[key] {
 				issues = append(issues, issueAt(s.componentPointer(key), locales.LintComponentsUnused, locales.Params{"kind": kind, "name": name}))

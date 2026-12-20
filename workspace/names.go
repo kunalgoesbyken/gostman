@@ -39,7 +39,7 @@ func isNumberedDevice(stem string) bool {
 	return (prefix == "com" || prefix == "lpt") && digit >= '0' && digit <= '9'
 }
 
-func isDeviceName(stem string) bool {
+func IsDeviceName(stem string) bool {
 	switch stem {
 	case "con", "prn", "aux", "nul":
 		return true
@@ -53,7 +53,7 @@ func fileStem(name, fallback string) string {
 	if stem == "" {
 		return fallback
 	}
-	if isDeviceName(stem) {
+	if IsDeviceName(stem) {
 		return deviceNamePrefix + stem
 	}
 	return stem

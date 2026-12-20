@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/kunalgoesbyken/gostman/engine"
+	"github.com/kunalgoesbyken/gostman/jsonvalue"
 	"github.com/kunalgoesbyken/gostman/redact"
 )
 
@@ -115,11 +116,11 @@ func (w *walker) value(n node, depth int) (any, bool) {
 	}
 	here := func(v any) node { return node{v: v, d: d} }
 
-	if parts := asList(m["allOf"]); len(parts) > 0 {
+	if parts := jsonvalue.AsList(m["allOf"]); len(parts) > 0 {
 		return w.merged(m, parts, here, depth)
 	}
 	for _, key := range []string{"oneOf", "anyOf"} {
-		if parts := asList(m[key]); len(parts) > 0 {
+		if parts := jsonvalue.AsList(m[key]); len(parts) > 0 {
 			return w.value(here(parts[0]), depth+1)
 		}
 	}
@@ -146,7 +147,7 @@ func declared(m map[string]any) (any, bool) {
 	if value, ok := m["example"]; ok && value != nil {
 		return value, true
 	}
-	if list := asList(m["examples"]); len(list) > 0 {
+	if list := jsonvalue.AsList(m["examples"]); len(list) > 0 {
 		return list[0], true
 	}
 	if value, ok := m["x-example"]; ok && value != nil {
@@ -158,7 +159,7 @@ func declared(m map[string]any) (any, bool) {
 	if value, ok := m["const"]; ok {
 		return value, true
 	}
-	if list := asList(m["enum"]); len(list) > 0 {
+	if list := jsonvalue.AsList(m["enum"]); len(list) > 0 {
 		return list[0], true
 	}
 	return nil, false
@@ -222,19 +223,19 @@ func (w *walker) merged(m map[string]any, parts []any, here func(any) node, dept
 func (w *walker) skipped(property node) bool {
 	m, _, _ := w.l.resolved(property)
 	if w.mode == forRequest {
-		return asBool(m["readOnly"])
+		return jsonvalue.AsBool(m["readOnly"])
 	}
-	return asBool(m["writeOnly"])
+	return jsonvalue.AsBool(m["writeOnly"])
 }
 
 func (w *walker) object(m map[string]any, here func(any) node, depth int) (any, bool) {
 	result := &ordered{vals: map[string]any{}}
-	properties := asMap(m["properties"])
+	properties := jsonvalue.AsMap(m["properties"])
 	required := map[string]bool{}
-	for _, name := range asList(m["required"]) {
-		required[asString(name)] = true
+	for _, name := range jsonvalue.AsList(m["required"]) {
+		required[jsonvalue.AsString(name)] = true
 	}
-	names := sortedKeys(properties)
+	names := jsonvalue.SortedKeys(properties)
 	sort.SliceStable(names, func(i, j int) bool { return required[names[i]] && !required[names[j]] })
 	for _, name := range names {
 		property := here(properties[name])
@@ -246,7 +247,7 @@ func (w *walker) object(m map[string]any, here func(any) node, depth int) (any, 
 		}
 	}
 	if len(result.keys) == 0 {
-		if extra := asMap(m["additionalProperties"]); extra != nil {
+		if extra := jsonvalue.AsMap(m["additionalProperties"]); extra != nil {
 			if value, ok := w.value(here(extra), depth+1); ok {
 				result.set("additionalProp1", value)
 			}
@@ -263,7 +264,7 @@ func (w *walker) credential(name string, value any) any {
 }
 
 func (w *walker) array(m map[string]any, here func(any) node, depth int) (any, bool) {
-	if prefix := asList(m["prefixItems"]); len(prefix) > 0 {
+	if prefix := jsonvalue.AsList(m["prefixItems"]); len(prefix) > 0 {
 		items := make([]any, 0, len(prefix))
 		for _, item := range prefix {
 			if value, ok := w.value(here(item), depth+1); ok {
@@ -295,7 +296,7 @@ var stringFormats = map[string]string{
 }
 
 func stringExample(m map[string]any) string {
-	if value, ok := stringFormats[asString(m["format"])]; ok {
+	if value, ok := stringFormats[jsonvalue.AsString(m["format"])]; ok {
 		return value
 	}
 	return "string"
@@ -328,7 +329,7 @@ func xmlText(name string, value any, indent int) string {
 		return fmt.Sprintf("%s<%s>\n%s%s</%s>\n", pad, name, inner.String(), pad, name)
 	case map[string]any:
 		object := &ordered{vals: map[string]any{}}
-		for _, key := range sortedKeys(typed) {
+		for _, key := range jsonvalue.SortedKeys(typed) {
 			object.set(key, typed[key])
 		}
 		return xmlText(name, object, indent)

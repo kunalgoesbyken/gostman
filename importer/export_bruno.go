@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/kunalgoesbyken/gostman/engine"
+	"github.com/kunalgoesbyken/gostman/jsonvalue"
 	"github.com/kunalgoesbyken/gostman/workspace"
 )
 
@@ -375,5 +376,5 @@ func environmentVariables(environment workspace.Environment) ([]bruEntry, []stri
 			entries = append(entries, bruEntry{Key: candidate.Key, Value: candidate.Value, Enabled: meta[candidate.Key]["enabled"] != false})
 		}
 	}
-	return entries, sortedKeys(secrets)
+	return entries, jsonvalue.SortedKeys(secrets)
 }

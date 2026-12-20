@@ -5,6 +5,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/kunalgoesbyken/gostman/jsonvalue"
 	"github.com/kunalgoesbyken/gostman/locales"
 )
 
@@ -125,7 +126,7 @@ func (c *collector) readHTTPEnvironments(docs []document) {
 		}
 		for _, name := range set.order {
 			draft := environmentDraft{name: name}
-			for _, key := range sortedKeys(set.values[name]) {
+			for _, key := range jsonvalue.SortedKeys(set.values[name]) {
 				draft.variables = append(draft.variables, envVariable{name: key, value: set.values[name][key], enabled: true, secret: set.secrets[name][key]})
 			}
 			c.addDraftEnvironments([]environmentDraft{draft})
@@ -140,7 +141,7 @@ func (c *collector) collectEnvironments(set *httpEnvironments, doc document) {
 	}
 	secret := isPrivateEnvironment(doc.file.Name)
 	shared := c.plainValues(doc.file.Name, sharedEnvironment, object(root[sharedEnvironment]))
-	for _, name := range sortedKeys(root) {
+	for _, name := range jsonvalue.SortedKeys(root) {
 		if strings.HasPrefix(name, systemMark) {
 			continue
 		}
@@ -151,7 +152,7 @@ func (c *collector) collectEnvironments(set *httpEnvironments, doc document) {
 
 func (c *collector) plainValues(file, environment string, entries map[string]any) map[string]string {
 	values := map[string]string{}
-	for _, key := range sortedKeys(entries) {
+	for _, key := range jsonvalue.SortedKeys(entries) {
 		if object(entries[key]) != nil || list(entries[key]) != nil {
 			c.skip(locales.ImporterHttpEnvironmentValue, locales.Params{"file": file, "key": key, "environment": environment})
 			continue
@@ -192,13 +193,4 @@ func (s *httpEnvironments) add(name string, values map[string]string, secret boo
 			s.secrets[name][key] = true
 		}
 	}
-}
-
-func sortedKeys[V any](values map[string]V) []string {
-	keys := make([]string, 0, len(values))
-	for key := range values {
-		keys = append(keys, key)
-	}
-	sort.Strings(keys)
-	return keys
 }

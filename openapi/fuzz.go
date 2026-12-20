@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/kunalgoesbyken/gostman/engine"
+	"github.com/kunalgoesbyken/gostman/jsonvalue"
 )
 
 type Input struct {
@@ -72,7 +73,7 @@ func (d *Document) bodyTarget(o *Operation, b *bundler, target *Target) {
 		return
 	}
 	body, doc, _ := d.l.resolved(d.l.child(o.op, "requestBody"))
-	content := asMap(body["content"])
+	content := jsonvalue.AsMap(body["content"])
 	contentType := pickContentType(content)
 	if bodyKind(contentType) != engine.BodyJSON {
 		return
@@ -82,7 +83,7 @@ func (d *Document) bodyTarget(o *Operation, b *bundler, target *Target) {
 	if schema == nil {
 		return
 	}
-	target.Body = &Input{Name: "body", In: "body", Required: asBool(body["required"]), Schema: schema}
+	target.Body = &Input{Name: "body", In: "body", Required: jsonvalue.AsBool(body["required"]), Schema: schema}
 	target.ContentType = contentType
 }
 
@@ -90,10 +91,10 @@ func (t Targets) Resolve(ref string) (map[string]any, bool) {
 	if !strings.HasPrefix(ref, "#") {
 		return nil, false
 	}
-	found, err := walkPointer(t.Root, strings.TrimPrefix(ref, "#"))
+	found, err := jsonvalue.Walk(t.Root, strings.TrimPrefix(ref, "#"))
 	if err != nil {
 		return nil, false
 	}
-	schema := asMap(found)
+	schema := jsonvalue.AsMap(found)
 	return schema, schema != nil
 }

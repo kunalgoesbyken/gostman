@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"sort"
 	"strings"
+
+	"github.com/kunalgoesbyken/gostman/jsonvalue"
 )
 
 var methods = []string{"get", "put", "post", "delete", "options", "head", "patch", "trace"}
@@ -52,14 +54,14 @@ func newSpec(ctx context.Context, root map[string]any) (*Spec, error) {
 }
 
 func (s *Spec) detectVersion() error {
-	if swagger := asString(s.Root["swagger"]); swagger != "" {
+	if swagger := jsonvalue.AsString(s.Root["swagger"]); swagger != "" {
 		if !strings.HasPrefix(swagger, "2") {
 			return fmt.Errorf("Swagger %s is not supported", swagger)
 		}
 		s.V2 = true
 		return nil
 	}
-	version := asString(s.Root["openapi"])
+	version := jsonvalue.AsString(s.Root["openapi"])
 	if version == "" {
 		return errors.New("this is not an OpenAPI document: it has no \"openapi\" or \"swagger\" field")
 	}
@@ -70,7 +72,7 @@ func (s *Spec) detectVersion() error {
 }
 
 func (s *Spec) readOperations() {
-	paths := asMap(s.Root["paths"])
+	paths := jsonvalue.AsMap(s.Root["paths"])
 	for path := range paths {
 		if !strings.HasPrefix(path, "x-") {
 			s.Paths = append(s.Paths, path)
@@ -107,14 +109,14 @@ func (s *Spec) Parameters(op Operation) []Parameter {
 
 func (s *Spec) parametersOf(holder map[string]any, at string) []Parameter {
 	var found []Parameter
-	for index, raw := range asList(holder["parameters"]) {
+	for index, raw := range jsonvalue.AsList(holder["parameters"]) {
 		data := s.resolve(raw)
 		if data == nil {
 			continue
 		}
 		found = append(found, Parameter{
-			Name:    asString(data["name"]),
-			In:      asString(data["in"]),
+			Name:    jsonvalue.AsString(data["name"]),
+			In:      jsonvalue.AsString(data["in"]),
 			Pointer: fmt.Sprintf("%s/parameters/%d", at, index),
 		})
 	}
@@ -123,7 +125,7 @@ func (s *Spec) parametersOf(holder map[string]any, at string) []Parameter {
 
 func (s *Spec) SecuritySchemes() map[string]any {
 	if s.V2 {
-		return asMap(s.Root["securityDefinitions"])
+		return jsonvalue.AsMap(s.Root["securityDefinitions"])
 	}
-	return asMap(asMap(s.Root["components"])["securitySchemes"])
+	return jsonvalue.AsMap(jsonvalue.AsMap(s.Root["components"])["securitySchemes"])
 }

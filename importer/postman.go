@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/kunalgoesbyken/gostman/engine"
+	"github.com/kunalgoesbyken/gostman/jsonvalue"
 	"github.com/kunalgoesbyken/gostman/locales"
 	"github.com/kunalgoesbyken/gostman/workspace"
 )
@@ -175,7 +176,7 @@ func (c *collector) postmanOptions(name string, behavior map[string]any) engine.
 		c.flag(locales.ImporterTlsKept, name)
 	}
 	var unmatched []string
-	for _, key := range sortedKeys(behavior) {
+	for _, key := range jsonvalue.SortedKeys(behavior) {
 		if !mappedBehaviors[key] && behavior[key] != nil && behavior[key] != false {
 			unmatched = append(unmatched, key)
 		}

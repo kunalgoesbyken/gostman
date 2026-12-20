@@ -4,6 +4,8 @@ import (
 	"net/url"
 	"slices"
 	"strings"
+
+	"github.com/kunalgoesbyken/gostman/jsonvalue"
 )
 
 const (
@@ -71,7 +73,7 @@ func (d *Document) basePaths() []string {
 }
 
 func (d *Document) contractResponses(o *Operation, b *bundler) map[string]ContractResponse {
-	responses := asMap(asMap(o.op.v)["responses"])
+	responses := jsonvalue.AsMap(jsonvalue.AsMap(o.op.v)["responses"])
 	out := make(map[string]ContractResponse, len(responses))
 	for code, raw := range responses {
 		if strings.HasPrefix(code, extensionMark) || !validResponseKey(code) {
@@ -90,7 +92,7 @@ func (d *Document) contractResponses(o *Operation, b *bundler) map[string]Contra
 func (d *Document) IgnoredResponseKeys() []string {
 	var ignored []string
 	for _, op := range d.ops {
-		for code := range asMap(asMap(op.op.v)["responses"]) {
+		for code := range jsonvalue.AsMap(jsonvalue.AsMap(op.op.v)["responses"]) {
 			if !strings.HasPrefix(code, extensionMark) && !validResponseKey(code) {
 				ignored = append(ignored, op.Method+" "+op.Path+": "+code)
 			}
@@ -114,7 +116,7 @@ func validResponseKey(code string) bool {
 
 func (d *Document) contractContent(response map[string]any, doc *docCtx, b *bundler) map[string]any {
 	content := map[string]any{}
-	for mediaType, raw := range asMap(response["content"]) {
+	for mediaType, raw := range jsonvalue.AsMap(response["content"]) {
 		media, mediaDoc, _ := d.l.resolved(node{v: raw, d: doc})
 		schema, ok := media["schema"]
 		if !ok {
@@ -164,11 +166,11 @@ func (b *bundler) schema(n node, depth int) any {
 		child := node{v: value, d: n.d}
 		switch {
 		case key == "$ref":
-			b.keep(asString(value))
+			b.keep(jsonvalue.AsString(value))
 			out[key] = value
 		case schemaMapKeywords[key]:
 			out[key] = b.schemaMap(child, depth)
-		case schemaListKeywords[key], key == "items" && asList(value) != nil:
+		case schemaListKeywords[key], key == "items" && jsonvalue.AsList(value) != nil:
 			out[key] = b.schemaList(child, depth)
 		case schemaValueKeywords[key], key == "items":
 			out[key] = b.schema(child, depth+1)
@@ -185,8 +187,8 @@ func (b *bundler) schema(n node, depth int) any {
 }
 
 func (b *bundler) discriminator(n node) map[string]any {
-	source := asMap(n.v)
-	name := asString(source["propertyName"])
+	source := jsonvalue.AsMap(n.v)
+	name := jsonvalue.AsString(source["propertyName"])
 	if text, isText := n.v.(string); isText {
 		name = text
 	}
@@ -194,8 +196,8 @@ func (b *bundler) discriminator(n node) map[string]any {
 		return nil
 	}
 	mapping := map[string]any{}
-	for value, target := range asMap(source["mapping"]) {
-		ref := asString(target)
+	for value, target := range jsonvalue.AsMap(source["mapping"]) {
+		ref := jsonvalue.AsString(target)
 		if !strings.Contains(ref, "/") {
 			ref = schemasPointer + ref
 		}
@@ -208,7 +210,7 @@ func (b *bundler) discriminator(n node) map[string]any {
 }
 
 func (b *bundler) schemaMap(n node, depth int) map[string]any {
-	source := asMap(n.v)
+	source := jsonvalue.AsMap(n.v)
 	out := make(map[string]any, len(source))
 	for key, value := range source {
 		out[key] = b.schema(node{v: value, d: n.d}, depth+1)
@@ -217,7 +219,7 @@ func (b *bundler) schemaMap(n node, depth int) map[string]any {
 }
 
 func (b *bundler) schemaList(n node, depth int) []any {
-	source := asList(n.v)
+	source := jsonvalue.AsList(n.v)
 	out := make([]any, len(source))
 	for index, value := range source {
 		out[index] = b.schema(node{v: value, d: n.d}, depth+1)
@@ -238,7 +240,7 @@ func (b *bundler) finish() {
 	for len(b.queue) > 0 {
 		pointer := b.queue[0]
 		b.queue = b.queue[1:]
-		target, err := walkPointer(b.l.main.root, pointer)
+		target, err := jsonvalue.Walk(b.l.main.root, pointer)
 		if err != nil {
 			b.l.warn("Could not resolve #" + pointer + ": " + err.Error())
 			continue
@@ -251,7 +253,7 @@ func place(root map[string]any, pointer string, value any) {
 	tokens := strings.Split(strings.TrimPrefix(pointer, "/"), "/")
 	current := root
 	for _, raw := range tokens[:len(tokens)-1] {
-		token := unescapeToken(raw)
+		token := jsonvalue.Unescape(raw)
 		next, ok := current[token].(map[string]any)
 		if !ok {
 			next = map[string]any{}
@@ -259,7 +261,7 @@ func place(root map[string]any, pointer string, value any) {
 		}
 		current = next
 	}
-	current[unescapeToken(tokens[len(tokens)-1])] = value
+	current[jsonvalue.Unescape(tokens[len(tokens)-1])] = value
 }
 
 func (c Contract) Index() Contract {
@@ -294,11 +296,11 @@ func (r *referenceCopier) follow(ref string) {
 	}
 	r.seen[ref] = true
 	pointer := strings.TrimPrefix(ref, "#")
-	target, err := walkPointer(r.source, pointer)
+	target, err := jsonvalue.Walk(r.source, pointer)
 	if err != nil {
 		return
 	}
-	if _, missing := walkPointer(r.root, pointer); missing != nil {
+	if _, missing := jsonvalue.Walk(r.root, pointer); missing != nil {
 		place(r.root, pointer, target)
 	}
 	r.visit(target)
