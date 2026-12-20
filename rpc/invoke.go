@@ -130,7 +130,9 @@ func (s *session) call(ctx context.Context, call Call, limit int64) (*exchange, 
 	cancel()
 
 	result.header, _ = stream.Header()
-	result.trailer = stream.Trailer()
+	if !result.truncated {
+		result.trailer = stream.Trailer()
+	}
 	return result, nil
 }
 

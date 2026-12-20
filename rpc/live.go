@@ -189,11 +189,13 @@ func (l *Live) receive(timed, parent context.Context, halt context.CancelFunc, p
 		l.showHeaders()
 	}
 	header, _ := l.stream.Header()
+	var trailer metadata.MD
 	if reason == "" {
+		trailer = l.stream.Trailer()
 		reason = endReason(timed, parent, last)
 	}
 	outcome := Outcome{Code: int(last.Code()), Name: codeName(last.Code()), Message: last.Message(), Reason: reason, Messages: count}
-	return outcome, header, l.stream.Trailer()
+	return outcome, header, trailer
 }
 
 func (l *Live) showHeaders() {

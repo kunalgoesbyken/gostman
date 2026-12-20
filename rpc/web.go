@@ -36,6 +36,9 @@ const (
 	flagTrailers    = 0x80
 	flagEndStream   = 0x02
 
+	headerContentType    = "Content-Type"
+	headerAccept         = "Accept"
+	headerGRPCWeb        = "X-Grpc-Web"
 	headerConnectVersion = "Connect-Protocol-Version"
 	headerConnectTimeout = "Connect-Timeout-Ms"
 )
@@ -230,7 +233,7 @@ func (w *webCall) request(ctx context.Context, outgoing metadata.MD) (*http.Requ
 			request.Header.Add(key, value)
 		}
 	}
-	request.Header.Set("Content-Type", w.contentType())
+	request.Header.Set(headerContentType, w.contentType())
 	if w.transport == engine.TransportConnect {
 		request.Header.Set(headerConnectVersion, "1")
 		if deadline, ok := ctx.Deadline(); ok {
@@ -238,8 +241,8 @@ func (w *webCall) request(ctx context.Context, outgoing metadata.MD) (*http.Requ
 		}
 		return request, nil
 	}
-	request.Header.Set("Accept", w.contentType())
-	request.Header.Set("X-Grpc-Web", "1")
+	request.Header.Set(headerAccept, w.contentType())
+	request.Header.Set(headerGRPCWeb, "1")
 	return request, nil
 }
 
@@ -271,7 +274,7 @@ func toMD(header http.Header) metadata.MD {
 }
 
 func (w *webCall) readGRPCWeb(response *http.Response, raw []byte, result *exchange) error {
-	if w.transport == engine.TransportGRPCWebText || strings.Contains(response.Header.Get("Content-Type"), "grpc-web-text") {
+	if w.transport == engine.TransportGRPCWebText || strings.Contains(response.Header.Get(headerContentType), "grpc-web-text") {
 		if result.truncated {
 			text := strings.Join(strings.Fields(string(raw)), "")
 			raw = []byte(text[:len(text)/4*4])
@@ -393,7 +396,7 @@ func httpCode(httpStatus int) codes.Code {
 }
 
 func (w *webCall) readConnect(response *http.Response, raw []byte, result *exchange) error {
-	if strings.HasPrefix(response.Header.Get("Content-Type"), contentConnectEnv) {
+	if strings.HasPrefix(response.Header.Get(headerContentType), contentConnectEnv) {
 		if response.StatusCode != http.StatusOK {
 			result.status = connectStatus(raw, response.StatusCode)
 			return nil

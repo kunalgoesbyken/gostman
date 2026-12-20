@@ -40,14 +40,14 @@ func direct(reason string) proxyVerdict {
 func (n *Network) plan(setting Proxy) (*proxyPlan, error) {
 	n.mu.Lock()
 	defer n.mu.Unlock()
-	if made, ok := n.plans[setting]; ok {
+	if made, ok := n.plans.Get(setting); ok {
 		return made, nil
 	}
 	made, err := n.build(setting)
 	if err != nil {
 		return nil, err
 	}
-	n.plans[setting] = made
+	n.plans.Put(setting, made)
 	return made, nil
 }
 

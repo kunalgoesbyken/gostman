@@ -25,6 +25,8 @@ type jsonWebKey struct {
 	Y     string `json:"y"`
 }
 
+const uncompressedPoint = 4
+
 var jwkCurves = map[string]elliptic.Curve{
 	"P-256": elliptic.P256(),
 	"P-384": elliptic.P384(),
@@ -78,12 +80,31 @@ func parseJWK(text string) (crypto.Signer, error) {
 	return nil, fmt.Errorf("the JWK type %q is not supported; use RSA or EC", key.Type)
 }
 
-func jwkNumber(label, value string) (*big.Int, error) {
+func jwkBytes(label, value string) ([]byte, error) {
 	raw, err := base64.RawURLEncoding.DecodeString(strings.TrimRight(value, "="))
 	if err != nil || len(raw) == 0 {
 		return nil, fmt.Errorf("the JWK member %s is missing or not base64url", label)
 	}
+	return raw, nil
+}
+
+func jwkNumber(label, value string) (*big.Int, error) {
+	raw, err := jwkBytes(label, value)
+	if err != nil {
+		return nil, err
+	}
 	return new(big.Int).SetBytes(raw), nil
+}
+
+func jwkFixed(label, value string, size int) ([]byte, error) {
+	raw, err := jwkBytes(label, value)
+	if err != nil {
+		return nil, err
+	}
+	if len(raw) > size {
+		return nil, fmt.Errorf("the JWK member %s is longer than the curve allows", label)
+	}
+	return append(make([]byte, size-len(raw)), raw...), nil
 }
 
 func (k jsonWebKey) rsaKey() (*rsa.PrivateKey, error) {
@@ -112,17 +133,22 @@ func (k jsonWebKey) ecKey() (*ecdsa.PrivateKey, error) {
 	if !known {
 		return nil, fmt.Errorf("the JWK curve %q is not supported; use P-256, P-384 or P-521", k.Curve)
 	}
-	x, err := jwkNumber("x", k.X)
-	if err != nil {
-		return nil, err
+	size := (curve.Params().BitSize + 7) / 8
+	members := make([][]byte, 0, 3)
+	for _, member := range []struct{ label, value string }{{"x", k.X}, {"y", k.Y}, {"d", k.D}} {
+		raw, err := jwkFixed(member.label, member.value, size)
+		if err != nil {
+			return nil, err
+		}
+		members = append(members, raw)
 	}
-	y, err := jwkNumber("y", k.Y)
+	private, err := ecdsa.ParseRawPrivateKey(curve, members[2])
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("the JWK is not a valid EC key: %w", err)
 	}
-	d, err := jwkNumber("d", k.D)
-	if err != nil {
-		return nil, err
+	public, err := ecdsa.ParseUncompressedPublicKey(curve, append([]byte{uncompressedPoint}, append(members[0], members[1]...)...))
+	if err != nil || !public.Equal(&private.PublicKey) {
+		return nil, fmt.Errorf("the JWK public part (x, y) does not belong to its private part (d)")
 	}
-	return &ecdsa.PrivateKey{PublicKey: ecdsa.PublicKey{Curve: curve, X: x, Y: y}, D: d}, nil
+	return private, nil
 }

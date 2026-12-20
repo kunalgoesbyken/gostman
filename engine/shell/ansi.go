@@ -2,8 +2,11 @@ package shell
 
 import (
 	"strconv"
+	"strings"
 	"unicode"
 )
+
+const digitSymbols = "0123456789abcdef"
 
 var ansiCharacters = map[rune]string{
 	'n': "\n", 't': "\t", 'r': "\r", 'a': "\a", 'b': "\b", 'f': "\f", 'v': "\v", 'e': "\x1b", 'E': "\x1b",
@@ -49,6 +52,5 @@ func ansiNumber(runes []rune, start, base, digits int) (string, int, bool) {
 }
 
 func isDigitIn(char rune, base int) bool {
-	_, err := strconv.ParseUint(string(char), base, 8)
-	return err == nil
+	return strings.ContainsRune(digitSymbols[:base], unicode.ToLower(char))
 }

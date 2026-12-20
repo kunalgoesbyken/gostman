@@ -32,11 +32,10 @@ type httpLink struct {
 }
 
 func newClient(options engine.Options, layers []engine.Layer, use *engine.ProxyUse, policy engine.Policy) *http.Client {
-	client := &http.Client{Transport: policy.TransportFor(options, layers, use)}
-	if options.NoFollowRedirects {
-		client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	return &http.Client{
+		Transport:     policy.TransportFor(options, layers, use),
+		CheckRedirect: engine.RedirectPolicy(options.NoFollowRedirects, nil),
 	}
-	return client
 }
 
 func setDefault(header http.Header, name, value string) {

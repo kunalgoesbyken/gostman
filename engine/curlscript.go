@@ -37,7 +37,7 @@ func scriptCommands(script string, emit func(shell.Command) bool) {
 	}
 	position := 0
 	for _, line := range cmdLines(cmdUnescapeQuotes(script, true)) {
-		tokens := crtSplit(line)
+		tokens := splitWindowsCommandLine(line)
 		if len(tokens) == 0 {
 			continue
 		}

@@ -2,10 +2,17 @@
 
 package proxy
 
-import "os/exec"
+import (
+	"context"
+	"os/exec"
+)
+
+const scutilCommand = "/usr/sbin/scutil"
 
 func read() (Settings, bool) {
-	output, err := exec.Command("/usr/sbin/scutil", "--proxy").Output()
+	ctx, cancel := context.WithTimeout(context.Background(), commandTimeout)
+	defer cancel()
+	output, err := exec.CommandContext(ctx, scutilCommand, "--proxy").Output()
 	if err != nil {
 		return Settings{}, false
 	}

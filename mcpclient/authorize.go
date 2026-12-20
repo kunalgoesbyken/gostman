@@ -162,8 +162,11 @@ func DiscoverAuthorization(ctx context.Context, query AuthQuery, policy engine.P
 	ctx, cancel := policy.WithTimeout(ctx, query.Target.Options)
 	defer cancel()
 	d := &discovery{
-		ctx:     ctx,
-		client:  &http.Client{Transport: policy.Transport(query.Target.Options.InsecureTLS)},
+		ctx: ctx,
+		client: &http.Client{
+			Transport:     policy.Transport(query.Target.Options.InsecureTLS),
+			CheckRedirect: engine.RedirectPolicy(query.Target.Options.NoFollowRedirects, nil),
+		},
 		query:   query,
 		current: query.Target.Auth.OAuth2,
 		plan:    AuthPlan{Steps: []AuthStep{}},

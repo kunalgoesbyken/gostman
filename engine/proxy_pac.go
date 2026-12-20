@@ -55,20 +55,46 @@ func pacVerdict(entry pac.Entry) (proxyVerdict, error) {
 }
 
 func (n *Network) pacScript(ctx context.Context, address string) (*pac.Script, error) {
+	if script, fresh := n.freshPAC(address); fresh {
+		return script, nil
+	}
+	flight := n.pacFlights.DoChan(address, func() (any, error) {
+		return n.refreshPAC(context.WithoutCancel(ctx), address)
+	})
+	select {
+	case result := <-flight:
+		if result.Err != nil {
+			return nil, result.Err
+		}
+		return result.Val.(*pac.Script), nil
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
+}
+
+func (n *Network) freshPAC(address string) (*pac.Script, bool) {
 	n.pacMu.Lock()
 	defer n.pacMu.Unlock()
-	known, found := n.pacs[address]
-	if found && time.Since(known.fetched) < pacLifetime {
-		return known.script, nil
+	known, found := n.pacs.Get(address)
+	if !found || time.Since(known.fetched) >= pacLifetime {
+		return nil, false
 	}
+	return known.script, true
+}
+
+func (n *Network) refreshPAC(ctx context.Context, address string) (*pac.Script, error) {
 	script, err := n.fetchPAC(ctx, address)
+	n.pacMu.Lock()
+	defer n.pacMu.Unlock()
+	known, found := n.pacs.Get(address)
 	if err != nil && found {
+		known.fetched = time.Now()
 		return known.script, nil
 	}
 	if err != nil {
 		return nil, err
 	}
-	n.pacs[address] = &pacEntry{script: script, fetched: time.Now()}
+	n.pacs.Put(address, &pacEntry{script: script, fetched: time.Now()})
 	return script, nil
 }
 
@@ -99,7 +125,7 @@ func (n *Network) readPAC(ctx context.Context, address string) (string, error) {
 	}
 	defer response.Body.Close()
 	if response.StatusCode != http.StatusOK {
-		return "", &http.ProtocolError{ErrorString: response.Status}
+		return "", errors.New(response.Status)
 	}
 	body, err := io.ReadAll(io.LimitReader(response.Body, pacMaxBytes+1))
 	if err != nil || len(body) > pacMaxBytes {

@@ -64,7 +64,7 @@ var curlSwitches = map[string]string{
 	"-I": "head", "--head": "head",
 	"-g": "globoff", "--globoff": "globoff",
 	"--http1.1": "http1", "--http2": "http2", "--http2-prior-knowledge": "http2",
-	"--negotiate": "negotiate",
+	"--negotiate":       "negotiate",
 	"--proxy-negotiate": "proxy-negotiate", "--proxy-ntlm": "proxy-ntlm",
 }
 
@@ -536,7 +536,7 @@ func isCurlProgram(token string) bool {
 func splitCommand(command string) ([]string, error) {
 	command = strings.ReplaceAll(command, "\r\n", "\n")
 	if isCmdCommand(command) {
-		return crtSplit(cmdUnescape(command)), nil
+		return splitWindowsCommandLine(cmdUnescape(command)), nil
 	}
 	return shell.Split(command)
 }
@@ -589,7 +589,7 @@ func escapedQuote(runes []rune, at int) bool {
 	return count%2 == 1
 }
 
-func crtSplit(command string) []string {
+func splitWindowsCommandLine(command string) []string {
 	var (
 		tokens  []string
 		current strings.Builder

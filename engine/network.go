@@ -10,7 +10,9 @@ import (
 	"sync"
 	"time"
 
+	"github.com/kunalgoesbyken/gostman/engine/lru"
 	"github.com/kunalgoesbyken/gostman/engine/proxy"
+	"golang.org/x/sync/singleflight"
 )
 
 const (
@@ -32,18 +34,18 @@ type ClientCertificate struct {
 }
 
 type NetworkConfig struct {
-	ProxyMode      string
-	ProxyURL       string
-	ProxyBypass    string
-	ProxySource    string
-	ProxyLevel     string
-	ProxyForced    bool
-	ProxyAuth      string
-	Authorities    []*x509.Certificate
-	Certificates   []ClientCertificate
-	Advice         Advice
-	Resolve        []HostResolution
-	IPFamily       string
+	ProxyMode    string
+	ProxyURL     string
+	ProxyBypass  string
+	ProxySource  string
+	ProxyLevel   string
+	ProxyForced  bool
+	ProxyAuth    string
+	Authorities  []*x509.Certificate
+	Certificates []ClientCertificate
+	Advice       Advice
+	Resolve      []HostResolution
+	IPFamily     string
 }
 
 type hostCertificate struct {
@@ -72,13 +74,14 @@ type Network struct {
 	family       string
 
 	mu         sync.Mutex
-	transports map[transportKey]*http.Transport
-	plans      map[Proxy]*proxyPlan
+	transports *lru.Cache[transportKey, *http.Transport]
+	plans      *lru.Cache[Proxy, *proxyPlan]
 	pacMu      sync.Mutex
-	pacs       map[string]*pacEntry
+	pacs       *lru.Cache[string, *pacEntry]
+	pacFlights singleflight.Group
 
 	shapersMu sync.Mutex
-	shapers   map[Profile]*shaper
+	shapers   *lru.Cache[Profile, *shaper]
 }
 
 const environmentProxySource = "the HTTPS_PROXY and HTTP_PROXY environment variables"
@@ -117,9 +120,10 @@ func NewNetwork(config NetworkConfig) (*Network, error) {
 		roots:       rootsFor(config.Authorities),
 		advice:      config.Advice,
 		resolutions: config.Resolve,
-		transports:  map[transportKey]*http.Transport{},
-		plans:       map[Proxy]*proxyPlan{},
-		pacs:        map[string]*pacEntry{},
+		transports:  lru.New[transportKey, *http.Transport](transportCacheSize, (*http.Transport).CloseIdleConnections),
+		plans:       lru.New[Proxy, *proxyPlan](planCacheSize, nil),
+		pacs:        lru.New[string, *pacEntry](pacCacheSize, nil),
+		shapers:     lru.New[Profile, *shaper](shaperCacheSize, nil),
 	}
 	base, err := network.plan(config.setting())
 	if err != nil {
@@ -195,7 +199,7 @@ func (n *Network) transport(key transportKey) *http.Transport {
 	n.mu.Lock()
 	defer n.mu.Unlock()
 
-	if transport, ok := n.transports[key]; ok {
+	if transport, ok := n.transports.Get(key); ok {
 		return transport
 	}
 	transport := &http.Transport{
@@ -215,7 +219,7 @@ func (n *Network) transport(key transportKey) *http.Transport {
 	if key.blockPrivate {
 		transport.Proxy = nil
 	}
-	n.transports[key] = transport
+	n.transports.Put(key, transport)
 	return transport
 }
 

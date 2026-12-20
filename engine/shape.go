@@ -135,14 +135,11 @@ func (s *shaper) latency() time.Duration {
 func (n *Network) shaperFor(profile Profile) *shaper {
 	n.shapersMu.Lock()
 	defer n.shapersMu.Unlock()
-	if n.shapers == nil {
-		n.shapers = map[Profile]*shaper{}
-	}
-	if found, ok := n.shapers[profile]; ok {
+	if found, ok := n.shapers.Get(profile); ok {
 		return found
 	}
 	made := newShaper(profile)
-	n.shapers[profile] = made
+	n.shapers.Put(profile, made)
 	return made
 }
 

@@ -39,8 +39,10 @@ type commandLink struct {
 	input   io.WriteCloser
 	stderr  *tail
 	done    chan struct{}
+	drained chan struct{}
 	lines   chan []byte
 	quit    chan struct{}
+	closing sync.Once
 	failure error
 }
 
@@ -171,11 +173,16 @@ func startCommand(ctx context.Context, args []string, environment []string, limi
 		input:   input,
 		stderr:  stderr,
 		done:    make(chan struct{}),
+		drained: make(chan struct{}),
 		lines:   make(chan []byte),
 		quit:    make(chan struct{}),
 	}
 	go started.pump(bufio.NewReader(output), limit)
 	go func() {
+		select {
+		case <-started.drained:
+		case <-started.quit:
+		}
 		process.Wait()
 		close(started.done)
 	}()
@@ -183,6 +190,7 @@ func startCommand(ctx context.Context, args []string, environment []string, limi
 }
 
 func (c *commandLink) pump(output *bufio.Reader, limit int64) {
+	defer close(c.drained)
 	defer close(c.lines)
 	for {
 		line, err := readLine(output, limit)
@@ -286,6 +294,10 @@ func (c *commandLink) deliver(_ context.Context, payload any) error {
 func (c *commandLink) established(string, string) {}
 
 func (c *commandLink) close() {
+	c.closing.Do(c.shutDown)
+}
+
+func (c *commandLink) shutDown() {
 	close(c.quit)
 	c.input.Close()
 	select {

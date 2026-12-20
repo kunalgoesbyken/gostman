@@ -8,13 +8,11 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"time"
 )
 
 const (
-	desktopCommandTimeout = 3 * time.Second
-	desktopReadLimit      = 64 << 10
-	gsettingsCommand      = "gsettings"
+	desktopReadLimit = 64 << 10
+	gsettingsCommand = "gsettings"
 )
 
 func read() (Settings, bool) {
@@ -32,7 +30,7 @@ func read() (Settings, bool) {
 }
 
 func readGnome() (Settings, bool) {
-	ctx, cancel := context.WithTimeout(context.Background(), desktopCommandTimeout)
+	ctx, cancel := context.WithTimeout(context.Background(), commandTimeout)
 	defer cancel()
 	command := exec.CommandContext(ctx, gsettingsCommand, "list-recursively", gnomeSchema)
 	pipe, err := command.StdoutPipe()

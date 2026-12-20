@@ -214,21 +214,9 @@ func newExchange(ctx context.Context, r Request, policy Policy, timeline *record
 
 	cookies := &cookieLog{now: time.Now()}
 	client := &http.Client{
-		Jar:       newJar(sentCookies(r), cookies.now),
-		Transport: authRoute(r, outgoing.URL, policy, timeline.wrap(policy.simulatedRoute(r.Options, profile, current, use))),
-		CheckRedirect: func(next *http.Request, via []*http.Request) error {
-			if r.Options.NoFollowRedirects {
-				return http.ErrUseLastResponse
-			}
-			if len(via) >= maxRedirects {
-				return locales.Errorf(locales.EngineRequestRedirects, locales.Params{"count": maxRedirects})
-			}
-			if originOf(next.URL) != originOf(via[0].URL) {
-				dropCredentials(next.Header)
-			}
-			cookies.record(next.Response)
-			return nil
-		},
+		Jar:           newJar(sentCookies(r), cookies.now),
+		Transport:     authRoute(r, outgoing.URL, policy, timeline.wrap(policy.simulatedRoute(r.Options, profile, current, use))),
+		CheckRedirect: RedirectPolicy(r.Options.NoFollowRedirects, cookies.record),
 	}
 	setup := &exchangeSetup{request: outgoing, client: client, cookies: cookies, unresolved: prepared.Unresolved, sentRequest: sentRequestOf(prepared, outgoing, r), simulation: current, proxy: use}
 	if policy.RecordBody {
@@ -252,6 +240,24 @@ func sentBodyWithin(body []byte, contentType string, limit int) *SentBody {
 	}
 	text, encoding := EncodeBody(body, truncated)
 	return &SentBody{Body: text, BodyEncoding: encoding, ContentType: MediaType(contentType, body), Size: size, Truncated: truncated}
+}
+
+func RedirectPolicy(noFollow bool, observe func(*http.Response)) func(next *http.Request, via []*http.Request) error {
+	return func(next *http.Request, via []*http.Request) error {
+		if noFollow {
+			return http.ErrUseLastResponse
+		}
+		if len(via) >= maxRedirects {
+			return locales.Errorf(locales.EngineRequestRedirects, locales.Params{"count": maxRedirects})
+		}
+		if originOf(next.URL) != originOf(via[0].URL) {
+			dropCredentials(next.Header)
+		}
+		if observe != nil {
+			observe(next.Response)
+		}
+		return nil
+	}
 }
 
 func dropCredentials(header http.Header) {
