@@ -632,8 +632,9 @@ export
 Exit codes:
   0  every request and check passed; for a flow, it reached its end (scan,
      lint, load: no threshold reached)
-  1  a check, a script or an MCP tool call failed, or the run was interrupted
-     (scan, lint, load: a threshold was reached)
+  1  a check, a script or an MCP tool call failed, the run was interrupted, or
+     the report or output could not be written (scan, lint, load: a threshold
+     was reached)
   2  the command or the input is wrong
   3  a request got no response: it could not be sent, the connection failed
      or timed out (run and send)

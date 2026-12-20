@@ -333,7 +333,7 @@ func textMutations(schema map[string]any) []mutation {
 	found := []mutation{
 		{"empty string", "boundary", ""},
 		{"very long string", "boundary", strings.Repeat("a", longText)},
-		{"unicode string", "boundary", "‮☃\U0001F600\u0000"},
+		{"unicode string", "boundary", "\u202e☃\U0001F600\u0000"},
 	}
 	if least, ok := number(schema["minLength"]); ok && least > 0 && least <= maxTextLength {
 		found = append(found, mutation{"minLength", "boundary", padded("", int(least), int(least))})

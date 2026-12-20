@@ -48,6 +48,8 @@ gostman run shop --env Local
 
 Warnings and skipped items are printed after the counts. Open the new folder in the desktop app with **Open folder**. Your Bruno files are only read, never changed.
 
+A block inside a `.bru` file can hold blocks of its own, up to 8 levels deep; anything nested deeper is kept as plain text of its block instead of being read as a block.
+
 Hidden paths, `node_modules` and the folders listed under `ignore` in `bruno.json` (or `extensions.bruno.ignore` in `opencollection.yml`) are left out. The rest of the rules for imports, such as never turning off TLS verification, are in [Import, export and specs](import-export-and-specs.md#what-imports-never-do).
 
 ![The Import tab, where you drop a Bruno collection folder or choose files or a folder, pick a format or leave it on detect automatically, and read the summary before anything is added](../screenshots/import.webp)
