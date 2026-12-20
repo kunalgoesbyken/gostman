@@ -50,5 +50,5 @@ func keepUnseen[V any](w *Workspace, kind string, held map[string]V, kept map[st
 
 func (w *Workspace) beginListing() func() {
 	w.listings = map[string]map[string]bool{}
-	return func() { w.listings = nil }
+	return func() { w.listings, w.orders = nil, nil }
 }

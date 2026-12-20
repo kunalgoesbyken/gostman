@@ -141,6 +141,7 @@ const (
 	ErrorCancelled   = "cancelled"
 	ErrorBlocked     = "blocked"
 	ErrorUnavailable = "unavailable"
+	ErrorInternal    = "internal"
 )
 
 type Response struct {

@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/kunalgoesbyken/gostman/jsonvalue"
 	"github.com/kunalgoesbyken/gostman/redact"
 	"github.com/kunalgoesbyken/gostman/scan"
 	"github.com/kunalgoesbyken/gostman/workspace"
@@ -49,7 +50,7 @@ func withValues(text string, values map[string]string, overwrite bool) (string, 
 		positions[entry.Name] = index
 	}
 	written := map[string]string{}
-	for _, name := range sortedKeys(values) {
+	for _, name := range jsonvalue.SortedKeys(values) {
 		encoded, err := json.Marshal(values[name])
 		if err != nil {
 			return "", nil, err
@@ -231,7 +232,7 @@ func (d *Desk) setVariables(_ context.Context, current scene, arguments variable
 	if err := d.files.SaveEnvironments(environments); err != nil {
 		return variableChange{}, err
 	}
-	change.Set = sortedKeys(written)
+	change.Set = jsonvalue.SortedKeys(written)
 	if change.Revision, err = d.environmentRevision(name); err != nil {
 		return variableChange{}, err
 	}

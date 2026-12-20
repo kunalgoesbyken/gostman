@@ -10,10 +10,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/kunalgoesbyken/gostman/wait"
 	"github.com/kunalgoesbyken/gostman/engine"
+	"github.com/kunalgoesbyken/gostman/loader"
 	"github.com/kunalgoesbyken/gostman/monitor"
 	"github.com/kunalgoesbyken/gostman/runner"
+	"github.com/kunalgoesbyken/gostman/wait"
 )
 
 const (
@@ -179,7 +180,7 @@ func (i invocation) monitored(ctx context.Context, stored runner.Collection, war
 	for number := 1; ; number++ {
 		started := time.Now()
 		if number > 1 {
-			if reloaded, err := runner.Load(i.path); err == nil {
+			if reloaded, err := loader.Load(i.path); err == nil {
 				stored = reloaded
 			} else {
 				fmt.Fprintf(stderr, "warning: the collection was not reloaded, the previous copy is used: %s\n", err)

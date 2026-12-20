@@ -45,7 +45,7 @@ type connectionRecord struct {
 var (
 	errConnectionOff     = errors.New("turn it on under Secret managers to read from it")
 	errUnknownConnection = errors.New("add it under Secret managers")
-	errRestricted        = errors.New("This folder is not trusted yet, so secret manager references are not resolved. Open the folder menu in the header and choose Trust this folder.")
+	errRestricted        = errors.New("this folder is not trusted yet, so secret manager references are not resolved; open the folder menu in the header and choose Trust this folder")
 )
 
 var (

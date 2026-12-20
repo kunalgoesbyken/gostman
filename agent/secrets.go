@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/kunalgoesbyken/gostman/engine"
+	"github.com/kunalgoesbyken/gostman/jsonvalue"
 	"github.com/kunalgoesbyken/gostman/redact"
 	"github.com/kunalgoesbyken/gostman/runner"
 	"github.com/kunalgoesbyken/gostman/workspace"
@@ -101,7 +102,7 @@ func maskAuth(auth engine.Auth) engine.Auth {
 
 func variableNames(environment runner.Environment) []string {
 	values, _ := runner.EnvironmentValues(environment)
-	return sortedKeys(values)
+	return jsonvalue.SortedKeys(values)
 }
 
 func (c *Client) learnResolved(label, value string) {
@@ -231,6 +232,7 @@ func (c *Client) learnBody(bodyType, body, variables string) {
 	var document any
 	if json.Unmarshal([]byte(text), &document) != nil {
 		c.learnMarkup(text)
+		c.learnForm(text)
 		return
 	}
 	mapSensitive := redact.MapSensitive
@@ -265,6 +267,15 @@ func (c *Client) learnMarkup(text string) {
 			element = ""
 		case xml.CharData:
 			c.learnMember(element, strings.TrimSpace(string(node)))
+		}
+	}
+}
+
+func (c *Client) learnForm(text string) {
+	fields, _ := url.ParseQuery(text)
+	for name, values := range fields {
+		for _, value := range values {
+			c.learnMember(name, value)
 		}
 	}
 }

@@ -7,6 +7,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/kunalgoesbyken/gostman/jsonvalue"
 	"github.com/kunalgoesbyken/gostman/openapi"
 )
 
@@ -75,23 +76,23 @@ func (g *generator) flatten(schema map[string]any) map[string]any {
 func (g *generator) resolve(schema map[string]any, path trail) map[string]any {
 	switch {
 	case schema["$ref"] != nil:
-		ref := text(schema["$ref"])
+		ref := jsonvalue.AsString(schema["$ref"])
 		target, ok := g.targets.Resolve(ref)
 		next, allowed := path.follow(ref)
 		if !ok || !allowed {
 			return map[string]any{}
 		}
 		return g.resolve(target, next)
-	case len(list(schema["allOf"])) > 0:
+	case len(jsonvalue.AsList(schema["allOf"])) > 0:
 		next, allowed := path.descend()
 		if !allowed {
 			return map[string]any{}
 		}
 		return g.merged(schema, next)
-	case len(list(schema["oneOf"])) > 0:
-		return g.first(list(schema["oneOf"]), path)
-	case len(list(schema["anyOf"])) > 0:
-		return g.first(list(schema["anyOf"]), path)
+	case len(jsonvalue.AsList(schema["oneOf"])) > 0:
+		return g.first(jsonvalue.AsList(schema["oneOf"]), path)
+	case len(jsonvalue.AsList(schema["anyOf"])) > 0:
+		return g.first(jsonvalue.AsList(schema["anyOf"]), path)
 	}
 	return schema
 }
@@ -101,24 +102,24 @@ func (g *generator) first(options []any, path trail) map[string]any {
 	if !allowed {
 		return map[string]any{}
 	}
-	return g.resolve(object(options[0]), next)
+	return g.resolve(jsonvalue.AsMap(options[0]), next)
 }
 
 func (g *generator) merged(schema map[string]any, path trail) map[string]any {
 	out := map[string]any{}
 	properties := map[string]any{}
 	var required []any
-	parts := append([]any{without(schema, "allOf")}, list(schema["allOf"])...)
+	parts := append([]any{without(schema, "allOf")}, jsonvalue.AsList(schema["allOf"])...)
 	for _, part := range parts {
-		flat := g.resolve(object(part), path)
+		flat := g.resolve(jsonvalue.AsMap(part), path)
 		for key, value := range flat {
 			switch key {
 			case "properties":
-				for name, property := range object(value) {
+				for name, property := range jsonvalue.AsMap(value) {
 					properties[name] = property
 				}
 			case "required":
-				required = append(required, list(value)...)
+				required = append(required, jsonvalue.AsList(value)...)
 			default:
 				out[key] = value
 			}
@@ -139,7 +140,7 @@ func kindOf(schema map[string]any) string {
 		return declared
 	case []any:
 		for _, candidate := range declared {
-			if name := text(candidate); name != "null" {
+			if name := jsonvalue.AsString(candidate); name != "null" {
 				return name
 			}
 		}
@@ -150,7 +151,7 @@ func kindOf(schema map[string]any) string {
 	case schema["items"] != nil:
 		return "array"
 	}
-	if values := list(schema["enum"]); len(values) > 0 {
+	if values := jsonvalue.AsList(schema["enum"]); len(values) > 0 {
 		return kindOfValue(values[0])
 	}
 	return "string"
@@ -171,7 +172,7 @@ func (g *generator) valid(schema map[string]any, depth int) any {
 	if depth > maxDepth {
 		return nil
 	}
-	if values := list(schema["enum"]); len(values) > 0 {
+	if values := jsonvalue.AsList(schema["enum"]); len(values) > 0 {
 		return values[g.rng.Intn(len(values))]
 	}
 	if constant, ok := schema["const"]; ok {
@@ -246,7 +247,7 @@ func exclusive(schema map[string]any, keyword, limit string) bool {
 }
 
 func (g *generator) textOf(schema map[string]any) string {
-	if sample, ok := sampleFormats[text(schema["format"])]; ok {
+	if sample, ok := sampleFormats[jsonvalue.AsString(schema["format"])]; ok {
 		return sample
 	}
 	least := int(clamp(schema["minLength"], 0, maxTextLength))
@@ -271,24 +272,24 @@ func (g *generator) array(schema map[string]any, depth int) any {
 	}
 	items := make([]any, count)
 	for index := range items {
-		items[index] = g.valid(object(schema["items"]), depth+1)
+		items[index] = g.valid(jsonvalue.AsMap(schema["items"]), depth+1)
 	}
 	return items
 }
 
 func (g *generator) object(schema map[string]any, depth int) any {
 	out := map[string]any{}
-	properties := object(schema["properties"])
+	properties := jsonvalue.AsMap(schema["properties"])
 	for _, name := range sortedNames(properties) {
-		property := g.flatten(object(properties[name]))
+		property := g.flatten(jsonvalue.AsMap(properties[name]))
 		if property["readOnly"] == true {
 			continue
 		}
 		out[name] = g.valid(property, depth+1)
 	}
-	for _, name := range list(schema["required"]) {
-		if _, present := out[text(name)]; !present && text(name) != "" {
-			out[text(name)] = "sample"
+	for _, name := range jsonvalue.AsList(schema["required"]) {
+		if _, present := out[jsonvalue.AsString(name)]; !present && jsonvalue.AsString(name) != "" {
+			out[jsonvalue.AsString(name)] = "sample"
 		}
 	}
 	return out
@@ -300,7 +301,7 @@ func (g *generator) mutations(schema map[string]any, depth int) []mutation {
 		return nil
 	}
 	var found []mutation
-	if values := list(schema["enum"]); len(values) > 0 {
+	if values := jsonvalue.AsList(schema["enum"]); len(values) > 0 {
 		found = append(found, mutation{"value outside the enum", "invalid", "__not_in_enum__"})
 	}
 	switch kindOf(schema) {
@@ -342,7 +343,7 @@ func textMutations(schema map[string]any) []mutation {
 		found = append(found, mutation{"maxLength", "boundary", padded("", int(most), int(most))})
 		found = append(found, mutation{"above maxLength", "invalid", padded("", int(most)+1, int(most)+1)})
 	}
-	if format := text(schema["format"]); sampleFormats[format] != "" {
+	if format := jsonvalue.AsString(schema["format"]); sampleFormats[format] != "" {
 		found = append(found, mutation{"malformed " + format, "invalid", "not-a-" + format})
 	}
 	return found
@@ -373,9 +374,9 @@ func (g *generator) arrayMutations(schema map[string]any, depth int) []mutation 
 		found = append(found, mutation{"below minItems", "invalid", make([]any, int(least)-1)})
 	}
 	if most, ok := number(schema["maxItems"]); ok && most >= 0 && most < maxItems {
-		found = append(found, mutation{"above maxItems", "invalid", slices.Repeat([]any{g.valid(object(schema["items"]), depth+1)}, int(most)+1)})
+		found = append(found, mutation{"above maxItems", "invalid", slices.Repeat([]any{g.valid(jsonvalue.AsMap(schema["items"]), depth+1)}, int(most)+1)})
 	}
-	for _, inner := range g.mutations(object(schema["items"]), depth+1) {
+	for _, inner := range g.mutations(jsonvalue.AsMap(schema["items"]), depth+1) {
 		found = append(found, mutation{"item: " + inner.label, inner.kind, []any{inner.value}})
 	}
 	return found
@@ -384,14 +385,14 @@ func (g *generator) arrayMutations(schema map[string]any, depth int) []mutation 
 func (g *generator) objectMutations(schema map[string]any, depth int) []mutation {
 	var found []mutation
 	base, _ := g.valid(schema, depth).(map[string]any)
-	properties := object(schema["properties"])
+	properties := jsonvalue.AsMap(schema["properties"])
 	for _, name := range sortedNames(properties) {
-		for _, inner := range g.mutations(object(properties[name]), depth+1) {
+		for _, inner := range g.mutations(jsonvalue.AsMap(properties[name]), depth+1) {
 			found = append(found, mutation{name + ": " + inner.label, inner.kind, with(base, name, inner.value)})
 		}
 	}
-	for _, name := range list(schema["required"]) {
-		found = append(found, mutation{"missing " + text(name), "invalid", without(base, text(name))})
+	for _, name := range jsonvalue.AsList(schema["required"]) {
+		found = append(found, mutation{"missing " + jsonvalue.AsString(name), "invalid", without(base, jsonvalue.AsString(name))})
 	}
 	if schema["additionalProperties"] == false {
 		found = append(found, mutation{"unexpected property", "invalid", with(base, "__unexpected", 1)})
@@ -425,21 +426,6 @@ func without(base map[string]any, name string) map[string]any {
 		}
 	}
 	return out
-}
-
-func object(value any) map[string]any {
-	typed, _ := value.(map[string]any)
-	return typed
-}
-
-func list(value any) []any {
-	typed, _ := value.([]any)
-	return typed
-}
-
-func text(value any) string {
-	typed, _ := value.(string)
-	return typed
 }
 
 func number(value any) (float64, bool) {

@@ -13,6 +13,7 @@ import (
 	"github.com/kunalgoesbyken/gostman/agent"
 	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/kerberos"
+	"github.com/kunalgoesbyken/gostman/loader"
 	"github.com/kunalgoesbyken/gostman/responses"
 	"github.com/kunalgoesbyken/gostman/runner"
 	"github.com/kunalgoesbyken/gostman/workspace"
@@ -33,27 +34,37 @@ func (o overrides) Set(pair string) error {
 	return nil
 }
 
-type invocation struct {
-	path     string
-	flow     string
-	options  runner.Options
-	reports  []reporterSpec
-	redact   bool
-	secrets  map[string]bool
-	extras   runExtras
-	files    fileAccess
-	aws      awsAccess
-	contract string
-	network  *networkSettings
-	netsim   conditionFlags
-	monitor  monitorFlags
-	command  string
-	keep     bool
+type reachFlags struct {
+	files   fileAccess
+	aws     awsAccess
+	network *networkSettings
+}
 
-	netsimSeed uint64
-
+type contractFlags struct {
+	contract    string
 	coverage    bool
 	minCoverage float64
+}
+
+type simulation struct {
+	netsim     conditionFlags
+	netsimSeed uint64
+}
+
+type invocation struct {
+	reachFlags
+	contractFlags
+	simulation
+	path    string
+	flow    string
+	options runner.Options
+	reports []reporterSpec
+	redact  bool
+	secrets map[string]bool
+	extras  runExtras
+	monitor monitorFlags
+	command string
+	keep    bool
 }
 
 type runFlags struct {
@@ -262,7 +273,7 @@ func runCommand(arguments []string, stdout, stderr *os.File) int {
 }
 
 func (i invocation) launch(stdout, stderr *os.File) int {
-	stored, err := runner.Load(i.path)
+	stored, err := loader.Load(i.path)
 	if err != nil {
 		return complain(stderr, err)
 	}

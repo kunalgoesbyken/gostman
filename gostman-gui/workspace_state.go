@@ -153,19 +153,12 @@ func readWorkspaceStateFile() (workspaceState, error) {
 }
 
 func writeWorkspaceStateFile(state workspaceState) error {
-	if err := os.MkdirAll(appFolder, 0755); err != nil {
-		return fmt.Errorf("failed to create directory: %w", err)
-	}
 	encoded, err := json.MarshalIndent(state, "", " ")
 	if err != nil {
 		return fmt.Errorf("failed to encode the list of folders: %w", err)
 	}
-	temporary := workspaceStatePath() + ".tmp"
-	if err := os.WriteFile(temporary, encoded, 0600); err != nil {
+	if err := replacePrivateFile(workspaceStatePath(), encoded); err != nil {
 		return fmt.Errorf("failed to write the list of folders: %w", err)
-	}
-	if err := os.Rename(temporary, workspaceStatePath()); err != nil {
-		return fmt.Errorf("failed to replace the list of folders: %w", err)
 	}
 	return nil
 }

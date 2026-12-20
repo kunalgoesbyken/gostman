@@ -3,18 +3,12 @@ package runner
 import (
 	"encoding/json"
 	"fmt"
-	"os"
 	"strings"
 
 	"github.com/kunalgoesbyken/gostman/workspace"
 )
 
-func isDirectory(path string) bool {
-	info, err := os.Stat(path)
-	return err == nil && info.IsDir()
-}
-
-func loadWorkspace(root string) (Collection, error) {
+func LoadWorkspace(root string) (Collection, error) {
 	state, err := workspace.Inspect(root)
 	if err != nil {
 		return Collection{}, fmt.Errorf("cannot read the workspace: %w", err)

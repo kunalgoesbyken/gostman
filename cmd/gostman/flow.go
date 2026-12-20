@@ -12,6 +12,7 @@ import (
 	"text/tabwriter"
 
 	"github.com/kunalgoesbyken/gostman/agent"
+	"github.com/kunalgoesbyken/gostman/loader"
 	"github.com/kunalgoesbyken/gostman/runner"
 	"github.com/kunalgoesbyken/gostman/runner/report"
 	"github.com/kunalgoesbyken/gostman/workspace"
@@ -122,7 +123,7 @@ func flowListCommand(arguments []string, stdout, stderr *os.File) int {
 	if err != nil {
 		return misuse(stderr, err.Error())
 	}
-	stored, err := runner.Load(*path)
+	stored, err := loader.Load(*path)
 	if err != nil {
 		return complain(stderr, err)
 	}

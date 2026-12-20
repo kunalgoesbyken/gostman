@@ -72,6 +72,7 @@ type Workspace struct {
 	problems     []Problem
 	shown        shownSet
 	listings     map[string]map[string]bool
+	orders       map[string]int64
 }
 
 func isHidden(name string) bool {

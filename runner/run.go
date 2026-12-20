@@ -11,36 +11,52 @@ import (
 	"github.com/kunalgoesbyken/gostman/openapi"
 )
 
+type Selection struct {
+	Environment string
+	Folder      string
+	Only        []string
+	Tags        []string
+	ExcludeTags []string
+}
+
+type Iteration struct {
+	Data       []datafile.Row
+	Rows       []int
+	RowLabel   string
+	Iterations int
+	Parallel   int
+}
+
+type Transport struct {
+	Network       *engine.Network
+	Conditions    engine.Conditions
+	Chance        *engine.Chance
+	Insecure      bool
+	Timeout       time.Duration
+	StreamTimeout time.Duration
+	BoundWaits    bool
+}
+
+type Access struct {
+	SignIn      engine.Token
+	Files       engine.FileReader
+	AWSProfiles engine.AWSProfiles
+	Kerberos    engine.KerberosProvider
+	Permit      func(host string) bool
+}
+
 type Options struct {
-	Environment     string
-	Folder          string
+	Selection
+	Iteration
+	Transport
+	Access
 	Variables       map[string]string
 	Secrets         map[string]bool
 	Bail            bool
 	Delay           time.Duration
-	Timeout         time.Duration
-	BoundWaits      bool
-	Insecure        bool
 	AllowProtected  bool
 	UpdateSnapshots bool
-	Data            []datafile.Row
-	Rows            []int
-	RowLabel        string
-	Iterations      int
-	Parallel        int
-	Only            []string
-	Tags            []string
-	ExcludeTags     []string
 	Capture         bool
-	StreamTimeout   time.Duration
-	Network         *engine.Network
-	Conditions      engine.Conditions
-	Chance          *engine.Chance
-	SignIn          engine.Token
-	Files           engine.FileReader
-	AWSProfiles     engine.AWSProfiles
-	Kerberos        engine.KerberosProvider
-	Permit          func(host string) bool
 	Contract        *openapi.Contract
 	OnPlanned       func(requests int)
 	Keep            func(Request, engine.Response)

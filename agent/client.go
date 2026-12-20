@@ -3,8 +3,6 @@ package agent
 import (
 	"context"
 	"fmt"
-	"maps"
-	"slices"
 	"sort"
 	"sync"
 
@@ -76,10 +74,6 @@ func (c *Client) separateCatalog() error {
 func sorted(names []string) []string {
 	sort.Strings(names)
 	return names
-}
-
-func sortedKeys(values map[string]string) []string {
-	return slices.Sorted(maps.Keys(values))
 }
 
 func (c *Client) Enter(stored runner.Collection, environment string, overrides map[string]string) error {

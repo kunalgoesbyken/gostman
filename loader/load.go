@@ -1,0 +1,86 @@
+package loader
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+
+	"github.com/kunalgoesbyken/gostman/datafile"
+	"github.com/kunalgoesbyken/gostman/importer"
+	"github.com/kunalgoesbyken/gostman/runner"
+	"github.com/kunalgoesbyken/gostman/workspace"
+)
+
+type exportFile struct {
+	Gostman *exportedCollection `json:"gostman"`
+}
+
+type exportedCollection struct {
+	runner.Collection
+	Variables json.RawMessage `json:"variables"`
+}
+
+func Load(path string) (runner.Collection, error) {
+	if isDirectory(path) {
+		if isBrunoCollection(path) && !workspace.IsWorkspace(path) {
+			return loadBruno(path)
+		}
+		return runner.LoadWorkspace(path)
+	}
+	content, err := datafile.ReadText(path)
+	if err != nil {
+		return runner.Collection{}, fmt.Errorf("cannot read the collection: %w", err)
+	}
+	var file exportFile
+	if err := json.Unmarshal(content, &file); err != nil {
+		return runner.Collection{}, notAnExport(path, content, err)
+	}
+	if file.Gostman == nil {
+		return runner.Collection{}, notAnExport(path, content, errors.New("it has no \"gostman\" object"))
+	}
+	collection := file.Gostman.Collection
+	collection.Variables, err = exportedVariables(file.Gostman.Variables)
+	if err != nil {
+		return runner.Collection{}, fmt.Errorf("%s is not a Gostman export: %w", path, err)
+	}
+	return collection, nil
+}
+
+func isDirectory(path string) bool {
+	info, err := os.Stat(path)
+	return err == nil && info.IsDir()
+}
+
+func notAnExport(path string, content []byte, reason error) error {
+	if format := importer.Recognize(filepath.Base(path), string(content)); format != "" && format != importer.FormatGostman {
+		return fmt.Errorf("%s is in the %s format, not a Gostman export. Run gostman import %s --out <folder> first, then use that folder", path, format, quotedPath(path))
+	}
+	return fmt.Errorf("%s is not a Gostman export: %w", path, reason)
+}
+
+func quotedPath(path string) string {
+	if strings.ContainsAny(path, " \t") {
+		return strconv.Quote(path)
+	}
+	return path
+}
+
+func exportedVariables(raw json.RawMessage) (string, error) {
+	var text string
+	if json.Unmarshal(raw, &text) == nil {
+		return text, nil
+	}
+	trimmed := bytes.TrimSpace(raw)
+	switch {
+	case len(trimmed) == 0, string(trimmed) == "null":
+		return "", nil
+	case trimmed[0] != '{':
+		return "", errors.New("\"variables\" must be an object")
+	}
+	return string(trimmed), nil
+}

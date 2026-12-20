@@ -12,6 +12,7 @@ import (
 	"github.com/kunalgoesbyken/gostman/agent"
 	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/kerberos"
+	"github.com/kunalgoesbyken/gostman/loader"
 	"github.com/kunalgoesbyken/gostman/redact"
 	"github.com/kunalgoesbyken/gostman/responses"
 	"github.com/kunalgoesbyken/gostman/runner"
@@ -97,7 +98,7 @@ func (r requestFlags) open(stored runner.Collection, fileRoot string) (*agent.Cl
 	if err != nil {
 		return nil, err
 	}
-	client, err := agent.NewScopedClient(runner.Options{Network: network, Files: r.files.beside(fileRoot), AWSProfiles: r.aws.profiles(network), Kerberos: kerberos.Open, Chance: r.chance}.Policy(), r.scope())
+	client, err := agent.NewScopedClient(runner.Options{Transport: runner.Transport{Network: network, Chance: r.chance}, Access: runner.Access{Files: r.files.beside(fileRoot), AWSProfiles: r.aws.profiles(network), Kerberos: kerberos.Open}}.Policy(), r.scope())
 	if err != nil {
 		return nil, err
 	}
@@ -185,10 +186,10 @@ func namesSavedRequest(positional []string) bool {
 
 func (s sending) collection() (runner.Collection, error) {
 	if s.workspace != "" {
-		return runner.Load(s.workspace)
+		return loader.Load(s.workspace)
 	}
 	if workspace.IsWorkspace(currentFolder) {
-		return runner.Load(currentFolder)
+		return loader.Load(currentFolder)
 	}
 	if namesSavedRequest(s.positional) {
 		if givesCurlCommand(s.positional) {

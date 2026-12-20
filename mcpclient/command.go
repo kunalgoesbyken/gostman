@@ -210,6 +210,8 @@ func (c *commandLink) exited() bool {
 	select {
 	case <-c.done:
 		return true
+	case <-c.drained:
+		return errors.Is(c.failure, io.EOF)
 	default:
 		return false
 	}

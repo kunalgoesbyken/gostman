@@ -10,6 +10,7 @@ import (
 	"slices"
 
 	"github.com/kunalgoesbyken/gostman/engine"
+	"github.com/kunalgoesbyken/gostman/loader"
 	"github.com/kunalgoesbyken/gostman/loopback"
 	"github.com/kunalgoesbyken/gostman/runner"
 	"github.com/kunalgoesbyken/gostman/runner/report"
@@ -127,7 +128,7 @@ func negativeCommand(arguments []string, stdout, stderr *os.File) int {
 	if err != nil {
 		return misuse(stderr, err.Error())
 	}
-	stored, err := runner.Load(parsed.source)
+	stored, err := loader.Load(parsed.source)
 	if err != nil {
 		return complain(stderr, err)
 	}
@@ -135,7 +136,7 @@ func negativeCommand(arguments []string, stdout, stderr *os.File) int {
 	if err != nil {
 		return complain(stderr, err)
 	}
-	session, err := runner.NewSession(runner.Options{Network: network, Permit: parsed.permits}.Policy())
+	session, err := runner.NewSession(runner.Options{Transport: runner.Transport{Network: network}, Access: runner.Access{Permit: parsed.permits}}.Policy())
 	if err != nil {
 		return complain(stderr, err)
 	}

@@ -11,8 +11,8 @@ import (
 
 	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/importer"
+	"github.com/kunalgoesbyken/gostman/loader"
 	"github.com/kunalgoesbyken/gostman/openapi"
-	"github.com/kunalgoesbyken/gostman/runner"
 	"github.com/kunalgoesbyken/gostman/runner/report"
 	"github.com/kunalgoesbyken/gostman/scan"
 	"github.com/kunalgoesbyken/gostman/workspace"
@@ -64,7 +64,7 @@ func parseScanning(arguments []string) (scanning, error) {
 }
 
 func loadScanTarget(path string) (workspace.Collection, error) {
-	collection, err := runner.Load(path)
+	collection, err := loader.Load(path)
 	if err == nil {
 		return collection.Stored()
 	}

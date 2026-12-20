@@ -361,6 +361,8 @@ func (r *Redactor) tree(node any) any {
 	switch value := node.(type) {
 	case string:
 		return r.Text(value)
+	case json.Number:
+		return r.number(value)
 	case []any:
 		for index, item := range value {
 			value[index] = r.tree(item)
@@ -375,6 +377,14 @@ func (r *Redactor) tree(node any) any {
 	default:
 		return node
 	}
+}
+
+func (r *Redactor) number(value json.Number) any {
+	text := value.String()
+	if len(r.spans(text, true)) > 0 {
+		return r.LongText(text)
+	}
+	return value
 }
 
 func Clean[T any](r *Redactor, value T) (T, error) {

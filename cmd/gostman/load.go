@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/kunalgoesbyken/gostman/agent"
+	"github.com/kunalgoesbyken/gostman/loader"
 	"github.com/kunalgoesbyken/gostman/loadtest"
 	"github.com/kunalgoesbyken/gostman/runner"
 	"github.com/kunalgoesbyken/gostman/runner/report"
@@ -140,7 +141,7 @@ func (l loading) collection() (runner.Collection, error) {
 	if l.isAdHoc() {
 		return runner.Collection{}, nil
 	}
-	return runner.Load(l.positional[0])
+	return loader.Load(l.positional[0])
 }
 
 func (l loading) target(client *agent.Client, stored runner.Collection) (runner.Listed, error) {

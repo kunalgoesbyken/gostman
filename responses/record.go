@@ -55,21 +55,24 @@ type Limits struct {
 }
 
 func DataFolder() string {
-	return dataFolderFor(runtime.GOOS, os.Getenv("HOME"), os.Getenv("APPDATA"))
+	return dataFolderFor(runtime.GOOS, os.Getenv("HOME"), os.Getenv("APPDATA"), os.Getenv("XDG_DATA_HOME"))
 }
 
-func dataFolderFor(goos, home, appData string) string {
+func dataFolderFor(goos, home, appData, dataHome string) string {
 	switch goos {
 	case "windows":
 		return filepath.Join(appData, appFolderName)
 	case "darwin":
-		return macDataFolder(home)
+		return preferred(home, filepath.Join(home, "Library", "Application Support"))
 	}
-	return filepath.Join(home, ".local", "share", appFolderName)
+	if !filepath.IsAbs(dataHome) {
+		dataHome = filepath.Join(home, ".local", "share")
+	}
+	return preferred(home, dataHome)
 }
 
-func macDataFolder(home string) string {
-	native := filepath.Join(home, "Library", "Application Support", appFolderName)
+func preferred(home, base string) string {
+	native := filepath.Join(base, appFolderName)
 	legacy := filepath.Join(home, ".local", "share", appFolderName)
 	if folderExists(legacy) && !folderExists(native) {
 		return legacy

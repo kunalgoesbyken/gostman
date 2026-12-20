@@ -61,8 +61,5 @@ func (a *App) SaveWindowTheme(name string) error {
 		return fmt.Errorf("unknown window theme %q", name)
 	}
 	a.applyWindowTheme(theme)
-	if err := os.MkdirAll(appFolder, 0755); err != nil {
-		return err
-	}
-	return os.WriteFile(windowThemePath(), []byte(name), 0644)
+	return replacePrivateFile(windowThemePath(), []byte(name))
 }

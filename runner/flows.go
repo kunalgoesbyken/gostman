@@ -201,7 +201,7 @@ type flowNote struct {
 }
 
 func (s *Session) RunFlow(ctx context.Context, stored Collection, flow workspace.Flow, options Options, watch FlowWatch) (Report, error) {
-	planned, err := s.setUp(stored, Options{Secrets: options.Secrets, Variables: options.Variables, SignIn: options.SignIn, Contract: options.Contract, Timeout: options.Timeout, Insecure: options.Insecure, StreamTimeout: options.StreamTimeout, Keep: options.Keep})
+	planned, err := s.setUp(stored, Options{Secrets: options.Secrets, Variables: options.Variables, Access: Access{SignIn: options.SignIn}, Contract: options.Contract, Transport: Transport{Timeout: options.Timeout, Insecure: options.Insecure, StreamTimeout: options.StreamTimeout}, Keep: options.Keep})
 	if err != nil {
 		return Report{}, err
 	}

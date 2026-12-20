@@ -10,6 +10,7 @@ import (
 
 	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/importer"
+	"github.com/kunalgoesbyken/gostman/jsonvalue"
 	"github.com/kunalgoesbyken/gostman/openapi"
 	"github.com/kunalgoesbyken/gostman/scan"
 	"github.com/kunalgoesbyken/gostman/workspace"
@@ -293,7 +294,7 @@ func (d *Desk) storeVariables(values map[string]string) ([]string, error) {
 	if err := d.files.MarkAgentVariables(collectionScope, written); err != nil {
 		return nil, err
 	}
-	return sortedKeys(written), d.files.SaveVariables(text)
+	return jsonvalue.SortedKeys(written), d.files.SaveVariables(text)
 }
 
 func describeImport(result importer.Result, notes []string, pathOf func(string) string) importReport {

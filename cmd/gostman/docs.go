@@ -6,15 +6,15 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"net/url"
 	"os"
 	"path/filepath"
-	"net/url"
 	"regexp"
 	"strings"
 	"unicode"
 
 	"github.com/kunalgoesbyken/gostman/gitutil"
-	"github.com/kunalgoesbyken/gostman/runner"
+	"github.com/kunalgoesbyken/gostman/loader"
 	"github.com/kunalgoesbyken/gostman/runner/sandbox"
 )
 
@@ -25,8 +25,8 @@ const (
 )
 
 var (
-	docsAccent    = regexp.MustCompile(`^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$`)
-	logoTypes     = map[string]string{".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".webp": "image/webp", ".svg": "image/svg+xml"}
+	docsAccent = regexp.MustCompile(`^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$`)
+	logoTypes  = map[string]string{".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".webp": "image/webp", ".svg": "image/svg+xml"}
 )
 
 type docsVersion struct {
@@ -211,7 +211,7 @@ func (d documenting) buildVersions(stdout io.Writer) error {
 }
 
 func (d documenting) render() (string, error) {
-	collection, err := runner.Load(d.source)
+	collection, err := loader.Load(d.source)
 	if err != nil {
 		return "", err
 	}

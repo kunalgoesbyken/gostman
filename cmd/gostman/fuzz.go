@@ -149,7 +149,7 @@ func fuzzCommand(arguments []string, stdout, stderr *os.File) int {
 	if parsed.baseURL == "" {
 		return misuse(stderr, "the document names no server; give --base-url")
 	}
-	session, err := runner.NewSession(runner.Options{Network: network, Permit: parsed.permits}.Policy())
+	session, err := runner.NewSession(runner.Options{Transport: runner.Transport{Network: network}, Access: runner.Access{Permit: parsed.permits}}.Policy())
 	if err != nil {
 		return complain(stderr, err)
 	}

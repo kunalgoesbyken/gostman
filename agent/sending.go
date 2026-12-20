@@ -9,6 +9,7 @@ import (
 
 	"github.com/kunalgoesbyken/gostman/datafile"
 	"github.com/kunalgoesbyken/gostman/engine"
+	"github.com/kunalgoesbyken/gostman/jsonvalue"
 	"github.com/kunalgoesbyken/gostman/mcp"
 	"github.com/kunalgoesbyken/gostman/runner"
 	"github.com/kunalgoesbyken/gostman/workspace"
@@ -97,7 +98,7 @@ func (a sendArguments) check() error {
 
 func headerEntries(headers map[string]string) []engine.HeaderEntry {
 	entries := make([]engine.HeaderEntry, 0, len(headers))
-	for _, name := range sortedKeys(headers) {
+	for _, name := range jsonvalue.SortedKeys(headers) {
 		entries = append(entries, engine.HeaderEntry{Key: name, Value: headers[name]})
 	}
 	return entries
@@ -242,14 +243,10 @@ func (d *Desk) runFolder(ctx context.Context, current scene, arguments runArgume
 		return runDigest{}, fmt.Errorf("A run from here is limited to %d iterations and %d data rows.", highestIterations, highestIterations)
 	}
 	options := runner.Options{
-		Folder:      arguments.Folder,
+		Selection:   runner.Selection{Folder: arguments.Folder, Tags: workspace.NormalizeTags(arguments.Tags), ExcludeTags: workspace.NormalizeTags(arguments.ExcludeTags)},
+		Iteration:   runner.Iteration{Data: arguments.Data, Iterations: arguments.Iterations},
+		Transport:   runner.Transport{Timeout: d.timeout, Insecure: d.insecure},
 		Bail:        arguments.Bail,
-		Tags:        workspace.NormalizeTags(arguments.Tags),
-		ExcludeTags: workspace.NormalizeTags(arguments.ExcludeTags),
-		Data:        arguments.Data,
-		Iterations:  arguments.Iterations,
-		Timeout:     d.timeout,
-		Insecure:    d.insecure,
 		Capture:     true,
 	}
 	observe := d.observeRun(ctx, &options)

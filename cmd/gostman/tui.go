@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 
 	"github.com/kunalgoesbyken/gostman/kerberos"
+	"github.com/kunalgoesbyken/gostman/loader"
 	"github.com/kunalgoesbyken/gostman/runner"
 	"github.com/kunalgoesbyken/gostman/tui"
 	"github.com/kunalgoesbyken/gostman/versioncheck"
@@ -53,7 +54,7 @@ func tuiCommand(arguments []string, stdout, stderr *os.File) int {
 	if len(positional) == 1 {
 		path = positional[0]
 	}
-	stored, err := runner.Load(path)
+	stored, err := loader.Load(path)
 	if err != nil {
 		return complain(stderr, err)
 	}
@@ -64,7 +65,7 @@ func tuiCommand(arguments []string, stdout, stderr *os.File) int {
 	if err != nil {
 		return complain(stderr, err)
 	}
-	policy := runner.Options{Network: loaded, Files: files.beside(path), AWSProfiles: aws.profiles(loaded), Kerberos: kerberos.Open}.Policy()
+	policy := runner.Options{Transport: runner.Transport{Network: loaded}, Access: runner.Access{Files: files.beside(path), AWSProfiles: aws.profiles(loaded), Kerberos: kerberos.Open}}.Policy()
 	root, editable := path, false
 	if isFolder(path) {
 		editable = workspace.IsWorkspace(path)

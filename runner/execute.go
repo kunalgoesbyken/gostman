@@ -3,6 +3,8 @@ package runner
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"strings"
 
 	"github.com/kunalgoesbyken/gostman/engine"
@@ -10,6 +12,8 @@ import (
 	"github.com/kunalgoesbyken/gostman/rpc"
 	"github.com/kunalgoesbyken/gostman/runner/sandbox"
 )
+
+var errPanicked = errors.New("the request stopped on an internal error")
 
 const (
 	grpcMethod    = "GRPC"
@@ -412,7 +416,16 @@ func (s *session) withTypedVariables(request Request) (Request, string, error) {
 	}
 }
 
-func (s *session) execute(ctx context.Context, request Request) (exchange, error) {
+func (s *session) execute(ctx context.Context, request Request) (outcome exchange, err error) {
+	defer func() {
+		if recovered := recover(); recovered != nil {
+			outcome, err = exchange{}, fmt.Errorf("%w: %v", errPanicked, recovered)
+		}
+	}()
+	return s.dispatch(ctx, request)
+}
+
+func (s *session) dispatch(ctx context.Context, request Request) (exchange, error) {
 	var outcome exchange
 	if request.LinkProblem != "" {
 		outcome.stop(request.LinkProblem)

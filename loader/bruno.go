@@ -1,4 +1,4 @@
-package runner
+package loader
 
 import (
 	"context"
@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 
 	"github.com/kunalgoesbyken/gostman/importer"
+	"github.com/kunalgoesbyken/gostman/runner"
 	"github.com/kunalgoesbyken/gostman/workspace"
 )
 
@@ -21,20 +22,20 @@ func isBrunoCollection(root string) bool {
 	return false
 }
 
-func loadBruno(root string) (Collection, error) {
+func loadBruno(root string) (runner.Collection, error) {
 	files, err := importer.ReadPath(root, importer.DefaultMaxBytes)
 	if err != nil {
-		return Collection{}, fmt.Errorf("cannot read the Bruno collection: %w", err)
+		return runner.Collection{}, fmt.Errorf("cannot read the Bruno collection: %w", err)
 	}
 	result, err := importer.Import(context.Background(), files, importer.FormatBruno, importer.Options{InPlace: true}, importer.Config{})
 	if err != nil {
-		return Collection{}, fmt.Errorf("cannot read the Bruno collection: %w", err)
+		return runner.Collection{}, fmt.Errorf("cannot read the Bruno collection: %w", err)
 	}
 	stored, err := result.Collection()
 	if err != nil {
-		return Collection{}, err
+		return runner.Collection{}, err
 	}
-	collection, err := FromWorkspace(stored)
+	collection, err := runner.FromWorkspace(stored)
 	collection.DotEnv = brunoDotEnv(root)
 	collection.Warnings = append(result.Warnings, result.Skipped...)
 	return collection, err

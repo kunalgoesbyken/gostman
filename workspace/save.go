@@ -69,19 +69,37 @@ func (w *Workspace) directoryOf(folderId string) string {
 	return ""
 }
 
-func (w *Workspace) nextOrder(directory string) int64 {
-	var highest int64
+func (w *Workspace) orderIndex() map[string]int64 {
+	if w.orders != nil {
+		return w.orders
+	}
+	highest := map[string]int64{}
 	for _, entry := range w.requests {
-		if parentOf(entry.path) == directory {
-			highest = max(highest, entry.order)
-		}
+		directory := parentOf(entry.path)
+		highest[directory] = max(highest[directory], entry.order)
 	}
 	for _, entry := range w.folders {
-		if parentOf(entry.dir) == directory {
-			highest = max(highest, entry.order)
-		}
+		directory := parentOf(entry.dir)
+		highest[directory] = max(highest[directory], entry.order)
 	}
-	return highest + 1
+	if w.listings != nil {
+		w.orders = highest
+	}
+	return highest
+}
+
+func (w *Workspace) nextOrder(directory string) int64 {
+	return w.orderIndex()[directory] + 1
+}
+
+func (w *Workspace) settleOrder(directory string, was, now int64) {
+	switch {
+	case w.orders == nil:
+	case now < was:
+		w.orders = nil
+	default:
+		w.orders[directory] = max(w.orders[directory], now)
+	}
 }
 
 func (w *Workspace) nextEnvironmentOrder() int64 {
@@ -109,6 +127,7 @@ func (w *Workspace) relocate(from, to string) error {
 		return nil
 	}
 	clear(w.listings)
+	w.orders = nil
 	err := w.disk.move(from, to)
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil
@@ -170,7 +189,9 @@ func (w *Workspace) storeRequest(request Request) error {
 	if err := w.disk.write(target, content); err != nil {
 		return err
 	}
+	was := entry.order
 	entry.request, entry.path, entry.order = normalized, target, order
+	w.settleOrder(parentOf(target), was, order)
 	w.requests[request.Id] = entry
 	return nil
 }
@@ -274,9 +295,11 @@ func (w *Workspace) storeFolder(folder Folder) error {
 	} else if err := w.moveFolder(entry, folder, parent); err != nil {
 		return err
 	}
+	was := entry.order
 	if folder.SortOrder > 0 {
 		entry.order = folder.SortOrder
 	}
+	w.settleOrder(parentOf(entry.dir), was, entry.order)
 	folder.CollectionVariables = plainVariables
 	document := folderDocument{folderContent: folderContent{folder: folder, order: entry.order}, extras: entry.extras}
 	content, err := normalizeFolder(document)
