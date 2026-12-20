@@ -284,8 +284,8 @@ const RETURNING_VISIT_CHECK = `(function () {
   document.getElementById('root').hidden = false
 })()`
 
-const firstVisitRoot = (skeleton, { phone, desktop }) =>
-  `<div id="root" hidden>${skeleton}</div><div id="${FIRST_VISIT_ID}" aria-busy="true"><div class="${FIRST_VISIT_VARIANTS.phone}">${phone}</div><div class="${FIRST_VISIT_VARIANTS.desktop}">${desktop}</div></div><script>${RETURNING_VISIT_CHECK}</script>`
+const firstVisitRoot = (skeleton, { phone, desktop }, checkUrl) =>
+  `<div id="root" hidden>${skeleton}</div><div id="${FIRST_VISIT_ID}" aria-busy="true"><div class="${FIRST_VISIT_VARIANTS.phone}">${phone}</div><div class="${FIRST_VISIT_VARIANTS.desktop}">${desktop}</div></div><script src="${checkUrl}"></script>`
 
 export const chunkClosure = (bundle, fileName, seen = new Set()) => {
   if (seen.has(fileName)) return seen
@@ -348,7 +348,8 @@ export function siteMeta() {
       landing.source = [jsonLd(softwareApplication(siteUrl, appVersion)), jsonLd(faqPage(FAQ))].reduce(withHeadScript, prerendered)
       const client = bundle[`${CLIENT_ROUTE}/index.html`]
       if (!client || !String(client.source).includes(EMPTY_ROOT)) this.error(`${CLIENT_ROUTE}/index.html has no empty root element to prerender into`)
-      client.source = String(client.source).replace(EMPTY_ROOT, firstVisitRoot(renderAppSkeletonMarkup(), await renderFirstVisit(bundle)))
+      const checkUrl = `/${this.getFileName(this.emitFile({ type: 'asset', name: 'returning-visit.js', source: RETURNING_VISIT_CHECK }))}`
+      client.source = String(client.source).replace(EMPTY_ROOT, firstVisitRoot(renderAppSkeletonMarkup(), await renderFirstVisit(bundle), checkUrl))
     },
   }
 }

@@ -3,9 +3,11 @@ import { createCommentActions } from '../comments/commentsSession'
 import { createGitActions } from '../git/gitSession'
 import { STORAGE_ACTIONS_TEXT, WORKSPACE_TEXT as TEXT } from './workspaceText'
 import { TREE_TEXT } from '../tree/treeText'
+import { messageOf } from '../response/responseError'
 import { useAppStore } from '../../store/appStore'
 
 const CLONE_PLACEHOLDER = 'https://github.com/owner/repository.git'
+const TRUST_DECLINED = 'trust was not granted'
 
 const store = () => useAppStore.getState()
 
@@ -61,8 +63,20 @@ export function createStorageActions(backend, attempt) {
     if (backend.processEnv) store().setProcessEnv(await backend.processEnv.read())
   }
 
+  const isTrustDeclined = (error) => messageOf(error) === TRUST_DECLINED
+
+  const grantTrust = async () => {
+    try {
+      await storage.trust()
+      return true
+    } catch (error) {
+      if (isTrustDeclined(error)) return false
+      throw error
+    }
+  }
+
   const trustThen = (afterTrust) => attempt(TEXT.trustFailed, async () => {
-    await storage.trust()
+    if (!(await grantTrust())) return
     store().liftRestriction()
     await refreshProcessEnv()
     store().showNotice(TEXT.trusted)

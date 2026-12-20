@@ -1,5 +1,5 @@
 import { buildCollectionTree, collectRequests, inheritedTags } from '../tree/collectionTree'
-import { rememberPrompts } from './execution'
+import { cancelExecution, rememberPrompts } from './execution'
 import { STEP_RUN } from '../features/onboarding'
 import { iterationCount, iterationVariables, withdrawnValues } from './runData'
 import { createFlowFollower } from './runFlow'
@@ -107,11 +107,34 @@ export function sessionGiver(state, before) {
   }
 }
 
-const storeSink = (state) => ({
-  start: (planned) => state().startRun(planned),
-  add: (result) => state().addRunResult(result),
-  finish: () => state().finishRun(),
-})
+const RESULT_FLUSH_MS = 100
+
+function storeSink(state) {
+  let queued = []
+  let timer = 0
+  const flush = () => {
+    clearTimeout(timer)
+    timer = 0
+    if (queued.length === 0) return
+    const batch = queued
+    queued = []
+    state().addRunResults(batch)
+  }
+  return {
+    start: (planned) => {
+      queued = []
+      state().startRun(planned)
+    },
+    add: (result) => {
+      queued.push(result)
+      if (!timer) timer = setTimeout(flush, RESULT_FLUSH_MS)
+    },
+    finish: () => {
+      flush()
+      state().finishRun()
+    },
+  }
+}
 
 const inStartingEnvironment = (state) => (request) => ({ ...request, givenEnvironmentId: environmentFor(state(), request)?.id })
 
@@ -182,7 +205,7 @@ export function createRunner(backend, execute, state, sink = storeSink(state)) {
     if (!current) return
     current.isStopped = true
     current.giveSession({})
-    current.sendIds.forEach((sendId) => backend.cancel(sendId))
+    current.sendIds.forEach((sendId) => cancelExecution(backend, sendId))
     current = null
     sink.finish()
   }

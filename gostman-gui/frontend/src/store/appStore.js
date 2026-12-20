@@ -13,6 +13,7 @@ import { ENVIRONMENT_TEXT } from '../lib/variables/environmentText'
 import { DEFAULT_SETTINGS, normalizeSettings } from '../lib/auth/network'
 import { isBlankScope, normalizeFolder, normalizeScopeSettings, updatedScope } from '../lib/request/inheritance'
 import { normalizeRequest } from '../lib/request/request'
+import { knownSecretPaths, withoutAuthSecrets } from '../lib/auth/authSecrets'
 import { openableRequest } from '../lib/request/links'
 import { LINK_TEXT } from '../lib/tree/treeText'
 import { callsOf, compactCall, keptWithin, newestFirst, recordCall } from '../lib/response/callHistory'
@@ -98,20 +99,28 @@ const savedLookup = (requests) => {
 
 const persistableTab = (requests) => {
   const saved = savedLookup(requests)
-  return ({ id, request: editor, pastRequest, isPreview, historyId, vanished, flowId, flowDraft, specId, specDraft, view, formValues }) => {
+  return ({ id, request: editor, pastRequest, isPreview, historyId, vanished, flowId, flowDraft, specId, specDraft, view, formValues, strippedAuth }) => {
     if (flowId) return { id, flowId, flowDraft, request: {} }
     if (specId) return { id, specId, specDraft, request: {} }
     const request = requestAfterPast({ request: editor, pastRequest })
     const baseline = (request.id && saved.get(request.id)) || vanished
-    return { id, isPreview, historyId, view, formValues, isSaved: Boolean(baseline) && !isRequestDirty(request, baseline), request: { ...request, examples: '' } }
+    const { auth, paths } = withoutAuthSecrets(request.auth)
+    const stripped = [...new Set([...knownSecretPaths(strippedAuth), ...paths])]
+    return {
+      id, isPreview, historyId, view, formValues,
+      isSaved: Boolean(baseline) && !isRequestDirty(request, baseline),
+      request: { ...request, auth, examples: '' },
+      ...(stripped.length > 0 && { strippedAuth: stripped }),
+    }
   }
 }
 
-const restoreTab = ({ id, request, isPreview, historyId, isSaved, flowId, flowDraft, specId, specDraft, view, formValues }) => {
+const restoreTab = ({ id, request, isPreview, historyId, isSaved, flowId, flowDraft, specId, specDraft, view, formValues, strippedAuth }) => {
   if (flowId) return createFlowTab(id, { ...flowDraft, id: flowId })
   if (specId) return createSpecTab(id, { ...specDraft, id: specId })
   const created = createTab(id, request, isPreview === true, typeof historyId === 'string' ? historyId : '')
-  const tab = { ...created, view: viewOf({ ...created, view }), formValues: isPlainObject(formValues) ? formValues : {} }
+  const stripped = knownSecretPaths(strippedAuth)
+  const tab = { ...created, view: viewOf({ ...created, view }), formValues: isPlainObject(formValues) ? formValues : {}, ...(stripped.length > 0 && { strippedAuth: stripped }) }
   return isSaved === true ? { ...tab, vanished: tab.request } : tab
 }
 

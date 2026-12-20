@@ -7,6 +7,7 @@ import { confirmProtected, unapprovedFor } from '../run/protectedGuard'
 import { ENVIRONMENT_TEXT } from '../variables/environmentText'
 import { MONITORS_TEXT } from './monitorsText'
 import { createRunner, requestsToRun } from '../run/runner'
+import { cancelExecution } from '../run/execution'
 import { resolveLinks } from '../request/links'
 import { applyConditionsOverride, CONDITIONS_NONE } from '../conditions/conditions'
 import { iterationCount } from '../run/runData'
@@ -148,7 +149,7 @@ export function createMonitorActions(backend, { execute }) {
     const flow = app().flows.find((candidate) => candidate.id === monitor.targetId)
     if (!flow) throw new Error(MONITORS_TEXT.form.targetRequired)
     const tabId = `monitor-${monitor.id}`
-    const flowRunner = createFlowRunner(executeIn(monitor.environmentId), (sendId) => backend.cancel(sendId), app)
+    const flowRunner = createFlowRunner(executeIn(monitor.environmentId), (sendId) => cancelExecution(backend, sendId), app)
     await flowRunner.start(tabId, normalizeFlow(flow))
     const run = useFlowRunStore.getState().runs[tabId]
     const results = runResults(run)

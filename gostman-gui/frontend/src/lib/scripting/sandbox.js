@@ -11,9 +11,11 @@ const NO_SEND = 'sendRequest is not available here.'
 
 const failure = (error) => ({ tests: [], logs: [errorLine(error)], error })
 
-async function answer(worker, { id, target }, send) {
+const CANCELLED_RUN = { tests: [], logs: [], error: '' }
+
+async function answer(worker, { id, target }, send, signal) {
   try {
-    worker.postMessage({ type: MESSAGE_REPLY, id, response: await send(JSON.parse(target)) })
+    worker.postMessage({ type: MESSAGE_REPLY, id, response: await send(JSON.parse(target), signal) })
   } catch (error) {
     worker.postMessage({ type: MESSAGE_REPLY, id, error: error.message })
   }
@@ -51,13 +53,15 @@ function keepWarm() {
   coolDown = setTimeout(coolOff, KEEP_WARM_MS)
 }
 
+function dropFrom(workers, worker) {
+  const index = workers.indexOf(worker)
+  if (index !== -1) workers.splice(index, 1)
+  worker.terminate()
+}
+
 function addSpare() {
   const worker = startWorker()
-  worker.onerror = () => {
-    const index = spareWorkers.indexOf(worker)
-    if (index !== -1) spareWorkers.splice(index, 1)
-    worker.terminate()
-  }
+  worker.onerror = () => dropFrom(spareWorkers, worker)
   spareWorkers.push(worker)
 }
 
@@ -80,36 +84,47 @@ function scriptWorker() {
 const checkWorker = () => idleCheckWorkers.pop() || startWorker()
 
 function release(worker, isReusable) {
-  if (isReusable && idleCheckWorkers.length < IDLE_CHECK_WORKERS) idleCheckWorkers.push(worker)
-  else worker.terminate()
+  if (isReusable && idleCheckWorkers.length < IDLE_CHECK_WORKERS) {
+    worker.onerror = () => dropFrom(idleCheckWorkers, worker)
+    idleCheckWorkers.push(worker)
+  } else worker.terminate()
 }
 
-function runInWorker(job, send, allowance, isReusable) {
+function runInWorker(job, send, allowance, isReusable, signal) {
   keepWarm()
   return new Promise((resolve) => {
+    if (signal?.aborted) {
+      resolve(CANCELLED_RUN)
+      return
+    }
     const worker = isReusable ? checkWorker() : scriptWorker()
+    const sends = new AbortController()
     let timer = 0
     const finish = (result, isHealthy) => {
       clearTimeout(timer)
+      signal?.removeEventListener('abort', cancel)
       worker.onmessage = null
       worker.onerror = null
+      if (!isHealthy) sends.abort()
       release(worker, isReusable && isHealthy)
       keepWarm()
       resolve(result)
     }
+    const cancel = () => finish(CANCELLED_RUN, false)
+    signal?.addEventListener('abort', cancel, { once: true })
     timer = setTimeout(() => finish(failure(allowance.message), false), allowance.limit)
     worker.onmessage = ({ data }) => {
       if (data.type === MESSAGE_RESULT) finish(data.result, true)
-      if (data.type === MESSAGE_SEND) answer(worker, data, send)
+      if (data.type === MESSAGE_SEND) answer(worker, data, send, sends.signal)
     }
     worker.onerror = (event) => finish(failure(event.message || SCRIPT_RUNTIME_TEXT.notStarted), false)
     worker.postMessage({ type: MESSAGE_START, job })
   })
 }
 
-export function runInSandbox(job, send = refuseSend, timeoutMs = 0) {
+export function runInSandbox(job, send = refuseSend, timeoutMs = 0, signal) {
   const isReusable = !hasScript(job)
-  return runInWorker(job, send, scriptAllowance(timeoutMs, !isReusable), isReusable)
+  return runInWorker(job, send, scriptAllowance(timeoutMs, !isReusable), isReusable, signal)
 }
 
 export const extractInSandbox = (extractors, response, allowance) => runInWorker({ extractors, response }, refuseSend, allowance, true)

@@ -65,6 +65,8 @@ function FolderStorage({ storage }) {
 
   useEffect(() => {
     refresh()
+    window.addEventListener("focus", refresh)
+    return () => window.removeEventListener("focus", refresh)
   }, [refresh])
 
   const closeMenu = useCallback(() => setOpen(false), [setOpen])

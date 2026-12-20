@@ -45,6 +45,13 @@ const CONFIG_ERROR = 'config'
 const CANCELLED_ERROR = 'cancelled'
 const SCRIPT_ERROR = 'script'
 
+const executions = new Map()
+
+export function cancelExecution(backend, sendId) {
+  executions.get(sendId)?.abort()
+  backend.cancel(sendId)
+}
+
 const variablesText = (state, request, referenced) => variableTextFor(state(), request, referenced)
 const hasText = (text) => text.trim() !== ''
 
@@ -68,12 +75,12 @@ function createTrace() {
 
 const scriptHosts = (state) => selectScriptHosts(state())
 
-async function runStage(stage, job, request, { state, send, trace, referenced, timeoutMs }) {
+async function runStage(stage, job, request, { state, send, trace, referenced, timeoutMs, signal }) {
   const layers = scriptLayersFor(state(), request, referenced)
   const hosts = scriptHosts(state)
   const cookies = scriptCookies(state().cookies, hosts)
   const environment = environmentFor(state(), request)?.name ?? ''
-  const run = await trace.timed(scriptEntry(stage), () => runInSandbox({ ...job, layers, cookies, environment }, send, timeoutMs))
+  const run = await trace.timed(scriptEntry(stage), () => runInSandbox({ ...job, layers, cookies, environment }, send, timeoutMs, signal))
   if (isPlainObject(run.writes)) state().applyVariableWrites(run.writes, request)
   if (Array.isArray(run.vaultNames) && run.vaultNames.length > 0) state().markVaultSecrets(run.vaultNames, request)
   const changed = acceptedCookies(run.cookies, hosts)
@@ -294,7 +301,8 @@ let consoleSequence = 0
 
 function createScriptSender(backend, state, trace, givenEnvironmentId) {
   let sent = 0
-  return async (target) => {
+  return async (target, signal) => {
+    if (signal.aborted) throw new Error(EXECUTION_TEXT.cancelled)
     if (sent >= MAX_SENDS) throw new Error(EXECUTION_TEXT.sendLimit(MAX_SENDS))
     sent += 1
     const { requests } = state()
@@ -309,8 +317,15 @@ function createScriptSender(backend, state, trace, givenEnvironmentId) {
     }
     scriptSends += 1
     const sendId = `script-${scriptSends}`
+    const cancelSend = () => backend.cancel(sendId)
+    signal.addEventListener('abort', cancelSend, { once: true })
     const transmit = () => transportFor(backend, timed)(sendId, timed, variables, state().cookies)
-    const response = await trace.timed(exchangeEntry(ENTRY_KINDS.SEND, timed), transmit)
+    let response
+    try {
+      response = await trace.timed(exchangeEntry(ENTRY_KINDS.SEND, timed), transmit)
+    } finally {
+      signal.removeEventListener('abort', cancelSend)
+    }
     if (response.error) throw new Error(response.body)
     return JSON.stringify(responseSubject(response))
   }
@@ -320,20 +335,22 @@ export function createExecutor(backend, { state, boundWaits = false }) {
   const checkContract = createContractChecker(backend)
   const sentAs = boundWaits ? withBoundedWait : (request) => request
 
-  const perform = async (original, sendId, runs, trace, prompts) => {
+  const perform = async (original, sendId, runs, trace, prompts, signal) => {
     const stop = (request, message, kind = CONFIG_ERROR) => ({
       auth: request.auth,
       response: failureResponse(kind, message),
       tests: report(runs),
       extraction: null,
     })
+    const cancelled = (request) => stop(request, EXECUTION_TEXT.cancelled, CANCELLED_ERROR)
 
     const lineage = lineageOf(state(), original.folderId)
     const resolved = await resolveRequest(backend, state, original, lineage, trace, prompts)
     if (resolved.failure) return stop(resolved.failure.request, resolved.failure.message, resolved.failure.kind)
     let request = resolved.request
+    if (signal.aborted) return cancelled(request)
     const { referenced } = resolved
-    const context = { state, send: createScriptSender(backend, state, trace, original.givenEnvironmentId), trace, referenced, timeoutMs: lineage[0]?.settings.scriptTimeoutMs }
+    const context = { state, send: createScriptSender(backend, state, trace, original.givenEnvironmentId), trace, referenced, timeoutMs: lineage[0]?.settings.scriptTimeoutMs, signal }
 
     const inherited = layersOf(lineage)
     const preRequestSteps = preSteps(lineage, request)
@@ -342,6 +359,7 @@ export function createExecutor(backend, { state, boundWaits = false }) {
     for (const step of preRequestSteps) {
       const pre = await runStage(step.label, { script: step.script, request: requestSubject(request, inherited), modules }, request, context)
       runs.push(pre)
+      if (signal.aborted) return cancelled(request)
       request = withoutGiven(request, writtenNames(pre.writes))
       if (pre.error) return stop(request, pre.error, SCRIPT_ERROR)
       if (holdsBack(pre.flow)) return { ...stop(request, reasonFor(pre.flow)), skipped: reasonFor(pre.flow) }
@@ -351,6 +369,7 @@ export function createExecutor(backend, { state, boundWaits = false }) {
 
     const late = await withAskedValues(state, request, referenced, prompts)
     if (late === null) return stop(request, EXECUTION_TEXT.promptDeclined, CANCELLED_ERROR)
+    if (signal.aborted) return cancelled(request)
     request = late
     const scriptedProblems = preRequestSteps.length > 0 ? requestVariableProblems(state, request, referenced) : []
     if (scriptedProblems.length > 0) return stop(request, blockedMessage(scriptedProblems))
@@ -361,6 +380,7 @@ export function createExecutor(backend, { state, boundWaits = false }) {
     } catch (error) {
       return stop(request, error.message)
     }
+    if (signal.aborted) return cancelled(request)
     request = renewal.request
     const { outgoing } = renewal
 
@@ -399,7 +419,14 @@ export function createExecutor(backend, { state, boundWaits = false }) {
   return async function execute(original, sendId, prompts = askEveryTime) {
     const runs = []
     const trace = createTrace()
-    const outcome = await perform(original, sendId, runs, trace, prompts)
+    const controller = new AbortController()
+    executions.set(sendId, controller)
+    let outcome
+    try {
+      outcome = await perform(original, sendId, runs, trace, prompts, controller.signal)
+    } finally {
+      if (executions.get(sendId) === controller) executions.delete(sendId)
+    }
     const logs = runs.flatMap((run) => run.logs)
     if (logs.length > 0) state().appendConsole(consoleGroup(original, logs, ++consoleSequence))
     return { ...outcome, response: withActivity(outcome.response, trace.entries) }

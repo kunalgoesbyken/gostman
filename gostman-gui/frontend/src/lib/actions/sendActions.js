@@ -1,5 +1,5 @@
-import { UNAVAILABLE_ERROR } from '../response/responseError'
-import { RESTRICTED_ERROR } from '../response/response'
+import { UNAVAILABLE_ERROR, messageOf } from '../response/responseError'
+import { RESTRICTED_ERROR, failureResponse } from '../response/response'
 import { applyExtractors } from '../run/execution'
 import { confirmProtected } from '../run/protectedGuard'
 import { isFlowTab, isSpecTab } from '../../store/selectors'
@@ -14,17 +14,50 @@ import { historyCallOf, historyLimits } from '../response/keptResponses'
 import { WORKSPACE_ACTIONS_TEXT as TEXT } from '../workspaceActionsText'
 import { nextSendSequence } from './context'
 
-const UNRECORDED_ERRORS = ['config', 'script', 'cancelled', RESTRICTED_ERROR, UNAVAILABLE_ERROR]
+const CONFIG_ERROR = 'config'
+const UNRECORDED_ERRORS = [CONFIG_ERROR, 'script', 'cancelled', RESTRICTED_ERROR, UNAVAILABLE_ERROR]
 
 const lastSent = new WeakMap()
 
 export function createSendActions(ctx) {
   const { backend, store, activeTab, tabById, activeVariables, attempt, cancelTab } = ctx
+  const sending = new Set()
 
   async function runExtractors(tabId) {
     const tab = tabById(tabId)
     const extraction = tab && await applyExtractors(store, tab.request, tab.response)
     if (extraction) store().patchTab(tabId, { extraction })
+  }
+
+  async function executeTab(tab, request) {
+    const pendingId = `${tab.id}-${nextSendSequence()}`
+    store().startTabRequest(tab.id, pendingId)
+    sending.delete(tab.id)
+    let outcome
+    try {
+      store().patchTab(tab.id, { pastRequest: null })
+      outcome = await ctx.execute(request, pendingId)
+    } catch (error) {
+      store().finishTabRequest(tab.id, pendingId, failureResponse(CONFIG_ERROR, messageOf(error)))
+      return
+    }
+    const { auth, response, tests, extraction, sent: outgoing } = outcome
+    if (outgoing) lastSent.set(response, outgoing)
+    const sent = withoutBodyComments(withoutFormGiven(request))
+    store().finishTabRequest(tab.id, pendingId, response, { tests, extraction }, sent)
+    if (auth.oauth2 !== tab.request.auth.oauth2) ctx.oauth.setToken(tab.id, auth.oauth2)
+    if (!UNRECORDED_ERRORS.includes(response.error)) {
+      const at = new Date().toISOString()
+      const responseId = await ctx.keptResponses.keep(response, sent)
+      if (responseId) store().markKeptResponse(tab.id, response, responseId)
+      store().addToHistory(sent, historyCallOf(response, at, { responseId }), historyLimits())
+    }
+  }
+
+  async function confirmedTab(tab, request) {
+    if (!store().isRestricted && !(await ctx.protocols.mayRunCommand(request))) return
+    if (!(await confirmProtected([request]))) return
+    await executeTab(tab, request)
   }
 
   async function send() {
@@ -38,28 +71,17 @@ export function createSendActions(ctx) {
       ctx.sockets.openFromAddressBar(tab.id)
       return
     }
-    if (tab.pendingId) return
+    if (tab.pendingId || sending.has(tab.id)) return
     const filled = viewOf(tab) === VIEW_VARIABLES ? filledForm(store(), tab.request, tab.formValues) : null
     if (filled && filled.problems.length > 0) {
       store().markFormAttempt(tab.id)
       return
     }
-    const request = filled ? filled.request : tab.request
-    if (!store().isRestricted && !(await ctx.protocols.mayRunCommand(request))) return
-    if (!(await confirmProtected([request]))) return
-    const pendingId = `${tab.id}-${nextSendSequence()}`
-    store().startTabRequest(tab.id, pendingId)
-    store().patchTab(tab.id, { pastRequest: null })
-    const { auth, response, tests, extraction, sent: outgoing } = await ctx.execute(request, pendingId)
-    if (outgoing) lastSent.set(response, outgoing)
-    const sent = withoutBodyComments(withoutFormGiven(request))
-    store().finishTabRequest(tab.id, pendingId, response, { tests, extraction }, sent)
-    if (auth.oauth2 !== tab.request.auth.oauth2) ctx.oauth.setToken(tab.id, auth.oauth2)
-    if (!UNRECORDED_ERRORS.includes(response.error)) {
-      const at = new Date().toISOString()
-      const responseId = await ctx.keptResponses.keep(response, sent)
-      if (responseId) store().markKeptResponse(tab.id, response, responseId)
-      store().addToHistory(sent, historyCallOf(response, at, { responseId }), historyLimits())
+    sending.add(tab.id)
+    try {
+      await confirmedTab(tab, filled ? filled.request : tab.request)
+    } finally {
+      sending.delete(tab.id)
     }
   }
 

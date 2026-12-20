@@ -15,6 +15,7 @@ const text = messages('runner', english, (t) => {
           : t('runner.dataOverrides', { columns: formatList(names) })
       ),
       attempt: (attempt, attempts) => t('runner.attempt', { attempt, attempts }),
+      showMore: (hidden) => t('runner.showMoreResults', { hidden }),
       tests: (passed, total) => t('runner.tests', { passed, total }),
       inScope: (selected, total, iterations) => {
         const scope = selected === total ? t('runner.inScope', { count: total }) : t('runner.inScopeSome', { selected, count: total })

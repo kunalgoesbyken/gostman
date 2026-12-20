@@ -23,11 +23,17 @@ export const findActiveEnvironment = (state) => environmentFor(state)
 
 export const isSameCall = (first, second) => HISTORY_IDENTITY_FIELDS.every((field) => first[field] === second[field])
 
+const historyEntries = new WeakMap()
+
 export function selectTabHistoryEntry(state, tabId) {
   const tab = state.tabs.find((candidate) => candidate.id === tabId)
   if (!tab) return undefined
+  const cached = historyEntries.get(tab.request)
+  if (cached?.history === state.requestHistory) return cached.entry
   const request = normalizeRequest(tab.request)
-  return state.requestHistory.find((entry) => isSameCall(entry, request))
+  const entry = state.requestHistory.find((candidate) => isSameCall(candidate, request))
+  historyEntries.set(tab.request, { history: state.requestHistory, entry })
+  return entry
 }
 
 const sameInputs = (first, second) => first !== null && first.every((input, index) => Object.is(input, second[index]))

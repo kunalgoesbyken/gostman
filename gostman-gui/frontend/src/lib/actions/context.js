@@ -1,4 +1,5 @@
 import { failureText as failureOf } from '../response/responseError'
+import { cancelExecution } from '../run/execution'
 import { DIALOG_TEXT } from '../shell/dialogText'
 import { findActiveEnvironment, selectActiveTab, selectActiveVariables } from '../../store/selectors'
 
@@ -33,7 +34,7 @@ export function createActionContext(backend, appStore) {
   }
 
   const cancelTab = (tab) => {
-    if (tab?.pendingId) backend.cancel(tab.pendingId)
+    if (tab?.pendingId) cancelExecution(backend, tab.pendingId)
   }
 
   return { backend, appStore, store, activeTab, tabById, activeVariables, activeEnvironmentId, attempt, promptForName, cancelTab }

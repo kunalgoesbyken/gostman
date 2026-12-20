@@ -42,7 +42,26 @@ const LEGACY_KEYS = {
   variables: 'gostman_vars',
 }
 
+const MAX_EARLY_CANCELS = 256
 const inFlight = new Map()
+const earlyCancels = new Set()
+
+function register(id) {
+  const controller = new AbortController()
+  if (earlyCancels.delete(id)) controller.abort()
+  inFlight.set(id, controller)
+  return controller
+}
+
+function cancel(id) {
+  const controller = inFlight.get(id)
+  if (controller) {
+    controller.abort()
+    return
+  }
+  if (earlyCancels.size >= MAX_EARLY_CANCELS) earlyCancels.delete(earlyCancels.values().next().value)
+  earlyCancels.add(id)
+}
 
 function memoryStorage() {
   const items = new Map()
@@ -196,8 +215,7 @@ async function postForResult(query, payload, field) {
 }
 
 async function exchange(query, id, payload) {
-  const controller = new AbortController()
-  inFlight.set(id, controller)
+  const controller = register(id)
   try {
     return await postJSON(query, payload, controller.signal)
   } catch (error) {
@@ -215,8 +233,7 @@ const invokeGrpc = (id, request, variables) => exchange(GRPC_INVOKE, id, toGrpcC
 const invokeMcp = (id, request, variables) => exchange(MCP_INVOKE, id, toMcpCall(request, variables))
 
 async function openStream(id, request, onMessages) {
-  const controller = new AbortController()
-  inFlight.set(id, controller)
+  const controller = register(id)
   try {
     return await readStream(proxyUrl(STREAM), request, onMessages, controller.signal)
   } catch (error) {
@@ -396,7 +413,7 @@ async function saveFile(name, base64, mime) {
 
 export const webBackend = {
   send,
-  cancel: (id) => inFlight.get(id)?.abort(),
+  cancel,
   prepare: (request, variables) => postForResult('prepare=1', toEngineRequest(request, variables), 'prepared'),
   expand: (texts, variables) => postForResult(EXPAND, { texts, variables }, 'texts'),
   parseCurl: (command) => postForResult('curl=1', { command }, 'request'),
