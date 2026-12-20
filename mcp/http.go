@@ -1,6 +1,7 @@
 package mcp
 
 import (
+	"crypto/rand"
 	"crypto/subtle"
 	"encoding/base64"
 	"encoding/json"
@@ -8,7 +9,9 @@ import (
 	"io"
 	"net/http"
 	"slices"
+	"strconv"
 	"strings"
+	"sync/atomic"
 
 	"github.com/kunalgoesbyken/gostman/loopback"
 )
@@ -25,6 +28,8 @@ const (
 	HeaderVersion   = "MCP-Protocol-Version"
 	HeaderMethod    = "Mcp-Method"
 	HeaderName      = "Mcp-Name"
+	HeaderSession   = "Mcp-Session-Id"
+	requestScope    = "request-"
 )
 
 var namedMethods = []string{MethodCallTool, "resources/read", "prompts/get"}
@@ -32,6 +37,18 @@ var namedMethods = []string{MethodCallTool, "resources/read", "prompts/get"}
 type Gateway struct {
 	Server *Server
 	Token  string
+
+	requests atomic.Uint64
+}
+
+func (g *Gateway) scopeOf(r *http.Request, stateless bool) string {
+	switch session := r.Header.Get(HeaderSession); {
+	case session != "":
+		return session
+	case stateless:
+		return requestScope + strconv.FormatUint(g.requests.Add(1), 10)
+	}
+	return ""
 }
 
 func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -94,8 +111,11 @@ func (g *Gateway) post(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	if code == 0 && incoming.Method == MethodInitialize {
+		w.Header().Set(HeaderSession, rand.Text())
+	}
 	messages := make(chan any, queuedMessages)
-	done := g.Server.handle(r.Context(), body, func(message any) {
+	done := g.Server.handle(r.Context(), g.scopeOf(r, stateless), body, func(message any) {
 		select {
 		case messages <- message:
 		case <-r.Context().Done():

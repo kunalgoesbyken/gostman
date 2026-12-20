@@ -19,6 +19,7 @@ const (
 	noArguments      = "{}"
 	invalidRequest   = "Invalid request: a message needs \"jsonrpc\": \"2.0\" and a method"
 	idInUse          = "Invalid request: a call with this id is still running"
+	lineTooLong      = "Invalid request: a message is longer than the limit"
 )
 
 type Result struct {
@@ -56,7 +57,12 @@ type Server struct {
 	slots   chan struct{}
 	calls   sync.WaitGroup
 	pending sync.Mutex
-	cancels map[string]context.CancelFunc
+	cancels map[callKey]context.CancelFunc
+}
+
+type callKey struct {
+	scope string
+	id    string
 }
 
 type writer func(message any)
@@ -74,7 +80,7 @@ type reporter struct {
 func (s *Server) ready() {
 	s.setup.Do(func() {
 		s.slots = make(chan struct{}, concurrentCalls)
-		s.cancels = map[string]context.CancelFunc{}
+		s.cancels = map[callKey]context.CancelFunc{}
 	})
 }
 
@@ -98,11 +104,32 @@ func (s *Server) Serve(ctx context.Context, input io.Reader, output io.Writer) e
 	return err
 }
 
+func readLine(input *bufio.Reader) ([]byte, bool, error) {
+	var line []byte
+	oversized := false
+	for {
+		chunk, err := input.ReadSlice('\n')
+		if !oversized {
+			line = append(line, chunk...)
+			oversized = len(line) > maxMessageBytes
+		}
+		if oversized {
+			line = nil
+		}
+		if !errors.Is(err, bufio.ErrBufferFull) {
+			return line, oversized, err
+		}
+	}
+}
+
 func (s *Server) read(ctx context.Context, input *bufio.Reader, write writer) error {
 	for {
-		line, err := input.ReadBytes('\n')
-		if len(bytes.TrimSpace(line)) > 0 {
-			s.handle(ctx, line, write)
+		line, oversized, err := readLine(input)
+		switch {
+		case oversized:
+			fail(write, absentID, codeInvalidRequest, lineTooLong)
+		case len(bytes.TrimSpace(line)) > 0:
+			s.handle(ctx, "", line, write)
 		}
 		if errors.Is(err, io.EOF) {
 			return nil
@@ -137,7 +164,7 @@ func parse(line []byte) (Message, int, string) {
 	}
 }
 
-func (s *Server) handle(ctx context.Context, line []byte, write writer) <-chan struct{} {
+func (s *Server) handle(ctx context.Context, scope string, line []byte, write writer) <-chan struct{} {
 	s.ready()
 	done := make(chan struct{})
 	incoming, code, problem := parse(line)
@@ -147,9 +174,9 @@ func (s *Server) handle(ctx context.Context, line []byte, write writer) <-chan s
 	case code != 0:
 		fail(write, incoming.ID, code, problem)
 	case incoming.isNotification():
-		s.notice(incoming)
+		s.notice(scope, incoming)
 	default:
-		if s.dispatch(ctx, incoming, write, done) {
+		if s.dispatch(ctx, scope, incoming, write, done) {
 			return done
 		}
 	}
@@ -157,13 +184,13 @@ func (s *Server) handle(ctx context.Context, line []byte, write writer) <-chan s
 	return done
 }
 
-func (s *Server) dispatch(ctx context.Context, incoming Message, write writer, done chan struct{}) bool {
+func (s *Server) dispatch(ctx context.Context, scope string, incoming Message, write writer, done chan struct{}) bool {
 	stateless, refusal := classify(incoming)
 	switch {
 	case refusal != nil:
 		write(Reply{Version: JSONRPCVersion, ID: incoming.ID, Error: refusal})
 	case incoming.Method == MethodCallTool:
-		return s.start(ctx, incoming, stateless, write, done)
+		return s.start(ctx, scope, incoming, stateless, write, done)
 	default:
 		s.answer(incoming, stateless, write)
 	}
@@ -235,7 +262,7 @@ func (s *Server) answer(incoming Message, stateless bool, write writer) {
 	}
 }
 
-func (s *Server) notice(incoming Message) {
+func (s *Server) notice(scope string, incoming Message) {
 	if incoming.Method != methodCancelled {
 		return
 	}
@@ -245,7 +272,7 @@ func (s *Server) notice(incoming Message) {
 	}
 	s.pending.Lock()
 	defer s.pending.Unlock()
-	if cancel, ok := s.cancels[string(params.RequestID)]; ok {
+	if cancel, ok := s.cancels[callKey{scope, string(params.RequestID)}]; ok {
 		cancel()
 	}
 }
@@ -331,7 +358,7 @@ func (r *reporter) report(progress, total float64, message string) {
 	}})
 }
 
-func (s *Server) start(ctx context.Context, incoming Message, stateless bool, write writer, done chan struct{}) bool {
+func (s *Server) start(ctx context.Context, scope string, incoming Message, stateless bool, write writer, done chan struct{}) bool {
 	var params CallParams
 	if err := json.Unmarshal(incoming.Params, &params); err != nil {
 		fail(write, incoming.ID, codeInvalidParams, "Invalid params: "+err.Error())
@@ -345,7 +372,7 @@ func (s *Server) start(ctx context.Context, incoming Message, stateless bool, wr
 	if isAbsent(params.Arguments) {
 		params.Arguments = json.RawMessage(noArguments)
 	}
-	key := string(incoming.ID)
+	key := callKey{scope, string(incoming.ID)}
 	scoped, cancel := context.WithCancel(withProgress(ctx, incoming.Params, write))
 	s.pending.Lock()
 	if _, taken := s.cancels[key]; taken {
@@ -390,7 +417,7 @@ func (s *Server) perform(ctx context.Context, tool Tool, arguments json.RawMessa
 	return s.execute(ctx, tool, arguments)
 }
 
-func (s *Server) release(key string, ctx context.Context) bool {
+func (s *Server) release(key callKey, ctx context.Context) bool {
 	s.pending.Lock()
 	defer s.pending.Unlock()
 	cancelled := ctx.Err() != nil

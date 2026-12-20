@@ -22,6 +22,7 @@ const (
 	expiryMargin   = time.Minute
 	loginCommand   = "aws sso login --profile "
 	fileSeparators = ", "
+	mostIssued     = 64
 )
 
 type Source struct {
@@ -31,7 +32,7 @@ type Source struct {
 	flights singleflight.Group
 	mu      sync.Mutex
 	cache   map[string]cached
-	issued  map[string]bool
+	issued  []string
 }
 
 type cached struct {
@@ -44,7 +45,6 @@ func New(policy engine.Policy, commands bool) *Source {
 		policy:   engine.Policy{Network: policy.Network},
 		commands: commands,
 		cache:    map[string]cached{},
-		issued:   map[string]bool{},
 	}
 }
 
@@ -132,19 +132,19 @@ func (s *Source) remember(credentials engine.AWSCredentials) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	for _, value := range []string{credentials.SecretKey, credentials.SessionToken} {
-		if value != "" {
-			s.issued[value] = true
+		if value != "" && !slices.Contains(s.issued, value) {
+			s.issued = append(s.issued, value)
 		}
+	}
+	if excess := len(s.issued) - mostIssued; excess > 0 {
+		s.issued = slices.Delete(s.issued, 0, excess)
 	}
 }
 
 func (s *Source) Issued() []string {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	values := make([]string, 0, len(s.issued))
-	for value := range s.issued {
-		values = append(values, value)
-	}
+	values := slices.Clone(s.issued)
 	slices.Sort(values)
 	return values
 }

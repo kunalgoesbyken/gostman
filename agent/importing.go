@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/kunalgoesbyken/gostman/engine"
@@ -15,13 +16,14 @@ import (
 )
 
 const (
-	importedName   = "import"
-	shownImported  = 50
-	shownRefusals  = 5
-	leftOutScripts = "scripts"
-	leftOutOAuth   = "OAuth 2.0 settings"
-	keptSettings   = "collection settings, because the collection already has its own"
-	referenceMark  = "ref"
+	importedName        = "import"
+	shownImported       = 50
+	shownRefusals       = 5
+	leftOutScripts      = "scripts"
+	leftOutOAuth        = "OAuth 2.0 settings"
+	keptSettings        = "collection settings, because the collection already has its own"
+	placeholderSettings = "collection settings, because they use {{variables}} that would reach every address of the collection; add them in the app"
+	referenceMark       = "ref"
 )
 
 type importArguments struct {
@@ -368,9 +370,16 @@ func (d *Desk) importRequests(ctx context.Context, current scene, arguments impo
 	return report, err
 }
 
+func sendsPlaceholders(settings workspace.Settings) bool {
+	return slices.ContainsFunc(sentTexts(workspace.Request{}, []workspace.Settings{settings}, settings.Auth), hasPlaceholder)
+}
+
 func (d *Desk) storeSettings(imported *workspace.Settings, report *importReport) (bool, error) {
 	switch {
 	case imported == nil || !importer.CarriesSettings(*imported):
+		return false, nil
+	case sendsPlaceholders(*imported):
+		report.LeftOut = append(report.LeftOut, placeholderSettings)
 		return false, nil
 	case importer.CarriesSettings(d.files.Settings()):
 		report.LeftOut = append(report.LeftOut, keptSettings)

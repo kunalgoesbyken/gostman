@@ -1,7 +1,6 @@
 package awscreds
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -18,26 +17,14 @@ import (
 
 const (
 	processTimeout   = 30 * time.Second
+	processWaitDelay = 2 * time.Second
+	unexpiringTTL    = 5 * time.Minute
 	maxProcessOutput = 1 << 20
 	processVersion   = 1
 	doubleQuote      = '"'
 	singleQuote      = '\''
 	backslash        = '\\'
 )
-
-type cappedBuffer struct {
-	bytes.Buffer
-	limit    int
-	overflow bool
-}
-
-func (b *cappedBuffer) Write(data []byte) (int, error) {
-	if b.Len()+len(data) > b.limit {
-		b.overflow = true
-		return len(data), nil
-	}
-	return b.Buffer.Write(data)
-}
 
 func splitCommand(line string) []string {
 	isWindows := runtime.GOOS == "windows"
@@ -93,26 +80,25 @@ func (s *Source) fromProcess(ctx context.Context, name, line string) (engine.AWS
 	ctx, cancel := context.WithTimeout(ctx, processTimeout)
 	defer cancel()
 	command := exec.CommandContext(ctx, arguments[0], arguments[1:]...)
+	command.WaitDelay = processWaitDelay
 	childproc.NoWindow(command)
-	stdout, stderr := &cappedBuffer{limit: maxProcessOutput}, &cappedBuffer{limit: detailLimit}
+	stdout, stderr := childproc.Capped(maxProcessOutput), childproc.Capped(detailLimit)
 	command.Stdout, command.Stderr = stdout, stderr
-	if err := command.Run(); err != nil {
+	if err := command.Run(); err != nil && !errors.Is(err, exec.ErrWaitDelay) {
 		return engine.AWSCredentials{}, commandFailure(name, err, stderr)
 	}
-	if stdout.overflow {
+	if stdout.Truncated() {
 		return engine.AWSCredentials{}, locales.Errorf(locales.EngineAwsCommandOutput, locales.Params{"profile": name})
 	}
 	credentials, until, err := readProcessOutput(name, stdout.Bytes())
 	if err != nil {
 		return engine.AWSCredentials{}, err
 	}
-	if !until.IsZero() {
-		s.keep(line, credentials, until)
-	}
+	s.keep(line, credentials, until)
 	return credentials, nil
 }
 
-func commandFailure(name string, err error, stderr *cappedBuffer) error {
+func commandFailure(name string, err error, stderr *childproc.CappedBuffer) error {
 	detail := err.Error()
 	if message := strings.TrimSpace(stderr.String()); message != "" {
 		detail = message
@@ -136,7 +122,7 @@ func readProcessOutput(name string, output []byte) (engine.AWSCredentials, time.
 	}
 	credentials := engine.AWSCredentials{AccessKey: payload.AccessKeyID, SecretKey: payload.SecretAccessKey, SessionToken: payload.SessionToken}
 	if payload.Expiration == "" {
-		return credentials, time.Time{}, nil
+		return credentials, time.Now().Add(unexpiringTTL), nil
 	}
 	until, err := time.Parse(time.RFC3339, payload.Expiration)
 	if err != nil {

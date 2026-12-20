@@ -3,6 +3,7 @@ package agent
 import (
 	"encoding/base64"
 	"encoding/json"
+	"encoding/xml"
 	"net/url"
 	"strings"
 
@@ -19,6 +20,7 @@ const (
 	awsIssuedLabel = hiddenPrefix + "aws.profile"
 	queryPrefix    = hiddenPrefix + "query."
 	bodyPrefix     = hiddenPrefix + "body."
+	userinfoLabel  = hiddenPrefix + "url.userinfo"
 	schemeDivider  = " "
 	basicScheme    = "basic"
 	pairDivider    = ":"
@@ -225,8 +227,10 @@ func (c *Client) learnBody(bodyType, body, variables string) {
 	if err != nil {
 		return
 	}
+	text := expansion.Text(body)
 	var document any
-	if json.Unmarshal([]byte(expansion.Text(body)), &document) != nil {
+	if json.Unmarshal([]byte(text), &document) != nil {
+		c.learnMarkup(text)
 		return
 	}
 	mapSensitive := redact.MapSensitive
@@ -234,18 +238,61 @@ func (c *Client) learnBody(bodyType, body, variables string) {
 		document = namedValues(document)
 		mapSensitive = redact.MapSensitiveNames
 	}
-	mapSensitive(document, func(name, value string) string {
-		c.learnResolved(bodyPrefix+name, value)
-		return value
-	})
+	mapSensitive(document, c.learnBodyMember)
 }
 
-func (c *Client) learnQuery(address, variables string) {
+func (c *Client) learnBodyMember(name, value string) string {
+	c.learnResolved(bodyPrefix+name, value)
+	return value
+}
+
+func (c *Client) learnMember(name, value string) {
+	redact.MapSensitive(map[string]any{name: value}, c.learnBodyMember)
+}
+
+func (c *Client) learnMarkup(text string) {
+	decoder := xml.NewDecoder(strings.NewReader(text))
+	var element string
+	for {
+		token, err := decoder.Token()
+		if err != nil {
+			return
+		}
+		switch node := token.(type) {
+		case xml.StartElement:
+			element = node.Name.Local
+		case xml.EndElement:
+			element = ""
+		case xml.CharData:
+			c.learnMember(element, strings.TrimSpace(string(node)))
+		}
+	}
+}
+
+func (c *Client) learnAddress(address, variables string) {
 	expansion, err := engine.NewExpansion(variables)
 	if err != nil {
 		return
 	}
-	_, query, found := strings.Cut(expansion.Text(address), queryStart)
+	expanded := expansion.Text(address)
+	c.learnUserinfo(expanded)
+	c.learnQuery(expanded)
+}
+
+func (c *Client) learnUserinfo(address string) {
+	parsed, err := url.Parse(address)
+	if err != nil || parsed.User == nil {
+		return
+	}
+	password, hasPassword := parsed.User.Password()
+	if !hasPassword || password == "" {
+		password = parsed.User.Username()
+	}
+	c.learnResolved(userinfoLabel, password)
+}
+
+func (c *Client) learnQuery(address string) {
+	_, query, found := strings.Cut(address, queryStart)
 	if !found {
 		return
 	}
@@ -281,7 +328,7 @@ func (c *Client) learnCredentials(headers string, auth engine.Auth, variables st
 
 func (c *Client) witness(sent engine.Request) {
 	c.learnCredentials(sent.Headers, sent.Auth, sent.Variables)
-	c.learnQuery(sent.URL, sent.Variables)
+	c.learnAddress(sent.URL, sent.Variables)
 	c.learnBody(sent.BodyType, sent.Body, sent.Variables)
 }
 
@@ -304,7 +351,7 @@ func (c *Client) Study(stored runner.Collection) error {
 	for _, entry := range listed {
 		c.learnAll(entry.Request.OwnVariables())
 		c.learnCredentials(entry.Request.Headers, entry.Request.Auth, "")
-		c.learnQuery(entry.Request.URL, "")
+		c.learnAddress(entry.Request.URL, "")
 		c.learnBody(entry.Request.BodyType, entry.Request.Body, "")
 	}
 	return nil

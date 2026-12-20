@@ -1,7 +1,6 @@
 package secrets
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -31,18 +30,6 @@ type outcome struct {
 	stdout []byte
 	stderr string
 	failed bool
-}
-
-type cappedBuffer struct {
-	bytes.Buffer
-}
-
-func (b *cappedBuffer) Write(chunk []byte) (int, error) {
-	if room := maxCommandOutput - b.Len(); room < len(chunk) {
-		b.Buffer.Write(chunk[:max(room, 0)])
-		return len(chunk), nil
-	}
-	return b.Buffer.Write(chunk)
 }
 
 func isFile(path string) bool {
@@ -100,8 +87,8 @@ func (t tool) run(ctx context.Context, program string, args []string, env map[st
 	}
 	command.WaitDelay = commandWaitDelay
 	childproc.NoWindow(command)
-	var stdout, stderr cappedBuffer
-	command.Stdout, command.Stderr = &stdout, &stderr
+	stdout, stderr := childproc.Capped(maxCommandOutput), childproc.Capped(maxCommandOutput)
+	command.Stdout, command.Stderr = stdout, stderr
 	err := command.Run()
 	switch {
 	case errors.Is(ctx.Err(), context.DeadlineExceeded):
@@ -112,6 +99,9 @@ func (t tool) run(ctx context.Context, program string, args []string, env map[st
 	var exit *exec.ExitError
 	if err != nil && !errors.As(err, &exit) {
 		return outcome{}, fmt.Errorf("%s could not be started: %w", t.label, err)
+	}
+	if stdout.Truncated() {
+		return outcome{}, fmt.Errorf("%s printed more than %d bytes", t.label, maxCommandOutput)
 	}
 	return outcome{stdout: stdout.Bytes(), stderr: strings.TrimSpace(stderr.String()), failed: err != nil}, nil
 }

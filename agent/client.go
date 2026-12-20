@@ -20,7 +20,7 @@ type Client struct {
 	guard   *redact.Redactor
 	policy  engine.Policy
 	secrets sync.Map
-	labels  sync.Map
+	labels  labelMemo
 }
 
 func NewClient(policy engine.Policy) (*Client, error) {

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"reflect"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -15,6 +16,7 @@ const (
 	markerOpen  = "{{"
 	markerClose = "}}"
 	growth      = 2
+	mostLearned = 2048
 )
 
 type form struct {
@@ -22,6 +24,12 @@ type form struct {
 	label   string
 	whole   bool
 	wrapped bool
+}
+
+type learned struct {
+	value string
+	forms []form
+	used  uint64
 }
 
 type span struct {
@@ -40,11 +48,13 @@ const (
 )
 
 type Redactor struct {
-	mu     sync.RWMutex
-	scope  Scope
-	known  map[string]bool
-	forms  []form
-	margin int
+	mu         sync.RWMutex
+	scope      Scope
+	known      map[string]*learned
+	entries    []*learned
+	clock      uint64
+	generation uint64
+	margin     int
 }
 
 func New() *Redactor {
@@ -52,7 +62,7 @@ func New() *Redactor {
 }
 
 func NewScoped(scope Scope) *Redactor {
-	return &Redactor{scope: scope, known: map[string]bool{}}
+	return &Redactor{scope: scope, known: map[string]*learned{}}
 }
 
 func (r *Redactor) keeps(label string) bool {
@@ -78,24 +88,43 @@ func (r *Redactor) LearnSecret(label, value string) {
 func (r *Redactor) remember(label, value string, shortest int) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	if r.known[value] {
+	r.clock++
+	if known, found := r.known[value]; found {
+		known.used = r.clock
 		return
 	}
-	r.known[value] = true
+	added := &learned{value: value, used: r.clock}
 	for _, variant := range variants(value, shortest) {
 		reach := len(variant.text)
 		if variant.wrapped {
 			reach *= wrapMargin
 		}
-		r.forms = append(r.forms, form{text: variant.text, label: label, whole: len(variant.text) < wholeTokenBelow, wrapped: variant.wrapped})
+		added.forms = append(added.forms, form{text: variant.text, label: label, whole: len(variant.text) < wholeTokenBelow, wrapped: variant.wrapped})
 		r.margin = max(r.margin, reach)
+	}
+	r.known[value] = added
+	r.entries = append(r.entries, added)
+	r.generation++
+	if len(r.entries) > mostLearned {
+		r.forget()
 	}
 }
 
-func (r *Redactor) Size() int {
+func (r *Redactor) forget() {
+	oldest := 0
+	for index, entry := range r.entries {
+		if entry.used < r.entries[oldest].used {
+			oldest = index
+		}
+	}
+	delete(r.known, r.entries[oldest].value)
+	r.entries = slices.Delete(r.entries, oldest, oldest+1)
+}
+
+func (r *Redactor) Generation() uint64 {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
-	return len(r.forms)
+	return r.generation
 }
 
 func (r *Redactor) longest() int {
@@ -157,14 +186,16 @@ func (r *Redactor) spans(text string, longOnly bool) []span {
 	defer r.mu.RUnlock()
 	var found []span
 	unbroken, hasBreaks := unwrap(text)
-	for _, wanted := range r.forms {
-		switch {
-		case longOnly && wanted.whole:
-		case wanted.wrapped && hasBreaks:
-			found = append(found, unbroken.occurrences(wanted)...)
-			found = append(found, occurrences(text, wanted)...)
-		default:
-			found = append(found, occurrences(text, wanted)...)
+	for _, entry := range r.entries {
+		for _, wanted := range entry.forms {
+			switch {
+			case longOnly && wanted.whole:
+			case wanted.wrapped && hasBreaks:
+				found = append(found, unbroken.occurrences(wanted)...)
+				found = append(found, occurrences(text, wanted)...)
+			default:
+				found = append(found, occurrences(text, wanted)...)
+			}
 		}
 	}
 	return merge(found)

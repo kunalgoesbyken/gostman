@@ -56,8 +56,8 @@ func (r Repo) streamArchive(commit string, output io.Writer) error {
 	command.Dir = r.Dir
 	childproc.NoWindow(command)
 	command.Env = environment()
-	var stderr cappedBuffer
-	command.Stdout, command.Stderr = output, &stderr
+	stderr := childproc.Capped(outputLimit)
+	command.Stdout, command.Stderr = output, stderr
 	if err := command.Run(); err != nil {
 		return describeFailure(stderr.String(), "", err)
 	}

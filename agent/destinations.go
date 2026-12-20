@@ -156,6 +156,14 @@ func redirected(before, after workspace.Request) bool {
 	return !slices.Equal(authorities(before), authorities(after))
 }
 
+func moved(before, after workspace.Request) bool {
+	return before.FolderId != after.FolderId
+}
+
+func widensReach(before, after workspace.Request) bool {
+	return redirected(before, after) || addsPlaceholders(before, after) || moved(before, after)
+}
+
 func placeholdersSent(request workspace.Request) map[string]bool {
 	names := map[string]bool{}
 	for _, text := range sentTexts(request, nil, request.Auth) {

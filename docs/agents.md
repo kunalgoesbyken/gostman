@@ -30,7 +30,7 @@ In VS Code, the [VS Code extension](vscode.md) runs collections and flows from t
 | `run_folder` | Runs a folder or the whole workspace; `tags` and `exclude_tags` pick a subset, `data` (one object per iteration; its fields win over the environment and the request's own Vars) and `iterations` repeat it, at most 100 times. Requests sent with undefined placeholders are listed under `unresolved`, even when they passed. |
 | `last_response` | Shows the last response a request got in this session and compares it with a saved example: status, content type and the JSON paths that differ. `shape_only` compares only structure and types. |
 | `save_request` | Creates a request, or changes one by id (a [linked request](collections-and-git.md#link-a-request-in-another-place) is refused: change the request it points at): name, description, folder, method, URL, headers, body, tags, assertions and extraction rules. An extraction rule such as `{"name": "token", "source": "body", "expression": "$.token"}` on a login request keeps the token in the session, so later requests use `{{token}}` and the agent never sees its value. |
-| `import_requests` | Adds requests from an OpenAPI or Swagger spec, a Postman, Insomnia or Bruno collection, a HAR file, `.http` requests or a curl command, given as text or fetched from an address. Scripts and OAuth 2.0 settings are left out; the collection settings of a Gostman export (headers, auth, checks) are adopted only when the workspace has none. |
+| `import_requests` | Adds requests from an OpenAPI or Swagger spec, a Postman, Insomnia or Bruno collection, a HAR file, `.http` requests or a curl command, given as text or fetched from an address. Scripts and OAuth 2.0 settings are left out; the collection settings of a Gostman export (headers, auth, checks) are adopted only when the workspace has none and they use no `{{variables}}`, which would reach every address of the collection. |
 | `list_environments` | Lists environments and the names of their variables, inherited ones included; `extends` names the parent environment, `problem` says why a chain cannot be used, and `secret` names the ones whose values come from you. |
 | `set_environment` | Switches the active environment for the session. Variables set by earlier requests are cleared; cookies and OAuth 2.0 tokens are kept. |
 | `set_variables` | Saves plain values such as `baseUrl` in an environment file; a new name creates the environment. The session uses them once that environment is active (`set_environment`). |
@@ -107,7 +107,7 @@ gostman mcp --workspace api --listen 3401
 claude mcp add --transport http gostman http://127.0.0.1:3401/mcp --header "Authorization: Bearer <token>"
 ```
 
-The server binds to 127.0.0.1 only, refuses requests whose `Host` or `Origin` is not a loopback address, and requires the bearer token it prints when it starts. Set `GOSTMAN_MCP_TOKEN` (at least 24 characters) to keep the same token across restarts. Every connected client shares one session.
+The server binds to 127.0.0.1 only, refuses requests whose `Host` or `Origin` is not a loopback address, and requires the bearer token it prints when it starts. Set `GOSTMAN_MCP_TOKEN` (at least 24 characters) to keep the same token across restarts. Every connected client shares one session; a client that sends the `Mcp-Session-Id` it received from `initialize` keeps its call ids and cancellations to itself, and a stateless call is cancelled by closing its request.
 
 ### Keeping gostman up to date
 

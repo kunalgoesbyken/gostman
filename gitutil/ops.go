@@ -367,8 +367,9 @@ func (r Repo) Fetch() (string, error) {
 }
 
 func (r Repo) Pull() (string, error) {
+	resumed := r.merging()
 	out, err := r.runNetwork("pull", "--no-edit")
-	if err != nil && r.merging() {
+	if err != nil && !resumed && r.merging() {
 		return out, nil
 	}
 	if err != nil {
