@@ -73,10 +73,7 @@ func (b *connectionBook) write(records map[string]connectionRecord) error {
 	if err != nil {
 		return err
 	}
-	if err := os.MkdirAll(appFolder, 0o755); err != nil {
-		return err
-	}
-	return os.WriteFile(b.path, content, privateFile)
+	return replacePrivateFile(b.path, content)
 }
 
 func credentialKey(alias, field string) string {

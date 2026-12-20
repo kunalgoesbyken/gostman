@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/url"
 	"sync"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/gorilla/websocket"
@@ -17,6 +18,10 @@ import (
 const (
 	wsStateEventName   = "ws:state"
 	wsMessageEventName = "ws:message"
+
+	wsWriteWait    = 10 * time.Second
+	wsFarewellWait = 3 * time.Second
+	wsMaxMessage   = 32 << 20
 )
 
 type WSStateEvent struct {
@@ -54,12 +59,17 @@ type webSocketPipe struct {
 	conn *websocket.Conn
 }
 
-func (p webSocketPipe) read() (int, []byte, error)        { return p.conn.ReadMessage() }
-func (p webSocketPipe) write(kind int, data []byte) error { return p.conn.WriteMessage(kind, data) }
-func (p webSocketPipe) close()                            { p.conn.Close() }
+func (p webSocketPipe) read() (int, []byte, error) { return p.conn.ReadMessage() }
+func (p webSocketPipe) close()                     { p.conn.Close() }
+
+func (p webSocketPipe) write(kind int, data []byte) error {
+	p.conn.SetWriteDeadline(time.Now().Add(wsWriteWait))
+	return p.conn.WriteMessage(kind, data)
+}
 
 func (p webSocketPipe) farewell() {
-	p.conn.WriteMessage(websocket.CloseMessage, websocket.FormatCloseMessage(websocket.CloseNormalClosure, ""))
+	message := websocket.FormatCloseMessage(websocket.CloseNormalClosure, "")
+	p.conn.WriteControl(websocket.CloseMessage, message, time.Now().Add(wsFarewellWait))
 }
 
 func (p webSocketPipe) endedNormally(err error) bool {
@@ -125,6 +135,7 @@ func (a *App) dialPipe(address string, header http.Header, use *engine.ProxyUse)
 		}
 		return nil, detail, fmt.Errorf("websocket dial failed: %w", err)
 	}
+	conn.SetReadLimit(wsMaxMessage)
 	return webSocketPipe{conn}, "", nil
 }
 
@@ -197,9 +208,7 @@ func frameEvent(id string, kind int, data []byte) WSMessageEvent {
 
 func (a *App) shutdown(id string, c *wsConn, detail string) {
 	c.closeOnce.Do(func() {
-		c.writeMutex.Lock()
 		c.pipe.farewell()
-		c.writeMutex.Unlock()
 		c.pipe.close()
 		a.emitWSState(id, "closed", detail)
 	})

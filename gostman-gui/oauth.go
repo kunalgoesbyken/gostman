@@ -200,7 +200,7 @@ func (a *App) Authorize(config engine.OAuth2, variables string) (AuthorizationRe
 }
 
 func (a *App) CancelAuthorization() {
-	a.CancelRequest(authorizationKey)
+	a.abort(authorizationKey)
 }
 
 func (a *App) FetchToken(exchange engine.TokenExchange) engine.Token {

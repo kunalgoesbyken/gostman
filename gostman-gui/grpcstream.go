@@ -66,7 +66,7 @@ func (a *App) cancelLiveStreams() {
 
 	grace := time.After(streamCloseGrace)
 	for id, live := range open {
-		a.CancelRequest(id)
+		a.abort(id)
 		select {
 		case <-live.Done():
 		case <-grace:

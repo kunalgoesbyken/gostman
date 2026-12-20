@@ -24,6 +24,11 @@ const (
 	noFolderChosen  = "choose a folder first"
 	fallbackNotice  = "The folder %s could not be opened: %v. The collection saved on this computer is shown instead."
 	untrustedFiles  = "this folder is not trusted yet, so its requests cannot read files; trust the folder first"
+	trustDeclined   = "trust was not granted"
+	trustTitle      = "Trust this folder?"
+	trustMessage    = "Trusting %s lets its requests and scripts read files on this computer, start programs and open raw network connections. Only trust a folder from a source you know."
+	trustYes        = "Yes"
+	trustNo         = "No"
 
 	renamedEnvironment = "The environment %q of %q is saved as %q, because a folder workspace keeps one list of environments and another one has the same name."
 )
@@ -457,10 +462,29 @@ func (a *App) AttachmentSize(path string) (int64, error) {
 	return info.Size(), nil
 }
 
+func (a *App) confirmTrust(root string) (bool, error) {
+	answer, err := wailsruntime.MessageDialog(a.ctx, wailsruntime.MessageDialogOptions{
+		Type:          wailsruntime.QuestionDialog,
+		Title:         trustTitle,
+		Message:       fmt.Sprintf(trustMessage, root),
+		Buttons:       []string{trustYes, trustNo},
+		DefaultButton: trustNo,
+		CancelButton:  trustNo,
+	})
+	return answer == trustYes, err
+}
+
 func (a *App) TrustWorkspace() error {
 	store, isFolder := storage.current().(folderStore)
-	if !isFolder {
+	if !isFolder || trustedFolder(store.folder.Root()) {
 		return nil
+	}
+	confirmed, err := a.confirmTrust(store.folder.Root())
+	if err != nil {
+		return err
+	}
+	if !confirmed {
+		return errors.New(trustDeclined)
 	}
 	return store.remember(trust)
 }

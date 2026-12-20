@@ -147,13 +147,15 @@ func (a *App) CapturedHAR(ids []int64) (string, error) {
 }
 
 func (a *App) CapturedMockRule(id int64) (mock.Rule, error) {
-	for _, exchange := range captureJournal.Find([]int64{id}) {
-		if rule, ok := exchange.MockRule(); ok {
-			return rule, nil
-		}
+	kept := captureJournal.Find([]int64{id})
+	if len(kept) == 0 {
+		return mock.Rule{}, fmt.Errorf("the exchange is no longer kept")
+	}
+	rule, ok := kept[0].MockRule()
+	if !ok {
 		return mock.Rule{}, fmt.Errorf("only a complete text response can become a mock rule")
 	}
-	return mock.Rule{}, fmt.Errorf("the exchange is no longer kept")
+	return rule, nil
 }
 
 func runningCapture() (*capture.Server, error) {

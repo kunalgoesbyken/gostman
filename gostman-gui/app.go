@@ -9,6 +9,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -22,11 +23,18 @@ import (
 
 const defaultEnvironmentName = "Default"
 
+const maxPendingCancels = 256
+
+type flight struct {
+	cancel context.CancelFunc
+}
+
 type App struct {
 	ctx context.Context
 
-	inFlightMu sync.Mutex
-	inFlight   map[string]context.CancelFunc
+	inFlightMu     sync.Mutex
+	inFlight       map[string]*flight
+	pendingCancels []string
 
 	links inbox[OpenLink]
 	paths inbox[OpenPath]
@@ -39,7 +47,7 @@ type App struct {
 }
 
 func NewApp(frameless bool) *App {
-	return &App{inFlight: map[string]context.CancelFunc{}, frameless: frameless}
+	return &App{inFlight: map[string]*flight{}, frameless: frameless}
 }
 
 func (a *App) startup(ctx context.Context) {
@@ -163,7 +171,7 @@ func hasEnvironment(environments []Environment, id string) bool {
 	return false
 }
 
-func (a *App) LoadData() (SavedData, error) {
+func readSavedData() (SavedData, error) {
 	dataMutex.RLock()
 	defer dataMutex.RUnlock()
 
@@ -177,7 +185,14 @@ func (a *App) LoadData() (SavedData, error) {
 	}
 	data.History = loadSection[HistoryEntry](historySection, stored)
 	data.Cookies = loadSection[engine.CookieInfo](cookiesSection, stored)
-	data = withDefaultEnvironment(data)
+	return withDefaultEnvironment(data), nil
+}
+
+func (a *App) LoadData() (SavedData, error) {
+	data, err := readSavedData()
+	if err != nil {
+		return SavedData{}, err
+	}
 	if !data.Restricted {
 		data.Environments = vault.withSecrets(data.Environments, secretScope())
 		data.Globals = vault.withSecrets(data.Globals, globalSecretScope)
@@ -308,8 +323,24 @@ func (a *App) SendRequest(id string, request engine.Request) engine.Response {
 func (a *App) CancelRequest(id string) {
 	a.inFlightMu.Lock()
 	defer a.inFlightMu.Unlock()
-	if cancel, ok := a.inFlight[id]; ok {
-		cancel()
+	if current, ok := a.inFlight[id]; ok {
+		current.cancel()
+		return
+	}
+	if slices.Contains(a.pendingCancels, id) {
+		return
+	}
+	if len(a.pendingCancels) == maxPendingCancels {
+		a.pendingCancels = a.pendingCancels[1:]
+	}
+	a.pendingCancels = append(a.pendingCancels, id)
+}
+
+func (a *App) abort(id string) {
+	a.inFlightMu.Lock()
+	defer a.inFlightMu.Unlock()
+	if current, ok := a.inFlight[id]; ok {
+		current.cancel()
 	}
 }
 
@@ -321,21 +352,27 @@ func (a *App) tracked(id string, timeout time.Duration) (context.Context, func()
 	} else {
 		ctx, cancel = context.WithCancel(a.ctx)
 	}
-	a.track(id, cancel)
-	return ctx, func() { a.release(id) }
+	own := a.track(id, cancel)
+	return ctx, func() { a.release(id, own) }
 }
 
-func (a *App) track(id string, cancel context.CancelFunc) {
+func (a *App) track(id string, cancel context.CancelFunc) *flight {
 	a.inFlightMu.Lock()
 	defer a.inFlightMu.Unlock()
-	a.inFlight[id] = cancel
-}
-
-func (a *App) release(id string) {
-	a.inFlightMu.Lock()
-	defer a.inFlightMu.Unlock()
-	if cancel, ok := a.inFlight[id]; ok {
+	own := &flight{cancel: cancel}
+	a.inFlight[id] = own
+	if index := slices.Index(a.pendingCancels, id); index >= 0 {
+		a.pendingCancels = slices.Delete(a.pendingCancels, index, index+1)
 		cancel()
+	}
+	return own
+}
+
+func (a *App) release(id string, own *flight) {
+	a.inFlightMu.Lock()
+	defer a.inFlightMu.Unlock()
+	own.cancel()
+	if a.inFlight[id] == own {
 		delete(a.inFlight, id)
 	}
 }
