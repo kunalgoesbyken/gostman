@@ -32,9 +32,7 @@ func (p *sparePool) take(ctx context.Context) (*machine, error) {
 	p.start.Do(p.fill)
 	select {
 	case next := <-p.ready:
-		if ctx.Err() == nil {
-			go p.prepare()
-		}
+		go p.prepare()
 		return next.machine, next.err
 	case <-ctx.Done():
 		return nil, ctx.Err()
