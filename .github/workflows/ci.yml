@@ -16,6 +16,10 @@ env:
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   # ---------------------------------------------------------------------------
   # Root module: the shared request engine, the gRPC client, the Vercel proxy
@@ -28,6 +32,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Setup Go
         uses: actions/setup-go@v5
@@ -50,6 +56,45 @@ jobs:
             exit 1
           fi
 
+      - name: Verify the Wails bindings match the App methods
+        run: go run .github/scripts/wailsbindings.go gostman-gui gostman-gui/frontend/wailsjs/go/main
+
+  # ---------------------------------------------------------------------------
+  # The Windows-only files (proxy_system_windows.go, window_*_windows.go) are
+  # never compiled by the Linux jobs, so vet both modules on Windows too. The
+  # desktop module embeds frontend/dist, so an empty page stands in for the
+  # build output here.
+  # ---------------------------------------------------------------------------
+  go-vet-windows:
+    name: Go vet (Windows)
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache-dependency-path: |
+            go.sum
+            gostman-gui/go.sum
+
+      - name: go vet ./...
+        run: go vet ./...
+
+      - name: go vet ./... (gostman-gui)
+        working-directory: ./gostman-gui
+        run: |
+          mkdir -p frontend/dist
+          touch frontend/dist/index.html
+          go vet ./...
+
   # ---------------------------------------------------------------------------
   # Frontend builds + the entry-point regression guard + the Wails Go module.
   #
@@ -65,6 +110,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -73,18 +120,9 @@ jobs:
           cache: npm
           cache-dependency-path: gostman-gui/frontend/package-lock.json
 
-      # package-lock.json IS committed, so `npm ci` is the correct reproducible
-      # install. The fallback keeps CI working if the lockfile is ever dropped.
       - name: Install frontend dependencies
         working-directory: ./gostman-gui/frontend
-        shell: bash
-        run: |
-          if [ -f package-lock.json ]; then
-            npm ci
-          else
-            echo "No package-lock.json found; falling back to npm install."
-            npm install
-          fi
+        run: npm ci
 
       - name: Verify the committed CLI script bundle is current
         working-directory: ./gostman-gui/frontend

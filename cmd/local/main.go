@@ -18,10 +18,8 @@ func main() {
 		port = "8787"
 	}
 
-	handler.Policy = engine.Policy{RecordBody: true, ProxyOverrides: true}
-
 	mux := http.NewServeMux()
-	mux.HandleFunc("/api/proxy", loopbackOnly(handler.Handler))
+	mux.Handle("/api/proxy", loopbackOnly(handler.NewHandler(engine.Policy{RecordBody: true, ProxyOverrides: true})))
 
 	addr := "127.0.0.1:" + port
 	srv := &http.Server{
@@ -36,14 +34,14 @@ func main() {
 	}
 }
 
-func loopbackOnly(next http.HandlerFunc) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
+func loopbackOnly(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if !isLoopbackHost(r.Host) || !isLoopbackHost(r.Header.Get("X-Forwarded-Host")) {
 			http.Error(w, "the local proxy only answers requests addressed to localhost", http.StatusForbidden)
 			return
 		}
-		next(w, r)
-	}
+		next.ServeHTTP(w, r)
+	})
 }
 
 func isLoopbackHost(hostport string) bool {

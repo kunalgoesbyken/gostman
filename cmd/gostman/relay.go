@@ -127,8 +127,8 @@ func serveRelay(port int, origins []string, network *engine.Network, stdout, std
 	if err := loopback.CheckPort(port); err != nil {
 		return err
 	}
-	handler.Policy = engine.Policy{Network: network, RecordBody: true, ProxyOverrides: true}
-	guard, err := newRelayGuard(origins, http.HandlerFunc(handler.Handler), stderr)
+	relay := handler.NewHandler(engine.Policy{Network: network, RecordBody: true, ProxyOverrides: true})
+	guard, err := newRelayGuard(origins, relay, stderr)
 	if err != nil {
 		return err
 	}

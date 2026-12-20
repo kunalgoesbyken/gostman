@@ -8,6 +8,13 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: vscode-extension
+  cancel-in-progress: false
+
+env:
+  OVSX_VERSION: '1.5.0'
+
 jobs:
   publish:
     runs-on: ubuntu-latest
@@ -16,10 +23,12 @@ jobs:
         working-directory: editors/vscode
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
       - run: npm run package
       - name: Publish to the Visual Studio Marketplace
         env:
@@ -28,4 +37,4 @@ jobs:
       - name: Publish to Open VSX
         env:
           OVSX_PAT: ${{ secrets.OVSX_PAT }}
-        run: npx ovsx publish gostman-*.vsix -p "$OVSX_PAT"
+        run: npx --yes "ovsx@$OVSX_VERSION" publish gostman-*.vsix

@@ -16,7 +16,11 @@ env:
   NODE_VERSION: '20'
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 jobs:
   plan:
@@ -27,15 +31,18 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Decide whether this version still needs a release
         id: version
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          version="$(jq -r '.info.productVersion' gostman-gui/wails.json)"
+          version="$(jq -er '.info.productVersion' gostman-gui/wails.json)"
+          tags="$(gh release list --repo "$GITHUB_REPOSITORY" --limit 1000 --json tagName --jq '.[].tagName')"
           publish=true
-          if gh release view "v$version" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+          if grep -qxF "v$version" <<< "$tags"; then
             publish=false
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
@@ -71,6 +78,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Setup Go
         uses: actions/setup-go@v5
@@ -246,11 +255,14 @@ jobs:
     needs: [plan, build]
     if: needs.plan.outputs.publish == 'true'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
 
     steps:
       - name: Check out the changelog and the release key
         uses: actions/checkout@v4
         with:
+          persist-credentials: false
           sparse-checkout: |
             CHANGELOG.md
             gostman-gui/release-key.pub
@@ -319,6 +331,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Set up QEMU
         uses: docker/setup-qemu-action@c7c53464625b32c7a7e944ae62b3e17d2b600130 # v3.7.0
@@ -368,6 +382,8 @@ jobs:
       - name: Checkout code
         if: env.PACKAGE_REPOS_TOKEN != ''
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Update the Homebrew tap and Scoop bucket
         if: env.PACKAGE_REPOS_TOKEN != ''
