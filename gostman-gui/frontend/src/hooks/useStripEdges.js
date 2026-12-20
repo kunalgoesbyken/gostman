@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react"
-import { isRtl } from "./direction"
+import { isRtl } from "../lib/shell/direction"
 import { scrollBehavior } from "../lib/motion"
 
 const EDGE_TOLERANCE_PX = 1

@@ -8,7 +8,7 @@ import { VariableCard } from "./VariableCard"
 import { useVariableMap } from "../../hooks/useVariableMap"
 import { SECRET_TINT, applyCompletion, describeReference, findReferences, referenceAtCaret, referenceLook, suggestNames } from "../../lib/variables/variables"
 import { cn } from "../../lib/utils"
-import "../variables.css"
+import "./variables.css"
 import { HIGHLIGHT } from "../ui/interactive"
 
 const STEPS = { ArrowDown: 1, ArrowUp: -1 }

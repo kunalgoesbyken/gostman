@@ -1,5 +1,5 @@
 import { memo, useLayoutEffect, useRef } from "react"
-import { inlineStart } from "../../hooks/direction"
+import { inlineStart } from "../../lib/shell/direction"
 import { ChevronDown, ChevronRight, Folder, Link2, MoreHorizontal } from "lucide-react"
 import { IconButton } from "../ui/button"
 import { MethodTag } from "../request/MethodTag"

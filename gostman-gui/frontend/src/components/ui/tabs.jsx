@@ -1,5 +1,5 @@
 import * as React from "react"
-import { inlineStart } from "../../hooks/direction"
+import { inlineStart } from "../../lib/shell/direction"
 import { ChevronDown } from "lucide-react"
 import { ContextMenu } from "./ContextMenu"
 import { ORIENTATION, moveFocus } from "../../lib/tree/rovingFocus"

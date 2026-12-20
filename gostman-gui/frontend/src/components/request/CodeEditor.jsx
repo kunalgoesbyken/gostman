@@ -6,7 +6,7 @@ import { EDITOR_KEYS_VIM, usePreferences } from '../../lib/appearance/preference
 import { baseExtensions, canFormat, diagnosticsExtension, formatDocument, formatKeymap, isLazyLanguage, languageExtension, loadLanguage, loadVim, phraseExtension, refreshDiagnostics, revealOffset, variableExtension, wrapExtension } from '../../lib/request/codeEditor'
 import { ghostText } from '../../lib/request/ghostText'
 import { LARGE_BODY_CHARS } from '../../lib/response/largeText'
-import '../variables.css'
+import '../variables/variables.css'
 
 const externalChange = Annotation.define()
 const NO_EXTENSION = []

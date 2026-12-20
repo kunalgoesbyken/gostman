@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { addressesAsked, keptReadsNeeded, sessionsOf } from './agentSessions'
+import { addressesAsked, keptReadsNeeded, sessionsOf } from './agentActivity'
 import { MODELESS_WINDOWS } from '../shell/dialogWindows'
 import { showWindow } from '../shell/windowLayers'
 import { messageOf } from '../response/responseError'

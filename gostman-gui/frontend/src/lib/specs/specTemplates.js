@@ -1,6 +1,6 @@
-import blank from '../specTemplates/blank.yaml?raw'
-import resource from '../specTemplates/resource.yaml?raw'
-import strategies from '../specTemplates/strategies.yaml?raw'
+import blank from './templates/blank.yaml?raw'
+import resource from './templates/resource.yaml?raw'
+import strategies from './templates/strategies.yaml?raw'
 
 export const SPEC_TEMPLATES = { strategies, resource, blank }
 
