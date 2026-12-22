@@ -415,6 +415,15 @@ func (a *App) SendRequest(id string, request engine.Request) SentResponse {
 	return a.bodies.detach(engine.Send(ctx, request, a.sendPolicy()))
 }
 
+func (a *App) SendRequestLive(id string, request engine.Request) SentResponse {
+	ctx, release := a.tracked(id, 0)
+	defer release()
+
+	return a.bodies.detach(engine.SendLive(ctx, request, a.sendPolicy(), func(messages []engine.StreamMessage) {
+		wailsruntime.EventsEmit(a.context(), liveEventName, StreamBatch{StreamId: id, Messages: messages})
+	}))
+}
+
 func (a *App) CancelRequest(id string) {
 	a.inFlightMu.Lock()
 	defer a.inFlightMu.Unlock()

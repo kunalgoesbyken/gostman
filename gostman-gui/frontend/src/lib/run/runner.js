@@ -11,6 +11,7 @@ import { matchesTags } from '../request/tags'
 import { resolveLinks } from '../request/links'
 import { folderChain } from '../variables/variableScopes'
 import { RUNNER_TEXT } from './runnerText'
+import { incompleteTextOf } from '../response/responseError'
 import { environmentFor, variableTextFor } from '../../store/selectors'
 import { pause } from '../dataUtils'
 
@@ -70,7 +71,7 @@ export function runResult(request, { response, tests, resolvedUrl, operation = '
     protocol: response.protocol,
     streamEnd: response.streamEnd,
     isAnswered: !response.error,
-    error: response.error ? response.body : tests.error,
+    error: response.error ? response.body : [tests.error, incompleteTextOf(response)].filter(Boolean).join('\n'),
     unresolved: response.unresolved || [],
     durationMs: response.durationMs,
     tests: tests.results,

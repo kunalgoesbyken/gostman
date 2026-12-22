@@ -168,6 +168,7 @@ type Response struct {
 	Request      *SentRequest   `json:"request,omitempty"`
 	Simulated    *Simulated     `json:"simulated,omitempty"`
 	Proxy        *ProxyDecision `json:"proxy,omitempty"`
+	Incomplete   *Incomplete    `json:"incomplete,omitempty"`
 
 	Failed        bool           `json:"failed,omitempty"`
 	Notifications []Notification `json:"notifications,omitempty"`

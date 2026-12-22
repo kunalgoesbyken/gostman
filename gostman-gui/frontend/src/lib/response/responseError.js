@@ -34,6 +34,8 @@ export const failureKindOf = (failure) => {
 
 export const errorBodyOf = (response) => localizedText(response.localized, response.body)
 
+export const incompleteTextOf = (response) => (response.incomplete ? localizedText(response.incomplete.localized, response.incomplete.text) : '')
+
 export const messageOf = (error) => error?.message || String(error)
 
 export const errorMessageOf = (error) => localizedText(error?.localized, messageOf(error))

@@ -1,7 +1,7 @@
 import { lookup } from '../dataUtils'
 import { formatBytes } from '../byteSize'
 import { ERROR_TITLES } from './response'
-import { errorBodyOf } from './responseError'
+import { errorBodyOf, incompleteTextOf } from './responseError'
 import { TIMELINE_TEXT } from './timelineText'
 
 const MS_PER_SECOND = 1000
@@ -98,8 +98,8 @@ const exchangeSummary = (request, response) => ({
   status: response.error ? lookup(ERROR_TITLES, response.error) || response.status : response.status,
   statusCode: response.statusCode,
   protocol: response.protocol,
-  failed: Boolean(response.error),
-  detail: response.error ? errorBodyOf(response) : '',
+  failed: Boolean(response.error) || Boolean(response.incomplete),
+  detail: response.error ? errorBodyOf(response) : incompleteTextOf(response),
 })
 
 export const exchangeEntry = (kind, request) => (response, startMs, endMs) => ({

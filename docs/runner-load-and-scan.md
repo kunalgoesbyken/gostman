@@ -68,7 +68,7 @@ Select a row to expand it. It then shows the address that was called, the assert
 
 The footer reads, for example, `Ran 5 of 5 · 4 passed · 1 failed`. Before a run it shows how many requests are in scope, and how many iterations when there is more than one. When some requests returned 4xx or 5xx without any check, they are counted apart, as in `Ran 300 of 300 · 278 passed · 22 returned 4xx or 5xx without checks · 0 failed`, and an Extract rule that found nothing adds `1 extract found nothing`. **Problems only**, in the footer, leaves just the failed requests, the ones that returned 4xx or 5xx without checks and the ones with an Extract that found nothing. The report's summary carries the same count as `badStatusNoChecks`, and the HTML report shows it as its own card.
 
-A 4xx or 5xx status does not fail a request by itself. Add an assertion such as `res.status equals 200`, as in the screenshot above. A request also counts as failed when it gets no response, when its script raises an error, or when an MCP tool reports an error.
+A 4xx or 5xx status does not fail a request by itself. Add an assertion such as `res.status equals 200`, as in the screenshot above. A request also counts as failed when it gets no response, when the server answers but the body stops arriving before it ends (the report keeps the status and says how far the body got), when its script raises an error, or when an MCP tool reports an error.
 
 An Extract rule that finds nothing writes nothing, so the variable keeps its earlier value, and the row says so. In a run with a data file, a value that an Extract rule set in an earlier row is cleared instead, so one row never uses another row's data; a later request that needs it then reports the undefined variable.
 

@@ -51,8 +51,8 @@ func StartDeviceAuthorization(ctx context.Context, exchange TokenExchange, polic
 		fields = append(fields, field("resource", config.Resource))
 	}
 	response := Send(ctx, clientRequest(exchange, config.DeviceURL, fields), policy)
-	if response.Error != "" {
-		return DeviceAuthorization{Error: response.Body, Localized: response.blockedMessage()}
+	if problem, failed := response.problem(); failed {
+		return DeviceAuthorization{Error: problem, Localized: response.blockedMessage()}
 	}
 	return readDeviceAuthorization(response, time.Now())
 }

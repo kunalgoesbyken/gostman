@@ -5,7 +5,10 @@ import (
 	wailsruntime "github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
-const streamEventName = "sse:messages"
+const (
+	streamEventName = "sse:messages"
+	liveEventName   = "response:live"
+)
 
 type StreamBatch struct {
 	StreamId string                 `json:"streamId"`

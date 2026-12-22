@@ -65,6 +65,7 @@ export function StatusSummary({ response }) {
       <Badge dir="ltr" variant={statusVariant(response)} title={`${response.status}\n${detail}`} className="min-w-0 shrink font-mono">
         <span className="truncate">{response.status}</span>
       </Badge>
+      {response.incomplete && <Badge variant="serverError">{RESPONSE_TEXT.incompleteBadge}</Badge>}
       <span dir="ltr" title={detail} className="min-w-0 truncate font-mono text-2xs text-muted-foreground">
         <span className={DURATION_VISIBILITY}>{duration}</span>
         <span className={SIZE_VISIBILITY}> · {size}</span>

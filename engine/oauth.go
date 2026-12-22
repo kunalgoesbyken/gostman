@@ -139,8 +139,8 @@ func FetchToken(ctx context.Context, exchange TokenExchange, policy Policy) Toke
 		return Token{Error: err.Error()}
 	}
 	response := Send(ctx, tokenRequest(exchange, fields), policy)
-	if response.Error != "" {
-		return Token{Error: response.Body, Localized: response.blockedMessage()}
+	if problem, failed := response.problem(); failed {
+		return Token{Error: problem, Localized: response.blockedMessage()}
 	}
 	token := readToken(response, time.Now())
 	if token.RefreshToken == "" {

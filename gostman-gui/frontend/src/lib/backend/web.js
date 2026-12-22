@@ -6,7 +6,8 @@ import { isPlainObject } from '../dataUtils'
 import { browserFontLister } from '../appearance/fonts'
 import { OAUTH_CALLBACK_PATH, cancelOAuthPopup, signInWithPopup } from './oauthPopup'
 import { GRANT_IMPLICIT } from '../auth/oauth'
-import { STREAM_CAP_SECONDS, readStream } from './webStream'
+import { STREAM_CAP_SECONDS, readLive, readStream } from './webStream'
+import { createLiveResponse } from './liveResponse'
 import { toGrpcCall, toGrpcTarget } from '../grpc/grpc'
 import { toMcpCall, toMcpTarget } from '../mcp/mcp'
 import { withPreferredTimeout } from '../appearance/preferences'
@@ -30,6 +31,7 @@ const PROXY_PATH = '/api/proxy'
 const GRPC_INVOKE = 'grpc=invoke'
 const MCP_INVOKE = 'mcp=invoke'
 const STREAM = 'sse=1'
+const LIVE = 'live=1'
 const EXPAND = 'expand=1'
 const OPENAPI_PAGE_SIZE = 200
 const DATA_KEY = 'gostman-data'
@@ -232,6 +234,18 @@ const invokeGrpc = (id, request, variables) => exchange(GRPC_INVOKE, id, toGrpcC
 
 const invokeMcp = (id, request, variables) => exchange(MCP_INVOKE, id, toMcpCall(request, variables))
 
+async function sendLive(id, request, variables, cookies, onProgress) {
+  const controller = register(id)
+  try {
+    const live = createLiveResponse(onProgress)
+    return await readLive(proxyUrl(LIVE), toEngineRequest(withPreferredTimeout(request), variables, cookies), live, controller.signal)
+  } catch (error) {
+    return failureResponse(failureKind(error), error.message)
+  } finally {
+    inFlight.delete(id)
+  }
+}
+
 async function openStream(id, request, onMessages) {
   const controller = register(id)
   try {
@@ -413,6 +427,7 @@ async function saveFile(name, base64, mime) {
 
 export const webBackend = {
   send,
+  sendLive,
   cancel,
   prepare: (request, variables) => postForResult('prepare=1', toEngineRequest(request, variables), 'prepared'),
   expand: (texts, variables) => postForResult(EXPAND, { texts, variables }, 'texts'),

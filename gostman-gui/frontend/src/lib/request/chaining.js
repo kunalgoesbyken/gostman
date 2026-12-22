@@ -56,7 +56,7 @@ function parseBody(response) {
   try {
     return { json: JSON.parse(withoutBom(text)) }
   } catch {
-    return missing(response.truncated ? CHAINING_TEXT.cutOff : CHAINING_TEXT.notJson)
+    return missing(response.truncated || response.incomplete ? CHAINING_TEXT.cutOff : CHAINING_TEXT.notJson)
   }
 }
 

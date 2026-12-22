@@ -128,6 +128,9 @@ func (s *session) describe(request Request, folder string, outcome exchange) Res
 	if response.Failed && response.Protocol == mcpclient.Protocol {
 		result.Failure = mcpclient.ToolErrorText(response.Body)
 	}
+	if response.Incomplete != nil {
+		result.Failure = response.Incomplete.Text
+	}
 	return result
 }
 

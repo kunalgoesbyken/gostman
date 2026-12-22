@@ -29,7 +29,8 @@ export function sourceText(source) {
 export function describeResponse({ at, response, source }) {
   const outcome = response.error ? lookup(ERROR_TITLES, response.error) || response.error : response.status
   const details = response.error ? [] : [RESPONSE_TEXT.milliseconds(response.durationMs), formatBytes(response.size)]
-  return [formatTime(at), outcome, ...details, sourceText(source)].filter(Boolean).join(' · ')
+  const cutOff = response.incomplete ? RESPONSE_TEXT.history.incomplete : ''
+  return [formatTime(at), outcome, ...details, cutOff, sourceText(source)].filter(Boolean).join(' · ')
 }
 
 const LANGUAGE_JSON = 'json'
