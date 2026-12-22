@@ -109,9 +109,11 @@ Fetch a token once, before the first request that needs it:
 ```js
 if (!env.has("access_token")) {
   const login = await sendRequest("Log in")
-  env.set("access_token", login.body.access_token)
+  env.session.set("access_token", login.body.access_token)
 }
 ```
+
+`env.session.set` keeps the token in memory for the session. `env.set` would write it into the active environment, which in a workspace folder is a YAML file that is committed, so a new token would show up in `git diff` after every login.
 
 Keep polling until a job finishes, in a run:
 

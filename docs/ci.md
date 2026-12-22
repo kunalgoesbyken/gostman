@@ -17,6 +17,29 @@ A run with both kinds of failure exits 3. If the report or output cannot be writ
 
 A 4xx or 5xx status alone is not a failure. Add a check such as `res.status equals 200` to the request.
 
+A run that passes can still have checked little, so its summary says what it did not check: how many requests had no checks, how many of those got a 4xx or 5xx, and how many used a variable that nothing defines. A run that sent no request prints `warning: no request ran`. None of this changes the exit code unless you ask for it with [`--strict`](#strict-runs).
+
+### Strict runs
+
+`--strict` exits 1 when a run passed but left one of these unchecked, and prints one line for each:
+
+- a request used an undefined variable (`{{userId}} is not defined`);
+- a request got a 4xx or 5xx status and has no checks;
+- a request file has an unknown `method`, `bodyType` or auth `type` (a typo such as `bearr` sends no credentials) or writes a field twice (what a careless merge leaves; the last one wins);
+- no request ran.
+
+A request that has no checks and got a 2xx or 3xx status is only counted. The starter pipelines from `gostman init --ci` use `--strict`, and so does the GitHub action with `strict: true`. Without the flag the exit codes are as in the table above.
+
+## When a run fails
+
+The text report ends with a `Failed` list: each failed request with its file, the status, why it failed, and the first 200 characters of the answer the server sent, so a `401 {"error":"bad credentials"}` is readable in the job log. Fields with names like `token` or `password` in a JSON answer are masked, and with `--redact` every secret value the run knows is. Any other text of the answer is shown as the server sent it, so a server that prints a password inside an error message prints it in the log too. The same lines are in the JUnit failure messages and in the Markdown report; the JSON report has them as `response` and `file`. `Env` in the summary names the environment that ran, and when you did not pass `--env`, a note says that the first one was used.
+
+A variable that nothing defines is named in every format, with the way to give it. A secret of the environment has no value in the files, so the message says `{{password}} is a secret and its value is not saved in the workspace; pass it with --var-from-env password`. A `{{process.env.NAME}}` names `--var-from-env NAME`.
+
+### Flaky requests
+
+`--retry 2` sends a request that fails up to two more times, pausing a little longer each time, and keeps the last answer. The report says so: `passed on attempt 3` or `failed after 3 attempts`, and the summary counts the requests that needed a retry. A request that never got to send (an undefined variable, a script that skips it) is not retried. Retrying sends the request again, so use it for requests that are safe to repeat. `--retry` takes 0 to 10 and does not apply to a flow, which has retries of its own.
+
 ![A failing run in the terminal: Get one todo returned 200 OK but one of its three checks failed, the summary shows 1 failed request and the exit code is 1](../screenshots/term-run-failing.webp)
 
 ## Secrets
@@ -24,8 +47,12 @@ A 4xx or 5xx status alone is not a failure. Add a check such as `res.status equa
 Keep secrets out of the collection. Map them to variables from the job environment:
 
 ```bash
-gostman run api --env CI --var-from-env API_TOKEN --redact
+gostman run api --env CI --var-from-env API_TOKEN
 ```
+
+`--var-from-env API_TOKEN` fills `{{API_TOKEN}}` and `{{process.env.API_TOKEN}}`, so a collection that reads its secrets as `{{process.env.NAME}}` runs in CI too. Only the names you pass are read. The values are secret.
+
+When the `CI` variable (or `GITHUB_ACTIONS`, `GITLAB_CI`, `TF_BUILD`, `CIRCLECI`, `BITBUCKET_BUILD_NUMBER`, `BUILDKITE`, `JENKINS_URL` or `TEAMCITY_VERSION`) is set, `gostman run` redacts as if you had passed `--redact`, so a failing check does not print a live token into a log that many people can read; a note on standard error says so. `--redact=false` shows the values again.
 
 `--redact` replaces the secret values in the report with `{{name}}`: variables marked secret or with a sensitive name (such as `token`, `password` or `api_key`), values from a secret manager, `--var-from-env` and `--env-file`, OAuth 2 tokens, credentials and cookies. Ordinary values such as `baseUrl` stay readable, so the URL each request was sent to shows in every report. A value passed with `--var` is not treated as secret. HTML reports include each request and response body, and so does a JSON report written in the same run as an HTML one, so redact before sharing them, and remember that a body can hold other private data that is not a variable.
 
@@ -124,7 +151,15 @@ jobs:
 
 If the environment you run against is marked **Protected** in the app, the command refuses it; add `--allow-protected` to `extra-args` (or to the `gostman` command) once you have decided that the pipeline may send to it. See [Protected environments](cli.md#protected-environments).
 
-Pin the action to a release tag or a commit once you depend on it. Inputs: `collection`, `version`, `environment`, `folder`, `data`, `reporter`, `output`, `redact`, `bail`, `extra-args`, `summary`, `comment`, `github-token`. Outputs: `exit-code`, `report`. The step fails when the exit code is not 0, so use `if: always()` on steps that publish the report.
+Pin the action to a release tag or a commit once you depend on it. Inputs: `collection`, `version`, `environment`, `folder`, `data`, `reporter`, `output`, `redact` (on; `false` shows secret values), `bail`, `strict`, `extra-args`, `summary`, `comment`, `github-token`. Outputs: `exit-code`, `report`. The step fails when the exit code is not 0, so use `if: always()` on steps that publish the report.
+
+`extra-args` takes the arguments separated by spaces or new lines. Wrap a value that holds spaces in quotes, as in `extra-args: --only "Users/Create user"`; no shell reads the text, so `$(...)`, `;` and `|` in a value stay plain characters. Several arguments, one per line:
+
+```yaml
+          extra-args: |
+            --only "Users/Create user"
+            --var-from-env API_TOKEN
+```
 
 ### Job summary and pull request comment
 
@@ -326,7 +361,7 @@ api-scan:
 
 ## Starter pipelines and pre-commit
 
-`gostman init api --ci github|gitlab|azure|circleci|bitbucket` creates the workspace (as `gostman init` does) and writes a starter pipeline for that service in the current folder, running the workspace with a JUnit report; the GitHub one also comments on pull requests. The files are `.github/workflows/gostman.yml`, `.gitlab-ci.yml`, `azure-pipelines.yml`, `.circleci/config.yml` and `bitbucket-pipelines.yml`. A file that already exists is left as it is and the command says so.
+`gostman init api --ci github|gitlab|azure|circleci|bitbucket` creates the workspace (as `gostman init` does) and writes a starter pipeline for that service in the current folder, running the workspace with a JUnit report, with `--redact` and `--strict`; the GitHub one also comments on pull requests. The files are `.github/workflows/gostman.yml`, `.gitlab-ci.yml`, `azure-pipelines.yml`, `.circleci/config.yml` and `bitbucket-pipelines.yml`. A file that already exists is left as it is and the command says so.
 
 The repository root has a [pre-commit](https://pre-commit.com) configuration for the hooks `gostman-lint`, `gostman-scan` and `gostman-run`. They call the `gostman` binary on your `PATH`, so install the CLI first.
 

@@ -41,6 +41,7 @@ jobs:
           collection: %[1]s
           reporter: junit
           output: report.xml
+          strict: true
           comment: true
       - uses: actions/upload-artifact@v4
         if: always()
@@ -54,7 +55,7 @@ jobs:
     - apk add --no-cache curl
     - ` + installSteps + `
   script:
-    - ./gostman run %[1]s --reporter junit --output report.xml
+    - ./gostman run %[1]s --redact --strict --reporter junit --output report.xml
   artifacts:
     when: always
     reports:
@@ -69,7 +70,7 @@ pool:
 steps:
   - script: ` + installSteps + `
     displayName: Install Gostman
-  - script: ./gostman run %[1]s --reporter junit --output report.xml
+  - script: ./gostman run %[1]s --redact --strict --reporter junit --output report.xml
     displayName: Run collection
   - task: PublishTestResults@2
     condition: always()
@@ -90,7 +91,7 @@ jobs:
           command: ` + installSteps + `
       - run:
           name: Run collection
-          command: ./gostman run %[1]s --reporter junit --output test-results/gostman/report.xml
+          command: ./gostman run %[1]s --redact --strict --reporter junit --output test-results/gostman/report.xml
       - store_test_results:
           path: test-results
 
@@ -108,7 +109,7 @@ pipelines:
         script:
           - apk add --no-cache curl
           - ` + installSteps + `
-          - ./gostman run %[1]s --reporter junit --output test-results/report.xml
+          - ./gostman run %[1]s --redact --strict --reporter junit --output test-results/report.xml
 `},
 }
 
@@ -158,6 +159,6 @@ func writeCI(provider, workspaceRoot string, stdout io.Writer) error {
 	if _, err := fmt.Fprintf(file, template.text, filepath.ToSlash(relative)); err != nil {
 		return err
 	}
-	fmt.Fprintf(stdout, "Wrote %s, which runs %s on every push. Set secrets as CI variables and pass them with --var-from-env.\n", template.path, filepath.ToSlash(relative))
+	fmt.Fprintf(stdout, "Wrote %s, which runs %s on every push with --strict (it fails on undefined variables, error statuses without checks and an empty run) and with secret values hidden in its output. Set secrets as CI variables and pass them with --var-from-env.\n", template.path, filepath.ToSlash(relative))
 	return nil
 }

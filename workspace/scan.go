@@ -27,6 +27,7 @@ type scanner struct {
 	specs        map[string]Spec
 	implicit     []*folderEntry
 	problems     []Problem
+	notes        []Problem
 	ahead        *readAhead
 }
 
@@ -48,6 +49,13 @@ func (s *scanner) report(relative string, err error) {
 		problem.Line, problem.Message = located.line, located.message
 	}
 	s.problems = append(s.problems, problem)
+}
+
+func (s *scanner) note(relative string, notes []Problem) {
+	for _, note := range notes {
+		note.Path = relative
+		s.notes = append(s.notes, note)
+	}
 }
 
 func derivedId(prefix, relative string, attempt int) string {
@@ -144,6 +152,7 @@ func (s *scanner) directory(directory, folderId string, depth int) {
 
 type decodedRequest struct {
 	document requestDocument
+	notes    []Problem
 	err      error
 }
 
@@ -158,6 +167,7 @@ func (s *scanner) readRequests(files []string, folderId string) []*requestEntry 
 			s.report(relative, result.err)
 			continue
 		}
+		s.note(relative, result.notes)
 		document := result.document
 		document.request.FolderId = folderId
 		if document.request.Name == "" {

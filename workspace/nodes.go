@@ -21,6 +21,7 @@ const (
 	tagList    = "!!seq"
 
 	indentSpaces = 2
+	mergeKey     = "<<"
 )
 
 type fileError struct {
@@ -171,15 +172,44 @@ func parseDocument(content []byte) (*yaml.Node, error) {
 }
 
 func decodeFile[T any](content []byte, readErr error, read func(*yaml.Node) (T, error)) (T, error) {
+	decoded, _, err := decodeNoted(content, readErr, read)
+	return decoded, err
+}
+
+func decodeNoted[T any](content []byte, readErr error, read func(*yaml.Node) (T, error)) (T, []Problem, error) {
 	var empty T
 	if readErr != nil {
-		return empty, readErr
+		return empty, nil, readErr
 	}
 	root, err := parseDocument(content)
 	if err != nil {
-		return empty, err
+		return empty, nil, err
 	}
-	return read(root)
+	decoded, err := read(root)
+	return decoded, duplicateKeys(root), err
+}
+
+func duplicateKeys(node *yaml.Node) []Problem {
+	var found []Problem
+	switch node.Kind {
+	case yaml.MappingNode:
+		seen := map[string]bool{}
+		for i := 0; i+1 < len(node.Content); i += 2 {
+			key := node.Content[i]
+			if key.Kind == yaml.ScalarNode && key.Value != mergeKey {
+				if seen[key.Value] {
+					found = append(found, Problem{Line: key.Line, Message: fmt.Sprintf("%s is written more than once; the last one is used", key.Value)})
+				}
+				seen[key.Value] = true
+			}
+			found = append(found, duplicateKeys(node.Content[i+1])...)
+		}
+	case yaml.SequenceNode, yaml.DocumentNode:
+		for _, item := range node.Content {
+			found = append(found, duplicateKeys(item)...)
+		}
+	}
+	return found
 }
 
 var errUnstable = errors.New("the content cannot be written as YAML without changing it")

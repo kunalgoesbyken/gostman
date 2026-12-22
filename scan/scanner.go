@@ -15,6 +15,8 @@ const (
 	userSeparator  = "@"
 	passwordMarker = ":"
 	maxFieldBytes  = 1 << 20
+
+	urlCredentialsField = "url credentials"
 )
 
 type site struct {
@@ -89,6 +91,7 @@ func (s *scanner) mapped(at site, label string, object map[string]string, skip m
 	for _, entry := range rowsOf(object) {
 		if !skip[entry.key] {
 			s.examine(at, labelled(label, entry.key), entry.value, named(entry.key))
+			s.credentials(at, labelled(label, entry.key)+" credentials", strings.TrimSpace(entry.value))
 		}
 	}
 }
@@ -122,14 +125,14 @@ func (s *scanner) body(at site, bodyType, raw string) {
 
 func (s *scanner) address(at site, target string) {
 	base, query, _ := strings.Cut(target, "?")
-	s.credentials(at, base)
+	s.credentials(at, urlCredentialsField, base)
 	s.examine(at, "url", base, nil)
 	for _, pair := range queryPairs(query) {
 		s.examine(at, labelled("query", pair.key), pair.value, named(pair.key))
 	}
 }
 
-func (s *scanner) credentials(at site, base string) {
+func (s *scanner) credentials(at site, field, base string) {
 	_, rest, found := strings.Cut(base, schemeMarker)
 	if !found {
 		return
@@ -141,7 +144,7 @@ func (s *scanner) credentials(at site, base string) {
 	}
 	_, password, hasPassword := strings.Cut(authority[:separator], passwordMarker)
 	if hasPassword {
-		s.examine(at, "url credentials", password, literal(urlRule))
+		s.examine(at, field, password, literal(urlRule))
 	}
 }
 

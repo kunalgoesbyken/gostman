@@ -49,6 +49,16 @@ func (c *shared) isMarked(name string) bool {
 	return c.marked[name]
 }
 
+func (s *session) markedAmong(names []string) []string {
+	var marked []string
+	for _, name := range names {
+		if s.common.isMarked(name) {
+			marked = append(marked, name)
+		}
+	}
+	return marked
+}
+
 func learnQuery(guard *redact.Redactor, address string) {
 	parsed, err := url.Parse(address)
 	if err != nil {

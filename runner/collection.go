@@ -20,6 +20,8 @@ type Collection struct {
 	DotEnv        map[string]string   `json:"-"`
 	Modules       map[string]string   `json:"-"`
 	Warnings      []string            `json:"-"`
+	Doubts        []string            `json:"-"`
+	Files         map[string]string   `json:"-"`
 	Network       engine.NetworkFiles `json:"-"`
 	Root          string              `json:"-"`
 	Normalized    []Request           `json:"-"`
