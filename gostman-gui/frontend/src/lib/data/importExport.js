@@ -20,7 +20,7 @@ import { STEP_FLOW, STEP_REQUEST, compactFlow, mapSteps, normalizeFlow } from '.
 import { resolveFlow } from '../flows/validate'
 import { mapInSlices } from './importSlices'
 import { detailsOf } from '../variables/variableDetails'
-import { UNTITLED_REQUEST } from './exportFields'
+import { UNTITLED_REQUEST, apiKeyLocation } from './exportFields'
 import { isConditionsSet, normalizeNetworkConditions } from '../conditions/conditions'
 import { HTTP_VERSION_CHOICES, RPC_TRANSPORT_CHOICES, isChoice } from '../request/requestTransports'
 

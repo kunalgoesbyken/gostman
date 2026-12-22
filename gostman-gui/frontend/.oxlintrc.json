@@ -1,0 +1,15 @@
+{
+  "plugins": ["react"],
+  "categories": { "correctness": "off" },
+  "env": { "browser": true, "worker": true, "es2024": true },
+  "globals": {
+    "__APP_VERSION__": "readonly",
+    "__SITE_URL__": "readonly",
+    "__GITHUB_STARS__": "readonly",
+    "process": "readonly"
+  },
+  "rules": {
+    "no-undef": "error",
+    "react/jsx-no-undef": "error"
+  }
+}
