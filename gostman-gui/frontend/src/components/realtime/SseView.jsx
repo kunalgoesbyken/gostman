@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useRef, useState } from "react"
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Check, Copy, Pause, Play, Radio, Search, Trash2 } from "lucide-react"
 import { Badge } from "../ui/badge"
 import { IconButton } from "../ui/button"
@@ -42,8 +42,8 @@ function Counters({ session, shown }) {
 }
 
 function CopyShown({ events }) {
-  const text = useMemo(() => eventsToText(events), [events])
-  const { copied, copy } = useClipboardCopy(text)
+  const shownText = useCallback(() => eventsToText(events), [events])
+  const { copied, copy } = useClipboardCopy(shownText)
   return <IconButton label={copied ? SSE_TEXT.copied : SSE_TEXT.copyAll} icon={copied ? Check : Copy} onClick={copy} disabled={events.length === 0} />
 }
 

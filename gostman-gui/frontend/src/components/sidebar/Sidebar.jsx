@@ -56,7 +56,8 @@ function viewItems(shown, tabCount, historyCount) {
   })
 }
 
-export const Sidebar = memo(function Sidebar({ folders, requests, requestHistory, activeRequestId, actions, tabs, activeTabId, onTabSelect, onTabClose }) {
+export const Sidebar = memo(function Sidebar({ folders, requests, requestHistory, activeRequestId, actions, onTabSelect, onTabClose }) {
+  const tabCount = useAppStore((s) => s.tabs.length)
   const { sidebarViews: views, tabPlacement } = usePreferences()
   const isBasic = useIsBasicInterface()
   const listsTabs = tabPlacement === "sidebar"
@@ -118,7 +119,7 @@ export const Sidebar = memo(function Sidebar({ folders, requests, requestHistory
               if (!isBasic) setMenuPosition({ x: event.clientX, y: event.clientY })
             }}
           >
-            <OverflowTabsList label={SIDEBAR_TEXT.views} items={viewItems(shown, tabs.length, requestHistory.length)} moreLabel={SIDEBAR_TEXT.more} moreHint={SIDEBAR_TEXT.moreHint} compactMore />
+            <OverflowTabsList label={SIDEBAR_TEXT.views} items={viewItems(shown, tabCount, requestHistory.length)} moreLabel={SIDEBAR_TEXT.more} moreHint={SIDEBAR_TEXT.moreHint} compactMore />
           </div>
           <div className={cn("flex shrink-0 items-center gap-0", LIST_OWNS_ADD.includes(view) && "hidden")}>
             <IconButton ref={addRef} label={hintWithShortcut(SIDEBAR_TEXT.add, newRequestShortcut)} icon={Plus} aria-haspopup="menu" aria-expanded={Boolean(addPosition)} onClick={toggleAddMenu} />
@@ -126,7 +127,7 @@ export const Sidebar = memo(function Sidebar({ folders, requests, requestHistory
         </Toolbar>
 
         <TabsContent value={VIEW_TABS} className={VIEW_CLASS}>
-          <OpenTabsList tabs={tabs} activeTabId={activeTabId} requests={requests} actions={actions} onSelect={selectTab} onClose={onTabClose} />
+          <OpenTabsList requests={requests} actions={actions} onSelect={selectTab} onClose={onTabClose} />
         </TabsContent>
         <TabsContent value={VIEW_COLLECTIONS} className={VIEW_CLASS}>
           <CollectionTree folders={folders} requests={requests} activeRequestId={activeRequestId} actions={actions} />
@@ -142,7 +143,7 @@ export const Sidebar = memo(function Sidebar({ folders, requests, requestHistory
           </Suspense>
         </TabsContent>
         <TabsContent value={VIEW_SEARCH} className={VIEW_CLASS}>
-          <GlobalSearch requests={requests} history={requestHistory} tabs={tabs} actions={actions} />
+          <GlobalSearch requests={requests} history={requestHistory} actions={actions} />
         </TabsContent>
         <TabsContent value={VIEW_HISTORY} className={VIEW_CLASS}>
           <Suspense fallback={null}>

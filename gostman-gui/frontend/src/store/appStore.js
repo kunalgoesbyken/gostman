@@ -26,6 +26,7 @@ import { isBlankRequest, isRequestDirty } from '../lib/request/requestChanges'
 import { rememberResponse } from '../lib/response/responseHistory'
 import { requestAfterPast } from '../lib/response/pastRequest'
 import { forgetLastResponses, keepLastResponse, lastResponseOf } from '../lib/response/lastResponses'
+import { flushPendingEdits } from '../lib/request/pendingEdits'
 import { reconcileTabs } from '../lib/tabs/tabReconcile'
 import { withoutRestrictedTabResults } from '../lib/tabs/restrictedResults'
 import { isRestrictedResponse } from '../lib/response/response'
@@ -40,7 +41,7 @@ import { rememberSteps, rememberedSteps } from '../lib/features/onboarding'
 import { NO_WORKSPACE, enterWorkspace, leaveWorkspace, persistableSessions, restoreSessions } from './workspaceSessions'
 import { createDialogSlice, selectIsDialogOpen } from './dialogSlice'
 import { createRunSlice } from './runSlice'
-import { contextFolderId, environmentFor, findActiveEnvironment, isFlowTab, isSameCall, isSpecTab, selectActiveTab } from './selectors'
+import { contextFolderId, environmentFor, findActiveEnvironment, isFlowTab, isSameCall, isSpecTab, onceFor, selectActiveTab } from './selectors'
 
 const DEFAULT_REQUEST_PANEL = 'params'
 const EMPTY_VARIABLES = '{}'
@@ -97,21 +98,30 @@ const savedLookup = (requests) => {
   return savedLookups.get(requests)
 }
 
+const persistedTabs = new WeakMap()
+
+const persistedTabOf = (saved) => ({ id, request: editor, pastRequest, isPreview, historyId, vanished, flowId, flowDraft, specId, specDraft, view, formValues, strippedAuth }) => {
+  if (flowId) return { id, flowId, flowDraft, request: {} }
+  if (specId) return { id, specId, specDraft, request: {} }
+  const request = requestAfterPast({ request: editor, pastRequest })
+  const baseline = (request.id && saved.get(request.id)) || vanished
+  const { auth, paths } = withoutAuthSecrets(request.auth)
+  const stripped = [...new Set([...knownSecretPaths(strippedAuth), ...paths])]
+  return {
+    id, isPreview, historyId, view, formValues,
+    isSaved: Boolean(baseline) && !isRequestDirty(request, baseline),
+    request: { ...request, auth, examples: '' },
+    ...(stripped.length > 0 && { strippedAuth: stripped }),
+  }
+}
+
 const persistableTab = (requests) => {
-  const saved = savedLookup(requests)
-  return ({ id, request: editor, pastRequest, isPreview, historyId, vanished, flowId, flowDraft, specId, specDraft, view, formValues, strippedAuth }) => {
-    if (flowId) return { id, flowId, flowDraft, request: {} }
-    if (specId) return { id, specId, specDraft, request: {} }
-    const request = requestAfterPast({ request: editor, pastRequest })
-    const baseline = (request.id && saved.get(request.id)) || vanished
-    const { auth, paths } = withoutAuthSecrets(request.auth)
-    const stripped = [...new Set([...knownSecretPaths(strippedAuth), ...paths])]
-    return {
-      id, isPreview, historyId, view, formValues,
-      isSaved: Boolean(baseline) && !isRequestDirty(request, baseline),
-      request: { ...request, auth, examples: '' },
-      ...(stripped.length > 0 && { strippedAuth: stripped }),
-    }
+  if (!persistedTabs.has(requests)) persistedTabs.set(requests, new WeakMap())
+  const outputs = persistedTabs.get(requests)
+  const persisted = persistedTabOf(savedLookup(requests))
+  return (tab) => {
+    if (!outputs.has(tab)) outputs.set(tab, persisted(tab))
+    return outputs.get(tab)
   }
 }
 
@@ -345,9 +355,33 @@ let draftSource = null
 let draftsRestored = null
 let draftsFailure = null
 
+let queuedState = null
+
+const TABS_OPEN = '"tabs":['
+const tabJsons = new WeakMap()
+
+const tabJson = (tab) => {
+  if (!tabJsons.has(tab)) tabJsons.set(tab, JSON.stringify(tab))
+  return tabJsons.get(tab)
+}
+
+const serialize = (value) => {
+  const tabs = value.state?.tabs
+  if (!Array.isArray(tabs)) return JSON.stringify(value)
+  const skeleton = JSON.stringify({ ...value, state: { ...value.state, tabs: [] } })
+  const at = skeleton.indexOf(`${TABS_OPEN}]`) + TABS_OPEN.length
+  return skeleton.slice(0, at) + tabs.map(tabJson).join(',') + skeleton.slice(at)
+}
+
+const failedWrite = (error) => {
+  queuedState = null
+  reportStorageFailure(error)
+}
+
 function flushWrites() {
+  flushPendingEdits()
   clearTimeout(writeTimer)
-  const writes = [...pendingWrites].map(([name, value]) => draftSource.write(name, JSON.stringify(value)).catch(reportStorageFailure))
+  const writes = [...pendingWrites].map(([name, value]) => draftSource.write(name, serialize(value)).catch(failedWrite))
   pendingWrites.clear()
   return Promise.all(writes)
 }
@@ -362,16 +396,31 @@ document.addEventListener('visibilitychange', () => {
 const guardedStorage = {
   getItem: async (name) => parseJSON(await draftSource.read(name) ?? '', null),
   setItem: (name, value) => {
-    if (!useAppStore.persist.hasHydrated()) return
+    if (!useAppStore.persist.hasHydrated() || value.state === queuedState) return
+    queuedState = value.state
     pendingWrites.set(name, value)
     clearTimeout(writeTimer)
     writeTimer = setTimeout(flushWrites, WRITE_DELAY_MS)
   },
   removeItem: (name) => {
+    queuedState = null
     pendingWrites.delete(name)
     draftSource?.remove(name).catch(reportStorageFailure)
   },
 }
+
+const partialize = onceFor(
+  (state) => [state.tabs, state.requests, state.isRestricted, state.specLinks, state.environmentChoices, state.activeTabId, state.nextTabId, state.workspaceSessions],
+  (state) => ({
+    tabs: state.tabs.map(persistableTab(state.requests)),
+    isRestricted: state.isRestricted,
+    specLinks: state.specLinks,
+    environmentChoices: state.environmentChoices,
+    activeTabId: state.activeTabId,
+    nextTabId: state.nextTabId,
+    workspaceSessions: persistableSessions(state.workspaceSessions, persistableTab),
+  }),
+)
 
 export const useAppStore = create(
   devtools(
@@ -816,15 +865,7 @@ export const useAppStore = create(
         onRehydrateStorage: () => (_, error) => {
           draftsFailure = error || null
         },
-        partialize: (state) => ({
-          tabs: state.tabs.map(persistableTab(state.requests)),
-          isRestricted: state.isRestricted,
-          specLinks: state.specLinks,
-          environmentChoices: state.environmentChoices,
-          activeTabId: state.activeTabId,
-          nextTabId: state.nextTabId,
-          workspaceSessions: persistableSessions(state.workspaceSessions, persistableTab),
-        }),
+        partialize,
         merge: (persisted, current) => {
           const tabs = restoreTabs(persisted?.tabs)
           const hasActive = tabs.some((tab) => tab.id === persisted?.activeTabId)
@@ -864,7 +905,7 @@ useAppStore.subscribe((state, previous) => {
 
 export {
   environmentFor, environmentForFolder, findActiveEnvironment, isDocumentTab, isFlowTab, isSpecTab, resolvedVariablesFor, scriptLayersFor,
-  selectActiveRequestId, selectActiveTab, selectActiveVariables, selectResolvedVariables, selectScriptHosts, selectShowsWelcome, selectTabHistoryEntry, variableTextFor,
+  selectActiveRequestId, selectActiveTab, selectActiveVariables, selectResolvedVariables, selectScriptHosts, selectShowsWelcome, selectTabHistoryEntry, selectVariableMap, variableTextFor,
 } from './selectors'
 
 export { selectIsDialogOpen }

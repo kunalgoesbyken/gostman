@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react"
+import { useShallow } from "zustand/react/shallow"
 import { Search } from "lucide-react"
 import { Badge } from "../ui/badge"
 import { EmptyState } from "../ui/emptyState"
@@ -7,8 +8,8 @@ import { SearchField } from "./SearchField"
 import { useDebouncedValue } from "../../hooks/useDebouncedValue"
 import { isNarrowViewport } from "../../lib/shell/layout"
 import { QUERY_DEBOUNCE_MS } from "../../lib/tree/globalSearchLimits"
-import { TIMED_OUT, searchInWorker } from "../../lib/tree/globalSearchTask"
-import { KIND_HISTORY, KIND_REQUEST, KIND_RESPONSE, buildDocuments } from "../../lib/tree/searchDocuments"
+import { TIMED_OUT, closeSearchWorker, searchInWorker } from "../../lib/tree/globalSearchTask"
+import { KIND_HISTORY, KIND_REQUEST, KIND_RESPONSE, buildDocuments, selectResponseSources } from "../../lib/tree/searchDocuments"
 import { SEARCH_TEXT } from "../../lib/tree/searchText"
 import { useAppStore } from "../../store/appStore"
 import { HOVER_FILL } from "../ui/interactive"
@@ -82,13 +83,16 @@ function Outcome({ state, query, onOpen }) {
   )
 }
 
-export function GlobalSearch({ requests, history, tabs, actions }) {
+export function GlobalSearch({ requests, history, actions }) {
   const [query, setQuery] = useState("")
   const debounced = useDebouncedValue(query, QUERY_DEBOUNCE_MS)
   const request = useAppStore((state) => state.globalSearch)
   const inputWrap = useRef(null)
-  const sources = useMemo(() => ({ requests, history, tabs }), [requests, history, tabs])
+  const responses = useAppStore(useShallow(selectResponseSources))
+  const sources = useMemo(() => ({ requests, history, responses }), [requests, history, responses])
   const state = useSearchResults(debounced, sources)
+
+  useEffect(() => closeSearchWorker, [])
 
   useEffect(() => {
     if (request.nonce === 0) return
