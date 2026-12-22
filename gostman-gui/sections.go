@@ -10,11 +10,14 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+
+	"github.com/kunalgoesbyken/gostman/atomicfile"
 )
 
 const (
 	corruptSuffix = ".corrupt"
 	emptySection  = "[]"
+	nullSection   = "null"
 )
 
 var sectionsSplit bool
@@ -63,8 +66,8 @@ func (s section) setAside() {
 	}
 }
 
-func (s section) write(content []byte) error {
-	return writeAtomic(s.path, s.label(), content)
+func (s section) write(content []byte, durable bool) error {
+	return writeAtomic(s.path, s.label(), content, durable)
 }
 
 func (s section) document() json.RawMessage {
@@ -161,7 +164,22 @@ func loadSection[T any](s section, stored storedData) []T {
 	return items
 }
 
-func saveSection[T any](s section, items []T) error {
+func sectionItems(s section, raw string) ([]byte, error) {
+	items := bytes.TrimSpace([]byte(raw))
+	if bytes.Equal(items, []byte(nullSection)) {
+		return []byte(emptySection), nil
+	}
+	if len(items) == 0 || items[0] != '[' || !json.Valid(items) {
+		return nil, fmt.Errorf("the %s is not a JSON array", s.key)
+	}
+	return items, nil
+}
+
+func saveSection(s section, raw string) error {
+	items, err := sectionItems(s, raw)
+	if err != nil {
+		return err
+	}
 	dataMutex.Lock()
 	defer dataMutex.Unlock()
 	if !sectionsSplit {
@@ -169,24 +187,21 @@ func saveSection[T any](s section, items []T) error {
 			return err
 		}
 	}
-	if items == nil {
-		items = []T{}
-	}
-	encoded, err := json.Marshal(items)
-	if err != nil {
-		return fmt.Errorf("failed to encode %s: %w", s.key, err)
-	}
-	return s.write(encoded)
+	return s.write(items, false)
 }
 
-func writeAtomic(path, label string, content []byte) error {
-	if err := replacePrivateFile(path, content); err != nil {
+func writeAtomic(path, label string, content []byte, durable bool) error {
+	if err := replaceContents(path, content, durable); err != nil {
 		return fmt.Errorf("failed to write %s: %w", label, err)
 	}
 	return nil
 }
 
 func replacePrivateFile(path string, content []byte) error {
+	return replaceContents(path, content, true)
+}
+
+func replaceContents(path string, content []byte, durable bool) error {
 	folder := filepath.Dir(path)
 	if err := os.MkdirAll(folder, privateFolder); err != nil {
 		return err
@@ -194,34 +209,14 @@ func replacePrivateFile(path string, content []byte) error {
 	if err := os.Chmod(folder, privateFolder); err != nil {
 		return err
 	}
-	temporary := path + ".tmp"
-	if err := writeSynced(temporary, content); err != nil {
-		_ = os.Remove(temporary)
-		return err
-	}
-	return os.Rename(temporary, path)
-}
-
-func writeSynced(path string, content []byte) error {
-	file, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, privateFile)
-	if err != nil {
-		return err
-	}
-	_, err = file.Write(content)
-	if err == nil {
-		err = file.Sync()
-	}
-	if closeErr := file.Close(); err == nil {
-		err = closeErr
-	}
-	return err
+	return atomicfile.Write(path, content, atomicfile.Options{Mode: privateFile, Sync: durable})
 }
 
 func writeStored(stored storedData) error {
 	carried := stored.carried()
 	for _, s := range sections {
 		if raw := s.carried(carried); holdsSection(raw) {
-			if err := s.write(raw); err != nil {
+			if err := s.write(raw, true); err != nil {
 				return err
 			}
 		}

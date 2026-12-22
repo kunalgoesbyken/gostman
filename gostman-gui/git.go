@@ -372,7 +372,7 @@ func (a *App) GitCreateRepository(name string, private bool) (string, error) {
 	if gitutil.GitHubCLIInstalled() {
 		return repo.CreateGitHubRepository(name, private)
 	}
-	wailsruntime.BrowserOpenURL(a.ctx, gitutil.NewRepositoryURL(name, private))
+	wailsruntime.BrowserOpenURL(a.context(), gitutil.NewRepositoryURL(name, private))
 	return "", nil
 }
 
@@ -393,6 +393,6 @@ func (a *App) GitOpenPullRequest() error {
 	if err != nil {
 		return err
 	}
-	wailsruntime.BrowserOpenURL(a.ctx, target)
+	wailsruntime.BrowserOpenURL(a.context(), target)
 	return nil
 }

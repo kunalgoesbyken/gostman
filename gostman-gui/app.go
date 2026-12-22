@@ -30,7 +30,9 @@ type flight struct {
 }
 
 type App struct {
-	ctx context.Context
+	ctx        context.Context
+	contextSet chan struct{}
+	ready      chan struct{}
 
 	inFlightMu     sync.Mutex
 	inFlight       map[string]*flight
@@ -47,21 +49,67 @@ type App struct {
 }
 
 func NewApp(frameless bool) *App {
-	return &App{inFlight: map[string]*flight{}, frameless: frameless}
+	return &App{contextSet: make(chan struct{}), ready: make(chan struct{}), inFlight: map[string]*flight{}, frameless: frameless}
+}
+
+func (a *App) attach(ctx context.Context) {
+	a.ctx = ctx
+	close(a.contextSet)
+}
+
+func (a *App) context() context.Context {
+	<-a.contextSet
+	return a.ctx
+}
+
+func (a *App) startedContext() context.Context {
+	select {
+	case <-a.contextSet:
+		return a.ctx
+	default:
+		return nil
+	}
+}
+
+func (a *App) awaitReady() error {
+	select {
+	case <-a.ready:
+		return nil
+	default:
+	}
+	select {
+	case <-a.ready:
+		return nil
+	case <-a.context().Done():
+		return a.context().Err()
+	}
+}
+
+func (a *App) current() (collectionStore, error) {
+	if err := a.awaitReady(); err != nil {
+		return nil, err
+	}
+	return storage.current(), nil
 }
 
 func (a *App) startup(ctx context.Context) {
-	a.ctx = ctx
+	a.attach(ctx)
 	if placesBeforeShow {
 		a.restoreWindow()
 	}
+	a.restoreState()
+	diskWatch.paused = func() bool { return wailsruntime.WindowIsMinimised(ctx) }
+	go diskWatch.watch(a.announceDiskChange)
+	go a.restoreUpdate()
+	a.receiveLaunchArguments()
+}
+
+func (a *App) restoreState() {
+	defer close(a.ready)
 	migrateSections()
 	startBackups()
 	a.loadNetwork()
 	restoreWorkspace()
-	go diskWatch.watch(a.announceDiskChange)
-	go a.restoreUpdate()
-	a.receiveLaunchArguments()
 }
 
 type SavedData struct {
@@ -132,7 +180,7 @@ func writeData(data SavedData) error {
 }
 
 func writeDataFile(encoded []byte) error {
-	return writeAtomic(jsonfilePath, "data file", encoded)
+	return writeAtomic(jsonfilePath, "data file", encoded, true)
 }
 
 func mutateData(mutate func(data *SavedData)) error {
@@ -189,15 +237,19 @@ func readSavedData() (SavedData, error) {
 }
 
 func (a *App) LoadData() (SavedData, error) {
+	if err := a.awaitReady(); err != nil {
+		return SavedData{}, err
+	}
 	data, err := readSavedData()
 	if err != nil {
 		return SavedData{}, err
 	}
 	if !data.Restricted {
-		data.Environments = vault.withSecrets(data.Environments, secretScope())
-		data.Globals = vault.withSecrets(data.Globals, globalSecretScope)
-		data.CollectionVariables = vault.withSharedSecrets(data.CollectionVariables, data.CollectionVariablesMeta)
-		data.Folders = vault.withFolderSecrets(data.Folders)
+		file := &vaultFile{}
+		data.Environments = vault.withSecrets(data.Environments, secretScope(), file)
+		data.Globals = vault.withSecrets(data.Globals, globalSecretScope, file)
+		data.CollectionVariables = vault.withSharedSecrets(data.CollectionVariables, data.CollectionVariablesMeta, file)
+		data.Folders = vault.withFolderSecrets(data.Folders, file)
 	}
 	if data.Requests == nil {
 		data.Requests = []Request{}
@@ -237,43 +289,71 @@ func (a *App) SaveRequests(requests []Request) ([]Request, error) {
 			requests[i].Id = uuid.NewString()
 		}
 	}
-	return requests, storage.current().saveRequests(requests)
+	store, err := a.current()
+	if err != nil {
+		return nil, err
+	}
+	return requests, store.saveRequests(requests)
 }
 
 func (a *App) DeleteRequests(ids []string) error {
-	return storage.current().deleteRequests(ids)
+	store, err := a.current()
+	if err != nil {
+		return err
+	}
+	return store.deleteRequests(ids)
 }
 
 func (a *App) SaveFolders(folders []Folder) error {
+	store, err := a.current()
+	if err != nil {
+		return err
+	}
 	stripped, err := vault.withoutFolderSecrets(folders)
 	if err != nil {
 		return err
 	}
-	return storage.current().saveFolders(stripped)
+	return store.saveFolders(stripped)
 }
 
 func (a *App) SaveFlows(flows []workspace.Flow) error {
-	return storage.current().saveFlows(flows)
+	store, err := a.current()
+	if err != nil {
+		return err
+	}
+	return store.saveFlows(flows)
 }
 
 func (a *App) SaveSpecs(specs []workspace.Spec) ([]workspace.Spec, error) {
-	return storage.current().saveSpecs(specs)
+	store, err := a.current()
+	if err != nil {
+		return nil, err
+	}
+	return store.saveSpecs(specs)
 }
 
 func (a *App) ShareSiblingOrder() error {
-	return storage.current().shareOrder()
+	store, err := a.current()
+	if err != nil {
+		return err
+	}
+	return store.shareOrder()
 }
 
 func (a *App) SaveEnvironments(environments []Environment, activeId string) error {
+	store, err := a.current()
+	if err != nil {
+		return err
+	}
 	stripped, err := vault.withoutSecrets(environments, secretScope())
 	if err != nil {
 		return err
 	}
-	return storage.current().saveEnvironments(stripped, activeId)
+	return store.saveEnvironments(stripped, activeId)
 }
 
 func (a *App) ResetData() error {
-	a.stopServers(a.ctx)
+	a.stopServers(a.context())
 	captureJournal.Clear()
 	if err := resetData(); err != nil {
 		return err
@@ -345,12 +425,13 @@ func (a *App) abort(id string) {
 }
 
 func (a *App) tracked(id string, timeout time.Duration) (context.Context, func()) {
+	_ = a.awaitReady()
 	var ctx context.Context
 	var cancel context.CancelFunc
 	if timeout > 0 {
-		ctx, cancel = context.WithTimeout(a.ctx, timeout)
+		ctx, cancel = context.WithTimeout(a.context(), timeout)
 	} else {
-		ctx, cancel = context.WithCancel(a.ctx)
+		ctx, cancel = context.WithCancel(a.context())
 	}
 	own := a.track(id, cancel)
 	return ctx, func() { a.release(id, own) }
@@ -390,7 +471,7 @@ func (a *App) SaveFile(suggestedName, base64Data string) (bool, error) {
 	if err != nil {
 		return false, fmt.Errorf("file content is not valid base64: %w", err)
 	}
-	path, err := wailsruntime.SaveFileDialog(a.ctx, wailsruntime.SaveDialogOptions{DefaultFilename: safeFileName(suggestedName)})
+	path, err := wailsruntime.SaveFileDialog(a.context(), wailsruntime.SaveDialogOptions{DefaultFilename: safeFileName(suggestedName)})
 	if err != nil || path == "" {
 		return false, err
 	}

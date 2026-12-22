@@ -277,7 +277,7 @@ export function SaveCollectionSettings(arg1:workspace.Settings):Promise<void>;
 
 export function SaveCollectionToFolder(arg1:string):Promise<main.WorkspaceStatus>;
 
-export function SaveCookies(arg1:Array<engine.CookieInfo>):Promise<void>;
+export function SaveCookies(arg1:string):Promise<void>;
 
 export function SaveEnvironments(arg1:Array<workspace.Environment>,arg2:string):Promise<void>;
 
@@ -287,7 +287,7 @@ export function SaveFlows(arg1:Array<workspace.Flow>):Promise<void>;
 
 export function SaveFolders(arg1:Array<main.Folder>):Promise<void>;
 
-export function SaveHistory(arg1:Array<main.HistoryEntry>):Promise<void>;
+export function SaveHistory(arg1:string):Promise<void>;
 
 export function SaveMockConfig(arg1:mock.Config):Promise<void>;
 

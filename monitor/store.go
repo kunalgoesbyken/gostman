@@ -11,6 +11,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/kunalgoesbyken/gostman/atomicfile"
 	"github.com/kunalgoesbyken/gostman/workspace"
 )
 
@@ -110,17 +111,7 @@ func (s Store) Save(record Record) error {
 	if err != nil {
 		return err
 	}
-	partial, err := os.CreateTemp(s.Dir, ".write-*.tmp")
-	if err != nil {
-		return err
-	}
-	_, writeErr := partial.Write(append(data, '\n'))
-	if err := errors.Join(writeErr, partial.Close(), os.Chmod(partial.Name(), filePerm)); err != nil {
-		os.Remove(partial.Name())
-		return err
-	}
-	if err := os.Rename(partial.Name(), filepath.Join(s.Dir, record.ID+recordSuffix)); err != nil {
-		os.Remove(partial.Name())
+	if err := atomicfile.Write(filepath.Join(s.Dir, record.ID+recordSuffix), append(data, '\n'), atomicfile.Options{Mode: filePerm, Pattern: ".write-*.tmp"}); err != nil {
 		return err
 	}
 	return s.prune()

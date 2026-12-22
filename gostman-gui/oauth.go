@@ -188,7 +188,7 @@ func (a *App) Authorize(config engine.OAuth2, variables string) (AuthorizationRe
 	ctx, release := a.tracked(authorizationKey, authorizationTimeout)
 	defer release()
 
-	wailsruntime.BrowserOpenURL(a.ctx, started.URL)
+	wailsruntime.BrowserOpenURL(a.context(), started.URL)
 	outcome, err := awaitCallback(ctx, listener, path, started.State, started.Issuer, config.Grant == engine.GrantImplicit)
 	if err != nil {
 		return AuthorizationResult{}, err
@@ -204,13 +204,13 @@ func (a *App) CancelAuthorization() {
 }
 
 func (a *App) FetchToken(exchange engine.TokenExchange) engine.Token {
-	return engine.FetchToken(a.ctx, exchange, a.policy())
+	return engine.FetchToken(a.context(), exchange, a.policy())
 }
 
 func (a *App) StartDeviceAuthorization(exchange engine.TokenExchange) engine.DeviceAuthorization {
-	return engine.StartDeviceAuthorization(a.ctx, exchange, a.policy())
+	return engine.StartDeviceAuthorization(a.context(), exchange, a.policy())
 }
 
 func (a *App) DiscoverIssuer(query engine.DiscoveryQuery) engine.Discovery {
-	return engine.Discover(a.ctx, query, a.policy())
+	return engine.Discover(a.context(), query, a.policy())
 }

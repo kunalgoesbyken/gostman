@@ -6,7 +6,7 @@ import (
 )
 
 func (a *App) DescribeMcp(target mcpclient.Target) (mcpclient.Catalog, error) {
-	return mcpclient.Describe(a.ctx, target, a.mcpPolicy())
+	return mcpclient.Describe(a.context(), target, a.mcpPolicy())
 }
 
 func (a *App) InvokeMcp(id string, call mcpclient.Call) engine.Response {
@@ -17,7 +17,7 @@ func (a *App) InvokeMcp(id string, call mcpclient.Call) engine.Response {
 }
 
 func (a *App) DiscoverMcpAuthorization(query mcpclient.AuthQuery) mcpclient.AuthPlan {
-	return mcpclient.DiscoverAuthorization(a.ctx, query, a.policy())
+	return mcpclient.DiscoverAuthorization(a.context(), query, a.policy())
 }
 
 func (a *App) mcpPolicy() engine.Policy {

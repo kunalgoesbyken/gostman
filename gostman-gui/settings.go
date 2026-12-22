@@ -305,7 +305,7 @@ func (a *App) SaveSettings(settings Settings) error {
 }
 
 func (a *App) TestProxy(setting engine.Proxy, target, variables string) engine.ProxyProbe {
-	return a.policy().TestProxy(a.ctx, setting, target, variables)
+	return a.policy().TestProxy(a.context(), setting, target, variables)
 }
 
 func (a *App) CollectionNetwork() CollectionNetwork {
@@ -342,5 +342,5 @@ func (a *App) SaveCollectionPassphrase(host, certFile, passphrase string) error 
 }
 
 func (a *App) PickFile(title string) (string, error) {
-	return wailsruntime.OpenFileDialog(a.ctx, wailsruntime.OpenDialogOptions{Title: title})
+	return wailsruntime.OpenFileDialog(a.context(), wailsruntime.OpenDialogOptions{Title: title})
 }

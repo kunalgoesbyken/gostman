@@ -40,7 +40,7 @@ func endLoadTest() {
 }
 
 func (a *App) RunLoadTest(request engine.Request, config loadtest.Config) (loadtest.Report, error) {
-	ctx, cancel := context.WithCancel(a.ctx)
+	ctx, cancel := context.WithCancel(a.context())
 	if err := beginLoadTest(cancel); err != nil {
 		cancel()
 		return loadtest.Report{}, err
@@ -63,5 +63,5 @@ func (a *App) StopLoadTest() {
 }
 
 func (a *App) emitLoadTestProgress(snapshot loadtest.Snapshot) {
-	wailsruntime.EventsEmit(a.ctx, loadTestProgressEventName, snapshot)
+	wailsruntime.EventsEmit(a.context(), loadTestProgressEventName, snapshot)
 }

@@ -118,11 +118,11 @@ func (a *App) SecretKinds() []secrets.KindInfo {
 }
 
 func (a *App) PairSecretConnection(kind string) (map[string]string, error) {
-	return secrets.Pair(a.ctx, kind)
+	return secrets.Pair(a.context(), kind)
 }
 
 func (a *App) UnlockSecretConnection(connection SecretConnection, password string) (map[string]string, error) {
-	return secrets.Unlock(a.ctx, secrets.Connection{Alias: connection.Alias, Kind: connection.Kind, Values: connection.Values}, password)
+	return secrets.Unlock(a.context(), secrets.Connection{Alias: connection.Alias, Kind: connection.Kind, Values: connection.Values}, password)
 }
 
 func (a *App) SecretConnections() ([]SecretConnection, error) {
@@ -225,7 +225,7 @@ func (a *App) resolveReference(reference secrets.Ref) (string, error) {
 	if !isTrustedHere() {
 		return "", errRestricted
 	}
-	return secretResolver.Resolve(a.ctx, reference)
+	return secretResolver.Resolve(a.context(), reference)
 }
 
 func (a *App) ResolveSecretReferences(references map[string]secrets.Ref) (map[string]string, error) {

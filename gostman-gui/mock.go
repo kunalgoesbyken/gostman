@@ -53,7 +53,7 @@ func (a *App) ImportMockRules(text string) ([]mock.Rule, error) {
 }
 
 func (a *App) MockFromSpec(source openapi.Source) (mock.Spec, error) {
-	return mock.FromSpec(a.ctx, source, openapi.Options{Policy: a.policy(), AllowFiles: true})
+	return mock.FromSpec(a.context(), source, openapi.Options{Policy: a.policy(), AllowFiles: true})
 }
 
 func (a *App) MockRoutes(sources []mock.Source, variables string, config mock.Config) ([]mock.Route, error) {
@@ -126,7 +126,7 @@ func (a *App) stopMockOnQuit(context.Context) {
 }
 
 func (a *App) emitMockRequest(entry mock.Entry) {
-	wailsruntime.EventsEmit(a.ctx, mockRequestEventName, entry)
+	wailsruntime.EventsEmit(a.context(), mockRequestEventName, entry)
 }
 
 func currentMockState() MockState {

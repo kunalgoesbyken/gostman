@@ -10,12 +10,20 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - An update no longer skips `cli\gostman.exe` when an older copy is still running: the installer and the in-app updater move the running file aside under a free name and clean it up on a later start. ([#127](https://github.com/kunalgoesbyken/gostman/issues/127))
 - A portable update no longer fails when a leftover `gostman.exe.old` is still in use. ([#127](https://github.com/kunalgoesbyken/gostman/issues/127))
 - `install.ps1` no longer stops with "Could not replace gostman.exe" when an older copy is still running and a leftover from an earlier install is locked: it moves the running file aside under a free name and cleans up the leftovers on the next run. ([#127](https://github.com/kunalgoesbyken/gostman/issues/127))
+- Data saved right after launch could go to the wrong place, and the first load could show an empty collection, before the last workspace had finished opening.
+- History, cookies, backups and the trash are written through a temporary file and a rename, so a crash or a second Gostman process can no longer leave them empty or damaged.
 
 ### Changed
 
 - A release now waits for the tests of the same commit to pass and publishes nothing when they fail.
 - The desktop app no longer ships the website's share images, service worker and manifest, which makes it about 6 MB smaller.
 - Releases are built with Go 1.26.12 and Node 22, and the desktop builds no longer contain file system paths of the build machine.
+- Saving environments no longer rewrites every secret to the system keychain; only secrets whose value changed are written.
+- Loading the app no longer decrypts the secrets file once per secret.
+- Saving history and cookies is faster and no longer waits for the disk to flush.
+- The workspace folder watcher no longer re-reads the whole folder on every save.
+- The font list is cached after the first scan and refreshes when font files change.
+- On Windows, the browser data of the window (tab drafts and similar) now lives in `%LOCALAPPDATA%\Gostman`, shared by every Gostman build, and is copied from the old folder on first start. The old folder is left in place, and the uninstaller removes the new one when you choose to delete your data.
 
 ### Added
 

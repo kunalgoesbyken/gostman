@@ -2,11 +2,14 @@ package main
 
 import (
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"runtime"
 	"slices"
 	"strings"
+	"sync"
+	"time"
 
 	"golang.org/x/image/font/sfnt"
 )
@@ -80,27 +83,49 @@ func familiesInFile(path string, buffer *sfnt.Buffer) []string {
 	return families
 }
 
-func collectFamilies(directory string, buffer *sfnt.Buffer, found map[string]bool) {
+type scannedFont struct {
+	size     int64
+	modified time.Time
+	families []string
+}
+
+var fontScan = struct {
+	sync.Mutex
+	files map[string]scannedFont
+}{files: map[string]scannedFont{}}
+
+func scanFonts(directory string, buffer *sfnt.Buffer, known, scanned map[string]scannedFont) {
 	filepath.WalkDir(directory, func(path string, entry fs.DirEntry, err error) error {
 		if err != nil || entry.IsDir() || !isFontFile(path) {
 			return nil
 		}
-		for _, family := range familiesInFile(path, buffer) {
-			found[family] = true
+		info, err := entry.Info()
+		if err != nil {
+			return nil
 		}
+		font, unchanged := known[path]
+		if !unchanged || font.size != info.Size() || !font.modified.Equal(info.ModTime()) {
+			font = scannedFont{size: info.Size(), modified: info.ModTime(), families: familiesInFile(path, buffer)}
+		}
+		scanned[path] = font
 		return nil
 	})
 }
 
 func (a *App) InstalledFonts() []string {
-	found := map[string]bool{}
+	fontScan.Lock()
+	defer fontScan.Unlock()
+	scanned := map[string]scannedFont{}
 	buffer := &sfnt.Buffer{}
 	for _, directory := range searchedDirectories() {
-		collectFamilies(directory, buffer, found)
+		scanFonts(directory, buffer, fontScan.files, scanned)
 	}
-	families := make([]string, 0, len(found))
-	for family := range found {
-		families = append(families, family)
+	fontScan.files = scanned
+	found := map[string]bool{}
+	for _, font := range scanned {
+		for _, family := range font.families {
+			found[family] = true
+		}
 	}
-	return families
+	return slices.Sorted(maps.Keys(found))
 }

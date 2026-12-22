@@ -128,7 +128,7 @@ func (s folderStore) saveRequests(requests []Request) error {
 	if err := s.remember(func(memory *workspaceMemory) { memory.keepTokens(requests) }); err != nil {
 		return err
 	}
-	return s.write(func() error { return s.folder.SaveRequests(requests) })
+	return s.folder.SaveRequests(requests)
 }
 
 func (s folderStore) deleteRequests(ids []string) error {
@@ -140,14 +140,14 @@ func (s folderStore) deleteRequests(ids []string) error {
 	if err := s.remember(forget); err != nil {
 		return err
 	}
-	return s.write(func() error { return s.folder.DeleteRequests(ids) })
+	return s.folder.DeleteRequests(ids)
 }
 
 func (s folderStore) saveFolders(folders []Folder) error {
 	if err := s.remember(func(memory *workspaceMemory) { memory.keepCollapsed(folders) }); err != nil {
 		return err
 	}
-	return s.write(func() error { return s.folder.SaveFolders(toFileFolders(folders)) })
+	return s.folder.SaveFolders(toFileFolders(folders))
 }
 
 func isUntouchedDefault(environments []Environment) bool {
@@ -161,33 +161,27 @@ func (s folderStore) saveEnvironments(environments []Environment, activeId strin
 	if isUntouchedDefault(environments) && len(s.folder.Collection().Environments) == 0 {
 		return nil
 	}
-	return s.write(func() error { return s.folder.SaveEnvironments(environments) })
+	return s.folder.SaveEnvironments(environments)
 }
 
 func (s folderStore) saveVariables(text, meta string) error {
-	return s.write(func() error { return s.folder.SaveMarkedVariables(text, meta) })
+	return s.folder.SaveMarkedVariables(text, meta)
 }
 
 func (s folderStore) saveSettings(settings workspace.Settings) error {
-	return s.write(func() error { return s.folder.SaveSettings(settings) })
+	return s.folder.SaveSettings(settings)
 }
 
 func (s folderStore) saveFlows(flows []workspace.Flow) error {
-	return s.write(func() error { return s.folder.SaveFlows(flows) })
+	return s.folder.SaveFlows(flows)
 }
 
 func (s folderStore) saveSpecs(specs []workspace.Spec) ([]workspace.Spec, error) {
-	var saved []workspace.Spec
-	err := s.write(func() error {
-		var err error
-		saved, err = s.folder.SaveSpecs(specs)
-		return err
-	})
-	return saved, err
+	return s.folder.SaveSpecs(specs)
 }
 
 func (s folderStore) shareOrder() error {
-	return s.write(s.folder.MarkSharedOrder)
+	return s.folder.MarkSharedOrder()
 }
 
 func openFolder() *workspace.Workspace {
@@ -300,6 +294,9 @@ func forgetWorkspaces() error {
 }
 
 func (a *App) WorkspaceStatus() (WorkspaceStatus, error) {
+	if err := a.awaitReady(); err != nil {
+		return WorkspaceStatus{}, err
+	}
 	return currentStatus()
 }
 
@@ -307,7 +304,7 @@ func (a *App) PickWorkspaceFolder(title string) (string, error) {
 	if strings.TrimSpace(title) == "" {
 		title = pickFolderTitle
 	}
-	return wailsruntime.OpenDirectoryDialog(a.ctx, wailsruntime.OpenDialogOptions{Title: title, CanCreateDirectories: true})
+	return wailsruntime.OpenDirectoryDialog(a.context(), wailsruntime.OpenDialogOptions{Title: title, CanCreateDirectories: true})
 }
 
 func (a *App) OpenWorkspace(path string) (WorkspaceStatus, error) {
@@ -463,7 +460,7 @@ func (a *App) AttachmentSize(path string) (int64, error) {
 }
 
 func (a *App) confirmTrust(root string) (bool, error) {
-	answer, err := wailsruntime.MessageDialog(a.ctx, wailsruntime.MessageDialogOptions{
+	answer, err := wailsruntime.MessageDialog(a.context(), wailsruntime.MessageDialogOptions{
 		Type:          wailsruntime.QuestionDialog,
 		Title:         trustTitle,
 		Message:       fmt.Sprintf(trustMessage, root),

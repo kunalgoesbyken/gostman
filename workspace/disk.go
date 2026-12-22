@@ -8,6 +8,8 @@ import (
 	"path"
 	"path/filepath"
 	"strings"
+
+	"github.com/kunalgoesbyken/gostman/atomicfile"
 )
 
 const (
@@ -17,7 +19,17 @@ const (
 )
 
 type disk struct {
-	root string
+	root    string
+	touched func(path string)
+}
+
+func (d disk) touch(paths ...string) {
+	if d.touched == nil {
+		return
+	}
+	for _, path := range paths {
+		d.touched(path)
+	}
 }
 
 func (d disk) requirePlainDirectories(relative string) error {
@@ -107,41 +119,15 @@ func (d disk) exists(relative string) bool {
 	return !errors.Is(err, fs.ErrNotExist)
 }
 
-func writeTemporary(directory string, content []byte) (string, error) {
-	file, err := os.CreateTemp(directory, temporaryPattern)
-	if err != nil {
-		return "", err
-	}
-	_, err = file.Write(content)
-	if err == nil {
-		err = file.Sync()
-	}
-	if closeErr := file.Close(); err == nil {
-		err = closeErr
-	}
-	if err == nil {
-		err = os.Chmod(file.Name(), filePermissions)
-	}
-	if err != nil {
-		os.Remove(file.Name())
-		return "", err
-	}
-	return file.Name(), nil
-}
-
 func (d disk) write(relative string, content []byte) error {
 	target, err := d.resolve(relative)
 	if err != nil {
 		return err
 	}
-	temporary, err := writeTemporary(filepath.Dir(target), content)
-	if err != nil {
+	if err := atomicfile.Write(target, content, atomicfile.Options{Mode: filePermissions, Pattern: temporaryPattern, Sync: true}); err != nil {
 		return err
 	}
-	if err := os.Rename(temporary, target); err != nil {
-		os.Remove(temporary)
-		return err
-	}
+	d.touch(target)
 	return nil
 }
 
@@ -154,7 +140,11 @@ func (d disk) move(from, to string) error {
 	if err != nil {
 		return err
 	}
-	return os.Rename(source, target)
+	if err := os.Rename(source, target); err != nil {
+		return err
+	}
+	d.touch(source, target)
+	return nil
 }
 
 func (d disk) remove(relative string) error {
@@ -168,6 +158,7 @@ func (d disk) remove(relative string) error {
 	if err := os.Remove(target); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return err
 	}
+	d.touch(target)
 	return nil
 }
 

@@ -30,5 +30,5 @@ func (a *App) LintSpec(query lint.Query) lint.Reply {
 		}
 		query.Config = config
 	}
-	return lint.Handle(a.ctx, query, openapi.Options{Policy: a.policy(), AllowFiles: true})
+	return lint.Handle(a.context(), query, openapi.Options{Policy: a.policy(), AllowFiles: true})
 }

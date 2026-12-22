@@ -17,6 +17,6 @@ func (a *App) StreamRequest(id string, request engine.Request) engine.Response {
 	defer release()
 
 	return engine.Stream(ctx, request, a.sendPolicy(), func(messages []engine.StreamMessage) {
-		wailsruntime.EventsEmit(a.ctx, streamEventName, StreamBatch{StreamId: id, Messages: messages})
+		wailsruntime.EventsEmit(a.context(), streamEventName, StreamBatch{StreamId: id, Messages: messages})
 	})
 }

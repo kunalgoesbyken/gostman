@@ -44,15 +44,17 @@ func savedWindowTheme() windowTheme {
 }
 
 func windowsOptions(theme windowTheme) *windows.Options {
-	if !supportsSystemBackdrop() {
-		return &windows.Options{Theme: theme.frame}
+	options := &windows.Options{Theme: theme.frame, WebviewUserDataPath: webviewUserDataFolder()}
+	if supportsSystemBackdrop() {
+		options.WindowIsTranslucent = true
+		options.BackdropType = windows.Mica
 	}
-	return &windows.Options{Theme: theme.frame, WindowIsTranslucent: true, BackdropType: windows.Mica}
+	return options
 }
 
 func (a *App) applyWindowTheme(theme windowTheme) {
-	theme.applyFrame(a.ctx)
-	wailsruntime.WindowSetBackgroundColour(a.ctx, theme.background.R, theme.background.G, theme.background.B, theme.background.A)
+	theme.applyFrame(a.context())
+	wailsruntime.WindowSetBackgroundColour(a.context(), theme.background.R, theme.background.G, theme.background.B, theme.background.A)
 }
 
 func (a *App) SaveWindowTheme(name string) error {

@@ -7,10 +7,7 @@ import (
 	"path/filepath"
 )
 
-const (
-	trashAppDataFile = "trash.json"
-	trashPermissions = 0o600
-)
+const trashAppDataFile = "trash.json"
 
 func trashAppDataPath() string {
 	return filepath.Join(appFolder, trashAppDataFile)
@@ -31,5 +28,5 @@ func (a *App) WriteTrash(text string) error {
 	if folder := openFolder(); folder != nil {
 		return folder.WriteTrash(text)
 	}
-	return os.WriteFile(trashAppDataPath(), []byte(text), trashPermissions)
+	return replacePrivateFile(trashAppDataPath(), []byte(text))
 }

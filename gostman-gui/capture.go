@@ -61,8 +61,8 @@ func (a *App) StartCapture(settings capture.Settings) (CaptureState, error) {
 	}
 	server, err := capture.Start(settings, networkTransport{a}, capture.Hooks{
 		Exchange: a.keepExchange,
-		Held:     func(held capture.Held) { wailsruntime.EventsEmit(a.ctx, captureHeldEventName, held) },
-		Settled:  func(id int64) { wailsruntime.EventsEmit(a.ctx, captureSettledEventName, id) },
+		Held:     func(held capture.Held) { wailsruntime.EventsEmit(a.context(), captureHeldEventName, held) },
+		Settled:  func(id int64) { wailsruntime.EventsEmit(a.context(), captureSettledEventName, id) },
 	})
 	if err != nil {
 		return CaptureState{}, err
@@ -211,7 +211,7 @@ func (a *App) stopServers(ctx context.Context) {
 
 func (a *App) keepExchange(exchange capture.Exchange) {
 	stored := captureJournal.Add(exchange)
-	wailsruntime.EventsEmit(a.ctx, captureExchangeEventName, stored.Summary())
+	wailsruntime.EventsEmit(a.context(), captureExchangeEventName, stored.Summary())
 }
 
 func currentCaptureState() CaptureState {

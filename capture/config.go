@@ -8,6 +8,7 @@ import (
 	"io/fs"
 	"os"
 
+	"github.com/kunalgoesbyken/gostman/atomicfile"
 	"github.com/kunalgoesbyken/gostman/mock"
 )
 
@@ -16,6 +17,9 @@ const (
 	RulesKind      = "gostman-capture-rules"
 	rulesVersion   = 1
 	maxConfigBytes = 16 << 20
+
+	configMode       = 0o600
+	configFolderMode = 0o755
 )
 
 type Config struct {
@@ -79,7 +83,7 @@ func SaveConfig(path string, config Config) error {
 	if len(data) > maxConfigBytes {
 		return fmt.Errorf("the capture rules are larger than %d MB", maxConfigBytes>>20)
 	}
-	return mock.WriteAtomic(path, data, "capture-*.tmp")
+	return atomicfile.Write(path, data, atomicfile.Options{Mode: configMode, Folder: configFolderMode, Pattern: "capture-*.tmp"})
 }
 
 func ExportRules(rules []Rule) ([]byte, error) {

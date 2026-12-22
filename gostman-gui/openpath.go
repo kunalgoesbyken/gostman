@@ -208,8 +208,8 @@ func (a *App) receivePaths(args []string, directory string) {
 		return
 	}
 	a.paths.add(described...)
-	if a.ctx != nil {
-		wailsruntime.EventsEmit(a.ctx, openPathEventName)
+	if ctx := a.startedContext(); ctx != nil {
+		wailsruntime.EventsEmit(ctx, openPathEventName)
 	}
 }
 

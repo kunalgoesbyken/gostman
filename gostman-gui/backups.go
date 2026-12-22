@@ -11,6 +11,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/kunalgoesbyken/gostman/atomicfile"
 )
 
 const (
@@ -125,12 +127,7 @@ func snapshotDataFile(kind string) error {
 		return err
 	}
 	target := filepath.Join(backupFolder(), backupName(kind, time.Now()))
-	temporary := target + ".tmp"
-	if err := os.WriteFile(temporary, withSections(content, section.document), backupFileMode); err != nil {
-		return err
-	}
-	if err := os.Rename(temporary, target); err != nil {
-		os.Remove(temporary)
+	if err := atomicfile.Write(target, withSections(content, section.document), atomicfile.Options{Mode: backupFileMode}); err != nil {
 		return err
 	}
 	return pruneBackups()

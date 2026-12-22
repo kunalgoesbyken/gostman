@@ -33,7 +33,7 @@ func (a *App) StreamGrpc(id string, call rpc.Call) engine.Response {
 	defer forgetLive(id)
 
 	emit := func(events []rpc.Event) {
-		wailsruntime.EventsEmit(a.ctx, grpcEventName, GrpcBatch{StreamId: id, Events: events})
+		wailsruntime.EventsEmit(a.context(), grpcEventName, GrpcBatch{StreamId: id, Events: events})
 	}
 	return rpc.Stream(ctx, call, a.sendPolicy(), emit, func(live *rpc.Live) { rememberLive(id, live) })
 }

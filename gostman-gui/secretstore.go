@@ -38,24 +38,31 @@ type secretVault struct {
 	directory  string
 	useKeyring bool
 	unreadable map[string]bool
+	stored     map[string]string
 	fellBack   bool
 }
 
-var vault = &secretVault{directory: appFolder, useKeyring: true, unreadable: map[string]bool{}}
+type vaultFile struct {
+	values map[string]string
+	loaded bool
+	dirty  bool
+}
+
+var vault = &secretVault{directory: appFolder, useKeyring: true, unreadable: map[string]bool{}, stored: map[string]string{}}
 
 func (v *secretVault) path(name string) string {
 	return filepath.Join(v.directory, name)
 }
 
 func (v *secretVault) get(key string) (string, bool) {
-	value, err := v.lookup(key)
+	value, err := v.lookup(key, &vaultFile{})
 	return value, err == nil
 }
 
-func (v *secretVault) lookup(key string) (string, error) {
+func (v *secretVault) lookup(key string, file *vaultFile) (string, error) {
 	v.mu.Lock()
 	defer v.mu.Unlock()
-	value, err := v.read(key)
+	value, err := v.read(key, file)
 	if err != nil && !errors.Is(err, errSecretNotFound) {
 		v.unreadable[key] = true
 	} else {
@@ -64,18 +71,20 @@ func (v *secretVault) lookup(key string) (string, error) {
 	return value, err
 }
 
-func (v *secretVault) read(key string) (string, error) {
+func (v *secretVault) read(key string, file *vaultFile) (string, error) {
 	var keychainErr error
 	if v.useKeyring {
 		value, err := keyring.Get(keychainService, key)
 		if err == nil {
+			v.stored[key] = value
 			return value, nil
 		}
+		delete(v.stored, key)
 		if !errors.Is(err, keyring.ErrNotFound) {
 			keychainErr = err
 		}
 	}
-	values, err := v.readFile()
+	values, err := v.load(file)
 	if err != nil {
 		return "", err
 	}
@@ -88,29 +97,56 @@ func (v *secretVault) read(key string) (string, error) {
 	return "", errSecretNotFound
 }
 
-func (v *secretVault) isUnreadable(key string) bool {
-	v.mu.Lock()
-	defer v.mu.Unlock()
-	return v.unreadable[key]
-}
-
 func (v *secretVault) set(key, value string) error {
 	v.mu.Lock()
 	defer v.mu.Unlock()
+	file := &vaultFile{}
+	if err := v.store(key, value, file); err != nil {
+		return err
+	}
+	return v.flush(file)
+}
+
+func (v *secretVault) store(key, value string, file *vaultFile) error {
 	delete(v.unreadable, key)
 	if v.useKeyring {
 		err := keyring.Set(keychainService, key, value)
 		if err == nil {
-			return v.dropFromFile(key)
+			v.stored[key] = value
+			return v.dropFromFile(key, file)
 		}
+		delete(v.stored, key)
 		v.announceFallback(err)
 	}
-	values, err := v.readFile()
+	values, err := v.load(file)
 	if err != nil {
 		return err
 	}
 	values[key] = value
-	return v.writeFile(values)
+	file.dirty = true
+	return nil
+}
+
+func (v *secretVault) load(file *vaultFile) (map[string]string, error) {
+	if !file.loaded {
+		values, err := v.readFile()
+		if err != nil {
+			return nil, err
+		}
+		file.values, file.loaded = values, true
+	}
+	return file.values, nil
+}
+
+func (v *secretVault) flush(file *vaultFile) error {
+	if !file.dirty {
+		return nil
+	}
+	if err := v.writeFile(file.values); err != nil {
+		return err
+	}
+	file.dirty = false
+	return nil
 }
 
 func (v *secretVault) announceFallback(cause error) {
@@ -128,7 +164,12 @@ func (v *secretVault) remove(key string) error {
 	if v.useKeyring {
 		_ = keyring.Delete(keychainService, key)
 	}
-	return v.dropFromFile(key)
+	delete(v.stored, key)
+	file := &vaultFile{}
+	if err := v.dropFromFile(key, file); err != nil {
+		return err
+	}
+	return v.flush(file)
 }
 
 func (v *secretVault) wipe() error {
@@ -137,6 +178,7 @@ func (v *secretVault) wipe() error {
 	if v.useKeyring {
 		_ = keyring.DeleteAll(keychainService)
 	}
+	clear(v.stored)
 	return removeIfPresent(v.path(vaultFileName), v.path(vaultKeyName), v.path(vaultIndexName))
 }
 
@@ -149,16 +191,16 @@ func forgetSecrets() error {
 	return vault.wipe()
 }
 
-func (v *secretVault) dropFromFile(key string) error {
-	values, err := v.readFile()
+func (v *secretVault) dropFromFile(key string, file *vaultFile) error {
+	values, err := v.load(file)
 	if err != nil {
 		return err
 	}
-	if _, found := values[key]; !found {
-		return nil
+	if _, found := values[key]; found {
+		delete(values, key)
+		file.dirty = true
 	}
-	delete(values, key)
-	return v.writeFile(values)
+	return nil
 }
 
 func (v *secretVault) vaultKey() ([]byte, error) {
@@ -396,17 +438,38 @@ func splitSecrets(environments []Environment) ([]Environment, []secretEntry) {
 
 func (v *secretVault) keep(scope string, entries []secretEntry) error {
 	wanted := map[string]bool{}
+	if err := v.storeChanged(scope, entries, wanted); err != nil {
+		return err
+	}
+	return v.reconcile(scope, wanted)
+}
+
+func (v *secretVault) storeChanged(scope string, entries []secretEntry, wanted map[string]bool) error {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	file := &vaultFile{}
+	err := v.storeEntries(scope, entries, wanted, file)
+	if flushErr := v.flush(file); err == nil {
+		err = flushErr
+	}
+	return err
+}
+
+func (v *secretVault) storeEntries(scope string, entries []secretEntry, wanted map[string]bool, file *vaultFile) error {
 	for _, entry := range entries {
 		key := secretKey(scope, entry.environmentId, entry.name)
 		wanted[key] = true
-		if !entry.known || (entry.value == "" && v.isUnreadable(key)) {
+		if !entry.known || (entry.value == "" && v.unreadable[key]) {
 			continue
 		}
-		if err := v.set(key, entry.value); err != nil {
+		if stored, found := v.stored[key]; found && stored == entry.value {
+			continue
+		}
+		if err := v.store(key, entry.value, file); err != nil {
 			return fmt.Errorf("secret %q could not be stored: %w", entry.name, err)
 		}
 	}
-	return v.reconcile(scope, wanted)
+	return nil
 }
 
 func (v *secretVault) withoutSecrets(environments []Environment, scope string) ([]Environment, error) {
@@ -417,7 +480,7 @@ func (v *secretVault) withoutSecrets(environments []Environment, scope string) (
 	return stripped, nil
 }
 
-func (v *secretVault) withSecrets(environments []Environment, scope string) []Environment {
+func (v *secretVault) withSecrets(environments []Environment, scope string, file *vaultFile) []Environment {
 	filled := make([]Environment, len(environments))
 	for i, environment := range environments {
 		filled[i] = environment
@@ -440,7 +503,7 @@ func (v *secretVault) withSecrets(environments []Environment, scope string) []En
 			if !flags[name].Secret || present[name] {
 				continue
 			}
-			value, _ := v.get(secretKey(scope, environment.Id, name))
+			value, _ := v.lookup(secretKey(scope, environment.Id, name), file)
 			encoded, _ := json.Marshal(value)
 			pairs = append(pairs, orderedPair{name, encoded})
 			added = true

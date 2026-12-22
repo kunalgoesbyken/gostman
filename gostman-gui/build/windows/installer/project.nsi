@@ -496,6 +496,7 @@ Section "uninstall"
         ${EndIf}
         SetShellVarContext current
         RMDir /r "$APPDATA\${PRODUCT_EXECUTABLE}"
+        RMDir /r "$LOCALAPPDATA\${INFO_PRODUCTNAME}"
         !insertmacro wails.setShellContext
     ${EndIf}
 

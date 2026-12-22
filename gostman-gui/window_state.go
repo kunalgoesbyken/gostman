@@ -72,9 +72,9 @@ func startingWindow(state windowState, remembered bool) (width, height int, star
 func (a *App) restoreWindow() {
 	defer func() { _ = recover() }()
 	a.windowRestore.Do(func() {
-		trackWindow(a.ctx)
+		trackWindow(a.context())
 		if a.hasSavedWindow {
-			placeWindow(a.ctx, a.savedWindow)
+			placeWindow(a.context(), a.savedWindow)
 		}
 	})
 }
