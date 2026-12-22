@@ -31,6 +31,10 @@ type plan struct {
 	folderNames map[string]string
 }
 
+func (p plan) scripted() bool {
+	return slices.ContainsFunc(p.requests, Request.hasScript)
+}
+
 type placement struct {
 	Index     int    `json:"index"`
 	FolderID  string `json:"folderId"`

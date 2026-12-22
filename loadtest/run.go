@@ -50,7 +50,7 @@ func Run(ctx context.Context, plan Plan, observe func(Snapshot)) (Report, error)
 		sending:   ctx,
 		issuing:   issuing,
 		started:   started,
-		pacer:     newPacer(plan.Config.RatePerSecond, started),
+		pacer:     newPacer(plan.Config.RatePerSecond, started, plan.Config.tracksSchedule()),
 		collected: newCollector(plan.Config.FailureStatus),
 	}
 	current.execute(observe)
@@ -99,8 +99,12 @@ func (r *run) work(worker int) {
 	if !wait.For(r.issuing, r.rampDelay(worker)) {
 		return
 	}
-	for r.claim() {
-		r.send()
+	for {
+		slot, ok := r.claim()
+		if !ok {
+			return
+		}
+		r.send(slot)
 	}
 }
 
@@ -110,28 +114,36 @@ func (r *run) workStaged(worker int, stages []Stage) {
 			wait.For(r.issuing, stagePoll)
 			continue
 		}
-		if !r.claim() {
+		slot, ok := r.claim()
+		if !ok {
 			return
 		}
-		r.send()
+		r.send(slot)
 	}
 }
 
-func (r *run) claim() bool {
-	if !r.pacer.wait(r.issuing) {
-		return false
+func (r *run) claim() (time.Time, bool) {
+	slot, ok := r.pacer.wait(r.issuing)
+	if !ok {
+		return time.Time{}, false
 	}
 	limit := int64(r.plan.Config.Requests)
-	return limit == 0 || r.issued.Add(1) <= limit
+	return slot, limit == 0 || r.issued.Add(1) <= limit
 }
 
-func (r *run) send() {
+func (r *run) send(slot time.Time) {
 	begun := time.Now()
 	outcome := r.transmit()
 	if r.sending.Err() != nil {
 		return
 	}
-	r.collected.record(sample{latency: time.Since(begun), outcome: outcome})
+	measured := sample{latency: time.Since(begun), outcome: outcome}
+	if !slot.IsZero() {
+		measured.latency = time.Since(slot)
+		measured.late = begun.Sub(slot)
+		measured.scheduled = true
+	}
+	r.collected.record(measured)
 }
 
 func (r *run) transmit() (outcome engine.Response) {
@@ -140,7 +152,7 @@ func (r *run) transmit() (outcome engine.Response) {
 			outcome = engine.Failure(engine.ErrorInternal, fmt.Sprintf("the request stopped on an internal error: %v", recovered))
 		}
 	}()
-	return engine.Send(r.sending, r.plan.Request, r.plan.Policy)
+	return engine.SendLean(r.sending, r.plan.Request, r.plan.Policy)
 }
 
 func (r *run) activeWorkers(now time.Time) int {

@@ -77,6 +77,8 @@ type collector struct {
 	inPlace   bool
 	scripts   scriptTally
 
+	translations map[translationKey]scriptTranslation
+
 	visitedNodes map[*insomniaNode]bool
 	scoped       map[string]scopedFolder
 	protos       map[string]string

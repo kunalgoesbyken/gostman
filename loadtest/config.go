@@ -14,6 +14,7 @@ const (
 	DefaultFailureFrom = 500
 	MaxErrorSamples    = 10
 	ProgressInterval   = 500 * time.Millisecond
+	LateStartGrace     = 10 * time.Millisecond
 
 	lowestStatus  = 100
 	highestStatus = 599
@@ -77,6 +78,10 @@ func (c Config) Validate() error {
 		return fmt.Errorf("the failure status must be between %d and %d", lowestStatus, highestStatus)
 	}
 	return nil
+}
+
+func (c Config) tracksSchedule() bool {
+	return c.RatePerSecond > 0 && c.RampMs == 0 && len(c.stages()) == 0
 }
 
 func (c Config) workers() int {

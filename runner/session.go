@@ -164,6 +164,9 @@ func (s *Session) Tokens() []engine.OAuth2 {
 }
 
 func (s *Session) Send(ctx context.Context, request Request, folder string, arguments map[string]string) Outcome {
+	if request.hasScript() {
+		sandbox.Warm()
+	}
 	s.state.once = variables{}
 	s.state.once.override(arguments)
 	s.state.vouch(anyOrigin, arguments)
@@ -187,6 +190,9 @@ func (s *Session) setUp(stored Collection, options Options) (plan, error) {
 	planned, err := prepare(s.state.scripts, stored, options)
 	if err != nil {
 		return plan{}, err
+	}
+	if planned.scripted() {
+		sandbox.Warm()
 	}
 	folderID, err := s.folderID(stored.Folders, options.Folder)
 	if err != nil {

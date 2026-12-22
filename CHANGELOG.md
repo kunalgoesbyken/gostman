@@ -14,6 +14,7 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - History, cookies, backups and the trash are written through a temporary file and a rename, so a crash or a second Gostman process can no longer leave them empty or damaged.
 - Responses sent with your own `Accept-Encoding` header (gzip, deflate, Brotli, zstd, or several together) are decoded and shown as text instead of base64. Large decompressed bodies still stop at the response size limit.
 - The capture proxy decodes Brotli, zstd and deflate bodies for display and for edits, not only gzip.
+- A load test with a rate times each request from its planned start, so a stalled server no longer hides slow requests, and the report says how many requests started late. After a stall it catches up with the plan, so the rate can briefly go above the target.
 
 ### Changed
 
@@ -30,6 +31,10 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - Repeated gRPC calls reuse one connection, and the loaded `.proto` or reflection schema is kept for a short time. Loading the schema always fetches it again.
 - The OpenAPI explorer no longer downloads and parses the spec again for every query. Opening or importing a spec always reads it fresh.
 - In the hosted web app, IPv4 and IPv6 are tried in parallel, so one unreachable address no longer delays the request.
+- Load tests use less CPU per request and reach higher request rates.
+- Flows send the list of requests to the script engine once instead of at every step.
+- Importing Postman collections that repeat the same script on many requests is faster.
+- Reading large YAML specs spends less time after parsing.
 
 ### Added
 

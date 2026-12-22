@@ -139,6 +139,25 @@ func (s *session) runJob(ctx context.Context, allowance sandbox.Allowance, work 
 	return s.scripts.Shared(allowance, sandbox.RunJob, run, work)
 }
 
+type responseSource struct {
+	Status       string               `json:"status"`
+	StatusCode   int                  `json:"statusCode"`
+	Headers      []engine.HeaderEntry `json:"headers"`
+	Body         string               `json:"body"`
+	BodyEncoding string               `json:"bodyEncoding"`
+	Error        string               `json:"error"`
+	DurationMs   int64                `json:"durationMs"`
+	Size         int64                `json:"size"`
+	URL          string               `json:"url"`
+}
+
+func sourceOf(response engine.Response) *responseSource {
+	return &responseSource{
+		Status: response.Status, StatusCode: response.StatusCode, Headers: response.Headers, Body: response.Body, BodyEncoding: response.BodyEncoding,
+		Error: response.Error, DurationMs: response.DurationMs, Size: response.Size, URL: response.URL,
+	}
+}
+
 func (s *session) subject(function string, sources ...any) (json.RawMessage, error) {
 	var described json.RawMessage
 	err := s.scripts.Call(function, &described, sources...)
@@ -308,7 +327,7 @@ func (s *session) runPostResponse(ctx context.Context, request Request, outcome 
 	if err != nil {
 		return err
 	}
-	received, err := s.subject(sandbox.ResponseSubject, outcome.response)
+	received, err := s.subject(sandbox.ResponseSubject, sourceOf(outcome.response))
 	if err != nil {
 		return err
 	}

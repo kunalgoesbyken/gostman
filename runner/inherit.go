@@ -121,6 +121,10 @@ func (r Request) postSteps() []step {
 	return steps
 }
 
+func (r Request) hasScript() bool {
+	return slices.ContainsFunc(append(r.preSteps(), r.postSteps()...), func(scripted step) bool { return hasText(scripted.script) })
+}
+
 func appendScripted(steps []step, candidate step) []step {
 	if hasText(candidate.script) || hasText(candidate.assertions) {
 		return append(steps, candidate)

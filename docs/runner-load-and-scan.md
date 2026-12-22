@@ -122,7 +122,7 @@ Network conditions saved on the request or its folders are ignored by a load tes
 | --- | --- |
 | **Concurrent workers** | Number of workers sending at the same time. Starts at 10, at most 500. |
 | **Duration (seconds)** | How long the test runs. Starts at 10, at most 600. |
-| **Requests per second cap** | Limits the overall rate. Leave it empty for no cap. |
+| **Requests per second cap** | Limits the overall rate. Leave it empty for no cap. With a cap, each request is timed from the moment its slot came up, so a slow server shows up in the latency numbers, and the results say how many requests started late. After a stall the run catches up with the plan, so the rate can briefly go above the cap. |
 
 **Start** is disabled until workers and duration are at least 1 (not needed when stages are set). While the test runs, the badge **Running** is shown and **Stop** ends it early; the result is then labelled **Stopped early**. Closing the dialog also stops a running test.
 

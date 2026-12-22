@@ -10,8 +10,10 @@ import (
 )
 
 type sample struct {
-	latency time.Duration
-	outcome engine.Response
+	latency   time.Duration
+	late      time.Duration
+	scheduled bool
+	outcome   engine.Response
 }
 
 type collector struct {
@@ -23,6 +25,8 @@ type collector struct {
 	networkErrors  int64
 	statusFailures int64
 	bytes          int64
+	lateStarts     int64
+	mostLate       time.Duration
 	messages       []string
 	seen           map[string]bool
 }
@@ -40,6 +44,9 @@ func (c *collector) record(measured sample) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.requests++
+	if measured.scheduled {
+		c.keepLateness(measured.late)
+	}
 	response := measured.outcome
 	if response.Error != "" {
 		c.networkErrors++
@@ -52,6 +59,13 @@ func (c *collector) record(measured sample) {
 	if response.StatusCode >= c.failureStatus {
 		c.statusFailures++
 		c.keepMessage(fmt.Sprintf("HTTP %s", response.Status))
+	}
+}
+
+func (c *collector) keepLateness(late time.Duration) {
+	if late > LateStartGrace {
+		c.lateStarts++
+		c.mostLate = max(c.mostLate, late)
 	}
 }
 
@@ -84,6 +98,8 @@ func (c *collector) report(config Config, elapsed time.Duration, stopped bool) R
 		StatusCodes:    c.statusCodes,
 		DurationMs:     elapsed.Milliseconds(),
 		BytesReceived:  c.bytes,
+		LateStarts:     c.lateStarts,
+		MostLateMs:     toMs(c.mostLate),
 		ErrorSamples:   append([]string{}, c.messages...),
 		Distribution:   c.latencies.bins(DistributionBins),
 		Stopped:        stopped,

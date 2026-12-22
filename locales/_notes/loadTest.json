@@ -15,6 +15,7 @@
   "loadTest.percentiles": "Row names of the latency table: minimum, mean, percentiles p50, p90, p95 and p99, maximum. Keep p50 to p99 as they are.",
   "loadTest.statusCount": "Status code, a times sign and the number of responses, for example 200 x 118. Keep the x.",
   "loadTest.histogramBarLabel": "Accessible name of a bar of the latency chart.",
+  "loadTest.lateStarts": "Shown when the requests per second cap could not be kept. {{late}} and {{total}} are counts of requests, {{worst}} is milliseconds.",
   "loadTest.accuracy": "{{percent}} is a number.",
   "loadTest.emptyHint": "Start is the name of the button.",
   "loadTest.start": "Button that starts the load test. Verb.",
