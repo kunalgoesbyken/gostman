@@ -42,7 +42,7 @@ export function createFeatureActions({ backend, commands, monitors, mock, captur
       await navigator.clipboard.writeText(command)
       store().showNotice(FEATURES_TEXT.copied(command), null, { label: FEATURES_TEXT.installCli, run: () => openLink(CLI_DOWNLOADS_URL) })
     } catch {
-      store().showNotice(FEATURES_TEXT.copyFailed(command))
+      store().showNotice(FEATURES_TEXT.copyFailed(command), null, null, true)
     }
   }
 

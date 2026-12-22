@@ -34,7 +34,7 @@ import { handleOpenedPaths } from "../lib/storage/openedPaths"
 import { startSpecWatch } from "../lib/specs/specWatch"
 import { createWorkspaceActions } from "../lib/workspaceActions"
 import { prefetchEditorWhenIdle } from "../lib/routePrefetch"
-import { PANE_ADDRESS, PANE_SIDEBAR, cyclePane, focusAddress, focusPane, watchPaneFocus } from "../lib/shell/panes"
+import { PANE_ADDRESS, PANE_SIDEBAR, cyclePane, focusAddress, focusPane, isCancelContext, watchPaneFocus } from "../lib/shell/panes"
 import { SIDEBAR_TEXT } from "../lib/tree/sidebarText"
 import { DATA_TEXT } from "../lib/dataText"
 import { APP_TEXT } from "../lib/appText"
@@ -127,6 +127,8 @@ const aiShortcutHandlers = (actions) => ({
   aiExplain: () => actions.ai.start(TASK_EXPLAIN),
 })
 
+const isPending = (state) => state.tabs.some((tab) => tab.id === state.activeTabId && tab.pendingId)
+
 const createShortcutHandlers = (actions, isAiOn) => {
   const handlers = {
     commandPalette: () => store().openCommandPalette(),
@@ -136,6 +138,7 @@ const createShortcutHandlers = (actions, isAiOn) => {
     newRequest: () => actions.newRequest(),
     saveRequest: actions.save,
     sendRequest: actions.send,
+    cancelRequest: (_position, event) => (isPending(store()) && isCancelContext(event) ? actions.cancel() : false),
     closeTab: () => actions.closeTab(store().activeTabId),
     reopenTab: () => store().reopenClosedTab(),
     closeOtherTabs: () => actions.tabs.closeOthers(store().activeTabId),

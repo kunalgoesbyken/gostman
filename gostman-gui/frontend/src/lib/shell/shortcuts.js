@@ -77,6 +77,7 @@ const SHORTCUTS = [
   labelled('newRequest', { group: 'Request', mod: true, key: 'n', web: { alt: true, key: 'n' } }),
   labelled('saveRequest', { group: 'Request', mod: true, key: 's' }),
   labelled('sendRequest', { group: 'Request', mod: true, key: 'enter' }),
+  labelled('cancelRequest', { group: 'Request', key: 'escape' }),
   labelled('closeTab', { group: 'Tabs', mod: true, key: 'w', web: { alt: true, key: 'w' } }),
   labelled('reopenTab', { group: 'Tabs', mod: true, shift: true, key: 't', web: { alt: true, shift: true, key: 't' } }),
   labelled('closeOtherTabs', { group: 'Tabs', alt: true, shift: true, key: 'w' }),

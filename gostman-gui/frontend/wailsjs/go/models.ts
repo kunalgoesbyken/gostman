@@ -1281,6 +1281,7 @@ export namespace engine {
 	    timeoutMs: number;
 	    noFollowRedirects: boolean;
 	    insecureTLS: boolean;
+	    insecureServer?: string;
 	    stream: boolean;
 	    streamReconnect: boolean;
 	    streamMaxEvents: number;
@@ -1303,6 +1304,7 @@ export namespace engine {
 	        this.timeoutMs = source["timeoutMs"];
 	        this.noFollowRedirects = source["noFollowRedirects"];
 	        this.insecureTLS = source["insecureTLS"];
+	        this.insecureServer = source["insecureServer"];
 	        this.stream = source["stream"];
 	        this.streamReconnect = source["streamReconnect"];
 	        this.streamMaxEvents = source["streamMaxEvents"];

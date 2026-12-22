@@ -35,6 +35,11 @@
         "label": "Send request",
         "description": "Send the request in the current tab"
       },
+      "cancelRequest": {
+        "label": "Cancel request",
+        "description": "Stop the request that is being sent",
+        "keywords": "stop abort"
+      },
       "newRequest": {
         "description": "Open a new empty tab"
       },

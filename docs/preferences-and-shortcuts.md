@@ -21,6 +21,7 @@ Open it with Ctrl+K, or with the **Commands** button in the header (shown on wid
 | Command | What it does | Shortcut |
 | --- | --- | --- |
 | **Send request** | Send the request in the current tab | Ctrl+Enter |
+| **Cancel request** | Stop the request that is being sent | Esc |
 | **New request** | Open a new empty tab | Ctrl+N (Alt+N on the web) |
 | **Save request** | Save the request in the current tab | Ctrl+S |
 | **Duplicate request** | Save a copy of the current request | |
@@ -318,6 +319,7 @@ Open the Keyboard shortcuts dialog with Ctrl+/, with the **Keyboard shortcuts** 
 | Request | New request | Ctrl+N | Alt+N |
 | Request | Save request | Ctrl+S | Ctrl+S |
 | Request | Send request | Ctrl+Enter | Ctrl+Enter |
+| Request | Cancel request | Esc | Esc |
 | Tabs | Close tab | Ctrl+W | Alt+W |
 | Tabs | Reopen closed tab | Ctrl+Shift+T | Alt+Shift+T |
 | Tabs | Close other tabs | Alt+Shift+W | Alt+Shift+W |
@@ -338,6 +340,8 @@ Open the Keyboard shortcuts dialog with Ctrl+/, with the **Keyboard shortcuts** 
 On macOS the dialog shows the same shortcuts with the symbols for Control, Command, Option and Shift. In the browser, Alt replaces the shortcuts that browsers keep for themselves: Ctrl+W, Ctrl+Shift+T and Ctrl+Tab.
 
 Enter in the address bar also sends the request, unless a variable suggestion is open or an input method is composing text.
+
+Esc cancels the request that is being sent while the focus is in the address bar, the request or the response, or nowhere in particular. It first closes any open list or menu, and it does nothing inside a code editor, where Esc leaves the editor. Ctrl+Enter while a request is being sent does nothing, so a double press never sends twice.
 
 ### Change a shortcut
 

@@ -79,7 +79,7 @@ function panelStyleFor(isFullscreen, isCollapsed, panelShare, docked) {
   return { flex: `0 1 ${panelShare}%`, minHeight: MIN_RESPONSE_HEIGHT_PX }
 }
 
-export const ResponsePanel = memo(function ResponsePanel({ tabId, response, history = NO_HISTORY, tests, loading, docked = false, jsonDepth = '', method = '', onJsonDepthChange, onDownload, onSaveSent, onExportHar, onExportCalls, onReadKept, onForgetKept, onRemoveHistory, onOpenSent, onShowPast, onLeavePast, preferredResponse = null, onSaveExample, onExplain, onTrust, onRetry }) {
+export const ResponsePanel = memo(function ResponsePanel({ tabId, response, history = NO_HISTORY, tests, loading, docked = false, jsonDepth = '', method = '', onJsonDepthChange, onDownload, onSaveSent, onExportHar, onExportCalls, onReadKept, onForgetKept, onRemoveHistory, onOpenSent, onShowPast, onLeavePast, preferredResponse = null, onSaveExample, onExplain, onTrust, onRetry, onCancel }) {
   const usesHostedRelay = useUsesHostedRelay()
   const [isFullscreen, setIsFullscreen] = useState(false)
   const [isCollapsed, setIsCollapsed] = useState(false)
@@ -376,6 +376,7 @@ export const ResponsePanel = memo(function ResponsePanel({ tabId, response, hist
               <ProtocolBody response={shown} isLoading={loading} isBodyShown={activeTab === TAB_BODY}>
                 <ResponseContent
                   activeTab={activeTab}
+                  tabId={tabId}
                   shown={shown}
                   past={past}
                   loading={loading}
@@ -395,6 +396,7 @@ export const ResponsePanel = memo(function ResponsePanel({ tabId, response, hist
                   onExplain={onExplain}
                   onTrust={onTrust}
                   onRetry={onRetry}
+                  onCancel={onCancel}
                 />
               </ProtocolBody>
             </div>

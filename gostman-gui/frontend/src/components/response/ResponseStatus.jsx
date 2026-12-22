@@ -4,7 +4,7 @@ import { Badge } from "../ui/badge"
 import { Button } from "../ui/button"
 import { EmptyState } from "../ui/emptyState"
 import { asSentence, lookup } from "../../lib/dataUtils"
-import { RELAY_ERROR, TIMEOUT_ERROR, UNAVAILABLE_ERROR, errorBodyOf, errorHint, isBlocked, isCappedTimeout, unavailableBody } from "../../lib/response/responseError"
+import { NETWORK_ERROR, RELAY_ERROR, TIMEOUT_ERROR, UNAVAILABLE_ERROR, errorBodyOf, errorHint, isBlocked, isCappedTimeout, isCertificateFailure, unavailableBody } from "../../lib/response/responseError"
 import { maxAttachmentBytes } from "../../lib/request/attachments"
 import { BlockedActions, DesktopAppLink, RelayActions, SettingsAction } from "./ErrorActions"
 import { formatBytes } from "../../lib/byteSize"
@@ -13,11 +13,11 @@ import { RESPONSE_TEXT } from "../../lib/response/responseText"
 import { breakdownTitle } from "../../lib/response/timeline"
 import { SimulationMarker } from "../conditions/SimulationMarker"
 import { ProxyMarker } from "../proxy/ProxySummary"
-import { cn } from "../../lib/utils"
 import { WORKSPACE_TEXT } from "../../lib/storage/workspaceText"
 import { ERROR_TITLES, RESTRICTED_ERROR, statusVariant } from "../../lib/response/response"
 
-const TIMING_VISIBILITY = 'max-md:hidden [html[data-response-layout=right]_&]:max-2xl:hidden'
+const DURATION_VISIBILITY = 'hidden [@container_response-panel_(min-width:28rem)]:inline'
+const SIZE_VISIBILITY = 'hidden [@container_response-panel_(min-width:32rem)]:inline'
 
 function ErrorAction({ response, onExplain, onTrust, onRetry }) {
   if (response.error === RESTRICTED_ERROR && onTrust) return <Button size="sm" variant="outline" onClick={onTrust}>{WORKSPACE_TEXT.trust}</Button>
@@ -25,7 +25,15 @@ function ErrorAction({ response, onExplain, onTrust, onRetry }) {
   if (response.error === TIMEOUT_ERROR) return <SettingsAction />
   if (response.error === UNAVAILABLE_ERROR) return <DesktopAppLink />
   if (response.error === RELAY_ERROR) return <RelayActions onRetry={onRetry} />
-  return onExplain && <AiButton label={AI_TEXT.buttons.explainError} onClick={onExplain}>{AI_TEXT.buttons.explain}</AiButton>
+  const explain = onExplain && <AiButton label={AI_TEXT.buttons.explainError} onClick={onExplain}>{AI_TEXT.buttons.explain}</AiButton>
+  if (response.error !== NETWORK_ERROR || !onRetry) return explain
+  return (
+    <>
+      <Button size="sm" onClick={() => onRetry()}>{RESPONSE_TEXT.retry}</Button>
+      {isCertificateFailure(response) && <Button size="sm" variant="outline" onClick={() => onRetry({ insecureTLS: true })}>{RESPONSE_TEXT.retryWithoutVerification}</Button>}
+      {explain}
+    </>
+  )
 }
 
 const errorDescription = (response) => {
@@ -49,14 +57,18 @@ export function StatusSummary({ response }) {
       </>
     )
   }
-  const timing = `${RESPONSE_TEXT.milliseconds(response.durationMs)} · ${formatBytes(response.size)}`
-  const detail = [timing, breakdownTitle(response.timeline)].filter(Boolean).join('\n\n')
+  const duration = RESPONSE_TEXT.milliseconds(response.durationMs)
+  const size = formatBytes(response.size)
+  const detail = [`${duration} · ${size}`, breakdownTitle(response.timeline)].filter(Boolean).join('\n\n')
   return (
     <>
-      <Badge variant={statusVariant(response)} title={response.status} className="min-w-0 shrink font-mono">
+      <Badge dir="ltr" variant={statusVariant(response)} title={`${response.status}\n${detail}`} className="min-w-0 shrink font-mono">
         <span className="truncate">{response.status}</span>
       </Badge>
-      <span title={detail} className={cn('min-w-0 truncate font-mono text-2xs text-muted-foreground', TIMING_VISIBILITY)}>{timing}</span>
+      <span dir="ltr" title={detail} className="min-w-0 truncate font-mono text-2xs text-muted-foreground">
+        <span className={DURATION_VISIBILITY}>{duration}</span>
+        <span className={SIZE_VISIBILITY}> · {size}</span>
+      </span>
       <SimulationMarker response={response} />
       <ProxyMarker response={response} />
     </>

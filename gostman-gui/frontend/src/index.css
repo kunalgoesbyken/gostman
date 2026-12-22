@@ -754,6 +754,10 @@
   container: response-area / inline-size;
 }
 
+[data-pane="response"] {
+  container: response-panel / inline-size;
+}
+
 @container response-area (min-width: 40.25rem) {
   html[data-response-layout="right"] .response-split {
     flex-direction: row;

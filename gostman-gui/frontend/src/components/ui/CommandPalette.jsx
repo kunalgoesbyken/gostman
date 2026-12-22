@@ -49,6 +49,7 @@ const aiCommands = () => [
 
 const requestCommands = () => [
   command("send-request", COMMAND_TEXT.commands.sendRequest, "sendRequest", { icon: Send, shortcutId: "sendRequest" }),
+  command("cancel-request", COMMAND_TEXT.commands.cancelRequest, "cancelRequest", { icon: X, shortcutId: "cancelRequest" }),
   command("new-request", COMMAND_TEXT.commands.newRequest, "newRequest", { icon: Plus, shortcutId: "newRequest" }),
   command("save-request", COMMAND_TEXT.commands.saveRequest, "saveRequest", { icon: Save, shortcutId: "saveRequest" }),
   command("duplicate-request", COMMAND_TEXT.commands.duplicateRequest, "duplicateRequest", { icon: Copy }),

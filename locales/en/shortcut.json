@@ -15,6 +15,7 @@
       "newRequest": "New request",
       "saveRequest": "Save request",
       "sendRequest": "Send request",
+      "cancelRequest": "Cancel request",
       "closeTab": "Close tab",
       "reopenTab": "Reopen closed tab",
       "closeOtherTabs": "Close other tabs",

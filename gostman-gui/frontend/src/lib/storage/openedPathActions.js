@@ -47,7 +47,7 @@ export function createOpenedPathHandler({ storage, storageActions, goToRequest }
     if (!file) return
     const requestId = await storage.requestAt(file)
     if (requestId) goToRequest(requestId)
-    else store().showNotice(TEXT.notRequest(fileNameOf(file)))
+    else store().showNotice(TEXT.notRequest(fileNameOf(file)), null, null, true)
   }
 
   function openImport(file) {

@@ -38,10 +38,10 @@ function useDetectedProtocol(requestId, protocolId) {
   return [detected, () => { pickedRef.current = true }]
 }
 
-function SendButton({ size, loading, socketStatus, hint, onSend, onCancel, onDisconnect }) {
+function SendButton({ size, loading, socketStatus, hint, cancelHint, onSend, onCancel, onDisconnect }) {
   if (loading) {
     return (
-      <Button variant="destructive" size={size} onClick={onCancel} className="max-sm:flex-1">
+      <Button variant="destructive" size={size} onClick={onCancel} title={cancelHint} className="max-sm:flex-1">
         <X />
         {TEXT.cancel}
       </Button>
@@ -110,6 +110,7 @@ export const RequestBar = memo(function RequestBar({
   const urlRef = useRef(null)
   const urlPlaceholder = useFittingText(urlRef, TEXT.methodPlaceholders[method] || TEXT.urlPlaceholders)
   const sendShortcut = useShortcutLabel("sendRequest")
+  const cancelShortcut = useShortcutLabel("cancelRequest")
   const saveShortcut = useShortcutLabel("saveRequest")
 
   const handlePaste = (event) => {
@@ -134,6 +135,7 @@ export const RequestBar = memo(function RequestBar({
       loading={loading}
       socketStatus={socketStatus}
       hint={(label) => hintWithShortcut(label, sendShortcut)}
+      cancelHint={hintWithShortcut(TEXT.cancel, cancelShortcut)}
       onSend={onSend}
       onCancel={onCancel}
       onDisconnect={onDisconnect}

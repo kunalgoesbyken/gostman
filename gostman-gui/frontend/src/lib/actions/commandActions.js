@@ -77,6 +77,7 @@ export function createCommandActions(ctx) {
     newRequest: () => ctx.requests.openNewRequest(),
     saveRequest: ctx.requests.save,
     sendRequest: ctx.sending.send,
+    cancelRequest: ctx.sending.cancel,
     generateCode: ctx.sending.generateCode,
     duplicateRequest: () => ctx.requests.duplicateRequest(activeTab().request),
     closeTab: () => ctx.requests.closeTab(store().activeTabId),
