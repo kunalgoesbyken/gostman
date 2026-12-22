@@ -15,6 +15,7 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - Responses sent with your own `Accept-Encoding` header (gzip, deflate, Brotli, zstd, or several together) are decoded and shown as text instead of base64. Large decompressed bodies still stop at the response size limit.
 - The capture proxy decodes Brotli, zstd and deflate bodies for display and for edits, not only gzip.
 - A load test with a rate times each request from its planned start, so a stalled server no longer hides slow requests, and the report says how many requests started late. After a stall it catches up with the plan, so the rate can briefly go above the target.
+- Updated the Brotli and zstd libraries, so a crafted response can no longer crash Gostman or make it use too much memory.
 
 ### Changed
 
