@@ -164,7 +164,7 @@ func DiscoverAuthorization(ctx context.Context, query AuthQuery, policy engine.P
 	d := &discovery{
 		ctx: ctx,
 		client: &http.Client{
-			Transport:     policy.Transport(query.Target.Options.InsecureTLS),
+			Transport:     policy.Transport(query.Target.Options.InsecureTLS && query.Target.Options.InsecureServer == ""),
 			CheckRedirect: engine.RedirectPolicy(query.Target.Options.NoFollowRedirects, nil),
 		},
 		query:   query,

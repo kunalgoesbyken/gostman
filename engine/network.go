@@ -5,6 +5,7 @@ import (
 	"crypto/x509"
 	"fmt"
 	"net/http"
+	"net/url"
 	"slices"
 	"strings"
 	"sync"
@@ -248,15 +249,24 @@ func (n *Network) transport(key transportKey) *http.Transport {
 }
 
 type route struct {
-	network      *Network
-	blockPrivate bool
-	insecureTLS  bool
-	httpVersion  HTTPVersion
-	refusal      func(host string) error
-	profile      Profile
-	simulation   *simulation
-	chance       *Chance
-	proxy        *ProxyUse
+	network        *Network
+	blockPrivate   bool
+	insecureTLS    bool
+	insecureServer string
+	httpVersion    HTTPVersion
+	refusal        func(host string) error
+	profile        Profile
+	simulation     *simulation
+	chance         *Chance
+	proxy          *ProxyUse
+}
+
+func (r route) skipsVerification(address *url.URL) bool {
+	if r.insecureServer == "" || !r.insecureTLS {
+		return r.insecureTLS
+	}
+	_, authority, _ := strings.Cut(r.insecureServer, "://")
+	return address.Scheme == "https" && strings.EqualFold(targetAddress(&url.URL{Scheme: address.Scheme, Host: authority}), targetAddress(address))
 }
 
 func (r route) RoundTrip(request *http.Request) (*http.Response, error) {
@@ -267,7 +277,10 @@ func (r route) RoundTrip(request *http.Request) (*http.Response, error) {
 	if err != nil {
 		return nil, err
 	}
-	key := transportKey{r.blockPrivate, r.insecureTLS, r.network.certificateFor(request.URL.Hostname()), r.httpVersion, r.profile, nil}
+	key := transportKey{r.blockPrivate, r.skipsVerification(request.URL), r.network.certificateFor(request.URL.Hostname()), r.httpVersion, r.profile, nil}
+	if key.insecureTLS && r.insecureServer != "" && !r.blockPrivate {
+		key.tunnel, _ = r.network.chosen(r.proxy)
+	}
 	request = r.attached(request)
 	response, err := r.network.dispatch(key, r.proxy, request.WithContext(r.proxy.attach(request.Context())))
 	if err == nil && reset != nil {
@@ -305,7 +318,7 @@ func (p Policy) network() *Network {
 }
 
 func (p Policy) route(options Options) route {
-	return route{network: p.network(), blockPrivate: p.BlockPrivate, insecureTLS: options.InsecureTLS, httpVersion: options.HTTPVersion, refusal: p.refusal}
+	return route{network: p.network(), blockPrivate: p.BlockPrivate, insecureTLS: options.InsecureTLS, insecureServer: options.InsecureServer, httpVersion: options.HTTPVersion, refusal: p.refusal}
 }
 
 func (p Policy) Transport(insecureTLS bool) http.RoundTripper {

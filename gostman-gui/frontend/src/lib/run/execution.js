@@ -16,7 +16,7 @@ import { CHECK_RUN_TEXT } from '../request/checksText'
 import { EXECUTION_TEXT } from './executionText'
 import { consoleGroup } from '../response/consoleLog'
 import { createContractChecker, linkFor } from '../specs/contractCheck'
-import { addressHost, isPermittedHost } from '../scripting/destinations'
+import { addressHost, isPermittedHost, serverOf } from '../scripting/destinations'
 import { holdsBack, reasonFor } from '../scripting/flow'
 import { MAX_SENDS, SEND_TIMEOUT_MS, extractAllowance } from '../scripting/limits'
 import { errorLine } from '../scripting/console'
@@ -55,6 +55,9 @@ export function cancelExecution(backend, sendId) {
 }
 
 const variablesText = (state, request, referenced) => variableTextFor(state(), request, referenced)
+
+const withoutVerification = (request, server) => ({ ...request, options: { ...request.options, insecureTLS: true, insecureServer: server } })
+
 const hasText = (text) => text.trim() !== ''
 
 function readVariables(state, request, referenced) {
@@ -394,7 +397,10 @@ export function createExecutor(backend, { state, boundWaits = false }) {
 
     if (isLocalCommand(outgoing) && needsApproval(backend, outgoing, variablesText(state, outgoing))) return stop(request, LOCAL_COMMAND_TEXT.notApproved)
 
-    const transmit = () => transportFor(backend, outgoing)(sendId, sentAs(withInheritance(state(), outgoing)), variablesText(state, request, referenced), state().cookies)
+    const server = serverOf(outgoing.url, variablesText(state, request, referenced))
+    const isUnverified = Boolean(original.unverifiedServer) && server === original.unverifiedServer
+    const transmitted = isUnverified ? withoutVerification(outgoing, server) : outgoing
+    const transmit = () => transportFor(backend, outgoing)(sendId, sentAs(withInheritance(state(), transmitted)), variablesText(state, request, referenced), state().cookies)
     const response = await trace.timed(exchangeEntry(ENTRY_KINDS.REQUEST, outgoing), transmit)
     let contractRun = null
     if (!outgoing.options?.discardCookies) state().storeCookies(response.cookies || [])
@@ -422,7 +428,7 @@ export function createExecutor(backend, { state, boundWaits = false }) {
     const requiredEmpty = emptyRequiredNames(layers, usedVariableNames([withoutBodyComments(request), lineage.map(({ settings }) => settings)]))
     const resolvedUrl = shownUrl(response.url, layers, outgoing.auth)
     const environment = environmentFor(state(), request)?.name ?? ''
-    return { auth: request.auth, response: { ...withSentRequest(response, { resolved: layers, auth: outgoing.auth, environment }), ...(requiredEmpty.length > 0 && { requiredEmpty }) }, tests: report(runs), extraction, resolvedUrl, operation: contractRun?.operation || '', spec: contractRun?.spec || '', sent: { request: outgoing, variables: variablesText(state, request, referenced) } }
+    return { auth: request.auth, response: { ...withSentRequest(response, { resolved: layers, auth: outgoing.auth, environment }), ...(requiredEmpty.length > 0 && { requiredEmpty }) }, tests: report(runs), extraction, resolvedUrl, operation: contractRun?.operation || '', spec: contractRun?.spec || '', sent: { request: outgoing, variables: variablesText(state, request, referenced), server, isUnverified } }
   }
 
   return async function execute(original, sendId, prompts = askEveryTime) {

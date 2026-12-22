@@ -32,8 +32,8 @@ export function useShortcuts(handlers, isEnabled) {
       const run = match && handlers[match.shortcut.id]
       if (!run) return
       if (isInEditor(event.target) && isCommentChord(event, isApple)) return
+      if (run(match.shortcut.position, event) === false) return
       event.preventDefault()
-      run(match.shortcut.position)
     }
 
     window.addEventListener("keydown", handleKeyDown)

@@ -31,6 +31,8 @@ func networkHint(err error) *locales.Message {
 		return hint(locales.EngineNetworkHostNotFoundRelayed, locales.Params{"host": lookup.Name})
 	case errors.As(err, &lookup):
 		return hint(locales.EngineNetworkHostNotFound, locales.Params{"host": lookup.Name})
+	case errors.As(err, &dial) && dial.Op == "proxyconnect":
+		return proxyHint(err)
 	case errors.As(err, &authority) && advice.Relayed:
 		return hint(locales.EngineNetworkUntrustedAuthorityRelayed, locales.Params{"advice": adviceText(advice.UntrustedAuthority)})
 	case errors.As(err, &authority):
@@ -47,8 +49,6 @@ func networkHint(err error) *locales.Message {
 		return hint(locales.EngineNetworkCertificateExpired, nil)
 	case errors.As(err, &plain):
 		return plainHTTPHint(err)
-	case errors.As(err, &dial) && dial.Op == "proxyconnect":
-		return proxyHint(err)
 	case errors.As(err, &dial) && dial.Op == "dial":
 		return dialHint(err, dial)
 	}

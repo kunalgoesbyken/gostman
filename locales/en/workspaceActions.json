@@ -13,6 +13,8 @@
     "curlMore_one": "The first curl command filled this request. {{count}} more was left out: use Import to add every command.",
     "curlMore_other": "The first curl command filled this request. {{count}} more were left out: use Import to add every command.",
     "curlImportAll": "Open Import",
+    "curlReplaced": "The pasted curl command replaced this request.",
+    "curlUndoStale": "The request changed after the paste, so it was not restored.",
     "importFailed": "Import failed",
     "importComplete": "Import complete",
     "imported": "Imported {{counts}}.",

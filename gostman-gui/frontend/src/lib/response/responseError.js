@@ -11,6 +11,13 @@ export const RELAY_ERROR = 'relay'
 
 const BLOCKED_NAMESPACE = 'engineMessages.blocked.'
 const TIMEOUT_CAPPED_CODE = 'engineMessages.failure.timeoutCapped'
+const CERTIFICATE_CODES = [
+  'engineMessages.network.untrustedAuthority',
+  'engineMessages.network.untrustedAuthorityRelayed',
+  'engineMessages.network.hostMismatch',
+  'engineMessages.network.certificateExpired',
+  'engineMessages.network.certificateExpiredRelayed',
+]
 const FILES_UNAVAILABLE_CODE = 'engineMessages.files.unavailable'
 const ATTACHMENTS_UNAVAILABLE_CODE = 'engineMessages.attachments.unavailable'
 
@@ -38,6 +45,8 @@ export const failureState = (error) => ({ error: failureText(error), kind: failu
 export const resultFailure = (result) => Object.assign(new Error(result.error), { localized: result.localized, kind: result.kind })
 
 export const blockedHint = () => (isHostedSite() ? RESPONSE_TEXT.blockedHint : RESPONSE_TEXT.blockedHintSelfHosted)
+
+export const isCertificateFailure = (response) => response.error === NETWORK_ERROR && CERTIFICATE_CODES.includes(response.localized?.code) && (response.timeline?.hops?.length ?? 1) <= 1
 
 export const isCappedTimeout = (response) => response.error === TIMEOUT_ERROR && response.localized?.code === TIMEOUT_CAPPED_CODE
 

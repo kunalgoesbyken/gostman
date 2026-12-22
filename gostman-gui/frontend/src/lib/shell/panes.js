@@ -6,6 +6,9 @@ export const PANE_SIDEBAR = 'sidebar'
 const PANE_ORDER = [PANE_SIDEBAR, 'tabs', PANE_ADDRESS, 'request', 'response']
 const ENTRY_PREFERENCES = ['[data-pane-entry]:not([tabindex="-1"])', '[role=tab][tabindex="0"]']
 
+const CANCEL_PANES = [PANE_ADDRESS, 'request', 'response']
+const OPEN_POPUP = '[role="listbox"], [role="menu"], .cm-tooltip, [aria-haspopup][aria-expanded="true"]'
+
 const lastFocused = new Map()
 let lastPane = null
 let isJumping = false
@@ -53,6 +56,14 @@ export function focusPane(name) {
 
 export function focusAddress() {
   paneElement(PANE_ADDRESS)?.querySelector('[data-pane-entry]')?.focus()
+}
+
+export function isCancelContext(event) {
+  if (event.defaultPrevented || event.isComposing || document.querySelector(OPEN_POPUP)) return false
+  const { target } = event
+  if (target === document.body) return true
+  if (!(target instanceof Element) || target.closest('.cm-editor')) return false
+  return CANCEL_PANES.some((name) => target.closest(`[data-pane="${name}"]`))
 }
 
 export const focusAddressSoon = () => requestAnimationFrame(focusAddress)

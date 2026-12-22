@@ -70,21 +70,31 @@ export function createRequestActions(ctx) {
     )
   }
 
-  const fillFromCurl = (tabId, parsed) => {
+  const undoCurl = (tabId, replaced, filled) => () => {
+    store().dismissNotice()
+    if (tabById(tabId)?.request === filled) store().patchTab(tabId, replaced)
+    else store().showNotice(TEXT.curlUndoStale)
+  }
+
+  const fillFromCurl = (tabId, parsed, leftOut) => {
     const tab = tabById(tabId)
     if (!tab) return
     const { id, name, folderId, extractors, examples: kept } = tab.request
+    const replaced = { request: tab.request, isPreview: tab.isPreview, formValues: tab.formValues }
     store().updateTabRequest(tabId, { ...parsed, id, name, folderId, extractors, examples: kept })
+    const undo = undoCurl(tabId, replaced, tabById(tabId).request)
+    if (leftOut > 0) store().showNotice(TEXT.curlMore(leftOut), undo, { label: TEXT.curlImportAll, run: () => store().openImportDialog() })
+    else store().showNotice(TEXT.curlReplaced, undo)
   }
 
-  const askAboutCurlFiles = (tabId, parsed, paths) => store().showConfirm(
+  const askAboutCurlFiles = (tabId, parsed, paths, leftOut) => store().showConfirm(
     CURL_FILES_TEXT.title,
     [CURL_FILES_TEXT.message, ...fileReadsParts(paths)],
-    () => fillFromCurl(tabId, parsed),
+    () => fillFromCurl(tabId, parsed, leftOut),
     null,
     'outline',
     CURL_FILES_TEXT.withThem,
-    { text: CURL_FILES_TEXT.withoutThem, run: () => fillFromCurl(tabId, withoutActiveContent(parsed)) },
+    { text: CURL_FILES_TEXT.withoutThem, run: () => fillFromCurl(tabId, withoutActiveContent(parsed), leftOut) },
   )
 
   const pasteCurl = attempt(TEXT.curlFailed, async (text) => {
@@ -92,9 +102,8 @@ export function createRequestActions(ctx) {
     const [command, ...others] = curlCommands(text)
     const parsed = normalizeRequest(await backend.parseCurl(command ?? text))
     const paths = filePathsIn([parsed])
-    if (paths.length > 0) askAboutCurlFiles(tabId, parsed, paths)
-    else fillFromCurl(tabId, parsed)
-    if (others.length > 0) store().showNotice(TEXT.curlMore(others.length), null, { label: TEXT.curlImportAll, run: () => store().openImportDialog() })
+    if (paths.length > 0) askAboutCurlFiles(tabId, parsed, paths, others.length)
+    else fillFromCurl(tabId, parsed, others.length)
   })
 
   const openNewRequest = (folderId = '') => {

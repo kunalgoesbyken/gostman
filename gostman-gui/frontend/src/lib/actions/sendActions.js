@@ -11,6 +11,7 @@ import { VIEW_VARIABLES, viewOf } from '../request/requestView'
 import { filledForm, withoutFormGiven } from '../variables/variablesForm'
 import { withoutBodyComments } from '../json/jsonc'
 import { historyCallOf, historyLimits } from '../response/keptResponses'
+import { RESPONSE_TEXT } from '../response/responseText'
 import { WORKSPACE_ACTIONS_TEXT as TEXT } from '../workspaceActionsText'
 import { nextSendSequence } from './context'
 
@@ -29,20 +30,21 @@ export function createSendActions(ctx) {
     if (extraction) store().patchTab(tabId, { extraction })
   }
 
-  async function executeTab(tab, request) {
+  async function executeTab(tab, request, unverifiedServer) {
     const pendingId = `${tab.id}-${nextSendSequence()}`
     store().startTabRequest(tab.id, pendingId)
     sending.delete(tab.id)
     let outcome
     try {
       store().patchTab(tab.id, { pastRequest: null })
-      outcome = await ctx.execute(request, pendingId)
+      outcome = await ctx.execute(unverifiedServer ? { ...request, unverifiedServer } : request, pendingId)
     } catch (error) {
       store().finishTabRequest(tab.id, pendingId, failureResponse(CONFIG_ERROR, messageOf(error)))
       return
     }
     const { auth, response, tests, extraction, sent: outgoing } = outcome
     if (outgoing) lastSent.set(response, outgoing)
+    if (outgoing?.isUnverified) store().showNotice(RESPONSE_TEXT.withoutVerificationNotice)
     const sent = withoutBodyComments(withoutFormGiven(request))
     store().finishTabRequest(tab.id, pendingId, response, { tests, extraction }, sent)
     if (auth.oauth2 !== tab.request.auth.oauth2) ctx.oauth.setToken(tab.id, auth.oauth2)
@@ -54,14 +56,15 @@ export function createSendActions(ctx) {
     }
   }
 
-  async function confirmedTab(tab, request) {
+  async function confirmedTab(tab, request, unverifiedServer) {
     if (!store().isRestricted && !(await ctx.protocols.mayRunCommand(request))) return
     if (!(await confirmProtected([request]))) return
-    await executeTab(tab, request)
+    await executeTab(tab, request, unverifiedServer)
   }
 
-  async function send() {
+  async function send(options) {
     const tab = activeTab()
+    const unverifiedServer = options?.insecureTLS === true ? lastSent.get(tab.response)?.server : ''
     if (isFlowTab(tab)) {
       ctx.flows.run(tab.id)
       return
@@ -79,7 +82,7 @@ export function createSendActions(ctx) {
     }
     sending.add(tab.id)
     try {
-      await confirmedTab(tab, filled ? filled.request : tab.request)
+      await confirmedTab(tab, filled ? filled.request : tab.request, unverifiedServer)
     } finally {
       sending.delete(tab.id)
     }

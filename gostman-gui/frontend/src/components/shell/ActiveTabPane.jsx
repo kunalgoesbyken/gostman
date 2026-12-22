@@ -147,6 +147,7 @@ export function ActiveTabPane({ backend, actions }) {
             onExplain={isAiOn ? () => actions.ai.start(TASK_EXPLAIN) : null}
             onTrust={actions.storage?.confirmTrustAndSend}
             onRetry={actions.send}
+            onCancel={actions.cancel}
           /></ErrorBoundary>}
         </div>
         </div>

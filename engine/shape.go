@@ -530,7 +530,7 @@ func (p Policy) TransportFor(options Options, layers []Layer, use *ProxyUse) htt
 	if err != nil {
 		return failingRoute{err}
 	}
-	return p.simulatedRoute(Options{InsecureTLS: options.InsecureTLS}, profile, newSimulation(profile), use)
+	return p.simulatedRoute(Options{InsecureTLS: options.InsecureTLS, InsecureServer: options.InsecureServer}, profile, newSimulation(profile), use)
 }
 
 func (p Policy) dialFate(profile Profile) error {

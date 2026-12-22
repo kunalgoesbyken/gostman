@@ -202,6 +202,7 @@
     "requestFailed": "Request failed",
     "error": "Error",
     "milliseconds": "{{value}} ms",
+    "elapsed": "{{value}} s",
     "invalidJsonPath": "Invalid JSONPath: {{reason}}",
     "noPathMatch": "Nothing in the body matches this path",
     "blockedHint": "The web version sends requests through the hosted relay at gostman.com, which cannot reach localhost or private addresses. To call them, run a local relay on this computer or use the desktop app, which sends requests directly.",
@@ -210,6 +211,8 @@
     "blockedHintSelfHosted": "This server blocks localhost and private addresses. Start gostman serve with --allow-private to allow them, or use the desktop app, which sends requests directly.",
     "openSettings": "Open Settings",
     "retry": "Try again",
+    "retryWithoutVerification": "Send again without certificate checks",
+    "withoutVerificationNotice": "Sent without certificate checks, this once. The request still checks certificates.",
     "openRelaySettings": "Open relay settings",
     "switchToHostedRelay": "Switch to hosted relay",
     "timeoutHint": "Check that the server is up, or raise Timeout in the request Settings.",
@@ -218,6 +221,12 @@
     "unavailable": {
       "files": "{{example}} reads files only in the desktop app. In the web app, choose a file under Body, File instead (up to {{limit}}), or get the desktop app.",
       "attachments": "Files attached from disk are sent only by the desktop app. In the web app, choose the file again under Body, File (up to {{limit}}), or get the desktop app."
-    }
+    },
+    "copyRow": "Copy from this row",
+    "copyName": "Copy name",
+    "copyValue": "Copy value",
+    "copyHeaderLine": "Copy as name: value",
+    "copyCookieLine": "Copy as name=value",
+    "copyAll": "Copy all"
   }
 }

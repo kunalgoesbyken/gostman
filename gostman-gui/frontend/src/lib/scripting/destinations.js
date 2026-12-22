@@ -43,6 +43,13 @@ export function hostOf(address) {
   return host.toLowerCase()
 }
 
+export function serverOf(address, variablesJSON) {
+  const variables = parseVariableMap(variablesJSON)
+  const filled = variables ? substitutePlaceholders(address, variables) : address
+  if (hostOf(filled) === '' || authorityOf(filled).includes(UNRESOLVED)) return ''
+  return [splitAddress(filled).scheme, authorityOf(filled).toLowerCase()].join(SCHEME_SEPARATOR)
+}
+
 export function addressParts(address) {
   const { scheme, tail } = splitAddress(address)
   const pathEnd = firstIndexOf(tail, PATH_END)

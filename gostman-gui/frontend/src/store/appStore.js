@@ -558,7 +558,7 @@ export const useAppStore = create(
         })),
         setTreeClipboard: (treeClipboard) => set({ treeClipboard }),
         markSharedOrder: () => set({ sharedOrder: true }),
-        showNotice: (message, undo = null, action = null) => set({ notice: { id: createId('notice'), message, undo, action } }),
+        showNotice: (message, undo = null, action = null, isError = false) => set({ notice: { id: createId('notice'), message, undo, action, isError } }),
         dismissNotice: () => set({ notice: null }),
         revealRequest: (requestId) => set((state) => {
           const parents = new Map(state.folders.map((folder) => [folder.id, folder.parentId]))
@@ -674,7 +674,7 @@ export const useAppStore = create(
           mapTab(state, state.activeTabId, (tab) => ({ ...tab, bodyDrafts }))
         )),
         startTabRequest: (tabId, pendingId) => set((state) => (
-          mapTab(state, tabId, (tab) => ({ ...tab, pendingId }))
+          mapTab(state, tabId, (tab) => ({ ...tab, pendingId, pendingAt: Date.now() }))
         )),
         finishTabRequest: (tabId, pendingId, response, outcome = {}, sentRequest = null) => set((state) => (
           mapTab(state, tabId, (tab) => {

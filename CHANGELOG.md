@@ -24,6 +24,9 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - Large response bodies (tens of MB) no longer freeze the desktop window. The window fetches them from the app directly instead of receiving them through the script bridge.
 - WebSocket, TCP socket and mock server log events arrive in batches, so busy connections no longer flood the desktop window. If messages arrive faster than the log can show, the log notice includes how many were dropped.
 - Disconnecting while a WebSocket is still connecting stops the attempt right away in the desktop app.
+- Response time and size are shown in the side-by-side layout on screens narrower than 1536 px when the panel has room.
+- Error notices are announced to screen readers as alerts.
+- When an HTTPS proxy's certificate is not trusted, the error names the proxy instead of the server.
 
 ### Changed
 
@@ -59,6 +62,11 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - Add, edit and switch off cookies in the Cookies dialog, with Secure, HttpOnly and SameSite columns and checks for common cookie mistakes.
 - Give environment and collection variables a description, a type and a Required mark, shown in the Variables view and the `{{?name}}` prompt, and saved in exports and workspace folders.
 - Warn after a send when a required variable has no value.
+- Press Esc to cancel a request that is being sent, or use Cancel request in the command palette. The shortcut can be changed in Preferences.
+- While a request is sent, the response area shows how long it has been running and has a Cancel button.
+- Network errors now have a Try again button. Certificate errors also offer Send again without certificate checks, which applies to that one send only.
+- Pasting a curl command shows an Undo button that restores the request you had.
+- Headers and cookies in the response can be copied one row at a time (name, value or the whole line) or all at once.
 
 ## [1.34.1] - 2026-12-17
 

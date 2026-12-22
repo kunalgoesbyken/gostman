@@ -54,6 +54,8 @@ type Options struct {
 	NoFollowRedirects bool `json:"noFollowRedirects"`
 	InsecureTLS       bool `json:"insecureTLS"`
 
+	InsecureServer string `json:"insecureServer,omitempty" default:"unset"`
+
 	Stream           bool `json:"stream"`
 	StreamReconnect  bool `json:"streamReconnect"`
 	StreamMaxEvents  int  `json:"streamMaxEvents"`
