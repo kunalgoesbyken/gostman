@@ -423,10 +423,12 @@ func (v *secretVault) track(scope string, wanted map[string]bool, pruning bool) 
 	defer v.mu.Unlock()
 	index := v.readIndex()
 	changed := false
+	var failure error
 	for key, owner := range index {
 		if pruning && owner == scope && !wanted[key] {
 			if err := v.removeLocked(key); err != nil {
-				return err
+				failure = errors.Join(failure, err)
+				continue
 			}
 			delete(index, key)
 			changed = true
@@ -438,13 +440,11 @@ func (v *secretVault) track(scope string, wanted map[string]bool, pruning bool) 
 			changed = true
 		}
 	}
-	if err := v.unforget(wanted); err != nil {
-		return err
-	}
+	failure = errors.Join(failure, v.unforget(wanted))
 	if !changed {
-		return nil
+		return failure
 	}
-	return v.writeIndex(index)
+	return errors.Join(failure, v.writeIndex(index))
 }
 
 func secretKey(scope, environmentId, name string) string {
