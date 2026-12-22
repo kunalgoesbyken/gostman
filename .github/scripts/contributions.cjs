@@ -31,9 +31,11 @@ const numbers = (issues) => issues.map((issue) => `#${issue.number}`).join(", ")
 const hasLabel = (issue, name) => issue.labels.nodes.some((label) => label.name === name)
 const holds = (issue, login) => issue.assignees.nodes.some((user) => same(user.login, login))
 
-const hasOwnPull = (issue, login) =>
-  issue.timelineItems.nodes.some((item) =>
+function hasOwnPull(issue, login) {
+  if (issue.closedByPullRequestsReferences.nodes.some((pull) => same(pull.author?.login, login))) return true
+  return hasLabel(issue, SHARED_LABEL) && issue.timelineItems.nodes.some((item) =>
     item.__typename === "CrossReferencedEvent" && item.source?.state === "OPEN" && same(item.source.author?.login, login))
+}
 
 function client(github, context) {
   const { owner, repo } = context.repo
@@ -249,7 +251,14 @@ async function check({ github, context, core }) {
     problems.push("Link the issue this solves with `Closes #123` (or `Part of #123` for one language of a shared issue). If there is no issue yet, please open one first.")
   }
   for (const number of linked) {
-    const issue = await api.issue(number)
+    const issue = await api.issue(number).catch((error) => {
+      if (error.errors?.some((detail) => detail.type === "NOT_FOUND")) return null
+      throw error
+    })
+    if (!issue) {
+      problems.push(`#${number} is not an issue in this repository. Please check the number.`)
+      continue
+    }
     const isTaken = issue.assignees.nodes.length > 0 && !holds(issue, event.user.login)
     if (isTaken && !hasLabel(issue, SHARED_LABEL)) problems.push(`#${number} is assigned to someone else. Please ask there before you go on.`)
   }
