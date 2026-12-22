@@ -42,6 +42,7 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - Reading large YAML specs spends less time after parsing.
 - The JSON tree scrolls through every value of a large response, with indentation and arrow-key navigation, instead of hiding values after the first 200 per node or 5,000 in total.
 - YAML import, the request diff and OpenAPI export use one YAML library, which makes the app smaller. Files that rely on YAML 1.1 spellings such as `0b101` are now read as YAML 1.2.
+- The defaults for a new request now come from a single source in the Go code and are generated into a file the interface reads, so the interface and the core can no longer drift apart. Nothing changes in what you see or in the files saved to disk.
 
 ### Added
 

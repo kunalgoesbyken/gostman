@@ -2,6 +2,7 @@ import { resolveBodyType } from './body'
 import { foldQueryParams } from './queryString'
 import { normalizeTags } from './tags'
 import { TAB_BAR_TEXT } from '../tabs/tabBarText'
+import DEFAULT_FIELDS from '../../../../../workspace/request_defaults.json'
 
 export const GRAPHQL_METHOD = 'GRAPHQL'
 export const AUTH_BASIC = 'basic'
@@ -11,86 +12,9 @@ export const AUTH_OAUTH2 = 'oauth2'
 export const AUTH_AWS = 'awsv4'
 export const GRANT_CLIENT_CREDENTIALS = 'client_credentials'
 
-const DEFAULT_OAUTH2 = {
-  grant: GRANT_CLIENT_CREDENTIALS,
-  authUrl: '',
-  tokenUrl: '',
-  clientId: '',
-  clientSecret: '',
-  scope: '',
-  username: '',
-  password: '',
-  callbackUrl: '',
-  credentialsIn: '',
-  pkce: true,
-  headerPrefix: '',
-  accessToken: '',
-  refreshToken: '',
-  expiresAt: 0,
-  resource: '',
-  issuer: '',
-  deviceUrl: '',
-  sendIdToken: false,
-  idToken: '',
-  tokenEnvironment: '',
-}
-
-const DEFAULT_AUTH = { type: '', username: '', password: '', token: '', key: '', value: '', in: '', oauth2: DEFAULT_OAUTH2 }
-
-const DEFAULT_OPTIONS = {
-  timeoutMs: 0,
-  noFollowRedirects: false,
-  insecureTLS: false,
-  stream: false,
-  streamReconnect: false,
-  streamMaxEvents: 0,
-  streamMaxSeconds: 0,
-  skipCookies: false,
-  discardCookies: false,
-  socketIoPath: '',
-  socketIoAuth: '',
-  httpVersion: '',
-  rpcTransport: '',
-}
-
-const DEFAULT_FIELDS = {
-  id: '',
-  name: '',
-  description: '',
-  tags: [],
-  method: 'GET',
-  url: '',
-  headers: '{}',
-  body: '',
-  bodyType: '',
-  queryParams: '{}',
-  folderId: '',
-  graphqlQuery: '',
-  graphqlVariables: '{}',
-  auth: DEFAULT_AUTH,
-  options: DEFAULT_OPTIONS,
-  extractors: '',
-  assertions: '',
-  examples: '',
-  preScript: '',
-  postScript: '',
-  grpcMethod: '',
-  grpcMessage: '',
-  grpcProtos: '',
-  grpcImportRoots: '',
-  mcpMethod: '',
-  mcpTool: '',
-  mcpArguments: '',
-  socketProtocol: '',
-  socketMessages: '',
-  vars: '{}',
-  notes: '',
-  jsonDepth: '',
-  defaultView: '',
-  timestamp: '',
-  sortOrder: 0,
-  linkedTo: '',
-}
+const DEFAULT_AUTH = DEFAULT_FIELDS.auth
+const DEFAULT_OAUTH2 = DEFAULT_AUTH.oauth2
+const DEFAULT_OPTIONS = DEFAULT_FIELDS.options
 
 const DEFAULT_ENTRIES = Object.entries(DEFAULT_FIELDS)
 

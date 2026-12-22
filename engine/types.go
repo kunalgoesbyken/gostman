@@ -12,15 +12,15 @@ type Auth struct {
 	In       string `json:"in"`
 	OAuth2   OAuth2 `json:"oauth2"`
 
-	Domain     string         `json:"domain"`
-	AWS        AWSAuth        `json:"aws"`
-	OAuth1     OAuth1Auth     `json:"oauth1"`
-	EdgeGrid   EdgeGridAuth   `json:"edgegrid"`
-	JWT        JWTAuth        `json:"jwt"`
-	ASAP       ASAPAuth       `json:"asap"`
-	Hawk       HawkAuth       `json:"hawk"`
-	WSSecurity WSSecurityAuth `json:"wssecurity"`
-	Kerberos   KerberosAuth   `json:"kerberos"`
+	Domain     string         `json:"domain" default:"unset"`
+	AWS        AWSAuth        `json:"aws" default:"unset"`
+	OAuth1     OAuth1Auth     `json:"oauth1" default:"unset"`
+	EdgeGrid   EdgeGridAuth   `json:"edgegrid" default:"unset"`
+	JWT        JWTAuth        `json:"jwt" default:"unset"`
+	ASAP       ASAPAuth       `json:"asap" default:"unset"`
+	Hawk       HawkAuth       `json:"hawk" default:"unset"`
+	WSSecurity WSSecurityAuth `json:"wssecurity" default:"unset"`
+	Kerberos   KerberosAuth   `json:"kerberos" default:"unset"`
 }
 
 type OAuth2 struct {
@@ -65,8 +65,8 @@ type Options struct {
 	HTTPVersion  HTTPVersion  `json:"httpVersion"`
 	RPCTransport RPCTransport `json:"rpcTransport"`
 
-	Conditions Conditions `json:"conditions,omitzero"`
-	Proxy      Proxy      `json:"proxy,omitzero"`
+	Conditions Conditions `json:"conditions,omitzero" default:"unset"`
+	Proxy      Proxy      `json:"proxy,omitzero" default:"unset"`
 
 	SocketIOPath string `json:"socketIoPath"`
 	SocketIOAuth string `json:"socketIoAuth"`

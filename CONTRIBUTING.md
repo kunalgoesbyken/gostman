@@ -39,7 +39,7 @@ Checks run by CI:
 go build ./... && go vet ./...                           # repository root
 cd gostman-gui && go build ./... && go vet ./...
 cd gostman-gui/frontend && npm run i18n:check && npm run build && npm run build:web
-go generate ./locales && git diff --exit-code -- locales     # repository root
+go generate ./locales ./workspace && git diff --exit-code -- locales workspace/request_defaults.json     # repository root
 ```
 
 ## Tests and pull requests
@@ -62,7 +62,7 @@ Interface text lives in `locales/en/` and is translated in `locales/<language>/`
 | --- | --- |
 | `engine/` | Go package that prepares and sends requests. Shared by the desktop app and the web proxy, so both behave the same. |
 | `rpc/` | Go package for gRPC: reflection, `.proto` compilation and calls. |
-| `workspace/` | A collection as YAML files in a folder. |
+| `workspace/` | A collection as YAML files in a folder. `request_defaults.json` holds the defaults of a new request. It is generated from `DefaultRequest` and the struct tags (`go generate ./workspace`) and the interface imports it. |
 | `runner/` | The send pipeline in Go for the command line, running the app's script code in an embedded JavaScript engine. |
 | `mock/` | The mock server. |
 | `agent/`, `mcp/`, `redact/` | The MCP server, its tools and the redaction of secrets. |

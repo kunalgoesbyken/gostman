@@ -70,12 +70,12 @@ jobs:
       - name: Run the examples with the real command line
         run: bash .github/scripts/cli-smoke.sh
 
-      - name: Verify the generated message codes are current
+      - name: Verify the generated message codes and request defaults are current
         shell: bash
         run: |
-          go generate ./locales
-          if ! git diff --exit-code --stat -- locales; then
-            echo "locales/codes_*.go is stale: run 'go generate ./locales' and commit the result."
+          go generate ./locales ./workspace
+          if ! git diff --exit-code --stat -- locales workspace/request_defaults.json; then
+            echo "locales/codes_*.go or workspace/request_defaults.json is stale: run 'go generate ./locales ./workspace' and commit the result."
             exit 1
           fi
 
