@@ -601,6 +601,11 @@
       "description": "A template file filled in and encoded as base64, read when the request is sent (desktop app and CLI)"
     }
   ],
+  "limits": {
+    "nesting": 8,
+    "expansions": 10000,
+    "encodedBytes": 15728640
+  },
   "fakerAliases": {
     "$faker.string.uuid": "$randomUUID",
     "$faker.string.alphanumeric": "$randomAlphaNumeric",

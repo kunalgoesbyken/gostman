@@ -84,15 +84,19 @@ func layerHeaders(own string, layers []Layer) []string {
 func overlay(base []pairRow, rows []pairRow) []pairRow {
 	named := make(map[string]bool, len(rows))
 	for _, entry := range rows {
-		named[strings.ToLower(entry.key)] = true
+		named[headerName(entry.key)] = true
 	}
 	merged := make([]pairRow, 0, len(base)+len(rows))
 	for _, entry := range base {
-		if !named[strings.ToLower(entry.key)] {
+		if !named[headerName(entry.key)] {
 			merged = append(merged, entry)
 		}
 	}
 	return append(merged, enabledRows(rows)...)
+}
+
+func headerName(key string) string {
+	return strings.ToLower(strings.TrimSpace(key))
 }
 
 func encodeHeaders(merged []pairRow) string {

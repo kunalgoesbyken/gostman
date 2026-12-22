@@ -1,20 +1,36 @@
-import { unencodedName } from './callNames'
+import catalogue from '../../../../../engine/variables.json'
+import { argumentOf, engineName, isPromptName, promptTarget, splitCall, trimName, unencodedName } from './callNames'
+import { ENCODERS, utf8Length } from './encoders'
 import { isPlainObject, parseJSON } from '../dataUtils'
+import { exactText, parseExact } from '../json/exactJson'
+import { withoutBom } from '../json/bom'
 
 const ONE_PLACEHOLDER = /\{\{([^}]+)\}\}/
 const PLACEHOLDER = new RegExp(ONE_PLACEHOLDER.source, 'g')
+
+const { nesting: MAX_NESTING, expansions: MAX_EXPANSIONS, encodedBytes: MAX_BYTES } = catalogue.limits
 
 const asText = (value) => (typeof value === 'object' ? JSON.stringify(value) : String(value))
 
 const isDefined = (value) => value !== null && value !== undefined
 
 export const variableMap = (variables) => new Map(
-  Object.entries(variables).filter(([, value]) => isDefined(value)).map(([name, value]) => [name, asText(value)])
+  Object.entries(variables).filter(([, value]) => isDefined(value)).map(([name, value]) => [engineName(name), asText(value)])
+)
+
+const writtenVariableMap = (json) => new Map(
+  Object.entries(parseExact(withoutBom(json))).filter(([, value]) => isDefined(value)).map(([name, value]) => [engineName(name), exactText(value)])
 )
 
 function readVariableMap(json) {
-  const parsed = json.trim() === '' ? {} : parseJSON(json, null)
-  return isPlainObject(parsed) ? variableMap(parsed) : null
+  if (json.trim() === '') return new Map()
+  const parsed = parseJSON(json, null)
+  if (!isPlainObject(parsed)) return null
+  try {
+    return writtenVariableMap(json)
+  } catch {
+    return variableMap(parsed)
+  }
 }
 
 let lastParsed = { json: null, variables: null }
@@ -24,27 +40,81 @@ export function parseVariableMap(json) {
   return lastParsed.variables
 }
 
-const MAX_NESTING = 8
-const MAX_EXPANSIONS = 10000
-
 const hasPlaceholder = (text) => ONE_PLACEHOLDER.test(text)
 
-function fill(text, valueOf, filling, work) {
-  return text.replace(PLACEHOLDER, (placeholder, raw) => {
-    const name = raw.trim()
-    const value = valueOf(name)
-    if (value === undefined) return placeholder
-    if (!hasPlaceholder(value)) return value
-    if (filling.includes(name) || filling.length >= MAX_NESTING || work.spent >= MAX_EXPANSIONS) return placeholder
-    work.spent += 1
-    return fill(value, valueOf, [...filling, name], work)
-  })
+const variableLookup = (variables) => (written) => {
+  const name = engineName(written)
+  const text = variables.get(name)
+  if (text !== undefined) return { key: name, text }
+  if (!isPromptName(name)) return undefined
+  const key = promptTarget(name)
+  const asked = variables.get(key)
+  return asked === undefined ? undefined : { key, text: asked }
 }
 
-export const fillPlaceholders = (text, valueOf) => fill(text, valueOf, [], { spent: 0 })
+const namedLookup = (valueOf) => (name) => {
+  const text = valueOf(name)
+  return text === undefined ? undefined : { key: name, text }
+}
 
-export const substitutePlaceholders = (text, variables) => fillPlaceholders(text, (name) => variables.get(name))
+function nested(key, text, work, filling) {
+  if (!hasPlaceholder(text)) return text
+  if (filling.includes(key) || filling.length >= MAX_NESTING || work.exceeded || work.spent >= MAX_EXPANSIONS) return undefined
+  work.spent += 1
+  return fill(text, work, [...filling, key])
+}
 
-export const placeholderNames = (text) => Array.from(text.matchAll(new RegExp(PLACEHOLDER)), ([, name]) => name.trim())
+function resolve(name, work, filling) {
+  const found = work.lookup(name)
+  const resolved = found && nested(found.key, found.text, work, filling)
+  if (resolved !== undefined) return resolved
+  const call = work.encodes ? splitCall(name) : null
+  const encode = call && ENCODERS.get(call.base)
+  const argument = call && argumentOf(call)
+  if (!encode || argument === '') return undefined
+  return encoded(encode, argument, work, filling)
+}
+
+function encoded(encode, argument, work, filling) {
+  if (work.encoding >= MAX_NESTING || work.exceeded) return undefined
+  work.encoding += 1
+  const text = resolve(argument, work, filling)
+  work.encoding -= 1
+  if (text === undefined) return undefined
+  const result = encode(text)
+  if (result.length <= MAX_BYTES) return result
+  work.exceeded = true
+  return undefined
+}
+
+function fill(text, work, filling) {
+  const parts = []
+  let size = 0
+  let last = 0
+  const add = (part) => {
+    parts.push(part)
+    size += utf8Length(part)
+  }
+  for (const match of text.matchAll(PLACEHOLDER)) {
+    add(text.slice(last, match.index))
+    add(resolve(trimName(match[1]), work, filling) ?? match[0])
+    last = match.index + match[0].length
+    if (size > MAX_BYTES) break
+  }
+  if (size <= MAX_BYTES) add(text.slice(last))
+  if (size > MAX_BYTES) {
+    work.exceeded = true
+    return undefined
+  }
+  return parts.join('')
+}
+
+const expand = (text, lookup, encodes) => fill(text, { lookup, encodes, spent: 0, encoding: 0, exceeded: false }, []) ?? text
+
+export const fillPlaceholders = (text, valueOf) => expand(text, namedLookup(valueOf), false)
+
+export const substitutePlaceholders = (text, variables) => expand(text, variableLookup(variables), true)
+
+export const placeholderNames = (text) => Array.from(text.matchAll(new RegExp(PLACEHOLDER)), ([, name]) => trimName(name))
 
 export const placeholderSources = (text) => placeholderNames(text).map(unencodedName)

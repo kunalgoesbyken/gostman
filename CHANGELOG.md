@@ -34,6 +34,12 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - The requests view of the history opens and scrolls smoothly with a long history.
 - Searching across everything no longer starts a new background worker for every query.
 - Comparing two very large responses no longer freezes the window.
+- Assertions, flow conditions and script text now fill `{{$base64(x)}}`, `{{$base64Url(x)}}`, `{{$urlEncode(x)}}` and `{{?name}}` the same way as the request that is sent.
+- Variable values keep numbers and JSON objects exactly as written when they are filled into assertions, flow conditions and scripts.
+- A header row switched off with stray spaces around its name now hides the inherited header, as the editor shows.
+- Imported Postman scripts that read `pm.info.iteration` and `pm.info.iterationCount` get the same values as scripts run with the built-in `pm` support.
+- The prompt that asks before a request starts a local MCP server shows the command with encoded variables filled in, and asks again when one of them changes.
+- Deeply nested encoders such as `{{$base64($base64(x))}}` stop at 8 levels, so an imported collection can no longer make a value grow without limit.
 
 ### Changed
 

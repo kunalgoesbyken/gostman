@@ -3,10 +3,30 @@ const NUMBER_CHARACTERS = '+-0123456789.eE'
 const JSON_NUMBER = /^-?(0|[1-9]\d*)(\.\d+)?([eE][+-]?\d+)?$/u
 const LITERALS = { t: ['true', true], f: ['false', false], n: ['null', null] }
 
+const written = new WeakMap()
+
 class ExactNumber {
   constructor(text) {
     this.text = text
   }
+}
+
+function compactJson(text) {
+  const kept = []
+  let inString = false
+  let escaped = false
+  for (const character of text) {
+    if (inString) {
+      kept.push(character)
+      if (escaped) escaped = false
+      else if (character === '\\') escaped = true
+      else if (character === '"') inString = false
+    } else if (!WHITESPACE.includes(character)) {
+      kept.push(character)
+      if (character === '"') inString = true
+    }
+  }
+  return kept.join('')
 }
 
 export const isJsonNumber = (text) => JSON_NUMBER.test(text)
@@ -17,6 +37,10 @@ function setOwn(holder, key, value) {
 
 function reader(text) {
   let at = 0
+  const remember = (start, holder) => {
+    written.set(holder, text.slice(start, at))
+    return holder
+  }
   const skip = () => {
     while (at < text.length && WHITESPACE.includes(text[at])) at += 1
   }
@@ -60,9 +84,10 @@ function reader(text) {
   }
   const value = () => {
     skip()
+    const start = at
     const first = text[at]
-    if (first === '{') return object()
-    if (first === '[') return array()
+    if (first === '{') return remember(start, object())
+    if (first === '[') return remember(start, array())
     if (first === '"') return string()
     if (LITERALS[first]) {
       const [word, literal] = LITERALS[first]
@@ -77,6 +102,11 @@ function reader(text) {
 export function parseExact(text) {
   JSON.parse(text)
   return reader(text)()
+}
+
+export const exactText = (value) => {
+  if (value instanceof ExactNumber) return value.text
+  return typeof value === 'object' ? compactJson(written.get(value)) : String(value)
 }
 
 const isObject = (value) => value !== null && typeof value === 'object'
