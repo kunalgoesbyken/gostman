@@ -1,6 +1,8 @@
 package main
 
 import (
+	"crypto/rand"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"log"
@@ -12,6 +14,8 @@ import (
 
 const (
 	sharedScopePrefix = "ws:"
+	ownScopePrefix    = "own:"
+	ownScopeBytes     = 16
 	gapEnvironment    = "environment"
 	gapGlobal         = "global"
 	gapCollection     = "collection"
@@ -86,23 +90,36 @@ func (a *App) askIfMoved(from, to string) bool {
 	return err == nil && isAgreed
 }
 
+func separateScope() (string, error) {
+	random := make([]byte, ownScopeBytes)
+	if _, err := rand.Read(random); err != nil {
+		return "", err
+	}
+	return ownScopePrefix + hex.EncodeToString(random), nil
+}
+
 func chosenScope(folder *workspace.Workspace) (string, error) {
 	root := folder.Root()
 	state, err := readWorkspaceState()
 	if err != nil {
 		return "", err
 	}
-	if scope := state.memoryOf(root).SecretScope; scope != "" {
-		return scope, nil
-	}
 	scope := ownScope(folder)
-	if scope == "" || state.isKnown(root) {
+	remembered := state.memoryOf(root).SecretScope
+	isReplaced := scope != "" && remembered != scope && strings.HasPrefix(remembered, sharedScopePrefix)
+	if remembered != "" && !isReplaced {
+		return remembered, nil
+	}
+	if !isReplaced && (scope == "" || state.isKnown(root)) {
+		if len(state.sharingScope(root, root)) > 0 {
+			return separateScope()
+		}
 		return root, nil
 	}
 	others := state.sharingScope(scope, root)
 	isTaken := len(others) > 0 || vault.holds(scope)
 	if isTaken && (reuseQuestion == nil || !reuseQuestion(root, others)) {
-		return root, nil
+		return separateScope()
 	}
 	return scope, nil
 }

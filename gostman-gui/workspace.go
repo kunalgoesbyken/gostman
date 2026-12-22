@@ -302,6 +302,9 @@ func restoreWorkspace() {
 	}
 	folder, err := reopen(state.Current)
 	if err == nil {
+		err = bindSecretScope(folder)
+	}
+	if err == nil {
 		storage.use(folderStore{folder: folder})
 		return
 	}

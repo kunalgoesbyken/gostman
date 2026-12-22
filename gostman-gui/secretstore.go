@@ -293,12 +293,20 @@ func (v *secretVault) writeFile(values map[string]string) error {
 	return replacePrivateFile(v.path(vaultFileName), aead.Seal(nonce, nonce, plain, nil))
 }
 
-func (v *secretVault) readIndex() map[string]string {
+func (v *secretVault) loadIndex() (map[string]string, error) {
 	index := map[string]string{}
 	content, err := os.ReadFile(v.path(vaultIndexName))
-	if err == nil {
-		_ = json.Unmarshal(content, &index)
+	if errors.Is(err, fs.ErrNotExist) {
+		return index, nil
 	}
+	if err == nil {
+		err = json.Unmarshal(content, &index)
+	}
+	return index, err
+}
+
+func (v *secretVault) readIndex() map[string]string {
+	index, _ := v.loadIndex()
 	return index
 }
 
@@ -393,7 +401,12 @@ func (v *secretVault) sweep(now time.Time) error {
 func (v *secretVault) holds(scope string) bool {
 	v.mu.Lock()
 	defer v.mu.Unlock()
-	for _, owner := range v.readIndex() {
+	index, err := v.loadIndex()
+	if err != nil {
+		return true
+	}
+	for _, owner := range index {
+		owner = strings.TrimPrefix(owner, collectionPassphrasePrefix)
 		if owner == scope || strings.HasPrefix(owner, scope+"/") {
 			return true
 		}
