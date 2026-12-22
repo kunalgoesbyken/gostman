@@ -100,7 +100,7 @@ Gostman keeps your requests, history, cookies and backups in a data folder, and 
 **Windows**
 
 - **Installer (all users or you only):** open **Settings**, **Apps**, **Installed apps**, find Gostman and choose **Uninstall**. The uninstaller asks whether to delete your Gostman data (requests, history, saved tokens). The default is No. For a silent uninstall, run `"<install folder>\uninstall.exe" /S`, and add `/PURGE=1` to delete the data as well. It stops with a message while Gostman is running; close it and try again.
-- **Portable:** close Gostman and delete the file or the folder you unzipped. Your data stays in `%APPDATA%\Gostman` and the window settings in `%APPDATA%\<name of the exe>`, for example `%APPDATA%\Gostman-windows-amd64-portable.exe`; delete them if you want them gone.
+- **Portable:** close Gostman and delete the file or the folder you unzipped. Your data stays in `%APPDATA%\Gostman` and the browser data of the window in `%LOCALAPPDATA%\Gostman`; delete them if you want them gone. Older versions kept that browser data in `%APPDATA%\<name of the exe>`; the first start of the new version copies it over and leaves the old folder in place.
 - **Scoop:** run `scoop uninstall gostman`, and `scoop uninstall gostman-cli` for the command line. Scoop leaves the data folder, so use **Delete all data** first.
 
 **macOS**

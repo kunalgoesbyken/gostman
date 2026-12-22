@@ -119,6 +119,9 @@ func (c *activeCollection) current() collectionStore {
 }
 
 func (c *activeCollection) use(store collectionStore) {
+	if opened, isFolder := store.(folderStore); isFolder {
+		opened.folder.Observe(diskWatch.touched)
+	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.store = store

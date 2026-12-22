@@ -43,8 +43,8 @@ func applicationMenu() *menu.Menu {
 }
 
 func (a *App) showExistingWindow() {
-	wailsruntime.WindowUnminimise(a.ctx)
-	wailsruntime.Show(a.ctx)
+	wailsruntime.WindowUnminimise(a.context())
+	wailsruntime.Show(a.context())
 }
 
 func (a *App) closeDown(ctx context.Context) {

@@ -50,5 +50,5 @@ func (a *App) NotifyMonitor(id string, notice monitor.Notice) error {
 	if !found {
 		return errors.New("this monitor has no notification address")
 	}
-	return monitor.Notifier{Address: address, Transport: a.policy().Transport(false)}.Post(a.ctx, notice)
+	return monitor.Notifier{Address: address, Transport: a.policy().Transport(false)}.Post(a.context(), notice)
 }

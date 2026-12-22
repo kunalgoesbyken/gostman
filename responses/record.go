@@ -58,6 +58,17 @@ func DataFolder() string {
 	return dataFolderFor(runtime.GOOS, os.Getenv("HOME"), os.Getenv("APPDATA"), os.Getenv("XDG_DATA_HOME"))
 }
 
+func LocalDataFolder() string {
+	return localDataFolderFor(runtime.GOOS, os.Getenv("LOCALAPPDATA"))
+}
+
+func localDataFolderFor(goos, localAppData string) string {
+	if goos != "windows" || localAppData == "" {
+		return ""
+	}
+	return filepath.Join(localAppData, appFolderName)
+}
+
 func dataFolderFor(goos, home, appData, dataHome string) string {
 	switch goos {
 	case "windows":

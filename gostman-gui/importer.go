@@ -6,5 +6,5 @@ import (
 )
 
 func (a *App) Import(query importer.Query) importer.Reply {
-	return importer.Handle(a.ctx, query, importer.Config{OpenAPI: openapi.Options{Policy: a.policy()}})
+	return importer.Handle(a.context(), query, importer.Config{OpenAPI: openapi.Options{Policy: a.policy()}})
 }

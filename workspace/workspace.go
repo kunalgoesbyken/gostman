@@ -301,6 +301,12 @@ func (w *Workspace) Root() string {
 	return w.disk.root
 }
 
+func (w *Workspace) Observe(touched func(path string)) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	w.disk.touched = touched
+}
+
 func (w *Workspace) Problems() []Problem {
 	w.mu.Lock()
 	defer w.mu.Unlock()

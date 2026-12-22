@@ -7,8 +7,8 @@ import (
 	"io"
 	"io/fs"
 	"os"
-	"path/filepath"
 
+	"github.com/kunalgoesbyken/gostman/atomicfile"
 	"github.com/kunalgoesbyken/gostman/engine"
 	"gopkg.in/yaml.v3"
 )
@@ -16,6 +16,9 @@ import (
 const (
 	ConfigFileName = ".gostman/mock.yaml"
 	maxConfigBytes = 64 << 20
+
+	configMode       = 0o600
+	configFolderMode = 0o755
 )
 
 type RouteOptions struct {
@@ -97,27 +100,7 @@ func SaveConfig(path string, config Config) error {
 	if len(data) > maxConfigBytes {
 		return fmt.Errorf("the mock configuration is larger than %d MB", maxConfigBytes>>20)
 	}
-	return WriteAtomic(path, data, "mock-*.tmp")
-}
-
-func WriteAtomic(path string, data []byte, stagingPattern string) error {
-	directory := filepath.Dir(path)
-	if err := os.MkdirAll(directory, 0o755); err != nil {
-		return err
-	}
-	staging, err := os.CreateTemp(directory, stagingPattern)
-	if err != nil {
-		return err
-	}
-	defer os.Remove(staging.Name())
-	if _, err := staging.Write(data); err != nil {
-		staging.Close()
-		return err
-	}
-	if err := staging.Close(); err != nil {
-		return err
-	}
-	return os.Rename(staging.Name(), path)
+	return atomicfile.Write(path, data, atomicfile.Options{Mode: configMode, Folder: configFolderMode, Pattern: "mock-*.tmp"})
 }
 
 func ToYAML(config any) ([]byte, error) {

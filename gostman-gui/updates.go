@@ -145,7 +145,7 @@ func installableAsset(release githubRelease, source updateSource, plan installPl
 
 func (a *App) LatestRelease() (Release, error) {
 	source := releaseSource()
-	latest, err := a.fetchRelease(a.ctx, source)
+	latest, err := a.fetchRelease(a.context(), source)
 	if err != nil {
 		return Release{}, err
 	}

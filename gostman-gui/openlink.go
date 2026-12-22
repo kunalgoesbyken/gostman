@@ -45,7 +45,7 @@ func describeLink(raw string) OpenLink {
 
 func (a *App) receiveLink(raw string) {
 	a.links.add(describeLink(raw))
-	wailsruntime.EventsEmit(a.ctx, openLinkEventName)
+	wailsruntime.EventsEmit(a.context(), openLinkEventName)
 }
 
 func (a *App) receiveArguments(args []string, directory string) {
@@ -69,5 +69,5 @@ func (a *App) TakeOpenLinks() []OpenLink {
 }
 
 func (a *App) FetchLink(address string) deeplink.Reply {
-	return deeplink.Fetch(a.ctx, address, deeplink.MaxBytes)
+	return deeplink.Fetch(a.context(), address, deeplink.MaxBytes)
 }

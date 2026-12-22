@@ -143,7 +143,7 @@ func (a Approvals) write(suffix string, hosts []string) error {
 	}
 	var failure error
 	for attempt := 0; attempt < replaceTries; attempt++ {
-		if failure = responses.WriteAtomically(a.directory, a.path(suffix), append(content, '\n')); failure == nil {
+		if failure = responses.WriteAtomically(a.path(suffix), append(content, '\n')); failure == nil {
 			return nil
 		}
 		time.Sleep(replacePause)

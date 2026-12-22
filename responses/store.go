@@ -10,6 +10,8 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/kunalgoesbyken/gostman/atomicfile"
 )
 
 const (
@@ -18,6 +20,7 @@ const (
 	filePerm      = 0o600
 	largestRecord = 256 << 20
 	leftoverAge   = time.Hour
+	writePattern  = ".write-*.tmp"
 )
 
 type Store struct {
@@ -59,27 +62,11 @@ func (s Store) Write(record Record) error {
 	if err != nil {
 		return err
 	}
-	return WriteAtomically(s.Dir, path, data)
+	return WriteAtomically(path, data)
 }
 
-func WriteAtomically(dir, path string, data []byte) error {
-	if err := os.MkdirAll(dir, folderPerm); err != nil {
-		return err
-	}
-	partial, err := os.CreateTemp(dir, ".write-*.tmp")
-	if err != nil {
-		return err
-	}
-	_, writeErr := partial.Write(data)
-	if err := errors.Join(writeErr, partial.Close(), os.Chmod(partial.Name(), filePerm)); err != nil {
-		os.Remove(partial.Name())
-		return err
-	}
-	if err := os.Rename(partial.Name(), path); err != nil {
-		os.Remove(partial.Name())
-		return err
-	}
-	return nil
+func WriteAtomically(path string, data []byte) error {
+	return atomicfile.Write(path, data, atomicfile.Options{Mode: filePerm, Folder: folderPerm, Pattern: writePattern})
 }
 
 func (s Store) Read(id string) (Record, error) {
@@ -153,7 +140,7 @@ func (s Store) writtenBefore(id string, before time.Time) bool {
 }
 
 func (s Store) dropLeftovers() {
-	partials, _ := filepath.Glob(filepath.Join(s.Dir, ".write-*.tmp"))
+	partials, _ := filepath.Glob(filepath.Join(s.Dir, writePattern))
 	for _, partial := range partials {
 		if info, err := os.Stat(partial); err == nil && time.Since(info.ModTime()) > leftoverAge {
 			os.Remove(partial)
@@ -180,5 +167,5 @@ func SaveLimits(archive string, limits Limits) error {
 	if err != nil {
 		return err
 	}
-	return WriteAtomically(archive, filepath.Join(archive, limitsName), data)
+	return WriteAtomically(filepath.Join(archive, limitsName), data)
 }

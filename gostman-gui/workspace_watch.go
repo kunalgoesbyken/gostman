@@ -35,6 +35,7 @@ type diskWatcher struct {
 	root      string
 	baseline  folderSnapshot
 	candidate folderSnapshot
+	paused    func() bool
 }
 
 var diskWatch = &diskWatcher{}
@@ -48,8 +49,31 @@ func isSkipped(path, root, name string) bool {
 }
 
 func snapshotFolder(root string) folderSnapshot {
+	return snapshotTree(root, root)
+}
+
+func isInsideSkipped(root, path string) bool {
+	if path == root {
+		return false
+	}
+	relative, err := filepath.Rel(root, filepath.Dir(path))
+	if err != nil || relative == "." {
+		return false
+	}
+	for _, name := range strings.Split(relative, string(filepath.Separator)) {
+		if isSkipped(path, root, name) {
+			return true
+		}
+	}
+	return false
+}
+
+func snapshotTree(root, start string) folderSnapshot {
 	snapshot := folderSnapshot{}
-	filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
+	if isInsideSkipped(root, start) {
+		return snapshot
+	}
+	filepath.WalkDir(start, func(path string, entry fs.DirEntry, err error) error {
 		switch {
 		case err != nil:
 			return nil
@@ -90,10 +114,43 @@ func (w *diskWatcher) forget() {
 	w.root, w.baseline, w.candidate = "", nil, nil
 }
 
+func isWithinFolder(root, path string) bool {
+	return path == root || strings.HasPrefix(path, root+string(filepath.Separator))
+}
+
+func (snapshot folderSnapshot) restamp(root, path string) {
+	for known := range snapshot {
+		if isWithinFolder(path, known) {
+			delete(snapshot, known)
+		}
+	}
+	maps.Copy(snapshot, snapshotTree(root, path))
+}
+
+func (w *diskWatcher) touched(path string) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	if w.root == "" || !isWithinFolder(w.root, path) {
+		return
+	}
+	w.baseline.restamp(w.root, path)
+	if w.candidate != nil {
+		w.candidate.restamp(w.root, path)
+	}
+}
+
+func (w *diskWatcher) isPaused() bool {
+	defer func() { _ = recover() }()
+	return w.paused != nil && w.paused()
+}
+
 func (w *diskWatcher) poll() bool {
 	folder := openFolder()
 	if folder == nil {
 		w.forget()
+		return false
+	}
+	if w.isPaused() {
 		return false
 	}
 	if !w.settled(folder.Root(), snapshotFolder(folder.Root())) {
@@ -114,24 +171,6 @@ func (w *diskWatcher) watch(onChange func()) {
 	}
 }
 
-func (w *diskWatcher) ownWrite(root string, write func() error) error {
-	w.mu.Lock()
-	defer w.mu.Unlock()
-	if root != w.root {
-		return write()
-	}
-	untouched := maps.Equal(snapshotFolder(root), w.baseline)
-	err := write()
-	if untouched {
-		w.baseline, w.candidate = snapshotFolder(root), nil
-	}
-	return err
-}
-
-func (s folderStore) write(change func() error) error {
-	return diskWatch.ownWrite(s.folder.Root(), change)
-}
-
 func (a *App) announceDiskChange() {
-	wailsruntime.EventsEmit(a.ctx, diskChangedEvent)
+	wailsruntime.EventsEmit(a.context(), diskChangedEvent)
 }

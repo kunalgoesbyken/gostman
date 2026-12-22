@@ -126,7 +126,7 @@ func (a *App) dialPipe(address string, header http.Header, use *engine.ProxyUse)
 		}
 		return pipe, "", nil
 	}
-	conn, resp, err := a.socketDialer(address, use).DialContext(a.ctx, address, header)
+	conn, resp, err := a.socketDialer(address, use).DialContext(a.context(), address, header)
 	if err != nil {
 		detail := viaProxy(err, use).Error()
 		if resp != nil {
@@ -195,7 +195,7 @@ func (a *App) readLoop(id string, c *wsConn) {
 			a.shutdown(id, c, "connection closed by peer")
 			return
 		}
-		wailsruntime.EventsEmit(a.ctx, wsMessageEventName, frameEvent(id, kind, data))
+		wailsruntime.EventsEmit(a.context(), wsMessageEventName, frameEvent(id, kind, data))
 	}
 }
 
@@ -215,7 +215,7 @@ func (a *App) shutdown(id string, c *wsConn, detail string) {
 }
 
 func (a *App) emitWSState(id, state, detail string) {
-	wailsruntime.EventsEmit(a.ctx, wsStateEventName, WSStateEvent{ConnectionId: id, State: state, Detail: detail})
+	wailsruntime.EventsEmit(a.context(), wsStateEventName, WSStateEvent{ConnectionId: id, State: state, Detail: detail})
 }
 
 func lookupWSConn(id string) *wsConn {

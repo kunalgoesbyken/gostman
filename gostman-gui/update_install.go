@@ -138,8 +138,8 @@ func (a *App) announceUpdate(force bool) {
 	u.emitted = time.Now()
 	state := u.described()
 	u.mu.Unlock()
-	if a.ctx != nil {
-		wailsruntime.EventsEmit(a.ctx, updateStateEvent, state)
+	if ctx := a.startedContext(); ctx != nil {
+		wailsruntime.EventsEmit(ctx, updateStateEvent, state)
 	}
 }
 
@@ -176,7 +176,7 @@ func (a *App) DownloadUpdate(version string) (UpdateState, error) {
 		u.mu.Unlock()
 		return u.snapshot(), errors.New(alreadyBusy)
 	}
-	ctx, cancel := context.WithTimeout(a.ctx, downloadTimeout)
+	ctx, cancel := context.WithTimeout(a.context(), downloadTimeout)
 	u.cancel = cancel
 	u.state = UpdateState{Phase: phaseDownloading, Version: version}
 	u.mu.Unlock()
@@ -536,7 +536,7 @@ func (a *App) RestartToUpdate() error {
 		a.installFailed(staged, err)
 		return err
 	}
-	wailsruntime.Quit(a.ctx)
+	wailsruntime.Quit(a.context())
 	return nil
 }
 

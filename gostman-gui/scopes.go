@@ -18,6 +18,10 @@ func secretScope() string {
 }
 
 func (a *App) SaveScopes(globals []Environment, activeGlobalId string, collectionVariables string, collectionVariablesMeta string) error {
+	store, err := a.current()
+	if err != nil {
+		return err
+	}
 	stripped, err := vault.withoutSecrets(globals, globalSecretScope)
 	if err != nil {
 		return err
@@ -32,7 +36,7 @@ func (a *App) SaveScopes(globals []Environment, activeGlobalId string, collectio
 	if err != nil {
 		return err
 	}
-	return storage.current().saveVariables(plain, collectionVariablesMeta)
+	return store.saveVariables(plain, collectionVariablesMeta)
 }
 
 func sharedVariablesList(variables, meta string) []Environment {
@@ -47,8 +51,8 @@ func (v *secretVault) withoutSharedSecrets(scope, variables, meta string) (strin
 	return stripped[0].Variables, nil
 }
 
-func (v *secretVault) withSharedSecrets(variables, meta string) string {
-	return v.withSecrets(sharedVariablesList(variables, meta), secretScope()+sharedVariablesScope)[0].Variables
+func (v *secretVault) withSharedSecrets(variables, meta string, file *vaultFile) string {
+	return v.withSecrets(sharedVariablesList(variables, meta), secretScope()+sharedVariablesScope, file)[0].Variables
 }
 
 func folderVariableLists(folders []Folder) []Environment {
@@ -76,10 +80,14 @@ func (v *secretVault) withoutFolderSecrets(folders []Folder) ([]Folder, error) {
 	return withFolderVariableLists(folders, stripped), nil
 }
 
-func (v *secretVault) withFolderSecrets(folders []Folder) []Folder {
-	return withFolderVariableLists(folders, v.withSecrets(folderVariableLists(folders), secretScope()+folderVariablesScope))
+func (v *secretVault) withFolderSecrets(folders []Folder, file *vaultFile) []Folder {
+	return withFolderVariableLists(folders, v.withSecrets(folderVariableLists(folders), secretScope()+folderVariablesScope, file))
 }
 
 func (a *App) SaveCollectionSettings(settings workspace.Settings) error {
-	return storage.current().saveSettings(settings)
+	store, err := a.current()
+	if err != nil {
+		return err
+	}
+	return store.saveSettings(settings)
 }

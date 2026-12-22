@@ -6,5 +6,5 @@ import (
 )
 
 func (a *App) OpenAPI(query openapi.Query) openapi.Reply {
-	return openapi.Handle(a.ctx, query, openapi.Options{Policy: a.policy(), AllowFiles: true, MaxBytes: importer.DefaultMaxBytes})
+	return openapi.Handle(a.context(), query, openapi.Options{Policy: a.policy(), AllowFiles: true, MaxBytes: importer.DefaultMaxBytes})
 }

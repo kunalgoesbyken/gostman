@@ -13,6 +13,6 @@ var historySection = section{
 	carried: func(carried carriedSections) json.RawMessage { return carried.History },
 }
 
-func (a *App) SaveHistory(history []HistoryEntry) error {
+func (a *App) SaveHistory(history string) error {
 	return saveSection(historySection, history)
 }

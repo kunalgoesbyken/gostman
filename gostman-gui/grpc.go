@@ -6,7 +6,7 @@ import (
 )
 
 func (a *App) DescribeGrpc(target rpc.Target) (rpc.Schema, error) {
-	return rpc.Describe(a.ctx, target, a.sendPolicy())
+	return rpc.Describe(a.context(), target, a.sendPolicy())
 }
 
 func (a *App) InvokeGrpc(id string, call rpc.Call) engine.Response {
