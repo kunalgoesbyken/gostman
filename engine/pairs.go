@@ -15,7 +15,10 @@ import (
 	"github.com/kunalgoesbyken/gostman/locales"
 )
 
-const rowSecretKey = "secret"
+const (
+	rowSecretKey    = "secret"
+	placeholderOpen = "{{"
+)
 
 type pair struct {
 	key   string
@@ -23,6 +26,10 @@ type pair struct {
 }
 
 var placeholderRe = regexp.MustCompile(`{{([^}]+)}}`)
+
+func hasPlaceholder(text string) bool {
+	return strings.Contains(text, placeholderOpen) && placeholderRe.MatchString(text)
+}
 
 var errTrailingJSON = locales.Errorf(locales.EngineRequestTrailingJson, nil)
 
@@ -167,7 +174,7 @@ func (s *substitution) resolve(name string) (string, bool) {
 }
 
 func (s *substitution) nested(name, value string) (string, bool) {
-	if !placeholderRe.MatchString(value) {
+	if !hasPlaceholder(value) {
 		return value, true
 	}
 	if slices.Contains(s.filling, name) || len(s.filling) >= maxNesting || !s.spend() {

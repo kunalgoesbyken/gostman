@@ -39,6 +39,8 @@ type BodyEdit struct {
 	Regex   bool   `json:"regex,omitempty"`
 	Path    string `json:"path,omitempty"`
 	Value   string `json:"value,omitempty"`
+
+	pattern *regexp.Regexp
 }
 
 type Edit struct {
@@ -141,44 +143,47 @@ func (r Rule) validateLimits() error {
 	if len(r.Match.Conditions) > maxConditions {
 		return fmt.Errorf("a rule takes at most %d conditions", maxConditions)
 	}
-	if err := r.Request.validate(); err != nil {
-		return err
-	}
-	if err := r.Response.validate(); err != nil {
-		return err
-	}
 	return r.Fault.Check()
 }
 
-func (e Edit) validate() error {
+func (e Edit) compile() (Edit, error) {
 	if len(e.SetHeaders)+len(e.RemoveHeaders)+len(e.Body) > maxEdits {
-		return fmt.Errorf("an edit takes at most %d changes", maxEdits)
+		return Edit{}, fmt.Errorf("an edit takes at most %d changes", maxEdits)
 	}
-	for _, change := range e.Body {
-		if err := change.validate(); err != nil {
-			return err
+	if len(e.Body) == 0 {
+		return e, nil
+	}
+	body := make([]BodyEdit, len(e.Body))
+	for index, change := range e.Body {
+		compiled, err := change.compile()
+		if err != nil {
+			return Edit{}, err
 		}
+		body[index] = compiled
 	}
-	return nil
+	e.Body = body
+	return e, nil
 }
 
-func (b BodyEdit) validate() error {
+func (b BodyEdit) compile() (BodyEdit, error) {
 	if len(b.Find) > maxPatternBytes || len(b.Replace) > maxAnswerBytes || len(b.Value) > maxAnswerBytes || len(b.Path) > maxPatternBytes {
-		return fmt.Errorf("a body change is too large")
+		return b, fmt.Errorf("a body change is too large")
 	}
 	switch {
 	case b.Path != "":
 		if len(pathSteps(b.Path)) == 0 {
-			return fmt.Errorf("the JSON path %q is not valid", b.Path)
+			return b, fmt.Errorf("the JSON path %q is not valid", b.Path)
 		}
 	case b.Find == "":
-		return fmt.Errorf("a body change needs text to find or a JSON path")
+		return b, fmt.Errorf("a body change needs text to find or a JSON path")
 	case b.Regex:
-		if _, err := regexp.Compile(b.Find); err != nil {
-			return fmt.Errorf("the pattern %q is not valid: %w", b.Find, err)
+		pattern, err := regexp.Compile(b.Find)
+		if err != nil {
+			return b, fmt.Errorf("the pattern %q is not valid: %w", b.Find, err)
 		}
+		b.pattern = pattern
 	}
-	return nil
+	return b, nil
 }
 
 func (a *Answer) validate(files bool) error {
@@ -206,6 +211,12 @@ func compileRule(rule Rule, files bool) (*compiledRule, error) {
 	}
 	compiled := &compiledRule{Rule: rule, methods: splitMethods(rule.Match.Method)}
 	var err error
+	if compiled.Request, err = rule.Request.compile(); err != nil {
+		return nil, err
+	}
+	if compiled.Response, err = rule.Response.compile(); err != nil {
+		return nil, err
+	}
 	if compiled.host, err = optionalGlob(rule.Match.Host); err != nil {
 		return nil, err
 	}

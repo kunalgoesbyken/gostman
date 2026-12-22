@@ -256,8 +256,8 @@ func (s *Server) reworkResponse(response *http.Response, take *recording) error 
 		take.note("response too large to hold or edit")
 		return nil
 	}
-	if isGzipped(response.Header) {
-		decoded, complete := gunzip(body)
+	if engine.Decodes(response.Header) {
+		decoded, complete := decode(response.Header, body)
 		if !complete {
 			response.Body = io.NopCloser(bytes.NewReader(body))
 			take.note("response could not be decoded to hold or edit")

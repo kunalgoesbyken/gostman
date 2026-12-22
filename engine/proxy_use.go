@@ -37,6 +37,13 @@ func (u *ProxyUse) Decision() *ProxyDecision {
 	return u.last
 }
 
+func (u *ProxyUse) Choice() ProxyChoice {
+	if u == nil {
+		return ProxyChoice{}
+	}
+	return u.choice
+}
+
 func (u *ProxyUse) note(decision ProxyDecision) {
 	u.mu.Lock()
 	defer u.mu.Unlock()

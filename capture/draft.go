@@ -3,6 +3,7 @@ package capture
 import (
 	"crypto/rand"
 	"encoding/json"
+	"net/http"
 	"net/url"
 	"slices"
 	"strings"
@@ -54,7 +55,7 @@ func isNamed(header engine.HeaderEntry, names []string) bool {
 }
 
 func isDecodedEncoding(header engine.HeaderEntry) bool {
-	return headerName(header) == strings.ToLower(headerContentEncoding) && strings.EqualFold(strings.TrimSpace(header.Value), encodingGzip)
+	return headerName(header) == strings.ToLower(headerContentEncoding) && engine.Decodes(http.Header{headerContentEncoding: {header.Value}})
 }
 
 func withoutQuery(address string) string {

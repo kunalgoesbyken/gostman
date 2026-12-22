@@ -67,7 +67,7 @@ func invokeWith(ctx context.Context, call Call, expansion *engine.Expansion, pol
 	if result.interrupted(ctx) {
 		return session.decided(classify(ctx, ctx.Err()).response())
 	}
-	return session.decided(result.response(session.conn.target.address))
+	return session.decided(result.response(session.address.address))
 }
 
 func (s *session) decided(response engine.Response) engine.Response {

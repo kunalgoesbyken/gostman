@@ -68,18 +68,24 @@ func (d *Document) Summary() Summary {
 	}
 }
 
+func (q Query) startsReading() bool {
+	return q.Action == ActionSummary || (q.Action == ActionCollection && q.Offset == 0)
+}
+
 func Handle(ctx context.Context, query Query, opt Options) Reply {
 	if query.Action == ActionHash {
 		hash, err := Fingerprint(ctx, query.Source, opt)
 		if err != nil {
 			return Reply{Error: err.Error()}
 		}
+		forgetOutdated(query.Source, opt, hash)
 		return Reply{Hash: hash}
 	}
-	doc, err := Load(ctx, query.Source, opt)
+	doc, release, err := loadShared(ctx, query.Source, opt, query.startsReading())
 	if err != nil {
 		return Reply{Error: err.Error()}
 	}
+	defer release()
 	switch query.Action {
 	case ActionSummary:
 		summary := doc.Summary()

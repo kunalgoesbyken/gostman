@@ -43,6 +43,25 @@ func missingImportHint(err error, roots []string, readsRoots bool) (string, bool
 }
 
 func compileTarget(ctx context.Context, protos []ProtoFile, roots []string, imports []ProtoFile, policy engine.Policy) (*protoregistry.Files, error) {
+	key := compiledKey(protos, roots, imports)
+	compiledSchemas.Lock()
+	known, found := compiledSchemas.known.Get(key)
+	compiledSchemas.Unlock()
+	if found && known.current(policy.ReadFile) {
+		return known.files, nil
+	}
+	observer := &rootObserver{}
+	files, err := compileSources(ctx, protos, roots, imports, policy, observer)
+	if err != nil {
+		return nil, err
+	}
+	compiledSchemas.Lock()
+	compiledSchemas.known.Put(key, compiledSchema{files: files, reads: observer.reads})
+	compiledSchemas.Unlock()
+	return files, nil
+}
+
+func compileSources(ctx context.Context, protos []ProtoFile, roots []string, imports []ProtoFile, policy engine.Policy, observer *rootObserver) (*protoregistry.Files, error) {
 	sources, err := namedSources(protos)
 	if err != nil {
 		return nil, err
@@ -54,7 +73,7 @@ func compileTarget(ctx context.Context, protos []ProtoFile, roots []string, impo
 	readsRoots := len(roots) > 0 && policy.ReadFile != nil
 	var rootResolver protocompile.Resolver
 	if readsRoots {
-		rootResolver = importRootResolver(roots, policy.ReadFile, len(sources), sourceBytes(sources))
+		rootResolver = importRootResolver(roots, policy.ReadFile, len(sources), sourceBytes(sources), observer)
 	}
 	var available protocompile.CompositeResolver
 	if len(shared) > 0 {
@@ -318,7 +337,7 @@ func sourceBytes(sources map[string]string) int {
 	return total
 }
 
-func importRootResolver(roots []string, read engine.FileReader, count, size int) protocompile.Resolver {
+func importRootResolver(roots []string, read engine.FileReader, count, size int, observer *rootObserver) protocompile.Resolver {
 	normalized := make([]string, len(roots))
 	for index, root := range roots {
 		normalized[index] = filepath.FromSlash(strings.ReplaceAll(root, "\\", "/"))
@@ -338,11 +357,13 @@ func importRootResolver(roots []string, read engine.FileReader, count, size int)
 			}
 			data, err := read(file)
 			if errors.Is(err, os.ErrNotExist) {
+				observer.note(file, "")
 				continue
 			}
 			if err != nil {
 				return protocompile.SearchResult{}, err
 			}
+			observer.note(file, sum(data))
 			if count+1 > maxProtoFiles || size+len(data) > maxProtoBytes {
 				return protocompile.SearchResult{}, localizedConfigError(locales.EngineGrpcImportRootsLimit, nil)
 			}

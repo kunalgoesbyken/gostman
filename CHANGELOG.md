@@ -12,6 +12,8 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - `install.ps1` no longer stops with "Could not replace gostman.exe" when an older copy is still running and a leftover from an earlier install is locked: it moves the running file aside under a free name and cleans up the leftovers on the next run. ([#127](https://github.com/kunalgoesbyken/gostman/issues/127))
 - Data saved right after launch could go to the wrong place, and the first load could show an empty collection, before the last workspace had finished opening.
 - History, cookies, backups and the trash are written through a temporary file and a rename, so a crash or a second Gostman process can no longer leave them empty or damaged.
+- Responses sent with your own `Accept-Encoding` header (gzip, deflate, Brotli, zstd, or several together) are decoded and shown as text instead of base64. Large decompressed bodies still stop at the response size limit.
+- The capture proxy decodes Brotli, zstd and deflate bodies for display and for edits, not only gzip.
 
 ### Changed
 
@@ -24,6 +26,10 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - The workspace folder watcher no longer re-reads the whole folder on every save.
 - The font list is cached after the first scan and refreshes when font files change.
 - On Windows, the browser data of the window (tab drafts and similar) now lives in `%LOCALAPPDATA%\Gostman`, shared by every Gostman build, and is copied from the old folder on first start. The old folder is left in place, and the uninstaller removes the new one when you choose to delete your data.
+- Repeated HTTPS requests to the same server resume the TLS session.
+- Repeated gRPC calls reuse one connection, and the loaded `.proto` or reflection schema is kept for a short time. Loading the schema always fetches it again.
+- The OpenAPI explorer no longer downloads and parses the spec again for every query. Opening or importing a spec always reads it fresh.
+- In the hosted web app, IPv4 and IPv6 are tried in parallel, so one unreachable address no longer delays the request.
 
 ### Added
 

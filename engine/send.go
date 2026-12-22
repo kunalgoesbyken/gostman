@@ -145,13 +145,18 @@ func collect(ctx context.Context, incoming *http.Response, cookies *cookieLog, l
 }
 
 func readResponseBody(incoming *http.Response, limit int64) ([]byte, error) {
-	source := io.LimitReader(incoming.Body, limit+1)
+	decoded, err := DecodeBody(incoming.Header, incoming.Body)
+	if err != nil {
+		return nil, err
+	}
+	defer decoded.Close()
+	source := io.LimitReader(decoded, limit+1)
 	if incoming.Body == http.NoBody || incoming.ContentLength <= 0 {
 		return io.ReadAll(source)
 	}
 	var buffer bytes.Buffer
 	buffer.Grow(int(min(incoming.ContentLength, limit)) + bytes.MinRead)
-	_, err := buffer.ReadFrom(source)
+	_, err = buffer.ReadFrom(source)
 	return buffer.Bytes(), err
 }
 

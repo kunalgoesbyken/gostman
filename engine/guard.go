@@ -3,8 +3,9 @@ package engine
 import (
 	"context"
 	"errors"
-	"fmt"
 	"net"
+	"net/netip"
+	"syscall"
 	"time"
 
 	"github.com/kunalgoesbyken/gostman/locales"
@@ -84,34 +85,31 @@ func IsBlockedAddress(err error) bool {
 	return errors.Is(err, errBlockedAddress) || errors.Is(err, errHostNotPermitted)
 }
 
-func guardedDial(ctx context.Context, network, address, family string) (net.Conn, error) {
-	host, port, err := net.SplitHostPort(address)
+func guardedDial(ctx context.Context, network, address string) (net.Conn, error) {
+	host, _, err := net.SplitHostPort(address)
 	if err != nil {
 		return nil, err
 	}
-	addresses, err := net.DefaultResolver.LookupIPAddr(ctx, host)
-	if err != nil {
-		return nil, err
+	guarded := *dialer
+	guarded.ControlContext = func(_ context.Context, _, connecting string, _ syscall.RawConn) error {
+		return refuseBlocked(host, connecting)
 	}
-	for _, candidate := range addresses {
-		if isBlockedIP(candidate.IP) {
-			return nil, locales.Caused(locales.EngineBlockedAddressResolved, locales.Params{"host": host, "address": candidate.IP.String()}, errBlockedAddress)
-		}
+	conn, err := guarded.DialContext(ctx, network, address)
+	var operation *net.OpError
+	if errors.As(err, &operation) && errors.Is(operation.Err, errBlockedAddress) {
+		return nil, operation.Err
 	}
+	return conn, err
+}
 
-	var lastErr error
-	for _, candidate := range addresses {
-		if !matchesFamily(candidate.IP, family) {
-			continue
-		}
-		conn, err := dialer.DialContext(ctx, network, net.JoinHostPort(candidate.IP.String(), port))
-		if err == nil {
-			return conn, nil
-		}
-		lastErr = err
+func refuseBlocked(host, connecting string) error {
+	target, err := netip.ParseAddrPort(connecting)
+	if err != nil {
+		return err
 	}
-	if lastErr == nil {
-		return nil, fmt.Errorf("%s has no IPv%s address", host, family)
+	address := target.Addr().Unmap()
+	if isBlockedIP(net.IP(address.AsSlice())) {
+		return locales.Caused(locales.EngineBlockedAddressResolved, locales.Params{"host": host, "address": address.String()}, errBlockedAddress)
 	}
-	return nil, lastErr
+	return nil
 }

@@ -67,6 +67,20 @@ func (s *session) reflectOver(ctx context.Context, path string, gather func(*ref
 }
 
 func (s *session) reflectService(ctx context.Context, service string) (*protoregistry.Files, error) {
+	key, cacheable := s.reflectedKey(service)
+	if cacheable {
+		if files, found := recallReflected(key); found {
+			return files, nil
+		}
+	}
+	files, err := s.reflectFresh(ctx, service)
+	if err == nil && cacheable {
+		rememberReflected(key, files)
+	}
+	return files, err
+}
+
+func (s *session) reflectFresh(ctx context.Context, service string) (*protoregistry.Files, error) {
 	return s.reflect(ctx, func(client *reflector) error {
 		err := client.fetch(fileContaining(service))
 		var refused *refusal
@@ -78,6 +92,14 @@ func (s *session) reflectService(ctx context.Context, service string) (*protoreg
 }
 
 func (s *session) reflectAll(ctx context.Context) (*protoregistry.Files, error) {
+	files, err := s.reflectEvery(ctx)
+	if key, cacheable := s.reflectedKey(allServices); err == nil && cacheable {
+		rememberReflected(key, files)
+	}
+	return files, err
+}
+
+func (s *session) reflectEvery(ctx context.Context) (*protoregistry.Files, error) {
 	return s.reflect(ctx, func(client *reflector) error {
 		services, err := client.listServices()
 		if err != nil {
