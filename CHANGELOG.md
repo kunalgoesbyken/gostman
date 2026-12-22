@@ -87,6 +87,7 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - The secret scan now recognises OpenAI, SendGrid, Google OAuth, Hugging Face and Shopify tokens.
 - "Compared with the previous run" in the Runner and in Monitors. It lists requests whose status, duration or checks changed, and requests added or removed, matched by request id.
 - `gostman run --compare last|<report.json>` prints the same comparison, and `--fail-on-regression` makes the run exit 1 on a regression.
+- **Table view**: a JSON response that holds a list of objects, at the top level or inside a wrapper such as `{"data": [...]}`, can be shown as rows and columns. Click a heading to sort, filter the rows, open a long or nested value in full, and paste the rows you see into a spreadsheet. Numbers show exactly as the server wrote them, and lists with tens of thousands of rows stay smooth.
 
 ## [1.34.1] - 2026-12-17
 

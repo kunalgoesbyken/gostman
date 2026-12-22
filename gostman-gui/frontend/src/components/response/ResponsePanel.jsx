@@ -51,6 +51,7 @@ import { historyMenuItems, PastResponseNotice } from "./HistoryChoices"
 import { ResponseContent } from "./ResponseContent"
 import { usePanelResize, isInline } from "../../hooks/usePanelResize"
 import { useStateFor } from "../../hooks/useStateFor"
+import { useTableSource } from "../../hooks/useTableSource"
 
 const ResponseCompareDialog = lazyNamed(() => import("./ResponseCompareDialog"), 'ResponseCompareDialog')
 const AddChecksDialog = lazyNamed(() => import("../request/AddChecksDialog"), 'AddChecksDialog')
@@ -115,7 +116,8 @@ export const ResponsePanel = memo(function ResponsePanel({ tabId, response, hist
   const json = useMemo(() => (kind === BODY_KINDS.JSON && !isLarge ? parseJsonBody(text) : null), [kind, isLarge, text])
   const xml = useMemo(() => (kind === BODY_KINDS.XML && !isLarge ? formatXml(text).text ?? null : null), [kind, isLarge, text])
   const { formatted, format } = useOffThreadFormat(text)
-  const views = viewsFor(kind, text !== '', json !== null || xml !== null || formatted.text !== null, shown)
+  const table = useTableSource(text, kind === BODY_KINDS.JSON && (isLarge || json !== null), isLarge)
+  const views = viewsFor(kind, text !== '', json !== null || xml !== null || formatted.text !== null, shown, table.lists.length > 0)
   const unreadKind = selectedKind && !isLarge && ((kind === BODY_KINDS.JSON && json === null) || (kind === BODY_KINDS.XML && xml === null)) ? kind : null
   const view = views.includes(selectedView) ? selectedView : views[0]
   const binary = useBinaryBody(hasResult ? shown : null, view)
@@ -198,7 +200,7 @@ export const ResponsePanel = memo(function ResponsePanel({ tabId, response, hist
     setActiveTab(TAB_BODY)
   }
 
-  const bodyProps = { kind, view, json, xml, formatted: formatted.text, filtered, highlight, binary, epoch, onSave: past ? undefined : onDownload, onChooseView: setSelectedView }
+  const bodyProps = { kind, view, json, xml, formatted: formatted.text, filtered, highlight, binary, epoch, table, onSave: past ? undefined : onDownload, onChooseView: setSelectedView }
 
   const toggleFullscreen = useCallback(() => setIsFullscreen((current) => !current), [])
   const toggleCollapse = useCallback(() => setIsCollapsed((current) => !current), [])
@@ -322,7 +324,7 @@ export const ResponsePanel = memo(function ResponsePanel({ tabId, response, hist
 
           {isOpen && <UnresolvedNotice response={shown} tabId={tabId} />}
 
-          {showsBody && isLarge && formatted.status !== FORMAT_DONE && (
+          {showsBody && isLarge && view !== 'table' && formatted.status !== FORMAT_DONE && (
             <LargeBodyNotice size={formatBytes(shown.size)} canFormat={canFormat} formatted={formatted} onFormat={format} />
           )}
 
@@ -354,7 +356,7 @@ export const ResponsePanel = memo(function ResponsePanel({ tabId, response, hist
             <Notice tone="warning" icon={FileText}>{RESPONSE_TEXT.viewAsFailed(RESPONSE_TEXT.viewAsKinds[unreadKind])}</Notice>
           )}
 
-          {showsBody && hasBody && (json !== null || canFormat) && (
+          {showsBody && hasBody && view !== 'table' && (json !== null || canFormat) && (
             <FilterBar path={filterPath} onPathChange={(path) => setFilterPath(treeView, path)} error={filter.error} />
           )}
 

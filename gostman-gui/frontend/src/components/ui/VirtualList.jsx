@@ -3,13 +3,13 @@ import { cn } from "../../lib/utils"
 
 const OVERSCAN_ROWS = 8
 
-export function scrollIndexIntoView(container, index, rowHeight) {
+export function scrollIndexIntoView(container, index, rowHeight, headerHeight = 0) {
   const top = index * rowHeight
   if (top < container.scrollTop) container.scrollTop = top
-  else if (top + rowHeight > container.scrollTop + container.clientHeight) container.scrollTop = top + rowHeight - container.clientHeight
+  else if (top + rowHeight + headerHeight > container.scrollTop + container.clientHeight) container.scrollTop = top + rowHeight + headerHeight - container.clientHeight
 }
 
-export function VirtualList({ items, rowHeight, renderRow, className, scrollRef, pinnedIndex = -1, ...props }) {
+export function VirtualList({ items, rowHeight, renderRow, className, scrollRef, header, pinnedIndex = -1, ...props }) {
   const ownRef = useRef(null)
   const containerRef = scrollRef || ownRef
   const [scrolledRows, setScrolledRows] = useState(0)
@@ -38,6 +38,7 @@ export function VirtualList({ items, rowHeight, renderRow, className, scrollRef,
       className={cn("overflow-y-auto", className)}
       {...props}
     >
+      {header}
       <div role="presentation" className="relative" style={{ height: totalHeight, paddingTop: first * rowHeight }}>
         {items.slice(first, last).map(renderRow)}
         {isPinnedHidden && (

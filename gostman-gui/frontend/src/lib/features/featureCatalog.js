@@ -27,6 +27,7 @@ export const FEATURES = [
   { id: 'oauth', group: 'requests', docs: 'requests-and-responses#auth', action: { type: 'tab', id: 'auth' }, icon: 'key-round', landing: { group: 'send', order: 2 } },
   { id: 'cookies', group: 'requests', docs: 'secrets-and-network#cookies', action: { type: 'dialog', id: 'cookies' }, icon: 'cookie', palette: true, tool: { group: 'build', order: 4 } },
   { id: 'request-settings', group: 'requests', docs: 'requests-and-responses#settings', action: { type: 'tab', id: 'settings' }, icon: 'settings-2', empty: ['tab:settings'] },
+  { id: 'table-view', group: 'requests', docs: 'requests-and-responses#table-view', icon: 'file-spreadsheet' },
   { id: 'hex-view', group: 'requests', since: '1.9.0', docs: 'requests-and-responses#body-views', action: { type: 'sample', id: 'binary' }, icon: 'binary' },
   { id: 'msgpack-cbor', group: 'requests', since: '1.9.0', docs: 'requests-and-responses#body-views', action: { type: 'sample', id: 'binary' }, icon: 'binary' },
   { id: 'certificate-viewer', group: 'requests', since: '1.9.0', docs: 'requests-and-responses#timeline', action: { type: 'sample', id: 'send' }, icon: 'shield-check' },
