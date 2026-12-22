@@ -55,16 +55,17 @@ type invocation struct {
 	reachFlags
 	contractFlags
 	simulation
-	path    string
-	flow    string
-	options runner.Options
-	reports []reporterSpec
-	redact  bool
-	secrets map[string]bool
-	extras  runExtras
-	monitor monitorFlags
-	command string
-	keep    bool
+	path     string
+	flow     string
+	options  runner.Options
+	reports  []reporterSpec
+	redact   bool
+	secrets  map[string]bool
+	extras   runExtras
+	monitor  monitorFlags
+	command  string
+	keep     bool
+	noPrompt bool
 }
 
 type runFlags struct {
@@ -228,6 +229,7 @@ func (r *runFlags) finish(path string) (invocation, error) {
 func parseInvocation(arguments []string) (invocation, error) {
 	flags, state := newRunFlags("run")
 	flags.StringVar(&state.parsed.flow, "flow", "", "")
+	flags.BoolVar(&state.parsed.noPrompt, noPromptFlag, false, "")
 	positional, err := parseInterspersed(flags, arguments)
 	switch {
 	case err != nil:
@@ -289,6 +291,9 @@ func (i invocation) launch(stdout, stderr *os.File) int {
 	}
 	i.options.AWSProfiles = i.aws.profiles(i.options.Network)
 	if i.options.Contract, err = loadContract(i.contract, i.options.Network); err != nil {
+		return complain(stderr, err)
+	}
+	if err := i.fillPrompts(stored, stdout); err != nil {
 		return complain(stderr, err)
 	}
 	if i.keep {

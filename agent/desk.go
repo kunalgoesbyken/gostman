@@ -53,6 +53,7 @@ type Desk struct {
 	lastWarning    string
 	log            io.Writer
 	responses      responseLog
+	calls          journal
 	exposed        []exposure
 	seen           *snapshot
 	earlier        runner.Collection

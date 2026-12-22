@@ -15,6 +15,8 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 
 - **Preferences**, **Updates** shows the version of the `gostman` command next to the app and says when it is older, and the status bar shows a notice. ([#127](https://github.com/kunalgoesbyken/gostman/issues/127))
 - `gostman version`, `gostman mcp` and `gostman tui` warn when the command is older than the Gostman app beside it, and a running `gostman mcp` tells the agent to restart after its file was replaced. ([#127](https://github.com/kunalgoesbyken/gostman/issues/127))
+- `gostman mcp` has three new tools: `list_flows`, `run_flow` and `history`. An agent can list the saved flows, run one with the same host list, secret masking and protected-environment rules as `run_folder`, and see the calls the session sent.
+- `gostman send` and `gostman run` ask for each `{{?name}}` value in a terminal, hide what you type for secrets and ask again when a value does not fit its type. `--no-prompt` turns the questions off, and nothing is asked when input or output is redirected.
 
 ## [1.34.1] - 2026-12-17
 

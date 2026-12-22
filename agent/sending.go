@@ -128,6 +128,9 @@ func (d *Desk) deliver(ctx context.Context, target runner.Listed, view View) (Ou
 	if err == nil && target.Request.ID != "" {
 		d.responses.record(target.Request.ID, received(response))
 	}
+	if err == nil {
+		d.noteOutcome(target.Request.ID, outcome)
+	}
 	switch {
 	case response.Error == engine.ErrorBlocked:
 		outcome.Hint = hintRefused
@@ -233,6 +236,7 @@ func (d *Desk) observeRun(ctx context.Context, options *runner.Options) func(run
 		if result.Exchange != nil {
 			d.responses.record(result.ID, captured(result))
 		}
+		d.noteCall(result)
 		total := max(planned, finished)
 		mcp.Progress(ctx, float64(finished), float64(total), fmt.Sprintf("%d of %d done, %d failed; last: %s", finished, total, failed, result.Name))
 	}

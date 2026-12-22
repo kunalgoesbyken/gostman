@@ -13,8 +13,8 @@ If the `gostman` MCP tools are available, use them instead of curl and instead o
 
 1. `list_requests` to find saved requests, `get_request` to read one.
 2. `send_request` with `request` (an id, a name, or `folder/path/Name` as `list_requests` shows it) for a saved request, or `url` for an ad hoc one. Use `select` (a JSONPath) to keep large bodies small.
-3. `run_folder` to check that an API still works, with `tags`, `data` or `iterations` when needed.
-4. `last_response` to look at a response again without resending, and to compare it with a saved example (`shape_only` ignores changing values such as ids).
+3. `run_folder` to check that an API still works, with `tags`, `data` or `iterations` when needed. `list_flows` and `run_flow` run a saved flow, a chain of requests with loops and conditions.
+4. `last_response` to look at a response again without resending, and to compare it with a saved example (`shape_only` ignores changing values such as ids). `history` lists the calls this session sent, newest first.
 5. `save_request` to keep a useful request, with `tags`, `assertions` and `extractors`; `import_requests` to add requests from a spec, a collection or a curl command; `set_variables` for plain values such as `baseUrl`.
 6. `list_environments` to see which variables are defined, `set_environment` to choose one such as Local or Staging. Values written with `set_variables` apply once their environment is active.
 7. `lint_spec`, `scan_secrets`, `start_mock`, `load_test` as their names say.
