@@ -51,10 +51,12 @@ func (w *Workspace) writeLedger(path string, value any) error {
 
 func idsFromLines(content []byte) ([]string, bool) {
 	var ids []string
+	var opened, closed bool
 	for _, line := range strings.Split(string(content), "\n") {
 		line = strings.TrimSuffix(strings.TrimSpace(line), ",")
-		switch {
-		case line == "" || line == "[" || line == "]" || isConflictMarker(line):
+		opened = opened || line == "["
+		closed = line == "]" || closed && (line == "" || isConflictMarker(line))
+		if line == "" || line == "[" || line == "]" || isConflictMarker(line) {
 			continue
 		}
 		var id string
@@ -63,7 +65,7 @@ func idsFromLines(content []byte) ([]string, bool) {
 		}
 		ids = append(ids, id)
 	}
-	return ids, true
+	return ids, opened && closed && len(ids) > 0
 }
 
 func (w *Workspace) readAgentLedger() (map[string]bool, error) {

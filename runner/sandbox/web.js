@@ -310,6 +310,23 @@
 
   const URL_FIELDS = ['href', 'protocol', 'username', 'password', 'host', 'hostname', 'port', 'pathname', 'search', 'hash', 'origin']
 
+  const SPECIAL_SCHEMES = ['http:', 'https:', 'ws:', 'wss:', 'ftp:', 'file:']
+  const MAX_PORT = 65535
+
+  const encodeUserInfo = (value) => String(value).toWellFormed().replace(/[^A-Za-z0-9\-._~!$&'()*+,%]/gu, encodeURIComponent)
+
+  const hostText = (value) => {
+    const text = String(value).split(/[/\\?#]/)[0]
+    return text === '' || text.includes('@') ? null : text
+  }
+
+  const portText = (value) => {
+    const text = String(value)
+    if (text === '') return ''
+    const digits = /^\d+/.exec(text)
+    return digits && Number(digits[0]) <= MAX_PORT ? digits[0] : null
+  }
+
   class URL {
     constructor(input, base) {
       if (arguments.length === 0) throw new TypeError("Failed to construct 'URL': 1 argument required, but only 0 present.")
@@ -339,21 +356,28 @@
       return this._parts.protocol
     }
     set protocol(value) {
-      this._change(String(value).replace(/:?$/, ':') + this._parts.href.slice(this._parts.protocol.length))
+      const { protocol, href } = this._parts
+      const scheme = String(value).split(':')[0].toLowerCase() + ':'
+      if (!/^[a-z][a-z0-9+.-]*:$/.test(scheme) || SPECIAL_SCHEMES.includes(scheme) !== SPECIAL_SCHEMES.includes(protocol)) return
+      this._change(scheme + href.slice(protocol.length))
     }
     get username() {
       return this._parts.username
     }
     set username(value) {
-      const { protocol, password, host: authority } = this._parts
-      this._change(protocol + '//' + (value || password ? value + (password ? ':' + password : '') + '@' : '') + authority + this._parts.pathname + this._parts.search + this._parts.hash)
+      this._userInfo(encodeUserInfo(value), this._parts.password)
     }
     get password() {
       return this._parts.password
     }
     set password(value) {
-      const { protocol, username, host: authority } = this._parts
-      this._change(protocol + '//' + (username || value ? username + (value ? ':' + value : '') + '@' : '') + authority + this._parts.pathname + this._parts.search + this._parts.hash)
+      this._userInfo(this._parts.username, encodeUserInfo(value))
+    }
+    _userInfo(username, password) {
+      const { protocol, host: authority, pathname, search, hash } = this._parts
+      if (authority === '') return
+      const userinfo = username || password ? username + (password ? ':' + password : '') + '@' : ''
+      this._change(protocol + '//' + userinfo + authority + pathname + search + hash)
     }
     _authority(hostname, port) {
       const { protocol, username, password, pathname, search, hash } = this._parts
@@ -364,47 +388,54 @@
       return this._parts.host
     }
     set host(value) {
-      const at = String(value).lastIndexOf(':')
-      const hasPort = at > 0 && !String(value).endsWith(']')
-      this._authority(hasPort ? String(value).slice(0, at) : String(value), hasPort ? String(value).slice(at + 1) : this._parts.port)
+      const text = hostText(value)
+      const [, hostname, port] = /^(\[[^\]]*\]|[^:]+)(?::(.*))?$/.exec(text === null ? '' : text) || []
+      if (hostname) this._authority(hostname, (port && portText(port)) || this._parts.port)
     }
     get hostname() {
       return this._parts.hostname
     }
     set hostname(value) {
-      this._authority(String(value), this._parts.port)
+      const text = hostText(value)
+      if (text !== null && (text.startsWith('[') || !text.includes(':'))) this._authority(text, this._parts.port)
     }
     get port() {
       return this._parts.port
     }
     set port(value) {
-      this._authority(this._parts.hostname, String(value))
+      const text = portText(value)
+      if (text !== null && this._parts.hostname !== '') this._authority(this._parts.hostname, text)
     }
     get pathname() {
       return this._parts.pathname
     }
     set pathname(value) {
-      const { href, pathname, search, hash } = this._parts
-      const start = href.length - pathname.length - search.length - hash.length - (this._parts.href.includes('?') && search === '' ? 1 : 0)
-      this._change(href.slice(0, Math.max(start, 0)) + (String(value).startsWith('/') ? '' : '/') + String(value).replace(/\?/g, '%3F').replace(/#/g, '%23') + search + hash)
+      const { bare, search, hash } = this._pieces()
+      const { pathname, protocol } = this._parts
+      const text = String(value)
+      const rooted = text.startsWith('/') || (text.startsWith('\\') && SPECIAL_SCHEMES.includes(protocol))
+      this._change(bare.slice(0, bare.length - pathname.length) + (rooted ? '' : '/') + text.replace(/\?/g, '%3F').replace(/#/g, '%23') + search + hash)
+    }
+    _pieces() {
+      const { href } = this._parts
+      const [, bare, search, hash] = /^([^?#]*)(\?[^#]*)?(#.*)?$/s.exec(href)
+      return { bare, search: search || '', hash: hash || '' }
     }
     get search() {
       return this._parts.search
     }
     set search(value) {
-      const { href, search, hash } = this._parts
+      const { bare, hash } = this._pieces()
       const text = String(value)
-      const bare = href.slice(0, href.length - hash.length - (href.slice(0, href.length - hash.length).endsWith('?') ? 1 : 0) - search.length)
-      this._change(bare + (text === '' || text === '?' ? '' : (text.startsWith('?') ? '' : '?') + text.replace(/#/g, '%23')) + hash)
+      this._change(bare + (text === '' || text.startsWith('?') ? '' : '?') + text.replace(/#/g, '%23') + hash)
     }
     get hash() {
       return this._parts.hash
     }
     set hash(value) {
-      const { href, hash } = this._parts
+      const { bare, search } = this._pieces()
       const text = String(value)
-      const bare = href.endsWith('#') ? href.slice(0, -1) : href.slice(0, href.length - hash.length)
-      this._change(bare + (text === '' || text === '#' ? '' : (text.startsWith('#') ? '' : '#') + text))
+      this._change(bare + search + (text === '' || text.startsWith('#') ? '' : '#') + text)
     }
     toString() {
       return this._parts.href

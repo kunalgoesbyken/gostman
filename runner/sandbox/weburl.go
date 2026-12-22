@@ -3,6 +3,7 @@ package sandbox
 import (
 	"encoding/json"
 	"fmt"
+	"net/netip"
 	"strconv"
 	"strings"
 
@@ -128,18 +129,20 @@ func setHost(u *webURL, host string) bool {
 		u.Host = encodeBytes(host, "")
 		return true
 	}
-	if strings.HasPrefix(host, "[") {
+	if u.Port == specialPorts[u.Scheme] {
+		u.Port = ""
+	}
+	if inner, bracketed := strings.CutPrefix(host, "["); bracketed {
+		inner, closed := strings.CutSuffix(inner, "]")
+		address, err := netip.ParseAddr(inner)
 		u.Host = strings.ToLower(host)
-		return strings.HasSuffix(host, "]")
+		return closed && err == nil && address.Is6() && address.Zone() == ""
 	}
 	ascii, err := idna.Lookup.ToASCII(host)
 	if err != nil || strings.ContainsAny(ascii, " #%/:<>?@[\\]^|") || ascii == "" && u.Scheme != "file" {
 		return false
 	}
 	u.Host = strings.ToLower(ascii)
-	if u.Port == specialPorts[u.Scheme] {
-		u.Port = ""
-	}
 	return true
 }
 
