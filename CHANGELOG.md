@@ -16,6 +16,10 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - The capture proxy decodes Brotli, zstd and deflate bodies for display and for edits, not only gzip.
 - A load test with a rate times each request from its planned start, so a stalled server no longer hides slow requests, and the report says how many requests started late. After a stall it catches up with the plan, so the rate can briefly go above the target.
 - Updated the Brotli and zstd libraries, so a crafted response can no longer crash Gostman or make it use too much memory.
+- Searching a very large response and resizing the panel no longer freeze the window.
+- Switching between Hex and Preview on large PDF, image and binary responses is much faster.
+- The extract preview no longer sends a large response to the script worker again for every path you type.
+- Keys named `__proto__` show in the JSON tree.
 
 ### Changed
 
@@ -36,6 +40,8 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - Flows send the list of requests to the script engine once instead of at every step.
 - Importing Postman collections that repeat the same script on many requests is faster.
 - Reading large YAML specs spends less time after parsing.
+- The JSON tree scrolls through every value of a large response, with indentation and arrow-key navigation, instead of hiding values after the first 200 per node or 5,000 in total.
+- YAML import, the request diff and OpenAPI export use one YAML library, which makes the app smaller. Files that rely on YAML 1.1 spellings such as `0b101` are now read as YAML 1.2.
 
 ### Added
 

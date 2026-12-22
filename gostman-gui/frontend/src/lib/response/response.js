@@ -79,19 +79,33 @@ export function failureResponse(kind, message) {
 
 export const isBase64 = (response) => response.bodyEncoding === ENCODING_BASE64
 
-const decodability = new WeakMap()
+const MAX_CACHED_BODIES = 2
 
-function decodedBody(response) {
+const decodability = new WeakMap()
+const recentBodies = []
+
+function decodeBase64(body) {
   try {
-    return base64ToBytes(response.body)
+    return base64ToBytes(body)
   } catch {
     return null
   }
 }
 
+const encodeText = (text) => new TextEncoder().encode(text)
+
+function bytesOf(response) {
+  const cached = recentBodies.find((entry) => entry.response === response)
+  if (cached) return cached.bytes
+  const bytes = isBase64(response) ? decodeBase64(response.body) : encodeText(response.body)
+  recentBodies.unshift({ response, bytes })
+  recentBodies.splice(MAX_CACHED_BODIES)
+  return bytes
+}
+
 export function hasUndecodableBody(response) {
   if (!isBase64(response) || !response.body) return false
-  if (!decodability.has(response)) decodability.set(response, decodedBody(response) === null)
+  if (!decodability.has(response)) decodability.set(response, bytesOf(response) === null)
   return decodability.get(response)
 }
 
@@ -148,10 +162,7 @@ function shownType(response) {
   return bodyKind(response) === BODY_KINDS.JSON ? JSON_TYPE : declared
 }
 
-export function bodyBytes(response) {
-  const decoded = isBase64(response) ? decodedBody(response) : null
-  return decoded ?? new TextEncoder().encode(response.body)
-}
+export const bodyBytes = (response) => bytesOf(response) ?? encodeText(response.body)
 
 export function bodyBase64(response) {
   return isBase64(response) ? response.body : textToBase64(response.body)

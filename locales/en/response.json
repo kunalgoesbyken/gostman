@@ -188,6 +188,9 @@
     "treeTrimmed_one": "Showing the start of this tree. {{count}} more value is hidden. Use Raw or the filter to see the rest.",
     "treeTrimmed_other": "Showing the start of this tree. {{count}} more values are hidden. Use Raw or the filter to see the rest.",
     "tree": {
+      "label": "JSON tree",
+      "expandNode": "Expand",
+      "collapseNode": "Collapse",
       "expandAll": "Expand all",
       "collapseTo": "Collapse to level {{count}}",
       "depth": "Expansion depth",

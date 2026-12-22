@@ -1,7 +1,7 @@
-import { memo, useState, useMemo, useEffect, useCallback } from 'react'
-import { JsonView, darkStyles } from 'react-json-view-lite'
-import { ChevronsDownUp, ChevronsUpDown, Download, FileDigit, FileText, FileWarning, FileX, Pin, Scissors, ShieldCheck } from "lucide-react"
+import { useState, useMemo, useEffect, useCallback } from 'react'
+import { ChevronsDownUp, ChevronsUpDown, Download, FileDigit, FileText, FileWarning, FileX, Pin, ShieldCheck } from "lucide-react"
 import { BinaryViews } from "./BinaryViews"
+import { JsonTree } from "./JsonTree"
 import { TextBody } from "../request/TextBody"
 import { FORMAT_NAMES, formatForContentType, isFormat } from "../../lib/binary/formats"
 import { FORMAT_FAILED, FORMAT_WORKING } from "../../hooks/useOffThreadJson"
@@ -10,9 +10,7 @@ import { EmptyState } from "../ui/emptyState"
 import { Notice } from "../ui/panel"
 import { Select } from "../ui/select"
 import { formatBytes } from "../../lib/byteSize"
-import { trimmedTree } from "../../lib/json/jsonTree"
 import { DEPTH_SETTINGS, depthLabel, depthOfSetting, settingOfDepth } from "../../lib/json/jsonDepth"
-import { isExpandedIn, noteToggle } from "../../lib/json/jsonTreeView"
 import { AUTO_DECODE_BYTES } from "../../lib/binary/limits"
 import { PREVIEW_TEXT, RESPONSE_TEXT } from "../../lib/response/responseText"
 import { previewDocument } from "../../lib/response/visualizeFrame"
@@ -20,23 +18,6 @@ import { BODY_KINDS, TEXT_KINDS, bodyBytes, dataUrl, isScriptableImage, mimeType
 import { LINK_BUTTON } from "../ui/interactive"
 
 const MEDIA_KINDS = [BODY_KINDS.IMAGE, BODY_KINDS.PDF, BODY_KINDS.AUDIO, BODY_KINDS.VIDEO]
-
-const JSON_STYLE = {
-  ...darkStyles,
-  container: 'font-mono text-xs leading-relaxed whitespace-pre-wrap',
-  label: 'me-1.5 text-syntax-key',
-  clickableLabel: 'me-1.5 cursor-pointer text-syntax-key',
-  stringValue: 'text-syntax-string',
-  numberValue: 'text-syntax-number',
-  booleanValue: 'text-syntax-boolean',
-  nullValue: 'text-syntax-null',
-  undefinedValue: 'text-syntax-null',
-  otherValue: 'text-foreground',
-  collapseIcon: `${darkStyles.collapseIcon} !text-foreground`,
-  expandIcon: `${darkStyles.expandIcon} !text-foreground`,
-  collapsedContent: `${darkStyles.collapsedContent} !text-foreground`,
-  punctuation: `${darkStyles.punctuation} !font-normal !text-muted-foreground`,
-}
 
 function binaryViews(response) {
   const named = formatForContentType(response.contentType)
@@ -152,7 +133,7 @@ function PrettyBody({ json, formatted, filtered, highlight, epoch }) {
   const data = filtered ? filtered.value : json
   if (highlight) return <TextBody text={JSON.stringify(data, null, 2)} highlight={highlight} />
   if (data === null || typeof data !== 'object' || !epoch) return <TextBody text={JSON.stringify(data, null, 2)} />
-  return <JsonTree data={data} epoch={epoch} />
+  return <JsonTree key={epoch.id} data={data} epoch={epoch} />
 }
 
 export function TreeControls({ depth, isRemembered, isOpenedBeyond, canExpandMore, collapseTo, onChoose, onExpandAll, onRemember }) {
@@ -179,27 +160,6 @@ export function TreeControls({ depth, isRemembered, isOpenedBeyond, canExpandMor
     </div>
   )
 }
-
-const JsonTree = memo(function JsonTree({ data, epoch }) {
-  const { value, omitted, paths } = trimmedTree(data)
-  const shouldExpandNode = useCallback((level, node) => isExpandedIn(epoch, paths.get(node), level), [epoch, paths])
-  const beforeExpandChange = useCallback(({ level, value: node, newExpandValue }) => {
-    noteToggle(epoch, paths.get(node), level, newExpandValue)
-    return true
-  }, [epoch, paths])
-  return (
-    <>
-      {omitted > 0 && (
-        <Notice tone="warning" icon={Scissors}>
-          {RESPONSE_TEXT.treeTrimmed(omitted)}
-        </Notice>
-      )}
-      <div dir="ltr" className="p-3">
-        <JsonView key={epoch.id} data={value} shouldExpandNode={shouldExpandNode} beforeExpandChange={beforeExpandChange} style={JSON_STYLE} />
-      </div>
-    </>
-  )
-})
 
 function HtmlPreview({ response }) {
   const [loadedFor, setLoadedFor] = useState(null)

@@ -17,6 +17,7 @@ export function decodeInWorker(format, bytes) {
       event.preventDefault()
       finish(reject, new Error(event.message))
     }
-    worker.postMessage({ format, bytes: bytes.slice() })
+    const copy = bytes.slice()
+    worker.postMessage({ format, bytes: copy }, [copy.buffer])
   })
 }

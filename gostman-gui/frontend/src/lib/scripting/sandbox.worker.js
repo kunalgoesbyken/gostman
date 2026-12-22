@@ -5,6 +5,7 @@ import { flowTurn } from '../flows/engine'
 import { runJob } from './job'
 import { errorLine, printable } from './console'
 import { MESSAGE_REPLY, MESSAGE_RESULT, MESSAGE_SEND } from './messages'
+import { remember } from './responseSlots'
 
 const BLOCKED_GLOBALS = [
   'fetch', 'XMLHttpRequest', 'WebSocket', 'WebSocketStream', 'WebTransport', 'EventSource', 'importScripts',
@@ -19,8 +20,18 @@ function removeGlobal(name) {
 
 BLOCKED_GLOBALS.forEach(removeGlobal)
 
+const heldResponses = []
+const responses = new Map()
+
+function responseOf({ responseId, response }) {
+  if (response) responses.set(responseId, response)
+  remember(heldResponses, responseId)
+  responses.forEach((_, id) => !heldResponses.includes(id) && responses.delete(id))
+  return responses.get(responseId)
+}
+
 function run(job) {
-  if (job.extractors) return { outcomes: evaluateExtractors(job.extractors, job.response) }
+  if (job.extractors) return { outcomes: evaluateExtractors(job.extractors, responseOf(job)) }
   if (job.contract) return { tests: contractChecks(job.contract.operation, job.contract.root, job.contract.response) }
   if (job.flowTurn) return { turn: flowTurn(job.flowTurn) }
   return runJob(job)

@@ -5,13 +5,13 @@ import { Input } from '../ui/input'
 import { Toolbar } from '../ui/panel'
 import { RESPONSE_TEXT as TEXT } from '../../lib/response/responseText'
 
-function statusText(query, index, count, capped) {
-  if (query === '') return ''
+function statusText(query, index, count, capped, isCounting) {
+  if (query === '' || isCounting) return ''
   if (count === 0) return TEXT.noMatches
   return TEXT.matchPosition(index, count, capped)
 }
 
-export function SearchBar({ query, onQueryChange, index, count, capped, onStep, onClose }) {
+export function SearchBar({ query, onQueryChange, index, count, capped, isCounting = false, onStep, onClose }) {
   const inputRef = useRef(null)
 
   useEffect(() => {
@@ -43,7 +43,7 @@ export function SearchBar({ query, onQueryChange, index, count, capped, onStep, 
         className="ps-7"
       />
       <span aria-live="polite" className="min-w-16 shrink-0 whitespace-nowrap px-1 text-center font-mono text-2xs text-muted-foreground">
-        {statusText(query, index, count, capped)}
+        {statusText(query, index, count, capped, isCounting)}
       </span>
       <IconButton label={TEXT.previousMatch} icon={ChevronUp} onClick={() => onStep(-1)} disabled={count === 0} />
       <IconButton label={TEXT.nextMatch} icon={ChevronDown} onClick={() => onStep(1)} disabled={count === 0} />
