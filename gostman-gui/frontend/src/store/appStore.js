@@ -3,9 +3,9 @@ import { devtools, persist } from 'zustand/middleware'
 import { mergeCookies, replaceCookie, setCookieSending, withoutCookie } from '../lib/auth/cookies'
 import { asArray, isPlainObject, parseJSON } from '../lib/dataUtils'
 import { DATA_TEXT } from '../lib/dataText'
-import { APP_STORE_TEXT } from '../lib/appStoreText'
 import { DIALOG_TEXT } from '../lib/shell/dialogText'
 import { TAB_DRAFTS_KEY, isStorageFull, readSeenVersion, writeSeenVersion } from '../lib/storage/storage'
+import { clearSaveFailure, registerRetry, reportSaveFailure } from '../lib/storage/saveHealth'
 import { APP_VERSION } from '../lib/appVersion'
 import { messageOf } from '../lib/response/responseError'
 import { updatedNotice } from '../lib/features/updatedNotice'
@@ -47,9 +47,9 @@ const DEFAULT_REQUEST_PANEL = 'params'
 const EMPTY_VARIABLES = '{}'
 const TAB_ID_PREFIX = 'tab-'
 
-const persistenceFailureMessage = (error) => (isStorageFull(error)
-  ? DATA_TEXT.tabsNotStored(error.room)
-  : APP_STORE_TEXT.saveFailed(messageOf(error)))
+const DRAFTS_SAVE_KEY = 'tabDrafts'
+
+const persistenceFailureMessage = (error) => (isStorageFull(error) ? DATA_TEXT.tabsNotStored(error.room) : messageOf(error))
 
 
 const MAX_CLOSED_TABS = 10
@@ -77,17 +77,20 @@ const isReusableTab = (tab) => !isFlowTab(tab) && !isSpecTab(tab) && isBlankRequ
 
 const flowWithId = (flows, id) => flows.find((flow) => flow.id === id)
 
-const refreshFlowTabs = (tabs, before, after) => tabs.map((tab) => {
-  const current = isFlowTab(tab) && flowWithId(after, tab.flowId)
-  return current && !isFlowDirty(tab.flowDraft, flowWithId(before, tab.flowId)) ? { ...tab, flowDraft: current } : tab
-})
-
 const specWithId = (specs, id) => specs.find((spec) => spec.id === id)
 
-const refreshSpecTabs = (tabs, before, after) => tabs.map((tab) => {
-  const current = isSpecTab(tab) && specWithId(after, tab.specId)
-  return current && !isSpecDirty(tab.specDraft, specWithId(before, tab.specId)) ? { ...tab, specDraft: current } : tab
+const refreshDocumentTabs = ({ isTab, idOf, draftKey, lookup, isDirty }) => (tabs, before, after) => tabs.map((tab) => {
+  const current = isTab(tab) && lookup(after, idOf(tab))
+  if (!current) return tab
+  const previous = lookup(before, idOf(tab))
+  if (!isDirty(tab[draftKey], previous)) return { ...tab, [draftKey]: current, diskChange: null }
+  const changedUnderDraft = isDirty(current, previous)
+  return { ...tab, diskChange: isDirty(tab[draftKey], current) && (changedUnderDraft || tab.diskChange) ? current : null }
 })
+
+const refreshFlowTabs = refreshDocumentTabs({ isTab: isFlowTab, idOf: (tab) => tab.flowId, draftKey: 'flowDraft', lookup: flowWithId, isDirty: isFlowDirty })
+
+const refreshSpecTabs = refreshDocumentTabs({ isTab: isSpecTab, idOf: (tab) => tab.specId, draftKey: 'specDraft', lookup: specWithId, isDirty: isSpecDirty })
 
 const FIRST_TAB = createTab(`${TAB_ID_PREFIX}1`)
 
@@ -345,8 +348,6 @@ function placedByTime(history, entry) {
   return index < 0 ? [...history, entry] : [...history.slice(0, index), entry, ...history.slice(index)]
 }
 
-let reportStorageFailure = () => {}
-
 const WRITE_DELAY_MS = 400
 const pendingWrites = new Map()
 let writeTimer = 0
@@ -373,15 +374,19 @@ const serialize = (value) => {
   return skeleton.slice(0, at) + tabs.map(tabJson).join(',') + skeleton.slice(at)
 }
 
+const reportStorageFailure = (error) => reportSaveFailure(DRAFTS_SAVE_KEY, persistenceFailureMessage(error))
+
 const failedWrite = (error) => {
   queuedState = null
   reportStorageFailure(error)
 }
 
+const savedWrite = () => clearSaveFailure(DRAFTS_SAVE_KEY)
+
 function flushWrites() {
   flushPendingEdits()
   clearTimeout(writeTimer)
-  const writes = [...pendingWrites].map(([name, value]) => draftSource.write(name, serialize(value)).catch(failedWrite))
+  const writes = [...pendingWrites].map(([name, value]) => draftSource.write(name, serialize(value)).then(savedWrite, failedWrite))
   pendingWrites.clear()
   return Promise.all(writes)
 }
@@ -466,7 +471,6 @@ export const useAppStore = create(
         closedTabs: [],
         specLinks: {},
         besideTabId: '',
-        persistenceFailureReported: false,
         treeClipboard: null,
         notice: updatedNotice(readSeenVersion()),
         revealTarget: null,
@@ -544,11 +548,12 @@ export const useAppStore = create(
         patchOpenRequest: (id, changes) => set((state) => ({
           tabs: mapTabRequests(state.tabs, (request) => (request.id === id ? { ...request, ...changes } : request)),
         })),
-        resolveDiskChange: (tabId, loadsDisk) => set((state) => mapTab(state, tabId, (tab) => (
-          loadsDisk && tab.diskChange
-            ? { ...tab, request: tab.diskChange, formValues: currentFormValues(tab.formValues, tab.diskChange.vars), bodyDrafts: {}, diskChange: null }
-            : { ...tab, diskChange: null }
-        ))),
+        resolveDiskChange: (tabId, loadsDisk) => set((state) => mapTab(state, tabId, (tab) => {
+          if (!loadsDisk || !tab.diskChange) return { ...tab, diskChange: null }
+          if (isFlowTab(tab)) return { ...tab, flowDraft: tab.diskChange, diskChange: null }
+          if (isSpecTab(tab)) return { ...tab, specDraft: tab.diskChange, diskChange: null }
+          return { ...tab, request: tab.diskChange, formValues: currentFormValues(tab.formValues, tab.diskChange.vars), bodyDrafts: {}, diskChange: null }
+        })),
 
         addFolder: (name, parentId = '') => set((state) => ({
           folders: [
@@ -851,13 +856,6 @@ export const useAppStore = create(
           set({ [list]: environments, [active]: activeId })
           return { skipped: skippedNames, joined: joinedNames }
         },
-
-
-        reportPersistenceFailure: (error) => {
-          if (get().persistenceFailureReported) return
-          set({ persistenceFailureReported: true })
-          get().showAlert(APP_STORE_TEXT.saveFailedTitle, persistenceFailureMessage(error), DIALOG_TEXT.ok, 'warning')
-        },
       }),
       {
         name: TAB_DRAFTS_KEY,
@@ -887,7 +885,10 @@ export const useAppStore = create(
   )
 )
 
-reportStorageFailure = (error) => useAppStore.getState().reportPersistenceFailure(error)
+registerRetry(DRAFTS_SAVE_KEY, () => {
+  queuedState = null
+  useAppStore.setState({})
+})
 
 export function restoreTabDrafts(source) {
   draftSource = source

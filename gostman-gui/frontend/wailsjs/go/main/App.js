@@ -614,6 +614,10 @@ export function SetSecretConnectionEnabled(arg1, arg2) {
   return window['go']['main']['App']['SetSecretConnectionEnabled'](arg1, arg2);
 }
 
+export function SetUnsavedWork(arg1) {
+  return window['go']['main']['App']['SetUnsavedWork'](arg1);
+}
+
 export function ShareSiblingOrder() {
   return window['go']['main']['App']['ShareSiblingOrder']();
 }

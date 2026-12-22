@@ -247,7 +247,7 @@ The **Specs** tab of the sidebar lists the OpenAPI specs you write in Gostman, s
 
 **Save** writes the spec. In a workspace folder it is the file `specs/<name>.yaml` or `specs/<name>.json`, named after the spec, so it is committed with the rest of the workspace and edits made in another editor or by `git pull` show up within a few seconds. A `specs` folder that holds requests, made by an earlier version, stays a folder of requests, and specs cannot be saved in that workspace until it is renamed. In app storage and in the browser, specs are kept with the rest of your data. They are not part of a Gostman export.
 
-To start from an existing spec, use the plus button of the **Specs** list: **Import from a file** reads a `.yaml`, `.yml` or `.json` file, and **Import from an address** fetches one. The spec is checked first, so a file that is not an OpenAPI or Swagger spec is refused. The list menu of each spec has **Rename**, **Duplicate** and **Delete**.
+To start from an existing spec, use the plus button of the **Specs** list: **Import from a file** reads a `.yaml`, `.yml` or `.json` file, and **Import from an address** fetches one. The spec is checked first, so a file that is not an OpenAPI or Swagger spec is refused. The list menu of each spec has **Rename**, **Duplicate** and **Delete**; a deleted spec goes to **Recently deleted** and can be restored from there.
 
 The toolbar hands the open spec to the features described below:
 

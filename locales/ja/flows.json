@@ -198,7 +198,6 @@
     "copyName": "{{name}}のコピー",
     "remove": "削除",
     "deleteTitle": "フローを削除",
-    "deleteMessage": "フロー「{{name}}」を削除しますか？この操作は元に戻せません。",
     "actions": "{{name}}の操作",
     "saved": "「{{name}}」を保存しました。",
     "saveFailed": "フローを保存できませんでした",

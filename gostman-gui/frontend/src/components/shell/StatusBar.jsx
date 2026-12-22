@@ -14,6 +14,7 @@ import { DataNotices } from "../data/DataNotices"
 import { ResizeGrip } from "./WindowResize"
 import { STATUS_ITEM_CLASS, StatusItem } from "./StatusItem"
 import { LiveTray } from "./LiveTray"
+import { SaveStatus } from "./SaveStatus"
 import { ToolTray } from "../tools/ToolTray"
 
 const gitLabel = (git) => (git.detached ? TEXT.detached : git.branch) + (git.changes.length > 0 ? ` (${git.changes.length})` : "")
@@ -35,6 +36,7 @@ export const StatusBar = memo(function StatusBar({ showsResizeGrip, tools, updat
         {!isBasic && git.hasFolder && <StatusItem icon={GitBranch} label={git.isRepo ? gitLabel(git) : TEXT.git} onClick={openGit} />}
         <ToolTray actions={tools} />
         <LiveTray actions={tools} />
+        <SaveStatus />
       </div>
       <div className="flex h-full items-center">
         {hasUnseenRelease && <StatusItem icon={Newspaper} label={FEATURES_TEXT.whatsNewTitle} title={FEATURES_TEXT.whatsNewDot(APP_VERSION)} className="text-primary" onClick={openWhatsNew} />}

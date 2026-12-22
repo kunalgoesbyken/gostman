@@ -27,8 +27,8 @@ const (
 	trustDeclined   = "trust was not granted"
 	trustTitle      = "Trust this folder?"
 	trustMessage    = "Trusting %s lets its requests and scripts read files on this computer, start programs and open raw network connections. Only trust a folder from a source you know."
-	trustYes        = "Yes"
-	trustNo         = "No"
+	answerYes       = "Yes"
+	answerNo        = "No"
 
 	renamedEnvironment = "The environment %q of %q is saved as %q, because a folder workspace keeps one list of environments and another one has the same name."
 )
@@ -464,11 +464,11 @@ func (a *App) confirmTrust(root string) (bool, error) {
 		Type:          wailsruntime.QuestionDialog,
 		Title:         trustTitle,
 		Message:       fmt.Sprintf(trustMessage, root),
-		Buttons:       []string{trustYes, trustNo},
-		DefaultButton: trustNo,
-		CancelButton:  trustNo,
+		Buttons:       []string{answerYes, answerNo},
+		DefaultButton: answerNo,
+		CancelButton:  answerNo,
 	})
-	return answer == trustYes, err
+	return answer == answerYes, err
 }
 
 func (a *App) TrustWorkspace() error {

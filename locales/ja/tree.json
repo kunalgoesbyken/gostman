@@ -54,8 +54,6 @@
     "deleteManyTitle": "選択した項目を削除",
     "requestCount_other": "{{count}}件のリクエスト",
     "folderCount_other": "{{count}}個のフォルダー",
-    "deleteManyMessage": "{{subject}}を削除しますか？この操作は元に戻せません。",
-    "deleteManyMessageFolders": "{{subject}}を削除しますか？削除するフォルダー内で選択していない項目は、1つ上の階層に移動します。この操作は元に戻せません。",
     "deleteManyFailed": "選択した項目を削除できませんでした",
     "moreTags": "+{{count}}",
     "more": "その他"

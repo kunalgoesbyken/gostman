@@ -25,7 +25,6 @@
     "renameRequest": "Rinomina richiesta",
     "requestName": "Nome della richiesta",
     "deleteRequest": "Elimina richiesta",
-    "deleteRequestMessage": "Eliminare \"{{name}}\"? L'operazione non può essere annullata.",
     "deleteFolder": "Elimina cartella",
     "deleteFolderEmpty": "Eliminare la cartella \"{{name}}\"? È vuota.",
     "deleteFolderToTop": "Eliminare la cartella \"{{name}}\"? Le sue {{requests}} e {{subfolders}} passano al livello principale.",

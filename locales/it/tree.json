@@ -66,8 +66,6 @@
     "folderCount_one": "{{count}} cartella",
     "folderCount_many": "{{count}} di cartelle",
     "folderCount_other": "{{count}} cartelle",
-    "deleteManyMessage": "Eliminare {{subject}}? L'operazione non può essere annullata.",
-    "deleteManyMessageFolders": "Eliminare {{subject}}? Tutto ciò che si trova in una cartella eliminata e che non hai selezionato sale di un livello. L'operazione non può essere annullata.",
     "deleteManyFailed": "Impossibile eliminare gli elementi selezionati",
     "moreTags": "+{{count}}",
     "more": "Altro"

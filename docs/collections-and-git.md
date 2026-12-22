@@ -60,7 +60,7 @@ Hold Ctrl (Command on macOS) and click rows to add or remove them from a selecti
 ![Four requests selected in the sidebar, the selection bar above the tree and the Move to folder menu listing the folders](../screenshots/multi-select.webp)
 
 - **Move to folder…** lists the folders, as the menu for one item does. The items keep their relative order, are added at the end of the folder and move as one step, so **Undo** (or Ctrl+Z) puts them all back. A folder is never moved into itself or one of its own subfolders; when a selected folder and something inside it are both selected, the folder moves with its contents.
-- **Delete** asks first and says how many requests and folders it will delete. As with a single folder, anything inside a deleted folder that you did not select moves up one level. This cannot be undone.
+- **Delete** asks first and says how many requests and folders it will delete. As with a single folder, anything inside a deleted folder that you did not select moves up one level. Every deleted item goes to [Recently deleted](#recently-deleted), and a message with **Undo** follows.
 - Drag one of the selected rows to move the whole selection to the place you drop it.
 - With the keyboard: Shift+Up Arrow and Shift+Down Arrow extend the selection, Ctrl+Space toggles the focused row, Ctrl+A selects every visible row, Delete deletes the selection and Esc clears it. The tree announces itself as a multi-select list to screen readers.
 - Right-click a selected row to get the same actions for the whole selection.
@@ -351,7 +351,7 @@ That is what makes them safe to merge: two people who comment on the same reques
 
 ## Recently deleted
 
-Deleting a request, a folder or an environment keeps a copy in **Recently deleted**, opened from the command palette. Each row shows what it was, when it was deleted and how many days are left; **Restore** puts it back (a request goes back into its folder if that folder still exists, a folder takes back the requests and subfolders it held when they are still where it left them) and the trash button removes it for good. **Empty bin** removes everything. Items are purged 30 days after deletion, the next time the bin is read or written.
+Deleting a request, a folder, an environment, a flow or an API spec keeps a copy in **Recently deleted**, opened from the command palette. This holds for every item of a multiple selection and when two deletes happen at the same time. If the bin cannot be written, for example because the disk is full, nothing is deleted and a message says why. After a delete, a short message offers **Undo**, which restores what was just deleted. The bin keeps at most 500 items, so one delete of more items than that is refused. Each row shows what it was, when it was deleted and how many days are left; **Restore** puts it back (a request goes back into its folder if that folder still exists, a folder takes back the requests and subfolders it held when they are still where it left them) and the trash button removes it for good. **Empty bin** removes everything. Items are purged 30 days after deletion, the next time the bin is read or written.
 
 The bin belongs to the storage you are using: the app data folder, a folder workspace (kept in `.gostman/trash/`, which has its own `.gitignore` so it never reaches Git) or the browser. Secret values are never copied into it; a restored secret variable keeps its secret mark and comes back empty. Deleting everything with **Delete all data** also clears the bin.
 

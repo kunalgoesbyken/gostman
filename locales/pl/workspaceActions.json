@@ -25,7 +25,6 @@
     "renameRequest": "Zmień nazwę żądania",
     "requestName": "Nazwa żądania",
     "deleteRequest": "Usuń żądanie",
-    "deleteRequestMessage": "Usunąć „{{name}}”? Tej operacji nie można cofnąć.",
     "deleteFolder": "Usuń folder",
     "deleteFolderEmpty": "Usunąć folder „{{name}}”? Jest pusty.",
     "deleteFolderToTop": "Usunąć folder „{{name}}”? Jego zawartość ({{requests}} i {{subfolders}}) zostanie przeniesiona na najwyższy poziom.",

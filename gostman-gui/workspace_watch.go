@@ -21,7 +21,7 @@ const (
 	reloadFailedLog  = "the workspace folder changed on disk but could not be reloaded: %v"
 )
 
-var watchedExtensions = []string{".yaml", ".yml"}
+var watchedExtensions = []string{".yaml", ".yml", ".json"}
 
 type fileStamp struct {
 	size     int64

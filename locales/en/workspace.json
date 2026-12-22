@@ -54,6 +54,8 @@
     "diskReloadedWithProblems_one": "Files changed on disk were reloaded. {{count}} file could not be read; choose Reload from disk to see which.",
     "diskReloadedWithProblems_other": "Files changed on disk were reloaded. {{count}} files could not be read; choose Reload from disk to see which.",
     "diskChanged": "This request changed on disk while you were editing it.",
+    "diskChangedFlow": "This flow changed on disk while you were editing it.",
+    "diskChangedSpec": "This API spec changed on disk while you were editing it.",
     "vanished": "This request is no longer in the collection, for example after a Git pull, a branch switch or a restore. Save to add it back, or close the tab.",
     "keepMine": "Keep my edits",
     "loadTheirs": "Load from disk",

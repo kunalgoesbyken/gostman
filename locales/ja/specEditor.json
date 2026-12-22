@@ -11,7 +11,6 @@
     "renameTitle": "API仕様の名前を変更",
     "nameLabel": "名前",
     "deleteTitle": "API仕様を削除",
-    "deleteMessage": "API仕様「{{name}}」を削除しますか？この操作は元に戻せません。",
     "closeTitle": "API仕様を閉じる",
     "closeMessage": "「{{name}}」には未保存の変更があります。閉じる前に保存しますか？",
     "dontSave": "保存しない",

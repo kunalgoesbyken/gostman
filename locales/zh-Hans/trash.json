@@ -2,7 +2,6 @@
   "trash": {
     "title": "最近删除",
     "command": "最近删除",
-    "commandDescription": "恢复你删除的请求、文件夹或环境",
     "commandKeywords": "trash bin restore undo recover 回收站 恢复 撤销",
     "empty": "最近没有删除任何内容。",
     "note_other": "已删除的项目会保留 {{count}} 天。机密值不会保留；恢复的机密变量为空。",
@@ -21,7 +20,6 @@
     "emptyBinMessage": "回收站中的所有内容都将被永久删除。",
     "emptyBinConfirm": "清空回收站",
     "readFailed": "无法读取回收站：{{detail}}",
-    "saveFailed": "无法将已删除的项目保留在回收站中：{{detail}}",
     "restoreFailed": "无法恢复该项目：{{detail}}",
     "unnamed": "未命名"
   }

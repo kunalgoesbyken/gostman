@@ -54,6 +54,7 @@ import {
   SaveRequests,
   SaveScopes,
   SaveSettings,
+  SetUnsavedWork,
   ShareSiblingOrder,
   ScanSecrets,
   ScriptModules,
@@ -164,6 +165,7 @@ export const desktopBackend = {
   saveCollectionSettings: (settings) => SaveCollectionSettings(settings),
   shareOrder: () => ShareSiblingOrder(),
   saveCookies: (cookies) => SaveCookies(JSON.stringify(cookies)),
+  setUnsavedWork: (unsaved) => SetUnsavedWork(unsaved),
   tabDrafts: localRecords(window.localStorage),
   trash: { read: () => ReadTrash(), write: (text) => WriteTrash(text) },
   responses: {

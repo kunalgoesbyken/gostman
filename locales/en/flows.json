@@ -211,7 +211,7 @@
     "copyName": "{{name}} copy",
     "remove": "Delete",
     "deleteTitle": "Delete flow",
-    "deleteMessage": "Delete the flow \"{{name}}\"? This can't be undone.",
+    "deleteMessage": "Delete the flow \"{{name}}\"? It moves to Recently deleted, where you can restore it.",
     "actions": "Actions for {{name}}",
     "saved": "\"{{name}}\" was saved.",
     "saveFailed": "Could not save the flow",
