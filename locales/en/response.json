@@ -27,7 +27,8 @@
     "blocked": "Address blocked",
     "restricted": "Folder not trusted",
     "unavailable": "Not available in the web app",
-    "relay": "Relay problem"
+    "relay": "Relay problem",
+    "signin": "Sign-in needed"
   },
   "response": {
     "copyBaseUrl": "Copy base URL",
@@ -119,6 +120,17 @@
     },
     "viewAsFailed": "This body could not be read as {{type}}, so it is shown as plain text.",
     "checksPassed": "{{passed}} of {{total}} checks passed",
+    "hints": {
+      "signInPage": "The server redirected this request to a sign-in page ({{address}}), so this is that page and not your data. The request most likely lacks valid credentials.",
+      "unauthorized": "The server answered 401: this request has no valid credentials. Check the token or password on the Auth tab.",
+      "unauthorizedChallenge": "The server answered 401 and said \"{{challenge}}\". Check the token or password on the Auth tab.",
+      "unauthorizedRenewed": "The server answered 401 even though the OAuth 2 token had just been renewed. Check the scope and the account on the Auth tab.",
+      "unsupportedType": "The server does not accept the content type this request sent ({{type}}). Change the body type on the Body tab.",
+      "unsupportedNoType": "The server does not accept this request, which sent no Content-Type. Choose a body type on the Body tab.",
+      "accepts": "The server accepts: {{types}}.",
+      "openBody": "Open Body",
+      "showRedirects": "Show redirects"
+    },
     "history": {
       "menu": "Earlier responses",
       "menuCount_one": "{{count}} earlier response",
@@ -245,6 +257,7 @@
     "getDesktopApp": "Get the desktop app",
     "blockedHintSelfHosted": "This server blocks localhost and private addresses. Start gostman serve with --allow-private to allow them, or use the desktop app, which sends requests directly.",
     "openSettings": "Open Settings",
+    "openAuth": "Open Auth",
     "retry": "Try again",
     "retryWithoutVerification": "Send again without certificate checks",
     "withoutVerificationNotice": "Sent without certificate checks, this once. The request still checks certificates.",

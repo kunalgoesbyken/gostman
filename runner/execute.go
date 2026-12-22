@@ -515,7 +515,7 @@ func (s *session) dispatch(ctx context.Context, request Request) (exchange, erro
 	}
 
 	request, dropped := s.vetted(request)
-	request, err = s.withFreshToken(ctx, request)
+	request, isRenewed, err := s.withFreshToken(ctx, request)
 	if err != nil {
 		outcome.withheld = append(dropped, heldBy(err)...)
 		outcome.stop(err.Error())
@@ -530,6 +530,20 @@ func (s *session) dispatch(ctx context.Context, request Request) (exchange, erro
 	}
 	if err := s.keepCookies(request, outcome.response.Cookies); err != nil {
 		return outcome, err
+	}
+	if !isRenewed && s.isRefusedToken(request, outcome.response) {
+		request, err = s.renewRefusedToken(ctx, request)
+		if err != nil {
+			outcome.stop(err.Error())
+			return outcome, nil
+		}
+		outcome.response, err = s.transmit(ctx, request)
+		if err != nil {
+			return outcome, err
+		}
+		if err := s.keepCookies(request, outcome.response.Cookies); err != nil {
+			return outcome, err
+		}
 	}
 	if outcome.response.Error != "" {
 		return outcome, nil

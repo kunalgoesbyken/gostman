@@ -25,6 +25,7 @@ import { GRAPHQL_METHOD } from "../../lib/request/request"
 import { GRPC_PANEL, isBlankMessage } from "../../lib/grpc/grpc"
 import { STREAM_IDLE, selectGrpcStream, useGrpcStreamStore } from "../../lib/grpc/grpcSessions"
 import { AUTH_INHERIT, countInheritedHeaders, inheritedAuthLayer } from "../../lib/request/inheritance"
+import { hasLostSecret } from "../../lib/auth/authSecrets"
 import { MCP_PANEL } from "../../lib/mcp/mcp"
 import { appDefaultDepth } from "../../lib/json/jsonDepth"
 import { readParamRows } from "../../lib/request/queryString"
@@ -136,6 +137,7 @@ export const RequestTabs = memo(function RequestTabs({
   const { url, queryParams, headers, body, bodyType, auth, options, method, extractors, assertions, examples, preScript, postScript, vars, notes } = activeRequest
   const authSource = useAppStore((state) => inheritedAuthLayer(state, activeRequest.folderId)?.name ?? null)
   const authSourceType = useAppStore((state) => inheritedAuthLayer(state, activeRequest.folderId)?.settings.auth.type ?? null)
+  const hasLostSecretNote = useAppStore((state) => hasLostSecret(state.tabs.find((tab) => tab.id === tabId)))
   const isSocket = useMemo(() => isSocketAddress(url, variables), [url, variables])
   const kind = requestKind(activeRequest, isSocket)
   const isGraphQL = method === GRAPHQL_METHOD
@@ -285,7 +287,8 @@ export const RequestTabs = memo(function RequestTabs({
               auth={auth}
               tokenRequest={tokenRequest}
               actions={actions}
-              inheritance={{ source: authSource, sourceType: authSourceType, noAuthValue: "" }}
+              inheritance={{ source: authSource, sourceType: authSourceType, noAuthValue: "", warnsUnused: true }}
+              hasLostSecret={hasLostSecretNote}
               onChange={(next) => onUpdateRequest({ auth: next })}
             />
           </Suspense>

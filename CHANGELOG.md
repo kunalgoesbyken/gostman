@@ -64,6 +64,11 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - A path with a non-ASCII or other special character (`ü`, `|`, `{`) no longer turns `%2F` into `/` when the request is sent.
 - Postman, OpenAPI, HAR, `.http` and Hurl exports no longer drop headers set on a folder or the collection.
 - Number, date and `localeCompare` formatting in `gostman run` scripts now matches the app.
+- An OAuth 2.0 token is kept after you reload the page or restart the app. The default environment now has a fixed identity. A token saved by an earlier version may need one more sign-in.
+- When a server answers 401 to a token that looked valid, Gostman asks for a new token once and sends the request again, in the app, the Runner and `gostman run`. Requests that change data are only repeated when the server says it refused the sign-in, and a second 401 is shown as it is.
+- Many requests that run together share one token renewal instead of using a single-use refresh token several times.
+- When the provider refuses to renew a token, the response says the sign-in has ended and offers an Open Auth button; the CLI prints the same in plain words.
+- A secret typed into a request that is not saved is not kept after a reload; the Auth tab now says so instead of showing an empty field with no explanation.
 
 ### Changed
 
@@ -106,6 +111,8 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - A new variable is saved next to its alphabetical neighbour, so two people adding different variables to one environment usually merge cleanly. A list you ordered yourself keeps your order.
 - A request or environment file with Git conflict markers now says so, names the line and explains how to keep both requests.
 - The first save of a hand-written file changes only the lines you edited; quotes, comments, line endings and `|` blocks stay as written.
+- A new request created in a folder or collection that sets authentication starts on Inherit. An older request set to No auth in such a folder says so on its Auth tab and offers Inherit.
+- A new request gets a name like `GET /users/7` the first time you save it, unless you typed a name. A user name or password in the address is left out of it.
 
 ### Added
 
@@ -136,6 +143,7 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - The response panel shows the status and text of a slow or streaming response while it arrives, and **Cancel** keeps what arrived.
 - Scripts in `gostman run`, the runner and the MCP server now have `URL`, `structuredClone`, `TextEncoder`, `TextDecoder`, `performance.now()`, `queueMicrotask`, `AbortController`, `Blob`, `crypto.getRandomValues` and a small English `Intl`, so a script gives the same result in the app and on the command line. The docs list what is still app-only.
 - `gostman init` and new folder workspaces add a `.gitattributes` line so the list of agent-made requests merges without conflicts.
+- A note next to the response explains the likely cause of a redirect to a sign-in page, a 401 or a 415, with a button to the Auth, Timeline or Body tab.
 
 ## [1.34.1] - 2026-12-17
 

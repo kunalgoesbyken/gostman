@@ -11,9 +11,9 @@ import { messageOf } from '../lib/response/responseError'
 import { updatedNotice } from '../lib/features/updatedNotice'
 import { ENVIRONMENT_TEXT } from '../lib/variables/environmentText'
 import { DEFAULT_SETTINGS, normalizeSettings } from '../lib/auth/network'
-import { isBlankScope, normalizeFolder, normalizeScopeSettings, updatedScope } from '../lib/request/inheritance'
+import { AUTH_INHERIT, AUTH_NONE, inheritedAuthLayer, isBlankScope, normalizeFolder, normalizeScopeSettings, updatedScope } from '../lib/request/inheritance'
 import { normalizeRequest } from '../lib/request/request'
-import { knownSecretPaths, withoutAuthSecrets } from '../lib/auth/authSecrets'
+import { knownSecretPaths, untouchedPaths, withoutAuthSecrets } from '../lib/auth/authSecrets'
 import { openableRequest } from '../lib/request/links'
 import { LINK_TEXT } from '../lib/tree/treeText'
 import { callsOf, compactCall, keptWithin, newestFirst, recordCall } from '../lib/response/callHistory'
@@ -160,6 +160,11 @@ const withSavedExamples = (tabs, requests) => {
   ))
 }
 
+const startingAuth = (state, folderId) => {
+  const source = inheritedAuthLayer(state, folderId)
+  return source && source.settings.auth.type !== AUTH_NONE ? { auth: { type: AUTH_INHERIT } } : {}
+}
+
 const appendTab = (state, request, isPreview = false, historyId = '') => {
   const tab = createTab(`${TAB_ID_PREFIX}${state.nextTabId}`, request, isPreview, historyId)
   return { tabs: [...state.tabs, tab], activeTabId: tab.id, nextTabId: state.nextTabId + 1 }
@@ -177,6 +182,8 @@ const tabsWithDocument = (state, isHolder, createDocumentTab) => {
 const tabsWithFlow = (state, flow) => tabsWithDocument(state, (tab) => tab.flowId === flow.id, (id) => createFlowTab(id, flow))
 
 const tabsWithSpec = (state, spec) => tabsWithDocument(state, (tab) => tab.specId === spec.id, (id) => createSpecTab(id, spec))
+
+export const DEFAULT_ENVIRONMENT_ID = 'default'
 
 export const createEnvironment = (name, variables = EMPTY_VARIABLES, folderId = '') => ({
   id: createId('env'), name, variables, color: '', extends: '', meta: EMPTY_VARIABLES, folderId, protected: false,
@@ -205,7 +212,7 @@ const restoreEnvironments = (data) => {
   const environments = asArray(data.environments).filter((environment) => environment?.id)
   return environments.length > 0
     ? environments
-    : [createEnvironment(ENVIRONMENT_TEXT.defaultName, data.variables || EMPTY_VARIABLES)]
+    : [{ ...createEnvironment(ENVIRONMENT_TEXT.defaultName, data.variables || EMPTY_VARIABLES), id: DEFAULT_ENVIRONMENT_ID }]
 }
 
 const mapEnvironment = (state, id, update) => ({
@@ -679,7 +686,7 @@ export const useAppStore = create(
 
         setActiveTab: (tabId) => set({ activeTabId: tabId }),
         setBesideTab: (tabId) => set({ besideTabId: tabId }),
-        newTab: (folderId = '') => set((state) => appendTab(state, { folderId })),
+        newTab: (folderId = '') => set((state) => appendTab(state, { folderId, ...startingAuth(state, folderId) })),
         openRequestTab: (request, { preview = false, historyId = '' } = {}) => {
           const { request: opened, problem } = openableRequest(request, get().requests)
           if (problem) {
@@ -720,6 +727,7 @@ export const useAppStore = create(
             ...tab,
             isPreview: false,
             request: { ...tab.request, ...updates },
+            ...(tab.strippedAuth && Object.hasOwn(updates, 'auth') && { strippedAuth: untouchedPaths(tab.strippedAuth, tab.request.auth, updates.auth) }),
             ...(Object.hasOwn(updates, 'vars') && { formValues: currentFormValues(tab.formValues, updates.vars) }),
           }))
         )),

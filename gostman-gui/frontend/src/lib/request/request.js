@@ -10,6 +10,7 @@ export const AUTH_BEARER = 'bearer'
 export const AUTH_API_KEY = 'apikey'
 export const AUTH_OAUTH2 = 'oauth2'
 export const AUTH_AWS = 'awsv4'
+export const AUTH_INHERIT = 'inherit'
 export const GRANT_CLIENT_CREDENTIALS = 'client_credentials'
 
 const DEFAULT_AUTH = DEFAULT_FIELDS.auth
@@ -27,6 +28,8 @@ function defaultRequest() {
   if (namedDefaults.name !== name) namedDefaults = { ...DEFAULT_FIELDS, name }
   return namedDefaults
 }
+
+const blankFor = (request) => ({ folderId: request.folderId, ...(startsInherited(request) && { auth: { type: AUTH_INHERIT } }) })
 
 export const normalizeAuth = (raw) => ({ ...DEFAULT_AUTH, ...raw, oauth2: { ...DEFAULT_OAUTH2, ...raw?.oauth2 } })
 
@@ -58,8 +61,10 @@ export function compactRequest(request) {
   }
 }
 
+export const startsInherited = (request) => request.auth?.type === AUTH_INHERIT
+
 export const isUntouchedRequest = (request) => (
-  JSON.stringify(compactRequest(normalizeRequest(request))) === JSON.stringify(compactRequest(normalizeRequest({ folderId: request.folderId })))
+  JSON.stringify(compactRequest(normalizeRequest(request))) === JSON.stringify(compactRequest(normalizeRequest(blankFor(request))))
 )
 
 export function toEngineRequest(request, variables, cookies = []) {

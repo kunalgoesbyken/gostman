@@ -24,7 +24,7 @@ The request bar sits above the request tabs.
 | HTTP method | Shown for HTTP, Server-Sent Events and SOAP: GET, POST, PUT, DELETE, PATCH, HEAD or OPTIONS. |
 | Request URL | Accepts `{{variables}}`. Pasting a curl command fills the request from it, see [Pasting curl commands](#pasting-curl-commands). Press Enter to send. |
 | Send | Sends the request. While a request is running the button becomes Cancel. |
-| Save | Saves the request. |
+| Save | Saves the request. A new request that still has the name New request is named from its method and path when you first save it, for example `GET /api/item/7`; a name you typed stays. |
 | Code | Opens the code generator. See [Code generation](#code-generation). |
 | Load test | Desktop app only, and not shown for gRPC and MCP requests. Opens the Load test dialog for this request. See [Load test](runner-load-and-scan.md#load-test). |
 
@@ -134,7 +134,7 @@ Details:
 The Type list in the Auth tab holds these choices:
 
 - Inherit, which uses the auth of the folder or collection. See [Folder and collection settings](folder-settings.md).
-- No auth. A request set to No auth is sent without authentication. New requests start with No auth.
+- No auth. A request set to No auth is sent without authentication. New requests start with No auth, or with Inherit when the folder they are created in (or the collection) sets an auth; see [Folder settings](folder-settings.md).
 - Basic: Username and Password.
 - Bearer token: Token.
 - API key: Key, Value and Add to (Header or Query params).
@@ -167,6 +167,8 @@ The code snippets of cURL (`--negotiate -u :`) and PowerShell (`-UseDefaultCrede
 
 ![The Auth tab set to JWT Bearer with HS256, a masked secret, a JSON payload that uses {{user_id}} and {{$timestamp}}, a kid header field and the Authorization header placement](../screenshots/auth-jwt.webp)
 
+A password, token or secret that you type into a request that is not saved is not written to the open-tabs record, so it is gone after you reload the page or restart the app. The Auth tab then says that it was not kept; save the request to keep it (a saved request keeps its secrets, and a value you pasted into a saved request but did not save comes back as the saved one).
+
 Password, token and secret fields accept `{{variables}}` like other fields, with the same suggestions and colours. A value made only of placeholders, such as `{{token}}`, stays readable; a value with typed text in it is masked, and the eye button shows it. Auth overrides a header or parameter of the same name.
 
 OAuth 2.0 has these fields:
@@ -187,7 +189,9 @@ Get token requests a token and Clear token removes it. The panel shows whether a
 
 The Implicit grant (`response_type=token`) takes the access token straight from the sign-in answer, so it has no token URL, client secret, PKCE or refresh token. Gostman checks that the answer carries the `state` it sent, keeps the token until the `expires_in` the provider reported (no expiry is shown when it reports none), and asks you to choose Get token again after that. The provider returns the token in the part of the address after `#`, which a browser never sends to a server: the desktop app opens its sign-in page in your browser, and a small page on `localhost` reads that part and hands it to the app; the web version reads it in the pop-up. Register the same Callback URL as for Authorization code. OAuth 2.1 drops this grant, so use Authorization code with PKCE when the provider offers it.
 
-A token belongs to the environment that was active when it was fetched or typed in. After you switch environments it is not sent: the panel says so, a client credentials or password token is fetched again for the new environment, and the other grants ask you to choose Get token. Tokens saved by an earlier version of Gostman have no environment, so they are treated the same way once.
+A token belongs to the environment that was active when it was fetched or typed in. After you switch to another environment, it is not sent: the panel says so, a client credentials or password token is fetched again for the new environment, and the other grants ask you to choose Get token. The default environment keeps the same identity when you reload or restart, so its tokens stay. A token saved by an earlier version, which gave the unsaved default environment a new identity at every start, needs one more sign-in.
+
+A token is renewed before it is sent when it has expired, using the refresh token when there is one. When a server still answers `401` to a token that looked valid (revoked early, or a provider that reports no expiry), Gostman asks for a new token once and sends the request again, in the app, in the Runner and in `gostman run`. Requests that change data (`POST`, `PATCH`, GraphQL) are sent again only when the `401` carries a `WWW-Authenticate` header, which is how a server says it refused the request for its credentials; `GET`, `HEAD`, `OPTIONS`, `PUT` and `DELETE` are sent again either way. A second `401` is shown as it is, and requests that run together share one renewal, so a refresh token that works only once is not used twice. When the provider refuses to renew, the response says the sign-in has ended and the **Open Auth** button goes to the place where Get token is.
 
 ### AWS profiles
 
@@ -354,6 +358,14 @@ Gostman keeps the responses of each request in its [history](#history), so they 
 | Console | The request completed | Output of `console.log()` in scripts. |
 | Visualize | A script called `visualize()` | See [Visualize](#visualize). |
 | Calls | A response is shown, or the request has calls | The summary, chart, filters and list of every send of the request, with a count. Always the last tab. See [Calls](#calls). |
+
+### Hints under the tabs
+
+A note with a button appears above the body when the answer points to its likely cause. It is shown only for these answers:
+
+- **401.** The server refused the request for lack of valid credentials. The note quotes the `WWW-Authenticate` header when there is one, and **Open Auth** goes to the Auth tab, or to the Auth settings of the folder the request inherits from. When an OAuth 2.0 token had just been renewed, it says the server refused the new token too.
+- **415.** The server does not accept the content type the request sent. The note names the `Content-Type` that was sent (or says there was none), adds what the server accepts when it names that in `Accept-Post`, `Accept-Patch` or `Accept`, and **Open Body** goes to the Body tab.
+- **A redirect to a sign-in page.** The request was redirected to an address such as `/login` or `/signin`, or to a page with a password field, and the answer is that page. **Open Auth** goes to the Auth tab and **Show redirects** to the Timeline tab. A request that itself asks for a sign-in address gets no note.
 
 ### Body views
 
