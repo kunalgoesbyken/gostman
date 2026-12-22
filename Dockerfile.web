@@ -9,6 +9,7 @@ COPY locales /src/locales
 COPY screenshots /src/screenshots
 COPY editors/vscode/media/screenshots/send-dark.png /src/editors/vscode/media/screenshots/send-dark.png
 COPY engine/variables.json engine/conditions.json /src/engine/
+COPY workspace/request_defaults.json /src/workspace/
 COPY redact/sensitive_words.json redact/credential_headers.json /src/redact/
 COPY scan/placeholder_words.json scan/token_formats.json /src/scan/
 COPY scripts/install.sh scripts/install.ps1 /src/scripts/
