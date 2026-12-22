@@ -77,15 +77,18 @@ export function UnresolvedNotice({ response, tabId }) {
   const vars = useAppStore((state) => state.tabs.find((tab) => tab.id === tabId)?.request?.vars)
   const names = response?.unresolved
   const requiredEmpty = response?.requiredEmpty
+  const emptySecrets = response?.emptySecrets
   const { offNames, otherNames } = useMemo(() => {
     const off = switchedOffNames(vars)
     const listed = hasUnresolved(names) ? names : []
     return { offNames: listed.filter((name) => off.includes(name)), otherNames: listed.filter((name) => !off.includes(name)) }
   }, [vars, names])
   const source = useMemo(() => (otherNames.length > 0 ? findSource(requests, otherNames) : null), [requests, otherNames])
-  if (!hasUnresolved(names) && !hasUnresolved(requiredEmpty)) return null
+  if (!hasUnresolved(names) && !hasUnresolved(requiredEmpty) && !hasUnresolved(emptySecrets)) return null
   return (
     <Notice tone="warning" icon={Braces} role="status">
+      {hasUnresolved(emptySecrets) && <UnresolvedNames names={emptySecrets} lead={UNRESOLVED_TEXT.emptySecrets(emptySecrets.length)} />}
+      {hasUnresolved(emptySecrets) && (hasUnresolved(requiredEmpty) || hasUnresolved(names)) && ' '}
       {hasUnresolved(requiredEmpty) && <UnresolvedNames names={requiredEmpty} lead={UNRESOLVED_TEXT.requiredEmpty(requiredEmpty.length)} />}
       {hasUnresolved(requiredEmpty) && hasUnresolved(names) && ' '}
       {otherNames.length > 0 && <UndefinedHint names={otherNames} isFailed={Boolean(response.error)} source={source} />}

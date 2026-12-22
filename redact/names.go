@@ -13,8 +13,12 @@ const Masked = "***"
 var sensitiveWordsJSON []byte
 
 type sensitiveNames struct {
-	Contains []string `json:"contains"`
-	Exact    []string `json:"exact"`
+	Contains  []string `json:"contains"`
+	Exact     []string `json:"exact"`
+	Words     []string `json:"words"`
+	Ambiguous []string `json:"ambiguous"`
+	Nouns     []string `json:"credentialNouns"`
+	Schemes   []string `json:"schemes"`
 }
 
 var sensitiveWords = loadSensitiveWords()
@@ -32,12 +36,7 @@ func IsSensitiveName(name string) bool {
 	if slices.Contains(sensitiveWords.Exact, strings.TrimSpace(lowered)) {
 		return true
 	}
-	for _, word := range sensitiveWords.Contains {
-		if strings.Contains(lowered, word) {
-			return true
-		}
-	}
-	return false
+	return containsAny(lowered, sensitiveWords.Contains) || hasWord(name, sensitiveWords.Words)
 }
 
 //go:embed credential_headers.json

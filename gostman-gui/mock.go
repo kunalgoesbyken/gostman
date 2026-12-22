@@ -43,6 +43,9 @@ func (a *App) MockConfig() (mock.Config, error) {
 }
 
 func (a *App) SaveMockConfig(config mock.Config) error {
+	if err := requireReachableFolder(); err != nil {
+		return err
+	}
 	return mock.SaveConfig(mockConfigPath(), config)
 }
 

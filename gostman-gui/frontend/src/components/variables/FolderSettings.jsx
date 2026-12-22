@@ -28,7 +28,7 @@ import { ENVIRONMENT_TEXT } from "../../lib/variables/environmentText"
 import { hasCollectionLists, holdsCollections, isCollectionFolder, ownsCollectionVariables } from "../../lib/variables/environmentScope"
 import { CONDITIONS_TEXT } from "../../lib/conditions/conditionsText"
 import { FOLDER_SETTINGS_TEXT as TEXT } from "../../lib/request/folderSettingsText"
-import { AUTH_INHERIT, AUTH_NONE, ROOT_SETTINGS_ID, hasActiveSettings, inheritedAuthLayer, normalizeScopeSettings, settingsTitle } from "../../lib/request/inheritance"
+import { AUTH_INHERIT, AUTH_NONE, ROOT_SETTINGS_ID, SETTINGS_AUTH_TAB, hasActiveSettings, inheritedAuthLayer, normalizeScopeSettings, settingsTitle } from "../../lib/request/inheritance"
 import { cancelSignIn, clearToken, discoverIssuer, obtainToken } from "../../lib/auth/oauth"
 import { OAUTH_TEXT } from "../../lib/auth/oauthText"
 import { parseRows, serializeRows } from "../../lib/request/rows"
@@ -40,7 +40,7 @@ import { environmentEntries, withEntries } from "../../lib/variables/variableSco
 import { environmentForFolder, useAppStore, variableTextFor } from "../../store/appStore"
 
 const TAB_HEADERS = "headers"
-const TAB_AUTH = "auth"
+const TAB_AUTH = SETTINGS_AUTH_TAB
 const TAB_VARS = "vars"
 const TAB_PROTOBUF = "protobuf"
 const TAB_SCRIPT = "script"
@@ -304,7 +304,7 @@ function tabNote(tab) {
 const SETTINGS_WINDOW = toolWindow("folder-settings")
 
 export function FolderSettings({ backend, onTestProxy, git, comments, scope, EditorComponent, onClose }) {
-  const [tab, setTab] = useState(TAB_HEADERS)
+  const [tab, setTab] = useState(scope.tab ?? TAB_HEADERS)
   const { source, folder, isCollection, ownsCollectionList, rootNote, parentSource, parentSourceType, title } = useScope(scope)
   const isRestricted = useAppStore((state) => state.isRestricted)
   const update = useAppStore((state) => state.updateScopeSettings)

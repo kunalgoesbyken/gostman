@@ -62,6 +62,11 @@
       "generateCode": {
         "description": "Show the current request as code"
       },
+      "compareResponses": {
+        "label": "Compare with the previous response",
+        "description": "Show the last two responses of this request side by side",
+        "keywords": "diff earlier history changed"
+      },
       "closeTab": {
         "label": "Close tab",
         "description": "Close the current tab"

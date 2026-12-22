@@ -60,7 +60,7 @@ Hold Ctrl (Command on macOS) and click rows to add or remove them from a selecti
 ![Four requests selected in the sidebar, the selection bar above the tree and the Move to folder menu listing the folders](../screenshots/multi-select.webp)
 
 - **Move to folder…** lists the folders, as the menu for one item does. The items keep their relative order, are added at the end of the folder and move as one step, so **Undo** (or Ctrl+Z) puts them all back. A folder is never moved into itself or one of its own subfolders; when a selected folder and something inside it are both selected, the folder moves with its contents.
-- **Delete** asks first and says how many requests and folders it will delete. As with a single folder, anything inside a deleted folder that you did not select moves up one level. This cannot be undone.
+- **Delete** asks first and says how many requests and folders it will delete. As with a single folder, anything inside a deleted folder that you did not select moves up one level. Every deleted item goes to [Recently deleted](#recently-deleted), and a message with **Undo** follows.
 - Drag one of the selected rows to move the whole selection to the place you drop it.
 - With the keyboard: Shift+Up Arrow and Shift+Down Arrow extend the selection, Ctrl+Space toggles the focused row, Ctrl+A selects every visible row, Delete deletes the selection and Esc clears it. The tree announces itself as a multi-select list to screen readers.
 - Right-click a selected row to get the same actions for the whole selection.
@@ -72,6 +72,8 @@ After a move, paste or duplicate, a notice names the item and offers **Undo**. W
 Inside each folder, requests and subfolders share one order, as in Postman and Insomnia: a request can sit above, between or below folders, and Alt+Up Arrow or **Move up** steps past a folder the same way it steps past a request. The runner, `gostman run` and an agent's `run_folder` send requests in this order, and the Postman, curl script and HAR exports write it. Imports from Postman, Insomnia and single-file OpenCollection keep the order of the source, and imported top-level items are placed after the ones you already have. Bruno lists folders before requests, so Bruno imports show folders first, and a Bruno export warns about requests that will run later there.
 
 Collections from older versions show folders first, exactly as before, and nothing moves when you open them. The first time you move, copy, duplicate or import something, Gostman numbers every folder's contents in the order they already show, so nothing changes position, and from then on every folder keeps the order you give it. Exports carry this too: a Gostman export from an older version still runs folders first.
+
+The `order` numbers go up in steps of 1000 (1000, 2000, 3000), so a move writes one number into one file: the item takes a number between its new neighbours and nothing else changes. Two people who each move a different item on their own branches merge without a conflict. A folder numbered 1, 2, 3 by an older version keeps working and older versions read the new numbers; the first move that finds no free number between two neighbours renumbers that folder once, in steps of 1000. **Duplicate** and **Sort A to Z** also write only the items that are out of place, and a new request goes after the last one. Two people who each duplicate the same request on two branches create two files with the same name, which Git reports as a conflict in that file; see [Conflicts in a shared folder](#conflicts-in-a-shared-folder).
 
 ### Sort A to Z
 
@@ -215,6 +217,12 @@ Choosing the button opens a menu. The shortcut for it is shown in the button too
 - **This computer (no folder)** switches back to app storage.
 - **Pinned** and **Recent** list the folders you opened. A folder that no longer exists is marked **Folder not found**.
 - Choosing a folder switches to it and keeps the tabs of the current workspace.
+- When the open folder is moved, renamed or its drive goes away, a bar above the request says that it cannot be found. Nothing is written to the old place and your unsaved changes stay in the app. **Locate** lets you pick the folder's new place (its trust, saved tokens and secret values come with it; a folder with another workspace id, or one already in your workspace list, is refused, and Gostman asks before it hands them over) and **Close folder** leaves it. A folder that is missing for a few seconds, for example during a `git checkout`, raises no bar. When the folder is back, by itself or through Locate, Gostman compares its files with how they were before it went away, by content and not by file time:
+  - Nothing was edited in the app: the files are loaded and nothing is written.
+  - You edited in the app and the files are as they were: your edits are saved.
+  - Both changed: a bar asks **Load the files** or **Keep my edits**. Nothing is written until you choose, and edits made while the bar is up are not saved over the files.
+  
+  Request tabs with unsaved changes stay open in all three cases.
 - Each folder has buttons to **Pin** or **Unpin**, **Rename** (only the name in the list changes, not the folder on disk), **Show in file explorer** and, for folders other than the current one, **Remove from list**. Removing a folder from the list leaves its files on disk and forgets its trust and saved tokens.
 
 The footer of the menu has these actions:
@@ -231,6 +239,16 @@ The footer of the menu has these actions:
 | Close folder | Returns to app storage; needs an open folder |
 
 Files that cannot be read are skipped and left unchanged. Fix them, then choose **Reload from disk**. When no request can be shown because of them, for example while the only request file has a merge conflict, the sidebar says how many files could not be read and offers **Show files**.
+
+### Conflicts in a shared folder
+
+Gostman keeps one file for each request, folder and environment, so most work on two branches merges without a conflict. A few cases need a decision:
+
+- **Two requests with the same name in the same folder** get the same file name. When both branches add one, Git reports an add/add conflict in that file. The file then holds both versions between `<<<<<<<` and `>>>>>>>` lines, and Gostman names the first marker line when it skips the file (**Show files** in the sidebar, or the message of `gostman run`). Copy each side into its own file under a different name; the `id` inside each is different, so both requests stay. Then add the files to Git.
+- **Variables in an environment** are listed in one file. Two people who add different variables merge cleanly when the new variables land in different places: Gostman writes a new variable after the closest name before it in alphabetical order, and a file you ordered yourself keeps your order. Two new names that sort next to each other, such as `token_b` and `token_c`, are neighbours in the file, and Git reports a conflict you resolve by keeping both lines.
+- **`.gostman/agent-requests.json`** lists the requests an agent made. `gostman init` and a new folder workspace write a `.gitattributes` line, `.gostman/agent-requests.json merge=union`, so two branches that each add ids merge without a conflict. An existing `.gitattributes` is never changed; add the line yourself. A file that already holds conflict markers is still read, and the next write makes it clean.
+
+The first time Gostman saves a file you wrote by hand, it changes only the lines that changed: your quotes, comments, key order and `|` blocks stay as they are, and a save that changes nothing does not write the file.
 
 ### Trust
 
@@ -351,9 +369,9 @@ That is what makes them safe to merge: two people who comment on the same reques
 
 ## Recently deleted
 
-Deleting a request, a folder or an environment keeps a copy in **Recently deleted**, opened from the command palette. Each row shows what it was, when it was deleted and how many days are left; **Restore** puts it back (a request goes back into its folder if that folder still exists, a folder takes back the requests and subfolders it held when they are still where it left them) and the trash button removes it for good. **Empty bin** removes everything. Items are purged 30 days after deletion, the next time the bin is read or written.
+Deleting a request, a folder, an environment, a flow or an API spec keeps a copy in **Recently deleted**, opened from the command palette. This holds for every item of a multiple selection and when two deletes happen at the same time. If the bin cannot be written, for example because the disk is full, nothing is deleted and a message says why. After a delete, a short message offers **Undo**, which restores what was just deleted. The bin keeps at most 500 items, so one delete of more items than that is refused. Each row shows what it was, when it was deleted and how many days are left; **Restore** puts it back (a request goes back into its folder if that folder still exists, a folder takes back the requests and subfolders it held when they are still where it left them) and the trash button removes it for good. **Empty bin** removes everything. Items are purged 30 days after deletion, the next time the bin is read or written.
 
-The bin belongs to the storage you are using: the app data folder, a folder workspace (kept in `.gostman/trash/`, which has its own `.gitignore` so it never reaches Git) or the browser. Secret values are never copied into it; a restored secret variable keeps its secret mark and comes back empty. Deleting everything with **Delete all data** also clears the bin.
+The bin belongs to the storage you are using: the app data folder, a folder workspace (kept in `.gostman/trash/`, which has its own `.gitignore` so it never reaches Git) or the browser. Secret values are never copied into it. They stay in the keychain for 30 days after you delete the environment, so a restored environment finds its secret values again on this computer within that time; after that, or on another computer, a restored secret variable keeps its secret mark and comes back with no value. Deleting everything with **Delete all data** also clears the bin.
 
 ## What is desktop-only
 

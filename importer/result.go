@@ -76,6 +76,8 @@ type collector struct {
 	inPlace   bool
 	scripts   scriptTally
 
+	scriptHosts []scriptHost
+
 	translations map[translationKey]scriptTranslation
 
 	visitedNodes map[*insomniaNode]bool
@@ -95,6 +97,7 @@ var flagKinds = map[locales.Code]string{
 	locales.ImporterHttpHandlerFile: RemarkScripts,
 	locales.ImporterOauth:           RemarkOAuth,
 	locales.ImporterOauthAudience:   RemarkOAuth,
+	locales.ImporterOauthPasted:     RemarkOAuth,
 	locales.ImporterProxy:           RemarkProxy,
 }
 
@@ -205,7 +208,7 @@ func newRequest(name, method, url string) workspace.Request {
 }
 
 func (c *collector) nextPlace(parentID string) int64 {
-	c.places[parentID]++
+	c.places[parentID] += workspace.OrderStep
 	return c.places[parentID]
 }
 

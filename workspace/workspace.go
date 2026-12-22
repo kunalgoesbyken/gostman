@@ -36,6 +36,8 @@ const (
 var (
 	ErrNotEmpty    = errors.New("the folder already contains files")
 	ErrNoWorkspace = errors.New("the folder is not a Gostman workspace")
+
+	ErrUnreachable = errors.New("the workspace folder cannot be reached")
 )
 
 type requestEntry struct {
@@ -70,6 +72,7 @@ type Workspace struct {
 	flows        map[string]*flowEntry
 	specs        map[string]Spec
 	problems     []Problem
+	notes        []Problem
 	shown        shownSet
 	listings     map[string]map[string]bool
 	orders       map[string]int64
@@ -218,14 +221,17 @@ func Create(root string, collection Collection) (*Workspace, error) {
 	if err := os.MkdirAll(absolute, dirPermissions); err != nil {
 		return nil, err
 	}
-	manifest, err := encodeManifest()
+	manifest, err := encodeNewManifest()
 	if err != nil {
 		return nil, err
 	}
-	if err := (disk{root: absolute}).write(ManifestName, manifest); err != nil {
+	if err := (disk{root: absolute}).put(ManifestName, manifest); err != nil {
 		return nil, err
 	}
 	if _, err := WriteGitignore(absolute); err != nil {
+		return nil, err
+	}
+	if _, err := WriteGitattributes(absolute); err != nil {
 		return nil, err
 	}
 	workspace, err := Open(absolute)
@@ -313,14 +319,27 @@ func (w *Workspace) Problems() []Problem {
 	return append([]Problem{}, w.problems...)
 }
 
+func (w *Workspace) Notes() []Problem {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	return append([]Problem{}, w.notes...)
+}
+
+func (w *Workspace) Reachable() bool {
+	return hasManifest(w.disk.root)
+}
+
 func (w *Workspace) Reload() error {
 	w.mu.Lock()
 	defer w.mu.Unlock()
+	if err := w.disk.requireWorkspace(); err != nil {
+		return err
+	}
 	scan := newScanner(w.disk)
 	if err := scan.run(); err != nil {
 		return err
 	}
-	w.requests, w.folders, w.environments, w.flows, w.specs, w.problems = scan.requests, scan.folders, scan.environments, scan.flows, scan.specs, scan.problems
+	w.requests, w.folders, w.environments, w.flows, w.specs, w.problems, w.notes = scan.requests, scan.folders, scan.environments, scan.flows, scan.specs, scan.problems, scan.notes
 	return nil
 }
 

@@ -5,13 +5,24 @@ export const SENSITIVE_WORDS = SENSITIVE_NAMES.contains
 
 export const SENSITIVE_EXACT_NAMES = SENSITIVE_NAMES.exact
 
+export const SENSITIVE_WHOLE_WORDS = SENSITIVE_NAMES.words
+
+export const AMBIGUOUS_WORDS = SENSITIVE_NAMES.ambiguous
+
+export const CREDENTIAL_NOUNS = SENSITIVE_NAMES.credentialNouns
+
+export const CREDENTIAL_SCHEMES = SENSITIVE_NAMES.schemes
+
+const WORD_PATTERN = /\p{Lu}+(?!\p{Ll})|\p{Lu}?\p{Ll}+|\p{Nd}+|\p{L}+/gu
+
+export const nameWords = (name) => (String(name).match(WORD_PATTERN) ?? []).map((word) => word.toLowerCase())
+
 export const isSensitiveName = (name) => {
   const lowered = String(name).toLowerCase()
-  return SENSITIVE_EXACT_NAMES.includes(lowered.trim()) || SENSITIVE_WORDS.some((word) => lowered.includes(word))
+  return SENSITIVE_EXACT_NAMES.includes(lowered.trim())
+    || SENSITIVE_WORDS.some((word) => lowered.includes(word))
+    || nameWords(name).some((word) => SENSITIVE_WHOLE_WORDS.includes(word))
 }
 
 export const isCredentialHeader = (name) => CREDENTIAL_HEADERS.includes(String(name).trim().toLowerCase())
 
-export const withoutSensitiveValues = (values) => (
-  Object.fromEntries(Object.entries(values).map(([name, value]) => [name, isSensitiveName(name) ? '' : value]))
-)

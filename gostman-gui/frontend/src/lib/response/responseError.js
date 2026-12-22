@@ -8,6 +8,7 @@ export const BLOCKED_ERROR = 'blocked'
 export const TIMEOUT_ERROR = 'timeout'
 export const UNAVAILABLE_ERROR = 'unavailable'
 export const RELAY_ERROR = 'relay'
+export const SIGN_IN_ERROR = 'signin'
 
 const BLOCKED_NAMESPACE = 'engineMessages.blocked.'
 const TIMEOUT_CAPPED_CODE = 'engineMessages.failure.timeoutCapped'
@@ -33,6 +34,8 @@ export const failureKindOf = (failure) => {
 }
 
 export const errorBodyOf = (response) => localizedText(response.localized, response.body)
+
+export const incompleteTextOf = (response) => (response.incomplete ? localizedText(response.incomplete.localized, response.incomplete.text) : '')
 
 export const messageOf = (error) => error?.message || String(error)
 

@@ -5,7 +5,10 @@ import (
 	"slices"
 )
 
-const sharedOrderKey = "sharedOrder"
+const (
+	sharedOrderKey = "sharedOrder"
+	OrderStep      = 1000
+)
 
 type Sibling struct {
 	Folder  *Folder
@@ -80,10 +83,10 @@ func ShareOrder(folders []Folder, requests []Request) {
 	for _, siblings := range SiblingGroups(folders, requests, false) {
 		for index, sibling := range siblings {
 			if sibling.Folder != nil {
-				folderPlaces[sibling.Folder.Id] = int64(index + 1)
+				folderPlaces[sibling.Folder.Id] = int64(index+1) * OrderStep
 				continue
 			}
-			requestPlaces[sibling.Request.Id] = int64(index + 1)
+			requestPlaces[sibling.Request.Id] = int64(index+1) * OrderStep
 		}
 	}
 	for index := range folders {

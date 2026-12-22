@@ -217,6 +217,18 @@ func (s *server) sendRequest(ctx context.Context, request engine.Request) engine
 }
 
 func (s *server) streamEvents(w http.ResponseWriter, r *http.Request) {
+	s.streamMessages(w, r, func(request engine.Request, write func([]engine.StreamMessage)) engine.Response {
+		return engine.Stream(r.Context(), request, s.policy, write)
+	})
+}
+
+func (s *server) sendLive(w http.ResponseWriter, r *http.Request) {
+	s.streamMessages(w, r, func(request engine.Request, write func([]engine.StreamMessage)) engine.Response {
+		return engine.MarkProxied(engine.SendLive(r.Context(), request, s.policy, write))
+	})
+}
+
+func (s *server) streamMessages(w http.ResponseWriter, r *http.Request, run func(engine.Request, func([]engine.StreamMessage)) engine.Response) {
 	request, err := decode[engine.Request](r)
 	if err != nil {
 		writeJSON(w, unreadable(err))
@@ -236,7 +248,7 @@ func (s *server) streamEvents(w http.ResponseWriter, r *http.Request) {
 		}
 		controller.Flush()
 	}
-	response := engine.Stream(r.Context(), request, s.policy, write)
+	response := run(request, write)
 	write([]engine.StreamMessage{{Kind: engine.StreamResponse, Response: &response}})
 }
 
@@ -487,6 +499,7 @@ func prefixed[R any](prefix string, reply func(string) R) func(error) R {
 func (s *server) routeTable() []route {
 	return []route{
 		{param: "sse", serve: s.streamEvents},
+		{param: "live", serve: s.sendLive},
 		{param: "grpc", value: actionDescribe, serve: serveJSON(errorText(func(text string) describeResult { return describeResult{Error: text} }), s.describeGrpc)},
 		{param: "grpc", value: actionInvoke, serve: serveJSON(unreadable, s.invokeGrpc)},
 		{param: "mcp", value: actionDescribe, serve: serveJSON(errorText(func(text string) catalogResult { return catalogResult{Error: text} }), s.describeMcp)},

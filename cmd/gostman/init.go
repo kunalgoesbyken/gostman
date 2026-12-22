@@ -87,6 +87,13 @@ func addGitignore(root string, stdout io.Writer) error {
 	if created {
 		fmt.Fprintf(stdout, "Added %s so .env files, save leftovers and run history stay out of Git.\n", workspace.GitignoreName)
 	}
+	if err != nil {
+		return err
+	}
+	created, err = workspace.WriteGitattributes(root)
+	if created {
+		fmt.Fprintf(stdout, "Added %s so the list of agent-made requests merges without conflicts.\n", workspace.GitattributesName)
+	}
 	return err
 }
 

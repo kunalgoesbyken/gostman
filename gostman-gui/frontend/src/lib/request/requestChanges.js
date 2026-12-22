@@ -1,5 +1,5 @@
 import { isPlainObject } from '../dataUtils'
-import { normalizeRequest } from './request'
+import { AUTH_INHERIT, normalizeRequest, startsInherited } from './request'
 import { sameTags } from './tags'
 
 const TEXT_FIELDS = [
@@ -29,7 +29,8 @@ function sameRequest(first, second) {
 }
 
 export function isBlankRequest(request) {
-  return !request.id && sameRequest(request, { ...BLANK_REQUEST, folderId: request.folderId })
+  const blank = { ...BLANK_REQUEST, folderId: request.folderId }
+  return !request.id && sameRequest(request, startsInherited(request) ? { ...blank, auth: { ...blank.auth, type: AUTH_INHERIT } } : blank)
 }
 
 export function isRequestDirty(request, saved) {

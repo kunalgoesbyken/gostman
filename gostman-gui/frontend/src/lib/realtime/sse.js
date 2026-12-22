@@ -10,6 +10,7 @@ export const MESSAGE_EVENT = 'event'
 export const MESSAGE_WAIT = 'wait'
 export const MESSAGE_END = 'end'
 export const MESSAGE_RESPONSE = 'response'
+export const MESSAGE_CHUNK = 'chunk'
 
 export const END_CANCELLED = 'cancelled'
 export const END_FAILED = 'failed'

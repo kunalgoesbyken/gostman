@@ -61,7 +61,7 @@ export function withEntries(environment, entries) {
   return { ...environment, variables: JSON.stringify(variables, null, 2), meta: JSON.stringify(meta) }
 }
 
-const secretNamesOf = (meta) => Object.entries(parseObject(meta)).filter(([, mark]) => mark?.secret === true).map(([name]) => name)
+export const secretNamesOf = (meta) => Object.entries(parseObject(meta)).filter(([, mark]) => mark?.secret === true).map(([name]) => name)
 
 export function withSecretMarks(meta, incoming, names) {
   const marked = secretNamesOf(incoming).filter((name) => names.includes(name))

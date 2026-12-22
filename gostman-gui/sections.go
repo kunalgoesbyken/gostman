@@ -20,7 +20,10 @@ const (
 	nullSection   = "null"
 )
 
-var sectionsSplit bool
+var (
+	sectionsSplit bool
+	utf8BOM       = []byte{0xEF, 0xBB, 0xBF}
+)
 
 type carriedSections struct {
 	History json.RawMessage `json:"history"`
@@ -56,7 +59,7 @@ func (s section) read() []byte {
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		log.Printf("the %s could not be read: %v", s.label(), err)
 	}
-	return bytes.TrimSpace(content)
+	return bytes.TrimSpace(bytes.TrimPrefix(content, utf8BOM))
 }
 
 func (s section) setAside() {
@@ -113,6 +116,7 @@ func readDataFile() ([]byte, error) {
 }
 
 func decodeDataFile(file []byte, into any) error {
+	file = bytes.TrimPrefix(file, utf8BOM)
 	if len(file) == 0 {
 		return nil
 	}
@@ -257,6 +261,7 @@ func migrateSections() {
 }
 
 func withSections(content []byte, fallback func(section) json.RawMessage) []byte {
+	content = bytes.TrimPrefix(content, utf8BOM)
 	var carried carriedSections
 	if json.Unmarshal(content, &carried) != nil {
 		return content

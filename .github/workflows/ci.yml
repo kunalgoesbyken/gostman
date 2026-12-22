@@ -199,6 +199,10 @@ jobs:
             exit 1
           fi
 
+      - name: Check for undefined names
+        working-directory: ./gostman-gui/frontend
+        run: npm run lint
+
       - name: Check translation files
         working-directory: ./gostman-gui/frontend
         run: npm run i18n:check

@@ -1,9 +1,11 @@
 package importer
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/kunalgoesbyken/gostman/locales"
+	"github.com/kunalgoesbyken/gostman/workspace"
 )
 
 const (
@@ -46,7 +48,51 @@ func (c *collector) translateStripped(d *dialect, label locales.Message, stage, 
 	c.scripts.translated += translation.translated
 	c.scripts.failed += translation.failed
 	c.reportNotes(d, label, stage, translation.notes)
+	c.rememberHosts(label, translation.hosts)
 	return translation.text
+}
+
+type scriptHost struct {
+	host   string
+	places []string
+}
+
+func (c *collector) rememberHosts(label locales.Message, hosts []string) {
+	for _, host := range hosts {
+		index := slices.IndexFunc(c.scriptHosts, func(known scriptHost) bool { return known.host == host })
+		if index < 0 {
+			c.scriptHosts = append(c.scriptHosts, scriptHost{host: host})
+			index = len(c.scriptHosts) - 1
+		}
+		c.scriptHosts[index].places = appendUnique(c.scriptHosts[index].places, label.String())
+	}
+}
+
+func (c *collector) noteScriptHosts() {
+	if len(c.scriptHosts) == 0 {
+		return
+	}
+	collection, err := c.Result.Collection()
+	if err != nil {
+		return
+	}
+	known := strings.ToLower(collectionAddressText(collection))
+	for _, called := range c.scriptHosts {
+		if !strings.Contains(known, called.host) {
+			c.warn(RemarkScripts, locales.New(locales.ImporterScriptSendHost, locales.Params{"host": called.host, "names": locales.Unit(called.places)}))
+		}
+	}
+}
+
+func collectionAddressText(collection workspace.Collection) string {
+	texts := collectionVariableSources(collection)
+	for _, folder := range collection.Folders {
+		texts = append(texts, folder.CollectionVariables)
+	}
+	for _, request := range collection.Requests {
+		texts = append(texts, request.URL, request.Auth.OAuth2.TokenURL, request.Auth.OAuth2.AuthURL)
+	}
+	return strings.Join(texts, "\n")
 }
 
 type translationKey struct {

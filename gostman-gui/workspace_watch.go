@@ -1,9 +1,11 @@
 package main
 
 import (
+	"crypto/sha256"
 	"io/fs"
 	"log"
 	"maps"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -15,13 +17,15 @@ import (
 )
 
 const (
-	diskChangedEvent = "workspace:changed"
-	diskPollInterval = 2 * time.Second
-	hiddenPrefix     = "."
-	reloadFailedLog  = "the workspace folder changed on disk but could not be reloaded: %v"
+	diskChangedEvent  = "workspace:changed"
+	reachChangedEvent = "workspace:reach"
+	diskPollInterval  = 2 * time.Second
+	hiddenPrefix      = "."
+	lostAfterPolls    = 2
+	reloadFailedLog   = "the workspace folder changed on disk but could not be reloaded: %v"
 )
 
-var watchedExtensions = []string{".yaml", ".yml"}
+var watchedExtensions = []string{".yaml", ".yml", ".json"}
 
 type fileStamp struct {
 	size     int64
@@ -30,12 +34,24 @@ type fileStamp struct {
 
 type folderSnapshot map[string]fileStamp
 
+type contentDigest struct {
+	stamp fileStamp
+	sum   [sha256.Size]byte
+}
+
+type folderDigests map[string]contentDigest
+
 type diskWatcher struct {
 	mu        sync.Mutex
 	root      string
 	baseline  folderSnapshot
 	candidate folderSnapshot
 	paused    func() bool
+	reach     func()
+	lost      bool
+	missed    int
+	digests   folderDigests
+	away      bool
 }
 
 var diskWatch = &diskWatcher{}
@@ -108,10 +124,91 @@ func (w *diskWatcher) settled(root string, current folderSnapshot) bool {
 	return true
 }
 
+func digestFolder(root string, snapshot folderSnapshot, known folderDigests) folderDigests {
+	digests := folderDigests{}
+	for path, stamp := range snapshot {
+		relative, err := filepath.Rel(root, path)
+		if err != nil {
+			continue
+		}
+		if cached, ok := known[relative]; ok && cached.stamp == stamp {
+			digests[relative] = cached
+			continue
+		}
+		if content, err := os.ReadFile(path); err == nil {
+			digests[relative] = contentDigest{stamp: stamp, sum: sha256.Sum256(content)}
+		}
+	}
+	return digests
+}
+
+func sameContent(a, b folderDigests) bool {
+	return maps.EqualFunc(a, b, func(x, y contentDigest) bool { return x.sum == y.sum })
+}
+
+func (w *diskWatcher) remember(root string, current folderSnapshot) {
+	w.mu.Lock()
+	if root != w.root || !maps.Equal(current, w.baseline) {
+		w.mu.Unlock()
+		return
+	}
+	known := w.digests
+	w.mu.Unlock()
+	digests := digestFolder(root, current, known)
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	if root == w.root {
+		w.digests = digests
+	}
+}
+
+func (w *diskWatcher) compareAway(root string) {
+	w.mu.Lock()
+	known := w.digests
+	w.mu.Unlock()
+	changed := known == nil || !sameContent(known, digestFolder(root, snapshotFolder(root), nil))
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	w.away = changed
+}
+
+func (w *diskWatcher) changedWhileAway() bool {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	return w.away
+}
+
 func (w *diskWatcher) forget() {
 	w.mu.Lock()
 	defer w.mu.Unlock()
-	w.root, w.baseline, w.candidate = "", nil, nil
+	w.root, w.baseline, w.candidate, w.lost, w.missed, w.digests = "", nil, nil, false, 0, nil
+}
+
+func (w *diskWatcher) missedLong() bool {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	w.missed++
+	return w.missed >= lostAfterPolls
+}
+
+func (w *diskWatcher) found() {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	w.missed = 0
+}
+
+func (w *diskWatcher) setLost(lost bool) bool {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	changed := w.lost != lost
+	w.lost = lost
+	return changed
+}
+
+func (w *diskWatcher) announceReach() {
+	if w.reach != nil {
+		w.reach()
+	}
 }
 
 func isWithinFolder(root, path string) bool {
@@ -150,16 +247,35 @@ func (w *diskWatcher) poll() bool {
 		w.forget()
 		return false
 	}
+	if !folder.Reachable() {
+		if w.missedLong() && w.setLost(true) {
+			w.announceReach()
+		}
+		return false
+	}
+	w.found()
+	if w.setLost(false) {
+		w.compareAway(folder.Root())
+		if err := folder.Reload(); err != nil {
+			log.Printf(reloadFailedLog, err)
+		}
+		w.forget()
+		w.announceReach()
+		return false
+	}
 	if w.isPaused() {
 		return false
 	}
-	if !w.settled(folder.Root(), snapshotFolder(folder.Root())) {
+	current := snapshotFolder(folder.Root())
+	if !w.settled(folder.Root(), current) {
+		w.remember(folder.Root(), current)
 		return false
 	}
 	if err := folder.Reload(); err != nil {
 		log.Printf(reloadFailedLog, err)
 		return false
 	}
+	w.remember(folder.Root(), current)
 	return true
 }
 
@@ -171,6 +287,14 @@ func (w *diskWatcher) watch(onChange func()) {
 	}
 }
 
+func (a *App) DiskChangedWhileAway() bool {
+	return diskWatch.changedWhileAway()
+}
+
 func (a *App) announceDiskChange() {
 	wailsruntime.EventsEmit(a.context(), diskChangedEvent)
+}
+
+func (a *App) announceReachChange() {
+	wailsruntime.EventsEmit(a.context(), reachChangedEvent)
 }

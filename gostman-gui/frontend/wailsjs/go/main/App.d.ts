@@ -103,6 +103,8 @@ export function DiscoverIssuer(arg1:engine.DiscoveryQuery):Promise<engine.Discov
 
 export function DiscoverMcpAuthorization(arg1:mcpclient.AuthQuery):Promise<mcpclient.AuthPlan>;
 
+export function DiskChangedWhileAway():Promise<boolean>;
+
 export function DownloadUpdate(arg1:string):Promise<main.UpdateState>;
 
 export function DropHeld(arg1:number):Promise<void>;
@@ -118,6 +120,8 @@ export function ExportMockRules(arg1:Array<mock.Rule>):Promise<string>;
 export function FetchLink(arg1:string):Promise<deeplink.Reply>;
 
 export function FetchToken(arg1:engine.TokenExchange):Promise<engine.Token>;
+
+export function ForgetSecrets(arg1:Array<main.SecretRef>):Promise<void>;
 
 export function ForgetWorkspace(arg1:string):Promise<main.WorkspaceStatus>;
 
@@ -227,6 +231,8 @@ export function OpenAPI(arg1:openapi.Query):Promise<openapi.Reply>;
 
 export function OpenBackupsFolder():Promise<void>;
 
+export function OpenDataFolder():Promise<void>;
+
 export function OpenWorkspace(arg1:string):Promise<main.WorkspaceStatus>;
 
 export function PairSecretConnection(arg1:string):Promise<Record<string, string>>;
@@ -251,6 +257,8 @@ export function ReleaseHeld(arg1:number,arg2:capture.Decision):Promise<void>;
 
 export function ReloadWorkspace():Promise<main.WorkspaceStatus>;
 
+export function RelocateWorkspace(arg1:string):Promise<main.WorkspaceStatus>;
+
 export function RenameWorkspace(arg1:string,arg2:string):Promise<main.WorkspaceStatus>;
 
 export function RequestIdAt(arg1:string):Promise<string>;
@@ -262,6 +270,8 @@ export function ResolveSecretReferences(arg1:Record<string, secrets.Ref>):Promis
 export function RestartToUpdate():Promise<void>;
 
 export function RestoreBackup(arg1:string):Promise<void>;
+
+export function RestoreNewestBackup():Promise<main.Backup>;
 
 export function RevealWorkspace(arg1:string):Promise<void>;
 
@@ -323,9 +333,13 @@ export function SendGrpcMessage(arg1:string,arg2:string,arg3:string):Promise<voi
 
 export function SendRequest(arg1:string,arg2:engine.Request):Promise<main.SentResponse>;
 
+export function SendRequestLive(arg1:string,arg2:engine.Request):Promise<main.SentResponse>;
+
 export function SetAutoInstall(arg1:boolean):Promise<void>;
 
 export function SetSecretConnectionEnabled(arg1:string,arg2:boolean):Promise<void>;
+
+export function SetUnsavedWork(arg1:boolean):Promise<void>;
 
 export function ShareSiblingOrder():Promise<void>;
 

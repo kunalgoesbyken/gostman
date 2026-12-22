@@ -58,7 +58,6 @@
     "precedence": "Rangfolge von niedrig nach hoch: Globale, Sammlungsvariablen (geteilte, dann die der Sammlung), Umgebung (geerbte zuerst), Ordner, Anfrage, Sitzung.",
     "secretNote": "Secret-Werte liegen im Schlüsselbund des Systems oder in einer verschlüsselten Datei auf diesem Computer, nie im Sammlungsordner oder in Exporten.",
     "secretNoteWeb": "Secret-Werte bleiben in diesem Browser und werden aus Exporten ausgelassen.",
-    "confirmDelete": "„{{name}}“ und ihre Variablen löschen? Das lässt sich nicht rückgängig machen.",
     "promptTitle": "Werte erforderlich",
     "promptMessage": "Geben Sie für jede abgefragte Variable einen Wert ein, bevor die Anfrage gesendet wird.",
     "promptRunMessage": "Geben Sie für jede abgefragte Variable einen Wert ein. Diese Werte gelten für jede Anfrage dieses Durchlaufs.",

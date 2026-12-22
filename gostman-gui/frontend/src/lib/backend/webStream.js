@@ -10,6 +10,7 @@ export const STREAM_CAP_SECONDS = 60
 
 const LINE_BREAK = '\n'
 const JSON_TYPE = 'application/json'
+const CLOSED = 'closed'
 
 function splitLines(text, pending) {
   const parts = (pending.text + text).split(LINE_BREAK)
@@ -37,6 +38,29 @@ function endOutcome(state, aborted, detail, kind = NETWORK_ERROR) {
     return { ended, response: { ...state.opened, protocol: SSE_PROTOCOL, durationMs: Date.now() - state.started } }
   }
   return { ended, response: aborted ? failureResponse(END_CANCELLED, WEB_BACKEND_TEXT.cancelled) : failureResponse(kind, detail) }
+}
+
+export async function readLive(url, payload, live, signal) {
+  let final = null
+  const track = (messages) => messages.forEach((message) => {
+    if (message.kind === MESSAGE_RESPONSE) final = message.response
+  })
+  try {
+    const answer = await reach(url, {
+      method: 'POST',
+      headers: { 'Content-Type': JSON_TYPE },
+      body: JSON.stringify(payload),
+      signal,
+    })
+    if (isTooLarge(answer)) throw statusError(answer.status)
+    if ((answer.headers.get('content-type') || '').includes(JSON_TYPE)) return await answer.json()
+    if (!answer.ok) throw statusError(answer.status)
+    await readMessages(answer.body, live.apply, track)
+  } catch (error) {
+    if (signal.aborted) return live.cutOff(END_CANCELLED) ?? failureResponse(END_CANCELLED, WEB_BACKEND_TEXT.cancelled)
+    return live.cutOff(CLOSED) ?? failureResponse(failureKind(error), error.message)
+  }
+  return final ?? live.cutOff(CLOSED) ?? failureResponse(NETWORK_ERROR, WEB_BACKEND_TEXT.streamCutOff)
 }
 
 export async function readStream(url, payload, onMessages, signal) {

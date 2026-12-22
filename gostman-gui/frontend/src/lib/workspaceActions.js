@@ -73,7 +73,7 @@ export function createWorkspaceActions(backend, appStore) {
 
   ctx.ai = createAiActions(backend, { importData: ctx.imports.importData, openapi: ctx.openapi })
   ctx.ai.load()
-  ctx.trash = createTrashActions(backend)
+  ctx.trash = createTrashActions(backend, { flows: ctx.flows, specs: ctx.specs })
   ctx.trash.purgeExpired()
   ctx.storageActions = createStorageActions(backend, attempt)
   ctx.tree = createTreeActions(backend, attempt)

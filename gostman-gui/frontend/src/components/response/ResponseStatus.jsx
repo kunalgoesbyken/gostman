@@ -4,8 +4,9 @@ import { Badge } from "../ui/badge"
 import { Button } from "../ui/button"
 import { EmptyState } from "../ui/emptyState"
 import { asSentence, lookup } from "../../lib/dataUtils"
-import { NETWORK_ERROR, RELAY_ERROR, TIMEOUT_ERROR, UNAVAILABLE_ERROR, errorBodyOf, errorHint, isBlocked, isCappedTimeout, isCertificateFailure, unavailableBody } from "../../lib/response/responseError"
+import { NETWORK_ERROR, RELAY_ERROR, SIGN_IN_ERROR, TIMEOUT_ERROR, UNAVAILABLE_ERROR, errorBodyOf, errorHint, isBlocked, isCappedTimeout, isCertificateFailure, unavailableBody } from "../../lib/response/responseError"
 import { maxAttachmentBytes } from "../../lib/request/attachments"
+import { OpenAuthButton } from "../auth/OpenAuthButton"
 import { BlockedActions, DesktopAppLink, RelayActions, SettingsAction } from "./ErrorActions"
 import { formatBytes } from "../../lib/byteSize"
 import { AI_TEXT } from "../../lib/ai/aiText"
@@ -19,7 +20,8 @@ import { ERROR_TITLES, RESTRICTED_ERROR, statusVariant } from "../../lib/respons
 const DURATION_VISIBILITY = 'hidden [@container_response-panel_(min-width:28rem)]:inline'
 const SIZE_VISIBILITY = 'hidden [@container_response-panel_(min-width:32rem)]:inline'
 
-function ErrorAction({ response, onExplain, onTrust, onRetry }) {
+function ErrorAction({ response, tabId, onExplain, onTrust, onRetry }) {
+  if (response.error === SIGN_IN_ERROR) return <OpenAuthButton tabId={tabId} label={RESPONSE_TEXT.openAuth} />
   if (response.error === RESTRICTED_ERROR && onTrust) return <Button size="sm" variant="outline" onClick={onTrust}>{WORKSPACE_TEXT.trust}</Button>
   if (isBlocked(response) || isCappedTimeout(response)) return <BlockedActions />
   if (response.error === TIMEOUT_ERROR) return <SettingsAction />
@@ -42,9 +44,9 @@ const errorDescription = (response) => {
   return hint ? `${body}\n\n${hint}` : body
 }
 
-export function ErrorBody({ response, onExplain, onTrust, onRetry }) {
+export function ErrorBody({ response, tabId, onExplain, onTrust, onRetry }) {
   const title = lookup(ERROR_TITLES, response.error) || RESPONSE_TEXT.requestFailed
-  return <EmptyState icon={AlertTriangle} title={title} description={errorDescription(response)} className="whitespace-pre-line" action={<ErrorAction response={response} onExplain={onExplain} onTrust={onTrust} onRetry={onRetry} />} />
+  return <EmptyState icon={AlertTriangle} title={title} description={errorDescription(response)} className="whitespace-pre-line" action={<ErrorAction response={response} tabId={tabId} onExplain={onExplain} onTrust={onTrust} onRetry={onRetry} />} />
 }
 
 export function StatusSummary({ response }) {
@@ -65,6 +67,7 @@ export function StatusSummary({ response }) {
       <Badge dir="ltr" variant={statusVariant(response)} title={`${response.status}\n${detail}`} className="min-w-0 shrink font-mono">
         <span className="truncate">{response.status}</span>
       </Badge>
+      {response.incomplete && <Badge variant="serverError">{RESPONSE_TEXT.incompleteBadge}</Badge>}
       <span dir="ltr" title={detail} className="min-w-0 truncate font-mono text-2xs text-muted-foreground">
         <span className={DURATION_VISIBILITY}>{duration}</span>
         <span className={SIZE_VISIBILITY}> · {size}</span>

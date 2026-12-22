@@ -1,6 +1,7 @@
 package workspace
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -89,7 +90,7 @@ func (w *Workspace) orderIndex() map[string]int64 {
 }
 
 func (w *Workspace) nextOrder(directory string) int64 {
-	return w.orderIndex()[directory] + 1
+	return w.orderIndex()[directory] + OrderStep
 }
 
 func (w *Workspace) settleOrder(directory string, was, now int64) {
@@ -147,6 +148,24 @@ func (w *Workspace) requestPath(entry *requestEntry, request Request, directory 
 	return w.freePath(directory, fileStem(request.Name, requestFallbackStem), fileExtension, current)
 }
 
+func (w *Workspace) previousContent(known, target string) []byte {
+	if known == "" {
+		return nil
+	}
+	content, err := w.disk.read(target)
+	if err != nil {
+		return nil
+	}
+	return content
+}
+
+func (w *Workspace) writeChanged(target string, previous, content []byte) error {
+	if bytes.Equal(previous, content) {
+		return nil
+	}
+	return w.disk.write(target, content)
+}
+
 func (w *Workspace) storeRequest(request Request) error {
 	if request.Id == "" {
 		return errMissingId
@@ -177,16 +196,12 @@ func (w *Workspace) storeRequest(request Request) error {
 	if isStored {
 		return nil
 	}
-	content, err := encodeRequest(document)
+	previous := w.previousContent(entry.path, target)
+	content, err := encodeRequest(previous, document)
 	if err != nil {
 		return fmt.Errorf("%s: %w", request.Name, err)
 	}
-	if entry.path != "" {
-		if previous, err := w.disk.read(target); err == nil {
-			content = graftComments(previous, content)
-		}
-	}
-	if err := w.disk.write(target, content); err != nil {
+	if err := w.writeChanged(target, previous, content); err != nil {
 		return err
 	}
 	was := entry.order
@@ -300,7 +315,8 @@ func (w *Workspace) storeFolder(folder Folder) error {
 		entry.order = folder.SortOrder
 	}
 	w.settleOrder(parentOf(entry.dir), was, entry.order)
-	folder.CollectionVariables = plainVariables
+	folder.Variables = placedNames(entry.stored.folder.Variables, folder.Variables)
+	folder.CollectionVariables = placedNames(entry.stored.folder.CollectionVariables, plainVariables)
 	document := folderDocument{folderContent: folderContent{folder: folder, order: entry.order}, extras: entry.extras}
 	content, err := normalizeFolder(document)
 	if err != nil {
@@ -317,11 +333,12 @@ func (w *Workspace) storeFolder(folder Folder) error {
 	if entry.broken {
 		return fmt.Errorf("%s could not be read, so it was left unchanged; fix or delete it first", relative)
 	}
-	encoded, err := encodeFolder(document)
+	previous := w.previousContent(relative, relative)
+	encoded, err := encodeFolder(previous, document)
 	if err != nil {
 		return fmt.Errorf("%s: %w", folder.Name, err)
 	}
-	if err := w.disk.write(relative, encoded); err != nil {
+	if err := w.writeChanged(relative, previous, encoded); err != nil {
 		return err
 	}
 	entry.stored = content
@@ -467,6 +484,8 @@ func (w *Workspace) storeEnvironment(environment Environment) error {
 	if entry == nil {
 		entry = &environmentEntry{order: w.nextEnvironmentOrder()}
 	}
+	environment.Variables = placedNames(entry.environment.Variables, environment.Variables)
+	environment.Meta = placedNames(entry.environment.Meta, environment.Meta)
 	target, err := w.environmentPath(entry, environment)
 	if err != nil {
 		return err
@@ -486,11 +505,12 @@ func (w *Workspace) storeEnvironment(environment Environment) error {
 	if isStored {
 		return nil
 	}
-	content, err := encodeEnvironment(document)
+	previous := w.previousContent(entry.path, target)
+	content, err := encodeEnvironment(previous, document)
 	if err != nil {
 		return fmt.Errorf("%s: %w", environment.Name, err)
 	}
-	if err := w.disk.write(target, content); err != nil {
+	if err := w.writeChanged(target, previous, content); err != nil {
 		return err
 	}
 	entry.environment, entry.path = normalized, target

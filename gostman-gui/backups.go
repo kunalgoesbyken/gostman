@@ -29,6 +29,9 @@ const (
 	kindAutomatic      = "automatic"
 	kindBeforeRestore  = "before-restore"
 	unknownBackup      = "this backup no longer exists"
+	dataFileFine       = "the data file is not damaged, so there is nothing to restore"
+	noGoodBackup       = "none of the backups can be read, so nothing was changed"
+	damagedNotBackedUp = "the data file is damaged, so it was not copied into the backups: %v"
 	unreadableBackup   = "this backup cannot be read, so nothing was changed: %w"
 	automaticBackupLog = "the automatic backup of the app's data was not written: %v"
 )
@@ -100,15 +103,33 @@ func listBackups() ([]Backup, error) {
 
 func pruneBackups() error {
 	backups, err := listBackups()
-	if err != nil || len(backups) <= keptBackups {
+	if err != nil {
 		return err
 	}
-	for _, backup := range backups[keptBackups:] {
+	counts := map[string]int{}
+	for _, backup := range backups {
+		counts[backup.Kind]++
+		if counts[backup.Kind] <= keptBackups {
+			continue
+		}
 		if err := removeIfPresent(filepath.Join(backupFolder(), backup.Id)); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+func damagedAside() string {
+	return jsonfilePath + corruptSuffix + "-" + time.Now().UTC().Format(backupStampLayout)
+}
+
+func isDamagedData(content []byte) bool {
+	return decodeDataFile(content, &storedData{}) != nil
+}
+
+func dataFileDamaged() bool {
+	file, err := readDataFile()
+	return err == nil && isDamagedData(file)
 }
 
 func forgetBackups() error {
@@ -122,6 +143,10 @@ func snapshotDataFile(kind string) error {
 	}
 	if err != nil {
 		return err
+	}
+	if damage := decodeDataFile(content, &storedData{}); damage != nil {
+		log.Printf(damagedNotBackedUp, damage)
+		return nil
 	}
 	if err := os.MkdirAll(backupFolder(), backupFolderMode); err != nil {
 		return err
@@ -165,6 +190,11 @@ func startBackups() {
 func replaceDataFile(content []byte) error {
 	dataMutex.Lock()
 	defer dataMutex.Unlock()
+	if dataFileDamaged() {
+		if err := os.Rename(jsonfilePath, damagedAside()); err != nil {
+			return err
+		}
+	}
 	if err := snapshotDataFile(kindBeforeRestore); err != nil {
 		return err
 	}
@@ -200,6 +230,35 @@ func (a *App) RestoreBackup(id string) error {
 	}
 	a.loadNetwork()
 	return nil
+}
+
+func (a *App) RestoreNewestBackup() (Backup, error) {
+	if !dataFileDamaged() {
+		return Backup{}, errors.New(dataFileFine)
+	}
+	backups, err := listBackups()
+	if err != nil {
+		return Backup{}, err
+	}
+	for _, backup := range backups {
+		content, err := os.ReadFile(filepath.Join(backupFolder(), backup.Id))
+		if err != nil || isDamagedData(content) {
+			continue
+		}
+		if err := replaceDataFile(content); err != nil {
+			return Backup{}, err
+		}
+		a.loadNetwork()
+		return backup, nil
+	}
+	return Backup{}, errors.New(noGoodBackup)
+}
+
+func (a *App) OpenDataFolder() error {
+	if err := os.MkdirAll(appFolder, privateFolder); err != nil {
+		return err
+	}
+	return revealFolder(appFolder)
 }
 
 func (a *App) OpenBackupsFolder() error {

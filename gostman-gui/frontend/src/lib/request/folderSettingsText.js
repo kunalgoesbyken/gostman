@@ -5,6 +5,7 @@ const AUTHORIZATION_HEADER = 'Authorization'
 
 const text = messages('folderSettings', english, (t) => ({
   folderSettings: {
+    notInherited: (name) => t('folderSettings.notInherited', { name }),
     inheritsSchemeFrom: (name, scheme) => t('folderSettings.inheritsSchemeFrom', { name, scheme }),
     authorizationHeader: AUTHORIZATION_HEADER,
     uploadedCopy: (count, date) => t('folderSettings.uploadedCopy', { count, date }),

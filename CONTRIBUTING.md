@@ -1,4 +1,30 @@
-# Development
+# Contributing to Gostman
+
+## Taking an issue
+
+1. Pick an open issue labelled [`help wanted`](https://github.com/kunalgoesbyken/gostman/labels/help%20wanted).
+2. Comment `/take` and a sentence or two on how you would do it. For your first contribution a maintainer reads your plan and assigns you. After your first merged pull request, `/take` assigns you at once.
+3. Open the pull request with `Closes #123` in it. A draft is fine.
+
+The limits, so that everyone finds something to work on:
+
+- Two issues at a time, and four after three merged pull requests. An issue stops counting once your pull request for it is open.
+- Three open pull requests at a time.
+- After a week without news you get a reminder. If there is no reply or pull request for three more days, the issue becomes free again.
+
+Comment `/drop` to give an issue back. On an issue labelled `shared`, such as a translation, several people work at once: say which part or language you take, and write `Part of #123` instead of `Closes #123`.
+
+Want to change something that has no issue yet? Open one first and say what you plan to do.
+
+## What a good pull request looks like
+
+- It solves one issue and changes nothing else.
+- You ran the change yourself and say under "How I checked it" what you ran and what you saw. For a visible change, add a screenshot.
+- You can explain every line in your own words when a reviewer asks.
+
+Use any tools you like, AI included. The rules above stay the same: you read, understood and ran what you send. A pull request that was clearly never run, does not match its issue or answers review questions with pasted output is closed without a full review. Please do not let a bot claim issues or open pull requests for you.
+
+## Development
 
 Requirements: Go 1.26 or newer, Node.js 22 or newer, and the [Wails CLI](https://wails.io/docs/gettingstarted/installation) v2.17.
 
@@ -38,7 +64,7 @@ Checks run by CI:
 ```bash
 go build ./... && go vet ./...                           # repository root
 cd gostman-gui && go build ./... && go vet ./...
-cd gostman-gui/frontend && npm run i18n:check && npm run build && npm run build:web
+cd gostman-gui/frontend && npm run lint && npm run i18n:check && npm run build && npm run build:web
 go generate ./locales ./workspace && git diff --exit-code -- locales workspace/request_defaults.json     # repository root
 ```
 

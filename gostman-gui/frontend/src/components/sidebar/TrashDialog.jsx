@@ -1,4 +1,4 @@
-import { Folder, Globe, Send, Trash2, Undo2 } from "lucide-react"
+import { FileCode, Folder, Globe, Send, Trash2, Undo2, Workflow } from "lucide-react"
 import { Badge } from "../ui/badge"
 import { Button, IconButton } from "../ui/button"
 import { toolWindow } from "../../lib/shell/dialogWindows"
@@ -6,13 +6,13 @@ import { Dialog, DialogHeader, DialogTitle } from "../ui/dialog"
 import { EmptyState } from "../ui/emptyState"
 import { InfoTip } from "../ui/infoTip"
 import { formatDateTime } from "../../lib/i18n/format"
-import { KIND_ENVIRONMENT, KIND_FOLDER, KIND_REQUEST, TRASH_DAYS, daysLeft } from "../../lib/tree/trash"
+import { KIND_ENVIRONMENT, KIND_FLOW, KIND_FOLDER, KIND_REQUEST, KIND_SPEC, TRASH_DAYS, daysLeft } from "../../lib/tree/trash"
 import { TRASH_TEXT as TEXT } from "../../lib/tree/trashText"
 import { useTrashStore } from "../../lib/tree/trashSession"
 
 const TRASH_WINDOW = toolWindow("trash", "compact")
 const DELETED_AT = { dateStyle: "medium", timeStyle: "short" }
-const KIND_ICONS = { [KIND_REQUEST]: Send, [KIND_FOLDER]: Folder, [KIND_ENVIRONMENT]: Globe }
+const KIND_ICONS = { [KIND_REQUEST]: Send, [KIND_FOLDER]: Folder, [KIND_ENVIRONMENT]: Globe, [KIND_FLOW]: Workflow, [KIND_SPEC]: FileCode }
 
 function TrashRow({ entry, now, onRestore, onPurge }) {
   const Icon = KIND_ICONS[entry.kind]

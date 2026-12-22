@@ -144,6 +144,7 @@ func buildURL(r Request, expansion *substitution) (*url.URL, error) {
 		return nil, locales.Errorf(locales.EngineRequestUrlScheme, locales.Params{"scheme": target.Scheme})
 	}
 
+	target.RawPath = escapePath(target.RawPath)
 	target.RawQuery = escapeNonASCII(target.RawQuery)
 
 	params, err := parsePairs(r.QueryParams)
@@ -193,6 +194,22 @@ func hostHasSpace(raw string) bool {
 		authority = authority[:end]
 	}
 	return strings.Contains(authority, " ")
+}
+
+func escapePath(raw string) string {
+	var escaped strings.Builder
+	for i := 0; i < len(raw); i++ {
+		if isPathByte(raw[i]) {
+			escaped.WriteByte(raw[i])
+			continue
+		}
+		fmt.Fprintf(&escaped, "%%%02X", raw[i])
+	}
+	return escaped.String()
+}
+
+func isPathByte(b byte) bool {
+	return b >= 'a' && b <= 'z' || b >= 'A' && b <= 'Z' || b >= '0' && b <= '9' || strings.IndexByte("-._~!$&'()*+,;=:@/[]%", b) >= 0
 }
 
 func escapeNonASCII(raw string) string {
@@ -268,7 +285,7 @@ func applyAuth(auth Auth, substitute func(string) string, headers []pair, target
 }
 
 func applyBodyAuth(auth Auth, substitute func(string) string, body []byte) ([]byte, error) {
-	if auth.Type != authWSSecurity || len(body) == 0 {
+	if auth.Type != AuthWSSecurity || len(body) == 0 {
 		return body, nil
 	}
 	return applyWSSecurity(auth, substitute, body)

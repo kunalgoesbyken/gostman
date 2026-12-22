@@ -12,7 +12,7 @@ const (
 
 func secretScope() string {
 	if folder, isFolder := storage.current().(folderStore); isFolder {
-		return folder.folder.Root()
+		return scopeOfFolder(folder.folder.Root())
 	}
 	return appSecretScope
 }
@@ -51,8 +51,9 @@ func (v *secretVault) withoutSharedSecrets(scope, variables, meta string) (strin
 	return stripped[0].Variables, nil
 }
 
-func (v *secretVault) withSharedSecrets(variables, meta string, file *vaultFile) string {
-	return v.withSecrets(sharedVariablesList(variables, meta), secretScope()+sharedVariablesScope, file)[0].Variables
+func (v *secretVault) withSharedSecrets(variables, meta string, file *vaultFile) (string, map[string][]string) {
+	filled, gaps := v.withSecrets(sharedVariablesList(variables, meta), secretScope()+sharedVariablesScope, file)
+	return filled[0].Variables, gaps
 }
 
 func folderVariableLists(folders []Folder) []Environment {
@@ -80,8 +81,9 @@ func (v *secretVault) withoutFolderSecrets(folders []Folder) ([]Folder, error) {
 	return withFolderVariableLists(folders, stripped), nil
 }
 
-func (v *secretVault) withFolderSecrets(folders []Folder, file *vaultFile) []Folder {
-	return withFolderVariableLists(folders, v.withSecrets(folderVariableLists(folders), secretScope()+folderVariablesScope, file))
+func (v *secretVault) withFolderSecrets(folders []Folder, file *vaultFile) ([]Folder, map[string][]string) {
+	filled, gaps := v.withSecrets(folderVariableLists(folders), secretScope()+folderVariablesScope, file)
+	return withFolderVariableLists(folders, filled), gaps
 }
 
 func (a *App) SaveCollectionSettings(settings workspace.Settings) error {

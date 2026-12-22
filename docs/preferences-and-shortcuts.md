@@ -263,6 +263,10 @@ Gostman copies your data before a new version first touches it and at most once 
 | Where | A `backups` folder next to `gostman.json`, readable by you only. **Open folder** shows it. | In this browser's IndexedDB. Clearing the site data deletes the copies as well, so export now and then. |
 | Not copied | Secret values, which are stored apart from it (in the system keychain when there is one), and workspace folders | Preferences |
 
+A copy is made only from a data file that can be read, so a damaged file never replaces a good copy. The last 10 **Automatic** copies and the last 10 **Before a restore** copies are kept apart.
+
+If the app cannot read `gostman.json` at start (a cut-short copy, a cleaner or another program changed it), it keeps the file as it is and shows **Restore the newest good backup** and **Open the data folder** next to **Try again**. Restoring skips damaged copies, keeps the damaged file next to the data as `gostman.json.corrupt-` and the time, and loads the newest copy that reads. A byte order mark at the start of the file, which some editors add, is ignored.
+
 **Restore** asks first and says what is replaced. Before it replaces anything it makes one more copy of the current data, listed as **Before a restore**, so a restore can be undone the same way. Open tabs with unsaved changes keep them; when a request changed under such a tab, the tab offers **Keep my edits** or **Load from disk**.
 
 A workspace folder is plain files, so it is not copied: commit it to Git to keep its history. **Delete all data** deletes the backups as well, because they hold history, cookies and OAuth 2.0 tokens. Export first if you want a copy.

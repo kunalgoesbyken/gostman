@@ -33,6 +33,12 @@ function writePath(auth, path, value) {
   return { ...auth, [first]: { ...auth[first], [second]: value } }
 }
 
+export const hasLostSecret = (tab) => Boolean(tab) && knownSecretPaths(tab.strippedAuth).some((path) => !readPath(tab.request.auth, path))
+
+export const untouchedPaths = (paths, before, after) => (
+  before.type === after.type ? paths.filter((path) => readPath(before, path) === readPath(after, path)) : []
+)
+
 export function withoutAuthSecrets(auth) {
   const paths = SECRET_PATHS.filter((path) => isLiteralSecret(readPath(auth, path)))
   return { auth: paths.reduce((result, path) => writePath(result, path, ''), auth), paths }

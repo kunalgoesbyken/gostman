@@ -3,17 +3,18 @@ import { devtools, persist } from 'zustand/middleware'
 import { mergeCookies, replaceCookie, setCookieSending, withoutCookie } from '../lib/auth/cookies'
 import { asArray, isPlainObject, parseJSON } from '../lib/dataUtils'
 import { DATA_TEXT } from '../lib/dataText'
-import { APP_STORE_TEXT } from '../lib/appStoreText'
 import { DIALOG_TEXT } from '../lib/shell/dialogText'
 import { TAB_DRAFTS_KEY, isStorageFull, readSeenVersion, writeSeenVersion } from '../lib/storage/storage'
+import { clearSaveFailure, registerRetry, reportSaveFailure } from '../lib/storage/saveHealth'
 import { APP_VERSION } from '../lib/appVersion'
 import { messageOf } from '../lib/response/responseError'
 import { updatedNotice } from '../lib/features/updatedNotice'
 import { ENVIRONMENT_TEXT } from '../lib/variables/environmentText'
+import { REACH_IDLE } from '../lib/storage/unsavedEdits'
 import { DEFAULT_SETTINGS, normalizeSettings } from '../lib/auth/network'
-import { isBlankScope, normalizeFolder, normalizeScopeSettings, updatedScope } from '../lib/request/inheritance'
+import { AUTH_INHERIT, AUTH_NONE, inheritedAuthLayer, isBlankScope, normalizeFolder, normalizeScopeSettings, updatedScope } from '../lib/request/inheritance'
 import { normalizeRequest } from '../lib/request/request'
-import { knownSecretPaths, withoutAuthSecrets } from '../lib/auth/authSecrets'
+import { knownSecretPaths, untouchedPaths, withoutAuthSecrets } from '../lib/auth/authSecrets'
 import { openableRequest } from '../lib/request/links'
 import { LINK_TEXT } from '../lib/tree/treeText'
 import { callsOf, compactCall, keptWithin, newestFirst, recordCall } from '../lib/response/callHistory'
@@ -47,9 +48,9 @@ const DEFAULT_REQUEST_PANEL = 'params'
 const EMPTY_VARIABLES = '{}'
 const TAB_ID_PREFIX = 'tab-'
 
-const persistenceFailureMessage = (error) => (isStorageFull(error)
-  ? DATA_TEXT.tabsNotStored(error.room)
-  : APP_STORE_TEXT.saveFailed(messageOf(error)))
+const DRAFTS_SAVE_KEY = 'tabDrafts'
+
+const persistenceFailureMessage = (error) => (isStorageFull(error) ? DATA_TEXT.tabsNotStored(error.room) : messageOf(error))
 
 
 const MAX_CLOSED_TABS = 10
@@ -77,17 +78,20 @@ const isReusableTab = (tab) => !isFlowTab(tab) && !isSpecTab(tab) && isBlankRequ
 
 const flowWithId = (flows, id) => flows.find((flow) => flow.id === id)
 
-const refreshFlowTabs = (tabs, before, after) => tabs.map((tab) => {
-  const current = isFlowTab(tab) && flowWithId(after, tab.flowId)
-  return current && !isFlowDirty(tab.flowDraft, flowWithId(before, tab.flowId)) ? { ...tab, flowDraft: current } : tab
-})
-
 const specWithId = (specs, id) => specs.find((spec) => spec.id === id)
 
-const refreshSpecTabs = (tabs, before, after) => tabs.map((tab) => {
-  const current = isSpecTab(tab) && specWithId(after, tab.specId)
-  return current && !isSpecDirty(tab.specDraft, specWithId(before, tab.specId)) ? { ...tab, specDraft: current } : tab
+const refreshDocumentTabs = ({ isTab, idOf, draftKey, lookup, isDirty }) => (tabs, before, after) => tabs.map((tab) => {
+  const current = isTab(tab) && lookup(after, idOf(tab))
+  if (!current) return tab
+  const previous = lookup(before, idOf(tab))
+  if (!isDirty(tab[draftKey], previous)) return { ...tab, [draftKey]: current, diskChange: null }
+  const changedUnderDraft = isDirty(current, previous)
+  return { ...tab, diskChange: isDirty(tab[draftKey], current) && (changedUnderDraft || tab.diskChange) ? current : null }
 })
+
+const refreshFlowTabs = refreshDocumentTabs({ isTab: isFlowTab, idOf: (tab) => tab.flowId, draftKey: 'flowDraft', lookup: flowWithId, isDirty: isFlowDirty })
+
+const refreshSpecTabs = refreshDocumentTabs({ isTab: isSpecTab, idOf: (tab) => tab.specId, draftKey: 'specDraft', lookup: specWithId, isDirty: isSpecDirty })
 
 const FIRST_TAB = createTab(`${TAB_ID_PREFIX}1`)
 
@@ -157,6 +161,11 @@ const withSavedExamples = (tabs, requests) => {
   ))
 }
 
+const startingAuth = (state, folderId) => {
+  const source = inheritedAuthLayer(state, folderId)
+  return source && source.settings.auth.type !== AUTH_NONE ? { auth: { type: AUTH_INHERIT } } : {}
+}
+
 const appendTab = (state, request, isPreview = false, historyId = '') => {
   const tab = createTab(`${TAB_ID_PREFIX}${state.nextTabId}`, request, isPreview, historyId)
   return { tabs: [...state.tabs, tab], activeTabId: tab.id, nextTabId: state.nextTabId + 1 }
@@ -174,6 +183,8 @@ const tabsWithDocument = (state, isHolder, createDocumentTab) => {
 const tabsWithFlow = (state, flow) => tabsWithDocument(state, (tab) => tab.flowId === flow.id, (id) => createFlowTab(id, flow))
 
 const tabsWithSpec = (state, spec) => tabsWithDocument(state, (tab) => tab.specId === spec.id, (id) => createSpecTab(id, spec))
+
+export const DEFAULT_ENVIRONMENT_ID = 'default'
 
 export const createEnvironment = (name, variables = EMPTY_VARIABLES, folderId = '') => ({
   id: createId('env'), name, variables, color: '', extends: '', meta: EMPTY_VARIABLES, folderId, protected: false,
@@ -202,8 +213,12 @@ const restoreEnvironments = (data) => {
   const environments = asArray(data.environments).filter((environment) => environment?.id)
   return environments.length > 0
     ? environments
-    : [createEnvironment(ENVIRONMENT_TEXT.defaultName, data.variables || EMPTY_VARIABLES)]
+    : [{ ...createEnvironment(ENVIRONMENT_TEXT.defaultName, data.variables || EMPTY_VARIABLES), id: DEFAULT_ENVIRONMENT_ID }]
 }
+
+const NO_SECRET_GAPS = {}
+
+const restoreSecretGaps = (raw) => (isPlainObject(raw) ? raw : NO_SECRET_GAPS)
 
 const mapEnvironment = (state, id, update) => ({
   environments: state.environments.map((environment) => (environment.id === id ? update(environment) : environment)),
@@ -345,8 +360,6 @@ function placedByTime(history, entry) {
   return index < 0 ? [...history, entry] : [...history.slice(0, index), entry, ...history.slice(index)]
 }
 
-let reportStorageFailure = () => {}
-
 const WRITE_DELAY_MS = 400
 const pendingWrites = new Map()
 let writeTimer = 0
@@ -373,15 +386,19 @@ const serialize = (value) => {
   return skeleton.slice(0, at) + tabs.map(tabJson).join(',') + skeleton.slice(at)
 }
 
+const reportStorageFailure = (error) => reportSaveFailure(DRAFTS_SAVE_KEY, persistenceFailureMessage(error))
+
 const failedWrite = (error) => {
   queuedState = null
   reportStorageFailure(error)
 }
 
+const savedWrite = () => clearSaveFailure(DRAFTS_SAVE_KEY)
+
 function flushWrites() {
   flushPendingEdits()
   clearTimeout(writeTimer)
-  const writes = [...pendingWrites].map(([name, value]) => draftSource.write(name, serialize(value)).catch(failedWrite))
+  const writes = [...pendingWrites].map(([name, value]) => draftSource.write(name, serialize(value)).then(savedWrite, failedWrite))
   pendingWrites.clear()
   return Promise.all(writes)
 }
@@ -429,6 +446,9 @@ export const useAppStore = create(
         ...createDialogSlice(set, get, initialSeenVersion()),
         ...createRunSlice(set),
         hydrated: false,
+        loadCount: 0,
+        reachState: REACH_IDLE,
+        secretGaps: NO_SECRET_GAPS,
         isRestricted: false,
         requests: [],
         folders: [],
@@ -466,7 +486,6 @@ export const useAppStore = create(
         closedTabs: [],
         specLinks: {},
         besideTabId: '',
-        persistenceFailureReported: false,
         treeClipboard: null,
         notice: updatedNotice(readSeenVersion()),
         revealTarget: null,
@@ -482,6 +501,8 @@ export const useAppStore = create(
           const tabs = data.restricted ? reconciled : withoutRestrictedTabResults(reconciled)
           return {
             hydrated: true,
+            loadCount: state.loadCount + 1,
+            secretGaps: restoreSecretGaps(data.secretGaps),
             isRestricted: Boolean(data.restricted),
             requests,
             folders,
@@ -505,6 +526,7 @@ export const useAppStore = create(
         }),
 
         suspendPersistence: () => set({ hydrated: false }),
+        setReachState: (reachState) => set({ reachState }),
         enterWorkspace: (status) => set((state) => enterWorkspace(state, status, () => ({
           tabs: [FIRST_TAB], activeTabId: FIRST_TAB.id, nextTabId: 2, requests: [],
         }))),
@@ -544,11 +566,12 @@ export const useAppStore = create(
         patchOpenRequest: (id, changes) => set((state) => ({
           tabs: mapTabRequests(state.tabs, (request) => (request.id === id ? { ...request, ...changes } : request)),
         })),
-        resolveDiskChange: (tabId, loadsDisk) => set((state) => mapTab(state, tabId, (tab) => (
-          loadsDisk && tab.diskChange
-            ? { ...tab, request: tab.diskChange, formValues: currentFormValues(tab.formValues, tab.diskChange.vars), bodyDrafts: {}, diskChange: null }
-            : { ...tab, diskChange: null }
-        ))),
+        resolveDiskChange: (tabId, loadsDisk) => set((state) => mapTab(state, tabId, (tab) => {
+          if (!loadsDisk || !tab.diskChange) return { ...tab, diskChange: null }
+          if (isFlowTab(tab)) return { ...tab, flowDraft: tab.diskChange, diskChange: null }
+          if (isSpecTab(tab)) return { ...tab, specDraft: tab.diskChange, diskChange: null }
+          return { ...tab, request: tab.diskChange, formValues: currentFormValues(tab.formValues, tab.diskChange.vars), bodyDrafts: {}, diskChange: null }
+        })),
 
         addFolder: (name, parentId = '') => set((state) => ({
           folders: [
@@ -674,7 +697,7 @@ export const useAppStore = create(
 
         setActiveTab: (tabId) => set({ activeTabId: tabId }),
         setBesideTab: (tabId) => set({ besideTabId: tabId }),
-        newTab: (folderId = '') => set((state) => appendTab(state, { folderId })),
+        newTab: (folderId = '') => set((state) => appendTab(state, { folderId, ...startingAuth(state, folderId) })),
         openRequestTab: (request, { preview = false, historyId = '' } = {}) => {
           const { request: opened, problem } = openableRequest(request, get().requests)
           if (problem) {
@@ -715,6 +738,7 @@ export const useAppStore = create(
             ...tab,
             isPreview: false,
             request: { ...tab.request, ...updates },
+            ...(tab.strippedAuth && Object.hasOwn(updates, 'auth') && { strippedAuth: untouchedPaths(tab.strippedAuth, tab.request.auth, updates.auth) }),
             ...(Object.hasOwn(updates, 'vars') && { formValues: currentFormValues(tab.formValues, updates.vars) }),
           }))
         )),
@@ -723,14 +747,17 @@ export const useAppStore = create(
           mapTab(state, state.activeTabId, (tab) => ({ ...tab, bodyDrafts }))
         )),
         startTabRequest: (tabId, pendingId) => set((state) => (
-          mapTab(state, tabId, (tab) => ({ ...tab, pendingId, pendingAt: Date.now() }))
+          mapTab(state, tabId, (tab) => ({ ...tab, pendingId, pendingAt: Date.now(), receiving: null }))
+        )),
+        receiveTabResponse: (tabId, pendingId, receiving) => set((state) => (
+          mapTab(state, tabId, (tab) => (tab.pendingId === pendingId ? { ...tab, receiving } : tab))
         )),
         finishTabRequest: (tabId, pendingId, response, outcome = {}, sentRequest = null) => set((state) => (
           mapTab(state, tabId, (tab) => {
             if (tab.pendingId !== pendingId) return tab
             const responses = rememberResponse(tab.responses, response, Date.now(), sentRequest)
             if (responses[0]?.response === response && !isRestrictedResponse(response)) keepLastResponse(tab.request.id, responses[0])
-            return { ...tab, ...outcome, pendingId: null, response, responses }
+            return { ...tab, ...outcome, pendingId: null, receiving: null, response, responses }
           })
         )),
         markKeptResponse: (tabId, response, responseId) => set((state) => (
@@ -753,6 +780,7 @@ export const useAppStore = create(
         openGlobalSearch: (query = '') => set((state) => ({ isSidebarOpen: true, globalSearch: { nonce: state.globalSearch.nonce + 1, query } })),
         jumpToResponse: (tabId, query) => set({ activeTabId: tabId, responseJump: { tabId, query, tab: TAB_BODY } }),
         showResponseTab: (tabId, tab) => set({ activeTabId: tabId, responseJump: { tabId, query: '', tab } }),
+        compareResponses: (tabId) => set({ activeTabId: tabId, responseJump: { tabId, query: '', tab: null, compare: true } }),
         settleResponseJump: (jump) => set((state) => (state.responseJump === jump ? { responseJump: null } : state)),
         closeSidebar: () => set({ isSidebarOpen: false }),
         setSpecLink: (folderId, link) => set((state) => ({ specLinks: { ...state.specLinks, [folderId]: link } })),
@@ -850,13 +878,6 @@ export const useAppStore = create(
           set({ [list]: environments, [active]: activeId })
           return { skipped: skippedNames, joined: joinedNames }
         },
-
-
-        reportPersistenceFailure: (error) => {
-          if (get().persistenceFailureReported) return
-          set({ persistenceFailureReported: true })
-          get().showAlert(APP_STORE_TEXT.saveFailedTitle, persistenceFailureMessage(error), DIALOG_TEXT.ok, 'warning')
-        },
       }),
       {
         name: TAB_DRAFTS_KEY,
@@ -886,7 +907,10 @@ export const useAppStore = create(
   )
 )
 
-reportStorageFailure = (error) => useAppStore.getState().reportPersistenceFailure(error)
+registerRetry(DRAFTS_SAVE_KEY, () => {
+  queuedState = null
+  useAppStore.setState({})
+})
 
 export function restoreTabDrafts(source) {
   draftSource = source

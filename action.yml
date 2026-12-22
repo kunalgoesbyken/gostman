@@ -35,15 +35,19 @@ inputs:
     required: false
     default: ''
   redact:
-    description: Replace secret values in the report with their names (secret and sensitive-named variables, --var-from-env and --env-file values, secret manager values, tokens, credentials and cookies). Other values, such as base_url, stay readable.
+    description: Replace secret values in the report with their names (secret and sensitive-named variables, --var-from-env and --env-file values, secret manager values, tokens, credentials and cookies). Other values, such as base_url, stay readable. Set to false to show them.
     required: false
     default: 'true'
+  strict:
+    description: Fail the job on undefined variables, error statuses (4xx and 5xx) without checks, unknown request settings and a run that sent nothing. Older gostman releases do not have --strict.
+    required: false
+    default: 'false'
   bail:
     description: Stop at the first failure.
     required: false
     default: 'false'
   extra-args:
-    description: Further flags for gostman run, separated by spaces. Pass secrets with --var-from-env and the env block of the step.
+    description: Further flags for gostman run. Separate arguments with spaces or new lines and wrap a value that holds spaces in single or double quotes, as in --only "Users/Create user". A backslash only escapes a quote or a backslash inside double quotes. Nothing is run by a shell. Pass secrets with --var-from-env and the env block of the step.
     required: false
     default: ''
   summary:
@@ -141,6 +145,7 @@ runs:
         GOSTMAN_OUTPUT: ${{ inputs.output }}
         GOSTMAN_REDACT: ${{ inputs.redact }}
         GOSTMAN_BAIL: ${{ inputs.bail }}
+        GOSTMAN_STRICT: ${{ inputs.strict }}
         GOSTMAN_EXTRA_ARGS: ${{ inputs.extra-args }}
         GOSTMAN_PUBLISH: ${{ inputs.summary == 'true' || inputs.comment == 'true' }}
       run: |
@@ -159,12 +164,37 @@ runs:
         [ -n "$GOSTMAN_FOLDER" ] && args+=(--folder "$GOSTMAN_FOLDER")
         [ -n "$GOSTMAN_DATA" ] && args+=(--data "$GOSTMAN_DATA")
         [ -n "$GOSTMAN_OUTPUT" ] && args+=(--output "$GOSTMAN_OUTPUT")
-        [ "$GOSTMAN_REDACT" = true ] && args+=(--redact)
+        if [ "$GOSTMAN_REDACT" = true ]; then args+=(--redact); else args+=(--redact=false); fi
         [ "$GOSTMAN_BAIL" = true ] && args+=(--bail)
-        if [ -n "$GOSTMAN_EXTRA_ARGS" ]; then
-          read -r -a extra <<< "$GOSTMAN_EXTRA_ARGS"
-          args+=("${extra[@]}")
+        [ "$GOSTMAN_STRICT" = true ] && args+=(--strict)
+        word=""
+        started=false
+        quote=""
+        for ((n = 0; n < ${#GOSTMAN_EXTRA_ARGS}; n++)); do
+          char="${GOSTMAN_EXTRA_ARGS:n:1}"
+          if [ -n "$quote" ]; then
+            if [ "$char" = "$quote" ]; then
+              quote=""
+            elif [ "$quote" = '"' ] && [ "$char" = '\' ] && [[ "${GOSTMAN_EXTRA_ARGS:n+1:1}" == '"' || "${GOSTMAN_EXTRA_ARGS:n+1:1}" == '\' ]]; then
+              n=$((n + 1))
+              word+="${GOSTMAN_EXTRA_ARGS:n:1}"
+            else
+              word+="$char"
+            fi
+            continue
+          fi
+          case "$char" in
+            "'" | '"') quote="$char"; started=true ;;
+            ' ' | $'\t' | $'\n' | $'\r')
+              if [ "$started" = true ]; then args+=("$word"); word=""; started=false; fi ;;
+            *) word+="$char"; started=true ;;
+          esac
+        done
+        if [ -n "$quote" ]; then
+          echo "::error::extra-args has a quote that is never closed."
+          exit 2
         fi
+        if [ "$started" = true ]; then args+=("$word"); fi
         code=0
         gostman "${args[@]}" || code=$?
         echo "exit-code=$code" >> "$GITHUB_OUTPUT"

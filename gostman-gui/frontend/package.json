@@ -8,6 +8,7 @@
     "build": "vite build",
     "dev:web": "vite --config vite.web.config.js",
     "build:web": "vite build --config vite.web.config.js",
+    "lint": "oxlint src i18n",
     "i18n:check": "node i18n/check.js",
     "catalog:check": "node i18n/catalog.js",
     "i18n:prune": "node i18n/prune.js",
@@ -58,6 +59,7 @@
     "autoprefixer": "^10.7.1",
     "esbuild": "^0.25.12",
     "marked": "^14.1.4",
+    "oxlint": "^1.99.0",
     "postcss": "^8.5.35",
     "tailwindcss": "^3.4.19",
     "vite": "^6.4.6"

@@ -167,6 +167,8 @@ The **Export** tab previews the content, shows how many requests, folders and en
 
 [Linked requests](collections-and-git.md#link-a-request-in-another-place) are written as links only by the Gostman format, and only when their source is in the same export. Every other format, and a Gostman export of one request, a shared folder or a collection that leaves the source outside, writes the link as a full copy of the source request under the link's name. A link whose source is missing is left out, and the export names it.
 
+Headers set on a folder or on the collection are kept by every export. Postman, OpenAPI, HAR, curl script, .http and Hurl have no place for headers on a folder, so the export writes the inherited headers into each request that gets them, and the summary says how many requests received them. A header a request sets itself, or switches off, wins over the folder's the way it does when you send the request; in OpenAPI, HAR, .http and Hurl exports the inherited sign-in settings are written into the requests as well.
+
 Gostman, OpenAPI and Bruno exports keep request tags. Bruno only reads tags made of letters, digits, `_` and `-`, so other tags, such as ones with spaces, are left out of a Bruno export.
 
 Postman, curl script and HAR exports keep the order the sidebar shows, with requests above or between folders where you put them, and .http files list each folder's requests in that order. Bruno lists folders before requests, so the Bruno export keeps the order within each kind and the export summary names the requests that will run after a folder there. Imports keep the order of the source; see [Order of requests and folders](collections-and-git.md#order-of-requests-and-folders).
@@ -247,7 +249,7 @@ The **Specs** tab of the sidebar lists the OpenAPI specs you write in Gostman, s
 
 **Save** writes the spec. In a workspace folder it is the file `specs/<name>.yaml` or `specs/<name>.json`, named after the spec, so it is committed with the rest of the workspace and edits made in another editor or by `git pull` show up within a few seconds. A `specs` folder that holds requests, made by an earlier version, stays a folder of requests, and specs cannot be saved in that workspace until it is renamed. In app storage and in the browser, specs are kept with the rest of your data. They are not part of a Gostman export.
 
-To start from an existing spec, use the plus button of the **Specs** list: **Import from a file** reads a `.yaml`, `.yml` or `.json` file, and **Import from an address** fetches one. The spec is checked first, so a file that is not an OpenAPI or Swagger spec is refused. The list menu of each spec has **Rename**, **Duplicate** and **Delete**.
+To start from an existing spec, use the plus button of the **Specs** list: **Import from a file** reads a `.yaml`, `.yml` or `.json` file, and **Import from an address** fetches one. The spec is checked first, so a file that is not an OpenAPI or Swagger spec is refused. The list menu of each spec has **Rename**, **Duplicate** and **Delete**; a deleted spec goes to **Recently deleted** and can be restored from there.
 
 The toolbar hands the open spec to the features described below:
 
@@ -276,6 +278,8 @@ See [Command line](cli.md) for the flags of each command.
 ### Importing a spec
 
 Load a spec from an address, a file or pasted text, then choose **Import**. Each operation becomes a request. A spec loaded from an address or an opened file is linked to the folder that the import creates, so you can sync it later. Sync keeps a record of every operation with the open tabs, which is stored in a space of a few megabytes on the desktop, so a spec with more than 10,000 operations is linked for [response checks](#contract-checks) only: its requests are imported, but the folder menu has no **Check for spec updates** and the spec is not watched. The summary and the **Import complete** message say so. Variables that the spec defines, such as `baseUrl`, become the collection variables of that folder (**Environments**, **Collection variables** under its name), kept in its `folder.yaml` in a folder workspace. A path parameter becomes a `{{name}}` placeholder in the URL with a request variable that holds the example value, so `/users/{id}` is imported as `/users/{{id}}`.
+
+Form bodies (`application/x-www-form-urlencoded` and `multipart/form-data`) become one row per field, in the order of the example. Required fields are on and optional fields are off, so a request sends only what the spec demands until you switch more rows on; a body without a schema keeps every row on. The `encoding` of a field decides how its value is written: the default style `form` repeats the key for each array item (`tags=a&tags=b`) and gives each property of an object its own row, `explode: false` writes one row (`tags=a,b`), `spaceDelimited` and `pipeDelimited` join the items with a space or `|`, and `deepObject` writes `address[city]=Pune`, `expand[]=customer` and `items[0][price]=p1`. A field with only a `contentType` such as `application/json` is written as JSON text, and so are nested values in a multipart body without a style. Swagger 2 form fields follow `required`.
 
 ### Spec viewer
 

@@ -84,10 +84,10 @@ func (w *Workspace) saveVariables(text, meta string) error {
 	if err != nil {
 		return err
 	}
-	if err := setObject(root, variablesKey, plain); err != nil {
+	if err := setObject(root, variablesKey, placedNames(w.manifestObject(variablesKey), plain)); err != nil {
 		return err
 	}
-	if err := setObject(root, variablesMetaKey, meta); err != nil {
+	if err := setObject(root, variablesMetaKey, placedNames(w.manifestObject(variablesMetaKey), meta)); err != nil {
 		return err
 	}
 	content, err := encodeDocument(root)

@@ -11,6 +11,7 @@ import { matchesTags } from '../request/tags'
 import { resolveLinks } from '../request/links'
 import { folderChain } from '../variables/variableScopes'
 import { RUNNER_TEXT } from './runnerText'
+import { incompleteTextOf } from '../response/responseError'
 import { environmentFor, variableTextFor } from '../../store/selectors'
 import { pause } from '../dataUtils'
 
@@ -21,6 +22,8 @@ const FOLDER_SEPARATOR = '/'
 export const folderPathOf = (state) => (folderId) => folderChain(state().folders, folderId).map((folder) => folder.name).join(FOLDER_SEPARATOR)
 
 const identify = ({ id, name, method, url, folderId, givenEnvironmentId }, folderPath) => ({ id, name, method, url, folder: folderPath(folderId), environmentId: givenEnvironmentId })
+
+const extractKey = (scope, name) => `${scope}\n${name}`
 
 const flagged = (result, problem) => ({ ...result, error: [result.error, problem].filter(Boolean).join('\n'), hasFailed: true })
 
@@ -68,7 +71,7 @@ export function runResult(request, { response, tests, resolvedUrl, operation = '
     protocol: response.protocol,
     streamEnd: response.streamEnd,
     isAnswered: !response.error,
-    error: response.error ? response.body : tests.error,
+    error: response.error ? response.body : [tests.error, incompleteTextOf(response)].filter(Boolean).join('\n'),
     unresolved: response.unresolved || [],
     durationMs: response.durationMs,
     tests: tests.results,
@@ -81,6 +84,12 @@ export function runResult(request, { response, tests, resolvedUrl, operation = '
     exchange: capture(request, response),
   }
 }
+
+const READING_METHODS = ['GET', 'HEAD', 'OPTIONS']
+
+export const changesData = (request) => !READING_METHODS.includes(String(request.method).toUpperCase())
+
+export const isGet = (request) => String(request.method).toUpperCase() === 'GET'
 
 export const NO_TAG_FILTER = { include: [], exclude: [] }
 
@@ -144,6 +153,19 @@ export function createRunner(backend, execute, state, sink = storeSink(state)) {
   let sequence = 0
   let lastRun = null
 
+  function settleExtraction(run, request, extraction, iteration) {
+    Object.entries(extraction?.written ?? {}).forEach(([scope, names]) => names.forEach((name) => run.extracted.set(extractKey(scope, name), iteration)))
+    return (extraction?.missed ?? []).map(({ name, scope, reason }) => {
+      const key = extractKey(scope, name)
+      const isStale = run.extracted.get(key) < iteration
+      if (isStale) {
+        state().applyVariableWrites({ [scope]: { [name]: null } }, request)
+        run.extracted.delete(key)
+      }
+      return { name, reason, isCleared: isStale }
+    })
+  }
+
   async function runOne(run, request, iteration) {
     if (request.linkProblem) return brokenLink(request, iteration, folderPath)
     if (isSocketAddress(request.url, variableTextFor(state(), request))) return skipped(request, RUNNER_TEXT.socketSkipped, folderPath)
@@ -153,7 +175,9 @@ export function createRunner(backend, execute, state, sink = storeSink(state)) {
     const outcome = await execute(withRunStreamBudget(request), sendId, run.prompts)
     run.sendIds.delete(sendId)
     if (outcome.skipped) return skipped(request, outcome.skipped, folderPath, outcome.tests.flow)
-    return runResult(request, outcome, iteration, folderPath)
+    const result = runResult(request, outcome, iteration, folderPath)
+    const extractMisses = settleExtraction(run, request, outcome.extraction, iteration)
+    return extractMisses.length > 0 ? { ...result, extractMisses } : result
   }
 
   async function runIteration(run, requests, iteration, options) {
@@ -182,7 +206,7 @@ export function createRunner(backend, execute, state, sink = storeSink(state)) {
   }
 
   async function start({ folderId, delayMs, stopOnFailure, parallel = 1, rows = [], iterations = 0, tagFilter = NO_TAG_FILTER, conditions = NO_CONDITIONS }) {
-    const run = { isStopped: false, isHalted: false, sendIds: new Set(), prompts: rememberPrompts(), giveSession: sessionGiver(state, state().sessionVariables) }
+    const run = { isStopped: false, isHalted: false, extracted: new Map(), sendIds: new Set(), prompts: rememberPrompts(), giveSession: sessionGiver(state, state().sessionVariables) }
     current = run
     const requests = requestsToRun(state(), folderId, tagFilter).map(inStartingEnvironment(state)).map((request) => applyConditionsOverride(request, conditions))
     const count = iterationCount(rows, iterations)

@@ -1,4 +1,4 @@
-import { UNAVAILABLE_ERROR, messageOf } from '../response/responseError'
+import { SIGN_IN_ERROR, UNAVAILABLE_ERROR, messageOf } from '../response/responseError'
 import { RESTRICTED_ERROR, failureResponse } from '../response/response'
 import { applyExtractors } from '../run/execution'
 import { confirmProtected } from '../run/protectedGuard'
@@ -16,9 +16,28 @@ import { WORKSPACE_ACTIONS_TEXT as TEXT } from '../workspaceActionsText'
 import { nextSendSequence } from './context'
 
 const CONFIG_ERROR = 'config'
-const UNRECORDED_ERRORS = [CONFIG_ERROR, 'script', 'cancelled', RESTRICTED_ERROR, UNAVAILABLE_ERROR]
+const UNRECORDED_ERRORS = [CONFIG_ERROR, SIGN_IN_ERROR, 'script', 'cancelled', RESTRICTED_ERROR, UNAVAILABLE_ERROR]
+
+const RECEIVE_INTERVAL_MS = 120
 
 const lastSent = new WeakMap()
+
+function throttledReceiver(store, tabId, pendingId) {
+  let shownAt = 0
+  let timer = 0
+  let latest = null
+  const show = () => {
+    timer = 0
+    shownAt = Date.now()
+    store().receiveTabResponse(tabId, pendingId, latest)
+  }
+  return (response) => {
+    latest = response
+    const wait = shownAt + RECEIVE_INTERVAL_MS - Date.now()
+    if (wait <= 0) show()
+    else if (!timer) timer = setTimeout(show, wait)
+  }
+}
 
 export function createSendActions(ctx) {
   const { backend, store, activeTab, tabById, activeVariables, attempt, cancelTab } = ctx
@@ -37,7 +56,7 @@ export function createSendActions(ctx) {
     let outcome
     try {
       store().patchTab(tab.id, { pastRequest: null })
-      outcome = await ctx.execute(unverifiedServer ? { ...request, unverifiedServer } : request, pendingId)
+      outcome = await ctx.execute(unverifiedServer ? { ...request, unverifiedServer } : request, pendingId, undefined, throttledReceiver(store, tab.id, pendingId))
     } catch (error) {
       store().finishTabRequest(tab.id, pendingId, failureResponse(CONFIG_ERROR, messageOf(error)))
       return

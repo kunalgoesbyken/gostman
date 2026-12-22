@@ -66,8 +66,6 @@
     "folderCount_one": "{{count}} pasta",
     "folderCount_many": "{{count}} de pastas",
     "folderCount_other": "{{count}} pastas",
-    "deleteManyMessage": "Excluir {{subject}}? Isto não pode ser desfeito.",
-    "deleteManyMessageFolders": "Excluir {{subject}}? Tudo o que estiver dentro de uma pasta excluída e que você não selecionou sobe um nível. Isto não pode ser desfeito.",
     "deleteManyFailed": "Não foi possível excluir os itens selecionados",
     "moreTags": "+{{count}}",
     "more": "Mais"

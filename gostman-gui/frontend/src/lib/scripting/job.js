@@ -1,6 +1,7 @@
 import { expect, use } from 'chai'
 import { evaluateAssertions } from './assertions'
 import { createBruno } from './bruno'
+import { createDraw } from './dynamics'
 import { createConsole, errorLine, printable } from './console'
 import { createRequest, createResponse, editedRequest } from './exchange'
 import { createFlow } from './flow'
@@ -75,15 +76,15 @@ async function sendRequest(target) {
   return createResponse(JSON.parse(await send(JSON.stringify(target))))
 }
 
-export async function runJob({ script, assertions, request, response, layers, modules, cookies, environment: environmentName }) {
+export async function runJob({ script, assertions, request, response, layers, modules, cookies, drawn, environment: environmentName }) {
   const logs = []
   const tests = []
   const runner = createTestRunner(tests)
   const tracker = createTracker()
-  const scopes = createScopes(layers)
+  const scopes = createScopes(layers, createDraw(drawn))
   const name = environmentName ?? ''
-  const scriptRequest = createRequest(request, scopes.layered.interpolate)
-  const jar = createCookies(cookies, () => scopes.layered.interpolate(scriptRequest.url ?? ''))
+  const scriptRequest = createRequest(request, scopes.fill)
+  const jar = createCookies(cookies, () => scopes.fill(scriptRequest.url ?? ''))
   const flow = createFlow()
   let visualization = ''
   const visualize = createVisualizer((html) => { visualization = html })

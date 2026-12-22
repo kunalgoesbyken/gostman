@@ -114,6 +114,12 @@ export function textBody(response) {
   return response.body
 }
 
+export function lineCount(text) {
+  if (text === '') return 0
+  const breaks = text.split('\n').length - 1
+  return text.endsWith('\n') ? breaks : breaks + 1
+}
+
 export const looksLikeJson = (text) => JSON_START.test(text)
 
 export function parseJsonBody(text) {

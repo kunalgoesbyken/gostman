@@ -30,7 +30,7 @@
     "renameRequest": "Rename request",
     "requestName": "Request name",
     "deleteRequest": "Delete request",
-    "deleteRequestMessage": "Delete \"{{name}}\"? This can't be undone.",
+    "deleteRequestMessage": "Delete \"{{name}}\"? It moves to Recently deleted, where you can restore it.",
     "deleteFolder": "Delete folder",
     "deleteFolderEmpty": "Delete folder \"{{name}}\"? It is empty.",
     "deleteFolderToTop": "Delete folder \"{{name}}\"? Its {{requests}} and {{subfolders}} move to the top level.",

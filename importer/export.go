@@ -30,6 +30,10 @@ const (
 	folderFallback = "folder"
 )
 
+var foldersWithoutSettings = map[string]bool{ExportOpenAPI: true, ExportOpenAPIYAML: true, ExportHAR: true, ExportHTTP: true, ExportHurl: true}
+
+var formatNames = map[string]string{ExportOpenAPI: "OpenAPI", ExportOpenAPIYAML: "OpenAPI", ExportHAR: "HAR", ExportHTTP: "the .http format", ExportHurl: "Hurl"}
+
 type exportTree struct {
 	folders  map[string][]workspace.Folder
 	requests map[string][]workspace.Request
@@ -38,14 +42,22 @@ type exportTree struct {
 }
 
 func Export(format string, collection workspace.Collection, options Options) ([]File, string, Report, error) {
+	var withheld []string
 	if format != ExportCurl && !options.IncludeSecrets {
-		collection, _ = RedactSecrets(collection)
+		var placeholders, blanked []string
+		collection, placeholders, blanked = RedactSecrets(collection)
+		withheld = WithheldWarnings(placeholders, blanked)
 	}
 	var files []File
 	var report Report
 	var err error
 	var problems []workspace.LinkProblem
 	collection.Requests, problems = workspace.ResolveLinks(collection.Requests)
+	if foldersWithoutSettings[format] {
+		var inlined int
+		collection, inlined = inheritedCollection(collection, withInherited)
+		report.Notes = appendCounted(report.Notes, messageExportFolderSettings, inlined, formatNames[format])
+	}
 	switch format {
 	case ExportBruno:
 		_, draft := adaptCollection(brunoTarget, collection)
@@ -70,6 +82,7 @@ func Export(format string, collection workspace.Collection, options Options) ([]
 	if err != nil {
 		return nil, "", report, err
 	}
+	report.Warnings = append(report.Warnings, withheld...)
 	report.Warnings = append(report.Warnings, SkippedLinks(problems)...)
 	if len(files) <= 1 {
 		return files, "", report, nil
@@ -86,6 +99,17 @@ func exportedTimeoutMs(options engine.Options) (int, bool) {
 		return options.TimeoutMs, true
 	}
 	return 0, false
+}
+
+func WithheldWarnings(placeholders, blanked []string) []string {
+	var warnings []string
+	if len(blanked) > 0 {
+		warnings = append(warnings, locales.New(locales.ImporterExportBlanked, locales.Params{"names": listNames(blanked), "count": len(blanked)}).String())
+	}
+	if len(placeholders) > 0 {
+		warnings = append(warnings, locales.New(locales.ImporterExportPlaceholders, locales.Params{"names": listNames(placeholders), "count": len(placeholders)}).String())
+	}
+	return warnings
 }
 
 func SkippedLinks(problems []workspace.LinkProblem) []string {

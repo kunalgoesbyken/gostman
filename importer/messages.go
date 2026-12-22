@@ -40,5 +40,7 @@ var (
 	messageExportExtractLines   = countedText{"%d extract rule became a line at the top of a post-response script.", "%d extract rules became lines at the top of post-response scripts."}
 	messageExportExtractVars    = countedText{"%d extract rule became a Bruno post-response var.", "%d extract rules became Bruno post-response vars."}
 	messageExportExtractSkipped = countedText{"%d extract rule turned off in Gostman was left out.", "%d extract rules turned off in Gostman were left out."}
+	messageExportFolderSettings = countedText{"The headers and sign-in settings from folders and the collection were written into %d request, because %s has no place for them on a folder.", "The headers and sign-in settings from folders and the collection were written into %d requests, because %s has no place for them on a folder."}
+	messageExportFolderHeaders  = countedText{"The headers from folders and the collection were written into %d request, because %s has no headers on a folder.", "The headers from folders and the collection were written into %d requests, because %s has no headers on a folder."}
 	messageExportBrunoOrder     = countedText{"Bruno lists folders before requests, so %[2]s will run after the folders beside it in Bruno.", "Bruno lists folders before requests, so %[2]s will run after the folders beside them in Bruno."}
 )

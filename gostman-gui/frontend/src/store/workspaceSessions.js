@@ -2,7 +2,7 @@ import { requestAfterPast } from '../lib/response/pastRequest'
 
 const MAX_SESSIONS = 12
 
-export const NO_WORKSPACE = { path: '', name: '', workspaces: [], problems: [], notice: '' }
+export const NO_WORKSPACE = { path: '', name: '', workspaces: [], problems: [], notice: '', unreachable: false }
 
 const settledTab = (tab) => (tab.pastRequest ? { ...tab, request: requestAfterPast(tab), pastRequest: null } : tab)
 

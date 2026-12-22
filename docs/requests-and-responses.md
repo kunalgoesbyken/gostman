@@ -24,7 +24,7 @@ The request bar sits above the request tabs.
 | HTTP method | Shown for HTTP, Server-Sent Events and SOAP: GET, POST, PUT, DELETE, PATCH, HEAD or OPTIONS. |
 | Request URL | Accepts `{{variables}}`. Pasting a curl command fills the request from it, see [Pasting curl commands](#pasting-curl-commands). Press Enter to send. |
 | Send | Sends the request. While a request is running the button becomes Cancel. |
-| Save | Saves the request. |
+| Save | Saves the request. A new request that still has the name New request is named from its method and path when you first save it, for example `GET /api/item/7`; a name you typed stays. |
 | Code | Opens the code generator. See [Code generation](#code-generation). |
 | Load test | Desktop app only, and not shown for gRPC and MCP requests. Opens the Load test dialog for this request. See [Load test](runner-load-and-scan.md#load-test). |
 
@@ -134,7 +134,7 @@ Details:
 The Type list in the Auth tab holds these choices:
 
 - Inherit, which uses the auth of the folder or collection. See [Folder and collection settings](folder-settings.md).
-- No auth. A request set to No auth is sent without authentication. New requests start with No auth.
+- No auth. A request set to No auth is sent without authentication. New requests start with No auth, or with Inherit when the folder they are created in (or the collection) sets an auth; see [Folder settings](folder-settings.md).
 - Basic: Username and Password.
 - Bearer token: Token.
 - API key: Key, Value and Add to (Header or Query params).
@@ -167,6 +167,8 @@ The code snippets of cURL (`--negotiate -u :`) and PowerShell (`-UseDefaultCrede
 
 ![The Auth tab set to JWT Bearer with HS256, a masked secret, a JSON payload that uses {{user_id}} and {{$timestamp}}, a kid header field and the Authorization header placement](../screenshots/auth-jwt.webp)
 
+A password, token or secret that you type into a request that is not saved is not written to the open-tabs record, so it is gone after you reload the page or restart the app. The Auth tab then says that it was not kept; save the request to keep it (a saved request keeps its secrets, and a value you pasted into a saved request but did not save comes back as the saved one).
+
 Password, token and secret fields accept `{{variables}}` like other fields, with the same suggestions and colours. A value made only of placeholders, such as `{{token}}`, stays readable; a value with typed text in it is masked, and the eye button shows it. Auth overrides a header or parameter of the same name.
 
 OAuth 2.0 has these fields:
@@ -187,7 +189,9 @@ Get token requests a token and Clear token removes it. The panel shows whether a
 
 The Implicit grant (`response_type=token`) takes the access token straight from the sign-in answer, so it has no token URL, client secret, PKCE or refresh token. Gostman checks that the answer carries the `state` it sent, keeps the token until the `expires_in` the provider reported (no expiry is shown when it reports none), and asks you to choose Get token again after that. The provider returns the token in the part of the address after `#`, which a browser never sends to a server: the desktop app opens its sign-in page in your browser, and a small page on `localhost` reads that part and hands it to the app; the web version reads it in the pop-up. Register the same Callback URL as for Authorization code. OAuth 2.1 drops this grant, so use Authorization code with PKCE when the provider offers it.
 
-A token belongs to the environment that was active when it was fetched or typed in. After you switch environments it is not sent: the panel says so, a client credentials or password token is fetched again for the new environment, and the other grants ask you to choose Get token. Tokens saved by an earlier version of Gostman have no environment, so they are treated the same way once.
+A token belongs to the environment that was active when it was fetched or typed in. After you switch to another environment, it is not sent: the panel says so, a client credentials or password token is fetched again for the new environment, and the other grants ask you to choose Get token. The default environment keeps the same identity when you reload or restart, so its tokens stay. A token saved by an earlier version, which gave the unsaved default environment a new identity at every start, needs one more sign-in.
+
+A token is renewed before it is sent when it has expired, using the refresh token when there is one. When a server still answers `401` to a token that looked valid (revoked early, or a provider that reports no expiry), Gostman asks for a new token once and sends the request again, in the app, in the Runner and in `gostman run`. Requests that change data (`POST`, `PATCH`, GraphQL) are sent again only when the `401` carries a `WWW-Authenticate` header, which is how a server says it refused the request for its credentials; `GET`, `HEAD`, `OPTIONS`, `PUT` and `DELETE` are sent again either way. A second `401` is shown as it is, and requests that run together share one renewal, so a refresh token that works only once is not used twice. When the provider refuses to renew, the response says the sign-in has ended and the **Open Auth** button goes to the place where Get token is.
 
 ### AWS profiles
 
@@ -295,7 +299,15 @@ The response panel sits below the request. Drag its top edge to resize it and do
 
 ![A PNG image response shown in the Body tab of the response panel](../screenshots/response-image.webp)
 
-Before the first send the panel reads "No response yet". While a request runs it shows placeholder lines.
+Before the first send the panel reads "No response yet". While a request runs it shows placeholder lines until the server answers.
+
+### A response that arrives slowly or stops halfway
+
+As soon as the server sends its status and headers, the panel shows them with the part of the body that has arrived, and a line above the body says how much has come in so far. Text keeps appearing as it arrives, so an event stream, a stream of JSON lines or a slow download can be read while it runs. **Cancel** stops the request and keeps everything that arrived: the status, the headers, the cookies and the text so far. Only the first 1 MB of text is shown while the response is still arriving; the full body replaces it when the response ends.
+
+When the body does not arrive in full, because the server closed the connection, the request timed out or you pressed Cancel, the response keeps the status, the headers, the cookies and the bytes received, and says what happened, for example "The server answered 502, then the connection closed after 28 of 1000 bytes." The panel marks it **Incomplete** and offers **Try again**. Only a request whose server never sent a status line shows an error title such as **Request timed out**.
+
+An incomplete response counts as a failed request, whatever its status: a run, a flow, a monitor, `gostman send` (exit code 1) and the MCP `send_request` tool report it as failed, with the same sentence. Checks still run on what arrived, so a check can read the status, the headers or the part of the body that came in. Extract rules and post-response scripts do not run, because values read from a cut body can be wrong. For the same reason, a script that calls `sendRequest` gets an error instead of a cut answer. An incomplete response cannot be saved as an example, and the history of the request lists it as cut off.
 
 ### Summary and toolbar
 
@@ -320,7 +332,7 @@ Gostman keeps the responses of each request in its [history](#history), so they 
 
 1. Select **Earlier responses** in the toolbar and pick one. The list shows the time (with the date for an earlier day), the host and the start of the query string of the address that send used, the status, the duration, the size and, for a response sent by the CLI or an agent, its source. The host and query are what tell two sends of the same request apart when only a parameter or the environment changed.
 2. The panel shows that response with its headers, cookies and timeline, under the notice "Showing the response from" and its time. Download body, Save as example and Add checks from this response are hidden while it is shown. The request editor above switches to the request from that send: its method, address, parameters, headers, body, authentication and variables, as you wrote them, so `{{server}}` stays `{{server}}`. The **Request** tab shows the same request with every variable resolved. The name, scripts, checks and saved position of the tab stay as they are. Your own edits are set aside, not lost: going back to the latest response puts them back, and the tab is not marked unsaved just because you are looking at an earlier send. **Open the request as it was sent** opens a copy of that request in a new tab instead.
-3. Select **Compare with the latest** to open the two side by side. **Body** compares the bodies, with JSON formatted first so that only real changes stand out; **Headers** compares the headers sorted by name; **Request sent** compares the two requests: address, environment, authentication, parameters, headers and body.
+3. Select **Compare with the latest** to open the two side by side. The same action is **Compare with the previous response** in the **Earlier responses** list (and in the command palette) when the newest response is shown, so two responses are one click apart, and it still works after a restart because it reads the kept responses. **Body** compares the bodies, with JSON formatted first so that only real changes stand out; **Headers** compares the headers sorted by name; **Request sent** compares the two requests: address, environment, authentication, parameters, headers and body.
 4. Select **Back to the latest**, or **Latest response** in the list, to return to the newest response and your own edits. If you edit the earlier request first, your edits stay in the editor. To keep working from the earlier request, edit it, send it or save it: sending or saving makes it the request in the editor.
 5. **Delete this response** removes the response shown; **Clear this request's history** removes the request from History with its calls and responses, and can be undone from the notice.
 6. **Export as HAR**, at the end of the same list, saves the responses of this tab as a HAR 1.2 file. Each entry holds the request that was sent: its method, the address with its query string, the headers, and the body (`postData`, with the fields and file names of a multipart body, never the file contents). `Authorization`, `Cookie`, `Proxy-Authorization` and `Set-Cookie` values and secret values show as `***`. Responses that failed without an answer are left out.
@@ -347,6 +359,14 @@ Gostman keeps the responses of each request in its [history](#history), so they 
 | Visualize | A script called `visualize()` | See [Visualize](#visualize). |
 | Calls | A response is shown, or the request has calls | The summary, chart, filters and list of every send of the request, with a count. Always the last tab. See [Calls](#calls). |
 
+### Hints under the tabs
+
+A note with a button appears above the body when the answer points to its likely cause. It is shown only for these answers:
+
+- **401.** The server refused the request for lack of valid credentials. The note quotes the `WWW-Authenticate` header when there is one, and **Open Auth** goes to the Auth tab, or to the Auth settings of the folder the request inherits from. When an OAuth 2.0 token had just been renewed, it says the server refused the new token too.
+- **415.** The server does not accept the content type the request sent. The note names the `Content-Type` that was sent (or says there was none), adds what the server accepts when it names that in `Accept-Post`, `Accept-Patch` or `Accept`, and **Open Body** goes to the Body tab.
+- **A redirect to a sign-in page.** The request was redirected to an address such as `/login` or `/signin`, or to a page with a password field, and the answer is that page. **Open Auth** goes to the Auth tab and **Show redirects** to the Timeline tab. A request that itself asks for a sign-in address gets no note.
+
 ### Body views
 
 The Body tab chooses a view from the response body and its `Content-Type`.
@@ -362,6 +382,7 @@ The Body tab chooses a view from the response body and its `Content-Type`.
 | No body | "Empty response body" with the status. |
 
 - A body that is a valid JSON object or array is shown as JSON, with the JSONPath filter, whatever the `Content-Type` says: servers often label JSON as `text/html`, `text/plain` or `application/octet-stream`, or send no type at all. A byte order mark or blank lines before the JSON do not matter, and that holds in scripts (`pm.response.json()` too) and in the response text sent to an AI provider. A bare value such as `123`, `"abc"` or `true`, a page that only contains JSON-looking text, and a body above 500,000 characters keep what the `Content-Type` says (a large body labelled as JSON still offers **Format anyway**), and an image, PDF, audio or video type and a binary body are never shown as JSON.
+- In a window shorter than 700 px the JSONPath filter row is folded away to leave the body more room. A **Filter with JSONPath** button in the response toolbar shows it, and it stays visible while a filter is set. The splitter between the request and the response can be dragged until the request holds about 7.5 rem, and a response panel you have not resized takes at least about 18 rem when the window is short. In a window shorter than 560 px that is wide enough, the two panes sit side by side, as with **Preferences > Response panel > Right**.
 - **View as** next to the Body view switch overrides the detected type with JSON, XML, HTML or Text for the response on screen, for example to read a mislabelled XML body as XML or to see a JSON body as plain text. If the body cannot be read as the chosen type, a notice says so and the body stays plain text. The choice applies to that response only; the next response is detected again. It is not offered for binary bodies, images, PDFs, audio, video or an empty body.
 - Hex lists the body as offset, sixteen bytes in hexadecimal and the same bytes as text, with `.` for bytes that are not printable. Only the rows on screen are drawn, so a body of many megabytes scrolls smoothly.
 - MessagePack and CBOR decode the bytes to JSON text, which you can search and copy like Raw. Binary strings show as `{"$binary": "<base64>"}`, MessagePack extension values as `{"$extension": type, "data": "<base64>"}`, CBOR tags other than dates and big numbers as `{"$tag": n, "value": ...}`, and integers beyond 2^53 as strings. Decoding runs in a background worker and is stopped after 5 seconds. A body over 16 MB is not decoded, nesting deeper than 64 levels and lengths larger than the data are refused, and a `Content-Type` that names MessagePack or CBOR opens the decoded view first only for bodies up to 256 KB; for larger ones, choose the view yourself. A body that is not valid shows the reason.

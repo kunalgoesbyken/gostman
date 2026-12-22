@@ -6,6 +6,8 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 
 ### Fixed
 
+- Importing a collection with a bearer token, password, API key or OAuth setting works again in the app. In 1.34.0 and 1.34.1 it stopped with "apiKeyLocation is not defined" and added nothing.
+- A WebSocket set to reconnect does so again after the connection drops. Before, it stayed on "waiting" and never tried.
 - A bypass entry with a `*` after the start, such as `10.*` or `192.168.*.*` from the Windows proxy exceptions, now skips the proxy for matching addresses.
 - An update no longer skips `cli\gostman.exe` when an older copy is still running: the installer and the in-app updater move the running file aside under a free name and clean it up on a later start. ([#127](https://github.com/kunalgoesbyken/gostman/issues/127))
 - A portable update no longer fails when a leftover `gostman.exe.old` is still in use. ([#127](https://github.com/kunalgoesbyken/gostman/issues/127))
@@ -40,6 +42,36 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - Imported Postman scripts that read `pm.info.iteration` and `pm.info.iterationCount` get the same values as scripts run with the built-in `pm` support.
 - The prompt that asks before a request starts a local MCP server shows the command with encoded variables filled in, and asks again when one of them changes.
 - Deeply nested encoders such as `{{$base64($base64(x))}}` stop at 8 levels, so an imported collection can no longer make a value grow without limit.
+- `gostman scan` finds passwords in URLs and connection strings inside variable values.
+- The docs recipe for fetching a token no longer writes the token into the environment file.
+- The "Get started" step for adding a variable is done when you add it to an environment.
+- Menus no longer run off the bottom of the screen.
+- On short windows the response gets more room, and the divider between request and response can be moved.
+- The address field stays wide enough to use in a half-screen window.
+- Deleting several items at once puts every one of them in **Recently deleted**, not only the last one. If the bin cannot be written, nothing is deleted and Gostman says why.
+- When an automatic save fails, the status bar shows **Not saved** with the reason and **Retry**, and Gostman keeps trying until it works. Quitting with unsaved changes asks first.
+- Flow and API spec tabs show the **changed on disk** notice when their file changes while you have unsaved edits. Changes to `.json` specs are noticed.
+- A body cut off by a closed connection, a timeout or **Cancel** no longer replaces the whole response with "Network error" or "Request timed out".
+- Importing a Postman collection whose OAuth 2.0 token is a variable now sends the token as Bearer (or as an API key in the query or with another header prefix) instead of dropping the auth. A token typed into Postman is still left out, and the message says how to set it up.
+- Scripts imported from Postman, Bruno or Insomnia no longer break when the rewritten call follows a line written without a semicolon.
+- Exporting to Postman empties only variables that look like real secrets: a name such as `auth_host` or `session_tag` keeps its value, while `password`, `api_key`, `auth`, `session_id` and the like are emptied whatever the value looks like, and the export lists the variables it emptied.
+- `gostman run` now lets a script call the host of a request whose address uses a collection, folder, environment or request variable, as the app does.
+- Old Postman scripts that write to `environment`, `globals` or `data` keep working inside the script, and a rewrite that would not be valid JavaScript leaves the script as written.
+- `pm.variables.replaceIn` and `env.interpolate` in scripts now fill in dynamic variables such as `{{$guid}}`.
+- A script call to a host that no request in the collection uses now says which host it was and how to allow it, in the app, the CLI and the import summary.
+- Old Postman scripts that use `environment`, `globals`, `data`, `request` and `iteration` now run; anything that cannot be translated is named in the import summary.
+- Form bodies imported from OpenAPI follow the spec's encoding (`address[city]=...`, `expand[]=...`, `tags=a,b`), and optional fields start switched off.
+- A path with a non-ASCII or other special character (`ü`, `|`, `{`) no longer turns `%2F` into `/` when the request is sent.
+- Postman, OpenAPI, HAR, `.http` and Hurl exports no longer drop headers set on a folder or the collection.
+- Number, date and `localeCompare` formatting in `gostman run` scripts now matches the app.
+- An OAuth 2.0 token is kept after you reload the page or restart the app. The default environment now has a fixed identity. A token saved by an earlier version may need one more sign-in.
+- When a server answers 401 to a token that looked valid, Gostman asks for a new token once and sends the request again, in the app, the Runner and `gostman run`. Requests that change data are only repeated when the server says it refused the sign-in, and a second 401 is shown as it is.
+- Many requests that run together share one token renewal instead of using a single-use refresh token several times.
+- When the provider refuses to renew a token, the response says the sign-in has ended and offers an Open Auth button; the CLI prints the same in plain words.
+- A secret typed into a request that is not saved is not kept after a reload; the Auth tab now says so instead of showing an empty field with no explanation.
+- Secret values are no longer deleted from the keychain when a branch switch, a pull, a merge conflict or an unreadable file makes a variable disappear. They go only when you remove the variable, and 30 days later.
+- When a missing folder comes back, Gostman no longer writes the app's old copy over files that changed meanwhile. It loads the files, or asks which should win when both sides changed.
+- A damaged data file no longer pushes good backups out, and a byte order mark at its start no longer stops the app from loading.
 
 ### Changed
 
@@ -67,6 +99,25 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - OpenAPI export in the app now uses the same exporter as `gostman export`, with body schemas worked out from your examples, `{id}` path parameters and server variables.
 - Names such as csrf, xsrf, saml, jwt, sid, otp, verifier and assertion are now treated as secret everywhere, not only in the HAR tool.
 - Saved run history now keeps each request's id and iteration.
+- A failed run lists each failed request at the end with its file, the status, the reason and the start of the server's answer, in the text, JUnit, Markdown and JSON reports.
+- Run reports name the environment that ran, and undefined variables appear in JUnit and Markdown with the flag that fills them. A secret with no value says so.
+- The run summary counts requests without checks, 4xx and 5xx answers without checks and undefined variables, and a run that sent nothing prints a warning.
+- `gostman run` hides secret values by default when a CI service is detected. `--redact=false` shows them. The starter pipelines pass `--redact`.
+- `--var-from-env NAME` also fills `{{process.env.NAME}}`.
+- The GitHub action reads quoted values in `extra-args`, such as `--only "Users/Create user"`.
+- A run marks a 4xx or 5xx answer without checks as a warning, and counts it in the footer and the HTML report.
+- An Extract rule that finds nothing says so in the run results, and a value from an earlier data row is cleared instead of used again.
+- The Run window gives more room to the results. The comparison with the previous run and the terminal commands start closed.
+- A response that stops partway keeps its status, headers, cookies and the part of the body that arrived, with a plain note. It still counts as failed in runs, flows, monitors, reports and MCP, and `gostman send` exits 1 instead of 3.
+- Names such as `pass`, `passphrase` and `passcode` are now treated as secrets in logs, reports and exports; `bypass`, `compass` and `passenger` are not.
+- Order numbers go up in steps of 1000, so moving, duplicating or sorting changes one file instead of every file in the folder, and two people moving different requests merge cleanly. Old folders keep working and are renumbered once when a move has no room.
+- A new variable is saved next to its alphabetical neighbour, so two people adding different variables to one environment usually merge cleanly. A list you ordered yourself keeps your order.
+- A request or environment file with Git conflict markers now says so, names the line and explains how to keep both requests.
+- The first save of a hand-written file changes only the lines you edited; quotes, comments, line endings and `|` blocks stay as written.
+- A new request created in a folder or collection that sets authentication starts on Inherit. An older request set to No auth in such a folder says so on its Auth tab and offers Inherit.
+- A new request gets a name like `GET /users/7` the first time you save it, unless you typed a name. A user name or password in the address is left out of it.
+- Secret values are filed under a random workspace id in `gostman.yaml`, so moving or renaming a folder keeps them. Older workspaces keep working as before and get no id.
+- The last 10 automatic backups and the last 10 made before a restore are kept apart.
 
 ### Added
 
@@ -88,6 +139,19 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - "Compared with the previous run" in the Runner and in Monitors. It lists requests whose status, duration or checks changed, and requests added or removed, matched by request id.
 - `gostman run --compare last|<report.json>` prints the same comparison, and `--fail-on-regression` makes the run exit 1 on a regression.
 - **Table view**: a JSON response that holds a list of objects, at the top level or inside a wrapper such as `{"data": [...]}`, can be shown as rows and columns. Click a heading to sort, filter the rows, open a long or nested value in full, and paste the rows you see into a spreadsheet. Numbers show exactly as the server wrote them, and lists with tens of thousands of rows stay smooth.
+- `gostman run --strict` exits 1 when a passing run left something unchecked: an undefined variable, a 4xx or 5xx answer without checks, an unknown method, body type or auth type, a field written twice in a request file, or no request at all. `gostman init --ci` and the GitHub action (`strict: true`) use it in new pipelines.
+- `gostman run --retry n` sends a failing request again, up to n more times, and the report says `passed on attempt 3` or `failed after 3 attempts`.
+- The Run window has a **Problems only** filter and an **Only GET** button, and shows how many of the chosen requests change data.
+- Gostman asks once per collection before a run sends requests that change data to a server outside your computer.
+- **Compare with the previous response** is in the clock menu of the response and in the command palette, and works after a restart.
+- Deleted flows and API specs go to **Recently deleted** and can be restored. A message with **Undo** follows each delete.
+- The response panel shows the status and text of a slow or streaming response while it arrives, and **Cancel** keeps what arrived.
+- Scripts in `gostman run`, the runner and the MCP server now have `URL`, `structuredClone`, `TextEncoder`, `TextDecoder`, `performance.now()`, `queueMicrotask`, `AbortController`, `Blob`, `crypto.getRandomValues` and a small English `Intl`, so a script gives the same result in the app and on the command line. The docs list what is still app-only.
+- `gostman init` and new folder workspaces add a `.gitattributes` line so the list of agent-made requests merges without conflicts.
+- A note next to the response explains the likely cause of a redirect to a sign-in page, a 401 or a 415, with a button to the Auth, Timeline or Body tab.
+- When the open folder is moved, renamed or its drive goes away, a bar says so and offers Locate and Close folder. Nothing is written to the old place, and your changes stay in the app.
+- A secret with no value on this computer is marked in the variables table, and the response names it when it was sent empty.
+- When the data file cannot be read at start, the app offers to restore the newest good backup or open the data folder.
 
 ## [1.34.1] - 2026-12-17
 

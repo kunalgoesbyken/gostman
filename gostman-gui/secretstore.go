@@ -14,19 +14,23 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strings"
 	"sync"
+	"time"
 
 	"github.com/zalando/go-keyring"
 )
 
 const (
-	keychainService = "Gostman"
-	vaultFileName   = "secrets.enc"
-	vaultKeyName    = "secrets.key"
-	vaultIndexName  = "secrets-index.json"
-	vaultKeyBytes   = 32
-	privateFile     = 0o600
-	privateFolder   = 0o700
+	keychainService  = "Gostman"
+	vaultFileName    = "secrets.enc"
+	vaultKeyName     = "secrets.key"
+	vaultIndexName   = "secrets-index.json"
+	vaultPendingName = "secrets-pending.json"
+	forgetGrace      = 30 * 24 * time.Hour
+	vaultKeyBytes    = 32
+	privateFile      = 0o600
+	privateFolder    = 0o700
 
 	fallbackVaultNotice = "The system keychain could not store a secret, so it was saved in an encrypted file in the Gostman data folder instead. The key for that file is stored next to it."
 )
@@ -97,6 +101,11 @@ func (v *secretVault) read(key string, file *vaultFile) (string, error) {
 	return "", errSecretNotFound
 }
 
+func (v *secretVault) present(key string, file *vaultFile) bool {
+	_, err := v.read(key, file)
+	return err == nil
+}
+
 func (v *secretVault) set(key, value string) error {
 	v.mu.Lock()
 	defer v.mu.Unlock()
@@ -161,6 +170,10 @@ func (v *secretVault) announceFallback(cause error) {
 func (v *secretVault) remove(key string) error {
 	v.mu.Lock()
 	defer v.mu.Unlock()
+	return v.removeLocked(key)
+}
+
+func (v *secretVault) removeLocked(key string) error {
 	if v.useKeyring {
 		_ = keyring.Delete(keychainService, key)
 	}
@@ -179,7 +192,7 @@ func (v *secretVault) wipe() error {
 		_ = keyring.DeleteAll(keychainService)
 	}
 	clear(v.stored)
-	return removeIfPresent(v.path(vaultFileName), v.path(vaultKeyName), v.path(vaultIndexName))
+	return removeIfPresent(v.path(vaultFileName), v.path(vaultKeyName), v.path(vaultIndexName), v.path(vaultPendingName))
 }
 
 func forgetSecrets() error {
@@ -280,12 +293,20 @@ func (v *secretVault) writeFile(values map[string]string) error {
 	return replacePrivateFile(v.path(vaultFileName), aead.Seal(nonce, nonce, plain, nil))
 }
 
-func (v *secretVault) readIndex() map[string]string {
+func (v *secretVault) loadIndex() (map[string]string, error) {
 	index := map[string]string{}
 	content, err := os.ReadFile(v.path(vaultIndexName))
-	if err == nil {
-		_ = json.Unmarshal(content, &index)
+	if errors.Is(err, fs.ErrNotExist) {
+		return index, nil
 	}
+	if err == nil {
+		err = json.Unmarshal(content, &index)
+	}
+	return index, err
+}
+
+func (v *secretVault) readIndex() map[string]string {
+	index, _ := v.loadIndex()
 	return index
 }
 
@@ -297,15 +318,117 @@ func (v *secretVault) writeIndex(index map[string]string) error {
 	return replacePrivateFile(v.path(vaultIndexName), content)
 }
 
-func (v *secretVault) reconcile(scope string, wanted map[string]bool) error {
+func (v *secretVault) readPending() map[string]int64 {
+	pending := map[string]int64{}
+	content, err := os.ReadFile(v.path(vaultPendingName))
+	if err == nil && json.Unmarshal(content, &pending) != nil {
+		return map[string]int64{}
+	}
+	return pending
+}
+
+func (v *secretVault) writePending(pending map[string]int64) error {
+	if len(pending) == 0 {
+		return removeIfPresent(v.path(vaultPendingName))
+	}
+	content, err := json.MarshalIndent(pending, "", " ")
+	if err != nil {
+		return err
+	}
+	return replacePrivateFile(v.path(vaultPendingName), content)
+}
+
+func (v *secretVault) forget(keys []string, now time.Time) error {
 	v.mu.Lock()
-	index := v.readIndex()
-	v.mu.Unlock()
+	defer v.mu.Unlock()
+	pending := v.readPending()
+	until := now.Add(forgetGrace).Unix()
+	for _, key := range keys {
+		pending[key] = until
+	}
+	return v.writePending(pending)
+}
+
+func (v *secretVault) unforget(wanted map[string]bool) error {
+	pending := v.readPending()
 	changed := false
+	for key := range wanted {
+		if _, found := pending[key]; found {
+			delete(pending, key)
+			changed = true
+		}
+	}
+	if !changed {
+		return nil
+	}
+	return v.writePending(pending)
+}
+
+func (v *secretVault) keepUsed(used map[string]bool) {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	if err := v.unforget(used); err != nil {
+		log.Printf("secrets in use could not be taken off the removal list: %v", err)
+	}
+}
+
+func (v *secretVault) sweep(now time.Time) error {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	pending := v.readPending()
+	index := v.readIndex()
+	removed := false
+	for key, until := range pending {
+		if until > now.Unix() {
+			continue
+		}
+		if err := v.removeLocked(key); err != nil {
+			return err
+		}
+		delete(pending, key)
+		delete(index, key)
+		removed = true
+	}
+	if !removed {
+		return nil
+	}
+	if err := v.writeIndex(index); err != nil {
+		return err
+	}
+	return v.writePending(pending)
+}
+
+func (v *secretVault) holds(scope string) bool {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	index, err := v.loadIndex()
+	if err != nil {
+		return true
+	}
+	for _, owner := range index {
+		owner = strings.TrimPrefix(owner, collectionPassphrasePrefix)
+		if owner == scope || strings.HasPrefix(owner, scope+"/") {
+			return true
+		}
+	}
+	return false
+}
+
+func (v *secretVault) reconcile(scope string, wanted map[string]bool) error {
+	return v.track(scope, wanted, true)
+}
+
+func (v *secretVault) track(scope string, wanted map[string]bool, pruning bool) error {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	index := v.readIndex()
+	changed := false
+	var failure error
 	for key, owner := range index {
-		if owner == scope && !wanted[key] {
-			if err := v.remove(key); err != nil {
-				return err
+		if pruning && owner == scope && !wanted[key] {
+			if err := v.removeLocked(key); err != nil {
+				failure = errors.Join(failure, err)
+				continue
 			}
 			delete(index, key)
 			changed = true
@@ -317,12 +440,11 @@ func (v *secretVault) reconcile(scope string, wanted map[string]bool) error {
 			changed = true
 		}
 	}
+	failure = errors.Join(failure, v.unforget(wanted))
 	if !changed {
-		return nil
+		return failure
 	}
-	v.mu.Lock()
-	defer v.mu.Unlock()
-	return v.writeIndex(index)
+	return errors.Join(failure, v.writeIndex(index))
 }
 
 func secretKey(scope, environmentId, name string) string {
@@ -441,7 +563,7 @@ func (v *secretVault) keep(scope string, entries []secretEntry) error {
 	if err := v.storeChanged(scope, entries, wanted); err != nil {
 		return err
 	}
-	return v.reconcile(scope, wanted)
+	return v.track(scope, wanted, false)
 }
 
 func (v *secretVault) storeChanged(scope string, entries []secretEntry, wanted map[string]bool) error {
@@ -465,6 +587,9 @@ func (v *secretVault) storeEntries(scope string, entries []secretEntry, wanted m
 		if stored, found := v.stored[key]; found && stored == entry.value {
 			continue
 		}
+		if entry.value == "" && !v.present(key, file) {
+			continue
+		}
 		if err := v.store(key, entry.value, file); err != nil {
 			return fmt.Errorf("secret %q could not be stored: %w", entry.name, err)
 		}
@@ -480,8 +605,10 @@ func (v *secretVault) withoutSecrets(environments []Environment, scope string) (
 	return stripped, nil
 }
 
-func (v *secretVault) withSecrets(environments []Environment, scope string, file *vaultFile) []Environment {
+func (v *secretVault) withSecrets(environments []Environment, scope string, file *vaultFile) ([]Environment, map[string][]string) {
 	filled := make([]Environment, len(environments))
+	gaps := map[string][]string{}
+	used := map[string]bool{}
 	for i, environment := range environments {
 		filled[i] = environment
 		flags := parseMeta(environment.Meta)
@@ -503,7 +630,12 @@ func (v *secretVault) withSecrets(environments []Environment, scope string, file
 			if !flags[name].Secret || present[name] {
 				continue
 			}
-			value, _ := v.lookup(secretKey(scope, environment.Id, name), file)
+			key := secretKey(scope, environment.Id, name)
+			used[key] = true
+			value, err := v.lookup(key, file)
+			if err != nil {
+				gaps[environment.Id] = append(gaps[environment.Id], name)
+			}
 			encoded, _ := json.Marshal(value)
 			pairs = append(pairs, orderedPair{name, encoded})
 			added = true
@@ -512,5 +644,6 @@ func (v *secretVault) withSecrets(environments []Environment, scope string, file
 			filled[i].Variables = writePairs(pairs)
 		}
 	}
-	return filled
+	v.keepUsed(used)
+	return filled, gaps
 }

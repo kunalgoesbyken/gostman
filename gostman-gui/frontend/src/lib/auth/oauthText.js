@@ -16,6 +16,7 @@ const text = messages('oauth', english, (t) => ({
     expires: (expiry) => t('oauth.expires', { expiry }),
     expired: (expiry) => t('oauth.expired', { expiry }),
     expiredImplicit: (expiry) => t('oauth.expiredImplicit', { expiry }),
+    signInEnded: (reason) => t('oauth.signInEnded', { reason }),
     popup: {
       refused: (reason) => t('oauth.popup.refused', { reason }),
       wrongIssuer: (received, expected) => t('oauth.popup.wrongIssuer', { received, expected }),

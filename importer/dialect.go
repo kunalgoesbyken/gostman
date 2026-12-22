@@ -23,6 +23,7 @@ type dialect struct {
 	response   string
 	properties map[string]string
 	objects    map[string]string
+	scratch    map[string]string
 	calls      map[string]callRule
 	specials   map[string]special
 	checks     map[string]check
@@ -34,7 +35,7 @@ type dialect struct {
 }
 
 func (d *dialect) rebased(path chain) (string, int, bool) {
-	for kept := len(path.segments); kept > 0; kept-- {
+	for kept := len(path.segments); kept >= 0; kept-- {
 		prefix := chain{root: path.root, segments: path.segments[:kept]}
 		if replacement, found := d.objects[prefix.text()]; found {
 			return replacement, len(path.segments) - kept, true

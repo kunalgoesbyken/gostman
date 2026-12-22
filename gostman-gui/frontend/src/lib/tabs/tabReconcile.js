@@ -50,7 +50,7 @@ export function reconcileTabs(tabs, previousRequests, requests, folders, wasRest
   return tabs.map(withSavedSecrets).map((tab) => ({
     ...tab,
     request: inKnownFolder(refresh(tab)),
-    diskChange: diskChangeOf(tab),
+    diskChange: tab.request.id ? diskChangeOf(tab) : tab.diskChange ?? null,
     vanished: vanishedOf(tab),
   }))
 }

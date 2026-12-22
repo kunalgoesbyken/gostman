@@ -27,7 +27,12 @@ import {
   DiffSpecs,
   OpenAPI,
   OpenWorkspace,
+  DiskChangedWhileAway,
+  ForgetSecrets,
+  OpenDataFolder,
   ParseCurl,
+  RelocateWorkspace,
+  RestoreNewestBackup,
   TestProxy,
   PickFile,
   PickWorkspaceFolder,
@@ -54,6 +59,7 @@ import {
   SaveRequests,
   SaveScopes,
   SaveSettings,
+  SetUnsavedWork,
   ShareSiblingOrder,
   ScanSecrets,
   ScriptModules,
@@ -77,7 +83,8 @@ import { desktopMock } from './desktopMock'
 import { desktopSecrets } from './desktopSecrets'
 import { endDesktopGrpcStream, openDesktopGrpcStream, sendDesktopGrpcMessage } from './desktopGrpcStream'
 import { openDesktopSocket } from './desktopSocket'
-import { openDesktopStream } from './desktopStream'
+import { openDesktopStream, sendDesktopLive } from './desktopStream'
+import { createLiveResponse } from './liveResponse'
 import { withFetchedBody } from './desktopBody'
 import { desktopWindowFrame } from './desktopWindowFrame'
 import { allowDiskAttachments } from '../request/attachments'
@@ -92,6 +99,7 @@ import { createStorageGate } from './storageGate'
 import { localRecords } from '../storage/storage'
 
 const DISK_CHANGED_EVENT = 'workspace:changed'
+const REACH_CHANGED_EVENT = 'workspace:reach'
 
 async function saveRequests(requests) {
   const saved = await SaveRequests(requests)
@@ -115,6 +123,11 @@ const answering = (run) => async (...args) => {
 
 const send = answering(async (id, request, variables, cookies) => withFetchedBody(await SendRequest(id, toEngineRequest(withPreferredTimeout(request), variables, cookies))))
 
+const sendLive = answering(async (id, request, variables, cookies, onProgress) => {
+  const live = createLiveResponse(onProgress)
+  return withFetchedBody(await sendDesktopLive(id, toEngineRequest(withPreferredTimeout(request), variables, cookies), live.apply))
+})
+
 const invokeGrpc = answering((id, request, variables) => InvokeGrpc(id, toGrpcCall(request, variables)))
 
 const invokeMcp = answering((id, request, variables) => InvokeMcp(id, toMcpCall(request, variables)))
@@ -131,6 +144,7 @@ async function load() {
 
 export const desktopBackend = {
   send,
+  sendLive,
   cancel: (id) => CancelRequest(id),
   prepare: (request, variables) => PrepareRequest(toEngineRequest(request, variables)),
   expand: (texts, variables) => ExpandTexts(texts, variables),
@@ -162,8 +176,11 @@ export const desktopBackend = {
   saveEnvironments: (environments, activeId) => SaveEnvironments(environments, activeId),
   saveScopes: (globals, activeGlobalId, collectionVariables, collectionVariablesMeta) => SaveScopes(globals, activeGlobalId, collectionVariables, collectionVariablesMeta),
   saveCollectionSettings: (settings) => SaveCollectionSettings(settings),
+  forgetSecrets: (secrets) => ForgetSecrets(secrets),
+  recovery: { restoreNewest: () => RestoreNewestBackup(), openDataFolder: () => OpenDataFolder() },
   shareOrder: () => ShareSiblingOrder(),
   saveCookies: (cookies) => SaveCookies(JSON.stringify(cookies)),
+  setUnsavedWork: (unsaved) => SetUnsavedWork(unsaved),
   tabDrafts: localRecords(window.localStorage),
   trash: { read: () => ReadTrash(), write: (text) => WriteTrash(text) },
   responses: {
@@ -202,6 +219,9 @@ export const desktopBackend = {
     scriptModules: () => ScriptModules(),
     change: storageGate.during,
     onDiskChange: (listener) => EventsOn(DISK_CHANGED_EVENT, listener),
+    onReachChange: (listener) => EventsOn(REACH_CHANGED_EVENT, listener),
+    relocate: (path) => RelocateWorkspace(path),
+    diskChangedWhileAway: () => DiskChangedWhileAway(),
     git: desktopGit,
     comments: desktopComments,
   },

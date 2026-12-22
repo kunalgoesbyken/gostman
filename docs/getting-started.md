@@ -147,7 +147,7 @@ Next, the [tutorial](tutorial-first-collection.md) takes about fifteen minutes t
 
 ![Gostman sending a POST request with a JSON body and showing the pretty-printed response](../gostman-gui/frontend/src/assets/landing/rest.webp)
 
-The first time you open Gostman, the start page lists five **Get started** steps: send a sample request, save it, add a variable in an environment, add a check and run your requests together. Each step has a button that takes you to the right place. Until you finish them, a **Get started** button in the header shows the next step.
+The first time you open Gostman, the start page lists five **Get started** steps: send a sample request, save it, add a variable in an environment (or in the collection variables) and use it in a saved request, add a check and run your requests together. Each step has a button that takes you to the right place. Until you finish them, a **Get started** button in the header shows the next step.
 
 From the command line, the same request is:
 

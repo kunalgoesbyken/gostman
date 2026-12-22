@@ -166,6 +166,10 @@ export function DiscoverMcpAuthorization(arg1) {
   return window['go']['main']['App']['DiscoverMcpAuthorization'](arg1);
 }
 
+export function DiskChangedWhileAway() {
+  return window['go']['main']['App']['DiskChangedWhileAway']();
+}
+
 export function DownloadUpdate(arg1) {
   return window['go']['main']['App']['DownloadUpdate'](arg1);
 }
@@ -196,6 +200,10 @@ export function FetchLink(arg1) {
 
 export function FetchToken(arg1) {
   return window['go']['main']['App']['FetchToken'](arg1);
+}
+
+export function ForgetSecrets(arg1) {
+  return window['go']['main']['App']['ForgetSecrets'](arg1);
 }
 
 export function ForgetWorkspace(arg1) {
@@ -414,6 +422,10 @@ export function OpenBackupsFolder() {
   return window['go']['main']['App']['OpenBackupsFolder']();
 }
 
+export function OpenDataFolder() {
+  return window['go']['main']['App']['OpenDataFolder']();
+}
+
 export function OpenWorkspace(arg1) {
   return window['go']['main']['App']['OpenWorkspace'](arg1);
 }
@@ -462,6 +474,10 @@ export function ReloadWorkspace() {
   return window['go']['main']['App']['ReloadWorkspace']();
 }
 
+export function RelocateWorkspace(arg1) {
+  return window['go']['main']['App']['RelocateWorkspace'](arg1);
+}
+
 export function RenameWorkspace(arg1, arg2) {
   return window['go']['main']['App']['RenameWorkspace'](arg1, arg2);
 }
@@ -484,6 +500,10 @@ export function RestartToUpdate() {
 
 export function RestoreBackup(arg1) {
   return window['go']['main']['App']['RestoreBackup'](arg1);
+}
+
+export function RestoreNewestBackup() {
+  return window['go']['main']['App']['RestoreNewestBackup']();
 }
 
 export function RevealWorkspace(arg1) {
@@ -606,12 +626,20 @@ export function SendRequest(arg1, arg2) {
   return window['go']['main']['App']['SendRequest'](arg1, arg2);
 }
 
+export function SendRequestLive(arg1, arg2) {
+  return window['go']['main']['App']['SendRequestLive'](arg1, arg2);
+}
+
 export function SetAutoInstall(arg1) {
   return window['go']['main']['App']['SetAutoInstall'](arg1);
 }
 
 export function SetSecretConnectionEnabled(arg1, arg2) {
   return window['go']['main']['App']['SetSecretConnectionEnabled'](arg1, arg2);
+}
+
+export function SetUnsavedWork(arg1) {
+  return window['go']['main']['App']['SetUnsavedWork'](arg1);
 }
 
 export function ShareSiblingOrder() {

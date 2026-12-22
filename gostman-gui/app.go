@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/google/uuid"
@@ -50,6 +51,8 @@ type App struct {
 	savedWindow    windowState
 	hasSavedWindow bool
 	windowRestore  sync.Once
+
+	unsaved atomic.Bool
 }
 
 func NewApp(frameless bool) *App {
@@ -111,6 +114,9 @@ func (a *App) startup(ctx context.Context) {
 	}
 	a.restoreState()
 	diskWatch.paused = func() bool { return wailsruntime.WindowIsMinimised(ctx) }
+	diskWatch.reach = a.announceReachChange
+	reuseQuestion = a.askToReuseSecrets
+	moveQuestion = a.askIfMoved
 	go diskWatch.watch(a.announceDiskChange)
 	go a.restoreUpdate()
 	a.receiveLaunchArguments()
@@ -120,6 +126,7 @@ func (a *App) restoreState() {
 	defer close(a.ready)
 	migrateSections()
 	startBackups()
+	go sweepForgottenSecrets()
 	a.loadNetwork()
 	restoreWorkspace()
 }
@@ -144,6 +151,8 @@ type SavedData struct {
 	SharedOrder             bool               `json:"sharedOrder,omitempty"`
 	Flows                   []workspace.Flow   `json:"flows,omitempty"`
 	Specs                   []workspace.Spec   `json:"specs,omitempty"`
+
+	SecretGaps map[string]map[string][]string `json:"secretGaps,omitempty"`
 }
 
 type Folder struct {
@@ -258,10 +267,11 @@ func (a *App) LoadData() (SavedData, error) {
 	}
 	if !data.Restricted {
 		file := &vaultFile{}
-		data.Environments = vault.withSecrets(data.Environments, secretScope(), file)
-		data.Globals = vault.withSecrets(data.Globals, globalSecretScope, file)
-		data.CollectionVariables = vault.withSharedSecrets(data.CollectionVariables, data.CollectionVariablesMeta, file)
-		data.Folders = vault.withFolderSecrets(data.Folders, file)
+		data.SecretGaps = map[string]map[string][]string{}
+		data.Environments, data.SecretGaps[gapEnvironment] = vault.withSecrets(data.Environments, secretScope(), file)
+		data.Globals, data.SecretGaps[gapGlobal] = vault.withSecrets(data.Globals, globalSecretScope, file)
+		data.CollectionVariables, data.SecretGaps[gapCollection] = vault.withSharedSecrets(data.CollectionVariables, data.CollectionVariablesMeta, file)
+		data.Folders, data.SecretGaps[gapFolder] = vault.withFolderSecrets(data.Folders, file)
 	}
 	if data.Requests == nil {
 		data.Requests = []Request{}
@@ -386,7 +396,8 @@ func resetData() error {
 	if err := forgetBackups(); err != nil {
 		return err
 	}
-	leftovers := append(sectionFiles(), filepath.Join(appFolder, mockAppDataFile), filepath.Join(appFolder, captureAppDataFile), trashAppDataPath())
+	damaged, _ := filepath.Glob(jsonfilePath + corruptSuffix + "-*")
+	leftovers := append(append(sectionFiles(), damaged...), filepath.Join(appFolder, mockAppDataFile), filepath.Join(appFolder, captureAppDataFile), trashAppDataPath())
 	if err := removeIfPresent(leftovers...); err != nil {
 		return err
 	}
@@ -410,6 +421,15 @@ func (a *App) SendRequest(id string, request engine.Request) SentResponse {
 	defer release()
 
 	return a.bodies.detach(engine.Send(ctx, request, a.sendPolicy()))
+}
+
+func (a *App) SendRequestLive(id string, request engine.Request) SentResponse {
+	ctx, release := a.tracked(id, 0)
+	defer release()
+
+	return a.bodies.detach(engine.SendLive(ctx, request, a.sendPolicy(), func(messages []engine.StreamMessage) {
+		wailsruntime.EventsEmit(a.context(), liveEventName, StreamBatch{StreamId: id, Messages: messages})
+	}))
 }
 
 func (a *App) CancelRequest(id string) {

@@ -48,6 +48,7 @@ func (a *App) showExistingWindow() {
 }
 
 func (a *App) pageLoaded(ctx context.Context) {
+	a.unsaved.Store(false)
 	a.closeSockets()
 	a.bodies.clear()
 	a.restoreWindowOnceShown(ctx)
@@ -85,7 +86,7 @@ func main() {
 		BackgroundColour: &theme.background,
 		OnStartup:        app.startup,
 		OnDomReady:       app.pageLoaded,
-		OnBeforeClose:    app.rememberWindow,
+		OnBeforeClose:    app.beforeClose,
 		OnShutdown:       app.closeDown,
 		Menu:             applicationMenu(),
 		Windows:          windowsOptions(theme),

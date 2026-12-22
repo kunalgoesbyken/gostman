@@ -2,6 +2,9 @@ import english from '../../../../../locales/en/workspace.json'
 import { messages } from '../i18n/core'
 
 const text = messages('workspace', english, (t) => ({
+  workspace: {
+    unreachable: (name, path) => t('workspace.unreachable', { name, path }),
+  },
   storageActions: {
     get trustMessage() {
       return t('storageActions.trustMessage', { example: '{{$file(...)}}' })

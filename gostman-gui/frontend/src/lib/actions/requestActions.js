@@ -1,8 +1,9 @@
 import { getPreferences } from '../appearance/preferences'
 import { isUntouchedRequest, normalizeRequest } from '../request/request'
+import { nameOnFirstSave } from '../request/requestName'
 import { isRequestDirty } from '../request/requestChanges'
 import { requestAfterPast } from '../response/pastRequest'
-import { keepRequest } from '../tree/trashSession'
+import { forgetKept, keepRequests, offerUndo } from '../tree/trashSession'
 import { isFlowTab, isSpecTab } from '../../store/selectors'
 import { focusAddressSoon } from '../shell/panes'
 import { filePathsIn, withoutActiveContent } from '../secrets/activeContent'
@@ -19,9 +20,10 @@ export function createRequestActions(ctx) {
   const { backend, store, activeTab, tabById, attempt, promptForName, cancelTab } = ctx
 
   async function saveTab(tabId) {
-    const saved = await backend.saveRequest(normalizeRequest(tabById(tabId).request))
+    const { request } = tabById(tabId)
+    const saved = await backend.saveRequest(normalizeRequest({ ...request, name: nameOnFirstSave(request) }))
     store().upsertRequest(saved)
-    store().updateTabRequest(tabId, { id: saved.id })
+    store().updateTabRequest(tabId, { id: saved.id, name: saved.name })
     store().patchTab(tabId, { pastRequest: null })
     store().showNotice(TEXT.saved(saved.name))
   }
@@ -48,9 +50,15 @@ export function createRequestActions(ctx) {
 
   const removeRequest = attempt(TEXT.deleteRequestFailed, async (id) => {
     const request = store().requests.find((candidate) => candidate.id === id)
-    if (request) await keepRequest(request)
-    await backend.deleteRequests([id])
+    const kept = request ? await keepRequests([request]) : []
+    try {
+      await backend.deleteRequests([id])
+    } catch (error) {
+      await forgetKept(kept)
+      throw error
+    }
     store().removeRequest(id)
+    if (kept.length > 0) offerUndo(kept)
   })
 
   const setRequestTags = attempt(TEXT.tagsFailed, (request, tags) => updateSavedRequest(request, { tags }))

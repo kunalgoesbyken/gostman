@@ -118,6 +118,9 @@ func (a *App) SaveCaptureConfig(config capture.Config) error {
 	if err := capture.Validate(config.Rules, files); err != nil {
 		return err
 	}
+	if err := requireReachableFolder(); err != nil {
+		return err
+	}
 	if err := capture.SaveConfig(captureConfigPath(), config); err != nil {
 		return err
 	}

@@ -4,6 +4,7 @@ import { installFeatureAccess, releaseFeatureAccess } from "../lib/features/feat
 import { installEditorCommands, releaseEditorCommands } from "../lib/request/editorCommands"
 import { Sidebar } from "./sidebar/Sidebar"
 import { DiskChangeNotice } from "./git/DiskChangeNotice"
+import { UnreachableNotice } from "./git/UnreachableNotice"
 import { ActiveTabPane } from "./shell/ActiveTabPane"
 import { AppDialogs } from "./shell/AppDialogs"
 import { AppHeader } from "./shell/AppHeader"
@@ -21,6 +22,7 @@ import { WorkspaceDialogs, useIncomingLinks } from "./shell/WorkspaceDialogs"
 import { loadCodeEditor } from "./shell/lazyCodeEditor"
 import { restoreTabDrafts, selectActiveRequestId, selectIsDialogOpen, selectShowsWelcome, useAppStore } from "../store/appStore"
 import { useAutoSave } from "../hooks/useAutoSave"
+import { useUnsavedReporting } from "../hooks/useUnsavedReporting"
 import { useDocumentLanguage } from "../hooks/useDocumentLanguage"
 import { useShortcuts } from "../hooks/useShortcuts"
 import { useSharedSecretConnections } from "../hooks/useSecretConnections"
@@ -41,6 +43,8 @@ import { APP_TEXT } from "../lib/appText"
 import { WORKSPACE_TEXT } from "../lib/storage/workspaceText"
 import { takeDataDeleted } from "../lib/storage/storage"
 import { messageOf } from "../lib/response/responseError"
+import { watchRemovedSecrets } from "../lib/secrets/forgetSecrets"
+import { REACH_IDLE, isUnchanged, markSaved, watchLoads } from "../lib/storage/unsavedEdits"
 
 const DATA_SAVE_DELAY_MS = 400
 const CORNER_STACK = "pointer-events-none fixed inset-x-4 bottom-10 z-[60] flex flex-col gap-2 max-sm:contents sm:inset-x-auto sm:end-4 sm:items-end [&>*]:pointer-events-auto"
@@ -158,14 +162,37 @@ const createShortcutHandlers = (actions, isAiOn) => {
   return handlers
 }
 
-function LoadFailure({ reason, onRetry }) {
+function LoadFailure({ reason, recovery, onRetry }) {
+  const [restoreProblem, setRestoreProblem] = useState("")
+  const restore = async () => {
+    try {
+      await recovery.restoreNewest()
+      store().showNotice(APP_TEXT.loadFailure.restored)
+      setRestoreProblem("")
+      onRetry()
+    } catch (error) {
+      setRestoreProblem(APP_TEXT.loadFailure.restoreFailed(messageOf(error)))
+    }
+  }
+  const description = (
+    <>
+      <span className="block">{APP_TEXT.loadFailure.description(reason)}</span>
+      {restoreProblem && <span className="mt-1 block">{restoreProblem}</span>}
+    </>
+  )
   return (
     <div className="h-dvh overflow-y-auto bg-background">
       <EmptyState
         icon={AlertTriangle}
         title={APP_TEXT.loadFailure.title}
-        description={APP_TEXT.loadFailure.description(reason)}
-        action={<Button onClick={onRetry}>{APP_TEXT.loadFailure.retry}</Button>}
+        description={description}
+        action={(
+          <div className="flex flex-wrap justify-center gap-2">
+            <Button onClick={onRetry}>{APP_TEXT.loadFailure.retry}</Button>
+            {recovery && <Button variant="outline" onClick={restore}>{APP_TEXT.loadFailure.restore}</Button>}
+            {recovery && <Button variant="outline" onClick={() => recovery.openDataFolder()}>{APP_TEXT.loadFailure.openFolder}</Button>}
+          </div>
+        )}
       />
     </div>
   )
@@ -213,7 +240,6 @@ function usePersistence(backend) {
   const collectionVariables = useAppStore((s) => s.collectionVariables)
   const collectionVariablesMeta = useAppStore((s) => s.collectionVariablesMeta)
   const collectionSettings = useAppStore((s) => s.collectionSettings)
-  const reportPersistenceFailure = useAppStore((s) => s.reportPersistenceFailure)
 
   const environmentState = useMemo(
     () => ({ environments, activeEnvironmentId }),
@@ -225,32 +251,39 @@ function usePersistence(backend) {
     [globalEnvironments, activeGlobalEnvironmentId, collectionVariables, collectionVariablesMeta]
   )
 
-  const persist = useCallback((write) => {
-    if (!useAppStore.getState().hydrated) return
-    write().catch(reportPersistenceFailure)
-  }, [reportPersistenceFailure])
+  const persist = useCallback(async (write, isInFolder = false, saved) => {
+    const { hydrated, workspaceStatus, reachState } = useAppStore.getState()
+    if (!hydrated) return false
+    if (isInFolder && reachState !== REACH_IDLE) return false
+    if (isInFolder && isUnchanged(saved)) return true
+    if (isInFolder && workspaceStatus.unreachable) throw new Error(WORKSPACE_TEXT.unreachable(workspaceStatus.name, workspaceStatus.path))
+    await write()
+    markSaved(saved)
+    return true
+  }, [])
 
-  const saveFolders = useCallback((value) => persist(() => backend.saveFolders(value)), [backend, persist])
+  const saveFolders = useCallback((value) => persist(() => backend.saveFolders(value), true, { folders: value }), [backend, persist])
   const saveHistory = useCallback((value) => persist(() => backend.saveHistory(value)), [backend, persist])
   const saveCookies = useCallback((value) => persist(() => backend.saveCookies(value)), [backend, persist])
   const saveEnvironments = useCallback(
-    (value) => persist(() => backend.saveEnvironments(value.environments, value.activeEnvironmentId)),
+    (value) => persist(() => backend.saveEnvironments(value.environments, value.activeEnvironmentId), true, value),
     [backend, persist]
   )
 
   const saveScopes = useCallback(
-    (value) => persist(() => backend.saveScopes(value.globalEnvironments, value.activeGlobalEnvironmentId, value.collectionVariables, value.collectionVariablesMeta)),
+    (value) => persist(() => backend.saveScopes(value.globalEnvironments, value.activeGlobalEnvironmentId, value.collectionVariables, value.collectionVariablesMeta), true, value),
     [backend, persist]
   )
 
-  const saveCollectionSettings = useCallback((value) => persist(() => backend.saveCollectionSettings(value)), [backend, persist])
+  const saveCollectionSettings = useCallback((value) => persist(() => backend.saveCollectionSettings(value), true, { collectionSettings: value }), [backend, persist])
 
-  useAutoSave(folders, saveFolders, DATA_SAVE_DELAY_MS)
-  useAutoSave(requestHistory, saveHistory, DATA_SAVE_DELAY_MS)
-  useAutoSave(cookies, saveCookies, DATA_SAVE_DELAY_MS)
-  useAutoSave(environmentState, saveEnvironments, DATA_SAVE_DELAY_MS)
-  useAutoSave(scopeState, saveScopes, DATA_SAVE_DELAY_MS)
-  useAutoSave(collectionSettings, saveCollectionSettings, DATA_SAVE_DELAY_MS)
+  useAutoSave("folders", folders, saveFolders, DATA_SAVE_DELAY_MS)
+  useAutoSave("history", requestHistory, saveHistory, DATA_SAVE_DELAY_MS)
+  useAutoSave("cookies", cookies, saveCookies, DATA_SAVE_DELAY_MS)
+  useAutoSave("environments", environmentState, saveEnvironments, DATA_SAVE_DELAY_MS)
+  useAutoSave("scopes", scopeState, saveScopes, DATA_SAVE_DELAY_MS)
+  useAutoSave("collectionSettings", collectionSettings, saveCollectionSettings, DATA_SAVE_DELAY_MS)
+  useUnsavedReporting(backend)
 }
 
 function PersistenceHost({ backend }) {
@@ -307,6 +340,9 @@ export function LoadedWorkspace({ backend, onBack }) {
   useEffect(watchPaneFocus, [])
   useEffect(returnFocusFromClosedSidebar, [])
   useEffect(() => actions.storage?.followDisk(), [actions])
+  useEffect(() => actions.storage?.followReach(), [actions])
+  useEffect(() => watchRemovedSecrets(useAppStore, backend.forgetSecrets), [backend])
+  useEffect(() => watchLoads(useAppStore), [])
   useEffect(() => {
     if (!actions.storage || !backend.storage) return undefined
     return handleOpenedPaths(createOpenedPathHandler({ storage: backend.storage, storageActions: actions.storage, goToRequest: actions.goToRequest }))
@@ -345,6 +381,7 @@ export function LoadedWorkspace({ backend, onBack }) {
         <main tabIndex={-1} className="flex min-w-0 flex-1 flex-col">
           <TabBarSlot actions={actions} />
 
+          <UnreachableNotice storage={actions.storage} />
           <DiskChangeNotice />
 
           <ActiveTabPane backend={backend} actions={actions} />
@@ -381,7 +418,7 @@ export function Workspace({ backend, onBack, onShown }) {
   useLayoutEffect(() => {
     if (isShown || failure) onShown?.()
   }, [isShown, failure, onShown])
-  if (failure) return <LoadFailure reason={failure} onRetry={retry} />
+  if (failure) return <LoadFailure reason={failure} recovery={backend.recovery} onRetry={retry} />
   if (!isShown) return <AppSkeleton />
   return <LoadedWorkspace backend={backend} onBack={onBack} />
 }

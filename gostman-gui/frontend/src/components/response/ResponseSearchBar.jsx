@@ -4,6 +4,7 @@ import { IconButton } from '../ui/button'
 import { Input } from '../ui/input'
 import { Toolbar } from '../ui/panel'
 import { RESPONSE_TEXT as TEXT } from '../../lib/response/responseText'
+import { cn } from '../../lib/utils'
 
 function statusText(query, index, count, capped, isCounting) {
   if (query === '' || isCounting) return ''
@@ -52,9 +53,9 @@ export function SearchBar({ query, onQueryChange, index, count, capped, isCounti
   )
 }
 
-export function FilterBar({ path, onPathChange, error }) {
+export function FilterBar({ path, onPathChange, error, className }) {
   return (
-    <div className="shrink-0 border-b border-border">
+    <div className={cn('shrink-0 border-b border-border', className)}>
       <Toolbar className="relative gap-1 border-b-0">
         <Filter className="pointer-events-none absolute left-5 h-3.5 w-3.5 text-muted-foreground" />
         <Input

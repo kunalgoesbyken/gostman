@@ -248,6 +248,7 @@ func (s *Session) RunFlow(ctx context.Context, stored Collection, flow workspace
 		Summary:     flowSummary(run.ledger.results),
 		Results:     run.ledger.results,
 	}
+	report.locate(stored.Files)
 	return report, nil
 }
 
@@ -482,7 +483,7 @@ func (r *flowRun) send(ctx context.Context, action flowAction, filled Request) (
 		exchanged.stop(err.Error())
 	}
 	r.session.common.keep(request, exchanged)
-	result := describe(request, folder, exchanged)
+	result := r.session.describe(request, folder, exchanged)
 	result.ResolvedURL = r.session.shownURL(request, exchanged.response.URL)
 	if r.options.Capture && !result.IsSkipped() {
 		result.Exchange = capture(request, exchanged.response)

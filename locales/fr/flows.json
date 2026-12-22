@@ -224,7 +224,6 @@
     "copyName": "Copie de {{name}}",
     "remove": "Supprimer",
     "deleteTitle": "Supprimer le flux",
-    "deleteMessage": "Supprimer le flux « {{name}} » ? Cette action est irréversible.",
     "actions": "Actions pour {{name}}",
     "saved": "« {{name}} » a été enregistré.",
     "saveFailed": "Impossible d’enregistrer le flux",

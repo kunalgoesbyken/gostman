@@ -35,6 +35,10 @@
     "liveCount_other": "{{count}} live",
     "liveFlow": "Flow",
     "liveShow": "Show {{name}}",
-    "liveStop": "Stop {{name}}"
+    "liveStop": "Stop {{name}}",
+    "notSaved": "Not saved: {{reason}}",
+    "notSavedHint": "Gostman could not save your latest changes. It keeps trying, and the message goes away when a save works.",
+    "retrySave": "Retry",
+    "saveFailedNotice": "Your latest changes could not be saved. Gostman keeps trying; the status bar shows Not saved until it works."
   }
 }
