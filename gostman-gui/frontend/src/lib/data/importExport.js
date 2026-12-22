@@ -121,9 +121,9 @@ function importGostman(data) {
 }
 
 async function parseYAML(yamlString) {
-  const { default: YAML } = await import('js-yaml')
+  const { loadYaml } = await import('./yamlLoad')
   try {
-    return YAML.load(yamlString)
+    return loadYaml(yamlString)
   } catch (error) {
     throw new Error(IMPORT_EXPORT_TEXT.invalidYaml(error.message))
   }

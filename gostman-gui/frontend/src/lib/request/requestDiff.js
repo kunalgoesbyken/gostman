@@ -1,4 +1,4 @@
-import YAML from 'js-yaml'
+import { loadYaml } from '../data/yamlLoad'
 import { diffLines, withContext } from '../response/lineDiff'
 
 const STATUS = { added: 'added', removed: 'removed', changed: 'changed' }
@@ -104,7 +104,7 @@ function statusOf(before, after) {
 function parse(text) {
   if (!text) return {}
   try {
-    const value = YAML.load(text)
+    const value = loadYaml(text)
     return isPlain(value) ? value : null
   } catch {
     return null

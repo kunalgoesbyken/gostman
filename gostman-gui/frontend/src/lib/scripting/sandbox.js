@@ -4,6 +4,7 @@ import { errorLine } from './console'
 import { scriptAllowance } from './limits'
 import { SCRIPT_RUNTIME_TEXT } from './scriptRuntimeText'
 import { MESSAGE_REPLY, MESSAGE_RESULT, MESSAGE_SEND, MESSAGE_START } from './messages'
+import { remember } from './responseSlots'
 
 export { applyRequestEdits, requestSubject, responseSubject } from './subjects'
 
@@ -28,6 +29,24 @@ function startWorker() {
   const language = catalogueMessage()
   if (language) worker.postMessage(language)
   return worker
+}
+
+const responseIds = new WeakMap()
+let lastResponseId = 0
+
+function idOf(response) {
+  if (!responseIds.has(response)) responseIds.set(response, ++lastResponseId)
+  return responseIds.get(response)
+}
+
+function forWorker(job, worker) {
+  if (job.responseId === undefined) return job
+  worker.heldResponses ??= []
+  const isHeld = worker.heldResponses.includes(job.responseId)
+  remember(worker.heldResponses, job.responseId)
+  if (!isHeld) return job
+  const { response, ...rest } = job
+  return rest
 }
 
 const hasScript = (job) => typeof job.script === 'string' && job.script.trim() !== ''
@@ -118,7 +137,7 @@ function runInWorker(job, send, allowance, isReusable, signal) {
       if (data.type === MESSAGE_SEND) answer(worker, data, send, sends.signal)
     }
     worker.onerror = (event) => finish(failure(event.message || SCRIPT_RUNTIME_TEXT.notStarted), false)
-    worker.postMessage({ type: MESSAGE_START, job })
+    worker.postMessage({ type: MESSAGE_START, job: forWorker(job, worker) })
   })
 }
 
@@ -127,7 +146,7 @@ export function runInSandbox(job, send = refuseSend, timeoutMs = 0, signal) {
   return runInWorker(job, send, scriptAllowance(timeoutMs, !isReusable), isReusable, signal)
 }
 
-export const extractInSandbox = (extractors, response, allowance) => runInWorker({ extractors, response }, refuseSend, allowance, true)
+export const extractInSandbox = (extractors, response, allowance) => runInWorker({ extractors, response, responseId: idOf(response) }, refuseSend, allowance, true)
 
 export const checkContractInSandbox = (contract, allowance) => runInWorker({ contract }, refuseSend, allowance, true)
 

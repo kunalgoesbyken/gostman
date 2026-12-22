@@ -1,6 +1,7 @@
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { markedSegments } from '../request/HighlightedText'
-import { breakRows, lastAtOrBefore } from '../../lib/response/largeText'
+import { useRows } from '../../hooks/useOffThreadText'
+import { lastAtOrBefore } from '../../lib/response/largeText'
 import { RESPONSE_TEXT } from '../../lib/response/responseText'
 
 const ROW_HEIGHT_PX = 20
@@ -43,7 +44,7 @@ export const LargeText = memo(function LargeText({ text, highlight }) {
   const marks = highlight || NO_MATCHES
 
   const columns = box ? Math.max(MIN_COLUMNS, Math.floor((box.width - 2 * PADDING_PX) / box.charWidth)) : 0
-  const rows = useMemo(() => (columns ? breakRows(text, columns) : null), [text, columns])
+  const rows = useRows(text, columns)
   const count = rows ? rows.starts.length : 0
   const viewport = box ? box.height : 0
   const total = count * ROW_HEIGHT_PX

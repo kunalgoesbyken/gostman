@@ -17,11 +17,20 @@ export function base64ByteLength(base64) {
   return Math.max(0, Math.floor((base64.length * 3) / 4) - padding)
 }
 
-export function base64ToBytes(base64) {
+function decodeWithAtob(base64) {
   const binary = atob(base64)
   const bytes = new Uint8Array(binary.length)
   for (let index = 0; index < binary.length; index++) {
     bytes[index] = binary.charCodeAt(index)
   }
   return bytes
+}
+
+export function base64ToBytes(base64) {
+  if (typeof Uint8Array.fromBase64 !== 'function') return decodeWithAtob(base64)
+  try {
+    return Uint8Array.fromBase64(base64)
+  } catch {
+    return decodeWithAtob(base64)
+  }
 }

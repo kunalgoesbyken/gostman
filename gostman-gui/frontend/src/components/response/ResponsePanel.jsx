@@ -8,7 +8,9 @@ import { useResponseJump } from "../../hooks/useResponseJump"
 import { useEarlierResponses } from "../../hooks/useEarlierResponses"
 import { useDebouncedValue } from "../../hooks/useDebouncedValue"
 import { FORMAT_DONE, useOffThreadFilter, useOffThreadFormat } from "../../hooks/useOffThreadJson"
-import { MAX_MATCHES, findMatches, stepIndex } from "../../lib/response/responseSearch"
+import { stepIndex } from "../../lib/response/responseSearch"
+import { MAX_MATCHES } from "../../lib/response/textSearch"
+import { useMatches } from "../../hooks/useOffThreadText"
 import { ContextMenu } from "../ui/ContextMenu"
 import { Button, IconButton } from "../ui/button"
 import { formatNumber } from "../../lib/i18n/format"
@@ -30,7 +32,7 @@ import { callsOf } from "../../lib/response/callHistory"
 import { TAB_BODY } from "../../lib/response/responseTabs"
 import { canSaveAsExample } from "../../lib/request/examples"
 import { formatXml } from "../../lib/request/soap"
-import { deepestLevel, trimmedTree } from "../../lib/json/jsonTree"
+import { deepestLevel } from "../../lib/json/jsonTree"
 import { requestDepth, responseDefaultDepth, settingOfDepth } from "../../lib/json/jsonDepth"
 import { adoptSetting, chooseDepth, collapseTarget, expandAll, hasUnopenedNodes, opensBeyondLevel, setFilterPath, useTreeEpoch, useTreeView } from "../../lib/json/jsonTreeView"
 import { LARGE_BODY_CHARS } from "../../lib/response/largeText"
@@ -152,13 +154,13 @@ export const ResponsePanel = memo(function ResponsePanel({ tabId, response, hist
     if (view === 'pretty') return xml ?? formatted.text ?? JSON.stringify(json, null, 2)
     return text
   }, [searching, view, filtered, json, text, formatted.text, binary.text])
-  const matches = useMemo(() => findMatches(searchText, debouncedQuery), [searchText, debouncedQuery])
+  const { matches, isPending: isCounting } = useMatches(searchText, debouncedQuery)
   const activeMatch = Math.min(matchIndex, Math.max(matches.length - 1, 0))
   const highlight = searching ? { matches, length: debouncedQuery.length, index: activeMatch } : null
   const copyText = isFormat(view) ? binary.text ?? '' : filtered ? filtered.text : text
   const treeValue = view === 'pretty' && formatted.text === null && !highlight ? (filtered ? filtered.value : json) : null
   const hasTree = treeValue !== null && typeof treeValue === 'object'
-  const nesting = useMemo(() => (hasTree ? deepestLevel(trimmedTree(treeValue).value) : 0), [hasTree, treeValue])
+  const nesting = useMemo(() => (hasTree ? deepestLevel(treeValue) : 0), [hasTree, treeValue])
   const epoch = useTreeEpoch(treeView, filtered ? debouncedPath : '', hasTree, nesting)
   const rememberDepth = onJsonDepthChange && !past && !docked ? () => {
     const setting = settingOfDepth(epoch.depth)
@@ -363,6 +365,7 @@ export const ResponsePanel = memo(function ResponsePanel({ tabId, response, hist
               index={activeMatch}
               count={matches.length}
               capped={matches.length >= MAX_MATCHES}
+              isCounting={isCounting}
               onStep={stepMatch}
               onClose={closeSearch}
             />
