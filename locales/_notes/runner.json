@@ -35,5 +35,12 @@
   "runner.outcomes.passed": "Result of a request in a run: all checks passed. Adjective.",
   "runner.outcomes.failed": "Result of a request in a run: a check or the request failed. Adjective.",
   "runner.outcomes.skipped": "Result of a request in a run: it was not sent. Adjective.",
-  "runner.running": "Status label while a run is in progress. Adjective, not a command."
+  "runner.running": "Status label while a run is in progress. Adjective, not a command.",
+  "runner.compare.summary": "One line of counts of requests that changed since the previous run. Each placeholder is a number.",
+  "runner.compare.kinds.regression": "Label of a change that got worse: a request or check that now fails, a status code that changed, or a slower response.",
+  "runner.compare.status": "{{from}} and {{to}} are HTTP status codes, or the words for skipped or no response.",
+  "runner.compare.state": "{{from}} and {{to}} are the outcome of a request in the previous and the current run, for example Passed and Failed.",
+  "runner.compare.slower": "{{from}} and {{to}} are durations in milliseconds in the previous and the current run.",
+  "runner.compare.nowFailing": "{{names}} is a list of the names of checks.",
+  "runner.compare.newRequest": "A request that was not part of the previous run. {{status}} is its HTTP status code and {{duration}} its duration."
 }

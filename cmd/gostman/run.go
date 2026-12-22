@@ -63,6 +63,7 @@ type invocation struct {
 	secrets  map[string]bool
 	extras   runExtras
 	monitor  monitorFlags
+	compare  compareFlags
 	command  string
 	keep     bool
 	noPrompt bool
@@ -154,6 +155,7 @@ func newRunFlags(name string) (*flag.FlagSet, *runFlags) {
 	parsed.netsim.register(flags)
 	state.signIn.register(flags)
 	parsed.monitor.register(flags)
+	parsed.compare.register(flags)
 	keepFlag(flags, &parsed.keep, false)
 	return flags, state
 }
@@ -187,6 +189,12 @@ func (r *runFlags) finish(path string) (invocation, error) {
 	}
 	if err := parsed.monitor.validate(); err != nil {
 		return parsed, err
+	}
+	if err := parsed.compare.validate(parsed.monitor.repeating()); err != nil {
+		return parsed, err
+	}
+	if parsed.compare.fromStore() && !parsed.monitor.noRecord {
+		parsed.monitor.record = true
 	}
 	if !parsed.monitor.repeating() || len(r.reporters) > 0 || r.output != "" {
 		if parsed.reports, err = r.reporters.resolve(r.output); err != nil {
@@ -293,6 +301,11 @@ func (i invocation) launch(stdout, stderr *os.File) int {
 	if i.options.Contract, err = loadContract(i.contract, i.options.Network); err != nil {
 		return complain(stderr, err)
 	}
+	if i.compare.comparing() && !i.compare.fromStore() {
+		if i.compare.baseline, err = readBaseline(i.compare.source); err != nil {
+			return complain(stderr, err)
+		}
+	}
 	if err := i.fillPrompts(stored, stdout); err != nil {
 		return complain(stderr, err)
 	}
@@ -324,7 +337,10 @@ func (i invocation) execute(stored runner.Collection, stdout, stderr *os.File) i
 		return i.failed(stderr, outcome, err)
 	}
 	code := i.codeOf(outcome, stderr)
+	_, target := i.targetOf(outcome)
+	previous, unread := i.previousRun(target)
 	record := i.record(outcome, code, scrub, stderr)
+	code = i.compared(previous, unread, record, code, stderr)
 	i.announce(ctx, record, false, stderr)
 	if ctx.Err() != nil {
 		return exitFailed

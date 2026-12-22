@@ -22,6 +22,8 @@ type FailedCheck struct {
 }
 
 type Entry struct {
+	ID         string        `json:"id,omitempty"`
+	Iteration  int           `json:"iteration,omitempty"`
 	Name       string        `json:"name"`
 	Method     string        `json:"method,omitempty"`
 	Status     string        `json:"status,omitempty"`
@@ -112,6 +114,8 @@ func firstNonEmpty(values ...string) string {
 
 func (s Source) entry(result runner.Result) Entry {
 	entry := Entry{
+		ID:         result.ID,
+		Iteration:  result.Iteration,
 		Name:       s.clean(result.QualifiedName()),
 		Method:     result.Method,
 		Status:     result.Status,

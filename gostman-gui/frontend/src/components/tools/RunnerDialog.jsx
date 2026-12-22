@@ -10,6 +10,7 @@ import { FEATURES_TEXT } from "../../lib/features/featuresText"
 import { MODELESS_WINDOWS } from "../../lib/shell/dialogWindows"
 import { Dialog } from "../ui/dialog"
 import { ToolDialogHeader } from "./ToolDialogHeader"
+import { RunComparison } from "./RunComparison"
 import { FeatureEmpty } from "../features/FeatureEmpty"
 import { Input } from "../ui/input"
 import { GHOST_AT_EDGE, Toolbar } from "../ui/panel"
@@ -24,6 +25,7 @@ import { DATA_ACCEPT, DATA_FILE_ERROR, dataColumns, iterationCount, MAX_ITERATIO
 import { parseJsonBody, statusVariant } from "../../lib/response/response"
 import { shownMethod } from "../../lib/request/methodLabel"
 import { requestsInScope } from "../../lib/run/runner"
+import { compareRuns } from "../../lib/run/runCompare"
 import { NO_CONDITIONS } from "../../lib/conditions/conditions"
 import { CONDITIONS_TEXT } from "../../lib/conditions/conditionsText"
 import { runCommandLines } from "../../lib/run/runCommand"
@@ -307,7 +309,13 @@ export function RunnerDialog({ folders, requests, actions }) {
   const scoped = useMemo(() => requestsInScope({ folders, requests, sharedOrder }, folderId, tagFilter), [folders, requests, sharedOrder, folderId, tagFilter])
   const excluded = useMemo(() => new Set(excludedIds), [excludedIds])
   const requestCount = useMemo(() => scoped.filter((request) => !excluded.has(request.id)).length, [scoped, excluded])
-  const { isRunning, results, starts } = runner
+  const { isRunning, results, starts, finished } = runner
+  const runHistory = useAppStore((s) => s.runHistory)
+  const comparison = useMemo(() => {
+    const { previous, latest } = runHistory
+    if (!previous || latest?.finished !== finished) return null
+    return compareRuns(previous, latest)
+  }, [runHistory, finished])
   const [coverage, setCoverage] = useState(null)
   const hasOperations = !isRunning && results.some((result) => result.operation)
 
@@ -441,6 +449,7 @@ export function RunnerDialog({ folders, requests, actions }) {
           ) : (
             <>
               {coverage && <CoverageSection coverage={coverage} />}
+              {finished && <RunComparison comparison={comparison} />}
               <ResultList key={starts} results={results} />
             </>
           )}

@@ -80,6 +80,32 @@
     "coverageResponses": "{{covered}} of {{total}} documented responses ({{percent}}%)",
     "coverageNotCalled": "not called",
     "coverageMissing": "no response: {{codes}}",
-    "coverageUndocumented": "undocumented status: {{codes}}"
+    "coverageUndocumented": "undocumented status: {{codes}}",
+    "compare": {
+      "title": "Compared with the previous run",
+      "list": "Changes since the previous run",
+      "summary": "Regressions {{regressions}} · Changed {{changed}} · Added {{added}} · Removed {{removed}} · Unchanged {{unchanged}}",
+      "none": "Nothing changed since the previous run.",
+      "noPrevious": "No previous run to compare with.",
+      "tooLarge": "Not compared: a run with more than {{count}} requests is too large to compare.",
+      "byName": "One of the runs was saved without request ids, so requests are matched by name.",
+      "environment": "The environment changed from {{from}} to {{to}}.",
+      "noEnvironment": "none",
+      "kinds": {
+        "regression": "Regression",
+        "changed": "Changed",
+        "added": "Added",
+        "removed": "Removed"
+      },
+      "status": "Status {{from}} to {{to}}",
+      "noResponse": "No response",
+      "state": "{{from}} to {{to}}",
+      "slower": "{{from}} to {{to}}, slower",
+      "faster": "{{from}} to {{to}}, faster",
+      "nowFailing": "Now failing: {{names}}",
+      "nowPassing": "Now passing: {{names}}",
+      "newRequest": "Not in the previous run: {{status}}, {{duration}}",
+      "goneRequest": "Not in this run"
+    }
   }
 }

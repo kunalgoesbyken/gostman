@@ -6,6 +6,7 @@ import { redactText } from '../secrets/redact'
 import { parseRows } from '../request/rows'
 import { resolvedSecretValues } from '../secrets/resolvedSecrets'
 import { summarize } from '../run/runReport'
+import { entryOf } from '../run/runCompare'
 import { AUTH_INHERIT, inheritedAuthSource, lineageOf } from '../request/inheritance'
 import { isDefined, looksSecret } from '../variables/variables'
 import { variableTextFor } from '../../store/appStore'
@@ -107,22 +108,6 @@ const withoutAddressDetails = (text) => text.split(/(\s+)/u).map(plainAddress).j
 const clipped = (text) => (text.length > MAX_TEXT_LENGTH ? `${text.slice(0, MAX_TEXT_LENGTH)}...` : text)
 
 export const cleanerFor = (secrets) => (text) => clipped(redactText(withoutAddressDetails(String(text ?? '')).trim(), secrets))
-
-const pathOf = (result) => `${result.folder ? `${result.folder}/` : ''}${result.name}`
-
-const entryOf = (result, clean) => ({
-  name: result.iteration > 0 ? `${pathOf(result)} [iteration ${result.iteration}]` : pathOf(result),
-  method: result.method,
-  status: clean(result.status || ''),
-  statusCode: result.statusCode || 0,
-  durationMs: Math.round(result.durationMs || 0),
-  skipped: Boolean(result.skipped),
-  handled: Boolean(result.handled),
-  failed: Boolean(result.hasFailed) && !result.handled && !result.skipped,
-  error: result.hasFailed ? clean(result.error || '') : '',
-  checks: (result.tests || []).length,
-  failedChecks: (result.tests || []).filter((test) => !test.passed).map((test) => ({ name: clean(test.name || ''), message: clean(test.message || '') })),
-})
 
 const recordId = (startedAt) => startedAt.toISOString().replace(/[-:]/g, '')
 
