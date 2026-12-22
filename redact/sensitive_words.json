@@ -1,4 +1,8 @@
 {
-  "contains": ["auth", "bearer", "cookie", "credential", "csrf", "jwt", "key", "passw", "pwd", "saml", "secret", "session", "signature", "token", "verifier", "xsrf"],
-  "exact": ["assertion", "otp", "sid", "sig"]
+  "contains": ["auth", "bearer", "cookie", "credential", "csrf", "jwt", "key", "passcode", "passphrase", "passw", "pwd", "saml", "secret", "session", "signature", "token", "verifier", "xsrf"],
+  "exact": ["assertion", "otp", "sid", "sig"],
+  "words": ["accesskey", "apikey", "authorization", "key", "pass", "privatekey", "pw"],
+  "ambiguous": ["auth", "key", "keys", "session", "sessions"],
+  "credentialNouns": ["code", "data", "hash", "id", "pin", "value"],
+  "schemes": ["basic", "bearer", "digest"]
 }

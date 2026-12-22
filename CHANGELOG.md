@@ -52,6 +52,15 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - When an automatic save fails, the status bar shows **Not saved** with the reason and **Retry**, and Gostman keeps trying until it works. Quitting with unsaved changes asks first.
 - Flow and API spec tabs show the **changed on disk** notice when their file changes while you have unsaved edits. Changes to `.json` specs are noticed.
 - A body cut off by a closed connection, a timeout or **Cancel** no longer replaces the whole response with "Network error" or "Request timed out".
+- Importing a Postman collection whose OAuth 2.0 token is a variable now sends the token as Bearer (or as an API key in the query or with another header prefix) instead of dropping the auth. A token typed into Postman is still left out, and the message says how to set it up.
+- Scripts imported from Postman, Bruno or Insomnia no longer break when the rewritten call follows a line written without a semicolon.
+- Exporting to Postman empties only variables that look like real secrets: a name such as `auth_host` or `session_tag` keeps its value, while `password`, `api_key`, `auth`, `session_id` and the like are emptied whatever the value looks like, and the export lists the variables it emptied.
+- `gostman run` now lets a script call the host of a request whose address uses a collection, folder, environment or request variable, as the app does.
+- Old Postman scripts that write to `environment`, `globals` or `data` keep working inside the script, and a rewrite that would not be valid JavaScript leaves the script as written.
+- `pm.variables.replaceIn` and `env.interpolate` in scripts now fill in dynamic variables such as `{{$guid}}`.
+- A script call to a host that no request in the collection uses now says which host it was and how to allow it, in the app, the CLI and the import summary.
+- Old Postman scripts that use `environment`, `globals`, `data`, `request` and `iteration` now run; anything that cannot be translated is named in the import summary.
+- Form bodies imported from OpenAPI follow the spec's encoding (`address[city]=...`, `expand[]=...`, `tags=a,b`), and optional fields start switched off.
 
 ### Changed
 
@@ -89,6 +98,7 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - An Extract rule that finds nothing says so in the run results, and a value from an earlier data row is cleared instead of used again.
 - The Run window gives more room to the results. The comparison with the previous run and the terminal commands start closed.
 - A response that stops partway keeps its status, headers, cookies and the part of the body that arrived, with a plain note. It still counts as failed in runs, flows, monitors, reports and MCP, and `gostman send` exits 1 instead of 3.
+- Names such as `pass`, `passphrase` and `passcode` are now treated as secrets in logs, reports and exports; `bypass`, `compass` and `passenger` are not.
 
 ### Added
 

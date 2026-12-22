@@ -46,6 +46,7 @@ var (
 	NormalizeRequest      = export("normalizeRequest")
 	NormalizeRequests     = export("normalizeRequests")
 	OperationKey          = export("operationKey")
+	PendingDynamics       = export("pendingDynamics")
 	PendingGenerations    = export("pendingGenerations")
 	RequestSubject        = export("requestSubject")
 	RequestsInFolder      = export("requestsInFolder")

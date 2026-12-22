@@ -2,12 +2,15 @@ package importer
 
 import (
 	"fmt"
+	"maps"
+	"slices"
 	"sort"
 	"strings"
 	"time"
 
 	"github.com/dop251/goja/ast"
 	"github.com/dop251/goja/parser"
+	"github.com/dop251/goja/token"
 	"github.com/kunalgoesbyken/gostman/locales"
 )
 
@@ -18,11 +21,15 @@ const (
 	maxScriptBytes  = 64 << 10
 	translateBudget = 3 * time.Second
 	maxTreeDepth    = 1500
+
+	statementBreak   = ";"
+	continuingTokens = "([`+-/"
 )
 
 const (
 	noteSendScope = "sendRequest-scope"
 	noteLeftOver  = "left-over"
+	noteScratch   = "scratch-"
 )
 
 type scriptNote struct {
@@ -41,6 +48,7 @@ type scriptTranslation struct {
 	notes      []scriptNote
 	translated int
 	failed     int
+	hosts      []string
 }
 
 type translator struct {
@@ -60,6 +68,10 @@ type translator struct {
 	noted        map[string]bool
 	renamed      map[string]string
 	outerScopes  map[ast.Node]map[string]bool
+	listed       map[ast.Node]bool
+	hosts        []string
+	scratch      map[string]bool
+	written      map[string]bool
 }
 
 func keptAsWritten(source string, reason locales.Message) scriptTranslation {
@@ -100,19 +112,45 @@ func translateParsed(d *dialect, source string) scriptTranslation {
 		return scriptTranslation{text: source, notes: []scriptNote{importNote(1, "", locales.New(locales.ImporterScriptTooDeep, nil))}, failed: 1}
 	}
 	candidates := renameCandidates(d, body)
-	t, text := translateBody(d, source, body, candidates)
+	scratch := map[string]bool{}
+	t, text := translateBody(d, source, body, candidates, scratch)
+	if len(t.written) > 0 {
+		scratch = t.written
+		t, text = translateBody(d, source, body, candidates, scratch)
+	}
 	if needed := neededRenames(body, text, candidates); len(needed) != len(candidates) {
-		t, text = translateBody(d, source, body, needed)
+		t, text = translateBody(d, source, body, needed, scratch)
 	}
 	if t.truncated {
 		return scriptTranslation{text: source, notes: []scriptNote{importNote(1, "", locales.New(locales.ImporterScriptTooDeep, nil))}, failed: 1}
 	}
-	return scriptTranslation{text: t.withRequires(text), notes: t.sortedNotes(), translated: t.translated, failed: t.failed}
+	text = t.withRequires(text)
+	if _, err := parser.ParseFile(nil, "", scriptPrefix+text+scriptSuffix, 0); err != nil {
+		return scriptTranslation{text: source, notes: []scriptNote{importNote(1, "", locales.New(locales.ImporterScriptBroken, nil))}, failed: 1}
+	}
+	return scriptTranslation{text: text, notes: t.sortedNotes(), translated: t.translated, failed: t.failed, hosts: t.hosts}
 }
 
-func translateBody(d *dialect, source string, body *ast.BlockStatement, renamed map[string]string) (*translator, string) {
-	t := &translator{dialect: d, source: source, wrapped: scriptPrefix + source + scriptSuffix, async: []bool{true}, declared: declaredIn(body.List), needs: map[string]bool{}, noted: map[string]bool{}, awaitedCalls: map[ast.Expression]bool{}, renamed: renamed, outerScopes: map[ast.Node]map[string]bool{}}
+func translateBody(d *dialect, source string, body *ast.BlockStatement, renamed map[string]string, scratch map[string]bool) (*translator, string) {
+	t := &translator{dialect: d, source: source, wrapped: scriptPrefix + source + scriptSuffix, async: []bool{true}, declared: declaredIn(body.List), needs: map[string]bool{}, noted: map[string]bool{}, awaitedCalls: map[ast.Expression]bool{}, renamed: renamed, outerScopes: map[ast.Node]map[string]bool{}, listed: listedStatements(body), scratch: scratch, written: map[string]bool{}}
 	return t, t.splice(len(scriptPrefix), len(scriptPrefix)+len(source), childNodes(body))
+}
+
+func listedStatements(body *ast.BlockStatement) map[ast.Node]bool {
+	listed := map[ast.Node]bool{}
+	visit(body, func(node ast.Node) {
+		var statements []ast.Statement
+		switch current := node.(type) {
+		case *ast.BlockStatement:
+			statements = current.List
+		case *ast.CaseStatement:
+			statements = current.Consequent
+		}
+		for _, statement := range statements {
+			listed[statement] = true
+		}
+	}, 0)
+	return listed
 }
 
 func scriptBody(program *ast.Program) *ast.BlockStatement {
@@ -242,8 +280,27 @@ func (t *translator) render(node ast.Node) string {
 		if rendered, ok := t.renderLegacyTest(current); ok {
 			return rendered
 		}
+		t.watchWrite(current, current.Left)
+	case *ast.UnaryExpression:
+		if current.Operator == token.DELETE || current.Operator == token.INCREMENT || current.Operator == token.DECREMENT {
+			t.watchWrite(current, current.Operand)
+		}
+	case *ast.ExpressionStatement:
+		return t.renderStatement(current)
 	}
 	return t.renderChildren(node, nil)
+}
+
+func (t *translator) renderStatement(statement *ast.ExpressionStatement) string {
+	rendered := t.renderChildren(statement, nil)
+	if t.listed[statement] && joinsPreviousLine(rendered) && !joinsPreviousLine(t.text(statement)) {
+		return statementBreak + rendered
+	}
+	return rendered
+}
+
+func joinsPreviousLine(statement string) bool {
+	return statement != "" && strings.Contains(continuingTokens, statement[:1])
 }
 
 func (t *translator) inFunction(node ast.Node, async bool) string {
@@ -276,6 +333,9 @@ func (t *translator) renderIdentifier(identifier *ast.Identifier) string {
 	name := string(identifier.Name)
 	if t.declared[name] {
 		return t.bindingName(name)
+	}
+	if t.scratch[name] {
+		return name
 	}
 	if t.dialect.roots[name] {
 		if replacement, ok := t.dialect.properties[name]; ok {
@@ -321,7 +381,7 @@ func (t *translator) renderDot(dot *ast.DotExpression) string {
 }
 
 func (t *translator) rooted(root string) bool {
-	if t.declared[root] {
+	if t.declared[root] || t.scratch[root] {
 		return false
 	}
 	return t.dialect.roots[root]
@@ -523,8 +583,38 @@ func (t *translator) withRequires(text string) string {
 	}
 	sort.Strings(names)
 	var header strings.Builder
+	for _, name := range slices.Sorted(maps.Keys(t.scratch)) {
+		header.WriteString(fmt.Sprintf("let %s = %s;\n", name, t.dialect.scratch[name]))
+	}
 	for _, name := range names {
 		header.WriteString(fmt.Sprintf("const %s = require(%q);\n", name, t.dialect.implicit[name]))
 	}
 	return header.String() + text
+}
+
+func (t *translator) watchWrite(node ast.Node, target ast.Expression) {
+	root := memberRoot(target)
+	if _, listed := t.dialect.scratch[root]; !listed || t.declared[root] {
+		return
+	}
+	if t.scratch[root] {
+		t.noteSaid(node, noteScratch+root, locales.New(locales.ImporterScriptScratch, locales.Params{"name": root}))
+		return
+	}
+	t.written[root] = true
+}
+
+func memberRoot(node ast.Expression) string {
+	for {
+		switch current := node.(type) {
+		case *ast.DotExpression:
+			node = current.Left
+		case *ast.BracketExpression:
+			node = current.Left
+		case *ast.Identifier:
+			return string(current.Name)
+		default:
+			return ""
+		}
+	}
 }

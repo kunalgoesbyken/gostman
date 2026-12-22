@@ -12,7 +12,7 @@ import { SCAN_TEXT } from "../../lib/data/scanText"
 import { buildDocs } from "../../lib/docs"
 import { EXPORT_TEXT } from "../../lib/data/importText"
 import { noteExport } from "../../lib/data/exportReminder"
-import { withoutSensitiveValues } from "../../lib/secrets/sensitiveNames"
+import { withoutSecretValues } from "../../lib/secrets/exportBlanking"
 import { collectionFolders } from "../../lib/variables/environmentScope"
 import { collectionSelection } from "../../lib/data/shareContent"
 import { brokenLinks, usableLinks } from "../../lib/request/links"
@@ -56,7 +56,7 @@ const exportFormats = () => [
     adapt: "postman",
     secretsNote: EXPORT_TEXT.variableSecretsNote,
     build: ({ requests, folders, variables, settings, sharedOrder, includeSecrets }) => (
-      toJSON(exportToPostman(requests, folders, { variables: includeSecrets ? variables : withoutSensitiveValues(variables), settings, sharedOrder }))
+      toJSON(exportToPostman(requests, folders, { variables: includeSecrets ? variables : withoutSecretValues(variables).values, settings, sharedOrder }))
     ),
   },
   {
@@ -243,7 +243,11 @@ export function ExportTab({ requests, folders, environments, globals, collection
   const content = format.backend ? (remote.reply ? previewOf(remote.reply.files) : "") : local.content
   const error = format.backend ? remote.error : local.error
   const report = format.backend ? { notes: remote.reply?.notes || [], warnings: remote.reply?.warnings || [] } : scripts
-  const warnings = [...report.warnings, ...skippedLinks.map((link) => LINK_TEXT.exportSkipped(link.linkProblem))]
+  const blanked = useMemo(
+    () => (format.value === "postman" && !includeSecrets ? withoutSecretValues(data.variables || {}).blanked : []),
+    [format, includeSecrets, data.variables]
+  )
+  const warnings = [...report.warnings, ...(blanked.length > 0 ? [EXPORT_TEXT.blankedVariables(blanked)] : []), ...skippedLinks.map((link) => LINK_TEXT.exportSkipped(link.linkProblem))]
   const save = () => {
     if (format.backend && remote.reply?.archive) onSaveBase64(`${fileStem(collection)}.zip`, remote.reply.archive, ZIP_MIME)
     else if (format.backend) onSaveFile(format.fileName || `${fileStem(collection)}.${format.extension}`, remote.reply.files[0].text, format.mime)

@@ -79,6 +79,9 @@ export function collectionHostsBy(requests, variablesFor) {
   return [...new Set(hosts.filter((host) => host !== '' && !host.includes(UNRESOLVED)))]
 }
 
-export const collectionHosts = (requests, variablesJSON) => collectionHostsBy(requests, () => variablesJSON)
+export function collectionHosts(requests, variableTexts) {
+  const positions = new Map(requests.map((request, index) => [request, index]))
+  return collectionHostsBy(requests, (request) => variableTexts[positions.get(request)])
+}
 
 export const isPermittedHost = (host, hosts) => isLoopbackHost(host) || hosts.includes(host.toLowerCase())

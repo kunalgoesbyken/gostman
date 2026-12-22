@@ -33,6 +33,7 @@ const text = messages('import', english, (t) => {
         return t('export.secretsNote', { placeholder: SECRET_EXAMPLE })
       },
       summary: (description, collection, name) => t(name ? 'export.summaryNamed' : 'export.summaryAll', { description, name, counts: collectionSummary(collection) }),
+      blankedVariables: forNames('export.blankedVariables'),
       checkHeading: (count, tool) => t('export.checkHeading', { count, tool }),
       formats: {
         html: {

@@ -38,6 +38,7 @@ type redactor struct {
 	used    map[string]bool
 	byValue map[[2]string]string
 	names   []string
+	blanked []string
 	owner   string
 }
 
@@ -112,7 +113,7 @@ func (r *redactor) value(field, value string) string {
 	return r.placeholder(field, value)
 }
 
-func RedactSecrets(collection workspace.Collection) (workspace.Collection, []string) {
+func RedactSecrets(collection workspace.Collection) (workspace.Collection, []string, []string) {
 	r := newRedactor(collection)
 	redacted := collection
 	redacted.Requests = make([]workspace.Request, len(collection.Requests))
@@ -124,26 +125,26 @@ func RedactSecrets(collection workspace.Collection) (workspace.Collection, []str
 	for index, folder := range collection.Folders {
 		r.owner = folder.Name
 		folder.Settings = r.settings(folder.Settings)
-		folder.Variables = clearSensitive(folder.Variables)
-		folder.CollectionVariables = clearSensitive(folder.CollectionVariables)
+		folder.Variables = r.clear(folder.Variables)
+		folder.CollectionVariables = r.clear(folder.CollectionVariables)
 		redacted.Folders[index] = folder
 	}
 	r.owner = collectionOwner
 	redacted.Settings = r.settings(collection.Settings)
 	redacted.Environments = r.environments(collection.Environments)
-	redacted.Variables = clearSensitive(collection.Variables)
-	return redacted, r.names
+	redacted.Variables = r.clear(collection.Variables)
+	return redacted, r.names, r.blanked
 }
 
 func literalCredentialNames(collection workspace.Collection) []string {
-	_, names := RedactSecrets(collection)
+	_, names, _ := RedactSecrets(collection)
 	for _, source := range collectionVariableSources(collection) {
 		var values map[string]any
 		if json.Unmarshal([]byte(source), &values) != nil {
 			continue
 		}
 		for _, name := range jsonvalue.SortedKeys(values) {
-			if literal, isText := values[name].(string); isText && literal != "" && !isPlaceholder(literal) && redact.IsSensitiveName(name) {
+			if literal, isText := values[name].(string); isText && literal != "" && !isPlaceholder(literal) && redact.IsSecretVariable(name, literal) {
 				names = appendUnique(names, constantName(name))
 			}
 		}
@@ -292,7 +293,7 @@ func (r *redactor) query(address string) string {
 func (r *redactor) environments(environments []workspace.Environment) []workspace.Environment {
 	cleared := make([]workspace.Environment, len(environments))
 	for index, environment := range environments {
-		environment.Variables = clearSensitive(environment.Variables)
+		environment.Variables = r.clear(environment.Variables)
 		cleared[index] = r.withPlaceholders(environment)
 	}
 	if len(environments) == 0 && len(r.names) > 0 {
@@ -313,15 +314,20 @@ func (r *redactor) withPlaceholders(environment workspace.Environment) workspace
 	return environment
 }
 
-func clearSensitive(source string) string {
+func (r *redactor) clear(source string) string {
 	var values map[string]any
 	if strings.TrimSpace(source) == "" || json.Unmarshal([]byte(source), &values) != nil {
 		return source
 	}
-	for name, value := range values {
-		if _, isText := value.(string); isText && redact.IsSensitiveName(name) {
-			values[name] = ""
+	changed := false
+	for _, name := range jsonvalue.SortedKeys(values) {
+		if text, isText := values[name].(string); isText && text != "" && redact.IsSecretVariable(name, text) {
+			values[name], changed = "", true
+			r.blanked = appendUnique(r.blanked, name)
 		}
+	}
+	if !changed {
+		return source
 	}
 	encoded, err := json.Marshal(values)
 	if err != nil {

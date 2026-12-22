@@ -20,23 +20,23 @@ function withEveryScope(layers) {
   return [...missing.map((scope) => ({ scope, values: {} })), ...layers]
 }
 
-function layeredView(layers) {
+function layeredView(layers, draw) {
   const holder = (name) => [...layers].reverse().find((layer) => Object.hasOwn(layer.values, name))
   const all = () => Object.assign({}, ...layers.map((layer) => layer.values))
   return {
     get: (name) => holder(name)?.values[name],
     has: (name) => holder(name) !== undefined,
     all,
-    interpolate: (text) => substitutePlaceholders(String(text), variableMap(all())),
+    interpolate: (text) => substitutePlaceholders(String(text), variableMap(all()), draw),
   }
 }
 
-export function createScopes(source) {
+export function createScopes(source, draw) {
   const layers = withEveryScope(asLayers(source))
   const writes = Object.fromEntries(SCOPES.map((scope) => [scope, {}]))
   const valuesOf = (scope) => layers.find((layer) => layer.scope === scope).values
   const session = valuesOf(SCOPE_SESSION)
-  const layered = layeredView(layers)
+  const layered = layeredView(layers, draw)
   const scopeOf = (scope) => {
     const values = valuesOf(scope)
     const set = (name, value) => {
@@ -69,6 +69,7 @@ export function createScopes(source) {
     ...Object.fromEntries(SCOPES.map((scope) => [scope, scopeOf(scope)])),
     ...Object.fromEntries(READ_ONLY_SCOPES.map((scope) => [scope, readOnlyScopeOf(scope)])),
     layered,
+    fill: (text) => substitutePlaceholders(String(text), variableMap(layered.all())),
     writes,
   }
 }

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/kunalgoesbyken/gostman/engine"
@@ -50,6 +51,14 @@ type job struct {
 	Modules     map[string]string   `json:"modules,omitempty"`
 	Cookies     []engine.CookieInfo `json:"cookies"`
 	Environment string              `json:"environment"`
+	Drawn       *drawnValues        `json:"drawn,omitempty"`
+}
+
+var interpolators = []string{"replaceIn", "interpolate"}
+
+type drawnValues struct {
+	Placeholders []string `json:"placeholders"`
+	Values       []string `json:"values"`
 }
 
 type stageRun struct {
@@ -109,6 +118,9 @@ func (s *session) runStage(ctx context.Context, stage string, work job, request 
 		return stageRun{Error: stage + ": " + err.Error()}
 	}
 	work.Layers = layers
+	if work.Drawn, err = s.drawnValues(work.Script, layers); err != nil {
+		return stageRun{Error: stage + ": " + err.Error()}
+	}
 	work.Modules = s.modules
 	work.Environment = s.values.environmentName(request.Lineage)
 	if err := s.scripts.Call(sandbox.ScriptCookies, &work.Cookies, s.cookiesFor(request), s.hosts); err != nil {
@@ -132,9 +144,24 @@ func (s *session) runStage(ctx context.Context, stage string, work job, request 
 	return run
 }
 
+func (s *session) drawnValues(script string, layers []scriptLayer) (*drawnValues, error) {
+	if !slices.ContainsFunc(interpolators, func(name string) bool { return strings.Contains(script, name) }) {
+		return nil, nil
+	}
+	var placeholders []string
+	if err := s.scripts.Call(sandbox.PendingDynamics, &placeholders, script, layers); err != nil || len(placeholders) == 0 {
+		return nil, err
+	}
+	values, err := engine.ExpandTexts(placeholders, "{}")
+	return &drawnValues{Placeholders: placeholders, Values: values}, err
+}
+
 func (s *session) runJob(ctx context.Context, allowance sandbox.Allowance, work job, run *stageRun) error {
 	if hasText(work.Script) {
-		return s.scripts.Isolated(ctx, allowance, s.bridge(ctx), sandbox.RunJob, run, work)
+		refused := &refusals{}
+		err := s.scripts.Isolated(ctx, allowance, s.bridge(ctx, refused), sandbox.RunJob, run, work)
+		run.Logs = append(run.Logs, refused.logs()...)
+		return err
 	}
 	return s.scripts.Shared(allowance, sandbox.RunJob, run, work)
 }
