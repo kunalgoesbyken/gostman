@@ -62,6 +62,12 @@ type transportKey struct {
 	tunnel       *proxyPlan
 }
 
+type TLSKey struct {
+	BlockPrivate bool
+	Insecure     bool
+	Certificate  int
+}
+
 type Network struct {
 	base         *proxyPlan
 	baseOrigin   ProxyOrigin
@@ -82,6 +88,9 @@ type Network struct {
 
 	shapersMu sync.Mutex
 	shapers   *lru.Cache[Profile, *shaper]
+
+	tlsMu      sync.Mutex
+	tlsConfigs *lru.Cache[TLSKey, *tls.Config]
 }
 
 const environmentProxySource = "the HTTPS_PROXY and HTTP_PROXY environment variables"
@@ -124,6 +133,7 @@ func NewNetwork(config NetworkConfig) (*Network, error) {
 		plans:       lru.New[Proxy, *proxyPlan](planCacheSize, nil),
 		pacs:        lru.New[string, *pacEntry](pacCacheSize, nil),
 		shapers:     lru.New[Profile, *shaper](shaperCacheSize, nil),
+		tlsConfigs:  lru.New[TLSKey, *tls.Config](tlsConfigCacheSize, nil),
 	}
 	base, err := network.plan(config.setting())
 	if err != nil {
@@ -187,12 +197,26 @@ func (n *Network) certificateFor(host string) int {
 	return noCertificate
 }
 
-func (n *Network) tlsConfig(key transportKey) *tls.Config {
-	config := &tls.Config{InsecureSkipVerify: key.insecureTLS, RootCAs: n.roots}
-	if !key.blockPrivate && key.certificate != noCertificate {
-		config.Certificates = []tls.Certificate{n.certificates[key.certificate].certificate}
+func (k transportKey) tls() TLSKey {
+	if k.blockPrivate {
+		return TLSKey{BlockPrivate: true, Insecure: k.insecureTLS, Certificate: noCertificate}
 	}
-	return config
+	return TLSKey{Insecure: k.insecureTLS, Certificate: k.certificate}
+}
+
+func (n *Network) tlsConfig(key TLSKey) *tls.Config {
+	n.tlsMu.Lock()
+	defer n.tlsMu.Unlock()
+
+	if config, ok := n.tlsConfigs.Get(key); ok {
+		return config.Clone()
+	}
+	config := &tls.Config{InsecureSkipVerify: key.Insecure, RootCAs: n.roots, ClientSessionCache: tls.NewLRUClientSessionCache(tlsSessionCacheSize)}
+	if key.Certificate != noCertificate {
+		config.Certificates = []tls.Certificate{n.certificates[key.Certificate].certificate}
+	}
+	n.tlsConfigs.Put(key, config)
+	return config.Clone()
 }
 
 func (n *Network) transport(key transportKey) *http.Transport {
@@ -210,7 +234,7 @@ func (n *Network) transport(key transportKey) *http.Transport {
 		IdleConnTimeout:       90 * time.Second,
 		TLSHandshakeTimeout:   15 * time.Second,
 		ExpectContinueTimeout: time.Second,
-		TLSClientConfig:       n.tlsConfig(key),
+		TLSClientConfig:       n.tlsConfig(key.tls()),
 	}
 	protocolsFor(key.version, transport)
 	if key.tunnel != nil {
@@ -288,9 +312,12 @@ func (p Policy) Transport(insecureTLS bool) http.RoundTripper {
 	return p.route(Options{InsecureTLS: insecureTLS})
 }
 
+func (p Policy) TLSKey(host string, insecureTLS bool) TLSKey {
+	return transportKey{blockPrivate: p.BlockPrivate, insecureTLS: insecureTLS, certificate: p.network().certificateFor(host)}.tls()
+}
+
 func (p Policy) TLSConfig(host string, insecureTLS bool) *tls.Config {
-	network := p.network()
-	return network.tlsConfig(transportKey{p.BlockPrivate, insecureTLS, network.certificateFor(host), "", Profile{}, nil})
+	return p.network().tlsConfig(p.TLSKey(host, insecureTLS))
 }
 
 func protocolsFor(version HTTPVersion, transport *http.Transport) {

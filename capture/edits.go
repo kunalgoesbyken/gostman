@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"encoding/json"
 	"net/http"
-	"regexp"
 	"strconv"
 	"strings"
 )
@@ -41,11 +40,7 @@ func (b BodyEdit) apply(body []byte) []byte {
 	case b.Path != "":
 		return setAtPath(body, b.Path, b.Value)
 	case b.Regex:
-		pattern, err := regexp.Compile(b.Find)
-		if err != nil {
-			return body
-		}
-		return pattern.ReplaceAll(body, []byte(b.Replace))
+		return b.pattern.ReplaceAll(body, []byte(b.Replace))
 	}
 	return bytes.ReplaceAll(body, []byte(b.Find), []byte(b.Replace))
 }

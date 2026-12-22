@@ -54,6 +54,7 @@ type Document struct {
 	l        *loader
 	v2       bool
 	source   string
+	size     int
 	ops      []*Operation
 	byKey    map[string]*Operation
 	schemas  []string
@@ -70,7 +71,12 @@ func Load(ctx context.Context, source Source, opt Options) (*Document, error) {
 	if err != nil {
 		return nil, err
 	}
-	return build(ctx, opt, root, base, digest(data))
+	built, err := build(ctx, opt, root, base, digest(data))
+	if err != nil {
+		return nil, err
+	}
+	built.size = len(data)
+	return built, nil
 }
 
 func build(ctx context.Context, opt Options, root map[string]any, base, hash string) (*Document, error) {

@@ -2,11 +2,9 @@ package capture
 
 import (
 	"bytes"
-	"compress/gzip"
 	"io"
 	"net/http"
 	"sort"
-	"strings"
 	"sync"
 
 	"github.com/kunalgoesbyken/gostman/engine"
@@ -16,7 +14,6 @@ const (
 	bodyLimit             = 2 << 20
 	headerContentType     = "Content-Type"
 	headerContentEncoding = "Content-Encoding"
-	encodingGzip          = "gzip"
 )
 
 type keptBody struct {
@@ -52,15 +49,12 @@ func (k *keptBody) isFinished() bool {
 	return k.finished
 }
 
-func isGzipped(header http.Header) bool {
-	return strings.EqualFold(strings.TrimSpace(header.Get(headerContentEncoding)), encodingGzip)
-}
-
-func gunzip(compressed []byte) ([]byte, bool) {
-	reader, err := gzip.NewReader(bytes.NewReader(compressed))
+func decode(header http.Header, encoded []byte) ([]byte, bool) {
+	reader, err := engine.DecodeBody(header, bytes.NewReader(encoded))
 	if err != nil {
 		return nil, false
 	}
+	defer reader.Close()
 	decoded, err := io.ReadAll(io.LimitReader(reader, bodyLimit+1))
 	if len(decoded) > bodyLimit {
 		return decoded[:bodyLimit], false
@@ -78,8 +72,8 @@ func (k *keptBody) message(header http.Header) Message {
 	k.mu.Lock()
 	defer k.mu.Unlock()
 	body, truncated := k.bytes, k.size > int64(len(k.bytes))
-	if len(body) > 0 && isGzipped(header) {
-		decoded, complete := gunzip(body)
+	if len(body) > 0 && engine.Decodes(header) {
+		decoded, complete := decode(header, body)
 		body, truncated = decoded, truncated || !complete
 	}
 	text, encoding := engine.EncodeBody(body, truncated)

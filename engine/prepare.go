@@ -25,7 +25,11 @@ const (
 )
 
 func Prepare(r Request) (Prepared, error) {
-	return prepare(r, nil, nil)
+	prepared, err := prepare(r, nil, nil)
+	if err == nil && utf8.Valid(prepared.body) {
+		prepared.Body = string(prepared.body)
+	}
+	return prepared, err
 }
 
 func prepare(r Request, files FileReader, open FileOpener) (Prepared, error) {
@@ -112,9 +116,6 @@ func prepareWith(r Request, expansion *substitution, stream *bodyStream) (Prepar
 	}
 	for _, header := range headers {
 		prepared.Headers = append(prepared.Headers, HeaderEntry{Key: header.key, Value: header.value})
-	}
-	if utf8.Valid(body) {
-		prepared.Body = string(body)
 	}
 	return prepared, nil
 }

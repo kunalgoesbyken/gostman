@@ -17,6 +17,7 @@ import (
 
 	"golang.org/x/net/idna"
 
+	"github.com/kunalgoesbyken/gostman/engine/lru"
 	"github.com/kunalgoesbyken/gostman/redact"
 )
 
@@ -199,7 +200,7 @@ func (h *hopRecord) connected(now time.Time, info httptrace.GotConnInfo) {
 	h.gotConn, h.reused, h.sent = now, info.Reused, nil
 	h.remote = info.Conn.RemoteAddr().String()
 	if secured, ok := info.Conn.(*tls.Conn); ok {
-		h.tlsInfo = describeTLS(secured.ConnectionState())
+		h.tlsInfo = describedTLS(secured.ConnectionState())
 	}
 }
 
@@ -322,6 +323,33 @@ func (h *hopRecord) snapshot(origin time.Time, now time.Time) Hop {
 			DownloadMs:  milliseconds(elapsed(h.firstByte, end)),
 		},
 	}
+}
+
+type tlsIdentity struct {
+	leaf     *x509.Certificate
+	version  uint16
+	cipher   uint16
+	protocol string
+}
+
+var tlsInfos = struct {
+	sync.Mutex
+	known *lru.Cache[tlsIdentity, *TLSInfo]
+}{known: lru.New[tlsIdentity, *TLSInfo](tlsInfoCacheSize, nil)}
+
+func describedTLS(state tls.ConnectionState) *TLSInfo {
+	if len(state.PeerCertificates) == 0 {
+		return describeTLS(state)
+	}
+	identity := tlsIdentity{state.PeerCertificates[0], state.Version, state.CipherSuite, state.NegotiatedProtocol}
+	tlsInfos.Lock()
+	defer tlsInfos.Unlock()
+	if info, ok := tlsInfos.known.Get(identity); ok {
+		return info
+	}
+	info := describeTLS(state)
+	tlsInfos.known.Put(identity, info)
+	return info
 }
 
 func describeTLS(state tls.ConnectionState) *TLSInfo {

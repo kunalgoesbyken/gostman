@@ -136,7 +136,7 @@ func stream(parent context.Context, call Call, policy engine.Policy, out *engine
 	live.finished = true
 	live.emit(Event{Kind: EventEnd, Trailers: flatten(trailer), Outcome: &outcome})
 	live.mu.Unlock()
-	return liveResponse(session.conn.target.address, outcome, header, trailer, expansion.Missing())
+	return liveResponse(session.address.address, outcome, header, trailer, expansion.Missing())
 }
 
 func (l *Live) emit(event Event) {

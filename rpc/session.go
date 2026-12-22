@@ -14,6 +14,7 @@ const binaryKeySuffix = "-bin"
 
 type session struct {
 	conn          *connection
+	lease         lease
 	expansion     *engine.Expansion
 	metadata      metadata.MD
 	protos        []ProtoFile
@@ -68,15 +69,15 @@ func openWith(target Target, expansion *engine.Expansion, policy engine.Policy) 
 	if err != nil {
 		return nil, configError("%v", err)
 	}
-	conn, err := dial(address, target.Options, profile, use, policy)
+	held, err := lend(address, target.Options, profile, use, policy)
 	if err != nil {
 		return nil, err
 	}
-	return &session{proxy: use, conn: conn, expansion: expansion, metadata: outgoing, protos: target.Protos, importRoots: target.ImportRoots, importSources: target.ImportSources, policy: policy, address: address}, nil
+	return &session{proxy: held.use, conn: held.conn, lease: held, expansion: expansion, metadata: outgoing, protos: target.Protos, importRoots: target.ImportRoots, importSources: target.ImportSources, policy: policy, address: address}, nil
 }
 
 func (s *session) close() {
-	s.conn.Close()
+	s.lease.release()
 }
 
 func (s *session) connect(ctx context.Context) (context.Context, error) {

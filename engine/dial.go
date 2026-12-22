@@ -83,16 +83,6 @@ func familyNetwork(network, family string) string {
 	return "tcp" + family
 }
 
-func matchesFamily(ip net.IP, family string) bool {
-	switch family {
-	case IPv4:
-		return ip.To4() != nil
-	case IPv6:
-		return ip.To4() == nil
-	}
-	return true
-}
-
 func (n *Network) dialFunc(blockPrivate bool) func(ctx context.Context, network, address string) (net.Conn, error) {
 	return func(ctx context.Context, network, address string) (net.Conn, error) {
 		network = familyNetwork(network, n.family)
@@ -107,7 +97,7 @@ func (n *Network) dialFunc(blockPrivate bool) func(ctx context.Context, network,
 			return dialer.DialContext(ctx, network, net.JoinHostPort(forced, port))
 		}
 		if blockPrivate {
-			return guardedDial(ctx, network, address, n.family)
+			return guardedDial(ctx, network, address)
 		}
 		return dialer.DialContext(ctx, network, address)
 	}

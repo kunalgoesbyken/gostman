@@ -23,6 +23,7 @@ const (
 type journal struct {
 	mu      sync.Mutex
 	entries []Entry
+	oldest  int
 	last    int64
 }
 
@@ -31,23 +32,27 @@ func (j *journal) add(entry Entry) Entry {
 	defer j.mu.Unlock()
 	j.last++
 	entry.ID = j.last
-	if len(j.entries) == logCapacity {
-		j.entries = append(j.entries[:0], j.entries[1:]...)
+	if len(j.entries) < logCapacity {
+		j.entries = append(j.entries, entry)
+		return entry
 	}
-	j.entries = append(j.entries, entry)
+	j.entries[j.oldest] = entry
+	j.oldest = (j.oldest + 1) % logCapacity
 	return entry
 }
 
 func (j *journal) snapshot() []Entry {
 	j.mu.Lock()
 	defer j.mu.Unlock()
-	return append([]Entry{}, j.entries...)
+	ordered := make([]Entry, 0, len(j.entries))
+	ordered = append(ordered, j.entries[j.oldest:]...)
+	return append(ordered, j.entries[:j.oldest]...)
 }
 
 func (j *journal) clear() {
 	j.mu.Lock()
 	defer j.mu.Unlock()
-	j.entries = nil
+	j.entries, j.oldest = nil, 0
 }
 
 func maskedHeaders(header http.Header) []Header {

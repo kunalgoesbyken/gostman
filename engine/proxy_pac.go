@@ -117,7 +117,7 @@ func (n *Network) readPAC(ctx context.Context, address string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	transport := &http.Transport{DialContext: n.dialFunc(false), TLSClientConfig: n.tlsConfig(transportKey{certificate: noCertificate})}
+	transport := &http.Transport{DialContext: n.dialFunc(false), TLSClientConfig: n.tlsConfig(TLSKey{Certificate: noCertificate})}
 	defer transport.CloseIdleConnections()
 	response, err := (&http.Client{Transport: transport}).Do(request)
 	if err != nil {
