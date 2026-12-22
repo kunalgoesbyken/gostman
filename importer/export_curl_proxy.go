@@ -4,28 +4,14 @@ import (
 	"github.com/kunalgoesbyken/gostman/engine"
 )
 
-func (s *curlScript) proxyArguments(proxy engine.Proxy) []string {
+func (s *curlScript) proxy(proxy engine.Proxy) *engine.PreparedProxy {
 	switch proxy.Mode {
 	case engine.ProxyNone:
-		return []string{"--noproxy " + s.quote(engine.ProxyBypassAll)}
+		return &engine.PreparedProxy{Mode: engine.ProxyNone}
 	case engine.ProxyCustom:
-		return s.customProxyArguments(proxy)
+		return &engine.PreparedProxy{Mode: engine.ProxyCustom, Address: s.hidingPassword(proxy.URL), Bypass: proxy.Bypass, Auth: proxy.Auth}
 	}
 	return nil
-}
-
-func (s *curlScript) customProxyArguments(proxy engine.Proxy) []string {
-	arguments := []string{"-x " + s.quote(s.hidingPassword(proxy.URL))}
-	if proxy.Bypass != "" {
-		arguments = append(arguments, "--noproxy "+s.quote(proxy.Bypass))
-	}
-	switch proxy.Auth {
-	case engine.ProxyAuthNegotiate:
-		arguments = append(arguments, "--proxy-negotiate --proxy-user "+s.quote(":"))
-	case engine.ProxyAuthNTLM:
-		arguments = append(arguments, "--proxy-ntlm")
-	}
-	return arguments
 }
 
 func (s *curlScript) hidingPassword(address string) string {

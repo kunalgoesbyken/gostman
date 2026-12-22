@@ -55,8 +55,8 @@ export function createTabActions(backend, attempt, cancelTab, flows, specs) {
     if (!canCopyCurl(request)) throw new Error(TAB_TEXT.noCurl)
     if (!navigator.clipboard) throw new Error(TAB_TEXT.noClipboard)
     const prepared = await backend.prepare(withInheritance(store(), request), variableTextFor(store(), request))
-    const { generateAllSnippets } = await import('../codegen/codeGenerator')
-    await navigator.clipboard.writeText(generateAllSnippets(prepared).curl)
+    const { curlOptionsOf, generateAllSnippets } = await import('../codegen/codeGenerator')
+    await navigator.clipboard.writeText(generateAllSnippets(prepared, curlOptionsOf(request)).curl)
     store().showNotice(TAB_TEXT.curlCopied)
   }
 

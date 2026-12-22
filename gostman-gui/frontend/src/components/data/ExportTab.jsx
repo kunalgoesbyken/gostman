@@ -22,10 +22,8 @@ import { cn } from "../../lib/utils"
 import {
   exportToGostman,
   exportToMarkdown,
-  exportToOpenAPIJSON,
   exportToPostman,
 } from "../../lib/data/importExport"
-import { exportToOpenAPIYAML } from "../../lib/specs/openapiYaml"
 
 const PREVIEW_LIMIT = 20000
 const FILE_BASE_NAME = "gostman-export"
@@ -66,14 +64,14 @@ const exportFormats = () => [
     ...EXPORT_TEXT.formats.openapiJson,
     extension: "openapi.json",
     mime: JSON_MIME,
-    build: ({ requests }) => exportToOpenAPIJSON(requests),
+    backend: "openapi",
   },
   {
     value: "openapi-yaml",
     ...EXPORT_TEXT.formats.openapiYaml,
     extension: "openapi.yaml",
     mime: "text/yaml",
-    build: ({ requests }) => exportToOpenAPIYAML(requests),
+    backend: "openapi-yaml",
   },
   {
     value: "markdown",
@@ -248,7 +246,7 @@ export function ExportTab({ requests, folders, environments, globals, collection
   const warnings = [...report.warnings, ...skippedLinks.map((link) => LINK_TEXT.exportSkipped(link.linkProblem))]
   const save = () => {
     if (format.backend && remote.reply?.archive) onSaveBase64(`${fileStem(collection)}.zip`, remote.reply.archive, ZIP_MIME)
-    else if (format.backend) onSaveFile(format.fileName, remote.reply.files[0].text, format.mime)
+    else if (format.backend) onSaveFile(format.fileName || `${fileStem(collection)}.${format.extension}`, remote.reply.files[0].text, format.mime)
     else onSaveFile(format.fileName || `${fileStem(collection)}.${format.extension}`, content, format.mime)
     if (format.value === BACKUP_FORMAT) noteExport()
   }

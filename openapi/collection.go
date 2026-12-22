@@ -1,10 +1,11 @@
 package openapi
 
 import (
-	"crypto/rand"
 	"crypto/sha256"
 	"fmt"
 	"strings"
+
+	"github.com/kunalgoesbyken/gostman/engine/dynamic"
 )
 
 type Folder struct {
@@ -60,14 +61,6 @@ func uuidFormat(b []byte) string {
 	b[6] = (b[6] & 0x0f) | 0x40
 	b[8] = (b[8] & 0x3f) | 0x80
 	return fmt.Sprintf("%x-%x-%x-%x-%x", b[0:4], b[4:6], b[6:8], b[8:10], b[10:16])
-}
-
-func randomID() string {
-	b := make([]byte, 16)
-	if _, err := rand.Read(b); err != nil {
-		panic(err)
-	}
-	return uuidFormat(b)
 }
 
 func (d *Document) Folders() []Folder {
@@ -127,7 +120,7 @@ func (d *Document) Generate(selection Selection) Collection {
 	}
 	for _, op := range selected {
 		request := *d.GenerateRequest(op)
-		request.ID = randomID()
+		request.ID = dynamic.NewGUID()
 		if len(selection.Keys) == 0 {
 			request.FolderID = d.folderID(op.Tag())
 		}

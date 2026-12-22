@@ -1,6 +1,8 @@
 package redact
 
 import (
+	_ "embed"
+	"encoding/json"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -11,11 +13,40 @@ const (
 	mixedLength  = 8
 )
 
-var credentialPrefixes = []string{
-	"sk_", "sk-", "rk_",
-	"ghp_", "gho_", "ghu_", "ghs_", "ghr_", "github_pat_", "glpat-",
-	"xoxb-", "xoxp-", "xoxa-", "xoxr-", "xoxs-",
-	"AKIA", "ASIA", "AIza", "eyJ", "npm_", "shpat_", "SG.", "ya29.", "hf_",
+//go:embed token_formats.json
+var TokenFormatsJSON []byte
+
+//go:embed random_value.json
+var randomValueJSON []byte
+
+type RandomValue struct {
+	MinLength  int     `json:"minLength"`
+	MaxLength  int     `json:"maxLength"`
+	MinEntropy float64 `json:"minEntropy"`
+}
+
+var credentialPrefixes = loadCredentialPrefixes()
+
+func loadCredentialPrefixes() []string {
+	var formats []struct {
+		Prefixes []string `json:"prefixes"`
+	}
+	if err := json.Unmarshal(TokenFormatsJSON, &formats); err != nil {
+		panic("redact: token_formats.json is invalid: " + err.Error())
+	}
+	var prefixes []string
+	for _, format := range formats {
+		prefixes = append(prefixes, format.Prefixes...)
+	}
+	return prefixes
+}
+
+func RandomValueLimits() RandomValue {
+	var limits RandomValue
+	if err := json.Unmarshal(randomValueJSON, &limits); err != nil {
+		panic("redact: random_value.json is invalid: " + err.Error())
+	}
+	return limits
 }
 
 func hasCredentialPrefix(word string) bool {

@@ -1,11 +1,11 @@
 package scan
 
 import (
-	_ "embed"
 	"encoding/json"
 	"strings"
 
 	"github.com/kunalgoesbyken/gostman/locales"
+	"github.com/kunalgoesbyken/gostman/redact"
 )
 
 type charset uint8
@@ -56,9 +56,6 @@ type scheme struct {
 	MinLen int
 }
 
-//go:embed token_formats.json
-var tokenFormatsJSON []byte
-
 type tokenFormat struct {
 	ID       string   `json:"id"`
 	Prefixes []string `json:"prefixes"`
@@ -77,6 +74,12 @@ var formatRules = map[string]rule{
 	"gitlab-token":              {Severity: High, Reason: said(locales.ScanGitlabToken)},
 	"slack-token":               {Severity: High, Reason: said(locales.ScanSlackToken)},
 	"stripe-live-key":           {Severity: High, Reason: said(locales.ScanStripeLiveKey)},
+	"openai-api-key":            {Severity: High, Reason: said(locales.ScanOpenaiApiKey)},
+	"openai-project-key":        {Severity: High, Reason: said(locales.ScanOpenaiApiKey)},
+	"sendgrid-api-key":          {Severity: High, Reason: said(locales.ScanSendgridApiKey)},
+	"google-oauth-token":        {Severity: Medium, Reason: said(locales.ScanGoogleOauthToken)},
+	"huggingface-token":         {Severity: High, Reason: said(locales.ScanHuggingfaceToken)},
+	"shopify-access-token":      {Severity: High, Reason: said(locales.ScanShopifyAccessToken)},
 	"google-api-key":            {Severity: Medium, Reason: said(locales.ScanGoogleApiKey)},
 	"npm-token":                 {Severity: High, Reason: said(locales.ScanNpmToken)},
 	"pypi-token":                {Severity: High, Reason: said(locales.ScanPypiToken)},
@@ -87,7 +90,7 @@ var formats = loadFormats()
 
 func loadFormats() []format {
 	var entries []tokenFormat
-	if err := json.Unmarshal(tokenFormatsJSON, &entries); err != nil {
+	if err := json.Unmarshal(redact.TokenFormatsJSON, &entries); err != nil {
 		panic("scan: token_formats.json is invalid: " + err.Error())
 	}
 	loaded := make([]format, 0, len(entries))

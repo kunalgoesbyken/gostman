@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"encoding/json"
 	"fmt"
+	"net/url"
 	"slices"
 	"strings"
 
@@ -12,17 +13,11 @@ import (
 	"github.com/kunalgoesbyken/gostman/workspace"
 )
 
-const (
-	curlFormSyntax     = `=@<;"`
-	curlGlobCharacters = "[]{}"
-)
+const curlFormSyntax = `=@<;"`
 
 const tokenCharacters = "!#$%&'*+-.^_`|~"
 
-const (
-	curlHeaderLine = "#!/bin/sh\n"
-	curlJoin       = " \\\n  "
-)
+const curlHeaderLine = "#!/bin/sh\n"
 
 type curlScript struct {
 	redactor       *redactor
@@ -164,7 +159,7 @@ func splitPlaceholders(value string, literal, variable func(string)) {
 
 func needsGlobOff(address string) bool {
 	globbed := false
-	splitPlaceholders(address, func(text string) { globbed = globbed || strings.ContainsAny(text, curlGlobCharacters) }, func(string) {})
+	splitPlaceholders(address, func(text string) { globbed = globbed || engine.CurlGlobs(text) }, func(string) {})
 	return globbed
 }
 
@@ -191,44 +186,44 @@ func (s *curlScript) json(source string) string {
 }
 
 func (s *curlScript) command(request workspace.Request) string {
-	arguments := []string{"curl"}
+	body := s.body(request)
 	method := request.Method
-	body, contentType := s.body(request)
-	hasBody := len(body) > 0
 	if method == methodGraphQL {
 		method = "POST"
 	}
 	if !validMethod(method) {
 		method = defaultMethod
 	}
-	if method != "GET" || hasBody {
-		arguments = append(arguments, "-X "+s.quote(method))
-	}
-	if !request.Options.NoFollowRedirects {
-		arguments = append(arguments, "-L")
-	}
-	if timeout, set := exportedTimeoutMs(request.Options); set {
-		arguments = append(arguments, fmt.Sprintf("--max-time %d", (timeout+999)/1000))
-	}
-	arguments = append(arguments, s.proxyArguments(request.Options.Proxy)...)
-	address, authArguments, authHeaders := s.authorization(request)
-	arguments = append(arguments, authArguments...)
+	address, extra, authHeaders := s.authorization(request)
 	headers := enabledRows(readRows(request.Headers))
+	sent := make([]engine.HeaderEntry, 0, len(headers)+len(authHeaders)+1)
 	for _, header := range headers {
-		arguments = append(arguments, s.headerArgument(header.Key, s.headerValue(header)))
+		sent = append(sent, s.headerEntry(header.Key, s.headerValue(header)))
 	}
 	for _, header := range authHeaders {
-		arguments = append(arguments, s.headerArgument(header.Key, header.Value))
+		sent = append(sent, s.headerEntry(header.Key, header.Value))
 	}
-	if contentType != "" && !namesHeader(append(headers, authHeaders...), contentTypeHeader) {
-		arguments = append(arguments, s.headerArgument(contentTypeHeader, contentType))
+	if body.contentType != "" && !namesHeader(append(headers, authHeaders...), contentTypeHeader) {
+		sent = append(sent, s.headerEntry(contentTypeHeader, body.contentType))
 	}
-	arguments = append(arguments, body...)
-	if needsGlobOff(address) {
-		arguments = append(arguments, "--globoff")
+	spec := engine.CurlSpec{
+		Method:            method,
+		URL:               address,
+		Headers:           sent,
+		Body:              body.raw,
+		Fields:            body.fields,
+		Parts:             body.parts,
+		HTTPVersion:       request.Options.HTTPVersion,
+		Proxy:             s.proxy(request.Options.Proxy),
+		NoFollowRedirects: request.Options.NoFollowRedirects,
+		Globoff:           needsGlobOff(address),
+		Extra:             extra,
+		Quote:             s.quote,
 	}
-	arguments = append(arguments, "--url "+s.quote(address))
-	return "# " + oneLine(request.Name) + "\n" + strings.Join(arguments, curlJoin) + "\n\n"
+	if seconds, set := engine.CurlMaxTime(request.Options); set {
+		spec.MaxTimeSeconds = &seconds
+	}
+	return "# " + oneLine(request.Name) + "\n" + spec.Command() + "\n\n"
 }
 
 func (s *curlScript) authorization(request workspace.Request) (string, []string, []row) {
@@ -263,8 +258,8 @@ func (s *curlScript) authorization(request workspace.Request) (string, []string,
 	return address, nil, nil
 }
 
-func (s *curlScript) headerArgument(key, value string) string {
-	return "-H " + s.quote(strings.TrimLeft(key, "@")+": "+value)
+func (s *curlScript) headerEntry(key, value string) engine.HeaderEntry {
+	return engine.HeaderEntry{Key: strings.TrimLeft(key, "@"), Value: value}
 }
 
 func validMethod(method string) bool {
@@ -290,34 +285,41 @@ func namesHeader(headers []row, name string) bool {
 	return slices.ContainsFunc(headers, func(header row) bool { return strings.EqualFold(header.Key, name) })
 }
 
-func (s *curlScript) body(request workspace.Request) ([]string, string) {
+type curlBody struct {
+	raw         string
+	fields      []engine.HeaderEntry
+	parts       []engine.PreparedPart
+	contentType string
+}
+
+func (s *curlScript) body(request workspace.Request) curlBody {
 	if request.Method == methodGraphQL {
 		payload := `{"query":` + quoteJSON(request.GraphqlQuery)
 		if strings.TrimSpace(request.GraphqlVariables) != "" {
 			payload += `,"variables":` + s.json(request.GraphqlVariables)
 		}
-		return []string{"--data-raw " + s.quote(payload+"}")}, engine.DefaultContentTypes[engine.BodyJSON]
+		return curlBody{raw: payload + "}", contentType: engine.DefaultContentTypes[engine.BodyJSON]}
 	}
 	switch request.BodyType {
 	case engine.BodyJSON, engine.BodyText, engine.BodyXML:
 		if strings.TrimSpace(request.Body) == "" {
-			return nil, ""
+			return curlBody{}
 		}
 		text := request.Body
 		if request.BodyType == engine.BodyJSON {
 			text = engine.StripJSONComments(text)
 			if strings.TrimSpace(text) == "" {
-				return nil, ""
+				return curlBody{}
 			}
 			text = s.json(text)
 		}
-		return []string{"--data-raw " + s.quote(text)}, engine.DefaultContentTypes[request.BodyType]
+		return curlBody{raw: text, contentType: engine.DefaultContentTypes[request.BodyType]}
 	case engine.BodyForm:
-		return s.formArguments("--data-urlencode", s.sensitiveRows(readRows(request.Body))), ""
+		return curlBody{fields: s.formFields(s.sensitiveRows(readRows(request.Body)))}
 	case engine.BodyMultipart:
-		return s.multipartArguments(s.sensitiveRows(readRows(request.Body))), ""
+		return curlBody{parts: s.multipartParts(s.sensitiveRows(readRows(request.Body)))}
 	}
-	return nil, ""
+	return curlBody{}
 }
 
 func (s *curlScript) sensitiveRows(rows []row) []row {
@@ -330,38 +332,45 @@ func (s *curlScript) sensitiveRows(rows []row) []row {
 	return redacted
 }
 
-func (s *curlScript) formArguments(option string, rows []row) []string {
-	var arguments []string
+func (s *curlScript) formFields(rows []row) []engine.HeaderEntry {
+	var fields []engine.HeaderEntry
 	for _, candidate := range enabledRows(rows) {
-		arguments = append(arguments, option+" "+s.quote(candidate.Key+"="+candidate.Value))
+		fields = append(fields, engine.HeaderEntry{Key: formFieldName(candidate.Key), Value: candidate.Value})
 	}
-	return arguments
+	return fields
 }
 
-func (s *curlScript) multipartArguments(rows []row) []string {
-	var arguments []string
+func formFieldName(name string) string {
+	if strings.Contains(name, variableOpen) {
+		return name
+	}
+	return url.QueryEscape(name)
+}
+
+func (s *curlScript) multipartParts(rows []row) []engine.PreparedPart {
+	var parts []engine.PreparedPart
 	for _, candidate := range enabledRows(rows) {
-		if candidate.Type == rowTypeFile {
-			if field, ok := fileField(candidate); ok {
-				arguments = append(arguments, "-F "+s.quote(field))
-			}
+		if candidate.Type != rowTypeFile {
+			parts = append(parts, engine.PreparedPart{Name: candidate.Key, Value: candidate.Value})
 			continue
 		}
-		arguments = append(arguments, "--form-string "+s.quote(candidate.Key+"="+candidate.Value))
+		if name, ok := fileName(candidate); ok {
+			parts = append(parts, engine.PreparedPart{Name: candidate.Key, File: &name})
+		}
 	}
-	return arguments
+	return parts
 }
 
 func carriesFormSyntax(value string) bool {
 	return strings.ContainsAny(value, curlFormSyntax) || strings.Contains(value, variableOpen) || strings.Contains(value, variableClose)
 }
 
-func fileField(candidate row) (string, bool) {
+func fileName(candidate row) (string, bool) {
 	name := cmp.Or(baseName(candidate.FileName), fallbackFileName)
 	if carriesFormSyntax(candidate.Key) || carriesFormSyntax(name) {
 		return "", false
 	}
-	return candidate.Key + "=@" + name, true
+	return name, true
 }
 
 func quoteJSON(value string) string {

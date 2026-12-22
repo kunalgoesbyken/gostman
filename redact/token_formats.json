@@ -5,7 +5,13 @@
   { "id": "gitlab-token", "prefixes": ["glpat-"], "minBody": 20, "maxBody": 40, "charset": ["upper", "lower", "digit", "dash", "underscore"] },
   { "id": "slack-token", "prefixes": ["xoxb-", "xoxp-", "xoxa-", "xoxr-", "xoxs-", "xapp-"], "minBody": 20, "maxBody": 200, "charset": ["upper", "lower", "digit", "dash"] },
   { "id": "stripe-live-key", "prefixes": ["sk_live_", "rk_live_"], "minBody": 24, "maxBody": 99, "charset": ["upper", "lower", "digit"] },
+  { "id": "openai-api-key", "prefixes": ["sk-"], "minBody": 48, "maxBody": 48, "charset": ["upper", "lower", "digit"] },
+  { "id": "openai-project-key", "prefixes": ["sk-proj-", "sk-svcacct-", "sk-admin-"], "minBody": 80, "maxBody": 300, "charset": ["upper", "lower", "digit", "dash", "underscore"] },
+  { "id": "sendgrid-api-key", "prefixes": ["SG."], "minBody": 66, "maxBody": 66, "charset": ["upper", "lower", "digit", "dash", "underscore", "dot"], "segments": 3 },
   { "id": "google-api-key", "prefixes": ["AIza"], "minBody": 35, "maxBody": 35, "charset": ["upper", "lower", "digit", "dash", "underscore"] },
+  { "id": "google-oauth-token", "prefixes": ["ya29."], "minBody": 50, "maxBody": 2048, "charset": ["upper", "lower", "digit", "dash", "underscore"] },
+  { "id": "huggingface-token", "prefixes": ["hf_"], "minBody": 34, "maxBody": 34, "charset": ["upper", "lower", "digit"] },
+  { "id": "shopify-access-token", "prefixes": ["shpat_"], "minBody": 32, "maxBody": 32, "charset": ["lower", "digit"] },
   { "id": "npm-token", "prefixes": ["npm_"], "minBody": 36, "maxBody": 36, "charset": ["upper", "lower", "digit"] },
   { "id": "pypi-token", "prefixes": ["pypi-AgEI"], "minBody": 50, "maxBody": 400, "charset": ["upper", "lower", "digit", "dash", "underscore"] },
   { "id": "jwt", "prefixes": ["eyJ"], "minBody": 30, "maxBody": 8192, "charset": ["upper", "lower", "digit", "dash", "underscore", "dot"], "segments": 3 }

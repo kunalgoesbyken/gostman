@@ -92,11 +92,11 @@ export function createSendActions(ctx) {
     if (isGrpcRequest(activeTab().request)) throw new Error(TEXT.noGrpcCode)
     if (isMcpRequest(activeTab().request)) throw new Error(TEXT.noMcpCode)
     const prepared = await backend.prepare(withInheritance(store(), activeTab().request), activeVariables())
-    const { generateAllSnippets } = await import('../codegen/codeGenerator')
+    const { curlOptionsOf, generateAllSnippets } = await import('../codegen/codeGenerator')
     const sent = lastSent.get(activeTab().response)
     const preparedSent = sent && await backend.prepare(withInheritance(store(), sent.request), sent.variables).catch(() => null)
     const differs = preparedSent && JSON.stringify(preparedSent) !== JSON.stringify(prepared)
-    store().openCodeDialog(generateAllSnippets(prepared), differs ? generateAllSnippets(preparedSent) : null)
+    store().openCodeDialog(generateAllSnippets(prepared, curlOptionsOf(activeTab().request)), differs ? generateAllSnippets(preparedSent, curlOptionsOf(sent.request)) : null)
   })
 
   return { runExtractors, send, generateCode, cancel: () => cancelTab(activeTab()) }

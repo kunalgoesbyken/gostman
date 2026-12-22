@@ -5,16 +5,17 @@ import (
 	"strings"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/kunalgoesbyken/gostman/redact"
 )
 
 const (
-	minRandomLength = 16
-	maxRandomLength = 512
-	minEntropy      = 3.5
-	uuidLength      = 36
-	assignment      = "="
-	urlMarker       = "://"
+	uuidLength = 36
+	assignment = "="
+	urlMarker  = "://"
 )
+
+var randomValue = redact.RandomValueLimits()
 
 var uuidDashes = map[int]bool{8: true, 13: true, 18: true, 23: true}
 
@@ -55,13 +56,13 @@ func hasLetterAndDigit(value string) bool {
 
 func looksRandom(value string) bool {
 	length := utf8.RuneCountInString(value)
-	if length < minRandomLength || length > maxRandomLength {
+	if length < randomValue.MinLength || length > randomValue.MaxLength {
 		return false
 	}
 	if strings.Contains(value, urlMarker) || isUUID(value) || !hasLetterAndDigit(value) {
 		return false
 	}
-	return entropy(value) >= minEntropy
+	return entropy(value) >= randomValue.MinEntropy
 }
 
 func pieces(value string) []string {

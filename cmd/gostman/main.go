@@ -625,12 +625,12 @@ import
 
 export
   Write a workspace as postman (a Collection v2.1 file with the collection
-  variables), bruno (a folder of .bru files), openapi, curl (a shell script;
+  variables), bruno (a folder of .bru files), openapi (JSON) or openapi-yaml, curl (a shell script;
   credentials become environment variable placeholders, listed at the top),
   har, http (.http files for VS Code REST Client and JetBrains HTTP Client)
   or hurl (one .hurl file per folder).
 
-  --format <name>       postman, bruno, openapi, curl, har, http or hurl
+  --format <name>       postman, bruno, openapi, openapi-yaml, curl, har, http or hurl
   --out <path>          file, or folder when the export has several files
                         (required)
   --include-secrets     write literal credentials; by default passwords, tokens

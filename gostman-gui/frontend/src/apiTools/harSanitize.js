@@ -1,4 +1,4 @@
-import TOKEN_FORMATS from "../../../../scan/token_formats.json"
+import TOKEN_FORMATS from "../../../../redact/token_formats.json"
 import { looksLikeCredential } from "../lib/secrets/credentialLook"
 import { redactText } from "../lib/secrets/redact"
 import { isSensitiveName } from "../lib/secrets/sensitiveNames"
@@ -16,9 +16,7 @@ const COPY_SEPARATOR = "\u0000"
 const SECRET_PROBE_NAME = "token"
 const REMOVE = Symbol("remove")
 
-const EXACT_SENSITIVE_NAMES = new Set(["sig", "sid", "otp", "assertion"])
 const PARAMETER_ONLY_NAMES = new Set(["code"])
-const SENSITIVE_NAME_PARTS = ["csrf", "xsrf", "saml", "jwt", "verifier"]
 const KEPT_HEADERS = new Set(["www-authenticate", "proxy-authenticate"])
 const KEPT_HEADER_PREFIXES = ["access-control-", ":"]
 const DESCRIPTIVE_SUFFIXES = ["type", "length", "count", "expires", "expiresin", "expires_in", "expiry", "ttl"]
@@ -50,7 +48,7 @@ export const KINDS = [
 
 export const looksSensitive = (name, { parameter = false } = {}) => {
   const lowered = String(name).trim().toLowerCase()
-  const isListed = isSensitiveName(lowered) || EXACT_SENSITIVE_NAMES.has(lowered) || SENSITIVE_NAME_PARTS.some((part) => lowered.includes(part))
+  const isListed = isSensitiveName(lowered)
   if (DESCRIPTIVE_SUFFIXES.some((suffix) => lowered.endsWith(suffix))) return false
   return isListed || (parameter && PARAMETER_ONLY_NAMES.has(lowered))
 }

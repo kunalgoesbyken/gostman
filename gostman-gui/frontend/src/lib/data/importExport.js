@@ -25,7 +25,6 @@ import { isConditionsSet, normalizeNetworkConditions } from '../conditions/condi
 import { HTTP_VERSION_CHOICES, RPC_TRANSPORT_CHOICES, isChoice } from '../request/requestTransports'
 
 export { exportToPostman } from './postmanExport'
-export { exportToOpenAPI, exportToOpenAPIJSON } from './openapiExport'
 export { exportToMarkdown } from './markdownExport'
 
 const MAX_NAMES_IN_WARNING = 5
