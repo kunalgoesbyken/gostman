@@ -2,6 +2,7 @@
   "welcome": {
     "title": "Willkommen bei Gostman",
     "intro": "Kein Konto nötig. Nichts verlässt dieses Gerät, bis Sie eine Anfrage senden.",
+    "hostedRelayNote": "In der Webversion wird eine Anfrage über das gehostete Relay auf gostman.com weitergeleitet, das weder die Anfrage noch die Antwort speichert. Die Desktop-App sendet Anfragen direkt, und ein lokales Relay sendet sie von Ihrem Computer aus. Ändern Sie das unter „Einstellungen“, „Datenschutz“.",
     "dismiss": "Die Begrüßung schließen",
     "skip": "Überspringen",
     "commandTitle": "Begrüßung anzeigen",
@@ -17,6 +18,10 @@
     "curlHint": "Fügen Sie ihn in die Adressleiste ein, und die Anfrage wird ausgefüllt.",
     "shortcutsTitle": "Tastenkürzel",
     "sampleRequestName": "Beispielanfrage",
-    "exploreTitle": "Funktionen entdecken"
+    "exploreTitle": "Funktionen entdecken",
+    "interfaceTitle": "Oberfläche",
+    "interfaceHint": "„Basis“ beschränkt sich auf Sammlungen, Verlauf und die Anfrage. „Vollständig“ zeigt alle Werkzeuge, Tabs und Einträge der Statusleiste. Ändern Sie das jederzeit unter „Einstellungen“, „Darstellung“.",
+    "interfaceBasic": "Basis (empfohlen)",
+    "interfaceFull": "Vollständig"
   }
 }
