@@ -168,8 +168,10 @@ export async function applyExtractors(state, request, response) {
   const enabled = enabledExtractors(extractors)
   const evaluated = enabled.length > 0 ? await extractInSandbox(enabled, response, extractAllowance(scriptTimeoutOf(state, request))) : NO_OUTCOMES
   if (evaluated.error) return { error: evaluated.error }
-  const writes = writesFrom(enabled, evaluated.outcomes, defaultExtractScope(state().workspaceStatus.path))
-  return { saved: state().applyVariableWrites(writes, request), written: Object.fromEntries(Object.entries(writes).map(([scope, values]) => [scope, Object.keys(values)])) }
+  const fallbackScope = defaultExtractScope(state().workspaceStatus.path)
+  const writes = writesFrom(enabled, evaluated.outcomes, fallbackScope)
+  const missed = enabled.flatMap((extractor, index) => (evaluated.outcomes[index].reason ? [{ name: extractor.name, scope: extractor.scope || fallbackScope, reason: evaluated.outcomes[index].reason }] : []))
+  return { saved: state().applyVariableWrites(writes, request), written: Object.fromEntries(Object.entries(writes).map(([scope, values]) => [scope, Object.keys(values)])), missed }
 }
 
 const outputRun = (response) => ({ tests: mcpOutputChecks(response), logs: [], error: '' })

@@ -1,5 +1,5 @@
 import { Suspense, memo, useState, useMemo, useEffect, useRef, useCallback } from 'react'
-import { BookmarkPlus, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Copy, Download, FileText, FileX, History, ListPlus, Maximize2, MessageCircleQuestion, Minimize2, Scissors, Search } from "lucide-react"
+import { BookmarkPlus, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Copy, Download, FileText, FileX, Filter, History, ListPlus, Maximize2, MessageCircleQuestion, Minimize2, Scissors, Search } from "lucide-react"
 import { FilterBar, SearchBar } from "./ResponseSearchBar"
 import { ViewAs } from "./ViewAs"
 import { BINARY_DONE, useBinaryBody } from "../../hooks/useBinaryBody"
@@ -82,19 +82,20 @@ function panelStyleFor(isFullscreen, isCollapsed, panelShare, docked) {
 
 export const ResponsePanel = memo(function ResponsePanel({ tabId, response, history = NO_HISTORY, tests, loading, docked = false, jsonDepth = '', method = '', onJsonDepthChange, onDownload, onSaveSent, onExportHar, onExportCalls, onReadKept, onForgetKept, onRemoveHistory, onOpenSent, onShowPast, onLeavePast, preferredResponse = null, onSaveExample, onExplain, onTrust, onRetry, onCancel }) {
   const usesHostedRelay = useUsesHostedRelay()
+  const showNotice = useAppStore((state) => state.showNotice)
   const [isFullscreen, setIsFullscreen] = useState(false)
   const [isCollapsed, setIsCollapsed] = useState(false)
   const [chosenTab, setActiveTab] = useStateFor([tabId], TAB_BODY)
   const [selectedView, setSelectedView] = useStateFor([response], null)
   const [historyMenu, setHistoryMenu] = useState(null)
-  const [isComparing, setIsComparing] = useState(false)
+  const [comparing, setComparing] = useState(null)
   const [isAddingChecks, setIsAddingChecks] = useState(false)
   const historyEntry = useAppStore((state) => selectTabHistoryEntry(state, tabId))
   const calls = useMemo(() => callsOf(historyEntry), [historyEntry])
   const { containerRef, axis, panelShare, isDragging, startDrag, resetSize, nudgeSize } = usePanelResize(docked)
   const isBeside = isInline(axis)
 
-  const { choices, past, isChosen, latestEntry, choose } = useEarlierResponses({ tabId, history, calls, response, loading, preferredKey: preferredResponse, onReadKept })
+  const { choices, past, isChosen, latestEntry, comparison, choose } = useEarlierResponses({ tabId, history, calls, response, loading, preferredKey: preferredResponse, onReadKept })
   const pastKey = isChosen && past?.request && onShowPast ? past.key : null
   const pastRef = useRef(past)
   pastRef.current = past
@@ -136,6 +137,7 @@ export const ResponsePanel = memo(function ResponsePanel({ tabId, response, hist
   const showsTabs = isOpen && (hasResult || hasTimeline || hasRequest || calls.length > 0)
 
   const [searchOpen, setSearchOpen] = useStateFor([response], false)
+  const [isFilterShown, setIsFilterShown] = useStateFor([response], false)
   const [query, setQuery] = useStateFor([response], '')
   const defaultDepth = useMemo(() => responseDefaultDepth(method, json), [method, json])
   const baseDepth = requestDepth(jsonDepth, defaultDepth)
@@ -159,6 +161,7 @@ export const ResponsePanel = memo(function ResponsePanel({ tabId, response, hist
   const { matches, isPending: isCounting } = useMatches(searchText, debouncedQuery)
   const activeMatch = Math.min(matchIndex, Math.max(matches.length - 1, 0))
   const highlight = searching ? { matches, length: debouncedQuery.length, index: activeMatch } : null
+  const hasFilterBar = showsBody && hasBody && view !== 'table' && (json !== null || canFormat)
   const copyText = isFormat(view) ? binary.text ?? '' : filtered ? filtered.text : text
   const treeValue = view === 'pretty' && formatted.text === null && !highlight ? (filtered ? filtered.value : json) : null
   const hasTree = treeValue !== null && typeof treeValue === 'object'
@@ -170,7 +173,23 @@ export const ResponsePanel = memo(function ResponsePanel({ tabId, response, hist
     onJsonDepthChange(setting)
   } : null
 
-  const revealJump = useCallback(({ tab, query: text }) => {
+  const startCompare = async () => {
+    if (!comparison) {
+      showNotice(HISTORY_TEXT.compareNeedsTwo)
+      return
+    }
+    const [earlier, latest] = await comparison.read()
+    if (earlier && latest) setComparing({ earlier, latest })
+    else showNotice(HISTORY_TEXT.compareGone)
+  }
+  const startCompareRef = useRef(startCompare)
+  startCompareRef.current = startCompare
+
+  const revealJump = useCallback(({ tab, query: text, compare }) => {
+    if (compare) {
+      startCompareRef.current()
+      return
+    }
     setActiveTab(tab)
     if (tab !== TAB_BODY) return
     setSearchOpen(true)
@@ -294,6 +313,15 @@ export const ResponsePanel = memo(function ResponsePanel({ tabId, response, hist
                     onClick={() => (searchOpen ? closeSearch() : setSearchOpen(true))}
                   />
                 )}
+                {hasFilterBar && (
+                  <IconButton
+                    label={isFilterShown ? RESPONSE_TEXT.hideFilter : RESPONSE_TEXT.showFilter}
+                    icon={Filter}
+                    aria-pressed={isFilterShown || filterPath !== ''}
+                    onClick={() => setIsFilterShown(!isFilterShown)}
+                    className="hidden [@media(max-height:700px)]:inline-flex"
+                  />
+                )}
                 {showsBody && copyText && <CopyButton text={copyText} />}
                 {hasBody && !past && onDownload && <IconButton label={RESPONSE_TEXT.downloadBody} icon={Download} onClick={onDownload} />}
                 {onExplain && isFailedResponse(shown) && !shown.error && <IconButton label={AI_TEXT.buttons.explain} icon={MessageCircleQuestion} onClick={onExplain} />}
@@ -309,7 +337,7 @@ export const ResponsePanel = memo(function ResponsePanel({ tabId, response, hist
           </Toolbar>
 
           {isOpen && past && (
-            <PastResponseNotice past={past} inEditor={pastKey !== null} canCompare={Boolean(latestEntry && past.response)} onCompare={() => setIsComparing(true)} onBack={response ? () => choose(null) : null} onOpenSent={onOpenSent} />
+            <PastResponseNotice past={past} inEditor={pastKey !== null} compare={past.response && comparison ? { isLatestShown: comparison.isLatestShown, onSelect: startCompare } : null} onBack={response ? () => choose(null) : null} onOpenSent={onOpenSent} />
           )}
 
           {isOpen && past?.bodyOmitted && (
@@ -356,8 +384,13 @@ export const ResponsePanel = memo(function ResponsePanel({ tabId, response, hist
             <Notice tone="warning" icon={FileText}>{RESPONSE_TEXT.viewAsFailed(RESPONSE_TEXT.viewAsKinds[unreadKind])}</Notice>
           )}
 
-          {showsBody && hasBody && view !== 'table' && (json !== null || canFormat) && (
-            <FilterBar path={filterPath} onPathChange={(path) => setFilterPath(treeView, path)} error={filter.error} />
+          {hasFilterBar && (
+            <FilterBar
+              path={filterPath}
+              onPathChange={(path) => setFilterPath(treeView, path)}
+              error={filter.error}
+              className={!isFilterShown && filterPath === '' ? '[@media(max-height:700px)]:hidden' : undefined}
+            />
           )}
 
           {searchOpen && canSearch && (
@@ -406,11 +439,11 @@ export const ResponsePanel = memo(function ResponsePanel({ tabId, response, hist
         </Tabs>
       </section>
       {historyMenu && (
-        <ContextMenu position={historyMenu} title={HISTORY_TEXT.menu} items={historyMenuItems(choices, past, Boolean(response), choose, onExportHar && (() => onExportHar(history)), onForgetKept, onRemoveHistory && historyEntry ? () => onRemoveHistory(historyEntry.id) : null)} onClose={() => setHistoryMenu(null)} />
+        <ContextMenu position={historyMenu} title={HISTORY_TEXT.menu} items={historyMenuItems(choices, past, Boolean(response), choose, onExportHar && (() => onExportHar(history)), onForgetKept, onRemoveHistory && historyEntry ? () => onRemoveHistory(historyEntry.id) : null, comparison && { isLatestShown: comparison.isLatestShown, onSelect: startCompare })} onClose={() => setHistoryMenu(null)} />
       )}
-      {isComparing && past?.response && latestEntry && (
+      {comparing && (
         <Suspense fallback={null}>
-          <ResponseCompareDialog earlier={past} latest={latestEntry} onClose={() => setIsComparing(false)} />
+          <ResponseCompareDialog earlier={comparing.earlier} latest={comparing.latest} onClose={() => setComparing(null)} />
         </Suspense>
       )}
       {isAddingChecks && shown && (

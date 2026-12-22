@@ -44,6 +44,10 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - Deeply nested encoders such as `{{$base64($base64(x))}}` stop at 8 levels, so an imported collection can no longer make a value grow without limit.
 - `gostman scan` finds passwords in URLs and connection strings inside variable values.
 - The docs recipe for fetching a token no longer writes the token into the environment file.
+- The "Get started" step for adding a variable is done when you add it to an environment.
+- Menus no longer run off the bottom of the screen.
+- On short windows the response gets more room, and the divider between request and response can be moved.
+- The address field stays wide enough to use in a half-screen window.
 
 ### Changed
 
@@ -77,6 +81,9 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - `gostman run` hides secret values by default when a CI service is detected. `--redact=false` shows them. The starter pipelines pass `--redact`.
 - `--var-from-env NAME` also fills `{{process.env.NAME}}`.
 - The GitHub action reads quoted values in `extra-args`, such as `--only "Users/Create user"`.
+- A run marks a 4xx or 5xx answer without checks as a warning, and counts it in the footer and the HTML report.
+- An Extract rule that finds nothing says so in the run results, and a value from an earlier data row is cleared instead of used again.
+- The Run window gives more room to the results. The comparison with the previous run and the terminal commands start closed.
 
 ### Added
 
@@ -100,6 +107,9 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - **Table view**: a JSON response that holds a list of objects, at the top level or inside a wrapper such as `{"data": [...]}`, can be shown as rows and columns. Click a heading to sort, filter the rows, open a long or nested value in full, and paste the rows you see into a spreadsheet. Numbers show exactly as the server wrote them, and lists with tens of thousands of rows stay smooth.
 - `gostman run --strict` exits 1 when a passing run left something unchecked: an undefined variable, a 4xx or 5xx answer without checks, an unknown method, body type or auth type, a field written twice in a request file, or no request at all. `gostman init --ci` and the GitHub action (`strict: true`) use it in new pipelines.
 - `gostman run --retry n` sends a failing request again, up to n more times, and the report says `passed on attempt 3` or `failed after 3 attempts`.
+- The Run window has a **Problems only** filter and an **Only GET** button, and shows how many of the chosen requests change data.
+- Gostman asks once per collection before a run sends requests that change data to a server outside your computer.
+- **Compare with the previous response** is in the clock menu of the response and in the command palette, and works after a restart.
 
 ## [1.34.1] - 2026-12-17
 

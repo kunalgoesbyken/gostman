@@ -25,7 +25,9 @@ function ChoiceOutcome({ call }) {
 
 const choiceLabel = (entry, call) => [formatTime(entry.at), call.host, call.query, sourceText(entry.source)].filter(Boolean).join(' · ')
 
-export function historyMenuItems(choices, past, hasLatest, select, exportHar, forget, clearRequest) {
+export const compareLabel = (compare) => (compare.isLatestShown ? HISTORY_TEXT.comparePrevious : HISTORY_TEXT.compare)
+
+export function historyMenuItems(choices, past, hasLatest, select, exportHar, forget, clearRequest, compare = null) {
   const latest = hasLatest ? [{ id: 'latest', label: HISTORY_TEXT.latest, icon: markOf(!past), onSelect: () => select(null) }] : []
   const entries = choices.map((entry) => {
     const call = entry.call || historyCallOf(entry.response, new Date(entry.at).toISOString())
@@ -38,6 +40,7 @@ export function historyMenuItems(choices, past, hasLatest, select, exportHar, fo
     }
   })
   const actions = [
+    ...(compare ? [{ id: 'compare', label: compareLabel(compare), onSelect: compare.onSelect }] : []),
     ...(forget && past?.call ? [{ id: 'forget', label: HISTORY_TEXT.deleteShown, onSelect: () => forget(past.call.responseId) }] : []),
     ...(clearRequest ? [{ id: 'clear', label: HISTORY_TEXT.clearRequest, onSelect: clearRequest }] : []),
     ...(exportHar ? [{ id: 'har', label: HISTORY_TEXT.exportHar, onSelect: exportHar }] : []),
@@ -45,15 +48,15 @@ export function historyMenuItems(choices, past, hasLatest, select, exportHar, fo
   return [...latest, ...entries, ...actions]
 }
 
-export function PastResponseNotice({ past, inEditor, canCompare, onCompare, onBack, onOpenSent }) {
+export function PastResponseNotice({ past, inEditor, compare, onBack, onOpenSent }) {
   const source = sourceText(past.source)
   return (
     <Notice icon={History}>
       {source ? HISTORY_TEXT.showingFrom({ time: formatTime(past.at), source }) : HISTORY_TEXT.showing(formatTime(past.at))}{' '}
       {inEditor && `${HISTORY_TEXT.inEditor} `}
-      {canCompare && (
+      {compare && (
         <>
-          <button type="button" className={LINK_BUTTON} onClick={onCompare}>{HISTORY_TEXT.compare}</button>
+          <button type="button" className={LINK_BUTTON} onClick={compare.onSelect}>{compareLabel(compare)}</button>
           {' · '}
         </>
       )}

@@ -26,8 +26,10 @@ Scripts can change the order with `setNextRequest`; see [Scripting](scripting-an
 | **Parallel** | Sends up to this many requests at once. Empty means 1. |
 | **Network** | **Saved settings** uses what the requests and folders say. **No simulation**, a preset or **Custom** overrides all of them for this run. The `gostman run` command shown after a run on the web app carries the same flags. See [Simulating a slow or flaky network](secrets-and-network.md#simulating-a-slow-or-flaky-network). |
 | **Only tags** and **Skip tags** | Shown when a request or folder in the collection has tags. **Only tags** keeps the requests that have at least one of the tags you add; empty keeps every request. **Skip tags** leaves out requests that have any of them. A folder's tags count for every request inside it. Case is ignored. Both apply inside the chosen folder, and the footer counts what is left. Set a request's tags in its [Settings](requests-and-responses.md#settings) tab or with **Tags…** in its menu in the sidebar, and a folder's with **Colour and tags…**. |
-| **Requests list** | Before a run, a list shows every request that is in scope with a checkbox. Clear a checkbox to leave that request out of this run; **Select all** and **Select none** change them together, and the count (`10 of 12 requests`) updates. The choice is remembered for that scope while the app stays open, and is never written to a request or a file, so `gostman run` is not affected. After a run, **Choose requests** brings the list back and **Show results** returns to the outcome. |
+| **Requests list** | Before a run, a list shows every request that is in scope with a checkbox. Clear a checkbox to leave that request out of this run; **Select all**, **Select none** and **Only GET** change them together, and the count (`10 of 12 requests`) updates. When the selection holds requests that are not GET, HEAD or OPTIONS, a line above the list says how many change data. **Only GET** keeps just the GET requests. The choice is remembered for that scope while the app stays open, and is never written to a request or a file, so `gostman run` is not affected. After a run, **Choose requests** brings the list back and **Show results** returns to the outcome. |
 | **Run** and **Stop** | Starts the run. While a run is going, **Stop** cancels the requests in flight and ends it. |
+
+The first time you run a collection that has requests sending POST, PUT, PATCH or DELETE to a server that is not on this computer (not `localhost`, `127.0.0.1` or `::1`), Gostman lists the servers and asks before it sends. Once you choose **Run**, it does not ask again for that collection on this device. A run with only GET requests, or one that stays on this computer, never asks.
 
 All controls except **Stop** are disabled while a run is going. **Run** is disabled when no request is in scope or every request is cleared. The run, its totals, the planned count in the footer and the HTML report use only the requests left checked.
 
@@ -55,18 +57,22 @@ With **Parallel** above 1, requests are sent together and see another one's extr
 
 Each row of the results list shows:
 
-- an icon for the outcome: passed, failed or skipped;
+- an icon for the outcome: passed, failed or skipped. A request that returned a 4xx or 5xx status and has no checks gets a warning mark instead of a tick;
 - the method and the request name, with `#` and the iteration number when the run has iterations;
 - the number of passed assertions out of the total, such as `3/4 checks`, the duration in milliseconds and the status;
-- the message of any error, any `{{variables}}` that no variable defined, and each failed assertion with its detail. Select an undefined name to open Environments with a new row for it in the active environment.
+- the message of any error, any `{{variables}}` that no variable defined, any Extract rule that found nothing, and each failed assertion with its detail. Select an undefined name to open Environments with a new row for it in the active environment.
 
 A skipped row shows **Skipped** and the reason, for example that a script stopped the run or continued it with another request.
 
 Select a row to expand it. It then shows the address that was called, the assertions that passed and the response body, with JSON formatted. A run keeps the first 64 KB of each body; send the request on its own to see a longer one.
 
-The footer reads, for example, `Ran 5 of 5 · 4 passed · 1 failed`. Before a run it shows how many requests are in scope, and how many iterations when there is more than one.
+The footer reads, for example, `Ran 5 of 5 · 4 passed · 1 failed`. Before a run it shows how many requests are in scope, and how many iterations when there is more than one. When some requests returned 4xx or 5xx without any check, they are counted apart, as in `Ran 300 of 300 · 278 passed · 22 returned 4xx or 5xx without checks · 0 failed`, and an Extract rule that found nothing adds `1 extract found nothing`. **Problems only**, in the footer, leaves just the failed requests, the ones that returned 4xx or 5xx without checks and the ones with an Extract that found nothing. The report's summary carries the same count as `badStatusNoChecks`, and the HTML report shows it as its own card.
 
 A 4xx or 5xx status does not fail a request by itself. Add an assertion such as `res.status equals 200`, as in the screenshot above. A request also counts as failed when it gets no response, when its script raises an error, or when an MCP tool reports an error.
+
+An Extract rule that finds nothing writes nothing, so the variable keeps its earlier value, and the row says so. In a run with a data file, a value that an Extract rule set in an earlier row is cleared instead, so one row never uses another row's data; a later request that needs it then reports the undefined variable.
+
+After a run on the web app, **Run this in a terminal** shows the same run as `gostman` commands. It is closed until you open it, so the results keep the room. **Compared with the previous run** is also closed and shows its counts on one line.
 
 Requests in a folder linked to an OpenAPI spec also get the spec's contract checks, which count like assertions; see [Contract checks](import-export-and-specs.md#contract-checks).
 

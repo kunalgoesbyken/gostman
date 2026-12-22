@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
-import { BLOCK_AXIS, clamp, DEFAULT_RESPONSE_SHARE, INLINE_AXIS, rememberResponseShare, rememberedResponseShare } from "../lib/shell/layout"
+import { BLOCK_AXIS, clamp, defaultResponseShare, forgetResponseShare, INLINE_AXIS, rememberResponseShare, rememberedResponseShare } from "../lib/shell/layout"
 import { isRtl } from "../lib/shell/direction"
 
 const KEY_SHARE_STEP = 5
@@ -34,26 +34,31 @@ const isSideBySide = (panel) => getComputedStyle(panel.parentElement).flexDirect
 
 function useSplitAxis(panelRef, docked) {
   const [axis, setAxis] = useState(BLOCK_AXIS)
+  const [available, setAvailable] = useState(0)
 
   useEffect(() => {
     const panel = panelRef.current
     if (docked || !panel) return undefined
-    const update = () => setAxis(isSideBySide(panel) ? INLINE_AXIS : BLOCK_AXIS)
+    const update = () => {
+      setAxis(isSideBySide(panel) ? INLINE_AXIS : BLOCK_AXIS)
+      setAvailable(panel.parentElement.clientHeight)
+    }
     const observer = new ResizeObserver(update)
     observer.observe(panel)
+    observer.observe(panel.parentElement)
     update()
     return () => observer.disconnect()
   }, [panelRef, docked])
 
-  return axis
+  return { axis, available }
 }
 
 export function usePanelResize(docked) {
   const [shares, setShares] = useState(rememberedShares)
   const [isDragging, setIsDragging] = useState(false)
   const containerRef = useRef(null)
-  const axis = useSplitAxis(containerRef, docked)
-  const panelShare = shares[axis]
+  const { axis, available } = useSplitAxis(containerRef, docked)
+  const panelShare = shares[axis] ?? defaultResponseShare(axis, available)
 
   const showShare = useCallback((share) => setShares((current) => ({ ...current, [axis]: share })), [axis])
 
@@ -91,7 +96,10 @@ export function usePanelResize(docked) {
     handle.addEventListener('lostpointercapture', handleEnd)
   }, [axis, showShare])
 
-  const resetSize = useCallback(() => keepShare(DEFAULT_RESPONSE_SHARE), [keepShare])
+  const resetSize = useCallback(() => {
+    showShare(null)
+    forgetResponseShare(axis)
+  }, [axis, showShare])
 
   const nudgeSize = (event) => {
     const sign = KEY_SHARE_SIGNS[axis][event.key]
