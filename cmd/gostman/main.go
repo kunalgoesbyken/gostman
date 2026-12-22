@@ -71,6 +71,13 @@ run
                         and request variables (repeatable)
   --var-from-env <NAME> set the variable NAME from the environment variable
                         NAME, so the value is not typed or stored (repeatable)
+  --no-prompt           do not ask for {{?name}} values (send and run). In a
+                        terminal they ask, before sending, for each one that
+                        --var, --var-from-env, --env-file and the --data file
+                        of run do not give, hide what you type for a secret
+                        and ask again when a value does not fit its type;
+                        without a terminal, or with this flag, the
+                        placeholder is left as written
   --secrets             allow variables that reference a secret manager
                         (Vault, AWS, Azure, Google Cloud, 1Password,
                         Bitwarden, Bitwarden Secrets Manager) to be read
@@ -302,6 +309,7 @@ send
   --max-body <bytes>    print at most this much of the body (default 8192)
   --include-headers     include the response headers in the summary
   --keep-responses      keep the response for the desktop app, as for run
+  --no-prompt           as for run: do not ask for {{?name}} values
   --json                print one JSON document: the summary with the body in
                         body.text and its encoding (utf8 or base64) in
                         body.encoding

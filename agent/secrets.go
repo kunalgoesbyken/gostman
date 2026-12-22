@@ -139,15 +139,32 @@ func (c *Client) isSecretName(name string) bool {
 	return marked || redact.IsSensitiveName(name)
 }
 
-func (c *Client) markSecrets(stored runner.Collection) {
+func (c *Client) IsSecret(name string) bool {
+	return c.isSecretName(name)
+}
+
+func SecretMarks(stored runner.Collection) map[string]bool {
+	marks := map[string]bool{}
+	note := func(marked map[string]bool) {
+		for name, secret := range marked {
+			if secret {
+				marks[name] = true
+			}
+		}
+	}
 	for _, environment := range stored.Environments {
 		marked, _ := markedSecret(environment.Meta)
-		c.MarkSecret(marked)
+		note(marked)
 	}
-	c.MarkSecret(workspace.SecretNames(stored.VariablesMeta))
+	note(workspace.SecretNames(stored.VariablesMeta))
 	for _, folder := range stored.Folders {
-		c.MarkSecret(workspace.SecretNames(folder.CollectionVariablesMeta))
+		note(workspace.SecretNames(folder.CollectionVariablesMeta))
 	}
+	return marks
+}
+
+func (c *Client) markSecrets(stored runner.Collection) {
+	c.MarkSecret(SecretMarks(stored))
 }
 
 func (c *Client) learnEnvironment(environment runner.Environment) {

@@ -22,7 +22,11 @@ func (l Listed) QualifiedName() string {
 }
 
 func (s *Session) Catalog(stored Collection, folder string) ([]Listed, error) {
-	planned, err := prepare(s.state.scripts, stored, Options{Selection: Selection{Folder: folder}})
+	return s.Planned(stored, Options{Selection: Selection{Folder: folder}})
+}
+
+func (s *Session) Planned(stored Collection, options Options) ([]Listed, error) {
+	planned, err := prepare(s.state.scripts, stored, options)
 	if err != nil {
 		return nil, err
 	}

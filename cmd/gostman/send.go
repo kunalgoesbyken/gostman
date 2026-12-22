@@ -49,6 +49,7 @@ type sending struct {
 	view       agent.View
 	asJSON     bool
 	keep       bool
+	noPrompt   bool
 	positional []string
 }
 
@@ -147,6 +148,7 @@ func parseSending(arguments []string) (sending, error) {
 	flags.BoolVar(&parsed.view.IncludeHeaders, "include-headers", false, "")
 	flags.BoolVar(&parsed.asJSON, "json", false, "")
 	flags.BoolVar(&parsed.reveal, "reveal", false, "")
+	flags.BoolVar(&parsed.noPrompt, noPromptFlag, false, "")
 	keepFlag(flags, &parsed.keep, false)
 	parsed.signIn.register(flags)
 
@@ -225,6 +227,25 @@ func (s sending) target(client *agent.Client, stored runner.Collection) (runner.
 	return s.compose(client, s.positional[0], s.positional[1])
 }
 
+func (s sending) fillPrompts(client *agent.Client, stored runner.Collection, target runner.Listed) error {
+	if !canPrompt(os.Stdout, s.noPrompt) {
+		return nil
+	}
+	marks := agent.SecretMarks(stored)
+	asker := newPrompter(os.Stdout, func(name string) bool { return marks[name] || s.secrets[name] || client.IsSecret(name) })
+	answers, err := asker.ask([]runner.Request{target.Request}, givenIn(s.variables))
+	if err != nil {
+		return err
+	}
+	for name := range answers {
+		if asker.isSecret(name) {
+			client.MarkSecret(map[string]bool{name: true})
+		}
+	}
+	client.Remember(answers)
+	return nil
+}
+
 func (s sending) prepare() (*agent.Client, runner.Listed, error) {
 	stored, err := s.collection()
 	if err != nil {
@@ -240,6 +261,9 @@ func (s sending) prepare() (*agent.Client, runner.Listed, error) {
 	}
 	client.SignIn(token)
 	target, err := s.target(client, stored)
+	if err == nil {
+		err = s.fillPrompts(client, stored, target)
+	}
 	return client, s.adjusted(target), err
 }
 

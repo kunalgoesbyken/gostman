@@ -23,7 +23,7 @@ const Instructions = "Gostman sends HTTP, GraphQL and gRPC requests from the API
 	"Requests reach only localhost, the hosts the person's own requests use, hosts the developer allowed in the Gostman app and hosts allowed with --allow-host; when a host is refused, tell the developer which host and ask them to allow it instead of reaching it another way. " +
 	"A secret is filled in only for an address (scheme, host and port) that one of the developer's own requests sends it to; elsewhere its placeholder is sent as written and listed under withheld. " +
 	"To log in, give the login request an extractor with save_request so its token is kept as {{token}} without appearing in a result. " +
-	"Start with list_requests; import_requests adds requests from a spec or curl command."
+	"Start with list_requests; import_requests adds requests from a spec or curl command. list_flows and run_flow run saved flows, and history lists the calls sent in this session."
 
 var adHocMethods = []string{
 	http.MethodGet, http.MethodPost, http.MethodPut, http.MethodPatch, http.MethodDelete, http.MethodHead, http.MethodOptions,
@@ -153,6 +153,16 @@ var scanInput = object(map[string]schema{
 	"skip_examples": flag("Leave out saved example responses, which are scanned by default."),
 })
 
+var flowInput = object(map[string]schema{
+	"flow":      text("The flow's id, or its name, as list_flows shows it."),
+	"variables": textMap("Starting values for the flow's inputs, or other variables, such as {\"orderId\": \"42\"}. They win over the environment and stay set until set_environment."),
+}, "flow")
+
+var historyInput = object(map[string]schema{
+	"request": text("Only the calls of this saved request, by id or name. Leave out to see every call."),
+	"limit":   whole("How many calls to return, newest first. Defaults to 20.", 1, highestCalls),
+})
+
 var loadInput = object(map[string]schema{
 	"request":          requestReference,
 	"concurrency":      whole("Requests in flight at once. Defaults to 5.", 1, highestLoadConcurrency),
@@ -201,6 +211,33 @@ func (d *Desk) Tools() []mcp.Tool {
 			InputSchema: runInput,
 			Hints:       sending,
 		}, withSession, (*Desk).runFolder),
+		tool(d, mcp.Tool{
+			Name:  "list_flows",
+			Title: "List flows",
+			Description: "List the flows saved in this Gostman workspace: id, name, description, how many steps each has and the names of the variables it takes as inputs. " +
+				"A flow chains requests with loops, conditions, retries and values passed between steps; run one with run_flow.",
+			InputSchema: noInput,
+			Hints:       readOnly,
+		}, filesOnly, (*Desk).listFlows),
+		tool(d, mcp.Tool{
+			Name:  "run_flow",
+			Title: "Run flow",
+			Description: "Run one saved flow, by id or name, in the active environment (set_environment changes it), with the scripts, assertions and extraction rules of its requests. " +
+				"Returns the flow's outcome (passed, failed or handled) and message, the steps it went through with their status, and the counts. " +
+				"For failed requests only, it returns the error, the failed checks (failedTests) and the console output, as run_folder does; last_response shows a step's response body. " +
+				"variables gives the flow's inputs.",
+			InputSchema: flowInput,
+			Hints:       sending,
+		}, withSession, (*Desk).runFlow),
+		tool(d, mcp.Tool{
+			Name:  "history",
+			Title: "Call history",
+			Description: "List the calls this session sent, newest first: time, request, method, the address as sent (variable values shown as {{name}}), status, duration and whether it failed. " +
+				"It covers send_request, run_folder, run_flow and tools made with --expose-tag since this server started, not what the Gostman app sent. " +
+				"Use request to follow one request over several sends; last_response shows the response itself.",
+			InputSchema: historyInput,
+			Hints:       readOnly,
+		}, filesOnly, (*Desk).history),
 		tool(d, mcp.Tool{
 			Name:  "last_response",
 			Title: "Last response",

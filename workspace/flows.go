@@ -139,6 +139,18 @@ type Flow struct {
 	Steps       []FlowStep     `json:"steps" yaml:"steps"`
 }
 
+func countSteps(steps []FlowStep) int {
+	total := len(steps)
+	for _, step := range steps {
+		total += countSteps(step.Steps)
+	}
+	return total
+}
+
+func (f Flow) StepCount() int {
+	return countSteps(f.Steps)
+}
+
 type flowEntry struct {
 	flow Flow
 	path string

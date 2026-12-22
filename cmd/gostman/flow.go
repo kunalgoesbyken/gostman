@@ -144,18 +144,10 @@ type listedFlow struct {
 	Steps       int    `json:"steps"`
 }
 
-func countSteps(steps []workspace.FlowStep) int {
-	total := len(steps)
-	for _, step := range steps {
-		total += countSteps(step.Steps)
-	}
-	return total
-}
-
 func listedFlows(flows []workspace.Flow) []listedFlow {
 	listed := make([]listedFlow, 0, len(flows))
 	for _, flow := range flows {
-		listed = append(listed, listedFlow{ID: flow.Id, Name: flow.Name, Description: flow.Description, Steps: countSteps(flow.Steps)})
+		listed = append(listed, listedFlow{ID: flow.Id, Name: flow.Name, Description: flow.Description, Steps: flow.StepCount()})
 	}
 	return listed
 }
