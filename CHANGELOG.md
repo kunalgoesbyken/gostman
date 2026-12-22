@@ -11,12 +11,19 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - A portable update no longer fails when a leftover `gostman.exe.old` is still in use. ([#127](https://github.com/kunalgoesbyken/gostman/issues/127))
 - `install.ps1` no longer stops with "Could not replace gostman.exe" when an older copy is still running and a leftover from an earlier install is locked: it moves the running file aside under a free name and cleans up the leftovers on the next run. ([#127](https://github.com/kunalgoesbyken/gostman/issues/127))
 
+### Changed
+
+- A release now waits for the tests of the same commit to pass and publishes nothing when they fail.
+- The desktop app no longer ships the website's share images, service worker and manifest, which makes it about 6 MB smaller.
+- Releases are built with Go 1.26.12 and Node 22, and the desktop builds no longer contain file system paths of the build machine.
+
 ### Added
 
 - **Preferences**, **Updates** shows the version of the `gostman` command next to the app and says when it is older, and the status bar shows a notice. ([#127](https://github.com/kunalgoesbyken/gostman/issues/127))
 - `gostman version`, `gostman mcp` and `gostman tui` warn when the command is older than the Gostman app beside it, and a running `gostman mcp` tells the agent to restart after its file was replaced. ([#127](https://github.com/kunalgoesbyken/gostman/issues/127))
 - `gostman mcp` has three new tools: `list_flows`, `run_flow` and `history`. An agent can list the saved flows, run one with the same host list, secret masking and protected-environment rules as `run_folder`, and see the calls the session sent.
 - `gostman send` and `gostman run` ask for each `{{?name}}` value in a terminal, hide what you type for secrets and ask again when a value does not fit its type. `--no-prompt` turns the questions off, and nothing is asked when input or output is redirected.
+- Each release now produces a ready winget manifest with the installer links and checksums.
 
 ## [1.34.1] - 2026-12-17
 

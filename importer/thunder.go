@@ -61,7 +61,9 @@ func (c *collector) readThunder(doc document) {
 }
 
 func thunderRows(value any, pathRows bool) []row {
-	return fieldRows(value, "name", "value", func(item map[string]any) bool { return item["isDisabled"] != true && !(pathRows && item["isPath"] == true) })
+	return fieldRows(value, "name", "value", func(item map[string]any) bool {
+		return item["isDisabled"] != true && !(pathRows && item["isPath"] == true)
+	})
 }
 
 func (c *collector) thunderRequest(source map[string]any, folderID string) {

@@ -247,11 +247,11 @@ func (d *Desk) runFolder(ctx context.Context, current scene, arguments runArgume
 		return runDigest{}, fmt.Errorf("A run from here is limited to %d iterations and %d data rows.", highestIterations, highestIterations)
 	}
 	options := runner.Options{
-		Selection:   runner.Selection{Folder: arguments.Folder, Tags: workspace.NormalizeTags(arguments.Tags), ExcludeTags: workspace.NormalizeTags(arguments.ExcludeTags)},
-		Iteration:   runner.Iteration{Data: arguments.Data, Iterations: arguments.Iterations},
-		Transport:   runner.Transport{Timeout: d.timeout, Insecure: d.insecure},
-		Bail:        arguments.Bail,
-		Capture:     true,
+		Selection: runner.Selection{Folder: arguments.Folder, Tags: workspace.NormalizeTags(arguments.Tags), ExcludeTags: workspace.NormalizeTags(arguments.ExcludeTags)},
+		Iteration: runner.Iteration{Data: arguments.Data, Iterations: arguments.Iterations},
+		Transport: runner.Transport{Timeout: d.timeout, Insecure: d.insecure},
+		Bail:      arguments.Bail,
+		Capture:   true,
 	}
 	observe := d.observeRun(ctx, &options)
 	var report runner.Report

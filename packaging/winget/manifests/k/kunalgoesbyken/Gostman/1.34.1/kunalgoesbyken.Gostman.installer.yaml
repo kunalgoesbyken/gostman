@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.6.0.schema.json
 PackageIdentifier: kunalgoesbyken.Gostman
-PackageVersion: 1.24.0
+PackageVersion: 1.34.1
 InstallerType: nullsoft
 UpgradeBehavior: install
 ProductCode: GostmanGostman
@@ -17,11 +17,11 @@ InstallerSwitches:
 Installers:
   - Architecture: x64
     Scope: user
-    InstallerUrl: https://github.com/kunalgoesbyken/gostman/releases/download/v1.24.0/Gostman-windows-amd64-user.exe
-    InstallerSha256: 874255819FF074E7E1D4C8C9143E7FEEA02B7722BD94C086627C1A43BDF82DC3
+    InstallerUrl: https://github.com/kunalgoesbyken/gostman/releases/download/v1.34.1/Gostman-windows-amd64-user.exe
+    InstallerSha256: 9ABAD03A46612E8717171CA99AF3F80E0BA971810D6CCA64BC2C9CBED63193C6
   - Architecture: x64
     Scope: machine
-    InstallerUrl: https://github.com/kunalgoesbyken/gostman/releases/download/v1.24.0/Gostman-windows-amd64.exe
-    InstallerSha256: AFA396B7DB6DA6E63538AA5E579DEE0A7BB59C662E75BFCCFD5D8889FDCF8D2D
+    InstallerUrl: https://github.com/kunalgoesbyken/gostman/releases/download/v1.34.1/Gostman-windows-amd64.exe
+    InstallerSha256: 06D52C2B6457EEE59797B3D138C9E9154095FEC5331463648F7072B6539F2846
 ManifestType: installer
 ManifestVersion: 1.6.0

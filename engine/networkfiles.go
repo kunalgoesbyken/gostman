@@ -14,17 +14,17 @@ type CertificateFiles struct {
 }
 
 type NetworkFiles struct {
-	ProxyMode      string
-	ProxyURL       string
-	ProxyBypass    string
-	ProxySource    string
-	ProxyLevel     string
-	ProxyForced    bool
-	ProxyAuth      string
-	CAFiles        []string
-	Certificates   []CertificateFiles
-	Resolve        []string
-	IPFamily       string
+	ProxyMode    string
+	ProxyURL     string
+	ProxyBypass  string
+	ProxySource  string
+	ProxyLevel   string
+	ProxyForced  bool
+	ProxyAuth    string
+	CAFiles      []string
+	Certificates []CertificateFiles
+	Resolve      []string
+	IPFamily     string
 }
 
 func (f NetworkFiles) IsEmpty() bool {

@@ -25,7 +25,7 @@ Every case started a fresh process. Times are wall-clock time from starting the 
 | Disk | NVMe SSD, Kingston OM8PCP3512F-AI1 |
 | OS | Windows 11 Home Single Language, build 26300 |
 | Power | Balanced plan, on AC |
-| Go | 1.27.1 for these runs. Releases are built with Go 1.26.11 and `GOEXPERIMENT=jsonv2`, which Go 1.27 turns on by default. |
+| Go | 1.27.1 for these runs. Releases are built with Go 1.26.12 and `GOEXPERIMENT=jsonv2`, which Go 1.27 turns on by default. |
 | Build | commit `f68128e9`, `go build -tags grpcnotrace -trimpath -ldflags "-s -w"` (the flags the release workflow uses), 29.95 MB |
 | Date | 1 December 2026 |
 | Load | Not quiet. A browser, a chat app and the benchmark server were open, and total CPU use read between 27% and 84% in the samples taken before and after each batch. Memory is much less affected by this than time. |

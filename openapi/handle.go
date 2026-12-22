@@ -41,7 +41,7 @@ type Summary struct {
 type Reply struct {
 	Error      string      `json:"error,omitempty"`
 	Hash       string      `json:"hash,omitempty"`
-	Summary   *Summary    `json:"summary,omitempty"`
+	Summary    *Summary    `json:"summary,omitempty"`
 	Collection *Collection `json:"collection,omitempty"`
 	Detail     *Detail     `json:"detail,omitempty"`
 	Schema     *SchemaNode `json:"schema,omitempty"`

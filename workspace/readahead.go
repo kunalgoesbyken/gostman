@@ -20,12 +20,12 @@ type pending struct {
 }
 
 type readAhead struct {
-	disk          disk
-	reserved      map[string]bool
-	slots         chan struct{}
-	mu            sync.Mutex
-	listings      map[string]*pending
-	files         map[string]*pending
+	disk     disk
+	reserved map[string]bool
+	slots    chan struct{}
+	mu       sync.Mutex
+	listings map[string]*pending
+	files    map[string]*pending
 }
 
 func readers() int {
@@ -34,11 +34,11 @@ func readers() int {
 
 func startReadAhead(storage disk) *readAhead {
 	ahead := &readAhead{
-		disk:          storage,
-		reserved:      freeReservedDirectories(storage),
-		slots:         make(chan struct{}, readers()),
-		listings:      map[string]*pending{},
-		files:         map[string]*pending{},
+		disk:     storage,
+		reserved: freeReservedDirectories(storage),
+		slots:    make(chan struct{}, readers()),
+		listings: map[string]*pending{},
+		files:    map[string]*pending{},
 	}
 	ahead.survey("", 0)
 	return ahead

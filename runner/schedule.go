@@ -5,8 +5,8 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"github.com/kunalgoesbyken/gostman/wait"
 	"github.com/kunalgoesbyken/gostman/runner/sandbox"
+	"github.com/kunalgoesbyken/gostman/wait"
 )
 
 type unit struct {

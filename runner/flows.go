@@ -11,9 +11,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/kunalgoesbyken/gostman/wait"
 	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/runner/sandbox"
+	"github.com/kunalgoesbyken/gostman/wait"
 	"github.com/kunalgoesbyken/gostman/workspace"
 )
 
