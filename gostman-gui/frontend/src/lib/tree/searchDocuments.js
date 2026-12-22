@@ -30,21 +30,41 @@ const requestDocument = (kind, request) => ({
 
 const headerLines = (response) => (response.headers || []).map(({ key, value }) => `${key}: ${value}`).join('\n')
 
-const responseDocument = (tab) => ({
-  key: `${KIND_RESPONSE}:${tab.id}`,
+const responseDocument = ({ id, title, response }) => ({
+  key: `${KIND_RESPONSE}:${id}`,
   kind: KIND_RESPONSE,
-  id: tab.id,
-  title: tab.request.name || tab.request.url || tab.response.url,
-  subtitle: tab.response.status,
-  fields: [field('responseBody', textBody(tab.response)), field('responseHeaders', headerLines(tab.response))],
+  id,
+  title,
+  subtitle: response.status,
+  fields: [field('responseBody', textBody(response)), field('responseHeaders', headerLines(response))],
 })
 
 const hasResponse = (tab) => Boolean(tab.response) && !tab.response.error
 
-export function buildDocuments({ requests, history, tabs }) {
+const documentsOf = new WeakMap()
+
+const documentFor = (source, build) => {
+  if (!documentsOf.has(source)) documentsOf.set(source, build(source))
+  return documentsOf.get(source)
+}
+
+const responseSources = new WeakMap()
+
+function responseSource(tab) {
+  const title = tab.request.name || tab.request.url || tab.response.url
+  const cached = responseSources.get(tab.response)
+  if (cached?.id === tab.id && cached.title === title) return cached
+  const source = { id: tab.id, title, response: tab.response }
+  responseSources.set(tab.response, source)
+  return source
+}
+
+export const selectResponseSources = (state) => state.tabs.filter(hasResponse).map(responseSource)
+
+export function buildDocuments({ requests, history, responses }) {
   return [
-    ...requests.map((request) => requestDocument(KIND_REQUEST, request)),
-    ...history.map((entry) => requestDocument(KIND_HISTORY, entry)),
-    ...tabs.filter(hasResponse).map(responseDocument),
+    ...requests.map((request) => documentFor(request, (source) => requestDocument(KIND_REQUEST, source))),
+    ...history.map((entry) => documentFor(entry, (source) => requestDocument(KIND_HISTORY, source))),
+    ...responses.map((source) => documentFor(source, responseDocument)),
   ]
 }

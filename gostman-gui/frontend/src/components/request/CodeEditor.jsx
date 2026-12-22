@@ -1,12 +1,15 @@
-import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import { Annotation, Compartment, EditorState } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
 import { useVariableMap } from '../../hooks/useVariableMap'
 import { EDITOR_KEYS_VIM, usePreferences } from '../../lib/appearance/preferences'
 import { baseExtensions, canFormat, diagnosticsExtension, formatDocument, formatKeymap, isLazyLanguage, languageExtension, loadLanguage, loadVim, phraseExtension, refreshDiagnostics, revealOffset, variableExtension, wrapExtension } from '../../lib/request/codeEditor'
 import { ghostText } from '../../lib/request/ghostText'
+import { isPlainEdit, registerEditFlush } from '../../lib/request/pendingEdits'
 import { LARGE_BODY_CHARS } from '../../lib/response/largeText'
 import '../variables/variables.css'
+
+const EDIT_COALESCE_MS = 150
 
 const externalChange = Annotation.define()
 const NO_EXTENSION = []
@@ -115,6 +118,7 @@ export const CodeEditor = forwardRef(function CodeEditor(
   const valueRef = useRef(value)
   const configRef = useRef(null)
   const hasMountedRef = useRef(false)
+  const editTimerRef = useRef(0)
   const compartment = useMemo(() => new Compartment(), [])
   const { editorFontSize } = usePreferences()
   const formatting = useFormatting(language, onFormat)
@@ -124,6 +128,21 @@ export const CodeEditor = forwardRef(function CodeEditor(
   const lintExtension = useMemo(() => (hasDiagnostics ? diagnosticsExtension(() => diagnosticsRef.current) : NO_EXTENSION), [hasDiagnostics])
   const extras = useMemo(() => [formatting.extension, completion, lintExtension, extensions], [formatting.extension, completion, lintExtension, extensions])
   const config = useEditorConfig(highlightedLanguage(language, value), variables, fileReads, extras, label)
+
+  const flushEdit = useCallback(() => {
+    if (editTimerRef.current === 0) return
+    clearTimeout(editTimerRef.current)
+    editTimerRef.current = 0
+    if (!viewRef.current) return
+    emittedRef.current = viewRef.current.state.doc.toString()
+    onChangeRef.current?.({ target: { value: emittedRef.current } })
+  }, [])
+
+  const flushUnlessTyping = useCallback((event) => {
+    if (!isPlainEdit(event)) flushEdit()
+  }, [flushEdit])
+
+  useEffect(() => registerEditFlush(flushEdit), [flushEdit])
 
   useImperativeHandle(ref, () => ({
     format: () => viewRef.current && formatting.run(viewRef.current),
@@ -157,9 +176,8 @@ export const CodeEditor = forwardRef(function CodeEditor(
             phraseExtension(),
             compartment.of(configRef.current),
             EditorView.updateListener.of((update) => {
-              if (!isUserChange(update)) return
-              emittedRef.current = update.state.doc.toString()
-              onChangeRef.current?.({ target: { value: emittedRef.current } })
+              if (!isUserChange(update) || editTimerRef.current !== 0) return
+              editTimerRef.current = setTimeout(flushEdit, EDIT_COALESCE_MS)
             }),
           ],
         }),
@@ -172,10 +190,11 @@ export const CodeEditor = forwardRef(function CodeEditor(
     hasMountedRef.current = true
     return () => {
       cancel()
+      flushEdit()
       viewRef.current = null
       view?.destroy()
     }
-  }, [path, compartment])
+  }, [path, compartment, flushEdit])
 
   useEffect(() => {
     viewRef.current?.dispatch({ effects: compartment.reconfigure(config) })
@@ -184,10 +203,12 @@ export const CodeEditor = forwardRef(function CodeEditor(
   useEffect(() => {
     const view = viewRef.current
     if (!view || value === emittedRef.current) return
+    clearTimeout(editTimerRef.current)
+    editTimerRef.current = 0
     emittedRef.current = value
     if (view.state.doc.toString() === value) return
     view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: value }, annotations: externalChange.of(true) })
   }, [value])
 
-  return <div ref={hostRef} dir="ltr" data-surface={surface} className="overflow-hidden" style={{ height, fontSize: editorFontSize }} />
+  return <div ref={hostRef} dir="ltr" data-surface={surface} onKeyDown={flushUnlessTyping} className="overflow-hidden" style={{ height, fontSize: editorFontSize }} />
 })

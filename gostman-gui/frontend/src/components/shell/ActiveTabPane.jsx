@@ -61,6 +61,8 @@ export function ActiveTabPane({ backend, actions }) {
   const resetForm = useCallback(() => store().resetTabForm(shownTabId), [shownTabId])
   const disconnectSocket = useCallback(() => actions.sockets.disconnect(shownTabId), [actions, shownTabId])
 
+  const updateShownRequest = useCallback((updates) => store().updateTabRequest(shownTabId, updates), [shownTabId])
+  const explain = useCallback(() => actions.ai.start(TASK_EXPLAIN), [actions])
   const setJsonDepth = useCallback((jsonDepth) => updateActiveRequest({ jsonDepth }), [updateActiveRequest])
   const updateField = useCallback((field, value) => updateActiveRequest({ [field]: value }), [updateActiveRequest])
   const fieldHandlers = useRequestFieldHandlers(updateField)
@@ -109,7 +111,7 @@ export function ActiveTabPane({ backend, actions }) {
               tabId={activeTab.id}
               activeRequest={activeRequest}
               bodyDrafts={activeTab.bodyDrafts}
-              onUpdateRequest={updateActiveRequest}
+              onUpdateRequest={updateShownRequest}
               onBodyDraftsChange={setActiveBodyDrafts}
               variables={variables}
               response={activeTab.response}
@@ -144,7 +146,7 @@ export function ActiveTabPane({ backend, actions }) {
             onShowPast={actions.showPastRequest}
             onLeavePast={actions.leavePastRequest}
             onSaveExample={actions.examples.saveResponse}
-            onExplain={isAiOn ? () => actions.ai.start(TASK_EXPLAIN) : null}
+            onExplain={isAiOn ? explain : null}
             onTrust={actions.storage?.confirmTrustAndSend}
             onRetry={actions.send}
             onCancel={actions.cancel}

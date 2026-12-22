@@ -32,7 +32,7 @@ export function useClipboardCopy(text) {
   const [copied, setCopied] = useState(false)
 
   const copy = useCallback(async () => {
-    if (!(await copyToClipboard(text))) return
+    if (!(await copyToClipboard(typeof text === "function" ? text() : text))) return
     setCopied(true)
     setTimeout(() => setCopied(false), COPIED_NOTICE_MS)
   }, [text])

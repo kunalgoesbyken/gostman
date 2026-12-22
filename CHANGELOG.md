@@ -30,6 +30,10 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - Copy as curl gives the same command in the desktop app, the web app, the terminal UI and `gostman export`, and it now matches what Gostman sends for redirects, HEAD, empty headers and requests without a content type.
 - `gostman export` no longer writes a password from a JSON body in plain text when the body contains comments or an unquoted `{{name}}`.
 - Pasting a curl command with an empty header (`-H 'Name;'`) keeps that header.
+- Typing in the body editor is much lighter when many tabs with large bodies are open.
+- The requests view of the history opens and scrolls smoothly with a long history.
+- Searching across everything no longer starts a new background worker for every query.
+- Comparing two very large responses no longer freezes the window.
 
 ### Changed
 

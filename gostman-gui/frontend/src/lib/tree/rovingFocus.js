@@ -22,7 +22,7 @@ function stepFor(event, orientation) {
   return move.axis === HORIZONTAL && isRightToLeft(event.currentTarget) ? -move.step : move.step
 }
 
-function targetIndex(event, index, count, orientation) {
+export function targetIndex(event, index, count, orientation) {
   if (event.key === 'Home') return 0
   if (event.key === 'End') return count - 1
   const step = stepFor(event, orientation)

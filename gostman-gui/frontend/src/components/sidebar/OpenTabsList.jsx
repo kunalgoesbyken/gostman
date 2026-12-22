@@ -1,4 +1,4 @@
-import { memo, useMemo, useState } from "react"
+import { memo, useCallback, useMemo, useState } from "react"
 import { X } from "lucide-react"
 import { IconButton } from "../ui/button"
 import { ContextMenu } from "../ui/ContextMenu"
@@ -13,7 +13,7 @@ import { rowClass } from "../ui/interactive"
 
 const ROW_KEYS = { selector: "[data-open-tab]", orientation: ORIENTATION.vertical }
 
-function OpenTabRow({ tab, saved, isActive, onSelect, onClose, onOpenMenu }) {
+const OpenTabRow = memo(function OpenTabRow({ tab, saved, isActive, onSelect, onClose, onOpenMenu }) {
   const title = tabTitle(tab)
   const isDirty = isTabDirty(tab, saved)
 
@@ -43,9 +43,11 @@ function OpenTabRow({ tab, saved, isActive, onSelect, onClose, onOpenMenu }) {
       <IconButton label={TEXT.close(title)} icon={X} size="icon-xs" tabIndex={-1} onClick={() => onClose(tab.id)} />
     </li>
   )
-}
+})
 
-export const OpenTabsList = memo(function OpenTabsList({ tabs, activeTabId, requests, actions, onSelect, onClose }) {
+export const OpenTabsList = memo(function OpenTabsList({ requests, actions, onSelect, onClose }) {
+  const tabs = useAppStore((s) => s.tabs)
+  const activeTabId = useAppStore((s) => s.activeTabId)
   const flows = useAppStore((s) => s.flows)
   const besideTabId = useAppStore((s) => s.besideTabId)
   const requestsById = useMemo(() => new Map(requests.map((request) => [request.id, request])), [requests])
@@ -54,6 +56,7 @@ export const OpenTabsList = memo(function OpenTabsList({ tabs, activeTabId, requ
   const saved = useMemo(() => ({ requests: requestsById, flows: flowsById, specs: new Map(specs.map((spec) => [spec.id, spec])) }), [requestsById, flowsById, specs])
   const [menu, setMenu] = useState(null)
   const menuTab = menu && tabs.find((candidate) => candidate.id === menu.tabId)
+  const openMenu = useCallback((tabId, position) => setMenu({ tabId, position }), [])
 
   return (
     <>
@@ -66,7 +69,7 @@ export const OpenTabsList = memo(function OpenTabsList({ tabs, activeTabId, requ
             isActive={tab.id === activeTabId}
             onSelect={onSelect}
             onClose={onClose}
-            onOpenMenu={(tabId, position) => setMenu({ tabId, position })}
+            onOpenMenu={openMenu}
           />
         ))}
       </ul>

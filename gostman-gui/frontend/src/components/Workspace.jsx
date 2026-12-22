@@ -58,8 +58,6 @@ function SidebarSlot({ actions }) {
   const folders = useAppStore((s) => s.folders)
   const requests = useAppStore((s) => s.requests)
   const requestHistory = useAppStore((s) => s.requestHistory)
-  const tabs = useAppStore((s) => s.tabs)
-  const activeTabId = useAppStore((s) => s.activeTabId)
   const activeRequestId = useAppStore(selectActiveRequestId)
   const setActiveTab = useAppStore((s) => s.setActiveTab)
   if (!isSidebarOpen) return null
@@ -78,8 +76,6 @@ function SidebarSlot({ actions }) {
         requestHistory={requestHistory}
         activeRequestId={activeRequestId}
         actions={actions}
-        tabs={tabs}
-        activeTabId={activeTabId}
         onTabSelect={setActiveTab}
         onTabClose={actions.closeTab}
       />

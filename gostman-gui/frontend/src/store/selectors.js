@@ -1,5 +1,5 @@
 import { collectionHostsBy } from '../lib/scripting/destinations'
-import { resolveLayers, scopeLayers, scriptLayers, variableText } from '../lib/variables/variableScopes'
+import { resolveLayers, scopeLayers, scriptLayers, variableMap, variableText } from '../lib/variables/variableScopes'
 import { chosenEnvironment } from '../lib/variables/environmentScope'
 import { normalizeRequest } from '../lib/request/request'
 import { HISTORY_IDENTITY_FIELDS } from '../lib/tree/historyIdentity'
@@ -23,22 +23,29 @@ export const findActiveEnvironment = (state) => environmentFor(state)
 
 export const isSameCall = (first, second) => HISTORY_IDENTITY_FIELDS.every((field) => first[field] === second[field])
 
-const historyEntries = new WeakMap()
+const historyEntries = new Map()
+
+const historyInputs = (request) => [...HISTORY_IDENTITY_FIELDS.map((field) => request[field]), request.queryParams]
 
 export function selectTabHistoryEntry(state, tabId) {
   const tab = state.tabs.find((candidate) => candidate.id === tabId)
   if (!tab) return undefined
-  const cached = historyEntries.get(tab.request)
-  if (cached?.history === state.requestHistory) return cached.entry
+  const inputs = historyInputs(tab.request)
+  const cached = historyEntries.get(tabId)
+  if (cached?.history === state.requestHistory && sameInputs(cached.inputs, inputs)) return cached.entry
   const request = normalizeRequest(tab.request)
   const entry = state.requestHistory.find((candidate) => isSameCall(candidate, request))
-  historyEntries.set(tab.request, { history: state.requestHistory, entry })
+  const open = new Set(state.tabs.map((candidate) => candidate.id))
+  historyEntries.forEach((_, id) => {
+    if (!open.has(id)) historyEntries.delete(id)
+  })
+  historyEntries.set(tabId, { history: state.requestHistory, inputs, entry })
   return entry
 }
 
 const sameInputs = (first, second) => first !== null && first.every((input, index) => Object.is(input, second[index]))
 
-function onceFor(inputsOf, compute) {
+export function onceFor(inputsOf, compute) {
   let lastInputs = null
   let lastValue = null
   return (state) => {
@@ -61,6 +68,11 @@ export const selectResolvedVariables = onceFor(
     return [...scopeInputs(state), request?.folderId, request?.vars]
   },
   (state) => resolveLayers(scopeLayers(state, selectActiveTab(state)?.request)),
+)
+
+export const selectVariableMap = onceFor(
+  (state) => [selectResolvedVariables(state), state.secretConnections],
+  (state) => variableMap(selectResolvedVariables(state), state.secretConnections),
 )
 
 export const variableTextFor = (state, request, referenced = {}) => variableText(resolveLayers(scopeLayers(state, request, referenced)))

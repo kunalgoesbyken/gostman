@@ -1,5 +1,4 @@
 import { lazy, Suspense, useCallback, useEffect } from "react"
-import { Analytics } from "@vercel/analytics/react"
 import { AppSkeletonFrame } from "./components/AppSkeletonFrame"
 import { LANDING_ROUTE, normalize, useRoute } from "./hooks/useRoute"
 import { bootLanguage } from "./lib/i18n/boot"
@@ -10,6 +9,8 @@ import { preventInputZoom } from "./lib/shell/viewport"
 import { lazyNamed } from "./lib/shell/lazyNamed"
 
 const LandingPage = lazyNamed(() => import("./components/LandingPage"), "LandingPage")
+
+const Analytics = lazyNamed(() => import("@vercel/analytics/react"), "Analytics")
 
 const WebWorkspace = lazy(async () => {
   await bootLanguage()
@@ -45,7 +46,9 @@ function WebApp() {
         <Suspense fallback={null}>
           <LandingPage onGetStarted={openClient} />
         </Suspense>
-        <Analytics beforeSend={landingVisit} />
+        <Suspense fallback={null}>
+          <Analytics beforeSend={landingVisit} />
+        </Suspense>
       </>
     )
   }
