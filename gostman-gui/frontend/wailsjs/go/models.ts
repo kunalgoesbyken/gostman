@@ -3060,6 +3060,8 @@ export namespace loadtest {
 	    requestsPerSecond: number;
 	    latency: Latency;
 	    bytesReceived: number;
+	    lateStarts?: number;
+	    mostLateMs?: number;
 	    errorSamples: string[];
 	    distribution: Bin[];
 	    stopped: boolean;
@@ -3082,6 +3084,8 @@ export namespace loadtest {
 	        this.requestsPerSecond = source["requestsPerSecond"];
 	        this.latency = this.convertValues(source["latency"], Latency);
 	        this.bytesReceived = source["bytesReceived"];
+	        this.lateStarts = source["lateStarts"];
+	        this.mostLateMs = source["mostLateMs"];
 	        this.errorSamples = source["errorSamples"];
 	        this.distribution = this.convertValues(source["distribution"], Bin);
 	        this.stopped = source["stopped"];

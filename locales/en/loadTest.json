@@ -59,6 +59,7 @@
     },
     "seconds": "{{value}} s",
     "milliseconds": "{{value}} ms",
+    "lateStarts": "{{late}} of {{total}} requests started after their planned time, up to {{worst}} ms late. Latency counts from the planned time.",
     "statusCount": "{{code}} x {{count}}",
     "statusLabel": "Status codes",
     "histogramLabel": "Latency distribution",

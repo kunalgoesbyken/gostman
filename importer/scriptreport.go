@@ -42,11 +42,29 @@ func (c *collector) translateStripped(d *dialect, label locales.Message, stage, 
 	if strings.TrimSpace(source) == "" {
 		return source
 	}
-	translation := translateSource(d, source)
+	translation := c.translated(d, source)
 	c.scripts.translated += translation.translated
 	c.scripts.failed += translation.failed
 	c.reportNotes(d, label, stage, translation.notes)
 	return translation.text
+}
+
+type translationKey struct {
+	dialect *dialect
+	source  string
+}
+
+func (c *collector) translated(d *dialect, source string) scriptTranslation {
+	key := translationKey{dialect: d, source: source}
+	if held, ok := c.translations[key]; ok {
+		return held
+	}
+	translation := translateSource(d, source)
+	if c.translations == nil {
+		c.translations = map[translationKey]scriptTranslation{}
+	}
+	c.translations[key] = translation
+	return translation
 }
 
 func stageName(listen string) string {

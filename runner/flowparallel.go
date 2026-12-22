@@ -6,7 +6,6 @@ import (
 	"slices"
 	"time"
 
-	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/runner/sandbox"
 )
 
@@ -18,7 +17,7 @@ const (
 
 type branchInput struct {
 	State    string            `json:"state"`
-	Response *engine.Response  `json:"response,omitempty"`
+	Response *responseSource   `json:"response,omitempty"`
 	Message  string            `json:"message,omitempty"`
 	Ms       int64             `json:"ms"`
 	Sends    int               `json:"sends,omitempty"`
@@ -63,7 +62,7 @@ func (r *flowRun) branch(worker *session) *flowRun {
 	shared := *r.flowShared
 	shared.session = worker
 	return &flowRun{
-		flowShared: &shared, flow: r.flow, depth: r.depth, given: r.given, sendsLeft: r.sendsLeft, owner: r.home(), concurrent: true, held: &[]flowNote{},
+		flowShared: &shared, flow: r.flow, flowValue: r.flowValue, depth: r.depth, given: r.given, sendsLeft: r.sendsLeft, owner: r.home(), concurrent: true, held: &[]flowNote{},
 		nested: map[string]*FlowEvent{}, pending: map[string]*Result{},
 	}
 }
@@ -88,7 +87,7 @@ func (r *flowRun) sendBranch(ctx context.Context, action flowAction) branchDone 
 		done.input = branchInput{State: branchFailed, Message: result.Skipped}
 		return done
 	}
-	done.input = branchInput{State: passedState(!result.Failed && response.Error == ""), Response: &response, Message: result.Error}
+	done.input = branchInput{State: passedState(!result.Failed && response.Error == ""), Response: sourceOf(response), Message: result.Error}
 	return done
 }
 
@@ -174,7 +173,7 @@ func (r *flowRun) parallel(ctx context.Context, turn flowTurn) (flowTurn, error)
 				continue
 			}
 			partial := flowInput{Branches: maps.Clone(states), Order: slices.Clone(order), ElapsedMs: time.Since(began).Milliseconds()}
-			next, err := r.call(sandbox.FlowAdvance, r.flow, turn.State, partial, r.context())
+			next, err := r.call(sandbox.FlowAdvance, r.flowValue, turn.State, partial, r.context())
 			if err != nil {
 				failure, stopping = err, true
 				cancel()
@@ -193,5 +192,5 @@ func (r *flowRun) parallel(ctx context.Context, turn flowTurn) (flowTurn, error)
 		return flowTurn{}, failure
 	}
 	settled := flowInput{Branches: states, Order: order, ElapsedMs: time.Since(began).Milliseconds(), Settled: true, TimedOut: timedOut, DoneAt: doneAt}
-	return r.call(sandbox.FlowAdvance, r.flow, turn.State, settled, r.context())
+	return r.call(sandbox.FlowAdvance, r.flowValue, turn.State, settled, r.context())
 }

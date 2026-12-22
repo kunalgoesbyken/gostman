@@ -211,6 +211,7 @@ function Results({ report }) {
         <Figure label={text.rate} value={formatNumber(report.requestsPerSecond)} />
         <Figure label={text.received} value={formatBytes(report.bytesReceived)} />
       </div>
+      {report.lateStarts > 0 && <p className="text-2xs text-muted-foreground">{LOAD_TEST_TEXT.lateStarts(formatNumber(report.lateStarts), formatNumber(report.total), fixed(report.mostLateMs))}</p>}
       {report.checks?.length > 0 && <Thresholds checks={report.checks} />}
       {report.stopped && <Badge className="self-start" variant="clientError">{LOAD_TEST_TEXT.stopped}</Badge>}
       {report.total > 0 && (

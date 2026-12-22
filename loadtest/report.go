@@ -38,6 +38,8 @@ type Report struct {
 	RequestsPerSecond float64       `json:"requestsPerSecond"`
 	Latency           Latency       `json:"latency"`
 	BytesReceived     int64         `json:"bytesReceived"`
+	LateStarts        int64         `json:"lateStarts,omitempty"`
+	MostLateMs        float64       `json:"mostLateMs,omitempty"`
 	ErrorSamples      []string      `json:"errorSamples"`
 	Distribution      []Bin         `json:"distribution"`
 	Stopped           bool          `json:"stopped"`

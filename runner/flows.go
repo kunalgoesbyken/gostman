@@ -138,15 +138,37 @@ type filledRequest struct {
 	Message string  `json:"message"`
 }
 
+type flowCatalog struct {
+	Requests []flowRequest    `json:"requests"`
+	Flows    []workspace.Flow `json:"flows"`
+}
+
 type flowContext struct {
-	Requests  []flowRequest     `json:"requests"`
-	Flows     []workspace.Flow  `json:"flows"`
 	Variables map[string]string `json:"variables"`
 	SendsLeft *int              `json:"sendsLeft,omitempty"`
 }
 
+type flowValues struct {
+	mu     sync.Mutex
+	nested map[string]*sandbox.Reused
+}
+
+func (v *flowValues) of(flow workspace.Flow) *sandbox.Reused {
+	if flow.Id == "" {
+		return sandbox.Reuse(flow)
+	}
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	if held, ok := v.nested[flow.Id]; ok {
+		return held
+	}
+	held := sandbox.Reuse(flow)
+	v.nested[flow.Id] = held
+	return held
+}
+
 type flowInput struct {
-	Response  *engine.Response       `json:"response,omitempty"`
+	Response  *responseSource        `json:"response,omitempty"`
 	Failed    bool                   `json:"failed"`
 	Outcome   string                 `json:"outcome,omitempty"`
 	Message   string                 `json:"message,omitempty"`
@@ -177,11 +199,14 @@ type flowShared struct {
 	catalog []flowRequest
 	flows   []workspace.Flow
 	ledger  *flowLedger
+	stable  *sandbox.Reused
+	values  *flowValues
 }
 
 type flowRun struct {
 	*flowShared
 	flow       workspace.Flow
+	flowValue  *sandbox.Reused
 	depth      int
 	given      map[string]string
 	sendsLeft  *int
@@ -208,7 +233,7 @@ func (s *Session) RunFlow(ctx context.Context, stored Collection, flow workspace
 	sandbox.Warm()
 	run := newFlowRun(s.state, stored.Flows, flow, planned, options, watch)
 	started := time.Now()
-	first, err := run.call(sandbox.FlowBegin, run.flow, run.context())
+	first, err := run.call(sandbox.FlowBegin, run.flowValue, run.context())
 	if err == nil && len(first.Problems) > 0 {
 		return Report{}, errors.New(first.Action.Message)
 	}
@@ -233,19 +258,20 @@ func flowSummary(results []Result) Summary {
 }
 
 func newFlowRun(state *session, flows []workspace.Flow, flow workspace.Flow, planned plan, options Options, watch FlowWatch) *flowRun {
-	shared := &flowShared{session: state, options: options, watch: watch, library: map[string]Request{}, folders: planned.folderNames, flows: flows, ledger: &flowLedger{}}
+	shared := &flowShared{session: state, options: options, watch: watch, library: map[string]Request{}, folders: planned.folderNames, flows: flows, ledger: &flowLedger{}, values: &flowValues{nested: map[string]*sandbox.Reused{}}}
 	for _, request := range planned.requests {
 		shared.library[request.ID] = request
 		listed := Listed{Request: request, Folder: planned.folderNames[request.FolderID]}
 		shared.catalog = append(shared.catalog, flowRequest{ID: request.ID, Path: listed.QualifiedName(), Name: request.Name, BodyType: request.BodyType})
 	}
-	return &flowRun{flowShared: shared, flow: flow, nested: map[string]*FlowEvent{}, pending: map[string]*Result{}}
+	shared.stable = sandbox.Reuse(flowCatalog{Requests: shared.catalog, Flows: flows})
+	return &flowRun{flowShared: shared, flow: flow, flowValue: sandbox.Reuse(flow), nested: map[string]*FlowEvent{}, pending: map[string]*Result{}}
 }
 
-func (r *flowRun) context() flowContext {
+func (r *flowRun) context() *sandbox.Merged {
 	variables := r.session.values.current().plain()
 	maps.Copy(variables, r.given)
-	return flowContext{Requests: r.catalog, Flows: r.flows, Variables: variables, SendsLeft: r.sendsLeft}
+	return sandbox.Merge(r.stable, flowContext{Variables: variables, SendsLeft: r.sendsLeft})
 }
 
 func (r *flowRun) call(function string, arguments ...any) (flowTurn, error) {
@@ -282,7 +308,7 @@ func (r *flowRun) drive(ctx context.Context, turn flowTurn, err error) flowActio
 		if ctx.Err() != nil {
 			return r.stopped()
 		}
-		turn, err = r.call(sandbox.FlowAdvance, r.flow, turn.State, input, r.context())
+		turn, err = r.call(sandbox.FlowAdvance, r.flowValue, turn.State, input, r.context())
 	}
 }
 
@@ -342,7 +368,7 @@ func (r *flowRun) notify(event FlowEvent) {
 
 func (r *flowRun) child(called workspace.Flow, given map[string]string, sendsLeft *int) *flowRun {
 	return &flowRun{
-		flowShared: r.flowShared, flow: called, depth: r.depth + 1, given: given, sendsLeft: sendsLeft, owner: r.home(), concurrent: r.concurrent, held: r.held,
+		flowShared: r.flowShared, flow: called, flowValue: r.values.of(called), depth: r.depth + 1, given: given, sendsLeft: sendsLeft, owner: r.home(), concurrent: r.concurrent, held: r.held,
 		nested: map[string]*FlowEvent{}, pending: map[string]*Result{},
 	}
 }
@@ -384,7 +410,7 @@ func (r *flowRun) perform(ctx context.Context, action flowAction) flowInput {
 	if result.IsSkipped() {
 		return flowInput{Failed: result.Failed}
 	}
-	return flowInput{Response: &response, Failed: result.Failed}
+	return flowInput{Response: sourceOf(response), Failed: result.Failed}
 }
 
 func (r *flowRun) findFlow(id string) (workspace.Flow, bool) {
@@ -410,7 +436,7 @@ func (r *flowRun) runNested(ctx context.Context, action flowAction) flowInput {
 	child := r.child(called, given, &left)
 	r.notify(FlowEvent{Step: action.Step, Kind: flowStepFlow, Title: action.Title, Status: flowEventRunning, Summary: fmt.Sprintf("Runs the flow %q.", called.Name), Depth: r.depth})
 	began := time.Now()
-	first, err := child.call(sandbox.FlowBegin, child.flow, child.context())
+	first, err := child.call(sandbox.FlowBegin, child.flowValue, child.context())
 	done := child.drive(ctx, first, err)
 	r.measure(flowMoment{Step: action.Step}, began)
 	r.nested[action.Step] = &FlowEvent{Step: action.Step, Kind: flowStepFlow, Title: action.Title, Depth: r.depth, Steps: child.steps, DurationMs: time.Since(began).Milliseconds()}

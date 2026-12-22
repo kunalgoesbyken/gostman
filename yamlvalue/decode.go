@@ -1,6 +1,19 @@
 package yamlvalue
 
-import "gopkg.in/yaml.v3"
+import (
+	"strconv"
+
+	"gopkg.in/yaml.v3"
+)
+
+const (
+	tagString = "!!str"
+	tagNull   = "!!null"
+	tagBool   = "!!bool"
+	tagInt    = "!!int"
+
+	longestPlainInt = 18
+)
 
 func Decode(data []byte) (any, error) {
 	var document yaml.Node
@@ -11,10 +24,8 @@ func Decode(data []byte) (any, error) {
 	if len(document.Content) == 0 {
 		return value, nil
 	}
-	if !hasAlias(document.Content[0]) {
-		if converted, ok := convert(document.Content[0]); ok {
-			return converted, nil
-		}
+	if converted, ok := convert(document.Content[0]); ok {
+		return converted, nil
 	}
 	if err := document.Decode(&value); err != nil {
 		return nil, err
@@ -36,10 +47,18 @@ func hasAlias(node *yaml.Node) bool {
 
 func convert(node *yaml.Node) (any, bool) {
 	switch {
+	case node.Kind == yaml.AliasNode:
+		return nil, false
 	case node.Kind == yaml.MappingNode && node.ShortTag() == "!!map" && stringKeys(node):
 		return convertMapping(node)
 	case node.Kind == yaml.SequenceNode && node.ShortTag() == "!!seq":
 		return convertSequence(node)
+	case node.Kind == yaml.ScalarNode:
+		if value, ok := plainScalar(node); ok {
+			return value, true
+		}
+	case hasAlias(node):
+		return nil, false
 	}
 	var value any
 	if err := node.Decode(&value); err != nil {
@@ -48,10 +67,64 @@ func convert(node *yaml.Node) (any, bool) {
 	return value, true
 }
 
+func plainScalar(node *yaml.Node) (any, bool) {
+	tag := node.ShortTag()
+	if tag == tagString {
+		return node.Value, true
+	}
+	if node.Style != 0 {
+		return nil, false
+	}
+	switch tag {
+	case tagNull:
+		return nil, isNull(node.Value)
+	case tagBool:
+		return plainBool(node.Value)
+	case tagInt:
+		return plainInt(node.Value)
+	}
+	return nil, false
+}
+
+func isNull(text string) bool {
+	switch text {
+	case "", "~", "null", "Null", "NULL":
+		return true
+	}
+	return false
+}
+
+func plainBool(text string) (any, bool) {
+	switch text {
+	case "true", "True", "TRUE":
+		return true, true
+	case "false", "False", "FALSE":
+		return false, true
+	}
+	return nil, false
+}
+
+func plainInt(text string) (any, bool) {
+	digits := text
+	if len(digits) > 0 && digits[0] == '-' {
+		digits = digits[1:]
+	}
+	if len(digits) == 0 || len(digits) > longestPlainInt || (digits[0] == '0' && len(digits) > 1) || text == "-0" {
+		return nil, false
+	}
+	for index := 0; index < len(digits); index++ {
+		if digits[index] < '0' || digits[index] > '9' {
+			return nil, false
+		}
+	}
+	number, err := strconv.Atoi(text)
+	return number, err == nil
+}
+
 func stringKeys(node *yaml.Node) bool {
 	for index := 0; index < len(node.Content); index += 2 {
 		key := node.Content[index]
-		if key.Kind != yaml.ScalarNode || key.ShortTag() != "!!str" {
+		if key.Kind != yaml.ScalarNode || key.ShortTag() != tagString {
 			return false
 		}
 	}

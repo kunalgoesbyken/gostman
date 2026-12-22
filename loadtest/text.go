@@ -14,12 +14,15 @@ func WriteText(out io.Writer, report Report) error {
 		fmt.Sprintf("requests      %d total, %d succeeded, %d failed (%d network, %d status >= %d)",
 			report.Total, report.Succeeded, report.Failed, report.NetworkErrors, report.StatusFailures, report.Config.FailureStatus),
 		fmt.Sprintf("duration      %.2f s%s", float64(report.DurationMs)/1000, stoppedNote(report)),
-		fmt.Sprintf("throughput    %.2f requests/s", report.RequestsPerSecond),
+		fmt.Sprintf("throughput    %.2f requests/s%s", report.RequestsPerSecond, targetNote(report)),
 		fmt.Sprintf("received      %d bytes", report.BytesReceived),
 		fmt.Sprintf("latency (ms)  min %.2f  mean %.2f  p50 %.2f  p90 %.2f  p95 %.2f  p99 %.2f  max %.2f",
 			report.Latency.MinMs, report.Latency.MeanMs, report.Latency.P50Ms, report.Latency.P90Ms,
 			report.Latency.P95Ms, report.Latency.P99Ms, report.Latency.MaxMs),
 		"status codes  " + statusLine(report.StatusCodes),
+	}
+	if report.LateStarts > 0 {
+		lines = append(lines, fmt.Sprintf("late starts   %d of %d requests started more than %d ms after their slot (worst %.2f ms); latency counts from the slot", report.LateStarts, report.Total, LateStartGrace.Milliseconds(), report.MostLateMs))
 	}
 	for _, sample := range report.ErrorSamples {
 		lines = append(lines, "error sample  "+sample)
@@ -42,6 +45,13 @@ func checkLine(check Check) string {
 		verdict = "FAILED"
 	}
 	return fmt.Sprintf("%-6s %s", verdict, check.Describe())
+}
+
+func targetNote(report Report) string {
+	if report.Config.RatePerSecond > 0 {
+		return fmt.Sprintf(" (target %d)", report.Config.RatePerSecond)
+	}
+	return ""
 }
 
 func stoppedNote(report Report) string {

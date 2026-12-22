@@ -23,7 +23,7 @@ const (
 	encodedAbsent = "null"
 
 	patternAllowance = time.Second
-	mostReused       = 8
+	mostReused       = 16
 )
 
 var (
@@ -45,6 +45,15 @@ type Reused struct {
 
 func Reuse(value any) *Reused {
 	return &Reused{value: value}
+}
+
+type Merged struct {
+	base *Reused
+	over any
+}
+
+func Merge(base *Reused, over any) *Merged {
+	return &Merged{base: base, over: over}
 }
 
 var compiled = sync.OnceValues(func() (*goja.Program, error) {
@@ -138,6 +147,9 @@ func (m *machine) decodeAll(arguments []any) ([]goja.Value, error) {
 }
 
 func (m *machine) decode(argument any) (goja.Value, error) {
+	if merged, ok := argument.(*Merged); ok && merged != nil {
+		return m.merge(merged)
+	}
 	reused, ok := argument.(*Reused)
 	if !ok || reused == nil {
 		return m.convert(argument)
@@ -154,6 +166,26 @@ func (m *machine) decode(argument any) (goja.Value, error) {
 	}
 	m.reused[reused] = value
 	return value, nil
+}
+
+func (m *machine) merge(merged *Merged) (goja.Value, error) {
+	base, err := m.decode(merged.base)
+	if err != nil {
+		return nil, err
+	}
+	over, err := m.convert(merged.over)
+	if err != nil {
+		return nil, err
+	}
+	combined := m.vm.NewObject()
+	for _, source := range []*goja.Object{base.ToObject(m.vm), over.ToObject(m.vm)} {
+		for _, key := range source.Keys() {
+			if err := combined.Set(key, source.Get(key)); err != nil {
+				return nil, err
+			}
+		}
+	}
+	return combined, nil
 }
 
 func (m *machine) convert(argument any) (goja.Value, error) {

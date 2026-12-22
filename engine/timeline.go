@@ -452,6 +452,9 @@ func (r *recorder) finish() *Timeline {
 }
 
 func (r *recorder) wrap(next http.RoundTripper) http.RoundTripper {
+	if r == nil {
+		return next
+	}
 	return tracedTransport{recorder: r, next: next}
 }
 

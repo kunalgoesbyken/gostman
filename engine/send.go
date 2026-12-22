@@ -79,6 +79,10 @@ func Send(ctx context.Context, r Request, policy Policy) Response {
 	return response
 }
 
+func SendLean(ctx context.Context, r Request, policy Policy) Response {
+	return exchange(ctx, r, policy, nil)
+}
+
 func send(ctx context.Context, r Request, policy Policy) Response {
 	timeline := newRecorder(policy.RevealSecrets)
 	response := exchange(ctx, r, policy, timeline)
@@ -115,7 +119,18 @@ func (s *exchangeSetup) perform(ctx context.Context, limit int64) Response {
 		return classify(ctx, err)
 	}
 	defer incoming.Body.Close()
+	if s.lean {
+		return drain(ctx, incoming, limit)
+	}
 	return collect(ctx, incoming, s.cookies, limit)
+}
+
+func drain(ctx context.Context, incoming *http.Response, limit int64) Response {
+	counted, err := io.Copy(io.Discard, io.LimitReader(incoming.Body, limit+1))
+	if err != nil {
+		return classify(ctx, err)
+	}
+	return Response{Status: incoming.Status, StatusCode: incoming.StatusCode, Size: min(counted, limit)}
 }
 
 func setupFailure(err error) Response {
@@ -169,6 +184,7 @@ type exchangeSetup struct {
 	sentRequest *SentRequest
 	simulation  *simulation
 	proxy       *ProxyUse
+	lean        bool
 }
 
 func newExchange(ctx context.Context, r Request, policy Policy, timeline *recorder) (*exchangeSetup, error) {
@@ -223,8 +239,11 @@ func newExchange(ctx context.Context, r Request, policy Policy, timeline *record
 		Transport:     authRoute(r, outgoing.URL, policy, timeline.wrap(policy.simulatedRoute(r.Options, profile, current, use))),
 		CheckRedirect: RedirectPolicy(r.Options.NoFollowRedirects, cookies.record),
 	}
-	setup := &exchangeSetup{request: outgoing, client: client, cookies: cookies, unresolved: prepared.Unresolved, sentRequest: sentRequestOf(prepared, outgoing, r), simulation: current, proxy: use}
-	if policy.RecordBody {
+	setup := &exchangeSetup{request: outgoing, client: client, cookies: cookies, unresolved: prepared.Unresolved, simulation: current, proxy: use, lean: timeline == nil}
+	if timeline != nil {
+		setup.sentRequest = sentRequestOf(prepared, outgoing, r)
+	}
+	if policy.RecordBody && timeline != nil {
 		setup.sent = sentBody(prepared.body, outgoing.Header.Get(headerContentType))
 	}
 	return setup, nil
