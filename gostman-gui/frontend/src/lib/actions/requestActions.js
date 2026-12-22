@@ -1,5 +1,6 @@
 import { getPreferences } from '../appearance/preferences'
 import { isUntouchedRequest, normalizeRequest } from '../request/request'
+import { nameOnFirstSave } from '../request/requestName'
 import { isRequestDirty } from '../request/requestChanges'
 import { requestAfterPast } from '../response/pastRequest'
 import { forgetKept, keepRequests, offerUndo } from '../tree/trashSession'
@@ -19,9 +20,10 @@ export function createRequestActions(ctx) {
   const { backend, store, activeTab, tabById, attempt, promptForName, cancelTab } = ctx
 
   async function saveTab(tabId) {
-    const saved = await backend.saveRequest(normalizeRequest(tabById(tabId).request))
+    const { request } = tabById(tabId)
+    const saved = await backend.saveRequest(normalizeRequest({ ...request, name: nameOnFirstSave(request) }))
     store().upsertRequest(saved)
-    store().updateTabRequest(tabId, { id: saved.id })
+    store().updateTabRequest(tabId, { id: saved.id, name: saved.name })
     store().patchTab(tabId, { pastRequest: null })
     store().showNotice(TEXT.saved(saved.name))
   }

@@ -1,17 +1,19 @@
+import { KeyRound } from "lucide-react"
 import { Field } from "../ui/field"
-import { FORM_COLUMN, PanelBody } from "../ui/panel"
+import { FORM_COLUMN, Notice, PanelBody } from "../ui/panel"
 import { Select } from "../ui/select"
 import { Textarea } from "../ui/textarea"
 import { SecretInput, TextInput } from "./AuthInputs"
 import { OAuthFields } from "./OAuthFields"
 import { lookup } from "../../lib/dataUtils"
 import { FOLDER_SETTINGS_TEXT as TEXT } from "../../lib/request/folderSettingsText"
-import { AUTH_INHERIT } from "../../lib/request/inheritance"
+import { AUTH_INHERIT, AUTH_NONE as SCOPE_NO_AUTH } from "../../lib/request/inheritance"
 import { AUTH_API_KEY, AUTH_BASIC, AUTH_BEARER, AUTH_OAUTH2 } from "../../lib/request/request"
 import { isDesktopApp } from "../../lib/shell/platform"
 import { FIELD_AREA, FIELD_SECRET, FIELD_SELECT, SCHEMES } from "../../lib/auth/authSchemes"
 import { AUTH_TEXT } from "../../lib/auth/authText"
 import { AUTH_METHODS, AUTH_NONE } from "../../lib/auth/authTypes"
+import { LINK_BUTTON } from "../ui/interactive"
 
 const IN_HEADER = "header"
 const IN_QUERY = "query"
@@ -113,13 +115,25 @@ function authNote(auth, inheritance, hasFields) {
   return inheritance?.noAuthNote || AUTH_TEXT.noAuthNote
 }
 
-export function AuthPanel({ auth, tokenRequest, actions, inheritance, onChange }) {
+function UnusedInheritance({ source, onUse }) {
+  return (
+    <p className="text-xs text-warning">
+      {TEXT.notInherited(source)}{" "}
+      <button type="button" className={LINK_BUTTON} onClick={onUse}>{TEXT.inheritInstead}</button>
+    </p>
+  )
+}
+
+const isUnusedInheritance = (auth, inheritance) => Boolean(inheritance?.warnsUnused && inheritance.source && inheritance.sourceType !== SCOPE_NO_AUTH && auth.type === inheritance.noAuthValue)
+
+export function AuthPanel({ auth, tokenRequest, actions, inheritance, hasLostSecret = false, onChange }) {
   const onFieldChange = (field) => (value) => onChange({ ...auth, [field]: value })
   const scheme = lookup(SCHEMES, auth.type)
   const TypeFields = lookup(FIELDS_BY_TYPE, auth.type)
 
   return (
     <PanelBody className="h-full">
+      {hasLostSecret && <Notice tone="warning" icon={KeyRound} edge="border-0" className="px-0">{AUTH_TEXT.secretNotKept}</Notice>}
       <div className={FORM_COLUMN}>
         <Field label={AUTH_TEXT.type}>
           <Select value={auth.type} onChange={(event) => onFieldChange("type")(event.target.value)}>
@@ -133,6 +147,7 @@ export function AuthPanel({ auth, tokenRequest, actions, inheritance, onChange }
         <p className="pt-1 text-xs text-muted-foreground">
           {authNote(auth, inheritance, Boolean(TypeFields || scheme))}
         </p>
+        {isUnusedInheritance(auth, inheritance) && <UnusedInheritance source={inheritance.source} onUse={() => onFieldChange("type")(AUTH_INHERIT)} />}
         {scheme?.note && <p className="text-xs text-muted-foreground">{scheme.note}</p>}
         {scheme?.webNote && !isDesktopApp() && <p className="text-xs text-muted-foreground">{scheme.webNote}</p>}
       </div>

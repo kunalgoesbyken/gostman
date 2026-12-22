@@ -20,6 +20,7 @@ import { SegmentedControl } from "../ui/segmented"
 import { OverflowTabsList, Tabs } from "../ui/tabs"
 import { countPassed, hasTestOutput } from "./TestResults"
 import { UnresolvedNotice } from "../variables/UnresolvedNotice"
+import { ResponseHint } from "./ResponseHint"
 import { useClipboardCopy } from "../../hooks/useClipboardCopy"
 import { useUsesHostedRelay } from "../../lib/storage/relay"
 import { BlockedActions } from "./ErrorActions"
@@ -366,6 +367,8 @@ export const ResponsePanel = memo(function ResponsePanel({ tabId, response, hist
           )}
 
           {isOpen && <UnresolvedNotice response={shown} tabId={tabId} />}
+
+          {isOpen && !past && <ResponseHint response={shown} tabId={tabId} />}
 
           {showsBody && isLarge && view !== 'table' && formatted.status !== FORMAT_DONE && (
             <LargeBodyNotice size={formatBytes(shown.size)} canFormat={canFormat} formatted={formatted} onFormat={format} />

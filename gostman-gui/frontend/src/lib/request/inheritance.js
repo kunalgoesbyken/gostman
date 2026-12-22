@@ -1,6 +1,6 @@
 import { NO_AUTH, NO_SCRIPTS, activeKinds, hasActiveContent, withoutFileContent } from '../secrets/activeContent'
 import { FOLDER_SETTINGS_TEXT as TEXT } from './folderSettingsText'
-import { AUTH_OAUTH2, normalizeAuth } from './request'
+import { AUTH_INHERIT, AUTH_OAUTH2, normalizeAuth } from './request'
 import { parseRows } from './rows'
 import { normalizeNetworkConditions } from '../conditions/conditions'
 import { normalizeProxy } from '../proxy/proxy'
@@ -11,7 +11,8 @@ import { folderChain } from '../variables/variableScopes'
 import { collectionIdOf, holdsCollections, isCollectionRoot } from '../variables/environmentScope'
 import { stringOr } from '../dataUtils'
 
-export const AUTH_INHERIT = 'inherit'
+export { AUTH_INHERIT }
+export const SETTINGS_AUTH_TAB = 'auth'
 export const AUTH_NONE = 'none'
 export const ROOT_SETTINGS_ID = ''
 const EMPTY_ROWS = '{}'

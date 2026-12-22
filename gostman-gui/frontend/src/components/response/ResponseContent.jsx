@@ -65,7 +65,7 @@ export function ResponseContent({ activeTab, tabId, shown, past, loading, calls,
   if (!shown) return <FeatureEmpty surface="response" icon={FileText} title={RESPONSE_TEXT.noResponseTitle} description={RESPONSE_TEXT.noResponseDescription} />
   if (activeTab === TAB_REQUEST && hasRequest) return <Suspense fallback={null}><SentRequestTab view={sentView} sent={shown.sent} onSaveSent={past ? undefined : onSaveSent} /></Suspense>
   if (activeTab === TAB_TIMELINE && hasTimeline) return <Suspense fallback={null}><TimelineTab timeline={shown.timeline} simulated={shown.simulated} proxy={shown.proxy} /></Suspense>
-  if (shown.error) return <ErrorBody response={shown} onExplain={onExplain} onTrust={onTrust} onRetry={past ? undefined : onRetry} />
+  if (shown.error) return <ErrorBody response={shown} tabId={tabId} onExplain={onExplain} onTrust={onTrust} onRetry={past ? undefined : onRetry} />
   if (activeTab === TAB_TESTS && showsTests) return <TestResults tests={tests} />
   if (activeTab === TAB_CONSOLE) return <ConsolePanel />
   if (activeTab === TAB_VISUALIZE && tests?.visualization) return <VisualizeTab html={tests.visualization} />

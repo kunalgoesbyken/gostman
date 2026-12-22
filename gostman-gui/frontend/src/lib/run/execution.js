@@ -6,7 +6,7 @@ import { inheritedAuthSource, layersOf, lineageOf, withInheritance } from '../re
 import { LOCAL_COMMAND_TEXT, needsApproval } from '../secrets/localCommands'
 import { isLocalCommand, isMcpRequest } from '../mcp/mcp'
 import { mcpOutputChecks } from '../mcp/mcpOutput'
-import { withFreshToken } from '../auth/oauth'
+import { isRefusedToken, sentToken, withFreshToken, withRenewedToken } from '../auth/oauth'
 import { withBoundedWait } from '../appearance/preferences'
 import { RESTRICTED_ERROR, failureResponse } from '../response/response'
 import { isStreamRequest } from '../realtime/sse'
@@ -25,7 +25,7 @@ import { applyRequestEdits, extractInSandbox, requestSubject, responseSubject, r
 import { acceptedCookies, scriptCookies } from '../scripting/scriptCookies'
 import { scriptedRequest } from '../scripting/subjects'
 import { rememberResolved } from '../secrets/resolvedSecrets'
-import { UNAVAILABLE_ERROR, incompleteTextOf } from '../response/responseError'
+import { SIGN_IN_ERROR, UNAVAILABLE_ERROR, incompleteTextOf } from '../response/responseError'
 import { placeholderNames } from '../variables/placeholders'
 import { withoutBodyComments } from '../json/jsonc'
 import { blockedMessage, generatedTexts, generationsFor, sentVariables } from '../variables/requestVariables'
@@ -252,6 +252,8 @@ async function loadModules(backend, steps) {
   }
 }
 
+const isPlainSend = (request) => ![isSampleRequest, isGrpcRequest, isMcpRequest, isStreamRequest].some((isOther) => isOther(request))
+
 function transportFor(backend, request, onProgress) {
   if (isSampleRequest(request)) return sampleTransport
   if (isGrpcRequest(request)) return backend.invokeGrpc
@@ -261,17 +263,20 @@ function transportFor(backend, request, onProgress) {
   return backend.send
 }
 
-async function renewAuth(backend, state, request, lineage, variables) {
+async function renewAuth(backend, state, request, lineage, variables, renew = withFreshToken) {
   const source = inheritedAuthSource(request.auth, lineage)
   const environmentId = environmentFor(state(), request)?.id || ''
   if (!source) {
-    const renewed = await withFreshToken(backend, request, variables, environmentId)
-    return { request: renewed, outgoing: renewed }
+    const renewed = await renew(backend, request, variables, environmentId)
+    return { request: renewed, outgoing: renewed, isRenewed: renewed !== request, environmentId }
   }
-  const outgoing = await withFreshToken(backend, { ...request, auth: source.settings.auth }, variables, environmentId)
-  if (outgoing.auth !== source.settings.auth) state().updateScopeSettings(source.id, { auth: outgoing.auth })
-  return { request, outgoing }
+  const outgoing = await renew(backend, { ...request, auth: source.settings.auth }, variables, environmentId)
+  const isRenewed = outgoing.auth !== source.settings.auth
+  if (isRenewed) state().updateScopeSettings(source.id, { auth: outgoing.auth })
+  return { request, outgoing, isRenewed, environmentId }
 }
+
+const authFailureKind = (error) => (error.kind === SIGN_IN_ERROR ? SIGN_IN_ERROR : CONFIG_ERROR)
 
 async function resolveRequest(backend, state, original, lineage, trace, prompts) {
   const failure = (request, message, kind = CONFIG_ERROR) => ({ failure: { request, message, kind } })
@@ -309,7 +314,7 @@ export async function prepareOutgoing(backend, state, original) {
     const renewal = await renewAuth(backend, state, resolved.request, lineage, variables)
     return { request: withInheritance(state(), renewal.outgoing), variables, referenced: resolved.referenced, auth: renewal.request.auth }
   } catch (error) {
-    return { error: error.message, kind: CONFIG_ERROR }
+    return { error: error.message, kind: authFailureKind(error) }
   }
 }
 
@@ -404,21 +409,43 @@ export function createExecutor(backend, { state, boundWaits = false }) {
     try {
       renewal = await renewAuth(backend, state, request, lineage, variablesText(state, request, referenced))
     } catch (error) {
-      return stop(request, error.message)
+      return stop(request, error.message, authFailureKind(error))
     }
     if (signal.aborted) return cancelled(request)
     request = renewal.request
-    const { outgoing } = renewal
+    let { outgoing } = renewal
 
     if (isLocalCommand(outgoing) && needsApproval(backend, outgoing, variablesText(state, outgoing))) return stop(request, LOCAL_COMMAND_TEXT.notApproved)
 
     const server = serverOf(outgoing.url, variablesText(state, request, referenced))
     const isUnverified = Boolean(original.unverifiedServer) && server === original.unverifiedServer
-    const transmitted = isUnverified ? withoutVerification(outgoing, server) : outgoing
-    const transmit = () => transportFor(backend, outgoing, onProgress)(sendId, sentAs(withInheritance(state(), transmitted)), variablesText(state, request, referenced), state().cookies)
-    const response = await trace.timed(exchangeEntry(ENTRY_KINDS.REQUEST, outgoing), transmit)
+    const exchange = async (target) => {
+      const transmitted = isUnverified ? withoutVerification(target, server) : target
+      const transmit = () => transportFor(backend, target, onProgress)(sendId, sentAs(withInheritance(state(), transmitted)), variablesText(state, request, referenced), state().cookies)
+      const received = await trace.timed(exchangeEntry(ENTRY_KINDS.REQUEST, target), transmit)
+      if (!target.options?.discardCookies) state().storeCookies(received.cookies || [])
+      return received
+    }
+    let response = await exchange(outgoing)
+    let isTokenNew = renewal.isRenewed
+    const isSameEnvironment = () => (environmentFor(state(), request)?.id || '') === renewal.environmentId
+    if (!isTokenNew && isSameEnvironment() && isPlainSend(outgoing) && isRefusedToken(outgoing, response)) {
+      try {
+        const refused = sentToken(outgoing.auth.oauth2)
+        const renewWithoutRepeating = (api, unsent, variables, environmentId) => withRenewedToken(api, unsent, variables, environmentId, refused)
+        renewal = await renewAuth(backend, state, request, lineageOf(state(), original.folderId), variablesText(state, request, referenced), renewWithoutRepeating)
+      } catch (error) {
+        return stop(request, error.message, authFailureKind(error))
+      }
+      if (signal.aborted) return cancelled(request)
+      if (isSameEnvironment()) {
+        request = renewal.request
+        outgoing = renewal.outgoing
+        isTokenNew = true
+        response = await exchange(outgoing)
+      }
+    }
     let contractRun = null
-    if (!outgoing.options?.discardCookies) state().storeCookies(response.cookies || [])
     const extraction = response.incomplete ? null : await applyExtractors(state, request, response)
     if (extraction?.error) runs.push(extractionRun(extraction))
     request = withoutGiven(request, writtenNames(extraction?.written))
@@ -443,7 +470,7 @@ export function createExecutor(backend, { state, boundWaits = false }) {
     const requiredEmpty = emptyRequiredNames(layers, usedVariableNames([withoutBodyComments(request), lineage.map(({ settings }) => settings)]))
     const resolvedUrl = shownUrl(response.url, layers, outgoing.auth)
     const environment = environmentFor(state(), request)?.name ?? ''
-    return { auth: request.auth, response: { ...withSentRequest(response, { resolved: layers, auth: outgoing.auth, environment }), ...(requiredEmpty.length > 0 && { requiredEmpty }) }, tests: report(runs), extraction, resolvedUrl, operation: contractRun?.operation || '', spec: contractRun?.spec || '', sent: { request: outgoing, variables: variablesText(state, request, referenced), server, isUnverified } }
+    return { auth: request.auth, response: { ...withSentRequest(response, { resolved: layers, auth: outgoing.auth, environment }), ...(requiredEmpty.length > 0 && { requiredEmpty }), ...(isTokenNew && { tokenRenewed: true }) }, tests: report(runs), extraction, resolvedUrl, operation: contractRun?.operation || '', spec: contractRun?.spec || '', sent: { request: outgoing, variables: variablesText(state, request, referenced), server, isUnverified } }
   }
 
   return async function execute(original, sendId, prompts = askEveryTime, onProgress = null) {

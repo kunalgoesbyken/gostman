@@ -50,6 +50,7 @@
     "expiredImplicit": "Expired {{expiry}}. The implicit grant cannot renew a token, so choose Get token to sign in again.",
     "signInNeeded": "This request needs an OAuth 2 token. Open the Auth tab and choose Get token.",
     "signInForEnvironment": "The OAuth 2 token was fetched with another environment, so it is not sent. Open the Auth tab and choose Get token to sign in for this environment.",
+    "signInEnded": "Your sign-in has ended. The provider refused to renew the token ({{reason}}). Open the Auth tab and choose Get token to sign in again.",
     "deviceExpired": "The device code expired before the sign-in finished. Get a token again.",
     "cancelled": "The sign-in was cancelled.",
     "popup": {

@@ -1,4 +1,4 @@
-import { UNAVAILABLE_ERROR, messageOf } from '../response/responseError'
+import { SIGN_IN_ERROR, UNAVAILABLE_ERROR, messageOf } from '../response/responseError'
 import { RESTRICTED_ERROR, failureResponse } from '../response/response'
 import { applyExtractors } from '../run/execution'
 import { confirmProtected } from '../run/protectedGuard'
@@ -16,7 +16,7 @@ import { WORKSPACE_ACTIONS_TEXT as TEXT } from '../workspaceActionsText'
 import { nextSendSequence } from './context'
 
 const CONFIG_ERROR = 'config'
-const UNRECORDED_ERRORS = [CONFIG_ERROR, 'script', 'cancelled', RESTRICTED_ERROR, UNAVAILABLE_ERROR]
+const UNRECORDED_ERRORS = [CONFIG_ERROR, SIGN_IN_ERROR, 'script', 'cancelled', RESTRICTED_ERROR, UNAVAILABLE_ERROR]
 
 const RECEIVE_INTERVAL_MS = 120
 
