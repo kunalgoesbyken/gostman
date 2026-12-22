@@ -27,7 +27,12 @@ import {
   DiffSpecs,
   OpenAPI,
   OpenWorkspace,
+  DiskChangedWhileAway,
+  ForgetSecrets,
+  OpenDataFolder,
   ParseCurl,
+  RelocateWorkspace,
+  RestoreNewestBackup,
   TestProxy,
   PickFile,
   PickWorkspaceFolder,
@@ -94,6 +99,7 @@ import { createStorageGate } from './storageGate'
 import { localRecords } from '../storage/storage'
 
 const DISK_CHANGED_EVENT = 'workspace:changed'
+const REACH_CHANGED_EVENT = 'workspace:reach'
 
 async function saveRequests(requests) {
   const saved = await SaveRequests(requests)
@@ -170,6 +176,8 @@ export const desktopBackend = {
   saveEnvironments: (environments, activeId) => SaveEnvironments(environments, activeId),
   saveScopes: (globals, activeGlobalId, collectionVariables, collectionVariablesMeta) => SaveScopes(globals, activeGlobalId, collectionVariables, collectionVariablesMeta),
   saveCollectionSettings: (settings) => SaveCollectionSettings(settings),
+  forgetSecrets: (secrets) => ForgetSecrets(secrets),
+  recovery: { restoreNewest: () => RestoreNewestBackup(), openDataFolder: () => OpenDataFolder() },
   shareOrder: () => ShareSiblingOrder(),
   saveCookies: (cookies) => SaveCookies(JSON.stringify(cookies)),
   setUnsavedWork: (unsaved) => SetUnsavedWork(unsaved),
@@ -211,6 +219,9 @@ export const desktopBackend = {
     scriptModules: () => ScriptModules(),
     change: storageGate.during,
     onDiskChange: (listener) => EventsOn(DISK_CHANGED_EVENT, listener),
+    onReachChange: (listener) => EventsOn(REACH_CHANGED_EVENT, listener),
+    relocate: (path) => RelocateWorkspace(path),
+    diskChangedWhileAway: () => DiskChangedWhileAway(),
     git: desktopGit,
     comments: desktopComments,
   },

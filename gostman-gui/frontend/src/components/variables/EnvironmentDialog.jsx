@@ -26,6 +26,7 @@ import { extendCandidates, isProtectedEnvironment, resolveChain } from "../../li
 import { collectionFolders, environmentGroups, holdsCollections, scopeForNew, variableHolderFor } from "../../lib/variables/environmentScope"
 import { useEnvironmentChoice } from "../../hooks/useEnvironmentChoice"
 import { deleteEnvironment } from "../../lib/tree/trashSession"
+import { GAP_ENVIRONMENT, GAP_GLOBAL, gapNames } from "../../lib/secrets/forgetSecrets"
 import { createEnvironment, useAppStore } from "../../store/appStore"
 import { RowButton } from "../ui/interactive"
 import { LastChangeLine } from "../git/LastChangeLine"
@@ -124,6 +125,7 @@ function EnvironmentEditor({ git, scope, environment, environments, isActive, sc
   const isOffered = !scoping || scoping.offered.some((candidate) => candidate.id === environment.id)
   const owner = scoping?.folders.find((folder) => folder.id === environment.folderId)
   const folders = scoping?.folders
+  const missing = useAppStore((s) => gapNames(s.secretGaps, scope === SCOPE_GLOBAL ? GAP_GLOBAL : GAP_ENVIRONMENT, environment.id))
   const { chain, problem } = resolveChain(environments, environment, folders)
   const inherited = inheritedEntries(chain, rows)
 
@@ -180,7 +182,7 @@ function EnvironmentEditor({ git, scope, environment, environments, isActive, sc
       <SearchField value={query} onChange={setQuery} placeholder={TEXT.search} />
       {problem && <Notice edge="border-b" tone="warning" role="status">{TEXT.describeProblem(problem)}</Notice>}
       {!secrets && rows.some((row) => row.ref) && <Notice edge="border-b" tone="warning">{SECRETS_TEXT.webReferences}</Notice>}
-      <EnvironmentTable rows={rows} query={query} features={ENVIRONMENT_FEATURES} secrets={secrets} draftName={pendingVariable} inherited={inherited} onChange={editRows} />
+      <EnvironmentTable rows={rows} query={query} features={ENVIRONMENT_FEATURES} secrets={secrets} draftName={pendingVariable} inherited={inherited} missing={missing} onChange={editRows} />
     </>
   )
 }

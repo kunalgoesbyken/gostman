@@ -36,6 +36,8 @@ const (
 var (
 	ErrNotEmpty    = errors.New("the folder already contains files")
 	ErrNoWorkspace = errors.New("the folder is not a Gostman workspace")
+
+	ErrUnreachable = errors.New("the workspace folder cannot be reached")
 )
 
 type requestEntry struct {
@@ -219,11 +221,11 @@ func Create(root string, collection Collection) (*Workspace, error) {
 	if err := os.MkdirAll(absolute, dirPermissions); err != nil {
 		return nil, err
 	}
-	manifest, err := encodeManifest()
+	manifest, err := encodeNewManifest()
 	if err != nil {
 		return nil, err
 	}
-	if err := (disk{root: absolute}).write(ManifestName, manifest); err != nil {
+	if err := (disk{root: absolute}).put(ManifestName, manifest); err != nil {
 		return nil, err
 	}
 	if _, err := WriteGitignore(absolute); err != nil {
@@ -323,9 +325,16 @@ func (w *Workspace) Notes() []Problem {
 	return append([]Problem{}, w.notes...)
 }
 
+func (w *Workspace) Reachable() bool {
+	return hasManifest(w.disk.root)
+}
+
 func (w *Workspace) Reload() error {
 	w.mu.Lock()
 	defer w.mu.Unlock()
+	if err := w.disk.requireWorkspace(); err != nil {
+		return err
+	}
 	scan := newScanner(w.disk)
 	if err := scan.run(); err != nil {
 		return err

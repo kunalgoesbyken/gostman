@@ -48,6 +48,8 @@
     "required": "Required",
     "requiredHint": "A required variable that is empty or not defined is listed next to the response when a request that uses it is sent.",
     "valueLines": "Press Shift+Enter to add a line, for a JSON or XML document",
+    "noValueHere": "No value on this computer",
+    "noValueTitle": "This secret's value is kept on the computer where it was entered. Type it here to use it on this computer.",
     "openEditor": "Open in editor",
     "editorTitle": "Value of {{name}}",
     "documentType": "Document type",

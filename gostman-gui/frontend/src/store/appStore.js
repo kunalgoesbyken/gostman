@@ -10,6 +10,7 @@ import { APP_VERSION } from '../lib/appVersion'
 import { messageOf } from '../lib/response/responseError'
 import { updatedNotice } from '../lib/features/updatedNotice'
 import { ENVIRONMENT_TEXT } from '../lib/variables/environmentText'
+import { REACH_IDLE } from '../lib/storage/unsavedEdits'
 import { DEFAULT_SETTINGS, normalizeSettings } from '../lib/auth/network'
 import { AUTH_INHERIT, AUTH_NONE, inheritedAuthLayer, isBlankScope, normalizeFolder, normalizeScopeSettings, updatedScope } from '../lib/request/inheritance'
 import { normalizeRequest } from '../lib/request/request'
@@ -214,6 +215,10 @@ const restoreEnvironments = (data) => {
     ? environments
     : [{ ...createEnvironment(ENVIRONMENT_TEXT.defaultName, data.variables || EMPTY_VARIABLES), id: DEFAULT_ENVIRONMENT_ID }]
 }
+
+const NO_SECRET_GAPS = {}
+
+const restoreSecretGaps = (raw) => (isPlainObject(raw) ? raw : NO_SECRET_GAPS)
 
 const mapEnvironment = (state, id, update) => ({
   environments: state.environments.map((environment) => (environment.id === id ? update(environment) : environment)),
@@ -441,6 +446,9 @@ export const useAppStore = create(
         ...createDialogSlice(set, get, initialSeenVersion()),
         ...createRunSlice(set),
         hydrated: false,
+        loadCount: 0,
+        reachState: REACH_IDLE,
+        secretGaps: NO_SECRET_GAPS,
         isRestricted: false,
         requests: [],
         folders: [],
@@ -493,6 +501,8 @@ export const useAppStore = create(
           const tabs = data.restricted ? reconciled : withoutRestrictedTabResults(reconciled)
           return {
             hydrated: true,
+            loadCount: state.loadCount + 1,
+            secretGaps: restoreSecretGaps(data.secretGaps),
             isRestricted: Boolean(data.restricted),
             requests,
             folders,
@@ -516,6 +526,7 @@ export const useAppStore = create(
         }),
 
         suspendPersistence: () => set({ hydrated: false }),
+        setReachState: (reachState) => set({ reachState }),
         enterWorkspace: (status) => set((state) => enterWorkspace(state, status, () => ({
           tabs: [FIRST_TAB], activeTabId: FIRST_TAB.id, nextTabId: 2, requests: [],
         }))),

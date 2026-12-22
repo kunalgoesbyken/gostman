@@ -21,6 +21,11 @@ const (
 	occupiedFolder  = "this folder and its gostman folder already have files; choose an empty folder to save the collection to"
 	nestedNotice    = "%s already holds other files, so the collection is kept in its %s folder."
 	missingFolder   = "this folder no longer exists"
+	notWorkspace    = "that folder is not a Gostman workspace"
+	differentFolder = "that folder is a different workspace: its id does not match the one that was open"
+	listedFolder    = "that folder is already in your workspace list; open it from there"
+	folderIsBack    = "the folder is back at its old place, so nothing was changed"
+	notConfirmed    = "nothing was changed"
 	noFolderChosen  = "choose a folder first"
 	fallbackNotice  = "The folder %s could not be opened: %v. The collection saved on this computer is shown instead."
 	untrustedFiles  = "this folder is not trusted yet, so its requests cannot read files; trust the folder first"
@@ -39,6 +44,8 @@ type WorkspaceStatus struct {
 	Workspaces []WorkspaceEntry    `json:"workspaces"`
 	Problems   []workspace.Problem `json:"problems"`
 	Notice     string              `json:"notice"`
+
+	Unreachable bool `json:"unreachable"`
 }
 
 func trust(memory *workspaceMemory) {
@@ -184,6 +191,13 @@ func (s folderStore) shareOrder() error {
 	return s.folder.MarkSharedOrder()
 }
 
+func requireReachableFolder() error {
+	if folder := openFolder(); folder != nil && !folder.Reachable() {
+		return fmt.Errorf("%w: %s", workspace.ErrUnreachable, folder.Root())
+	}
+	return nil
+}
+
 func openFolder() *workspace.Workspace {
 	if store, isFolder := storage.current().(folderStore); isFolder {
 		return store.folder
@@ -199,11 +213,15 @@ func currentStatus() (WorkspaceStatus, error) {
 	status := WorkspaceStatus{Workspaces: workspaceEntries(state), Problems: []workspace.Problem{}, Notice: storage.takeNotice()}
 	if folder := openFolder(); folder != nil {
 		status.Path, status.Name, status.Problems = folder.Root(), state.displayName(folder.Root()), folder.Problems()
+		status.Unreachable = !folder.Reachable()
 	}
 	return status, nil
 }
 
 func activate(folder *workspace.Workspace) (WorkspaceStatus, error) {
+	if err := bindSecretScope(folder); err != nil {
+		return WorkspaceStatus{}, err
+	}
 	if err := mutateWorkspaceState(func(state *workspaceState) { state.open(folder.Root()) }); err != nil {
 		return WorkspaceStatus{}, err
 	}
@@ -223,7 +241,10 @@ func createTrusted(path string) (*workspace.Workspace, error) {
 	if err != nil {
 		return nil, err
 	}
-	return folder, folderStore{folder: folder}.remember(trust)
+	return folder, folderStore{folder: folder}.remember(func(memory *workspaceMemory) {
+		trust(memory)
+		memory.SecretScope = ownScope(folder)
+	})
 }
 
 func placement(path string) (string, workspace.State, error) {
@@ -344,18 +365,23 @@ func (a *App) SaveCollectionToFolder(path string) (WorkspaceStatus, error) {
 	if err != nil {
 		return WorkspaceStatus{}, err
 	}
-	if err := vault.keep(folder.Root(), secrets); err != nil {
+	scope, err := chosenScope(folder)
+	if err != nil {
 		return WorkspaceStatus{}, err
 	}
-	if err := vault.keep(folder.Root()+sharedVariablesScope, sharedSecrets); err != nil {
+	if err := vault.keep(scope, secrets); err != nil {
 		return WorkspaceStatus{}, err
 	}
-	if err := vault.keep(folder.Root()+folderVariablesScope, folderSecrets); err != nil {
+	if err := vault.keep(scope+sharedVariablesScope, sharedSecrets); err != nil {
+		return WorkspaceStatus{}, err
+	}
+	if err := vault.keep(scope+folderVariablesScope, folderSecrets); err != nil {
 		return WorkspaceStatus{}, err
 	}
 	store := folderStore{folder: folder}
 	err = store.remember(func(memory *workspaceMemory) {
 		trust(memory)
+		memory.SecretScope = scope
 		memory.ActiveEnvironmentId = data.ActiveEnvironmentId
 		memory.keepTokens(data.Requests)
 		memory.keepCollapsed(data.Folders)
@@ -459,16 +485,20 @@ func (a *App) AttachmentSize(path string) (int64, error) {
 	return info.Size(), nil
 }
 
-func (a *App) confirmTrust(root string) (bool, error) {
+func (a *App) agrees(title, message string) (bool, error) {
 	answer, err := wailsruntime.MessageDialog(a.context(), wailsruntime.MessageDialogOptions{
 		Type:          wailsruntime.QuestionDialog,
-		Title:         trustTitle,
-		Message:       fmt.Sprintf(trustMessage, root),
+		Title:         title,
+		Message:       message,
 		Buttons:       []string{answerYes, answerNo},
 		DefaultButton: answerNo,
 		CancelButton:  answerNo,
 	})
 	return answer == answerYes, err
+}
+
+func (a *App) confirmTrust(root string) (bool, error) {
+	return a.agrees(trustTitle, fmt.Sprintf(trustMessage, root))
 }
 
 func (a *App) TrustWorkspace() error {
@@ -491,6 +521,80 @@ func (a *App) CloseWorkspace() (WorkspaceStatus, error) {
 		return WorkspaceStatus{}, err
 	}
 	storage.use(appDataStore{})
+	return currentStatus()
+}
+
+func isSameFolder(a, b string) bool {
+	if a == b {
+		return true
+	}
+	first, err := os.Stat(a)
+	if err != nil {
+		return false
+	}
+	second, err := os.Stat(b)
+	return err == nil && os.SameFile(first, second)
+}
+
+func checkMove(from string, folder *workspace.Workspace) error {
+	state, err := readWorkspaceState()
+	if err != nil {
+		return err
+	}
+	to := folder.Root()
+	if _, remembered := state.Folders[to]; remembered || state.isKnown(to) || state.isPinned(to) {
+		return errors.New(listedFolder)
+	}
+	id, isShared := strings.CutPrefix(scopeOfFolder(from), sharedScopePrefix)
+	if isShared && folder.ID() != id {
+		return errors.New(differentFolder)
+	}
+	if moveQuestion == nil || !moveQuestion(from, to) {
+		return errors.New(notConfirmed)
+	}
+	return nil
+}
+
+func (a *App) RelocateWorkspace(path string) (WorkspaceStatus, error) {
+	old := openFolder()
+	if old == nil {
+		return WorkspaceStatus{}, errNoOpenWorkspace
+	}
+	chosen, err := chosenFolder(path)
+	if err != nil {
+		return WorkspaceStatus{}, err
+	}
+	target, state, err := placement(chosen)
+	if err != nil {
+		return WorkspaceStatus{}, err
+	}
+	if state != workspace.Existing {
+		return WorkspaceStatus{}, errors.New(notWorkspace)
+	}
+	folder, err := workspace.Open(target)
+	if err != nil {
+		return WorkspaceStatus{}, err
+	}
+	from := old.Root()
+	if isSameFolder(from, folder.Root()) {
+		folder = old
+		if err := old.Reload(); err != nil {
+			return WorkspaceStatus{}, err
+		}
+	} else {
+		if old.Reachable() {
+			return WorkspaceStatus{}, errors.New(folderIsBack)
+		}
+		if err := checkMove(from, folder); err != nil {
+			return WorkspaceStatus{}, err
+		}
+		if err := mutateWorkspaceState(func(state *workspaceState) { state.relocate(from, folder.Root()) }); err != nil {
+			return WorkspaceStatus{}, err
+		}
+		storage.use(folderStore{folder: folder})
+	}
+	diskWatch.compareAway(folder.Root())
+	diskWatch.forget()
 	return currentStatus()
 }
 

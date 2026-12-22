@@ -217,6 +217,12 @@ Choosing the button opens a menu. The shortcut for it is shown in the button too
 - **This computer (no folder)** switches back to app storage.
 - **Pinned** and **Recent** list the folders you opened. A folder that no longer exists is marked **Folder not found**.
 - Choosing a folder switches to it and keeps the tabs of the current workspace.
+- When the open folder is moved, renamed or its drive goes away, a bar above the request says that it cannot be found. Nothing is written to the old place and your unsaved changes stay in the app. **Locate** lets you pick the folder's new place (its trust, saved tokens and secret values come with it; a folder with another workspace id, or one already in your workspace list, is refused, and Gostman asks before it hands them over) and **Close folder** leaves it. A folder that is missing for a few seconds, for example during a `git checkout`, raises no bar. When the folder is back, by itself or through Locate, Gostman compares its files with how they were before it went away, by content and not by file time:
+  - Nothing was edited in the app: the files are loaded and nothing is written.
+  - You edited in the app and the files are as they were: your edits are saved.
+  - Both changed: a bar asks **Load the files** or **Keep my edits**. Nothing is written until you choose, and edits made while the bar is up are not saved over the files.
+  
+  Request tabs with unsaved changes stay open in all three cases.
 - Each folder has buttons to **Pin** or **Unpin**, **Rename** (only the name in the list changes, not the folder on disk), **Show in file explorer** and, for folders other than the current one, **Remove from list**. Removing a folder from the list leaves its files on disk and forgets its trust and saved tokens.
 
 The footer of the menu has these actions:
@@ -365,7 +371,7 @@ That is what makes them safe to merge: two people who comment on the same reques
 
 Deleting a request, a folder, an environment, a flow or an API spec keeps a copy in **Recently deleted**, opened from the command palette. This holds for every item of a multiple selection and when two deletes happen at the same time. If the bin cannot be written, for example because the disk is full, nothing is deleted and a message says why. After a delete, a short message offers **Undo**, which restores what was just deleted. The bin keeps at most 500 items, so one delete of more items than that is refused. Each row shows what it was, when it was deleted and how many days are left; **Restore** puts it back (a request goes back into its folder if that folder still exists, a folder takes back the requests and subfolders it held when they are still where it left them) and the trash button removes it for good. **Empty bin** removes everything. Items are purged 30 days after deletion, the next time the bin is read or written.
 
-The bin belongs to the storage you are using: the app data folder, a folder workspace (kept in `.gostman/trash/`, which has its own `.gitignore` so it never reaches Git) or the browser. Secret values are never copied into it; a restored secret variable keeps its secret mark and comes back empty. Deleting everything with **Delete all data** also clears the bin.
+The bin belongs to the storage you are using: the app data folder, a folder workspace (kept in `.gostman/trash/`, which has its own `.gitignore` so it never reaches Git) or the browser. Secret values are never copied into it. They stay in the keychain for 30 days after you delete the environment, so a restored environment finds its secret values again on this computer within that time; after that, or on another computer, a restored secret variable keeps its secret mark and comes back with no value. Deleting everything with **Delete all data** also clears the bin.
 
 ## What is desktop-only
 

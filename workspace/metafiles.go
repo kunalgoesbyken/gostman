@@ -13,7 +13,7 @@ const (
 )
 
 var (
-	manifestKeys    = []string{"format", "version"}
+	manifestKeys    = []string{"format", "version", "id"}
 	folderKeys      = append([]string{"id", "name", "order", "color", "tags", "variables", "collectionVariables", "collectionVariablesMeta"}, settingsKeys...)
 	environmentKeys = []string{"id", "name", "order", "color", "extends", "variables", "meta", "protected"}
 )
@@ -42,6 +42,18 @@ func encodeManifest() ([]byte, error) {
 	root := mappingNode()
 	setField(root, "format", nodeBuilder{}.text(FormatName))
 	setField(root, "version", integerNode(FormatVersion))
+	return encodeDocument(root)
+}
+
+func encodeNewManifest() ([]byte, error) {
+	id, err := newWorkspaceId()
+	if err != nil {
+		return nil, err
+	}
+	root := mappingNode()
+	setField(root, "format", nodeBuilder{}.text(FormatName))
+	setField(root, "version", integerNode(FormatVersion))
+	setField(root, "id", nodeBuilder{}.text(id))
 	return encodeDocument(root)
 }
 

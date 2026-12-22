@@ -23,6 +23,10 @@ export const answerProblems = (details, answers) => Object.entries(details).flat
   return problem ? [{ key: name, ...problem }] : []
 })
 
+export const emptySecretNames = (resolved, used) => Array.from(resolved)
+  .filter(([name, entry]) => used.has(name) && entry.secret === true && !entry.ref && entry.value === '')
+  .map(([name]) => name)
+
 export function emptyRequiredNames(resolved, used) {
   const values = checkValues(resolved)
   return Array.from(resolved)

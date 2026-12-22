@@ -40,6 +40,7 @@ type workspaceMemory struct {
 	Collapsed           []string               `json:"collapsed"`
 	Tokens              map[string]oauthTokens `json:"tokens"`
 	ProcessVariables    []string               `json:"processVariables,omitempty"`
+	SecretScope         string                 `json:"secretScope,omitempty"`
 }
 
 type workspaceState struct {
