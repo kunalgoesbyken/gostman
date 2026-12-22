@@ -1,10 +1,9 @@
-import TOKEN_FORMATS from '../../../../../scan/token_formats.json'
+import TOKEN_FORMATS from '../../../../../redact/token_formats.json'
+import RANDOM_VALUE from '../../../../../redact/random_value.json'
 import PLACEHOLDER_WORDS from '../../../../../scan/placeholder_words.json'
 import { isSensitiveName } from './sensitiveNames'
 
-const MIN_RANDOM_LENGTH = 16
-const MAX_RANDOM_LENGTH = 512
-const MIN_ENTROPY = 3.5
+const { minLength: MIN_RANDOM_LENGTH, maxLength: MAX_RANDOM_LENGTH, minEntropy: MIN_ENTROPY } = RANDOM_VALUE
 const MAX_CHECKED_LENGTH = 10000
 const MIN_REPEAT_LENGTH = 8
 const MAX_REPEAT_SYMBOLS = 3

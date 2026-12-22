@@ -17,11 +17,12 @@ import (
 )
 
 const (
-	ExportBruno   = "bruno"
-	ExportOpenAPI = "openapi"
-	ExportCurl    = "curl"
-	ExportHAR     = "har"
-	ExportHTTP    = "http"
+	ExportBruno       = "bruno"
+	ExportOpenAPI     = "openapi"
+	ExportOpenAPIYAML = "openapi-yaml"
+	ExportCurl        = "curl"
+	ExportHAR         = "har"
+	ExportHTTP        = "http"
 
 	exportName     = "Gostman"
 	maxStemRunes   = 100
@@ -53,6 +54,8 @@ func Export(format string, collection workspace.Collection, options Options) ([]
 		report.Warnings = append(report.Warnings, brunoOrderWarnings(adapted)...)
 	case ExportOpenAPI:
 		files, err = exportOpenAPI(collection)
+	case ExportOpenAPIYAML:
+		files, err = exportOpenAPIYAML(collection)
 	case ExportCurl:
 		files = exportCurl(collection, options)
 	case ExportHAR:
@@ -62,7 +65,7 @@ func Export(format string, collection workspace.Collection, options Options) ([]
 	case ExportHurl:
 		files = exportHurl(collection)
 	default:
-		return nil, "", report, fmt.Errorf("unknown export format %q; choose postman, bruno, openapi, curl, har, http or hurl", format)
+		return nil, "", report, fmt.Errorf("unknown export format %q; choose postman, bruno, openapi, openapi-yaml, curl, har, http or hurl", format)
 	}
 	if err != nil {
 		return nil, "", report, err

@@ -1,11 +1,13 @@
-import SENSITIVE_WORDS from '../../../../../redact/sensitive_words.json'
+import SENSITIVE_NAMES from '../../../../../redact/sensitive_words.json'
 import CREDENTIAL_HEADERS from '../../../../../redact/credential_headers.json'
 
-export { SENSITIVE_WORDS }
+export const SENSITIVE_WORDS = SENSITIVE_NAMES.contains
+
+export const SENSITIVE_EXACT_NAMES = SENSITIVE_NAMES.exact
 
 export const isSensitiveName = (name) => {
   const lowered = String(name).toLowerCase()
-  return SENSITIVE_WORDS.some((word) => lowered.includes(word))
+  return SENSITIVE_EXACT_NAMES.includes(lowered.trim()) || SENSITIVE_WORDS.some((word) => lowered.includes(word))
 }
 
 export const isCredentialHeader = (name) => CREDENTIAL_HEADERS.includes(String(name).trim().toLowerCase())

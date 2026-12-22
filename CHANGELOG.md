@@ -27,6 +27,9 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - Response time and size are shown in the side-by-side layout on screens narrower than 1536 px when the panel has room.
 - Error notices are announced to screen readers as alerts.
 - When an HTTPS proxy's certificate is not trusted, the error names the proxy instead of the server.
+- Copy as curl gives the same command in the desktop app, the web app, the terminal UI and `gostman export`, and it now matches what Gostman sends for redirects, HEAD, empty headers and requests without a content type.
+- `gostman export` no longer writes a password from a JSON body in plain text when the body contains comments or an unquoted `{{name}}`.
+- Pasting a curl command with an empty header (`-H 'Name;'`) keeps that header.
 
 ### Changed
 
@@ -51,6 +54,8 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - YAML import, the request diff and OpenAPI export use one YAML library, which makes the app smaller. Files that rely on YAML 1.1 spellings such as `0b101` are now read as YAML 1.2.
 - The defaults for a new request now come from a single source in the Go code and are generated into a file the interface reads, so the interface and the core can no longer drift apart. Nothing changes in what you see or in the files saved to disk.
 - Desktop WebSocket connections send a ping every 30 seconds and close when the server is silent for 60 seconds. Sockets also close when the window reloads and when the app quits.
+- OpenAPI export in the app now uses the same exporter as `gostman export`, with body schemas worked out from your examples, `{id}` path parameters and server variables.
+- Names such as csrf, xsrf, saml, jwt, sid, otp, verifier and assertion are now treated as secret everywhere, not only in the HAR tool.
 
 ### Added
 
@@ -67,6 +72,8 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - Network errors now have a Try again button. Certificate errors also offer Send again without certificate checks, which applies to that one send only.
 - Pasting a curl command shows an Undo button that restores the request you had.
 - Headers and cookies in the response can be copied one row at a time (name, value or the whole line) or all at once.
+- `gostman export --format openapi-yaml`.
+- The secret scan now recognises OpenAI, SendGrid, Google OAuth, Hugging Face and Shopify tokens.
 
 ## [1.34.1] - 2026-12-17
 

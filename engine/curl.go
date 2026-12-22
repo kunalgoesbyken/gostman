@@ -298,6 +298,8 @@ func (c *curlCommand) applyValue(kind, value string) {
 	case "header":
 		if key, headerValue, found := strings.Cut(value, ":"); found {
 			c.addHeader(strings.TrimSpace(key), strings.TrimSpace(headerValue))
+		} else if key, empty := strings.CutSuffix(value, ";"); empty {
+			c.addHeader(strings.TrimSpace(key), "")
 		}
 	case "data":
 		c.data = append(c.data, fileData(value))

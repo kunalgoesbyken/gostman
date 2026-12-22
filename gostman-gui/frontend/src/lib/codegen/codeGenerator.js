@@ -2,11 +2,15 @@ import { powershellQuote, shellQuote, shellWord } from './shellWords'
 import { UNSAFE_REQUEST_SNIPPET, isSafeRequest, readsFromFile } from './snippetSafety'
 import { readStored, writeStored } from '../storage/storage'
 import { PROXY_NONE } from '../auth/network'
+import { NO_TIMEOUT_MS } from '../request/timeout'
 import { DEFAULT_PART_TYPE, formContentType, formSegments, isContentType, uploadOf } from '../request/uploadParts'
 
 const CONTENT_TYPE = 'content-type'
 const CURL_GLOB_CHARACTERS = /[[\]{}]/
+const CURL_WEB_ADDRESS = /^https?:\/\//i
 const CURL_NEGOTIATE = '--negotiate -u :'
+const CURL_NO_PROXY_ALL = '*'
+const MS_PER_SECOND = 1000
 
 const FIRST_PRINTABLE = 0x20
 const C_ESCAPES = { '"': '\\"', '\\': '\\\\', '\n': '\\n', '\r': '\\r', '\t': '\\t' }
@@ -56,19 +60,26 @@ function curlHeaderLines(headers, body) {
   return body && !hasHeader(headers, CONTENT_TYPE) ? [...lines, 'Content-Type:'] : lines
 }
 
-const curlFileName = (file) => `"${file.replaceAll('\\', '\\\\').replaceAll('"', '\\"')}"`
+const CURL_FILE_SYNTAX = /[",;\\]/
 
-const curlPartType = ({ contentType }) => (contentType === DEFAULT_PART_TYPE ? '' : `;type=${contentType}`)
+const curlFileName = (file) => (CURL_FILE_SYNTAX.test(file) ? `"${file.replaceAll('\\', '\\\\').replaceAll('"', '\\"')}"` : file)
 
 function curlPart(part) {
   if (part.file === undefined) return `--form-string ${shellQuote(`${part.name}=${part.value}`)}`
-  return `-F ${shellQuote(`${part.name}=@${curlFileName(part.file)}${curlPartType(part)}`)}`
+  return `-F ${shellQuote(`${part.name}=@${curlFileName(part.file)};type=${part.contentType}`)}`
 }
 
 function curlBody({ body, file, parts }) {
-  if (file) return [`--data-binary ${shellQuote(`@${file}`)}`]
   if (parts) return parts.map(curlPart)
+  if (file) return [`--data-binary ${shellQuote(`@${file}`)}`]
   return body ? [`--data-raw ${shellQuote(body)}`] : []
+}
+
+function curlMethodFlag({ method, body, file, parts }) {
+  const hasBody = Boolean(body || file || parts)
+  if ((method === 'GET' && !hasBody) || (method === 'POST' && hasBody)) return ''
+  if (method === 'HEAD' && !hasBody) return ' -I'
+  return ` -X ${shellWord(method)}`
 }
 
 function curlVersionFlag(httpVersion, url) {
@@ -77,7 +88,11 @@ function curlVersionFlag(httpVersion, url) {
   return url.startsWith('http://') ? ' --http2-prior-knowledge' : ' --http2'
 }
 
-const CURL_NO_PROXY_ALL = '*'
+function curlMaxTime(timeoutMs) {
+  if (timeoutMs === NO_TIMEOUT_MS) return ' --max-time 0'
+  return timeoutMs > 0 ? ` --max-time ${Math.ceil(timeoutMs / MS_PER_SECOND)}` : ''
+}
+
 const CURL_PROXY_AUTH = { negotiate: '--proxy-negotiate --proxy-user :', ntlm: '--proxy-ntlm' }
 
 function curlProxyArguments(proxy) {
@@ -87,13 +102,13 @@ function curlProxyArguments(proxy) {
 }
 
 function generateCurl(request) {
-  const { method, url, headers, body } = request
-  const methodFlag = method === 'HEAD' ? '--head' : `-X ${shellWord(method)}`
+  const { url, headers, body, file, followRedirects, timeoutMs } = request
+  const flags = `${curlMethodFlag(request)}${followRedirects ? ' -L' : ''}${curlMaxTime(timeoutMs)}${CURL_GLOB_CHARACTERS.test(url) ? ' --globoff' : ''}${curlVersionFlag(request.httpVersion, url)}`
   return [
-    `curl ${methodFlag}${CURL_GLOB_CHARACTERS.test(url) ? ' --globoff' : ''}${curlVersionFlag(request.httpVersion, url)} ${shellQuote(url)}`,
+    `curl${flags} ${CURL_WEB_ADDRESS.test(url) ? '' : '--url '}${shellQuote(url)}`,
     ...curlProxyArguments(request.proxy),
     ...(request.negotiate ? [CURL_NEGOTIATE] : []),
-    ...curlHeaderLines(headers, body).map((line) => `-H ${shellQuote(line)}`),
+    ...curlHeaderLines(headers, Boolean(body || file)).map((line) => `-H ${shellQuote(line)}`),
     ...curlBody(request),
   ].join(' \\\n  ')
 }
@@ -834,7 +849,9 @@ export const rememberLanguage = (id) => writeStored(LANGUAGE_KEY, id)
 
 export const BODY_SNIPPET_ID = 'body'
 
-export function generateAllSnippets(prepared) {
+export const curlOptionsOf = (request) => ({ followRedirects: !request.options?.noFollowRedirects, timeoutMs: request.options?.timeoutMs })
+
+export function generateAllSnippets(prepared, options = {}) {
   const headers = prepared.headers || []
   const upload = uploadOf(prepared)
   const request = {
@@ -843,6 +860,8 @@ export function generateAllSnippets(prepared) {
     httpVersion: prepared.httpVersion,
     negotiate: prepared.negotiate === true,
     proxy: prepared.proxy,
+    followRedirects: options.followRedirects === true,
+    timeoutMs: options.timeoutMs,
     headers: upload.parts ? headers.filter((header) => !isContentType(header)) : headers,
     body: upload.file || upload.parts ? '' : prepared.body || '',
     ...upload,

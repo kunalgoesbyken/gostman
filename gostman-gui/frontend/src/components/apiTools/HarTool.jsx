@@ -8,7 +8,7 @@ import { cn } from "../../lib/utils"
 import { MAX_HAR_CHARS, MAX_HAR_MB, MAX_ROWS, entryRows, filterRows, formatBytes, formatCount, formatMs, harFileName, pairsOf, parseHar, requestBody, responseBody, summarize, timingRows, timingTotal, uniqueRows } from "../../apiTools/harDocument"
 import { curlCommand, curlScript, harCollection, hostGroups, postmanCollection } from "../../apiTools/harRequests"
 import { sanitizeHar, sanitizedText } from "../../apiTools/harSanitize"
-import { SENSITIVE_WORDS } from "../../lib/secrets/sensitiveNames"
+import { SENSITIVE_EXACT_NAMES, SENSITIVE_WORDS } from "../../lib/secrets/sensitiveNames"
 import { downloadText } from "../../apiTools/openInGostman"
 import { CodeBlock, CopyButton, DownloadButton, ErrorNote, Note, OpenInGostmanButton, TOOL_INPUT, TOOL_TEXTAREA, ToolPanel } from "./toolKit"
 
@@ -262,7 +262,7 @@ function SanitizePanel({ source }) {
       <Block title={`Entry ${previewIndex + 1} after sanitizing`}>
         <CodeBlock code={preview} label="Sanitized entry preview" className="max-h-72 flex-none whitespace-pre-wrap break-all" />
       </Block>
-      <Note>The sanitized file always has every entry, whatever the filter says. Read it before you send it: a value with a harmless name and no token shape, such as a person's name or an address inside a body, is not recognised as secret. Names are matched against Gostman's word list ({SENSITIVE_WORDS.join(", ")}) plus a few exact names such as sig, sid and otp. A JSON body is rewritten only when something in it was replaced.</Note>
+      <Note>The sanitized file always has every entry, whatever the filter says. Read it before you send it: a value with a harmless name and no token shape, such as a person's name or an address inside a body, is not recognised as secret. Names are matched against Gostman's word list ({SENSITIVE_WORDS.join(", ")}) plus these exact names: {SENSITIVE_EXACT_NAMES.join(", ")}. A JSON body is rewritten only when something in it was replaced.</Note>
     </ToolPanel>
   )
 }

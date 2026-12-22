@@ -3,6 +3,7 @@ package redact
 import (
 	_ "embed"
 	"encoding/json"
+	"slices"
 	"strings"
 )
 
@@ -11,19 +12,27 @@ const Masked = "***"
 //go:embed sensitive_words.json
 var sensitiveWordsJSON []byte
 
+type sensitiveNames struct {
+	Contains []string `json:"contains"`
+	Exact    []string `json:"exact"`
+}
+
 var sensitiveWords = loadSensitiveWords()
 
-func loadSensitiveWords() []string {
-	var words []string
-	if err := json.Unmarshal(sensitiveWordsJSON, &words); err != nil {
+func loadSensitiveWords() sensitiveNames {
+	var names sensitiveNames
+	if err := json.Unmarshal(sensitiveWordsJSON, &names); err != nil {
 		panic("redact: sensitive_words.json is invalid: " + err.Error())
 	}
-	return words
+	return names
 }
 
 func IsSensitiveName(name string) bool {
 	lowered := strings.ToLower(name)
-	for _, word := range sensitiveWords {
+	if slices.Contains(sensitiveWords.Exact, strings.TrimSpace(lowered)) {
+		return true
+	}
+	for _, word := range sensitiveWords.Contains {
 		if strings.Contains(lowered, word) {
 			return true
 		}

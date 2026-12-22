@@ -1,1 +1,4 @@
-["auth", "bearer", "cookie", "credential", "key", "passw", "pwd", "secret", "session", "signature", "token"]
+{
+  "contains": ["auth", "bearer", "cookie", "credential", "csrf", "jwt", "key", "passw", "pwd", "saml", "secret", "session", "signature", "token", "verifier", "xsrf"],
+  "exact": ["assertion", "otp", "sid", "sig"]
+}

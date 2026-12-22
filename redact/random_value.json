@@ -1,0 +1,1 @@
+{ "minLength": 16, "maxLength": 512, "minEntropy": 3.5 }

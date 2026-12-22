@@ -1,18 +1,26 @@
 package importer
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"net/url"
+	"slices"
 	"strings"
 
 	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/workspace"
+	"gopkg.in/yaml.v3"
 )
 
 const (
-	openAPIVersion = "3.0.3"
-	exportVersion  = "1.0.0"
+	openAPIVersion   = "3.0.3"
+	exportVersion    = "1.0.0"
+	maxInferredDepth = 32
+	yamlIndent       = 2
+	pathSeparator    = "/"
+	pathParameter    = ":"
+	binaryMime       = "application/octet-stream"
 )
 
 var openAPIMethods = map[string]bool{"get": true, "put": true, "post": true, "delete": true, "options": true, "head": true, "patch": true, "trace": true}
@@ -20,9 +28,63 @@ var openAPIMethods = map[string]bool{"get": true, "put": true, "post": true, "de
 var reservedOpenAPIHeaders = map[string]bool{"accept": true, "content-type": true, "authorization": true}
 
 func exportOpenAPI(collection workspace.Collection) ([]File, error) {
+	document := openAPIDocument(collection)
+	encoded, err := json.MarshalIndent(document, "", "  ")
+	if err != nil {
+		return nil, err
+	}
+	return []File{{Name: "openapi.json", Text: string(encoded) + "\n"}}, nil
+}
+
+func exportOpenAPIYAML(collection workspace.Collection) ([]File, error) {
+	encoded, err := json.Marshal(openAPIDocument(collection))
+	if err != nil {
+		return nil, err
+	}
+	var node yaml.Node
+	if err := yaml.Unmarshal(encoded, &node); err != nil {
+		return nil, err
+	}
+	blockStyle(&node)
+	var out bytes.Buffer
+	encoder := yaml.NewEncoder(&out)
+	encoder.SetIndent(yamlIndent)
+	if err := encoder.Encode(&node); err != nil {
+		return nil, err
+	}
+	return []File{{Name: "openapi.yaml", Text: out.String()}}, nil
+}
+
+func blockStyle(node *yaml.Node) {
+	node.Style = 0
+	for _, child := range node.Content {
+		blockStyle(child)
+	}
+}
+
+type openAPIFile struct {
+	OpenAPI    string                    `json:"openapi"`
+	Info       map[string]string         `json:"info"`
+	Servers    []map[string]any          `json:"servers,omitempty"`
+	Paths      map[string]map[string]any `json:"paths"`
+	Components map[string]any            `json:"components,omitempty"`
+}
+
+type openAPIOperationFile struct {
+	Summary     string                `json:"summary"`
+	Description string                `json:"description,omitempty"`
+	OperationID string                `json:"operationId"`
+	Tags        []string              `json:"tags,omitempty"`
+	Parameters  []map[string]any      `json:"parameters,omitempty"`
+	RequestBody map[string]any        `json:"requestBody,omitempty"`
+	Security    []map[string][]string `json:"security,omitempty"`
+	Responses   map[string]any        `json:"responses"`
+}
+
+func openAPIDocument(collection workspace.Collection) openAPIFile {
 	paths := map[string]map[string]any{}
 	schemes := map[string]any{}
-	servers := []map[string]string{}
+	servers := []map[string]any{}
 	knownServers := map[string]bool{}
 	operationIDs := map[string]bool{}
 	for _, request := range orderedRequests(collection) {
@@ -34,9 +96,9 @@ func exportOpenAPI(collection workspace.Collection) ([]File, error) {
 			continue
 		}
 		origin, route := splitOrigin(request.URL)
-		if origin != "" && !knownServers[origin] {
+		if server := openAPIServer(origin); server != nil && !knownServers[origin] {
 			knownServers[origin] = true
-			servers = append(servers, map[string]string{"url": origin})
+			servers = append(servers, server)
 		}
 		if paths[route] == nil {
 			paths[route] = map[string]any{}
@@ -44,24 +106,29 @@ func exportOpenAPI(collection workspace.Collection) ([]File, error) {
 		if _, taken := paths[route][method]; taken {
 			continue
 		}
-		paths[route][method] = openAPIOperation(request, route, schemes, operationIDs)
+		paths[route][method] = openAPIOperation(request, method, route, schemes, operationIDs)
 	}
-	document := map[string]any{
-		"openapi": openAPIVersion,
-		"info":    map[string]string{"title": exportName + " export", "version": exportVersion},
-		"paths":   paths,
-	}
-	if len(servers) > 0 {
-		document["servers"] = servers
-	}
+	document := openAPIFile{OpenAPI: openAPIVersion, Info: map[string]string{"title": exportName + " export", "version": exportVersion}, Servers: servers, Paths: paths}
 	if len(schemes) > 0 {
-		document["components"] = map[string]any{"securitySchemes": schemes}
+		document.Components = map[string]any{"securitySchemes": schemes}
 	}
-	encoded, err := json.MarshalIndent(document, "", "  ")
-	if err != nil {
-		return nil, err
+	return document
+}
+
+func openAPIServer(origin string) map[string]any {
+	if origin == "" {
+		return nil
 	}
-	return []File{{Name: "openapi.json", Text: string(encoded) + "\n"}}, nil
+	variables := map[string]any{}
+	address := mapPlaceholders(origin, func(inner string) string {
+		variables[inner] = map[string]string{"default": ""}
+		return "{" + inner + "}"
+	})
+	server := map[string]any{"url": address}
+	if len(variables) > 0 {
+		server["variables"] = variables
+	}
+	return server
 }
 
 func splitOrigin(address string) (string, string) {
@@ -82,35 +149,58 @@ func splitOrigin(address string) (string, string) {
 
 func openAPIPath(route string) string {
 	converted := mapPlaceholders(route, func(inner string) string { return "{" + inner + "}" })
-	if strings.HasPrefix(converted, "/") {
-		return converted
+	segments := strings.Split(converted, pathSeparator)
+	kept := make([]string, 0, len(segments))
+	for index, segment := range segments {
+		if name, found := strings.CutPrefix(segment, pathParameter); found && name != "" {
+			segment = "{" + name + "}"
+		}
+		if segment != "" || index == len(segments)-1 {
+			kept = append(kept, segment)
+		}
 	}
-	return "/" + converted
+	return pathSeparator + strings.Join(kept, pathSeparator)
 }
 
-func openAPIOperation(request workspace.Request, route string, schemes map[string]any, operationIDs map[string]bool) map[string]any {
-	operation := map[string]any{
-		"summary":     oneLine(request.Name),
-		"operationId": uniqueOperationID(request.Name, operationIDs),
-		"responses":   map[string]any{"default": map[string]string{"description": "Response"}},
+func pathParameterNames(route string) []string {
+	var names []string
+	for rest := route; ; {
+		start := strings.Index(rest, "{")
+		if start < 0 {
+			return names
+		}
+		end := strings.Index(rest[start:], "}")
+		if end < 0 {
+			return names
+		}
+		if name := rest[start+1 : start+end]; !slices.Contains(names, name) {
+			names = append(names, name)
+		}
+		rest = rest[start+end+1:]
 	}
-	if request.Description != "" {
-		operation["description"] = request.Description
+}
+
+func openAPIOperation(request workspace.Request, method, route string, schemes map[string]any, operationIDs map[string]bool) openAPIOperationFile {
+	operation := openAPIOperationFile{
+		Summary:     cmpName(oneLine(request.Name), strings.ToUpper(method)+" "+route),
+		Description: request.Description,
+		OperationID: uniqueOperationID(request.Name, operationIDs),
+		Tags:        workspace.NormalizeTags(request.Tags),
+		Parameters:  openAPIParameters(request, route),
+		RequestBody: openAPIBody(request),
+		Responses:   map[string]any{"default": map[string]string{"description": "Response"}},
 	}
-	if tags := workspace.NormalizeTags(request.Tags); len(tags) > 0 {
-		operation["tags"] = tags
-	}
-	if parameters := openAPIParameters(request, route); len(parameters) > 0 {
-		operation["parameters"] = parameters
-	}
-	if body := openAPIBody(request); body != nil {
-		operation["requestBody"] = body
-	}
-	if name, scheme := securityScheme(request.Auth); name != "" {
-		schemes[name] = scheme
-		operation["security"] = []map[string][]string{{name: {}}}
+	if scheme := securityScheme(request.Auth); scheme != nil {
+		operation.Security = []map[string][]string{{registerScheme(schemes, scheme): {}}}
 	}
 	return operation
+}
+
+func cmpName(name, fallback string) string {
+	if name == "" {
+		return fallback
+	}
+	return name
 }
 
 func uniqueOperationID(name string, used map[string]bool) string {
@@ -129,10 +219,22 @@ func uniqueOperationID(name string, used map[string]bool) string {
 
 func openAPIParameters(request workspace.Request, route string) []map[string]any {
 	var parameters []map[string]any
+	seen := map[string]bool{}
 	add := func(location, name string, required bool, example string) {
+		identity := location + "\x00" + name
+		if location == "header" {
+			identity = location + "\x00" + strings.ToLower(name)
+		}
+		if seen[identity] {
+			return
+		}
+		seen[identity] = true
 		parameters = append(parameters, map[string]any{
 			"name": name, "in": location, "required": required, "schema": map[string]string{"type": "string"}, "example": example,
 		})
+	}
+	for _, name := range pathParameterNames(route) {
+		add("path", name, true, "")
 	}
 	for _, candidate := range harQuery(request.URL) {
 		add("query", candidate.Name, false, candidate.Value)
@@ -145,69 +247,155 @@ func openAPIParameters(request workspace.Request, route string) []map[string]any
 			add("header", candidate.Key, false, candidate.Value)
 		}
 	}
-	mapPlaceholders(route, func(inner string) string {
-		add("path", inner, true, "")
-		return inner
-	})
 	return parameters
 }
 
 func openAPIBody(request workspace.Request) map[string]any {
-	mime := ""
-	var example any
+	var mime string
+	var media map[string]any
 	switch {
 	case request.Method == methodGraphQL:
-		mime, example = engine.DefaultContentTypes[engine.BodyJSON], map[string]string{"query": request.GraphqlQuery}
-	case request.BodyType == engine.BodyJSON:
-		mime, example = engine.DefaultContentTypes[engine.BodyJSON], jsonExample(request.Body)
-	case request.BodyType == engine.BodyXML || request.BodyType == engine.BodyText:
-		mime, example = engine.DefaultContentTypes[request.BodyType], request.Body
+		mime, media = engine.DefaultContentTypes[engine.BodyJSON], map[string]any{"example": map[string]string{"query": request.GraphqlQuery}}
+	case request.BodyType == engine.BodyJSON || request.BodyType == engine.BodyXML || request.BodyType == engine.BodyText:
+		if strings.TrimSpace(request.Body) == "" {
+			return nil
+		}
+		mime = declaredContentType(request)
+		media = rawMedia(mime, request)
 	case request.BodyType == engine.BodyForm || request.BodyType == engine.BodyMultipart:
 		mime = "multipart/form-data"
 		if request.BodyType == engine.BodyForm {
 			mime = engine.DefaultContentTypes[engine.BodyForm]
 		}
-		return map[string]any{"content": map[string]any{mime: map[string]any{"schema": formSchema(readRows(request.Body))}}}
+		media = formMedia(readRows(request.Body))
+	case request.BodyType == engine.BodyBinary:
+		if strings.TrimSpace(request.Body) == "" {
+			return nil
+		}
+		mime, media = binaryMime, map[string]any{"schema": map[string]string{"type": "string", "format": "binary"}}
 	default:
 		return nil
 	}
-	return map[string]any{"content": map[string]any{mime: map[string]any{"example": example}}}
+	return map[string]any{"content": map[string]any{mime: media}}
 }
 
-func jsonExample(body string) any {
-	var decoded any
-	if json.Unmarshal([]byte(body), &decoded) != nil {
-		return body
+func declaredContentType(request workspace.Request) string {
+	for _, candidate := range enabledRows(readRows(request.Headers)) {
+		if strings.EqualFold(candidate.Key, contentTypeHeader) {
+			mime, _, _ := strings.Cut(candidate.Value, ";")
+			return strings.TrimSpace(mime)
+		}
 	}
-	return decoded
+	return engine.DefaultContentTypes[request.BodyType]
 }
 
-func formSchema(rows []row) map[string]any {
+func rawMedia(mime string, request workspace.Request) map[string]any {
+	text := request.Body
+	if strings.Contains(mime, "json") {
+		text = engine.StripJSONComments(text)
+		decoder := json.NewDecoder(strings.NewReader(text))
+		decoder.UseNumber()
+		var decoded any
+		if decoder.Decode(&decoded) == nil && decoded != nil && !decoder.More() {
+			return map[string]any{"schema": inferSchema(decoded, 0), "example": json.RawMessage(text)}
+		}
+	}
+	return map[string]any{"schema": map[string]string{"type": "string"}, "example": request.Body}
+}
+
+func inferSchema(value any, depth int) map[string]any {
+	if depth >= maxInferredDepth || value == nil {
+		return map[string]any{}
+	}
+	switch typed := value.(type) {
+	case string:
+		return map[string]any{"type": "string"}
+	case bool:
+		return map[string]any{"type": "boolean"}
+	case json.Number:
+		if strings.ContainsAny(typed.String(), ".eE") {
+			return map[string]any{"type": "number"}
+		}
+		return map[string]any{"type": "integer"}
+	case []any:
+		items := map[string]any{}
+		if len(typed) > 0 {
+			items = inferSchema(typed[0], depth+1)
+		}
+		return map[string]any{"type": "array", "items": items}
+	case map[string]any:
+		properties := map[string]any{}
+		var required []string
+		for name, member := range typed {
+			properties[name] = inferSchema(member, depth+1)
+			if member != nil && member != "" {
+				required = append(required, name)
+			}
+		}
+		schema := map[string]any{"type": "object", "properties": properties}
+		if len(required) > 0 {
+			slices.Sort(required)
+			schema["required"] = required
+		}
+		return schema
+	}
+	return map[string]any{}
+}
+
+func formMedia(rows []row) map[string]any {
 	properties := map[string]any{}
+	example := map[string]string{}
 	for _, candidate := range enabledRows(rows) {
 		property := map[string]string{"type": "string"}
 		if candidate.Type == rowTypeFile {
 			property["format"] = "binary"
+		} else {
+			example[candidate.Key] = candidate.Value
 		}
 		properties[candidate.Key] = property
 	}
-	return map[string]any{"type": "object", "properties": properties}
+	return map[string]any{"schema": map[string]any{"type": "object", "properties": properties}, "example": example}
 }
 
-func securityScheme(auth engine.Auth) (string, map[string]any) {
+func securityScheme(auth engine.Auth) map[string]any {
 	switch auth.Type {
 	case engine.AuthBasic:
-		return "basicAuth", map[string]any{"type": "http", "scheme": "basic"}
+		return map[string]any{"type": "http", "scheme": "basic"}
 	case engine.AuthBearer:
-		return "bearerAuth", map[string]any{"type": "http", "scheme": "bearer"}
+		return map[string]any{"type": "http", "scheme": "bearer"}
 	case engine.AuthDigest:
-		return "digestAuth", map[string]any{"type": "http", "scheme": "digest"}
+		return map[string]any{"type": "http", "scheme": "digest"}
 	case engine.AuthAPIKey:
+		if auth.Key == "" {
+			return nil
+		}
 		location := "header"
 		if auth.In == inQuery {
 			location = "query"
 		}
-		return "apiKeyAuth", map[string]any{"type": "apiKey", "in": location, "name": auth.Key}
+		return map[string]any{"type": "apiKey", "in": location, "name": auth.Key}
 	}
-	return "", nil
+	return nil
+}
+
+func registerScheme(schemes map[string]any, scheme map[string]any) string {
+	signature, _ := json.Marshal(scheme)
+	base := fmt.Sprint(scheme["scheme"], "Auth")
+	if scheme["type"] == "apiKey" {
+		base = "apiKeyAuth"
+	}
+	for attempt := 1; ; attempt++ {
+		name := base
+		if attempt > 1 {
+			name = fmt.Sprintf("%s%d", base, attempt)
+		}
+		existing, taken := schemes[name]
+		if !taken {
+			schemes[name] = scheme
+			return name
+		}
+		if encoded, _ := json.Marshal(existing); bytes.Equal(encoded, signature) {
+			return name
+		}
+	}
 }

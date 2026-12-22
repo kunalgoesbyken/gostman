@@ -3,6 +3,7 @@ package importer
 import (
 	"encoding/json"
 	"fmt"
+	"strconv"
 	"strings"
 	"unicode"
 
@@ -182,21 +183,69 @@ func (r *redactor) request(request workspace.Request) workspace.Request {
 	return request
 }
 
-func (r *redactor) json(source string) string {
+const heldMark = "\ue000"
+
+func decodeJSON(source string) (any, error) {
 	var document any
 	decoder := json.NewDecoder(strings.NewReader(source))
 	decoder.UseNumber()
-	if decoder.Decode(&document) != nil {
+	err := decoder.Decode(&document)
+	return document, err
+}
+
+func quotePlaceholders(source string) (string, *strings.Replacer) {
+	var quoted strings.Builder
+	var restored []string
+	inString := false
+	for at := 0; at < len(source); {
+		size := 1
+		switch {
+		case inString && source[at] == '\\' && at+1 < len(source):
+			size = 2
+		case source[at] == '"':
+			inString = !inString
+		case !inString && strings.HasPrefix(source[at:], variableOpen):
+			if inner, _, closed := strings.Cut(source[at:], variableClose); closed {
+				held := inner + variableClose
+				mark := `"` + heldMark + strconv.Itoa(len(restored)/2) + heldMark + `"`
+				restored = append(restored, mark, held)
+				quoted.WriteString(mark)
+				at += len(held)
+				continue
+			}
+		}
+		quoted.WriteString(source[at : at+size])
+		at += size
+	}
+	return quoted.String(), strings.NewReplacer(restored...)
+}
+
+func (r *redactor) unlessHeld(field, value string) string {
+	if strings.HasPrefix(value, heldMark) {
+		return value
+	}
+	return r.value(field, value)
+}
+
+func (r *redactor) json(source string) string {
+	placeholders := strings.NewReplacer()
+	document, err := decodeJSON(source)
+	if err != nil {
+		var quoted string
+		quoted, placeholders = quotePlaceholders(engine.StripJSONComments(source))
+		document, err = decodeJSON(quoted)
+	}
+	if err != nil {
 		return source
 	}
-	if !redact.MapSensitive(document, r.value) {
+	if !redact.MapSensitive(document, r.unlessHeld) {
 		return source
 	}
 	encoded, err := json.Marshal(document)
 	if err != nil {
 		return source
 	}
-	return string(encoded)
+	return placeholders.Replace(string(encoded))
 }
 
 func (r *redactor) auth(auth engine.Auth) engine.Auth {
