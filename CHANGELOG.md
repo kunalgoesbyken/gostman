@@ -4,6 +4,10 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 
 ## [Unreleased]
 
+### Added
+
+- The text report of `gostman run` now honours `FORCE_COLOR=1`, so it stays coloured in CI logs where the output is a pipe; `NO_COLOR` still turns colour off. ([#181](https://github.com/kunalgoesbyken/gostman/issues/181))
+
 ### Fixed
 
 - A bypass entry with a `*` after the start, such as `10.*` or `192.168.*.*` from the Windows proxy exceptions, now skips the proxy for matching addresses.
