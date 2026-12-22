@@ -1,8 +1,8 @@
 import catalogue from '../../../../../engine/variables.json'
-import { argumentOf, isEncodedName, isEncoderBase, splitCall } from './callNames'
+import { PROMPT_PREFIX, argumentOf, isEncodedName, isEncoderBase, isPromptName, splitCall, trimName } from './callNames'
 
 export { PROCESS_PREFIX } from '../scripting/scopes'
-export const PROMPT_PREFIX = '?'
+export { PROMPT_PREFIX, isPromptName }
 export const DYNAMIC_PREFIX = '$'
 const FAKER_PREFIX = 'faker.'
 
@@ -37,7 +37,7 @@ function templateOf(name) {
 }
 
 function readPathOf(name) {
-  const call = splitCall(name.trim())
+  const call = splitCall(trimName(name))
   if (!call) return null
   if (FILE_FUNCTIONS.has(call.base)) return argumentOf(call)
   return isEncoderBase(call.base) ? readPathOf(argumentOf(call)) : null
@@ -56,7 +56,5 @@ export const isGeneratedName = (name) => isDynamicName(name) && !isFileName(name
 export const describeDynamic = (name) => DESCRIPTIONS.get(templateOf(name)) || ''
 
 export const isFakerQuery = (query) => query.startsWith(DYNAMIC_PREFIX + FAKER_PREFIX) || query.startsWith(FAKER_PREFIX)
-
-export const isPromptName = (name) => name.startsWith(PROMPT_PREFIX) && name.length > PROMPT_PREFIX.length
 
 export const isEngineName = (name) => isDynamicName(name) || isPromptName(name)

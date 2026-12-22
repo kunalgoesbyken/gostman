@@ -22,7 +22,6 @@ const (
 	defaultMaxResponse = 50 << 20
 	maxRedirects       = 10
 	maxRequestBody     = 10 << 20
-	maxEncodedBody     = maxRequestBody * 3 / 2
 	maxSentBody        = 1 << 20
 )
 

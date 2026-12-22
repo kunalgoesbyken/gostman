@@ -96,11 +96,9 @@ func parseVariables(raw string) (map[string]string, error) {
 	return variables, nil
 }
 
-const (
-	maxNesting           = 8
-	maxExpansions        = 10000
-	maxRequestExpansions = 100000
-)
+const maxRequestExpansions = 100000
+
+var maxEncodedBody = builtIns.limits.EncodedBytes
 
 var (
 	errOverworked      = locales.Errorf(locales.EngineRequestVariablesTooDeep, locales.Params{"example": "{{...}}"})
@@ -116,6 +114,7 @@ type substitution struct {
 	fileBytes  int
 	err        error
 	filling    []string
+	encoding   int
 	expansions int
 	total      int
 	overworked bool
@@ -177,7 +176,7 @@ func (s *substitution) nested(name, value string) (string, bool) {
 	if !hasPlaceholder(value) {
 		return value, true
 	}
-	if slices.Contains(s.filling, name) || len(s.filling) >= maxNesting || !s.spend() {
+	if slices.Contains(s.filling, name) || len(s.filling) >= builtIns.limits.Nesting || !s.spend() {
 		return "", false
 	}
 	s.filling = append(s.filling, name)
@@ -187,7 +186,7 @@ func (s *substitution) nested(name, value string) (string, bool) {
 
 func (s *substitution) spend() bool {
 	s.overworked = s.overworked || s.total >= maxRequestExpansions
-	if s.exceeded || s.overworked || s.expansions >= maxExpansions {
+	if s.exceeded || s.overworked || s.expansions >= builtIns.limits.Expansions {
 		return false
 	}
 	s.expansions++
@@ -239,12 +238,22 @@ func (s *substitution) encoded(encode func(string) string, name, argument string
 		s.refuse(locales.Wrap(locales.EngineVariablesCannotFill, locales.Params{"name": placeholderOf(name)}, errEncoderArgument))
 		return "", false
 	}
+	if s.encoding >= builtIns.limits.Nesting || s.exceeded {
+		return "", false
+	}
+	s.encoding++
+	defer func() { s.encoding-- }()
 	value, ok := s.value(argument, readsFiles, at)
 	if !ok {
 		s.noteMissing(argument)
 		return "", false
 	}
-	return encode(value), true
+	encoded := encode(value)
+	if len(encoded) > maxEncodedBody {
+		s.exceeded = true
+		return "", false
+	}
+	return encoded, true
 }
 
 func (s *substitution) generate(name string, at slot) (string, bool) {

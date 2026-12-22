@@ -1,8 +1,7 @@
 import { isLocalCommand, trimAsciiSpace } from '../mcp/mcp'
-import { fillPlaceholders, parseVariableMap } from '../variables/placeholders'
+import { parseVariableMap, substitutePlaceholders } from '../variables/placeholders'
 import { isSentRow, parseRows } from '../request/rows'
 import { LOCAL_COMMAND_TEXT } from './localCommandsText'
-import { PROMPT_PREFIX, isPromptName } from '../variables/variableNames'
 
 export { LOCAL_COMMAND_TEXT }
 
@@ -10,8 +9,7 @@ const approved = new Set()
 
 function describeCommand(request, variablesJSON) {
   const variables = parseVariableMap(variablesJSON) || new Map()
-  const valueOf = (name) => variables.get(name) ?? (isPromptName(name) ? variables.get(name.slice(PROMPT_PREFIX.length).trim()) : undefined)
-  const substitute = (text) => fillPlaceholders(text, valueOf)
+  const substitute = (text) => substitutePlaceholders(text, variables)
   return {
     line: substitute(trimAsciiSpace(request.url)),
     environment: parseRows(request.headers).filter(isSentRow).map(({ key, value }) => `${substitute(key)}=${substitute(value)}`),

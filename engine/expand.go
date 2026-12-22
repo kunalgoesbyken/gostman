@@ -56,7 +56,7 @@ func (e *Expansion) PlainHeaders(raw string) map[string]bool {
 	}
 	secret := map[string]bool{}
 	for _, row := range enabledRows(rows) {
-		name := strings.ToLower(strings.TrimSpace(e.Text(row.key)))
+		name := headerName(e.Text(row.key))
 		secret[name] = secret[name] || !row.plain
 		plain[name] = !secret[name]
 	}
