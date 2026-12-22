@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"reflect"
+	"slices"
 
 	"gopkg.in/yaml.v3"
 )
@@ -14,10 +15,13 @@ var generatedJSON = map[string]bool{
 	"QueryParams": true, "SocketMessages": true, "Variables": true,
 }
 
+var unsavedTokenKeys = []string{"accessToken", "refreshToken", "expiresAt"}
+
 func keepAuthored[T any](original, canonical *yaml.Node, read func(*yaml.Node) (T, error)) *yaml.Node {
 	if original == nil || original.Kind != yaml.MappingNode || canonical == nil {
 		return canonical
 	}
+	forgetTokens(original)
 	before, err := read(original)
 	if err != nil {
 		return canonical
@@ -28,7 +32,7 @@ func keepAuthored[T any](original, canonical *yaml.Node, read func(*yaml.Node) (
 	for index := 0; index+1 < len(original.Content); index += 2 {
 		key, value := original.Content[index], original.Content[index+1]
 		replacement, replaced := wanted[key.Value]
-		if sameMeaning(original, index, replacement.value, replaced, before, read) && !dropsKeys(value, replacement.value) {
+		if sameMeaning(original, index, replacement.value, replaced, before, read) {
 			kept = append(kept, key, value)
 			present[key.Value] = true
 			continue
@@ -55,27 +59,29 @@ func sameMeaning[T any](original *yaml.Node, index int, replacement *yaml.Node, 
 	return err == nil && sameModel(before, after)
 }
 
-func dropsKeys(original, canonical *yaml.Node) bool {
-	if canonical == nil || original.Kind != canonical.Kind {
-		return false
+func fieldOf(node *yaml.Node, name string) *yaml.Node {
+	if node == nil {
+		return nil
 	}
-	switch original.Kind {
-	case yaml.MappingNode:
-		wanted := mappingPairs(canonical)
-		for index := 0; index+1 < len(original.Content); index += 2 {
-			pair, present := wanted[original.Content[index].Value]
-			if !present || dropsKeys(original.Content[index+1], pair.value) {
-				return true
-			}
-		}
-	case yaml.SequenceNode:
-		for index, item := range original.Content {
-			if index < len(canonical.Content) && dropsKeys(item, canonical.Content[index]) {
-				return true
-			}
+	value := mappingPairs(node)[name].value
+	if value != nil && value.Kind == yaml.AliasNode {
+		return value.Alias
+	}
+	return value
+}
+
+func forgetTokens(document *yaml.Node) {
+	config := fieldOf(fieldOf(document, "auth"), "oauth2")
+	if config == nil || config.Kind != yaml.MappingNode {
+		return
+	}
+	kept := make([]*yaml.Node, 0, len(config.Content))
+	for index := 0; index+1 < len(config.Content); index += 2 {
+		if !slices.Contains(unsavedTokenKeys, config.Content[index].Value) {
+			kept = append(kept, config.Content[index], config.Content[index+1])
 		}
 	}
-	return false
+	config.Content = kept
 }
 
 func withNewKeys(kept []*yaml.Node, canonical *yaml.Node, present map[string]bool) []*yaml.Node {

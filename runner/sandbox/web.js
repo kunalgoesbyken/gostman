@@ -311,17 +311,20 @@
   const URL_FIELDS = ['href', 'protocol', 'username', 'password', 'host', 'hostname', 'port', 'pathname', 'search', 'hash', 'origin']
 
   const SPECIAL_SCHEMES = ['http:', 'https:', 'ws:', 'wss:', 'ftp:', 'file:']
+  const FILE_SCHEME = 'file:'
   const MAX_PORT = 65535
 
   const encodeUserInfo = (value) => String(value).toWellFormed().replace(/[^A-Za-z0-9\-._~!$&'()*+,%]/gu, encodeURIComponent)
 
-  const hostText = (value) => {
-    const text = String(value).split(/[/\\?#]/)[0]
+  const typed = (value) => String(value).replace(/[\t\n\r]/g, '')
+
+  const hostText = (value, protocol) => {
+    const text = typed(value).split(SPECIAL_SCHEMES.includes(protocol) ? /[/\\?#]/ : /[/?#]/)[0]
     return text === '' || text.includes('@') ? null : text
   }
 
   const portText = (value) => {
-    const text = String(value)
+    const text = typed(value)
     if (text === '') return ''
     const digits = /^\d+/.exec(text)
     return digits && Number(digits[0]) <= MAX_PORT ? digits[0] : null
@@ -356,9 +359,11 @@
       return this._parts.protocol
     }
     set protocol(value) {
-      const { protocol, href } = this._parts
+      const { protocol, href, username, password, port, host: authority } = this._parts
       const scheme = String(value).split(':')[0].toLowerCase() + ':'
       if (!/^[a-z][a-z0-9+.-]*:$/.test(scheme) || SPECIAL_SCHEMES.includes(scheme) !== SPECIAL_SCHEMES.includes(protocol)) return
+      if (scheme === FILE_SCHEME && (username || password || port)) return
+      if (protocol === FILE_SCHEME && authority === '') return
       this._change(scheme + href.slice(protocol.length))
     }
     get username() {
@@ -375,12 +380,13 @@
     }
     _userInfo(username, password) {
       const { protocol, host: authority, pathname, search, hash } = this._parts
-      if (authority === '') return
+      if (authority === '' || protocol === FILE_SCHEME) return
       const userinfo = username || password ? username + (password ? ':' + password : '') + '@' : ''
       this._change(protocol + '//' + userinfo + authority + pathname + search + hash)
     }
     _authority(hostname, port) {
       const { protocol, username, password, pathname, search, hash } = this._parts
+      if (this._isOpaque()) return
       const userinfo = username || password ? username + (password ? ':' + password : '') + '@' : ''
       this._change(protocol + '//' + userinfo + hostname + (port ? ':' + port : '') + pathname + search + hash)
     }
@@ -388,23 +394,23 @@
       return this._parts.host
     }
     set host(value) {
-      const text = hostText(value)
+      const text = hostText(value, this._parts.protocol)
       const [, hostname, port] = /^(\[[^\]]*\]|[^:]+)(?::(.*))?$/.exec(text === null ? '' : text) || []
-      if (hostname) this._authority(hostname, (port && portText(port)) || this._parts.port)
+      if (hostname && !(port !== undefined && this._parts.protocol === FILE_SCHEME)) this._authority(hostname, (port && portText(port)) || this._parts.port)
     }
     get hostname() {
       return this._parts.hostname
     }
     set hostname(value) {
-      const text = hostText(value)
-      if (text !== null && (text.startsWith('[') || !text.includes(':'))) this._authority(text, this._parts.port)
+      const text = hostText(value, this._parts.protocol)
+      if (text !== null && !text.replace(/^\[[^\]]*\]/, '').includes(':')) this._authority(text, this._parts.port)
     }
     get port() {
       return this._parts.port
     }
     set port(value) {
       const text = portText(value)
-      if (text !== null && this._parts.hostname !== '') this._authority(this._parts.hostname, text)
+      if (text !== null && this._parts.hostname !== '' && this._parts.protocol !== FILE_SCHEME) this._authority(this._parts.hostname, text)
     }
     get pathname() {
       return this._parts.pathname
@@ -412,9 +418,14 @@
     set pathname(value) {
       const { bare, search, hash } = this._pieces()
       const { pathname, protocol } = this._parts
-      const text = String(value)
+      const text = typed(value)
+      if (this._isOpaque() || (!bare.startsWith(protocol + '//') && /^\/\//.test(text))) return
       const rooted = text.startsWith('/') || (text.startsWith('\\') && SPECIAL_SCHEMES.includes(protocol))
       this._change(bare.slice(0, bare.length - pathname.length) + (rooted ? '' : '/') + text.replace(/\?/g, '%3F').replace(/#/g, '%23') + search + hash)
+    }
+    _isOpaque() {
+      const { href, protocol } = this._parts
+      return !href.slice(protocol.length).startsWith('/')
     }
     _pieces() {
       const { href } = this._parts
@@ -426,7 +437,7 @@
     }
     set search(value) {
       const { bare, hash } = this._pieces()
-      const text = String(value)
+      const text = typed(value)
       this._change(bare + (text === '' || text.startsWith('?') ? '' : '?') + text.replace(/#/g, '%23') + hash)
     }
     get hash() {
@@ -434,7 +445,7 @@
     }
     set hash(value) {
       const { bare, search } = this._pieces()
-      const text = String(value)
+      const text = typed(value)
       this._change(bare + search + (text === '' || text.startsWith('#') ? '' : '#') + text)
     }
     toString() {

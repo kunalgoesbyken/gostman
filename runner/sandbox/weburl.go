@@ -125,10 +125,6 @@ func parseAuthority(u *webURL, text string) bool {
 }
 
 func setHost(u *webURL, host string) bool {
-	if !u.special() {
-		u.Host = encodeBytes(host, "")
-		return true
-	}
 	if u.Port == specialPorts[u.Scheme] {
 		u.Port = ""
 	}
@@ -137,6 +133,10 @@ func setHost(u *webURL, host string) bool {
 		address, err := netip.ParseAddr(inner)
 		u.Host = strings.ToLower(host)
 		return closed && err == nil && address.Is6() && address.Zone() == ""
+	}
+	if !u.special() {
+		u.Host = encodeBytes(host, "")
+		return !strings.ContainsAny(host, " #/:<>?@[\\]^|")
 	}
 	ascii, err := idna.Lookup.ToASCII(host)
 	if err != nil || strings.ContainsAny(ascii, " #%/:<>?@[\\]^|") || ascii == "" && u.Scheme != "file" {
