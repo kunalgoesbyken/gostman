@@ -1,6 +1,7 @@
 import { useState, useMemo, useEffect, useCallback } from 'react'
 import { ChevronsDownUp, ChevronsUpDown, Download, FileDigit, FileText, FileWarning, FileX, Pin, ShieldCheck } from "lucide-react"
 import { BinaryViews } from "./BinaryViews"
+import { JsonTable } from "./JsonTable"
 import { JsonTree } from "./JsonTree"
 import { TextBody } from "../request/TextBody"
 import { FORMAT_NAMES, formatForContentType, isFormat } from "../../lib/binary/formats"
@@ -26,19 +27,20 @@ function binaryViews(response) {
   return preferred ? [preferred, 'info', 'hex', ...others] : ['info', 'hex', ...others]
 }
 
-function textViews(kind, isText, isPretty) {
-  if (isPretty) return ['pretty', 'raw']
+function textViews(kind, isText, isPretty, hasTable) {
+  if (isPretty) return hasTable ? ['pretty', 'table', 'raw'] : ['pretty', 'raw']
+  if (hasTable) return ['raw', 'table']
   if (kind === BODY_KINDS.HTML) return ['raw', 'preview']
   if (TEXT_KINDS.includes(kind)) return ['raw']
   if (!MEDIA_KINDS.includes(kind)) return []
   return isText ? ['preview', 'raw'] : ['preview']
 }
 
-export function viewsFor(kind, isText, isPretty, response) {
+export function viewsFor(kind, isText, isPretty, response, hasTable) {
   if (kind === BODY_KINDS.EMPTY) return []
   if (kind === BODY_KINDS.UNDECODABLE) return ['info', 'raw', 'hex']
   if (kind === BODY_KINDS.BINARY) return binaryViews(response)
-  return [...textViews(kind, isText, isPretty), 'hex']
+  return [...textViews(kind, isText, isPretty, hasTable), 'hex']
 }
 
 export const isTextView = (view) => view === 'pretty' || view === 'raw' || isFormat(view)
@@ -178,7 +180,7 @@ function HtmlPreview({ response }) {
   )
 }
 
-export function ResponseBody({ response, kind, view, json, xml, formatted, filtered, highlight, binary, epoch, onSave, onChooseView }) {
+export function ResponseBody({ response, kind, view, json, xml, formatted, filtered, highlight, binary, epoch, table, onSave, onChooseView }) {
   if (kind === BODY_KINDS.EMPTY) {
     return (
       <EmptyState
@@ -191,6 +193,7 @@ export function ResponseBody({ response, kind, view, json, xml, formatted, filte
   if (view === 'hex' || isFormat(view)) return <BinaryViews response={response} view={view} binary={binary} highlight={highlight} />
   if (kind === BODY_KINDS.UNDECODABLE && view !== 'raw') return <UndecodableBody onChooseView={onChooseView} />
   if (kind === BODY_KINDS.BINARY) return <BinaryBody response={response} onSave={onSave} />
+  if (view === 'table') return <JsonTable response={response} table={table} />
   if (view === 'pretty' && xml !== null) return <TextBody text={xml} highlight={highlight} />
   if (view === 'pretty') return <PrettyBody json={json} formatted={formatted} filtered={filtered} highlight={highlight} epoch={epoch} />
   if (view === 'raw') return <TextBody text={filtered ? filtered.text : response.body} highlight={highlight} />

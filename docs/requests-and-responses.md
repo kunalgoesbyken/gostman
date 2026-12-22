@@ -353,7 +353,7 @@ The Body tab chooses a view from the response body and its `Content-Type`.
 
 | Response | Views |
 | --- | --- |
-| JSON | Pretty, Raw and Hex |
+| JSON | Pretty, Raw and Hex, plus Table when the body holds a list of objects |
 | XML | Pretty (indented), Raw and Hex |
 | HTML | Raw, Preview and Hex |
 | Other text | Raw and Hex |
@@ -366,8 +366,23 @@ The Body tab chooses a view from the response body and its `Content-Type`.
 - Hex lists the body as offset, sixteen bytes in hexadecimal and the same bytes as text, with `.` for bytes that are not printable. Only the rows on screen are drawn, so a body of many megabytes scrolls smoothly.
 - MessagePack and CBOR decode the bytes to JSON text, which you can search and copy like Raw. Binary strings show as `{"$binary": "<base64>"}`, MessagePack extension values as `{"$extension": type, "data": "<base64>"}`, CBOR tags other than dates and big numbers as `{"$tag": n, "value": ...}`, and integers beyond 2^53 as strings. Decoding runs in a background worker and is stopped after 5 seconds. A body over 16 MB is not decoded, nesting deeper than 64 levels and lengths larger than the data are refused, and a `Content-Type` that names MessagePack or CBOR opens the decoded view first only for bodies up to 256 KB; for larger ones, choose the view yourself. A body that is not valid shows the reason.
 - Pretty shows a collapsible tree. The first two levels are expanded (three for MCP and GraphQL, and one more for each object around the content that has a single key, up to four), unless the request sets another depth. Very large trees are trimmed, and a notice tells you how many values are hidden. See [Expanding the JSON tree](#expanding-the-json-tree).
+- Table shows a list of objects as rows and columns. See [Table view](#table-view).
 - The HTML preview runs in a sandboxed frame without scripts, forms or navigation. Images, styles and fonts from other addresses are blocked, so a page cannot reveal your IP address or make the desktop app reach devices on your network; images and fonts written into the page as `data:` addresses still show. **Load remote content** in the notice above the preview loads them for that response only, and **Block again** switches them off. The next response starts blocked again.
-- A body over 500,000 characters is shown whole as plain text, without the tree or colours, so the window stays responsive. Only the lines on screen are drawn, and long lines are wrapped to the width of the panel. For JSON, **Format anyway** in the notice above the body pretty-prints it in the background and then offers Pretty and Raw; the rest of the app keeps working while it formats.
+- A body over 500,000 characters is shown whole as plain text, without the tree or colours, so the window stays responsive. Only the lines on screen are drawn, and long lines are wrapped to the width of the panel. For JSON, **Format anyway** in the notice above the body pretty-prints it in the background and then offers Pretty and Raw; the rest of the app keeps working while it formats. Table is offered for a large JSON list too, as soon as the background reading finds it.
+
+### Table view
+
+A JSON body that holds a list of objects, at the top level or inside a wrapper such as `{"data": [...]}`, has a **Table** option in the Body view switch, between Pretty and Raw. It is not offered for any other body: an empty list, a list of numbers, text or lists, or a body that is not valid JSON. The choice is kept like the other views, for the response on screen; the next response is shown in its first view again.
+
+- Each object is a row. The columns are every key found in any object, in the order they are first written in the body, so objects with different keys line up. A key that is repeated inside one object keeps its last value, as in a JSON parser, and keys that differ only by case, such as `id` and `ID`, are separate columns. At most 100 columns are shown, fewer when the list has so many rows that rows times columns would pass 3,000,000 cells, and a notice names how many of how many columns are shown.
+- A body with several lists, for example `{"users": [...], "teams": [...]}`, shows the list nearest the top, and the biggest of those when two are as near, and a list above the table switches to another. Only lists at most six levels down are found, and at most 50 are offered. A list inside a row is a cell, not a list of its own. When the list also holds items that are not objects, such as numbers or text, a notice says how many are not shown.
+- A missing key shows a dash and is read as "missing", `null` shows as `null` in the colour of the Pretty view, and an empty text shows as `""`. The text `"null"` is shown as text, so the four are different on screen and for a screen reader.
+- Numbers are shown as the server wrote them, so `1.0` stays `1.0` and an integer beyond 2^53 keeps every digit; they sort by their value, big integers exactly. A nested object or list shows as one line of compact JSON. A long text, or a nested value, opens in full in a window when you click it or press Enter on it, with a button to copy it. Text from the server is always shown as text, never as HTML.
+- Click a column heading, or press Enter on it, to sort: first ascending, then descending, then back to the order of the body. Numbers sort by value, text in natural order (`item2` before `item10`), and values of different kinds one kind after the other. Empty cells, `null` and missing, are always last, in both directions.
+- **Filter rows** keeps the rows that have the typed text in any shown cell, ignoring case, and also looks inside nested values. The count beside it reads "12 of 500 rows". Escape clears the filter. The JSONPath filter of the Pretty view is hidden here and does not apply to the table.
+- **Copy as CSV** copies the rows you see, in the order you see them, with the columns you see and a first line of column names. Text that starts with `=`, `+`, `-` or `@`, or with a tab or carriage return, gets a leading `'` so a spreadsheet does not run it as a formula; numbers such as `-5` are left as they are. `null` and missing become empty cells, and nested values are written as JSON text.
+- A body over 500,000 characters is read, sorted, filtered and turned into CSV in a background worker, so the window stays responsive while a list of tens of thousands of rows is prepared. Only the rows on screen are drawn.
+- With the keyboard, the table is one Tab stop. Arrow keys move between cells, Home and End go to the first and last column of the row, Ctrl+Home and Ctrl+End to the first heading and the last cell, and Page Up and Page Down by a screenful. Enter or Space sorts on a heading and opens a long or nested value. Escape closes the window and puts the focus back on the cell. Screen readers read a grid with its row and column counts and the sort direction of the sorted column. The grid keeps its left-to-right direction in right-to-left layouts, like the JSON tree, and the controls above it follow the layout.
 
 ### Expanding the JSON tree
 
@@ -387,7 +402,7 @@ Changing **Expand JSON responses** in Settings applies at once and starts the tr
 
 For a JSON body, the filter field accepts a JSONPath such as `$.data[0].id` and shows only the matching value. Filter expressions such as `$.items[?(@.id == 2)]` work here, in checks and in Extract rules; they can read fields and call methods such as `startsWith`, but cannot use `constructor`, `prototype`, `call`, `apply`, `bind` or names that start with `__`. An invalid path shows an error under the field, and the clear button removes the filter. The filter runs in the background, so a slow one never holds up the app; one that runs for more than 10 seconds is stopped with a message under the field. Copy body copies the filtered text while a filter is active.
 
-Search works in the Pretty and Raw views, across the whole body, also for large bodies. Press Ctrl+F while the response panel has focus, or use the search button. Type in the "Find in body" field and the matches are highlighted.
+Search works in the Pretty and Raw views (the Table view has its own filter), across the whole body, also for large bodies. Press Ctrl+F while the response panel has focus, or use the search button. Type in the "Find in body" field and the matches are highlighted.
 
 - Enter goes to the next match and Shift+Enter to the previous one.
 - The counter reads "1 of 12". It shows a plus sign when the match limit of 2000 is reached.

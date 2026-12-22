@@ -16,3 +16,13 @@ export function filterJsonText(text, path, withValue) {
   }
   return client.run('filter', { text, path, withValue }, deadline)
 }
+
+export const readTableLists = (text) => client.run('tableLists', { text }).then((result) => result.lists)
+
+export const readTable = (text, index) => client.run('tableOpen', { text, index }).then((result) => result.table)
+
+export const readTableOrder = (text, index, sort, query) => client.run('tableOrder', { text, index, sort, query }).then((result) => result.order)
+
+export const readTableCell = (text, index, row, column) => client.run('tableCell', { text, index, row, column }).then((result) => result.cell)
+
+export const readTableCsv = (text, index, sort, query) => client.run('tableCsv', { text, index, sort, query }).then((result) => result.csv)

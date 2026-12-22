@@ -12,7 +12,7 @@ const INDENT_PX = 16
 const VALUE_CLIP_CHARS = 2000
 const TITLE_MIN_CHARS = 60
 
-const VALUE_CLASSES = {
+export const VALUE_CLASSES = {
   null: 'text-syntax-null',
   string: 'text-syntax-string',
   boolean: 'text-syntax-boolean',

@@ -1,11 +1,15 @@
 import { installFromMessage } from '../i18n/core'
 import { withoutBom } from './bom'
 import { filterJson } from '../response/responseSearch'
+import { parseExact } from './exactJson'
+import { tableEngine } from './jsonTable'
 
 const PRETTY_INDENT = 2
 
 let parsedText = null
 let parsedValue
+let engineText = null
+let engine
 
 function parse(text) {
   if (text !== parsedText) {
@@ -15,12 +19,25 @@ function parse(text) {
   return parsedValue
 }
 
+function tables(text) {
+  if (text !== engineText) {
+    engine = tableEngine(parse(text), () => parseExact(withoutBom(text)))
+    engineText = text
+  }
+  return engine
+}
+
 const TASKS = {
   format: ({ text }) => ({ text: JSON.stringify(parse(text), null, PRETTY_INDENT) }),
   filter: ({ text, path, withValue }) => {
     const { value, ...result } = filterJson(parse(text), path)
     return withValue ? { ...result, value } : result
   },
+  tableLists: ({ text }) => ({ lists: tables(text).lists() }),
+  tableOpen: ({ text, index }) => ({ table: tables(text).open(index) }),
+  tableOrder: ({ text, index, sort, query }) => ({ order: tables(text).order(index, sort, query) }),
+  tableCell: ({ text, index, row, column }) => ({ cell: tables(text).cell(index, row, column) }),
+  tableCsv: ({ text, index, sort, query }) => ({ csv: tables(text).csv(index, sort, query) }),
 }
 
 self.onmessage = ({ data }) => {

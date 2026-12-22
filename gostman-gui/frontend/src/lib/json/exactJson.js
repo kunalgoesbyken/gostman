@@ -2,6 +2,8 @@ const WHITESPACE = ' \t\n\r'
 const NUMBER_CHARACTERS = '+-0123456789.eE'
 const JSON_NUMBER = /^-?(0|[1-9]\d*)(\.\d+)?([eE][+-]?\d+)?$/u
 const LITERALS = { t: ['true', true], f: ['false', false], n: ['null', null] }
+const INDEX_KEY = /^(0|[1-9]\d*)$/u
+const WRITTEN_ORDER = Symbol('writtenOrder')
 
 const written = new WeakMap()
 
@@ -30,6 +32,10 @@ function compactJson(text) {
 }
 
 export const isJsonNumber = (text) => JSON_NUMBER.test(text)
+
+export const isExactNumber = (value) => value instanceof ExactNumber
+
+export const keysInOrder = (holder) => holder[WRITTEN_ORDER] ?? Object.keys(holder)
 
 function setOwn(holder, key, value) {
   Object.defineProperty(holder, key, { value, enumerable: true, writable: true, configurable: true })
@@ -74,12 +80,15 @@ function reader(text) {
   }
   const object = () => {
     const holder = {}
+    const written = []
     items('}', () => {
       const key = string()
       skip()
       at += 1
       setOwn(holder, key, value())
+      written.push(key)
     })
+    if (written.some((key) => INDEX_KEY.test(key))) Object.defineProperty(holder, WRITTEN_ORDER, { value: [...new Set(written)] })
     return holder
   }
   const value = () => {

@@ -129,6 +129,11 @@
       "blurb": "Set the timeout, redirects and TLS verification for a single request.",
       "synonyms": "settings timeout redirect tls verify ssl follow"
     },
+    "tableView": {
+      "title": "Table view",
+      "blurb": "Read a JSON list of objects as a table. Sort, filter and copy it as CSV.",
+      "synonyms": "table grid csv spreadsheet rows columns sort filter list array visualizer"
+    },
     "hexView": {
       "title": "Hex view",
       "blurb": "Read a response body as offsets, hexadecimal bytes and text.",

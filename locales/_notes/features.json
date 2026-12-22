@@ -39,6 +39,8 @@
   "featureWords.cookies.synonyms": "Words people may type to find this feature, separated by spaces. Add the words your users know, including names of other tools. Product names stay as they are.",
   "featureWords.requestSettings.title": "Name of the feature \"Request settings\" in the feature list and the command palette.",
   "featureWords.requestSettings.synonyms": "Words people may type to find this feature, separated by spaces. Add the words your users know, including names of other tools. Product names stay as they are.",
+  "featureWords.tableView.title": "Name of the feature \"Table view\" in the feature list and the command palette. It shows a JSON list of objects as a table.",
+  "featureWords.tableView.synonyms": "Words people may type to find this feature, separated by spaces. Add the words your users know, including names of other tools. Product names stay as they are.",
   "featureWords.hexView.title": "Name of the feature \"Hex view\" in the feature list and the command palette.",
   "featureWords.hexView.synonyms": "Words people may type to find this feature, separated by spaces. Add the words your users know, including names of other tools. Product names stay as they are.",
   "featureWords.msgpackCbor.title": "Name of the feature \"MessagePack and CBOR\" in the feature list and the command palette.",
