@@ -24,7 +24,7 @@ const (
 	unknownSecretKind = "unknown kind of secret: %q"
 	otherWorkspace    = "a workspace you used before"
 	reuseTitle        = "Use saved secret values here?"
-	reuseMessage      = "%s has the same workspace id as %s, which already has secret values saved on this computer. Use those values here?\n\nChoose Yes only if this folder is a moved or copied version of that workspace. Requests in this folder will be able to send the values."
+	reuseMessage      = "%s has the same workspace id or location as %s, which already has secret values saved on this computer. Use those values here?\n\nChoose Yes only if this folder is a moved or copied version of that workspace. Requests in this folder will be able to send the values."
 	moveTitle         = "Is this the same workspace?"
 	moveMessage       = "Is %q the workspace that was at %q?\n\nChoose Yes only if you moved or copied that workspace here. This folder then stays trusted, and its requests can send the secret values saved for that workspace."
 )
@@ -51,11 +51,16 @@ func scopeOfFolder(root string) string {
 	return root
 }
 
-func ownScope(folder *workspace.Workspace) string {
-	if id := folder.ID(); id != "" {
-		return sharedScopePrefix + id
+func ownScope(folder *workspace.Workspace) (string, error) {
+	id, err := folder.ID()
+	if err != nil || id == "" {
+		return "", err
 	}
-	return ""
+	return sharedScopePrefix + id, nil
+}
+
+func isReplaced(remembered, scope string) bool {
+	return strings.HasPrefix(remembered, sharedScopePrefix) && remembered != scope
 }
 
 func (s *workspaceState) sharingScope(scope, except string) []string {
@@ -104,17 +109,23 @@ func chosenScope(folder *workspace.Workspace) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	scope := ownScope(folder)
+	scope, err := ownScope(folder)
+	if err != nil {
+		return "", err
+	}
 	remembered := state.memoryOf(root).SecretScope
-	isReplaced := scope != "" && remembered != scope && strings.HasPrefix(remembered, sharedScopePrefix)
-	if remembered != "" && !isReplaced {
+	replaced := isReplaced(remembered, scope)
+	if remembered != "" && !replaced {
 		return remembered, nil
 	}
-	if !isReplaced && (scope == "" || state.isKnown(root)) {
-		if len(state.sharingScope(root, root)) > 0 {
-			return separateScope()
-		}
+	if scope == "" && (replaced || len(state.sharingScope(root, root)) > 0) {
+		return separateScope()
+	}
+	if !replaced && state.isKnown(root) {
 		return root, nil
+	}
+	if scope == "" {
+		scope = root
 	}
 	others := state.sharingScope(scope, root)
 	isTaken := len(others) > 0 || vault.holds(scope)
@@ -132,6 +143,9 @@ func bindSecretScope(folder *workspace.Workspace) error {
 	}
 	return mutateWorkspaceState(func(state *workspaceState) {
 		memory := state.memoryOf(root)
+		if isReplaced(memory.SecretScope, scope) {
+			memory = workspaceMemory{}
+		}
 		memory.SecretScope = scope
 		state.Folders[root] = memory
 	})

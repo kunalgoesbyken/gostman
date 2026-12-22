@@ -33,17 +33,17 @@ func isWorkspaceId(text string) bool {
 	return true
 }
 
-func (w *Workspace) ID() string {
+func (w *Workspace) ID() (string, error) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	root, err := w.readManifest()
 	if err != nil {
-		return ""
+		return "", err
 	}
 	var failure error
 	id := readFields(root, manifestKeys, &failure).text(idKey)
 	if failure != nil || !isWorkspaceId(id) {
-		return ""
+		return "", failure
 	}
-	return id
+	return id, nil
 }

@@ -241,9 +241,13 @@ func createTrusted(path string) (*workspace.Workspace, error) {
 	if err != nil {
 		return nil, err
 	}
+	scope, err := ownScope(folder)
+	if err != nil {
+		return nil, err
+	}
 	return folder, folderStore{folder: folder}.remember(func(memory *workspaceMemory) {
 		trust(memory)
-		memory.SecretScope = ownScope(folder)
+		memory.SecretScope = scope
 	})
 }
 
@@ -368,10 +372,10 @@ func (a *App) SaveCollectionToFolder(path string) (WorkspaceStatus, error) {
 	if err != nil {
 		return WorkspaceStatus{}, err
 	}
-	scope, err := chosenScope(folder)
-	if err != nil {
+	if err := bindSecretScope(folder); err != nil {
 		return WorkspaceStatus{}, err
 	}
+	scope := scopeOfFolder(folder.Root())
 	if err := vault.keep(scope, secrets); err != nil {
 		return WorkspaceStatus{}, err
 	}
@@ -384,7 +388,6 @@ func (a *App) SaveCollectionToFolder(path string) (WorkspaceStatus, error) {
 	store := folderStore{folder: folder}
 	err = store.remember(func(memory *workspaceMemory) {
 		trust(memory)
-		memory.SecretScope = scope
 		memory.ActiveEnvironmentId = data.ActiveEnvironmentId
 		memory.keepTokens(data.Requests)
 		memory.keepCollapsed(data.Folders)
@@ -549,7 +552,11 @@ func checkMove(from string, folder *workspace.Workspace) error {
 		return errors.New(listedFolder)
 	}
 	id, isShared := strings.CutPrefix(scopeOfFolder(from), sharedScopePrefix)
-	if isShared && folder.ID() != id {
+	current, err := folder.ID()
+	if err != nil {
+		return err
+	}
+	if isShared && current != id {
 		return errors.New(differentFolder)
 	}
 	if moveQuestion == nil || !moveQuestion(from, to) {
