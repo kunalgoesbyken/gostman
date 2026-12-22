@@ -30,6 +30,10 @@ const (
 	folderFallback = "folder"
 )
 
+var foldersWithoutSettings = map[string]bool{ExportOpenAPI: true, ExportOpenAPIYAML: true, ExportHAR: true, ExportHTTP: true, ExportHurl: true}
+
+var formatNames = map[string]string{ExportOpenAPI: "OpenAPI", ExportOpenAPIYAML: "OpenAPI", ExportHAR: "HAR", ExportHTTP: "the .http format", ExportHurl: "Hurl"}
+
 type exportTree struct {
 	folders  map[string][]workspace.Folder
 	requests map[string][]workspace.Request
@@ -49,6 +53,11 @@ func Export(format string, collection workspace.Collection, options Options) ([]
 	var err error
 	var problems []workspace.LinkProblem
 	collection.Requests, problems = workspace.ResolveLinks(collection.Requests)
+	if foldersWithoutSettings[format] {
+		var inlined int
+		collection, inlined = inheritedCollection(collection, withInherited)
+		report.Notes = appendCounted(report.Notes, messageExportFolderSettings, inlined, formatNames[format])
+	}
 	switch format {
 	case ExportBruno:
 		_, draft := adaptCollection(brunoTarget, collection)

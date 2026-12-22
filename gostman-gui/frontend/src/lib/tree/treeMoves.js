@@ -1,6 +1,6 @@
 import { MAX_FOLDER_DEPTH, ROOT_ID, ROW_FOLDER, ROW_REQUEST, buildCollectionTree, folderDepth, foldersIn, requestsIn, siblingsIn } from './collectionTree.js'
 import { PLACE_AFTER, PLACE_BEFORE, PLACE_INSIDE } from './dropPlace.js'
-import { cleanOrder } from './sortOrder.js'
+import { cleanOrder, placeInOrder, stepOrder } from './sortOrder.js'
 import { naturalCompare } from '../i18n/format.js'
 
 export const TARGET_ROOT = 'root'
@@ -77,17 +77,25 @@ function destinationOf(target, lookups) {
 
 const emptyPatches = () => ({ [ROW_FOLDER]: [], [ROW_REQUEST]: [] })
 
-function listPatches(containerId, entries, items) {
+function listPatches(containerId, entries, items, { fresh = false, forced = [] } = {}) {
+  const pinned = new Set(forced)
+  const slots = entries.map(({ kind, id }) => {
+    const current = items[kind].get(id)
+    const isHere = current && (current[PARENT_KEYS[kind]] || ROOT_ID) === containerId
+    return { order: isHere ? cleanOrder(current.sortOrder) : 0, forced: fresh || pinned.has(id) }
+  })
+  const orders = placeInOrder(slots)
   const patches = emptyPatches()
   entries.forEach(({ kind, id }, index) => {
     const parentKey = PARENT_KEYS[kind]
     const current = items[kind].get(id)
-    const sortOrder = index + 1
-    if (current && (current[parentKey] || ROOT_ID) === containerId && cleanOrder(current.sortOrder) === sortOrder) return
-    patches[kind].push({ id, [parentKey]: containerId, sortOrder })
+    if (current && (current[parentKey] || ROOT_ID) === containerId && cleanOrder(current.sortOrder) === orders[index]) return
+    patches[kind].push({ id, [parentKey]: containerId, sortOrder: orders[index] })
   })
   return patches
 }
+
+const sameSequence = (first, second) => first.length === second.length && first.every((entry, index) => sameEntry(entry, second[index]))
 
 function restoringPatches(patches, items) {
   const undo = emptyPatches()
@@ -115,7 +123,7 @@ function mergePatches(lists) {
 export function sharingPatches({ folders, requests }) {
   const lookups = lookupsOf(folders, requests)
   const tree = buildCollectionTree(folders, requests)
-  return mergePatches([...tree.siblings.keys()].map((containerId) => listPatches(containerId, siblingEntries(tree, containerId), lookups.items)))
+  return mergePatches([...tree.siblings.keys()].map((containerId) => listPatches(containerId, siblingEntries(tree, containerId), lookups.items, { fresh: true })))
 }
 
 export function sharedNumbering(state) {
@@ -128,7 +136,7 @@ export function sharedNumbering(state) {
 }
 
 export function rootNumbering({ folders, requests }) {
-  const places = new Map(siblingsIn(buildCollectionTree(folders, requests, true), ROOT_ID).map(({ item }, index) => [item, index + 1]))
+  const places = new Map(siblingsIn(buildCollectionTree(folders, requests, true), ROOT_ID).map(({ item }, index) => [item, stepOrder(index)]))
   const placed = (item) => (places.has(item) ? { ...item, sortOrder: places.get(item) } : item)
   return { folders: folders.map(placed), requests: requests.map(placed) }
 }
@@ -152,9 +160,10 @@ export function planMove({ folders, requests, sharedOrder }, source, target) {
   if (source.kind === ROW_FOLDER) {
     if (isInside(containerId, source.id, lookups.parents) || !fitsDepth(tree, lookups.parents, source.id, containerId)) return null
   }
-  const entries = insertEntry(siblingEntries(tree, containerId), entryOf(source), destination.anchor, destination.place)
-  const patches = listPatches(containerId, entries, lookups.items)
-  if (isEmpty(patches)) return null
+  const before = siblingEntries(tree, containerId)
+  const entries = insertEntry(before, entryOf(source), destination.anchor, destination.place)
+  if (sameSequence(before, entries)) return null
+  const patches = listPatches(containerId, entries, lookups.items, { forced: [source.id] })
   return { patches, undo: restoringPatches(patches, lookups.items), subject, containerId }
 }
 

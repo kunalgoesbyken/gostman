@@ -407,7 +407,7 @@ func normalizeRequest(document requestDocument) (Request, error) {
 	return content.request, err
 }
 
-func encodeRequest(document requestDocument) ([]byte, error) {
+func encodeRequest(previous []byte, document requestDocument) ([]byte, error) {
 	build := func(builder nodeBuilder) *yaml.Node { return builder.request(document) }
-	return encodeVerified(build, readRequestContent)
+	return encodeOver(previous, build, readRequestContent)
 }

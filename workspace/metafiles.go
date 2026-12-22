@@ -117,9 +117,9 @@ func normalizeFolder(document folderDocument) (folderContent, error) {
 	return readFolderContent(nodeBuilder{}.folder(document))
 }
 
-func encodeFolder(document folderDocument) ([]byte, error) {
+func encodeFolder(previous []byte, document folderDocument) ([]byte, error) {
 	build := func(builder nodeBuilder) *yaml.Node { return builder.folder(document) }
-	return encodeVerified(build, readFolderContent)
+	return encodeOver(previous, build, readFolderContent)
 }
 
 func (b nodeBuilder) variables(text string) *yaml.Node {
@@ -184,7 +184,7 @@ func normalizeEnvironment(document environmentDocument) (Environment, error) {
 	return content.environment, err
 }
 
-func encodeEnvironment(document environmentDocument) ([]byte, error) {
+func encodeEnvironment(previous []byte, document environmentDocument) ([]byte, error) {
 	build := func(builder nodeBuilder) *yaml.Node { return builder.environment(document) }
-	return encodeVerified(build, readEnvironmentContent)
+	return encodeOver(previous, build, readEnvironmentContent)
 }

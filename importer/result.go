@@ -208,7 +208,7 @@ func newRequest(name, method, url string) workspace.Request {
 }
 
 func (c *collector) nextPlace(parentID string) int64 {
-	c.places[parentID]++
+	c.places[parentID] += workspace.OrderStep
 	return c.places[parentID]
 }
 

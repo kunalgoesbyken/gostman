@@ -61,6 +61,9 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - A script call to a host that no request in the collection uses now says which host it was and how to allow it, in the app, the CLI and the import summary.
 - Old Postman scripts that use `environment`, `globals`, `data`, `request` and `iteration` now run; anything that cannot be translated is named in the import summary.
 - Form bodies imported from OpenAPI follow the spec's encoding (`address[city]=...`, `expand[]=...`, `tags=a,b`), and optional fields start switched off.
+- A path with a non-ASCII or other special character (`ü`, `|`, `{`) no longer turns `%2F` into `/` when the request is sent.
+- Postman, OpenAPI, HAR, `.http` and Hurl exports no longer drop headers set on a folder or the collection.
+- Number, date and `localeCompare` formatting in `gostman run` scripts now matches the app.
 
 ### Changed
 
@@ -99,6 +102,10 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - The Run window gives more room to the results. The comparison with the previous run and the terminal commands start closed.
 - A response that stops partway keeps its status, headers, cookies and the part of the body that arrived, with a plain note. It still counts as failed in runs, flows, monitors, reports and MCP, and `gostman send` exits 1 instead of 3.
 - Names such as `pass`, `passphrase` and `passcode` are now treated as secrets in logs, reports and exports; `bypass`, `compass` and `passenger` are not.
+- Order numbers go up in steps of 1000, so moving, duplicating or sorting changes one file instead of every file in the folder, and two people moving different requests merge cleanly. Old folders keep working and are renumbered once when a move has no room.
+- A new variable is saved next to its alphabetical neighbour, so two people adding different variables to one environment usually merge cleanly. A list you ordered yourself keeps your order.
+- A request or environment file with Git conflict markers now says so, names the line and explains how to keep both requests.
+- The first save of a hand-written file changes only the lines you edited; quotes, comments, line endings and `|` blocks stay as written.
 
 ### Added
 
@@ -127,6 +134,8 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - **Compare with the previous response** is in the clock menu of the response and in the command palette, and works after a restart.
 - Deleted flows and API specs go to **Recently deleted** and can be restored. A message with **Undo** follows each delete.
 - The response panel shows the status and text of a slow or streaming response while it arrives, and **Cancel** keeps what arrived.
+- Scripts in `gostman run`, the runner and the MCP server now have `URL`, `structuredClone`, `TextEncoder`, `TextDecoder`, `performance.now()`, `queueMicrotask`, `AbortController`, `Blob`, `crypto.getRandomValues` and a small English `Intl`, so a script gives the same result in the app and on the command line. The docs list what is still app-only.
+- `gostman init` and new folder workspaces add a `.gitattributes` line so the list of agent-made requests merges without conflicts.
 
 ## [1.34.1] - 2026-12-17
 

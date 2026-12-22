@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io/fs"
 	"sort"
+	"strings"
 )
 
 const (
@@ -48,10 +49,33 @@ func (w *Workspace) writeLedger(path string, value any) error {
 	return w.disk.write(path, append(content, '\n'))
 }
 
+func idsFromLines(content []byte) ([]string, bool) {
+	var ids []string
+	for _, line := range strings.Split(string(content), "\n") {
+		line = strings.TrimSuffix(strings.TrimSpace(line), ",")
+		switch {
+		case line == "" || line == "[" || line == "]" || isConflictMarker(line):
+			continue
+		}
+		var id string
+		if json.Unmarshal([]byte(line), &id) != nil {
+			return nil, false
+		}
+		ids = append(ids, id)
+	}
+	return ids, true
+}
+
 func (w *Workspace) readAgentLedger() (map[string]bool, error) {
 	var ids []string
-	if err := w.readLedger(agentLedger, &ids); err != nil {
-		return nil, err
+	err := w.readLedger(agentLedger, &ids)
+	if err != nil {
+		content, readErr := w.disk.read(agentLedger)
+		lines, usable := idsFromLines(content)
+		if readErr != nil || !usable {
+			return nil, err
+		}
+		ids = lines
 	}
 	authored := map[string]bool{}
 	for _, id := range ids {
