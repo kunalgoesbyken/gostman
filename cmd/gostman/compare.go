@@ -12,6 +12,7 @@ import (
 
 	"github.com/kunalgoesbyken/gostman/monitor"
 	"github.com/kunalgoesbyken/gostman/runner"
+	"github.com/kunalgoesbyken/gostman/runner/report"
 )
 
 const compareLast = "last"
@@ -50,11 +51,11 @@ func readBaseline(path string) (*monitor.Record, error) {
 	if err != nil {
 		return nil, fmt.Errorf("--compare: %w", err)
 	}
-	var report runner.Report
-	if err := json.Unmarshal(data, &report); err != nil || report.Version == 0 || len(report.Results) == 0 {
+	var saved runner.Report
+	if err := json.Unmarshal(data, &saved); err != nil || saved.Version == 0 || len(saved.Results) == 0 {
 		return nil, fmt.Errorf("--compare: %s is not a JSON report with results; write one with --reporter json:report.json", path)
 	}
-	record := monitor.Source{Kind: monitor.KindRun, Target: report.Collection}.Record(report)
+	record := monitor.Source{Kind: monitor.KindRun, Target: saved.Collection}.Record(saved)
 	return &record, nil
 }
 
@@ -79,6 +80,10 @@ func (i invocation) previousRun(target string) (*monitor.Record, error) {
 	return nil, nil
 }
 
+func oneLine(texts ...string) string {
+	return strings.Join(strings.Fields(report.Printable(strings.Join(texts, ", "))), " ")
+}
+
 func describe(change monitor.Change) string {
 	switch change.Kind {
 	case monitor.ChangeAdded:
@@ -97,10 +102,10 @@ func describe(change monitor.Change) string {
 		parts = append(parts, fmt.Sprintf("%s -> %s (%s)", milliseconds(change.Previous.DurationMs), milliseconds(change.Current.DurationMs), change.Duration))
 	}
 	if len(change.NewFailures) > 0 {
-		parts = append(parts, "now failing: "+strings.Join(change.NewFailures, ", "))
+		parts = append(parts, "now failing: "+oneLine(change.NewFailures...))
 	}
 	if len(change.Fixed) > 0 {
-		parts = append(parts, "now passing: "+strings.Join(change.Fixed, ", "))
+		parts = append(parts, "now passing: "+oneLine(change.Fixed...))
 	}
 	return strings.Join(parts, "; ")
 }
@@ -127,7 +132,7 @@ func printComparison(out io.Writer, comparison monitor.Comparison) {
 	table := tabwriter.NewWriter(out, 0, 0, 2, ' ', 0)
 	shown := comparison.Changes[:min(len(comparison.Changes), monitor.ListedChanges())]
 	for _, change := range shown {
-		fmt.Fprintf(table, "  %s\t%s\t%s\n", labelOf(change), change.Name, describe(change))
+		fmt.Fprintf(table, "  %s\t%s\t%s\n", labelOf(change), oneLine(change.Name), describe(change))
 	}
 	table.Flush()
 	if hidden := len(comparison.Changes) - len(shown); hidden > 0 {
@@ -138,9 +143,21 @@ func printComparison(out io.Writer, comparison monitor.Comparison) {
 		plural(comparison.Regressions(), "regression"), changed, comparison.Count(monitor.ChangeAdded), comparison.Count(monitor.ChangeRemoved), comparison.Unchanged)
 }
 
-func (i invocation) compared(previous *monitor.Record, record monitor.Record, code int, stderr io.Writer) int {
+func (i invocation) uncompared(code int, stderr io.Writer) int {
+	if !i.compare.failOnRegression || code != exitPassed {
+		return code
+	}
+	fmt.Fprintf(stderr, "%s: --fail-on-regression could not check this run\n", programName)
+	return exitFailed
+}
+
+func (i invocation) compared(previous *monitor.Record, unread error, record monitor.Record, code int, stderr io.Writer) int {
 	if !i.compare.comparing() {
 		return code
+	}
+	if unread != nil {
+		fmt.Fprintf(stderr, "\nNot compared: the previous run could not be read: %s\n", unread)
+		return i.uncompared(code, stderr)
 	}
 	if previous == nil {
 		fmt.Fprintln(stderr, "\nNo previous run to compare with.")
@@ -148,6 +165,9 @@ func (i invocation) compared(previous *monitor.Record, record monitor.Record, co
 	}
 	comparison := monitor.Compare(*previous, record)
 	printComparison(stderr, comparison)
+	if comparison.TooLarge {
+		return i.uncompared(code, stderr)
+	}
 	regressions := comparison.Regressions()
 	if i.compare.failOnRegression && regressions > 0 && code == exitPassed {
 		fmt.Fprintf(stderr, "%s: %s against the previous run\n", programName, plural(regressions, "regression"))

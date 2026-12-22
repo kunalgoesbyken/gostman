@@ -338,12 +338,9 @@ func (i invocation) execute(stored runner.Collection, stdout, stderr *os.File) i
 	}
 	code := i.codeOf(outcome, stderr)
 	_, target := i.targetOf(outcome)
-	previous, err := i.previousRun(target)
-	if err != nil {
-		fmt.Fprintf(stderr, "warning: the previous run could not be read: %s\n", err)
-	}
+	previous, unread := i.previousRun(target)
 	record := i.record(outcome, code, scrub, stderr)
-	code = i.compared(previous, record, code, stderr)
+	code = i.compared(previous, unread, record, code, stderr)
 	i.announce(ctx, record, false, stderr)
 	if ctx.Err() != nil {
 		return exitFailed

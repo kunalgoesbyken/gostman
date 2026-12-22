@@ -113,7 +113,7 @@ Compared with the previous run (2026-12-22 15:31:15)
 2 regressions, 2 changed, 1 added, 0 removed, 7 unchanged
 ```
 
-It goes to stderr, after the report. The exit code does not change unless you add `--fail-on-regression`, which exits 1 when the run itself passed but a request newly fails, a check newly fails, the status code of a request that answered below 400 changed, or a request got slower. With no previous run, it says so and exits as the run does. The comparison uses the saved summary, never response bodies; a saved run from an older version has no request ids, so its requests are matched by name and the output says so. `--compare` does not apply to `--every`; `gostman history` shows the trend over the saved runs.
+It goes to stderr, after the report. The exit code does not change unless you add `--fail-on-regression`, which exits 1 when the run itself passed but a request newly fails, a check newly fails, the status code of a request that answered below 400 changed, or a request got slower. With no previous run, it says so and exits as the run does. A damaged saved run is skipped and the one before it is used. When the history folder cannot be read, or a run has more than 20,000 requests, nothing is compared and `--fail-on-regression` exits 1. A request that goes from an error to a success, such as 401 to 200, is listed but is not a regression; add a check on the status when it has to stay an error. The comparison uses the saved summary, never response bodies; a saved run from an older version has no request ids, so its requests are matched by name and the output says so. `--compare` does not apply to `--every`; `gostman history` shows the trend over the saved runs.
 
 ### Contract checks
 
