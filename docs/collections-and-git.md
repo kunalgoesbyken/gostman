@@ -73,6 +73,8 @@ Inside each folder, requests and subfolders share one order, as in Postman and I
 
 Collections from older versions show folders first, exactly as before, and nothing moves when you open them. The first time you move, copy, duplicate or import something, Gostman numbers every folder's contents in the order they already show, so nothing changes position, and from then on every folder keeps the order you give it. Exports carry this too: a Gostman export from an older version still runs folders first.
 
+The `order` numbers go up in steps of 1000 (1000, 2000, 3000), so a move writes one number into one file: the item takes a number between its new neighbours and nothing else changes. Two people who each move a different item on their own branches merge without a conflict. A folder numbered 1, 2, 3 by an older version keeps working and older versions read the new numbers; the first move that finds no free number between two neighbours renumbers that folder once, in steps of 1000. **Duplicate** and **Sort A to Z** also write only the items that are out of place, and a new request goes after the last one. Two people who each duplicate the same request on two branches create two files with the same name, which Git reports as a conflict in that file; see [Conflicts in a shared folder](#conflicts-in-a-shared-folder).
+
 ### Sort A to Z
 
 **Sort A to Z** and **Sort Z to A** put the direct children of a folder in name order, once. They are in a folder's **More** menu (a top-level folder is a collection, so this sorts a collection too) and in the **Sort the top level** button next to the sidebar search for the top level. Subfolders keep their own order; sort each one the same way.
@@ -231,6 +233,16 @@ The footer of the menu has these actions:
 | Close folder | Returns to app storage; needs an open folder |
 
 Files that cannot be read are skipped and left unchanged. Fix them, then choose **Reload from disk**. When no request can be shown because of them, for example while the only request file has a merge conflict, the sidebar says how many files could not be read and offers **Show files**.
+
+### Conflicts in a shared folder
+
+Gostman keeps one file for each request, folder and environment, so most work on two branches merges without a conflict. A few cases need a decision:
+
+- **Two requests with the same name in the same folder** get the same file name. When both branches add one, Git reports an add/add conflict in that file. The file then holds both versions between `<<<<<<<` and `>>>>>>>` lines, and Gostman names the first marker line when it skips the file (**Show files** in the sidebar, or the message of `gostman run`). Copy each side into its own file under a different name; the `id` inside each is different, so both requests stay. Then add the files to Git.
+- **Variables in an environment** are listed in one file. Two people who add different variables merge cleanly when the new variables land in different places: Gostman writes a new variable after the closest name before it in alphabetical order, and a file you ordered yourself keeps your order. Two new names that sort next to each other, such as `token_b` and `token_c`, are neighbours in the file, and Git reports a conflict you resolve by keeping both lines.
+- **`.gostman/agent-requests.json`** lists the requests an agent made. `gostman init` and a new folder workspace write a `.gitattributes` line, `.gostman/agent-requests.json merge=union`, so two branches that each add ids merge without a conflict. An existing `.gitattributes` is never changed; add the line yourself. A file that already holds conflict markers is still read, and the next write makes it clean.
+
+The first time Gostman saves a file you wrote by hand, it changes only the lines that changed: your quotes, comments, key order and `|` blocks stay as they are, and a save that changes nothing does not write the file.
 
 ### Trust
 

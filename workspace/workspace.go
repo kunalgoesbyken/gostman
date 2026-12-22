@@ -229,6 +229,9 @@ func Create(root string, collection Collection) (*Workspace, error) {
 	if _, err := WriteGitignore(absolute); err != nil {
 		return nil, err
 	}
+	if _, err := WriteGitattributes(absolute); err != nil {
+		return nil, err
+	}
 	workspace, err := Open(absolute)
 	if err != nil {
 		return nil, err

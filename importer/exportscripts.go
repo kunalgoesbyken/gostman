@@ -58,7 +58,13 @@ func AdaptScripts(format string, collection workspace.Collection) (workspace.Col
 		return collection, Report{}, fmt.Errorf(messageExportTarget, format)
 	}
 	adapted, export := adaptCollection(target, collection)
-	return adapted, export.report(), nil
+	report := export.report()
+	if format == TargetPostman {
+		var inlined int
+		adapted, inlined = inheritedCollection(adapted, withInheritedHeaders)
+		report.Notes = appendCounted(report.Notes, messageExportFolderHeaders, inlined, target.name)
+	}
+	return adapted, report, nil
 }
 
 func adaptCollection(target *scriptTarget, collection workspace.Collection) (workspace.Collection, *scriptExport) {

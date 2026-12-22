@@ -10,7 +10,7 @@ func ParseRequest(content []byte) (Request, error) {
 }
 
 func EncodeRequest(request Request) ([]byte, error) {
-	return encodeRequest(requestDocument{request: request, order: request.SortOrder})
+	return encodeRequest(nil, requestDocument{request: request, order: request.SortOrder})
 }
 
 func ParseFolder(content []byte) (Folder, error) {
@@ -23,7 +23,7 @@ func ParseFolder(content []byte) (Folder, error) {
 }
 
 func EncodeFolder(folder Folder) ([]byte, error) {
-	return encodeFolder(folderDocument{folderContent: folderContent{folder: folder, order: folder.SortOrder}})
+	return encodeFolder(nil, folderDocument{folderContent: folderContent{folder: folder, order: folder.SortOrder}})
 }
 
 func ParseEnvironment(content []byte) (Environment, error) {
@@ -35,5 +35,5 @@ func ParseEnvironment(content []byte) (Environment, error) {
 }
 
 func EncodeEnvironment(environment Environment) ([]byte, error) {
-	return encodeEnvironment(environmentDocument{environmentContent: environmentContent{environment: environment}})
+	return encodeEnvironment(nil, environmentDocument{environmentContent: environmentContent{environment: environment}})
 }

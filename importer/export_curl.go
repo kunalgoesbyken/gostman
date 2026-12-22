@@ -46,12 +46,8 @@ func orderedRequests(collection workspace.Collection) []workspace.Request {
 }
 
 func inheritedRequests(collection workspace.Collection) []workspace.Request {
-	layersOf := folderLayers(collection)
-	requests := orderedRequests(collection)
-	for index, request := range requests {
-		requests[index] = withInherited(request, layersOf(request.FolderId))
-	}
-	return requests
+	inherited, _ := inheritedCollection(collection, withInherited)
+	return orderedRequests(inherited)
 }
 
 func folderLayers(collection workspace.Collection) func(folderID string) []engine.Layer {
