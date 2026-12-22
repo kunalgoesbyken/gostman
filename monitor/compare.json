@@ -1,0 +1,7 @@
+{
+  "durationChangePercent": 50,
+  "durationChangeMs": 100,
+  "errorStatus": 400,
+  "maxRequests": 20000,
+  "listedChanges": 200
+}

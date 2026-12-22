@@ -229,6 +229,17 @@ run
                         otherwise a folder in the user configuration directory
   --no-record           with --every, do not save a history
   --keep <n>            keep the last n recorded runs (default 200)
+  --compare <last|file> print what changed since the previous run: each
+                        request's status, duration (50% and 100 ms or more),
+                        failed checks, and requests added or removed,
+                        matched by request id. last compares with the last run
+                        saved for the same target and saves this one for the
+                        next time (--no-record keeps the old one); a file is a
+                        JSON report from --reporter json:<file>. Printed to
+                        stderr; does not apply to --every
+  --fail-on-regression  with --compare, exit 1 when a request newly fails, a
+                        check newly fails, a status code changes or a request
+                        got slower, if the run itself passed
   --keep-responses      keep every response (status, headers, body, time) for
                         the desktop app, which lists it in History and in the
                         response panel of the request with this command as
@@ -263,8 +274,8 @@ flow
   --allow-aws-profiles, --stream-timeout, --reporter, --output,
   --redact, --contract, --network, --latency, --down, --up, --drop-rate, --seed
                         as for run
-  --every, --times, --until-fail, --record, --no-record, --keep, --notify,
-  --notify-env, --notify-on, --keep-responses
+  --every, --times, --until-fail, --record, --no-record, --keep, --compare,
+  --fail-on-regression, --notify, --notify-env, --notify-on, --keep-responses
                         as for run
   --cacert, --client-cert, --client-key, --client-cert-pass-env, --proxy,
   --noproxy             as for run

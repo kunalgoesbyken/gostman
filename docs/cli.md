@@ -101,6 +101,20 @@ An environment variable can read its value from HashiCorp Vault (KV 1 and 2), AW
 
 ![One run writing a text summary to the terminal, a JUnit file and an HTML report](../screenshots/term-reports.webp)
 
+### Comparing with the previous run
+
+`--compare last` prints what changed since the last run saved for the same target (the collection, `--folder` or flow), then saves this run for the next time; `--no-record` compares without saving, so the baseline stays where it was. `--compare report.json` compares with a JSON report written by `--reporter json:report.json`, which is how a CI job can keep a baseline as an artifact, since the saved history lives in `.gostman/runs/` and is gone with a fresh checkout. Requests are matched by id, so renamed, moved and same-named requests stay apart, and the iteration of a data file is part of the match. For each request it prints a status change, a pass/fail change, a duration that moved by at least 100 ms and 50%, checks that started or stopped failing, and requests added or removed:
+
+```text
+Compared with the previous run (2026-12-22 15:31:15)
+  regression  A/Items  status 200 -> 500; passed -> failed; now failing: res.status equals 200
+  regression  A/Slow   15ms -> 400ms (slower)
+  added       A/New    not in the previous run: 200, 15ms
+2 regressions, 2 changed, 1 added, 0 removed, 7 unchanged
+```
+
+It goes to stderr, after the report. The exit code does not change unless you add `--fail-on-regression`, which exits 1 when the run itself passed but a request newly fails, a check newly fails, the status code of a request that answered below 400 changed, or a request got slower. With no previous run, it says so and exits as the run does. The comparison uses the saved summary, never response bodies; a saved run from an older version has no request ids, so its requests are matched by name and the output says so. `--compare` does not apply to `--every`; `gostman history` shows the trend over the saved runs.
+
 ### Contract checks
 
 `--contract openapi.yaml` (a file or an `http(s)` address) checks every HTTP response of the run against the spec: the status is documented for the operation with the same method and path, the content type is documented for that status, and a JSON body matches the response schema. Each check is reported like any other check, named like `Status 200 is documented for GET /pets/{id}`, with `"kind": "contract"` in the JSON report, so a mismatch fails the run; the text summary adds a Contract line. A response whose path matches no operation gets a warning line instead of checks. Without the flag, runs are unchanged. The app runs the same checks for folders linked to a spec; see [Contract checks](import-export-and-specs.md#contract-checks).

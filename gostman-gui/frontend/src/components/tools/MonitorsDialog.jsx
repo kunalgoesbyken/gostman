@@ -9,6 +9,8 @@ import { InfoTip } from "../ui/infoTip"
 import { Notice, PanelBody, SPLIT_LIST, SPLIT_PANES, Toolbar } from "../ui/panel"
 import { MonitorChart } from "./MonitorChart"
 import { MonitorForm } from "./MonitorForm"
+import { RunChanges } from "./RunComparison"
+import { compareRuns } from "../../lib/run/runCompare"
 import { trendOf } from "../../lib/monitors/monitorRecord"
 import { nameOfTarget, useMonitorStore } from "../../lib/monitors/monitorSession"
 import { MONITORS_TEXT as TEXT } from "../../lib/monitors/monitorsText"
@@ -47,20 +49,21 @@ function MonitorRow({ monitor, isSelected, isRunning, history, onSelect }) {
   )
 }
 
-function RunRow({ record }) {
+function RunRow({ record, previous }) {
   const [isOpen, setIsOpen] = useState(false)
   const failures = record.requests.filter((entry) => entry.failed)
+  const comparison = useMemo(() => (isOpen && previous ? compareRuns(previous, record) : null), [isOpen, previous, record])
   const Chevron = isOpen ? ChevronDown : ChevronRight
   return (
     <li className="border-b border-border">
-      <button type="button" aria-expanded={isOpen} disabled={failures.length === 0} onClick={() => setIsOpen(!isOpen)} className={`flex min-h-9 w-full flex-wrap items-center gap-x-3 gap-y-0.5 px-4 py-1 text-start ${HOVER_FILL_ENABLED} disabled:cursor-default`}>
+      <button type="button" aria-expanded={isOpen} disabled={failures.length === 0 && !previous} onClick={() => setIsOpen(!isOpen)} className={`flex min-h-9 w-full flex-wrap items-center gap-x-3 gap-y-0.5 px-4 py-1 text-start ${HOVER_FILL_ENABLED} disabled:cursor-default`}>
         <span className={cn("w-12 shrink-0 text-2xs font-medium uppercase", record.passed ? "text-success" : "text-destructive")}>{record.passed ? TEXT.passed : TEXT.failed}</span>
         <span className="shrink-0 font-mono text-2xs text-muted-foreground">{formatDateTime(new Date(record.startedAt))}</span>
         <span className="min-w-0 flex-1 truncate text-xs text-foreground">{TEXT.runLine({ passed: record.summary.passed, failed: record.summary.failed })}</span>
         <span className="shrink-0 font-mono text-2xs text-muted-foreground">{RUNNER_TEXT.duration(record.durationMs)}</span>
-        {failures.length > 0 && <Chevron className="h-3.5 w-3.5 shrink-0 text-muted-foreground rtl:-scale-x-100" />}
+        {(failures.length > 0 || previous) && <Chevron className="h-3.5 w-3.5 shrink-0 text-muted-foreground rtl:-scale-x-100" />}
       </button>
-      {isOpen && (
+      {isOpen && failures.length > 0 && (
         <ul aria-label={TEXT.failedChecks} className="flex flex-col gap-1 px-4 pb-2 ps-6">
           {failures.map((entry, index) => (
             <li key={index} className="text-xs">
@@ -70,6 +73,12 @@ function RunRow({ record }) {
             </li>
           ))}
         </ul>
+      )}
+      {isOpen && comparison && (
+        <div className="pb-2">
+          <p className="px-4 pt-1 text-2xs font-medium uppercase tracking-wide text-muted-foreground">{RUNNER_TEXT.compare.title}</p>
+          <RunChanges comparison={comparison} />
+        </div>
       )}
     </li>
   )
@@ -122,7 +131,7 @@ function MonitorDetail({ monitor, history, isRunning, nextRun, needsData, failur
             <p className="p-4 text-xs text-muted-foreground">{TEXT.noRuns}</p>
           ) : (
             <ul aria-label={TEXT.history}>
-              {[...history].reverse().slice(0, SHOWN_RUNS).map((record) => <RunRow key={record.id} record={record} />)}
+              {history.map((record, index) => ({ record, previous: history[index - 1] })).slice(-SHOWN_RUNS).reverse().map(({ record, previous }) => <RunRow key={record.id} record={record} previous={previous} />)}
             </ul>
           )}
         </div>

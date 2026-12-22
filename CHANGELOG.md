@@ -66,6 +66,7 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - Desktop WebSocket connections send a ping every 30 seconds and close when the server is silent for 60 seconds. Sockets also close when the window reloads and when the app quits.
 - OpenAPI export in the app now uses the same exporter as `gostman export`, with body schemas worked out from your examples, `{id}` path parameters and server variables.
 - Names such as csrf, xsrf, saml, jwt, sid, otp, verifier and assertion are now treated as secret everywhere, not only in the HAR tool.
+- Saved run history now keeps each request's id and iteration.
 
 ### Added
 
@@ -84,6 +85,8 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - Headers and cookies in the response can be copied one row at a time (name, value or the whole line) or all at once.
 - `gostman export --format openapi-yaml`.
 - The secret scan now recognises OpenAI, SendGrid, Google OAuth, Hugging Face and Shopify tokens.
+- "Compared with the previous run" in the Runner and in Monitors. It lists requests whose status, duration or checks changed, and requests added or removed, matched by request id.
+- `gostman run --compare last|<report.json>` prints the same comparison, and `--fail-on-regression` makes the run exit 1 on a regression.
 
 ## [1.34.1] - 2026-12-17
 

@@ -121,9 +121,9 @@ function storeSink(state) {
     state().addRunResults(batch)
   }
   return {
-    start: (planned) => {
+    start: (planned, folderId) => {
       queued = []
-      state().startRun(planned)
+      state().startRun(planned, folderId)
     },
     add: (result) => {
       queued.push(result)
@@ -189,7 +189,7 @@ export function createRunner(backend, execute, state, sink = storeSink(state)) {
     const isIterating = rows.length > 0 || count > 1
     sizeSandboxPool(parallel)
     lastRun = { startedAt: new Date(), planned: requests.length * count, iterations: isIterating ? count : 0, parallel, finishedAt: null }
-    sink.start(lastRun.planned)
+    sink.start(lastRun.planned, folderId)
     state().completeOnboardingStep(STEP_RUN)
     for (let iteration = 0; iteration < count && !run.isStopped && !run.isHalted; iteration += 1) {
       if (isIterating) run.giveSession(iterationVariables(rows, iteration, count))
