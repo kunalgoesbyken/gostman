@@ -144,11 +144,12 @@ func (r receiver) supports(path chain) bool {
 }
 
 func (t *translator) renderBrunoSend(call *ast.CallExpression) string {
-	t.note(call, noteSendScope, locales.ImporterScriptSendScope)
 	if len(call.ArgumentList) == 0 {
+		t.note(call, noteSendScope, locales.ImporterScriptSendScope)
 		t.fail(call, locales.ImporterScriptUnsupported, locales.Params{"name": "bru.sendRequest()"})
 		return t.text(call)
 	}
+	t.noteSendTarget(call)
 	t.translated++
 	target := t.requestTarget(call.ArgumentList[0], t.brunoRequestField)
 	if len(call.ArgumentList) == 1 {

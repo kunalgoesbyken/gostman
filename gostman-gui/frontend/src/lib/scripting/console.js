@@ -62,3 +62,5 @@ export function createConsole(logs) {
 }
 
 export const errorLine = (text) => logLine(LEVEL_ERROR, text)
+
+export const warnLine = (text) => logLine(LEVEL_WARN, text)

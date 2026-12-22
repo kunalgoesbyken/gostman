@@ -2,6 +2,8 @@ package importer
 
 import (
 	"fmt"
+	"net/url"
+	"slices"
 	"strings"
 
 	"github.com/dop251/goja/ast"
@@ -14,17 +16,49 @@ const sendRequestWrapper = "((callback, target) => sendRequest(target).then((res
 const postmanTargetAdapter = `((target) => typeof target === "string" ? { url: target } : { ...target, url: target.url?.raw ?? target.url, headers: Array.isArray(target.header) ? Object.fromEntries(target.header.map((row) => [row.key, row.value])) : target.header ?? target.headers, body: target.body?.raw ?? target.body })`
 
 func (t *translator) renderSendRequest(call *ast.CallExpression) string {
-	t.note(call, noteSendScope, locales.ImporterScriptSendScope)
 	if len(call.ArgumentList) == 0 {
+		t.note(call, noteSendScope, locales.ImporterScriptSendScope)
 		t.fail(call, locales.ImporterScriptUnsupported, locales.Params{"name": "pm.sendRequest()"})
 		return t.text(call)
 	}
+	t.noteSendTarget(call)
 	t.translated++
 	target := t.postmanTarget(call.ArgumentList[0])
 	if len(call.ArgumentList) == 1 {
 		return "sendRequest(" + target + ")"
 	}
 	return t.awaited(call, sendRequestWrapper+"("+t.renderCallback(call.ArgumentList[1])+", "+target+")")
+}
+
+func (t *translator) noteSendTarget(call *ast.CallExpression) {
+	host, literal := literalHost(call.ArgumentList[0])
+	if !literal {
+		t.note(call, noteSendScope, locales.ImporterScriptSendScope)
+		return
+	}
+	if !slices.Contains(t.hosts, host) {
+		t.hosts = append(t.hosts, host)
+	}
+}
+
+func literalHost(target ast.Expression) (string, bool) {
+	if object, isObject := target.(*ast.ObjectLiteral); isObject {
+		if address := objectField(object, "url"); address != nil {
+			target = address
+		}
+		if nested, isNested := target.(*ast.ObjectLiteral); isNested {
+			target = objectField(nested, "raw")
+		}
+	}
+	address, isText := target.(*ast.StringLiteral)
+	if !isText {
+		return "", false
+	}
+	parsed, err := url.Parse(string(address.Value))
+	if err != nil || parsed.Hostname() == "" || strings.Contains(parsed.Hostname(), variableOpen) {
+		return "", false
+	}
+	return strings.ToLower(parsed.Hostname()), true
 }
 
 func (t *translator) renderBodyUpdate(call *ast.CallExpression) string {

@@ -42,10 +42,12 @@ export function parseVariableMap(json) {
 
 const hasPlaceholder = (text) => ONE_PLACEHOLDER.test(text)
 
-const variableLookup = (variables) => (written) => {
+const variableLookup = (variables, draw) => (written) => {
   const name = engineName(written)
   const text = variables.get(name)
   if (text !== undefined) return { key: name, text }
+  const drawn = draw?.(name)
+  if (drawn !== undefined) return { key: name, text: drawn }
   if (!isPromptName(name)) return undefined
   const key = promptTarget(name)
   const asked = variables.get(key)
@@ -113,7 +115,7 @@ const expand = (text, lookup, encodes) => fill(text, { lookup, encodes, spent: 0
 
 export const fillPlaceholders = (text, valueOf) => expand(text, namedLookup(valueOf), false)
 
-export const substitutePlaceholders = (text, variables) => expand(text, variableLookup(variables), true)
+export const substitutePlaceholders = (text, variables, draw) => expand(text, variableLookup(variables, draw), true)
 
 export const placeholderNames = (text) => Array.from(text.matchAll(new RegExp(PLACEHOLDER)), ([, name]) => trimName(name))
 

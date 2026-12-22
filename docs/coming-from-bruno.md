@@ -119,7 +119,7 @@ Not carried over, and not listed:
 | `res.getStatusText()`, `res.getUrl()` | `res.statusText`, `res.url` |
 | `bru.interpolate(text)` | `env.interpolate(text)` |
 
-`sendRequest` and `bru.cookies.jar()` reach only localhost and the hosts that requests in the collection already use.
+`sendRequest` and `bru.cookies.jar()` reach only localhost and the hosts that requests in the collection already use. A refused call names the host; to allow it, add a request to that host to the collection.
 
 A name your script declares that Gostman scripts have and Bruno's do not, such as `env`, `utils` or `sendRequest`, gets a number added, `env1` for example, everywhere the script uses it, so the rewritten calls still reach Gostman's own. A name counts as declared only where JavaScript sees it, such as inside the function whose parameter it is or the block that declares it with `let` or `const`: `function read(res) { ... }` keeps its own `res` inside, and `res`, `req` and `bru` outside it still mean Bruno's.
 

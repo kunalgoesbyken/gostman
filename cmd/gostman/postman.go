@@ -24,9 +24,11 @@ type postmanOptions struct {
 }
 
 func exportPostmanCollection(source string, collection workspace.Collection, includeSecrets bool) ([]importer.File, importer.Report, error) {
-	var placeholders []string
+	var placeholders, withheld []string
 	if !includeSecrets {
-		collection, placeholders = importer.RedactSecrets(collection)
+		var blanked []string
+		collection, placeholders, blanked = importer.RedactSecrets(collection)
+		withheld = importer.WithheldWarnings(placeholders, blanked)
 	}
 	collection, report, err := importer.AdaptScripts(importer.TargetPostman, collection)
 	if err != nil {
@@ -34,6 +36,7 @@ func exportPostmanCollection(source string, collection workspace.Collection, inc
 	}
 	var skipped []workspace.LinkProblem
 	collection.Requests, skipped = workspace.ResolveLinks(collection.Requests)
+	report.Warnings = append(report.Warnings, withheld...)
 	report.Warnings = append(report.Warnings, importer.SkippedLinks(skipped)...)
 	options := postmanOptions{DefaultName: workspaceName(source), Variables: postmanVariables(placeholders, collection.Variables, soleCollectionList(collection)), Settings: collection.Settings, SharedOrder: collection.SharedOrder}
 	var exported json.RawMessage

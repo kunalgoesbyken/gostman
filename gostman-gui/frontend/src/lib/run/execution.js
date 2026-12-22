@@ -19,7 +19,8 @@ import { createContractChecker, linkFor } from '../specs/contractCheck'
 import { addressHost, isPermittedHost, serverOf } from '../scripting/destinations'
 import { holdsBack, reasonFor } from '../scripting/flow'
 import { MAX_SENDS, SEND_TIMEOUT_MS, extractAllowance } from '../scripting/limits'
-import { errorLine } from '../scripting/console'
+import { errorLine, warnLine } from '../scripting/console'
+import { drawDynamics } from '../scripting/dynamics'
 import { applyRequestEdits, extractInSandbox, requestSubject, responseSubject, runInSandbox } from '../scripting/sandbox'
 import { acceptedCookies, scriptCookies } from '../scripting/scriptCookies'
 import { scriptedRequest } from '../scripting/subjects'
@@ -80,12 +81,14 @@ function createTrace() {
 
 const scriptHosts = (state) => selectScriptHosts(state())
 
-async function runStage(stage, job, request, { state, send, trace, referenced, timeoutMs, signal }) {
+async function runStage(stage, job, request, { backend, state, send, trace, referenced, timeoutMs, signal }) {
   const layers = scriptLayersFor(state(), request, referenced)
   const hosts = scriptHosts(state)
   const cookies = scriptCookies(state().cookies, hosts)
   const environment = environmentFor(state(), request)?.name ?? ''
-  const run = await trace.timed(scriptEntry(stage), () => runInSandbox({ ...job, layers, cookies, environment }, send, timeoutMs, signal))
+  const drawn = await drawDynamics((texts, variables) => backend.expand(texts, variables), job.script ?? '', layers)
+  const sandboxRun = await trace.timed(scriptEntry(stage), () => runInSandbox({ ...job, layers, cookies, environment, drawn }, send, timeoutMs, signal))
+  const run = { ...sandboxRun, logs: [...(sandboxRun.logs ?? []), ...send.takeRefusals().map((host) => warnLine(EXECUTION_TEXT.hostNotPermitted(host)))] }
   if (isPlainObject(run.writes)) state().applyVariableWrites(run.writes, request)
   if (Array.isArray(run.vaultNames) && run.vaultNames.length > 0) state().markVaultSecrets(run.vaultNames, request)
   const changed = acceptedCookies(run.cookies, hosts)
@@ -315,7 +318,8 @@ let consoleSequence = 0
 
 function createScriptSender(backend, state, trace, givenEnvironmentId) {
   let sent = 0
-  return async (target, signal) => {
+  const refused = new Set()
+  const send = async (target, signal) => {
     if (signal.aborted) throw new Error(EXECUTION_TEXT.cancelled)
     if (sent >= MAX_SENDS) throw new Error(EXECUTION_TEXT.sendLimit(MAX_SENDS))
     sent += 1
@@ -327,6 +331,7 @@ function createScriptSender(backend, state, trace, givenEnvironmentId) {
     const host = addressHost(timed.url, variables)
     if (host === '') throw new Error(EXECUTION_TEXT.unusableAddress)
     if (!isPermittedHost(host, scriptHosts(state))) {
+      refused.add(host)
       throw new Error(EXECUTION_TEXT.hostNotPermitted(host))
     }
     scriptSends += 1
@@ -344,6 +349,12 @@ function createScriptSender(backend, state, trace, givenEnvironmentId) {
     if (response.incomplete) throw new Error(incompleteTextOf(response))
     return JSON.stringify(responseSubject(response))
   }
+  send.takeRefusals = () => {
+    const hosts = [...refused]
+    refused.clear()
+    return hosts
+  }
+  return send
 }
 
 export function createExecutor(backend, { state, boundWaits = false }) {
@@ -365,7 +376,7 @@ export function createExecutor(backend, { state, boundWaits = false }) {
     let request = resolved.request
     if (signal.aborted) return cancelled(request)
     const { referenced } = resolved
-    const context = { state, send: createScriptSender(backend, state, trace, original.givenEnvironmentId), trace, referenced, timeoutMs: lineage[0]?.settings.scriptTimeoutMs, signal }
+    const context = { backend, state, send: createScriptSender(backend, state, trace, original.givenEnvironmentId), trace, referenced, timeoutMs: lineage[0]?.settings.scriptTimeoutMs, signal }
 
     const inherited = layersOf(lineage)
     const preRequestSteps = preSteps(lineage, request)

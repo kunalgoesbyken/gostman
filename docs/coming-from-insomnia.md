@@ -96,7 +96,7 @@ Kept as text and listed: `{% now 'custom', ... %}`, `base64` and `hash` of a val
 | `insomnia.send()` in a unit test | The response of the request the test belongs to, with Insomnia's `status`, `statusMessage`, `data`, `headers` and `responseTime` |
 | `insomnia.send('req_…')` in a unit test | `sendRequest` with that request |
 
-`sendRequest` reaches only localhost and the hosts that requests in the collection already use. Insomnia's `setNextRequest` also takes a request id, which is copied as written; replace it with the request's name.
+`sendRequest` reaches only localhost and the hosts that requests in the collection already use. A refused call names the host; to allow it, add a request to that host to the collection. Insomnia's `setNextRequest` also takes a request id, which is copied as written; replace it with the request's name.
 
 A name your script declares that Gostman scripts already have, such as `const res = insomnia.response.json()` or a helper `function test(name, fn)`, gets a number added, `res1` or `test1`, everywhere the script uses it, so the rewritten calls still reach Gostman's `res` and `test`. A name counts as declared only where JavaScript sees it, such as inside the function whose parameter it is or the block that declares it with `let` or `const`: `function pick(insomnia) { ... }` keeps its own `insomnia` inside, and the `insomnia.*` calls outside it are still rewritten.
 

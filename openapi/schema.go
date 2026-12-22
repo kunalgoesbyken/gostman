@@ -107,6 +107,11 @@ func (b *schemaBuilder) build(n node, depth int) *SchemaNode {
 			result.Items = sub.Items
 		}
 	}
+	for _, property := range result.Properties {
+		if required[property.Name] {
+			property.Required = true
+		}
+	}
 	for _, key := range []string{"oneOf", "anyOf"} {
 		parts := jsonvalue.AsList(m[key])
 		if len(parts) == 0 {
