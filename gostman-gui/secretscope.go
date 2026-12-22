@@ -113,7 +113,8 @@ func chosenScope(folder *workspace.Workspace) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	remembered := state.memoryOf(root).SecretScope
+	memory, hasMemory := state.Folders[root]
+	remembered := memory.SecretScope
 	replaced := isReplaced(remembered, scope)
 	if remembered != "" && !replaced {
 		return remembered, nil
@@ -121,7 +122,7 @@ func chosenScope(folder *workspace.Workspace) (string, error) {
 	if scope == "" && (replaced || len(state.sharingScope(root, root)) > 0) {
 		return separateScope()
 	}
-	if !replaced && state.isKnown(root) {
+	if !replaced && (hasMemory || state.isKnown(root)) {
 		return root, nil
 	}
 	if scope == "" {
