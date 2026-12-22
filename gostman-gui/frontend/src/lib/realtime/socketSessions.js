@@ -23,6 +23,7 @@ export const SOCKET_PANEL = 'websocket'
 
 const SUBPROTOCOL_HEADER = 'Sec-WebSocket-Protocol'
 const DYNAMIC_PREFIX = '$'
+const RECONNECT_DELAY_MS = 3000
 
 const socketLog = createSessionLog({ status: SOCKET_IDLE, autoReconnect: false, draft: '', draftTarget: '', filter: '', unsentHeaders: null, proxy: null })
 

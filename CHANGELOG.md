@@ -6,6 +6,8 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 
 ### Fixed
 
+- Importing a collection with a bearer token, password, API key or OAuth setting works again in the app. In 1.34.0 and 1.34.1 it stopped with "apiKeyLocation is not defined" and added nothing.
+- A WebSocket set to reconnect does so again after the connection drops. Before, it stayed on "waiting" and never tried.
 - A bypass entry with a `*` after the start, such as `10.*` or `192.168.*.*` from the Windows proxy exceptions, now skips the proxy for matching addresses.
 - An update no longer skips `cli\gostman.exe` when an older copy is still running: the installer and the in-app updater move the running file aside under a free name and clean it up on a later start. ([#127](https://github.com/kunalgoesbyken/gostman/issues/127))
 - A portable update no longer fails when a leftover `gostman.exe.old` is still in use. ([#127](https://github.com/kunalgoesbyken/gostman/issues/127))

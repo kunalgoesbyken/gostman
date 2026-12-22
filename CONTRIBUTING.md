@@ -38,7 +38,7 @@ Checks run by CI:
 ```bash
 go build ./... && go vet ./...                           # repository root
 cd gostman-gui && go build ./... && go vet ./...
-cd gostman-gui/frontend && npm run i18n:check && npm run build && npm run build:web
+cd gostman-gui/frontend && npm run lint && npm run i18n:check && npm run build && npm run build:web
 go generate ./locales ./workspace && git diff --exit-code -- locales workspace/request_defaults.json     # repository root
 ```
 
