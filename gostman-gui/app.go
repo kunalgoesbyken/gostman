@@ -16,6 +16,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/kunalgoesbyken/gostman/engine"
+	"github.com/kunalgoesbyken/gostman/mock"
 	"github.com/kunalgoesbyken/gostman/responses"
 	"github.com/kunalgoesbyken/gostman/workspace"
 	wailsruntime "github.com/wailsapp/wails/v2/pkg/runtime"
@@ -41,6 +42,9 @@ type App struct {
 	links inbox[OpenLink]
 	paths inbox[OpenPath]
 
+	bodies  *bodyStore
+	mockLog *engine.Batcher[mock.Entry]
+
 	frameless bool
 
 	savedWindow    windowState
@@ -49,7 +53,15 @@ type App struct {
 }
 
 func NewApp(frameless bool) *App {
-	return &App{contextSet: make(chan struct{}), ready: make(chan struct{}), inFlight: map[string]*flight{}, frameless: frameless}
+	a := &App{
+		contextSet: make(chan struct{}),
+		ready:      make(chan struct{}),
+		inFlight:   map[string]*flight{},
+		frameless:  frameless,
+		bodies:     newBodyStore(bodyTTL, bodyStoreLimit),
+	}
+	a.mockLog = engine.NewBatcher(a.emitMockBatch)
+	return a
 }
 
 func (a *App) attach(ctx context.Context) {
@@ -393,11 +405,11 @@ func removeIfPresent(paths ...string) error {
 	return nil
 }
 
-func (a *App) SendRequest(id string, request engine.Request) engine.Response {
+func (a *App) SendRequest(id string, request engine.Request) SentResponse {
 	ctx, release := a.tracked(id, 0)
 	defer release()
 
-	return engine.Send(ctx, request, a.sendPolicy())
+	return a.bodies.detach(engine.Send(ctx, request, a.sendPolicy()))
 }
 
 func (a *App) CancelRequest(id string) {

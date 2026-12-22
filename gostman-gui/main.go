@@ -47,7 +47,15 @@ func (a *App) showExistingWindow() {
 	wailsruntime.Show(a.context())
 }
 
+func (a *App) pageLoaded(ctx context.Context) {
+	a.closeSockets()
+	a.bodies.clear()
+	a.restoreWindowOnceShown(ctx)
+}
+
 func (a *App) closeDown(ctx context.Context) {
+	a.closeSockets()
+	a.bodies.clear()
 	a.cancelLiveStreams()
 	a.stopServers(ctx)
 	a.installOnQuit()
@@ -73,10 +81,10 @@ func main() {
 		MaxWidth:         maxWindowSide,
 		MaxHeight:        maxWindowSide,
 		Frameless:        frameless,
-		AssetServer:      &assetserver.Options{Assets: assets, Middleware: isolateSandbox},
+		AssetServer:      &assetserver.Options{Assets: assets, Middleware: assetserver.ChainMiddleware(isolateSandbox, app.bodies.serving)},
 		BackgroundColour: &theme.background,
 		OnStartup:        app.startup,
-		OnDomReady:       app.restoreWindowOnceShown,
+		OnDomReady:       app.pageLoaded,
 		OnBeforeClose:    app.rememberWindow,
 		OnShutdown:       app.closeDown,
 		Menu:             applicationMenu(),

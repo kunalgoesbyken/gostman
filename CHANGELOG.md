@@ -21,6 +21,9 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - The extract preview no longer sends a large response to the script worker again for every path you type.
 - Keys named `__proto__` show in the JSON tree.
 - Keep a collection folder's variable descriptions, types and Required marks when a workspace folder is saved.
+- Large response bodies (tens of MB) no longer freeze the desktop window. The window fetches them from the app directly instead of receiving them through the script bridge.
+- WebSocket, TCP socket and mock server log events arrive in batches, so busy connections no longer flood the desktop window. If messages arrive faster than the log can show, the log notice includes how many were dropped.
+- Disconnecting while a WebSocket is still connecting stops the attempt right away in the desktop app.
 
 ### Changed
 
@@ -44,6 +47,7 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - The JSON tree scrolls through every value of a large response, with indentation and arrow-key navigation, instead of hiding values after the first 200 per node or 5,000 in total.
 - YAML import, the request diff and OpenAPI export use one YAML library, which makes the app smaller. Files that rely on YAML 1.1 spellings such as `0b101` are now read as YAML 1.2.
 - The defaults for a new request now come from a single source in the Go code and are generated into a file the interface reads, so the interface and the core can no longer drift apart. Nothing changes in what you see or in the files saved to disk.
+- Desktop WebSocket connections send a ping every 30 seconds and close when the server is silent for 60 seconds. Sockets also close when the window reloads and when the app quits.
 
 ### Added
 

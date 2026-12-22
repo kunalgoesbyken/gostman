@@ -1,18 +1,19 @@
 package main
 
 import (
+	"context"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"net"
 	"net/http"
 	"net/url"
 	"sync"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/gorilla/websocket"
 	"github.com/kunalgoesbyken/gostman/engine"
-	wailsruntime "github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
 const (
@@ -22,6 +23,8 @@ const (
 	wsWriteWait    = 10 * time.Second
 	wsFarewellWait = 3 * time.Second
 	wsMaxMessage   = 32 << 20
+	wsPingEvery    = 30 * time.Second
+	wsReadDeadline = 60 * time.Second
 )
 
 type WSStateEvent struct {
@@ -35,10 +38,15 @@ type WSOpened struct {
 	Proxy        *engine.ProxyDecision `json:"proxy,omitempty"`
 }
 
+type WSFrame struct {
+	Data   string `json:"data"`
+	Binary bool   `json:"binary"`
+}
+
 type WSMessageEvent struct {
-	ConnectionId string `json:"connectionId"`
-	Data         string `json:"data"`
-	Binary       bool   `json:"binary"`
+	ConnectionId string    `json:"connectionId"`
+	Frames       []WSFrame `json:"frames"`
+	Dropped      int       `json:"dropped,omitempty"`
 }
 
 type socketPipe interface {
@@ -51,37 +59,85 @@ type socketPipe interface {
 
 type wsConn struct {
 	pipe       socketPipe
+	feed       *frameFeed
 	writeMutex sync.Mutex
 	closeOnce  sync.Once
 }
 
 type webSocketPipe struct {
-	conn *websocket.Conn
+	conn     *websocket.Conn
+	deadline time.Duration
+	done     chan struct{}
+	stopOnce sync.Once
 }
 
-func (p webSocketPipe) read() (int, []byte, error) { return p.conn.ReadMessage() }
-func (p webSocketPipe) close()                     { p.conn.Close() }
+func newWebSocketPipe(conn *websocket.Conn, pingEvery, deadline time.Duration) *webSocketPipe {
+	p := &webSocketPipe{conn: conn, deadline: deadline, done: make(chan struct{})}
+	p.extendDeadline()
+	conn.SetPongHandler(func(string) error {
+		p.extendDeadline()
+		return nil
+	})
+	go p.ping(pingEvery)
+	return p
+}
 
-func (p webSocketPipe) write(kind int, data []byte) error {
+func (p *webSocketPipe) extendDeadline() {
+	p.conn.SetReadDeadline(time.Now().Add(p.deadline))
+}
+
+func (p *webSocketPipe) ping(every time.Duration) {
+	ticker := time.NewTicker(every)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-p.done:
+			return
+		case <-ticker.C:
+			if p.conn.WriteControl(websocket.PingMessage, nil, time.Now().Add(wsWriteWait)) != nil {
+				return
+			}
+		}
+	}
+}
+
+func (p *webSocketPipe) read() (int, []byte, error) {
+	kind, data, err := p.conn.ReadMessage()
+	if err == nil {
+		p.extendDeadline()
+	}
+	return kind, data, err
+}
+
+func (p *webSocketPipe) close() {
+	p.stopOnce.Do(func() { close(p.done) })
+	p.conn.Close()
+}
+
+func (p *webSocketPipe) write(kind int, data []byte) error {
 	p.conn.SetWriteDeadline(time.Now().Add(wsWriteWait))
 	return p.conn.WriteMessage(kind, data)
 }
 
-func (p webSocketPipe) farewell() {
+func (p *webSocketPipe) farewell() {
 	message := websocket.FormatCloseMessage(websocket.CloseNormalClosure, "")
 	p.conn.WriteControl(websocket.CloseMessage, message, time.Now().Add(wsFarewellWait))
 }
 
-func (p webSocketPipe) endedNormally(err error) bool {
+func (p *webSocketPipe) endedNormally(err error) bool {
 	return websocket.IsCloseError(err, websocket.CloseNormalClosure, websocket.CloseGoingAway)
 }
 
 var (
 	wsMutex       sync.Mutex
 	wsConnections = map[string]*wsConn{}
+	wsEpoch       uint64
 )
 
-func (a *App) WSConnect(urlStr, headersJSON string, route engine.SocketRoute) (WSOpened, error) {
+func (a *App) WSConnect(id, urlStr, headersJSON string, route engine.SocketRoute) (WSOpened, error) {
+	if id == "" || lookupWSConn(id) != nil {
+		return WSOpened{}, fmt.Errorf("websocket id %q is empty or already in use", id)
+	}
 	header, err := parseWSHeaders(headersJSON)
 	if err != nil {
 		return WSOpened{}, err
@@ -91,25 +147,30 @@ func (a *App) WSConnect(urlStr, headersJSON string, route engine.SocketRoute) (W
 		return WSOpened{}, err
 	}
 
-	id := uuid.NewString()
+	ctx, release := a.tracked(id, 0)
+	defer release()
+	epoch := currentWSEpoch()
 	a.emitWSState(id, "connecting", urlStr)
 
-	pipe, detail, err := a.dialPipe(urlStr, header, use)
+	pipe, detail, err := a.dialPipe(ctx, urlStr, header, use)
 	if err != nil {
 		a.emitWSState(id, "error", detail)
 		return WSOpened{}, viaProxy(err, use)
 	}
 
-	c := &wsConn{pipe: pipe}
-	wsMutex.Lock()
-	wsConnections[id] = c
-	wsMutex.Unlock()
+	c := &wsConn{pipe: pipe, feed: newFrameFeed(a.context(), id, wsPendingLimit)}
+	if !registerWSConn(id, c, epoch) {
+		pipe.close()
+		return WSOpened{}, errPageReloaded
+	}
 
 	a.emitWSState(id, "open", urlStr)
 	go a.readLoop(id, c)
 
 	return WSOpened{ConnectionId: id, Proxy: use.Decision()}, nil
 }
+
+var errPageReloaded = errors.New("the page was reloaded while connecting")
 
 func viaProxy(err error, use *engine.ProxyUse) error {
 	if decision := use.Decision(); decision != nil && decision.Via != "" {
@@ -118,15 +179,19 @@ func viaProxy(err error, use *engine.ProxyUse) error {
 	return err
 }
 
-func (a *App) dialPipe(address string, header http.Header, use *engine.ProxyUse) (socketPipe, string, error) {
+func (a *App) dialPipe(ctx context.Context, address string, header http.Header, use *engine.ProxyUse) (socketPipe, string, error) {
 	if target, err := url.Parse(address); err == nil && engine.IsSocketScheme(target.Scheme) {
-		pipe, err := a.dialTCP(target, use)
+		pipe, err := a.dialTCP(ctx, target, use)
 		if err != nil {
 			return nil, viaProxy(err, use).Error(), err
 		}
 		return pipe, "", nil
 	}
-	conn, resp, err := a.socketDialer(address, use).DialContext(a.context(), address, header)
+	var unwatch func() bool
+	conn, resp, err := a.socketDialer(ctx, address, use, &unwatch).DialContext(ctx, address, header)
+	if unwatch != nil {
+		unwatch()
+	}
 	if err != nil {
 		detail := viaProxy(err, use).Error()
 		if resp != nil {
@@ -136,19 +201,29 @@ func (a *App) dialPipe(address string, header http.Header, use *engine.ProxyUse)
 		return nil, detail, fmt.Errorf("websocket dial failed: %w", err)
 	}
 	conn.SetReadLimit(wsMaxMessage)
-	return webSocketPipe{conn}, "", nil
+	return newWebSocketPipe(conn, wsPingEvery, wsReadDeadline), "", nil
 }
 
-func (a *App) socketDialer(address string, use *engine.ProxyUse) *websocket.Dialer {
+func (a *App) socketDialer(ctx context.Context, address string, use *engine.ProxyUse, unwatch *func() bool) *websocket.Dialer {
 	target, err := url.Parse(address)
 	if err != nil {
 		return websocket.DefaultDialer
 	}
 	policy := a.policy()
 	return &websocket.Dialer{
-		NetDialContext:   policy.DialerFor(target.Scheme == "wss", engine.Profile{}, use),
+		NetDialContext:   closeOnCancel(ctx, policy.DialerFor(target.Scheme == "wss", engine.Profile{}, use), unwatch),
 		TLSClientConfig:  policy.TLSConfig(target.Hostname(), false),
 		HandshakeTimeout: websocket.DefaultDialer.HandshakeTimeout,
+	}
+}
+
+func closeOnCancel(ctx context.Context, dial func(context.Context, string, string) (net.Conn, error), unwatch *func() bool) func(context.Context, string, string) (net.Conn, error) {
+	return func(dialCtx context.Context, network, address string) (net.Conn, error) {
+		conn, err := dial(dialCtx, network, address)
+		if err == nil {
+			*unwatch = context.AfterFunc(ctx, func() { conn.Close() })
+		}
+		return conn, err
 	}
 }
 
@@ -189,25 +264,27 @@ func (a *App) readLoop(id string, c *wsConn) {
 		kind, data, err := c.pipe.read()
 		if err != nil {
 			takeWSConn(id)
+			c.feed.flush()
 			if !c.pipe.endedNormally(err) {
 				a.emitWSState(id, "error", err.Error())
 			}
 			a.shutdown(id, c, "connection closed by peer")
 			return
 		}
-		wailsruntime.EventsEmit(a.context(), wsMessageEventName, frameEvent(id, kind, data))
+		c.feed.add(frameOf(kind, data))
 	}
 }
 
-func frameEvent(id string, kind int, data []byte) WSMessageEvent {
+func frameOf(kind int, data []byte) WSFrame {
 	if kind == websocket.BinaryMessage {
-		return WSMessageEvent{ConnectionId: id, Data: base64.StdEncoding.EncodeToString(data), Binary: true}
+		return WSFrame{Data: base64.StdEncoding.EncodeToString(data), Binary: true}
 	}
-	return WSMessageEvent{ConnectionId: id, Data: string(data)}
+	return WSFrame{Data: string(data)}
 }
 
 func (a *App) shutdown(id string, c *wsConn, detail string) {
 	c.closeOnce.Do(func() {
+		c.feed.flush()
 		c.pipe.farewell()
 		c.pipe.close()
 		a.emitWSState(id, "closed", detail)
@@ -215,7 +292,37 @@ func (a *App) shutdown(id string, c *wsConn, detail string) {
 }
 
 func (a *App) emitWSState(id, state, detail string) {
-	wailsruntime.EventsEmit(a.context(), wsStateEventName, WSStateEvent{ConnectionId: id, State: state, Detail: detail})
+	emitEvent(a.context(), wsStateEventName, WSStateEvent{ConnectionId: id, State: state, Detail: detail})
+}
+
+func (a *App) closeSockets() {
+	wsMutex.Lock()
+	wsEpoch++
+	open := wsConnections
+	wsConnections = map[string]*wsConn{}
+	wsMutex.Unlock()
+
+	var closing sync.WaitGroup
+	for id, c := range open {
+		closing.Go(func() { a.shutdown(id, c, "closed by client") })
+	}
+	closing.Wait()
+}
+
+func currentWSEpoch() uint64 {
+	wsMutex.Lock()
+	defer wsMutex.Unlock()
+	return wsEpoch
+}
+
+func registerWSConn(id string, c *wsConn, epoch uint64) bool {
+	wsMutex.Lock()
+	defer wsMutex.Unlock()
+	if wsEpoch != epoch {
+		return false
+	}
+	wsConnections[id] = c
+	return true
 }
 
 func lookupWSConn(id string) *wsConn {

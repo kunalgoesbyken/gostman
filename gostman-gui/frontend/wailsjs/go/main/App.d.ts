@@ -321,7 +321,7 @@ export function SecretKinds():Promise<Array<secrets.KindInfo>>;
 
 export function SendGrpcMessage(arg1:string,arg2:string,arg3:string):Promise<void>;
 
-export function SendRequest(arg1:string,arg2:engine.Request):Promise<engine.Response>;
+export function SendRequest(arg1:string,arg2:engine.Request):Promise<main.SentResponse>;
 
 export function SetAutoInstall(arg1:boolean):Promise<void>;
 
@@ -363,7 +363,7 @@ export function UpdateState():Promise<main.UpdateState>;
 
 export function WSClose(arg1:string):Promise<void>;
 
-export function WSConnect(arg1:string,arg2:string,arg3:engine.SocketRoute):Promise<main.WSOpened>;
+export function WSConnect(arg1:string,arg2:string,arg3:string,arg4:engine.SocketRoute):Promise<main.WSOpened>;
 
 export function WSSend(arg1:string,arg2:string):Promise<void>;
 

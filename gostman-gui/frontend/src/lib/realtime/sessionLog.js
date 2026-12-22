@@ -69,6 +69,8 @@ export function createSessionLog(idleFields) {
     flushTimer ??= setTimeout(flush, FLUSH_DELAY_MS)
   }
 
+  const addDropped = (tabId, count) => patch(tabId, (session) => ({ dropped: session.dropped + count }))
+
   function clear(tabId) {
     queued.delete(tabId)
     patch(tabId, () => ({ entries: [], dropped: 0 }))
@@ -82,5 +84,5 @@ export function createSessionLog(idleFields) {
     })
   }
 
-  return { useStore, select, sessionOf, patch, log, clear, drop }
+  return { useStore, select, sessionOf, patch, log, addDropped, clear, drop }
 }

@@ -8,13 +8,16 @@ import (
 
 	"github.com/kunalgoesbyken/gostman/mock"
 	"github.com/kunalgoesbyken/gostman/openapi"
-	wailsruntime "github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
 const (
 	mockRequestEventName = "mock:request"
 	mockAppDataFile      = "mock.yaml"
 )
+
+type MockLogBatch struct {
+	Entries []mock.Entry `json:"entries"`
+}
 
 type MockState struct {
 	Running bool         `json:"running"`
@@ -72,7 +75,7 @@ func (a *App) StartMock(sources []mock.Source, variables string, config mock.Con
 		config.Settings.Port = mock.DefaultPort
 	}
 	config.Files = workspaceFiles()
-	server, err := mock.Start(sources, variables, config, a.emitMockRequest)
+	server, err := mock.Start(sources, variables, config, a.mockLog.Add)
 	if err != nil {
 		return MockState{}, err
 	}
@@ -104,7 +107,9 @@ func (a *App) StopMock() error {
 	}
 	server := mockServer
 	mockServer = nil
-	return server.Stop()
+	err := server.Stop()
+	a.mockLog.Flush()
+	return err
 }
 
 func (a *App) MockStatus() MockState {
@@ -125,8 +130,8 @@ func (a *App) stopMockOnQuit(context.Context) {
 	a.StopMock()
 }
 
-func (a *App) emitMockRequest(entry mock.Entry) {
-	wailsruntime.EventsEmit(a.context(), mockRequestEventName, entry)
+func (a *App) emitMockBatch(entries []mock.Entry) {
+	emitEvent(a.context(), mockRequestEventName, MockLogBatch{Entries: entries})
 }
 
 func currentMockState() MockState {
