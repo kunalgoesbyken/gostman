@@ -78,6 +78,7 @@ import { desktopSecrets } from './desktopSecrets'
 import { endDesktopGrpcStream, openDesktopGrpcStream, sendDesktopGrpcMessage } from './desktopGrpcStream'
 import { openDesktopSocket } from './desktopSocket'
 import { openDesktopStream } from './desktopStream'
+import { withFetchedBody } from './desktopBody'
 import { desktopWindowFrame } from './desktopWindowFrame'
 import { allowDiskAttachments } from '../request/attachments'
 import { toGrpcCall, toGrpcTarget } from '../grpc/grpc'
@@ -112,7 +113,7 @@ const answering = (run) => async (...args) => {
   }
 }
 
-const send = answering((id, request, variables, cookies) => SendRequest(id, toEngineRequest(withPreferredTimeout(request), variables, cookies)))
+const send = answering(async (id, request, variables, cookies) => withFetchedBody(await SendRequest(id, toEngineRequest(withPreferredTimeout(request), variables, cookies))))
 
 const invokeGrpc = answering((id, request, variables) => InvokeGrpc(id, toGrpcCall(request, variables)))
 

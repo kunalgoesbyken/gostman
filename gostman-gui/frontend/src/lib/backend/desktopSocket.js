@@ -1,4 +1,4 @@
-import { WSClose, WSConnect, WSSend, WSSendBinary } from '../../../wailsjs/go/main/App'
+import { CancelRequest, WSClose, WSConnect, WSSend, WSSendBinary } from '../../../wailsjs/go/main/App'
 import { EventsOn } from '../../../wailsjs/runtime/runtime'
 import { base64ToBytes, bytesToBase64 } from '../base64'
 
@@ -11,7 +11,7 @@ const receivers = new Map()
 const dialBuffers = new Set()
 let isSubscribed = false
 
-const toFrame = (event) => (event.binary ? { bytes: base64ToBytes(event.data) } : { text: event.data })
+const toFrame = (frame) => (frame.binary ? { bytes: base64ToBytes(frame.data) } : { text: frame.data })
 
 function route(eventName, event) {
   const receive = receivers.get(event?.connectionId)
@@ -29,24 +29,30 @@ function subscribe() {
   EventsOn(STATE_EVENT, (event) => route(STATE_EVENT, event))
 }
 
-async function dial(url, headers, route) {
+async function dial(url, headers, route, signal) {
   const earlyEvents = []
+  const dialId = crypto.randomUUID()
+  const cancel = () => CancelRequest(dialId)
   dialBuffers.add(earlyEvents)
+  signal?.addEventListener('abort', cancel, { once: true })
+  if (signal?.aborted) cancel()
   try {
-    const { connectionId, proxy } = await WSConnect(url, JSON.stringify(Object.fromEntries(headers)), route)
+    const { connectionId, proxy } = await WSConnect(dialId, url, JSON.stringify(Object.fromEntries(headers)), route)
     return { connectionId, proxy, earlyEvents }
   } finally {
+    signal?.removeEventListener('abort', cancel)
     dialBuffers.delete(earlyEvents)
   }
 }
 
-export async function openDesktopSocket(url, headers, handlers, route) {
+export async function openDesktopSocket(url, headers, handlers, route, signal) {
   subscribe()
-  const { connectionId, proxy, earlyEvents } = await dial(url, headers, route)
+  const { connectionId, proxy, earlyEvents } = await dial(url, headers, route, signal)
 
   const receive = (eventName, event) => {
     if (eventName === MESSAGE_EVENT) {
-      handlers.onMessage(toFrame(event))
+      if (event.dropped) handlers.onDropped(event.dropped)
+      event.frames.forEach((frame) => handlers.onMessage(toFrame(frame)))
       return
     }
     if (event.state === STATE_ERROR) handlers.onError(event.detail)

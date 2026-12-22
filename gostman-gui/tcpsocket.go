@@ -20,8 +20,8 @@ type tcpPipe struct {
 	buffer []byte
 }
 
-func (a *App) dialTCP(target *url.URL, use *engine.ProxyUse) (socketPipe, error) {
-	ctx, cancel := context.WithTimeout(a.context(), websocket.DefaultDialer.HandshakeTimeout)
+func (a *App) dialTCP(ctx context.Context, target *url.URL, use *engine.ProxyUse) (socketPipe, error) {
+	ctx, cancel := context.WithTimeout(ctx, websocket.DefaultDialer.HandshakeTimeout)
 	defer cancel()
 	conn, err := a.sendPolicy().DialSocket(ctx, use, target.String())
 	if err != nil {

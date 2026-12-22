@@ -1,0 +1,5 @@
+{
+  "desktopBackend": {
+    "bodyUnavailable": "The response arrived, but its body could not be read back (HTTP {{status}}). Send the request again."
+  }
+}

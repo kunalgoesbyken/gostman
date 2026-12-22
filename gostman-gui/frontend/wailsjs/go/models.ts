@@ -3939,6 +3939,84 @@ export namespace main {
 	    }
 	}
 	
+	export class SentResponse {
+	    status: string;
+	    statusCode: number;
+	    headers: engine.HeaderEntry[];
+	    cookies: engine.CookieInfo[];
+	    body: string;
+	    bodyEncoding: string;
+	    contentType: string;
+	    size: number;
+	    durationMs: number;
+	    url: string;
+	    truncated: boolean;
+	    error: string;
+	    protocol?: string;
+	    streamEnd?: string;
+	    timeline?: engine.Timeline;
+	    sent?: engine.SentBody;
+	    request?: engine.SentRequest;
+	    simulated?: engine.Simulated;
+	    proxy?: engine.ProxyDecision;
+	    failed?: boolean;
+	    notifications?: engine.Notification[];
+	    unresolved?: string[];
+	    outputSchema?: string;
+	    localized?: locales.Message;
+	    bodyPath?: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new SentResponse(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.status = source["status"];
+	        this.statusCode = source["statusCode"];
+	        this.headers = this.convertValues(source["headers"], engine.HeaderEntry);
+	        this.cookies = this.convertValues(source["cookies"], engine.CookieInfo);
+	        this.body = source["body"];
+	        this.bodyEncoding = source["bodyEncoding"];
+	        this.contentType = source["contentType"];
+	        this.size = source["size"];
+	        this.durationMs = source["durationMs"];
+	        this.url = source["url"];
+	        this.truncated = source["truncated"];
+	        this.error = source["error"];
+	        this.protocol = source["protocol"];
+	        this.streamEnd = source["streamEnd"];
+	        this.timeline = this.convertValues(source["timeline"], engine.Timeline);
+	        this.sent = this.convertValues(source["sent"], engine.SentBody);
+	        this.request = this.convertValues(source["request"], engine.SentRequest);
+	        this.simulated = this.convertValues(source["simulated"], engine.Simulated);
+	        this.proxy = this.convertValues(source["proxy"], engine.ProxyDecision);
+	        this.failed = source["failed"];
+	        this.notifications = this.convertValues(source["notifications"], engine.Notification);
+	        this.unresolved = source["unresolved"];
+	        this.outputSchema = source["outputSchema"];
+	        this.localized = this.convertValues(source["localized"], locales.Message);
+	        this.bodyPath = source["bodyPath"];
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
 	export class UpdateState {
 	    phase: string;
 	    version?: string;

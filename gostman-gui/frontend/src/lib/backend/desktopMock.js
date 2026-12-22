@@ -27,5 +27,5 @@ export const desktopMock = {
   loadConfig: () => MockConfig(),
   saveConfig: (config) => SaveMockConfig(config),
   fromSpec: (source) => MockFromSpec(source),
-  onRequest: (listener) => EventsOn(REQUEST_EVENT, listener),
+  onRequest: (listener) => EventsOn(REQUEST_EVENT, (batch) => batch.entries.forEach(listener)),
 }

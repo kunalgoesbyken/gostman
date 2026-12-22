@@ -68,6 +68,7 @@ function release(tabId) {
   const link = links.get(tabId)
   links.delete(tabId)
   link?.session?.stop?.()
+  link?.abort?.()
   link?.transport?.close()
 }
 
@@ -159,6 +160,8 @@ export function createSocketActions(backend) {
 
   async function dial(tabId, target, request) {
     const link = {}
+    const dialing = new AbortController()
+    link.abort = () => dialing.abort()
     let markReady
     link.ready = new Promise((resolve) => {
       markReady = resolve
@@ -174,6 +177,7 @@ export function createSocketActions(backend) {
         link.session.onOpen?.()
       }),
       onMessage: whileCurrent((frame) => link.session.onFrame(frame)),
+      onDropped: whileCurrent((count) => socketLog.addDropped(tabId, count)),
       onProxy: whileCurrent((decision) => noteProxy(tabId, decision)),
       onError: whileCurrent((detail) => log(tabId, { kind: ENTRY_ERROR, text: detail })),
       onClose: whileCurrent((detail) => {
@@ -190,7 +194,7 @@ export function createSocketActions(backend) {
       warnUnresolved(tabId, unresolvedInSent(setup, unsent))
       if (setup.proxyIgnored) log(tabId, { kind: ENTRY_WARNING, text: TEXT.proxyUnavailable })
       link.session = setup.protocol.createSession(createChannel(tabId, link, isCurrent), setup.context)
-      const transport = await backend.openSocket(setup.url, setup.headers, handlers, setup.route)
+      const transport = await backend.openSocket(setup.url, setup.headers, handlers, setup.route, dialing.signal)
       if (!isCurrent()) {
         transport.close()
         return
