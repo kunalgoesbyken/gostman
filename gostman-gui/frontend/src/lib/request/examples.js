@@ -39,7 +39,7 @@ export const serializeExamples = (examples) => (examples.length > 0 ? JSON.strin
 
 export const sanitizeExamples = (json) => serializeExamples(parseExamples(json).slice(0, MAX_EXAMPLES))
 
-export const canSaveAsExample = (response) => Boolean(response) && !response.error && !response.protocol
+export const canSaveAsExample = (response) => Boolean(response) && !response.error && !response.incomplete && !response.protocol
 
 export const isBinaryExample = (example) => example.bodyEncoding === ENCODING_BASE64
 

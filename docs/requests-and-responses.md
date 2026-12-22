@@ -295,7 +295,15 @@ The response panel sits below the request. Drag its top edge to resize it and do
 
 ![A PNG image response shown in the Body tab of the response panel](../screenshots/response-image.webp)
 
-Before the first send the panel reads "No response yet". While a request runs it shows placeholder lines.
+Before the first send the panel reads "No response yet". While a request runs it shows placeholder lines until the server answers.
+
+### A response that arrives slowly or stops halfway
+
+As soon as the server sends its status and headers, the panel shows them with the part of the body that has arrived, and a line above the body says how much has come in so far. Text keeps appearing as it arrives, so an event stream, a stream of JSON lines or a slow download can be read while it runs. **Cancel** stops the request and keeps everything that arrived: the status, the headers, the cookies and the text so far. Only the first 1 MB of text is shown while the response is still arriving; the full body replaces it when the response ends.
+
+When the body does not arrive in full, because the server closed the connection, the request timed out or you pressed Cancel, the response keeps the status, the headers, the cookies and the bytes received, and says what happened, for example "The server answered 502, then the connection closed after 28 of 1000 bytes." The panel marks it **Incomplete** and offers **Try again**. Only a request whose server never sent a status line shows an error title such as **Request timed out**.
+
+An incomplete response counts as a failed request, whatever its status: a run, a flow, a monitor, `gostman send` (exit code 1) and the MCP `send_request` tool report it as failed, with the same sentence. Checks still run on what arrived, so a check can read the status, the headers or the part of the body that came in. Extract rules and post-response scripts do not run, because values read from a cut body can be wrong. For the same reason, a script that calls `sendRequest` gets an error instead of a cut answer. An incomplete response cannot be saved as an example, and the history of the request lists it as cut off.
 
 ### Summary and toolbar
 

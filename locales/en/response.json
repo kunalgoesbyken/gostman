@@ -140,6 +140,7 @@
       "showingFrom": "Showing the response from {{time}}, sent by {{source}}.",
       "sourceCli": "gostman {{command}}",
       "sourceCliUnnamed": "the Gostman CLI",
+      "incomplete": "cut off",
       "sourceMcp": "MCP session {{name}}",
       "sourceMcpUnnamed": "an MCP session",
       "loadingKept": "Opening the kept response",
@@ -230,6 +231,10 @@
       "failed": "The table could not be built: {{reason}}"
     },
     "requestFailed": "Request failed",
+    "receiving_one": "Still arriving: {{size}} so far, {{count}} line.",
+    "receiving_other": "Still arriving: {{size}} so far, {{count}} lines.",
+    "incompleteBadge": "Incomplete",
+    "incompleteSaved": "The body shown is only the part that arrived.",
     "error": "Error",
     "milliseconds": "{{value}} ms",
     "elapsed": "{{value}} s",

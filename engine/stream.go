@@ -46,6 +46,7 @@ type StreamMessage struct {
 	Attempt  int       `json:"attempt,omitempty"`
 	Reason   string    `json:"reason,omitempty"`
 	Detail   string    `json:"detail,omitempty"`
+	Text     string    `json:"text,omitempty"`
 }
 
 type stream struct {
@@ -113,7 +114,7 @@ func (s *stream) run(ctx context.Context) Response {
 	}
 	if !carriesEvents(incoming) {
 		defer incoming.Body.Close()
-		return collect(ctx, incoming, cookies, s.maxBytes)
+		return collect(ctx, incoming, cookies, s.maxBytes, nil)
 	}
 
 	response := streamResponse(incoming, cookies)

@@ -197,7 +197,7 @@ func (d *Desk) Tools() []mcp.Tool {
 				"Saved requests also run their scripts, extraction rules and assertions. " +
 				"Returns two parts: a JSON summary (status, duration, size, content type, the address as sent in resolvedUrl with variable values shown as {{name}}, test results, script console output, names of cookies and variables that were set, " +
 				"and body.bytes, body.returnedBytes, body.truncated) followed by the response body as text. " +
-				"When body.truncated is true, narrow the answer with select or raise max_body_bytes. failed is true when the request could not be sent or a test did not pass. " +
+				"When body.truncated is true, narrow the answer with select or raise max_body_bytes. failed is true when the request could not be sent, the body did not arrive in full or a test did not pass. incomplete says what happened when the server answered but the connection closed, timed out or was cancelled before the body ended: the status, the headers and the part of the body that arrived are still returned. " +
 				"unresolved lists placeholders that have no value; withheld lists secrets that were not filled in because none of the developer's requests sends them to this address.",
 			InputSchema: sendInput,
 			Hints:       sending,

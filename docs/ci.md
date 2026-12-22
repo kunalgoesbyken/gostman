@@ -9,9 +9,9 @@ The [VS Code extension](vscode.md) runs the same command from the editor, so a l
 | Code | Meaning |
 | --- | --- |
 | 0 | every request and check passed |
-| 1 | a check, a script or an MCP tool call failed, the run was interrupted, or the report or output could not be written |
+| 1 | a check, a script or an MCP tool call failed, a response stopped arriving before its body ended, the run was interrupted, or the report or output could not be written |
 | 2 | the command or the input is wrong |
-| 3 | a request got no response: it could not be sent, the connection failed or timed out |
+| 3 | a request got no response: it could not be sent, or the connection failed or timed out before the server answered |
 
 A run with both kinds of failure exits 3. If the report or output cannot be written, the command prints the error and exits 1, or keeps the higher code the run itself earned.
 

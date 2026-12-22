@@ -131,6 +131,7 @@ export function ActiveTabPane({ backend, actions }) {
             history={activeTab.responses}
             tests={activeTab.tests}
             loading={isLoading}
+            receiving={activeTab.receiving}
             jsonDepth={activeRequest.jsonDepth}
             method={activeRequest.method}
             onJsonDepthChange={setJsonDepth}

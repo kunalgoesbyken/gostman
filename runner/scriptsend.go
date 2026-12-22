@@ -69,6 +69,9 @@ func (s *session) sendFromScript(ctx context.Context, target string) (string, er
 	if response.Error != "" {
 		return "", errors.New(response.Body)
 	}
+	if response.Incomplete != nil {
+		return "", errors.New(response.Incomplete.Text)
+	}
 	described, err := s.subject(sandbox.ResponseSubject, response)
 	return string(described), err
 }

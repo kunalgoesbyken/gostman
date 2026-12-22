@@ -1,5 +1,5 @@
 import { Suspense, memo, useState, useMemo, useEffect, useRef, useCallback } from 'react'
-import { BookmarkPlus, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Copy, Download, FileText, FileX, Filter, History, ListPlus, Maximize2, MessageCircleQuestion, Minimize2, Scissors, Search } from "lucide-react"
+import { BookmarkPlus, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Copy, Download, FileText, FileX, Filter, History, ListPlus, Loader2, Maximize2, MessageCircleQuestion, Minimize2, Scissors, Search } from "lucide-react"
 import { FilterBar, SearchBar } from "./ResponseSearchBar"
 import { ViewAs } from "./ViewAs"
 import { BINARY_DONE, useBinaryBody } from "../../hooks/useBinaryBody"
@@ -37,12 +37,14 @@ import { requestDepth, responseDefaultDepth, settingOfDepth } from "../../lib/js
 import { adoptSetting, chooseDepth, collapseTarget, expandAll, hasUnopenedNodes, opensBeyondLevel, setFilterPath, useTreeEpoch, useTreeView } from "../../lib/json/jsonTreeView"
 import { LARGE_BODY_CHARS } from "../../lib/response/largeText"
 import { RESPONSE_TEXT } from "../../lib/response/responseText"
+import { REQUEST_BAR_TEXT } from "../../lib/request/requestBarText"
+import { incompleteTextOf } from "../../lib/response/responseError"
 import { canProposeChecks } from "../../lib/response/responseChecks"
 import { sentViewOf } from "../../lib/response/sentView"
 import { cn } from "../../lib/utils"
 import { selectTabHistoryEntry, useAppStore } from "../../store/appStore"
 import { MIN_RESPONSE_HEIGHT_PX } from "../../lib/shell/layout"
-import { BODY_KINDS, TEXT_KINDS, bodyKind, looksLikeJson, parseJsonBody, textBody } from "../../lib/response/response"
+import { BODY_KINDS, TEXT_KINDS, bodyKind, lineCount, looksLikeJson, parseJsonBody, textBody } from "../../lib/response/response"
 import { lazyNamed } from '../../lib/shell/lazyNamed'
 import { responseTabs } from "./responseTabItems"
 import { LargeBodyNotice, TreeControls, viewsFor, isTextView } from "./ResponseBody"
@@ -80,7 +82,7 @@ function panelStyleFor(isFullscreen, isCollapsed, panelShare, docked) {
   return { flex: `0 1 ${panelShare}%`, minHeight: MIN_RESPONSE_HEIGHT_PX }
 }
 
-export const ResponsePanel = memo(function ResponsePanel({ tabId, response, history = NO_HISTORY, tests, loading, docked = false, jsonDepth = '', method = '', onJsonDepthChange, onDownload, onSaveSent, onExportHar, onExportCalls, onReadKept, onForgetKept, onRemoveHistory, onOpenSent, onShowPast, onLeavePast, preferredResponse = null, onSaveExample, onExplain, onTrust, onRetry, onCancel }) {
+export const ResponsePanel = memo(function ResponsePanel({ tabId, response, history = NO_HISTORY, tests, loading, receiving = null, docked = false, jsonDepth = '', method = '', onJsonDepthChange, onDownload, onSaveSent, onExportHar, onExportCalls, onReadKept, onForgetKept, onRemoveHistory, onOpenSent, onShowPast, onLeavePast, preferredResponse = null, onSaveExample, onExplain, onTrust, onRetry, onCancel }) {
   const usesHostedRelay = useUsesHostedRelay()
   const showNotice = useAppStore((state) => state.showNotice)
   const [isFullscreen, setIsFullscreen] = useState(false)
@@ -105,7 +107,8 @@ export const ResponsePanel = memo(function ResponsePanel({ tabId, response, hist
     onShowPast(tabId, pastRef.current)
     return () => onLeavePast(tabId)
   }, [tabId, pastKey, onShowPast, onLeavePast])
-  const shown = loading ? null : past ? past.response : response
+  const arriving = loading ? receiving : null
+  const shown = arriving ?? (loading ? null : past ? past.response : response)
   const [selectedKind, setSelectedKind] = useStateFor([shown], null)
   const hasResult = Boolean(shown && !shown.error)
   const detectedKind = useMemo(() => (hasResult ? bodyKind(shown) : BODY_KINDS.EMPTY), [hasResult, shown])
@@ -323,10 +326,10 @@ export const ResponsePanel = memo(function ResponsePanel({ tabId, response, hist
                   />
                 )}
                 {showsBody && copyText && <CopyButton text={copyText} />}
-                {hasBody && !past && onDownload && <IconButton label={RESPONSE_TEXT.downloadBody} icon={Download} onClick={onDownload} />}
+                {hasBody && !past && !arriving && onDownload && <IconButton label={RESPONSE_TEXT.downloadBody} icon={Download} onClick={onDownload} />}
                 {onExplain && isFailedResponse(shown) && !shown.error && <IconButton label={AI_TEXT.buttons.explain} icon={MessageCircleQuestion} onClick={onExplain} />}
-                {canSaveAsExample(shown) && !past && onSaveExample && <IconButton label={RESPONSE_TEXT.saveExample} icon={BookmarkPlus} onClick={onSaveExample} />}
-                {canProposeChecks(shown) && !past && !docked && <IconButton label={RESPONSE_CHECKS_TEXT.button} icon={ListPlus} onClick={() => setIsAddingChecks(true)} />}
+                {canSaveAsExample(shown) && !past && !arriving && onSaveExample && <IconButton label={RESPONSE_TEXT.saveExample} icon={BookmarkPlus} onClick={onSaveExample} />}
+                {canProposeChecks(shown) && !past && !arriving && !docked && <IconButton label={RESPONSE_CHECKS_TEXT.button} icon={ListPlus} onClick={() => setIsAddingChecks(true)} />}
                 <IconButton
                   label={isFullscreen ? RESPONSE_TEXT.exitFullscreen : RESPONSE_TEXT.fullscreen}
                   icon={isFullscreen ? Minimize2 : Maximize2}
@@ -347,6 +350,18 @@ export const ResponsePanel = memo(function ResponsePanel({ tabId, response, hist
           {isOpen && hasResult && shown.truncated && (
             <Notice tone="warning" icon={Scissors} action={usesHostedRelay && <BlockedActions />}>
               {usesHostedRelay ? `${RESPONSE_TEXT.truncated(formatBytes(shown.size))} ${RESPONSE_TEXT.truncatedRelayed}` : RESPONSE_TEXT.truncated(formatBytes(shown.size))}
+            </Notice>
+          )}
+
+          {isOpen && arriving && (
+            <Notice tone="muted" icon={Loader2} action={onCancel && <Button size="sm" variant="outline" onClick={onCancel}>{REQUEST_BAR_TEXT.cancel}</Button>}>
+              {RESPONSE_TEXT.receiving({ size: formatBytes(arriving.size), count: lineCount(arriving.body) })}
+            </Notice>
+          )}
+
+          {isOpen && hasResult && shown.incomplete && (
+            <Notice tone="destructive" icon={Scissors} action={!past && onRetry && <Button size="sm" onClick={() => onRetry()}>{RESPONSE_TEXT.retry}</Button>}>
+              {`${incompleteTextOf(shown)} ${RESPONSE_TEXT.incompleteSaved}`}
             </Notice>
           )}
 
@@ -408,13 +423,13 @@ export const ResponsePanel = memo(function ResponsePanel({ tabId, response, hist
 
           {isOpen && (
             <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden [overflow-wrap:anywhere]">
-              <ProtocolBody response={shown} isLoading={loading} isBodyShown={activeTab === TAB_BODY}>
+              <ProtocolBody response={shown} isLoading={loading && !arriving} isBodyShown={activeTab === TAB_BODY}>
                 <ResponseContent
                   activeTab={activeTab}
                   tabId={tabId}
                   shown={shown}
                   past={past}
-                  loading={loading}
+                  loading={loading && !arriving}
                   calls={calls}
                   historyEntry={historyEntry}
                   tests={tests}

@@ -51,6 +51,7 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - Deleting several items at once puts every one of them in **Recently deleted**, not only the last one. If the bin cannot be written, nothing is deleted and Gostman says why.
 - When an automatic save fails, the status bar shows **Not saved** with the reason and **Retry**, and Gostman keeps trying until it works. Quitting with unsaved changes asks first.
 - Flow and API spec tabs show the **changed on disk** notice when their file changes while you have unsaved edits. Changes to `.json` specs are noticed.
+- A body cut off by a closed connection, a timeout or **Cancel** no longer replaces the whole response with "Network error" or "Request timed out".
 
 ### Changed
 
@@ -87,6 +88,7 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - A run marks a 4xx or 5xx answer without checks as a warning, and counts it in the footer and the HTML report.
 - An Extract rule that finds nothing says so in the run results, and a value from an earlier data row is cleared instead of used again.
 - The Run window gives more room to the results. The comparison with the previous run and the terminal commands start closed.
+- A response that stops partway keeps its status, headers, cookies and the part of the body that arrived, with a plain note. It still counts as failed in runs, flows, monitors, reports and MCP, and `gostman send` exits 1 instead of 3.
 
 ### Added
 
@@ -114,6 +116,7 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - Gostman asks once per collection before a run sends requests that change data to a server outside your computer.
 - **Compare with the previous response** is in the clock menu of the response and in the command palette, and works after a restart.
 - Deleted flows and API specs go to **Recently deleted** and can be restored. A message with **Undo** follows each delete.
+- The response panel shows the status and text of a slow or streaming response while it arrives, and **Cancel** keeps what arrived.
 
 ## [1.34.1] - 2026-12-17
 

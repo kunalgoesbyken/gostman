@@ -87,6 +87,7 @@ type responseReport struct {
 	DurationMs  int64                `json:"durationMs"`
 	ContentType string               `json:"contentType"`
 	Error       string               `json:"error,omitempty"`
+	Incomplete  string               `json:"incomplete,omitempty"`
 	Headers     []engine.HeaderEntry `json:"headers,omitempty"`
 	Body        BodySummary          `json:"body"`
 	Comparison  *comparison          `json:"comparison,omitempty"`
@@ -137,6 +138,9 @@ func captured(result runner.Result) record {
 		Size:         exchanged.Size,
 		DurationMs:   result.DurationMs,
 		Truncated:    exchanged.Truncated,
+	}
+	if result.Failed && result.Failure != "" && result.Protocol == "" {
+		response.Incomplete = &engine.Incomplete{Text: result.Failure}
 	}
 	return record{at: time.Now(), failure: result.Error, shown: response.ShownType(), response: response}
 }
@@ -371,6 +375,9 @@ func (d *Desk) lastResponse(_ context.Context, current scene, arguments response
 		Error:       kept.failure,
 		Body:        summary,
 		Text:        text,
+	}
+	if response.Incomplete != nil {
+		report.Incomplete = response.Incomplete.Text
 	}
 	if arguments.IncludeHeaders {
 		report.Headers = maskHeaders(response.Headers, always)

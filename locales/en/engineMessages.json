@@ -27,6 +27,20 @@
     "timeoutAfter": "no answer within {{seconds}} s",
     "timeoutCapped": "no answer within {{seconds}} s, the longest this server waits for one request"
   },
+  "incomplete": {
+    "closedOf": "The server answered {{status}}, then the connection closed after {{received}} of {{expected}} bytes.",
+    "closed_one": "The server answered {{status}}, then the connection closed after {{received}} byte, before the body ended.",
+    "closed_other": "The server answered {{status}}, then the connection closed after {{received}} bytes, before the body ended.",
+    "failedOf": "The server answered {{status}}, then reading the body failed after {{received}} of {{expected}} bytes: {{detail}}",
+    "failed_one": "The server answered {{status}}, then reading the body failed after {{received}} byte: {{detail}}",
+    "failed_other": "The server answered {{status}}, then reading the body failed after {{received}} bytes: {{detail}}",
+    "timeoutOf": "The server answered {{status}}, then stopped after {{seconds}} s with {{received}} of {{expected}} bytes received.",
+    "timeout_one": "The server answered {{status}}, then stopped after {{seconds}} s with {{received}} byte received.",
+    "timeout_other": "The server answered {{status}}, then stopped after {{seconds}} s with {{received}} bytes received.",
+    "cancelledOf": "The server answered {{status}}, then the request was cancelled after {{received}} of {{expected}} bytes.",
+    "cancelled_one": "The server answered {{status}}, then the request was cancelled after {{received}} byte.",
+    "cancelled_other": "The server answered {{status}}, then the request was cancelled after {{received}} bytes."
+  },
   "conditions": {
     "unknownPreset": "unknown network preset \"{{preset}}\", use {{presets}}",
     "latencyRange": "the simulated latency must be between 0 and {{max}} ms",

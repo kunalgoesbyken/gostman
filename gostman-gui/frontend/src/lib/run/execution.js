@@ -24,7 +24,7 @@ import { applyRequestEdits, extractInSandbox, requestSubject, responseSubject, r
 import { acceptedCookies, scriptCookies } from '../scripting/scriptCookies'
 import { scriptedRequest } from '../scripting/subjects'
 import { rememberResolved } from '../secrets/resolvedSecrets'
-import { UNAVAILABLE_ERROR } from '../response/responseError'
+import { UNAVAILABLE_ERROR, incompleteTextOf } from '../response/responseError'
 import { placeholderNames } from '../variables/placeholders'
 import { withoutBodyComments } from '../json/jsonc'
 import { blockedMessage, generatedTexts, generationsFor, sentVariables } from '../variables/requestVariables'
@@ -249,11 +249,12 @@ async function loadModules(backend, steps) {
   }
 }
 
-function transportFor(backend, request) {
+function transportFor(backend, request, onProgress) {
   if (isSampleRequest(request)) return sampleTransport
   if (isGrpcRequest(request)) return backend.invokeGrpc
   if (isMcpRequest(request)) return backend.invokeMcp
   if (isStreamRequest(request)) return transmitStream(backend)
+  if (onProgress && backend.sendLive) return (sendId, outgoing, variables, cookies) => backend.sendLive(sendId, outgoing, variables, cookies, onProgress)
   return backend.send
 }
 
@@ -340,6 +341,7 @@ function createScriptSender(backend, state, trace, givenEnvironmentId) {
       signal.removeEventListener('abort', cancelSend)
     }
     if (response.error) throw new Error(response.body)
+    if (response.incomplete) throw new Error(incompleteTextOf(response))
     return JSON.stringify(responseSubject(response))
   }
 }
@@ -348,7 +350,7 @@ export function createExecutor(backend, { state, boundWaits = false }) {
   const checkContract = createContractChecker(backend)
   const sentAs = boundWaits ? withBoundedWait : (request) => request
 
-  const perform = async (original, sendId, runs, trace, prompts, signal) => {
+  const perform = async (original, sendId, runs, trace, prompts, signal, onProgress) => {
     const stop = (request, message, kind = CONFIG_ERROR) => ({
       auth: request.auth,
       response: failureResponse(kind, message),
@@ -402,18 +404,18 @@ export function createExecutor(backend, { state, boundWaits = false }) {
     const server = serverOf(outgoing.url, variablesText(state, request, referenced))
     const isUnverified = Boolean(original.unverifiedServer) && server === original.unverifiedServer
     const transmitted = isUnverified ? withoutVerification(outgoing, server) : outgoing
-    const transmit = () => transportFor(backend, outgoing)(sendId, sentAs(withInheritance(state(), transmitted)), variablesText(state, request, referenced), state().cookies)
+    const transmit = () => transportFor(backend, outgoing, onProgress)(sendId, sentAs(withInheritance(state(), transmitted)), variablesText(state, request, referenced), state().cookies)
     const response = await trace.timed(exchangeEntry(ENTRY_KINDS.REQUEST, outgoing), transmit)
     let contractRun = null
     if (!outgoing.options?.discardCookies) state().storeCookies(response.cookies || [])
-    const extraction = await applyExtractors(state, request, response)
+    const extraction = response.incomplete ? null : await applyExtractors(state, request, response)
     if (extraction?.error) runs.push(extractionRun(extraction))
     request = withoutGiven(request, writtenNames(extraction?.written))
 
-    if (isUsableResponse(response)) {
+    if (isUsableResponse(response) && !(signal.aborted && response.incomplete)) {
       for (const step of postSteps(lineage, request)) {
         const post = await runStage(step.label, {
-          script: step.script,
+          script: response.incomplete ? '' : step.script,
           assertions: step.assertions,
           request: requestSubject(request, inherited),
           response: responseSubject(response),
@@ -433,14 +435,14 @@ export function createExecutor(backend, { state, boundWaits = false }) {
     return { auth: request.auth, response: { ...withSentRequest(response, { resolved: layers, auth: outgoing.auth, environment }), ...(requiredEmpty.length > 0 && { requiredEmpty }) }, tests: report(runs), extraction, resolvedUrl, operation: contractRun?.operation || '', spec: contractRun?.spec || '', sent: { request: outgoing, variables: variablesText(state, request, referenced), server, isUnverified } }
   }
 
-  return async function execute(original, sendId, prompts = askEveryTime) {
+  return async function execute(original, sendId, prompts = askEveryTime, onProgress = null) {
     const runs = []
     const trace = createTrace()
     const controller = new AbortController()
     executions.set(sendId, controller)
     let outcome
     try {
-      outcome = await perform(original, sendId, runs, trace, prompts, controller.signal)
+      outcome = await perform(original, sendId, runs, trace, prompts, controller.signal, onProgress)
     } finally {
       if (executions.get(sendId) === controller) executions.delete(sendId)
     }

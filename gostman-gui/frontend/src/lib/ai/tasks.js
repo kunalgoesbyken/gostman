@@ -436,4 +436,4 @@ export const TASKS = [requestTask, testsTask, scriptTask, explainTask, docsTask,
 
 export const taskById = (id) => TASKS.find((task) => task.id === id)
 
-export const isFailedResponse = (response) => Boolean(response) && (Boolean(response.error) || response.statusCode >= STATUS_FAILURE)
+export const isFailedResponse = (response) => Boolean(response) && (Boolean(response.error) || Boolean(response.incomplete) || response.statusCode >= STATUS_FAILURE)

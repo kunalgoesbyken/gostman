@@ -332,6 +332,9 @@ func (s *session) runPostResponse(ctx context.Context, request Request, outcome 
 		return err
 	}
 	for _, scripted := range steps {
+		if outcome.response.Incomplete != nil {
+			scripted.script = ""
+		}
 		outcome.record(s.runStage(ctx, scripted.label, job{
 			Script:     scripted.script,
 			Assertions: scripted.assertions,
@@ -504,8 +507,10 @@ func (s *session) dispatch(ctx context.Context, request Request) (exchange, erro
 	if outcome.response.Error != "" {
 		return outcome, nil
 	}
-	if err := s.extract(request, outcome.response); err != nil {
-		outcome.errors = append(outcome.errors, err.Error())
+	if outcome.response.Incomplete == nil {
+		if err := s.extract(request, outcome.response); err != nil {
+			outcome.errors = append(outcome.errors, err.Error())
+		}
 	}
 	if err := s.runPostResponse(ctx, request, &outcome); err != nil {
 		return outcome, err

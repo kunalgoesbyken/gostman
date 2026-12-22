@@ -58,6 +58,7 @@ type Outcome struct {
 	ContentType  string                `json:"contentType"`
 	Failed       bool                  `json:"failed"`
 	Error        string                `json:"error,omitempty"`
+	Incomplete   string                `json:"incomplete,omitempty"`
 	Unresolved   []string              `json:"unresolved,omitempty"`
 	Withheld     []string              `json:"withheld,omitempty"`
 	Hint         string                `json:"hint,omitempty"`
@@ -200,6 +201,9 @@ func (c *Client) Exchange(ctx context.Context, listed runner.Listed, view View) 
 		VariablesSet: changedNames(before, c.session.Variables()),
 		Simulated:    response.Simulated,
 		Proxy:        response.Proxy,
+	}
+	if response.Incomplete != nil {
+		outcome.Incomplete = response.Incomplete.Text
 	}
 	if view.IncludeHeaders {
 		outcome.Headers = maskHeaders(response.Headers, always)

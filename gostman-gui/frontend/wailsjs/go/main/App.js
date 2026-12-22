@@ -606,6 +606,10 @@ export function SendRequest(arg1, arg2) {
   return window['go']['main']['App']['SendRequest'](arg1, arg2);
 }
 
+export function SendRequestLive(arg1, arg2) {
+  return window['go']['main']['App']['SendRequestLive'](arg1, arg2);
+}
+
 export function SetAutoInstall(arg1) {
   return window['go']['main']['App']['SetAutoInstall'](arg1);
 }

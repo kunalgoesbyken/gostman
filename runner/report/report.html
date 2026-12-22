@@ -161,6 +161,7 @@ li small { display: block; color: var(--muted); margin-left: 42px; white-space: 
     if (result.resolvedUrl) body.appendChild(section('URL', el('pre', '', result.resolvedUrl)));
     if (result.url && result.url !== result.resolvedUrl) body.appendChild(section(result.resolvedUrl ? 'URL as written' : 'URL', el('pre', '', result.url)));
     if (result.error) body.appendChild(el('div', 'error', result.error));
+    if (result.failure) body.appendChild(el('div', 'error', result.failure));
     if ((result.tests || []).length) {
       var list = el('ul');
       result.tests.forEach(function (test) {

@@ -323,6 +323,8 @@ export function SendGrpcMessage(arg1:string,arg2:string,arg3:string):Promise<voi
 
 export function SendRequest(arg1:string,arg2:engine.Request):Promise<main.SentResponse>;
 
+export function SendRequestLive(arg1:string,arg2:engine.Request):Promise<main.SentResponse>;
+
 export function SetAutoInstall(arg1:boolean):Promise<void>;
 
 export function SetSecretConnectionEnabled(arg1:string,arg2:boolean):Promise<void>;

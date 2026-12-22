@@ -73,23 +73,23 @@ func (p Policy) refusal(host string) error {
 
 func Send(ctx context.Context, r Request, policy Policy) Response {
 	started := time.Now()
-	response := send(ctx, r, policy)
+	response := send(ctx, r, policy, nil)
 	response.DurationMs = time.Since(started).Milliseconds()
 	return response
 }
 
 func SendLean(ctx context.Context, r Request, policy Policy) Response {
-	return exchange(ctx, r, policy, nil)
+	return exchange(ctx, r, policy, nil, nil)
 }
 
-func send(ctx context.Context, r Request, policy Policy) Response {
+func send(ctx context.Context, r Request, policy Policy, live *liveBody) Response {
 	timeline := newRecorder(policy.RevealSecrets)
-	response := exchange(ctx, r, policy, timeline)
+	response := exchange(ctx, r, policy, timeline, live)
 	response.Timeline = timeline.finish()
 	return response
 }
 
-func exchange(ctx context.Context, r Request, policy Policy, timeline *recorder) Response {
+func exchange(ctx context.Context, r Request, policy Policy, timeline *recorder, live *liveBody) Response {
 	if IsRawMethod(r.Method) {
 		return sendRaw(ctx, r, policy)
 	}
@@ -103,6 +103,7 @@ func exchange(ctx context.Context, r Request, policy Policy, timeline *recorder)
 	if setup.simulation != nil {
 		ctx = context.WithValue(ctx, simulationKey{}, setup.simulation)
 	}
+	setup.live = live
 	response := setup.perform(ctx, policy.ResponseLimit())
 	response.Unresolved = setup.unresolved
 	response.Sent = setup.sent
@@ -121,7 +122,7 @@ func (s *exchangeSetup) perform(ctx context.Context, limit int64) Response {
 	if s.lean {
 		return drain(ctx, incoming, limit)
 	}
-	return collect(ctx, incoming, s.cookies, limit)
+	return collect(ctx, incoming, s.cookies, limit, s.live)
 }
 
 func drain(ctx context.Context, incoming *http.Response, limit int64) Response {
@@ -139,12 +140,12 @@ func setupFailure(err error) Response {
 	return failure
 }
 
-func collect(ctx context.Context, incoming *http.Response, cookies *cookieLog, limit int64) Response {
-	body, err := readResponseBody(incoming, limit)
-	if err != nil {
-		return classify(ctx, err)
-	}
+func collect(ctx context.Context, incoming *http.Response, cookies *cookieLog, limit int64, live *liveBody) Response {
 	cookies.record(incoming)
+	if live != nil {
+		live.open(opening(incoming, cookies))
+	}
+	body, received, err := readResponseBody(incoming, limit, live)
 	truncated := int64(len(body)) > limit
 	if truncated {
 		body = body[:limit]
@@ -154,24 +155,30 @@ func collect(ctx context.Context, incoming *http.Response, cookies *cookieLog, l
 	response.Size = int64(len(body))
 	response.Truncated = truncated
 	response.ContentType = MediaType(incoming.Header.Get(headerContentType), body)
-	response.Body, response.BodyEncoding = EncodeBody(body, truncated)
+	response.Body, response.BodyEncoding = EncodeBody(body, truncated || err != nil)
+	if err != nil {
+		response.Failed = true
+		response.Incomplete = incompleteBody(ctx, incoming, cookies.now, err, received)
+	}
 	return response
 }
 
-func readResponseBody(incoming *http.Response, limit int64) ([]byte, error) {
-	decoded, err := DecodeBody(incoming.Header, incoming.Body)
+func readResponseBody(incoming *http.Response, limit int64, live *liveBody) ([]byte, int64, error) {
+	counted := &countingReader{source: incoming.Body}
+	decoded, err := DecodeBody(incoming.Header, counted)
 	if err != nil {
-		return nil, err
+		return nil, counted.count, err
 	}
 	defer decoded.Close()
-	source := io.LimitReader(decoded, limit+1)
+	source := io.LimitReader(live.wrap(decoded), limit+1)
 	if incoming.Body == http.NoBody || incoming.ContentLength <= 0 {
-		return io.ReadAll(source)
+		body, err := io.ReadAll(source)
+		return body, counted.count, err
 	}
 	var buffer bytes.Buffer
 	buffer.Grow(int(min(incoming.ContentLength, limit)) + bytes.MinRead)
 	_, err = buffer.ReadFrom(source)
-	return buffer.Bytes(), err
+	return buffer.Bytes(), counted.count, err
 }
 
 type exchangeSetup struct {
@@ -184,6 +191,7 @@ type exchangeSetup struct {
 	simulation  *simulation
 	proxy       *ProxyUse
 	lean        bool
+	live        *liveBody
 }
 
 func newExchange(ctx context.Context, r Request, policy Policy, timeline *recorder) (*exchangeSetup, error) {
@@ -289,6 +297,13 @@ func dropCredentials(header http.Header) {
 			header.Del(name)
 		}
 	}
+}
+
+func opening(incoming *http.Response, cookies *cookieLog) Response {
+	response := describe(incoming, cookies)
+	response.ContentType = MediaType(incoming.Header.Get(headerContentType), nil)
+	response.BodyEncoding = EncodingUTF8
+	return response
 }
 
 func describe(incoming *http.Response, cookies *cookieLog) Response {

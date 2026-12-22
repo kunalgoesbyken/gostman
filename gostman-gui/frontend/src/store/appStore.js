@@ -728,14 +728,17 @@ export const useAppStore = create(
           mapTab(state, state.activeTabId, (tab) => ({ ...tab, bodyDrafts }))
         )),
         startTabRequest: (tabId, pendingId) => set((state) => (
-          mapTab(state, tabId, (tab) => ({ ...tab, pendingId, pendingAt: Date.now() }))
+          mapTab(state, tabId, (tab) => ({ ...tab, pendingId, pendingAt: Date.now(), receiving: null }))
+        )),
+        receiveTabResponse: (tabId, pendingId, receiving) => set((state) => (
+          mapTab(state, tabId, (tab) => (tab.pendingId === pendingId ? { ...tab, receiving } : tab))
         )),
         finishTabRequest: (tabId, pendingId, response, outcome = {}, sentRequest = null) => set((state) => (
           mapTab(state, tabId, (tab) => {
             if (tab.pendingId !== pendingId) return tab
             const responses = rememberResponse(tab.responses, response, Date.now(), sentRequest)
             if (responses[0]?.response === response && !isRestrictedResponse(response)) keepLastResponse(tab.request.id, responses[0])
-            return { ...tab, ...outcome, pendingId: null, response, responses }
+            return { ...tab, ...outcome, pendingId: null, receiving: null, response, responses }
           })
         )),
         markKeptResponse: (tabId, response, responseId) => set((state) => (
