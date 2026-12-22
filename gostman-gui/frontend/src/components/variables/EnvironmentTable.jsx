@@ -30,6 +30,7 @@ const REFERENCE_COLUMNS = "grid grid-cols-[1.5rem_minmax(0,1fr)_minmax(0,1.5fr)_
 const DETAIL_COLUMNS = "grid grid-cols-[1.5rem_minmax(0,1fr)_7.5rem_minmax(0,1.5fr)_1.5rem_1.5rem_1.5rem_1.5rem] items-center gap-x-2 px-4"
 const DETAIL_REFERENCE_COLUMNS = "grid grid-cols-[1.5rem_minmax(0,1fr)_7.5rem_minmax(0,1.5fr)_1.5rem_1.5rem_1.5rem_1.5rem_1.5rem] items-center gap-x-2 px-4"
 const NONE_OPEN = -1
+const NO_NAMES = []
 
 const columnsOf = (references, features) => {
   if (features.details) return references ? DETAIL_REFERENCE_COLUMNS : DETAIL_COLUMNS
@@ -56,6 +57,8 @@ function focusFor(rows, name) {
   const index = namedIndex(rows, name)
   return { index: index < 0 ? rows.length : index, field: "value" }
 }
+
+const lacksValue = (row, missing) => row.secret && !row.ref && asText(row.value) === "" && missing.includes(row.name)
 
 const isUnnamed = (row) => row.name.trim() === "" && (asText(row.value) !== "" || Boolean(row.ref))
 
@@ -134,8 +137,8 @@ function ValueInput({ row, isRevealed, readOnly, autoFocus, onBlur, onChange }) 
       type={isHidden ? "password" : "text"}
       value={text}
       autoFocus={autoFocus}
-      placeholder={TEXT.value}
-      title={TEXT.valueLines}
+      placeholder={row.noValue ? TEXT.noValueHere : TEXT.value}
+      title={row.noValue ? TEXT.noValueTitle : TEXT.valueLines}
       aria-label={TEXT.value}
       dir="ltr"
       autoComplete="off"
@@ -143,7 +146,7 @@ function ValueInput({ row, isRevealed, readOnly, autoFocus, onBlur, onChange }) 
       onChange={(event) => onChange({ value: event.target.value })}
       onKeyDown={addLine}
       onBlur={onBlur}
-      className="font-mono"
+      className={cn("font-mono", row.noValue && "border-warning placeholder:text-warning")}
     />
   )
 }
@@ -324,7 +327,7 @@ function InheritedRows({ entries, onOverride }) {
 
 export const READ_ONLY_FEATURES = { enabled: false, secret: false, readOnly: true }
 
-export function EnvironmentTable({ rows, query, features, secrets, draftName = "", note, inherited = [], onChange }) {
+export function EnvironmentTable({ rows, query, features, secrets, draftName = "", note, inherited = [], missing = NO_NAMES, onChange }) {
   const { connections, kinds, isLoaded } = useSecretConnections(secrets)
   const references = secrets && features.references ? { secrets, connections, kinds, isLoaded } : null
   const [revealed, setRevealed] = useState(() => new Set())
@@ -334,8 +337,8 @@ export function EnvironmentTable({ rows, query, features, secrets, draftName = "
   const [openAt, setOpenAt] = useState(NONE_OPEN)
   const needle = query.trim().toLowerCase()
   const visible = useMemo(
-    () => rows.map((row, index) => ({ row, index })).filter(({ row }) => !needle || matches(row, needle)),
-    [rows, needle]
+    () => rows.map((row, index) => ({ row: lacksValue(row, missing) ? { ...row, noValue: true } : row, index })).filter(({ row }) => !needle || matches(row, needle)),
+    [rows, needle, missing]
   )
 
   useEffect(() => {

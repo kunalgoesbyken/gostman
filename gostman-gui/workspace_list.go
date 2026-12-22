@@ -72,6 +72,42 @@ func (s *workspaceState) forget(path string) {
 	delete(s.Folders, path)
 }
 
+func replacePath(paths []string, from, to string) []string {
+	exists := slices.Contains(paths, to)
+	replaced := make([]string, 0, len(paths))
+	for _, path := range paths {
+		if path != from {
+			replaced = append(replaced, path)
+		} else if !exists {
+			replaced = append(replaced, to)
+		}
+	}
+	return replaced
+}
+
+func (s *workspaceState) relocate(from, to string) {
+	memory := s.memoryOf(from)
+	if memory.SecretScope == "" {
+		memory.SecretScope = from
+	}
+	s.Folders[to] = memory
+	delete(s.Folders, from)
+	if name, named := s.Names[from]; named {
+		if s.Names == nil {
+			s.Names = map[string]string{}
+		}
+		if _, taken := s.Names[to]; !taken {
+			s.Names[to] = name
+		}
+		delete(s.Names, from)
+	}
+	s.Recent = replacePath(s.Recent, from, to)
+	s.Pinned = replacePath(s.Pinned, from, to)
+	if s.Current == from {
+		s.Current = to
+	}
+}
+
 func (s *workspaceState) ordered() []string {
 	paths := []string{}
 	for _, path := range s.Pinned {

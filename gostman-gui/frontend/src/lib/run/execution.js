@@ -33,7 +33,7 @@ import { parseRows } from '../request/rows'
 import { hasNamedRows, sentProblems, withoutGiven, writtenNames } from '../variables/variablesForm'
 import { SECRETS_TEXT } from '../secrets/secretsText'
 import { ENTRY_KINDS, exchangeEntry, scriptEntry, secretsEntry, withActivity } from '../response/timeline'
-import { answerProblems, emptyRequiredNames } from '../variables/variableEntryChecks'
+import { answerProblems, emptyRequiredNames, emptySecretNames } from '../variables/variableEntryChecks'
 import { detailsOf } from '../variables/variableDetails'
 import { checkValues, environmentProblem, promptNames, referenceTargets, resolveLayers, scopeLayers, usedVariableNames } from '../variables/variableScopes'
 import { ENVIRONMENT_TEXT } from '../variables/environmentText'
@@ -467,10 +467,12 @@ export function createExecutor(backend, { state, boundWaits = false }) {
       runs.push(outputRun(response))
     }
     const layers = resolveLayers(scopeLayers(state(), request, referenced))
-    const requiredEmpty = emptyRequiredNames(layers, usedVariableNames([withoutBodyComments(request), lineage.map(({ settings }) => settings)]))
+    const used = usedVariableNames([withoutBodyComments(request), lineage.map(({ settings }) => settings)])
+    const requiredEmpty = emptyRequiredNames(layers, used)
+    const emptySecrets = emptySecretNames(layers, used)
     const resolvedUrl = shownUrl(response.url, layers, outgoing.auth)
     const environment = environmentFor(state(), request)?.name ?? ''
-    return { auth: request.auth, response: { ...withSentRequest(response, { resolved: layers, auth: outgoing.auth, environment }), ...(requiredEmpty.length > 0 && { requiredEmpty }), ...(isTokenNew && { tokenRenewed: true }) }, tests: report(runs), extraction, resolvedUrl, operation: contractRun?.operation || '', spec: contractRun?.spec || '', sent: { request: outgoing, variables: variablesText(state, request, referenced), server, isUnverified } }
+    return { auth: request.auth, response: { ...withSentRequest(response, { resolved: layers, auth: outgoing.auth, environment }), ...(requiredEmpty.length > 0 && { requiredEmpty }), ...(emptySecrets.length > 0 && { emptySecrets }), ...(isTokenNew && { tokenRenewed: true }) }, tests: report(runs), extraction, resolvedUrl, operation: contractRun?.operation || '', spec: contractRun?.spec || '', sent: { request: outgoing, variables: variablesText(state, request, referenced), server, isUnverified } }
   }
 
   return async function execute(original, sendId, prompts = askEveryTime, onProgress = null) {

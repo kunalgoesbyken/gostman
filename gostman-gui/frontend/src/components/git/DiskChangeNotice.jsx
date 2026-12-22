@@ -7,7 +7,7 @@ import { WORKSPACE_TEXT as TEXT } from "../../lib/storage/workspaceText"
 import { useActiveTab, useAppStore } from "../../store/appStore"
 import { isFlowTab, isSpecTab } from "../../store/selectors"
 
-function NoticeBar({ message, children }) {
+export function NoticeBar({ message, children }) {
   return (
     <div role="status" className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border px-3 py-1.5 text-xs text-warning">
       <FileWarning aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />

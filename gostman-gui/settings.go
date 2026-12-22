@@ -150,7 +150,7 @@ func globalConfig(settings Settings) (engine.NetworkConfig, error) {
 }
 
 func collectionScope(root string) string {
-	return collectionPassphrasePrefix + root
+	return collectionPassphrasePrefix + scopeOfFolder(root)
 }
 
 func collectionCertificates(root string, network workspace.Network) []CertificateFiles {

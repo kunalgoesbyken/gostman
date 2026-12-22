@@ -3912,6 +3912,7 @@ export namespace main {
 	    sharedOrder?: boolean;
 	    flows?: workspace.Flow[];
 	    specs?: workspace.Spec[];
+	    secretGaps?: Record<string, Record<string, Array<string>>>;
 	
 	    static createFrom(source: any = {}) {
 	        return new SavedData(source);
@@ -3937,6 +3938,7 @@ export namespace main {
 	        this.sharedOrder = source["sharedOrder"];
 	        this.flows = this.convertValues(source["flows"], workspace.Flow);
 	        this.specs = this.convertValues(source["specs"], workspace.Spec);
+	        this.secretGaps = source["secretGaps"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -3977,6 +3979,22 @@ export namespace main {
 	        this.stored = source["stored"];
 	        this.disabled = source["disabled"];
 	        this.color = source["color"];
+	    }
+	}
+	export class SecretRef {
+	    kind: string;
+	    owner: string;
+	    name: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new SecretRef(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.kind = source["kind"];
+	        this.owner = source["owner"];
+	        this.name = source["name"];
 	    }
 	}
 	
@@ -4160,6 +4178,7 @@ export namespace main {
 	    workspaces: WorkspaceEntry[];
 	    problems: workspace.Problem[];
 	    notice: string;
+	    unreachable: boolean;
 	
 	    static createFrom(source: any = {}) {
 	        return new WorkspaceStatus(source);
@@ -4172,6 +4191,7 @@ export namespace main {
 	        this.workspaces = this.convertValues(source["workspaces"], WorkspaceEntry);
 	        this.problems = this.convertValues(source["problems"], workspace.Problem);
 	        this.notice = source["notice"];
+	        this.unreachable = source["unreachable"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {

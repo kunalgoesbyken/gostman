@@ -69,6 +69,9 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - Many requests that run together share one token renewal instead of using a single-use refresh token several times.
 - When the provider refuses to renew a token, the response says the sign-in has ended and offers an Open Auth button; the CLI prints the same in plain words.
 - A secret typed into a request that is not saved is not kept after a reload; the Auth tab now says so instead of showing an empty field with no explanation.
+- Secret values are no longer deleted from the keychain when a branch switch, a pull, a merge conflict or an unreadable file makes a variable disappear. They go only when you remove the variable, and 30 days later.
+- When a missing folder comes back, Gostman no longer writes the app's old copy over files that changed meanwhile. It loads the files, or asks which should win when both sides changed.
+- A damaged data file no longer pushes good backups out, and a byte order mark at its start no longer stops the app from loading.
 
 ### Changed
 
@@ -113,6 +116,8 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - The first save of a hand-written file changes only the lines you edited; quotes, comments, line endings and `|` blocks stay as written.
 - A new request created in a folder or collection that sets authentication starts on Inherit. An older request set to No auth in such a folder says so on its Auth tab and offers Inherit.
 - A new request gets a name like `GET /users/7` the first time you save it, unless you typed a name. A user name or password in the address is left out of it.
+- Secret values are filed under a random workspace id in `gostman.yaml`, so moving or renaming a folder keeps them. Older workspaces keep working as before and get no id.
+- The last 10 automatic backups and the last 10 made before a restore are kept apart.
 
 ### Added
 
@@ -144,6 +149,9 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - Scripts in `gostman run`, the runner and the MCP server now have `URL`, `structuredClone`, `TextEncoder`, `TextDecoder`, `performance.now()`, `queueMicrotask`, `AbortController`, `Blob`, `crypto.getRandomValues` and a small English `Intl`, so a script gives the same result in the app and on the command line. The docs list what is still app-only.
 - `gostman init` and new folder workspaces add a `.gitattributes` line so the list of agent-made requests merges without conflicts.
 - A note next to the response explains the likely cause of a redirect to a sign-in page, a 401 or a 415, with a button to the Auth, Timeline or Body tab.
+- When the open folder is moved, renamed or its drive goes away, a bar says so and offers Locate and Close folder. Nothing is written to the old place, and your changes stay in the app.
+- A secret with no value on this computer is marked in the variables table, and the response names it when it was sent empty.
+- When the data file cannot be read at start, the app offers to restore the newest good backup or open the data folder.
 
 ## [1.34.1] - 2026-12-17
 
