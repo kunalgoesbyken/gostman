@@ -1,6 +1,6 @@
 # Development
 
-Requirements: Go 1.26 or newer, Node.js 20 or newer, and the [Wails CLI](https://wails.io/docs/gettingstarted/installation) v2.17.
+Requirements: Go 1.26 or newer, Node.js 22 or newer, and the [Wails CLI](https://wails.io/docs/gettingstarted/installation) v2.17.
 
 ```bash
 git clone https://github.com/kunalgoesbyken/gostman.git
@@ -80,4 +80,4 @@ Interface text lives in `locales/en/` and is translated in `locales/<language>/`
 
 ## Releasing
 
-Releases are automatic. Change `info.productVersion` in `gostman-gui/wails.json` and push to `main`. If no release exists for that version, the workflow builds the installers on Windows, macOS and Linux and publishes them as `v<version>`.
+Releases are automatic. Change `info.productVersion` in `gostman-gui/wails.json` and push to `main`. If no release exists for that version, the workflow builds the installers on Windows, macOS and Linux and publishes them as `v<version>`. The release waits for the CI run of the same commit and publishes nothing when that run fails. Start the workflow by hand from the Actions tab to skip the wait.

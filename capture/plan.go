@@ -18,16 +18,16 @@ type callInfo struct {
 }
 
 type plan struct {
-	fired          []string
-	requestEdits   []Edit
-	responseEdits  []Edit
-	remote         *url.URL
-	answer         *Answer
-	delay          time.Duration
-	fault          mock.Fault
-	throttle       Throttle
-	breakRequest   string
-	breakResponse  string
+	fired         []string
+	requestEdits  []Edit
+	responseEdits []Edit
+	remote        *url.URL
+	answer        *Answer
+	delay         time.Duration
+	fault         mock.Fault
+	throttle      Throttle
+	breakRequest  string
+	breakResponse string
 }
 
 func (p *plan) isEmpty() bool {

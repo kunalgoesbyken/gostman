@@ -3,7 +3,9 @@ name: Build and Release
 # Releases are driven by the version in gostman-gui/wails.json. Every push to
 # main checks whether that version already has a release; when it does not,
 # the installers are built on all three platforms and published as v<version>.
-# To ship a release: bump info.productVersion and push.
+# To ship a release: bump info.productVersion and push. A push release waits
+# for the CI run of the same commit and releases nothing when that run fails; a
+# manual run skips the wait.
 on:
   push:
     branches: [main]
@@ -11,9 +13,9 @@ on:
 
 env:
   WAILS_VERSION: 'v2.17.1'
-  GO_VERSION: '1.26.11'
+  GO_VERSION: '1.26.12'
   GOEXPERIMENT: jsonv2
-  NODE_VERSION: '20'
+  NODE_VERSION: '22'
 
 permissions:
   contents: read
@@ -25,6 +27,9 @@ concurrency:
 jobs:
   plan:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
     outputs:
       version: ${{ steps.version.outputs.version }}
       publish: ${{ steps.version.outputs.publish }}
@@ -47,6 +52,13 @@ jobs:
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "publish=$publish" >> "$GITHUB_OUTPUT"
+
+      - name: Wait for CI to pass on this commit
+        if: steps.version.outputs.publish == 'true' && github.event_name == 'push'
+        timeout-minutes: 60
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/wait-for-ci.sh "$GITHUB_SHA"
 
   build:
     needs: plan
@@ -127,7 +139,7 @@ jobs:
       - name: Build and package (Linux)
         if: matrix.name == 'linux'
         run: |
-          wails build -clean -platform linux/amd64 -tags webkit2_41,grpcnotrace
+          wails build -clean -trimpath -platform linux/amd64 -tags webkit2_41,grpcnotrace
 
           root=package
           install -Dm755 build/bin/Gostman "$root/usr/bin/gostman-desktop"
@@ -191,7 +203,7 @@ jobs:
         if: matrix.name == 'windows'
         run: |
           export PATH="$PATH:/c/Program Files (x86)/NSIS"
-          wails build -clean -platform windows/amd64 -nsis -tags grpcnotrace
+          wails build -clean -trimpath -platform windows/amd64 -nsis -tags grpcnotrace
           (cd build/windows/installer && makensis '-DARG_WAILS_AMD64_BINARY=..\..\bin\Gostman.exe' -DREQUEST_EXECUTION_LEVEL=user project.nsi)
           mv build/bin/Gostman-amd64-user-installer.exe build/bin/Gostman-windows-amd64-user.exe
           mv build/bin/Gostman.exe build/bin/Gostman-windows-amd64-portable.exe
@@ -216,7 +228,7 @@ jobs:
       - name: Build and package (macOS)
         if: matrix.name == 'macos'
         run: |
-          wails build -clean -platform darwin/universal -tags grpcnotrace
+          wails build -clean -trimpath -platform darwin/universal -tags grpcnotrace
           codesign --force --deep --sign - build/bin/Gostman.app
 
           staging=dmg
@@ -412,3 +424,37 @@ jobs:
         run: |
           echo "::warning::PACKAGE_REPOS_TOKEN is not set, so the Homebrew tap and Scoop bucket were not updated for v$VERSION."
           echo "The Homebrew tap and Scoop bucket were not updated for v$VERSION because PACKAGE_REPOS_TOKEN is not set." >> "$GITHUB_STEP_SUMMARY"
+
+  winget:
+    needs: [plan, release]
+    if: needs.plan.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.plan.outputs.version }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Write the winget manifest for this version
+        run: |
+          gh release download "v$VERSION" --repo "$GITHUB_REPOSITORY" --pattern SHA256SUMS --dir "$RUNNER_TEMP"
+          bash scripts/update-winget-manifest.sh "$VERSION" "$RUNNER_TEMP/SHA256SUMS"
+
+      - name: Upload the winget manifest
+        uses: actions/upload-artifact@v4
+        with:
+          name: winget-manifest
+          path: packaging/winget/manifests/k/kunalgoesbyken/Gostman/${{ needs.plan.outputs.version }}
+          if-no-files-found: error
+
+      - name: Say what is left to do
+        run: |
+          {
+            echo "### winget manifest for v$VERSION"
+            echo
+            echo "The manifest is attached to this run as the winget-manifest artifact. Submit it to microsoft/winget-pkgs (pull request 457989 while the package is pending, a new pull request after it merged), for example with wingetcreate or komac, and copy it into packaging/winget in this repository."
+          } >> "$GITHUB_STEP_SUMMARY"

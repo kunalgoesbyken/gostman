@@ -107,12 +107,12 @@ func Start(settings Settings, transport http.RoundTripper, hooks Hooks) (*Server
 	lifetime, cancel := context.WithCancel(context.Background())
 	silent := log.New(io.Discard, "", 0)
 	started := &Server{
-		listener:     listener,
-		upstream:     upstream,
-		hooks:        hooks,
-		cancel:       cancel,
-		root:         settings.FilesRoot,
-		dice:         mock.NewDice(uint64(time.Now().UnixNano()), uint64(settings.Port)),
+		listener: listener,
+		upstream: upstream,
+		hooks:    hooks,
+		cancel:   cancel,
+		root:     settings.FilesRoot,
+		dice:     mock.NewDice(uint64(time.Now().UnixNano()), uint64(settings.Port)),
 	}
 	started.rules.Store(rules)
 	started.breakSeconds.Store(int32(settings.BreakSeconds))
