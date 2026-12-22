@@ -1153,6 +1153,8 @@ export namespace engine {
 	    httpOnly: boolean;
 	    hostOnly: boolean;
 	    expired: boolean;
+	    sameSite?: string;
+	    disabled?: boolean;
 	
 	    static createFrom(source: any = {}) {
 	        return new CookieInfo(source);
@@ -1169,6 +1171,8 @@ export namespace engine {
 	        this.httpOnly = source["httpOnly"];
 	        this.hostOnly = source["hostOnly"];
 	        this.expired = source["expired"];
+	        this.sameSite = source["sameSite"];
+	        this.disabled = source["disabled"];
 	    }
 	}
 	export class DeviceAuthorization {

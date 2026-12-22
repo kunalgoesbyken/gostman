@@ -104,7 +104,7 @@ func (c *collector) withoutReferences(owner, meta string) string {
 }
 
 func plainMark(flags variableFlags) variableFlags {
-	kept := variableFlags{Secret: flags.Secret}
+	kept := variableFlags{Secret: flags.Secret, VariableDetails: flags.VariableDetails}
 	if switchedOff(flags) {
 		kept.Enabled = flags.Enabled
 	}

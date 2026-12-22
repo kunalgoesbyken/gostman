@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { devtools, persist } from 'zustand/middleware'
-import { mergeCookies, withoutCookie } from '../lib/auth/cookies'
+import { mergeCookies, replaceCookie, setCookieSending, withoutCookie } from '../lib/auth/cookies'
 import { asArray, isPlainObject, parseJSON } from '../lib/dataUtils'
 import { DATA_TEXT } from '../lib/dataText'
 import { APP_STORE_TEXT } from '../lib/appStoreText'
@@ -615,6 +615,10 @@ export const useAppStore = create(
         storeCookies: (received) => set((state) => (
           received.length > 0 ? { cookies: mergeCookies(state.cookies, received) } : state
         )),
+        saveCookie: (cookie, previous) => set((state) => ({
+          cookies: previous ? replaceCookie(state.cookies, previous, cookie) : mergeCookies(state.cookies, [cookie]),
+        })),
+        setCookieSending: (cookie, isSending) => set((state) => ({ cookies: setCookieSending(state.cookies, cookie, isSending) })),
         removeCookie: (cookie) => set((state) => ({ cookies: withoutCookie(state.cookies, cookie) })),
         clearCookies: () => set({ cookies: [] }),
         setSettings: (settings) => set({ settings }),

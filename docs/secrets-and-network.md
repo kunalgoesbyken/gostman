@@ -183,9 +183,20 @@ Gostman keeps the cookies that responses set and sends them back to the same sit
 
 ![The Cookies dialog listing the session_id and locale cookies for localhost with their path and expiry](../screenshots/cookies.webp)
 
-- The table lists **Name**, **Value**, **Domain**, **Path** and **Expires** for each cookie, and the title shows the count.
+- The table lists **Send**, **Name**, **Value**, **Domain**, **Path**, **Expires**, **Secure**, **HttpOnly** and **SameSite** for each cookie, and the title shows the count.
 - **Filter by name or domain** narrows the list.
+- **Add cookie** opens a form for a cookie you write yourself, for example a session cookie you copied from a browser to reuse over a long debugging session. The edit button on a row opens the same form with the cookie's values. Saving applies from the next send; nothing else has to be restarted. Cookies you add or change are stored with the others, in the app's storage on the desktop and in the browser's storage in the web app.
+- The **Send** checkbox on a row switches a cookie off without deleting it. A cookie that is off stays in the list, is not sent and is not visible to scripts (`pm.cookies`, `insomnia.cookies`), and it stays off after you close the app. A response that sets a cookie with the same name, domain and path replaces it with the new, switched-on cookie. Gostman versions that do not have the checkbox keep sending it.
 - The delete button on a row removes one cookie. **Clear all** removes every cookie.
+
+The form checks the cookie before it saves it, so what you see is what is sent:
+
+- The name uses the characters RFC 6265 allows in a cookie name (no spaces, commas, semicolons or quotes). The value cannot contain a semicolon, a double quote, a backslash or a control character, and the name and value together are at most 4096 bytes.
+- The domain is a host name or an IP address, with no scheme, port or path; a leading dot is dropped. **Host only** sends the cookie to that exact host. Clear it for a cookie that should also go to subdomains (this needs a domain with a dot, as in `example.com`; an IP address or a name like `localhost` is always host only). The path starts with `/`; empty means `/`.
+- **Expires** empty makes a session cookie, which is kept until you delete it or clear all. A date in the past is refused, because the cookie would be dropped at once.
+- A name that starts with `__Host-` must be Secure, host only and have the path `/`, and one that starts with `__Secure-` must be Secure, as browsers require. The form refuses a cookie that breaks this and says which rule.
+- **SameSite** (Lax, Strict, None) is stored and shown, but not enforced: Gostman sends requests you ask for, not cross-site navigations. `None` without **Secure** shows a warning because browsers reject that combination; Gostman still sends the cookie.
+- A **Secure** cookie is sent to `https` addresses only.
 
 Share links never include cookies.
 

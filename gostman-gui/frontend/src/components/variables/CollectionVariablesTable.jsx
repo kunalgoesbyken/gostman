@@ -10,7 +10,7 @@ import { environmentEntries, withEntries } from "../../lib/variables/variableSco
 import { VIEW_TABLE, VIEW_TEXT, rememberVariablesView, rememberedVariablesView } from "../../lib/variables/variablesView"
 import { useAppStore } from "../../store/appStore"
 
-const FEATURES = { enabled: false, secret: true, readOnly: false }
+const FEATURES = { enabled: false, secret: true, details: true, readOnly: false }
 const VIEWS = [
   { value: VIEW_TABLE, get label() { return TEXT.viewTable } },
   { value: VIEW_TEXT, get label() { return TEXT.viewText } },

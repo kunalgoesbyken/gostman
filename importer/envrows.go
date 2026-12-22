@@ -26,6 +26,7 @@ type variableFlags struct {
 	Secret  bool       `json:"secret,omitempty"`
 	Enabled *bool      `json:"enabled,omitempty"`
 	Ref     *secretRef `json:"ref,omitempty"`
+	workspace.VariableDetails
 }
 
 type environmentDraft struct {

@@ -20,6 +20,7 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - Switching between Hex and Preview on large PDF, image and binary responses is much faster.
 - The extract preview no longer sends a large response to the script worker again for every path you type.
 - Keys named `__proto__` show in the JSON tree.
+- Keep a collection folder's variable descriptions, types and Required marks when a workspace folder is saved.
 
 ### Changed
 
@@ -51,6 +52,9 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - `gostman mcp` has three new tools: `list_flows`, `run_flow` and `history`. An agent can list the saved flows, run one with the same host list, secret masking and protected-environment rules as `run_folder`, and see the calls the session sent.
 - `gostman send` and `gostman run` ask for each `{{?name}}` value in a terminal, hide what you type for secrets and ask again when a value does not fit its type. `--no-prompt` turns the questions off, and nothing is asked when input or output is redirected.
 - Each release now produces a ready winget manifest with the installer links and checksums.
+- Add, edit and switch off cookies in the Cookies dialog, with Secure, HttpOnly and SameSite columns and checks for common cookie mistakes.
+- Give environment and collection variables a description, a type and a Required mark, shown in the Variables view and the `{{?name}}` prompt, and saved in exports and workspace folders.
+- Warn after a send when a required variable has no value.
 
 ## [1.34.1] - 2026-12-17
 

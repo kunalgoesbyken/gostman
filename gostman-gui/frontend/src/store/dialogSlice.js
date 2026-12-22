@@ -8,7 +8,7 @@ const IMPORT_TAB = 'import'
 const CLOSED_ALERT = { isOpen: false, title: '', message: '', confirmText: '', variant: 'default' }
 const CLOSED_CONFIRM = { isOpen: false, title: '', message: '', confirmText: '', variant: 'default', onConfirm: null, onCancel: null, alternative: null }
 const CLOSED_DEPENDENCY_GRAPH = { isOpen: false, folderId: '' }
-const CLOSED_VARIABLE_PROMPT = { isOpen: false, names: [], defaults: {}, isForRun: false, problemsOf: () => [], resolve: null }
+const CLOSED_VARIABLE_PROMPT = { isOpen: false, names: [], defaults: {}, details: {}, isForRun: false, problemsOf: () => [], resolve: null }
 const CLOSED_PROMPT = { isOpen: false, title: '', message: '', placeholder: '', defaultValue: '', confirmText: '', onConfirm: null }
 const CLOSED_DELETE_DATA = { isOpen: false, onDelete: null }
 
@@ -61,8 +61,8 @@ export const createDialogSlice = (set, get, seenVersion) => ({
   openEnvironmentDialog: () => set({ environmentDialogOpen: true, pendingVariable: '' }),
   defineVariable: (name) => set({ environmentDialogOpen: true, pendingVariable: name }),
   closeEnvironmentDialog: () => set({ environmentDialogOpen: false, pendingVariable: '' }),
-  askVariables: (names, defaults, isForRun, problemsOf) => new Promise((resolve) => set({
-    variablePrompt: { isOpen: true, names, defaults, isForRun, problemsOf, resolve },
+  askVariables: (names, defaults, details, isForRun, problemsOf) => new Promise((resolve) => set({
+    variablePrompt: { isOpen: true, names, defaults, details, isForRun, problemsOf, resolve },
   })),
   answerVariables: (answers) => {
     get().variablePrompt.resolve?.(answers)

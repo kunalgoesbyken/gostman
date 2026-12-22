@@ -20,7 +20,7 @@ function pathMatches(cookiePath, path) {
 }
 
 const sentTo = ({ secure, host, path }) => (cookie) => (
-  domainMatches(cookie, host) && pathMatches(cookie.path, path) && (!cookie.secure || secure)
+  !cookie.disabled && domainMatches(cookie, host) && pathMatches(cookie.path, path) && (!cookie.secure || secure)
 )
 
 const entryOf = (cookie) => ({
@@ -43,7 +43,7 @@ function expiryOf({ expires, maxAge }) {
   return isGiven(expires) ? utcText(new Date(expires).getTime()) : ''
 }
 
-const withoutLeadingDot = (domain) => (domain.startsWith(DOMAIN_DOT) ? domain.slice(DOMAIN_DOT.length) : domain)
+export const withoutLeadingDot = (domain) => (domain.startsWith(DOMAIN_DOT) ? domain.slice(DOMAIN_DOT.length) : domain)
 
 function cookieFor(address, item) {
   const domain = withoutLeadingDot(String(item.domain ?? ''))

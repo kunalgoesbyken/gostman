@@ -39,7 +39,7 @@ const SCOPE_OPTIONS = [
   { value: SCOPE_COLLECTION, get label() { return TEXT.environmentsTab } },
   { value: SCOPE_GLOBAL, get label() { return TEXT.globalsTab } },
 ]
-const ENVIRONMENT_FEATURES = { enabled: true, secret: true, references: true, readOnly: false }
+const ENVIRONMENT_FEATURES = { enabled: true, secret: true, references: true, details: true, readOnly: false }
 
 const ENVIRONMENTS_WINDOW = toolWindow("environments", "wide")
 

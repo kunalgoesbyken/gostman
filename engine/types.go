@@ -103,6 +103,8 @@ type CookieInfo struct {
 	HttpOnly bool   `json:"httpOnly"`
 	HostOnly bool   `json:"hostOnly"`
 	Expired  bool   `json:"expired"`
+	SameSite string `json:"sameSite,omitempty"`
+	Disabled bool   `json:"disabled,omitempty"`
 }
 
 type PreparedPart struct {

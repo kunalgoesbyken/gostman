@@ -97,7 +97,7 @@ export function describeReference(name, variables) {
   const source = detail ? [VARIABLE_TEXT.sources[detail.source], detail.owner].filter(Boolean).join(": ") : ""
   const origin = secretOrigin(detail?.ref, variables.connections)
   const composed = defined && !secret ? composition(value, variables) : NOT_COMPOSED
-  return { name, defined, value, shown: secret ? MASKED_VALUE : value, secret, kind: null, source, scope: detail?.source, origin, ...composed }
+  return { name, defined, value, shown: secret ? MASKED_VALUE : value, secret, kind: null, source, scope: detail?.source, description: detail?.description, origin, ...composed }
 }
 
 export function referenceLook(name, variables) {

@@ -14,11 +14,11 @@ const describe = (isFailed, count) => (isFailed ? UNRESOLVED_TEXT.notDefined(cou
 
 export const hasUnresolved = (names) => Array.isArray(names) && names.length > 0
 
-export function UnresolvedNames({ names, isFailed }) {
+export function UnresolvedNames({ names, isFailed, lead }) {
   const defineVariable = useAppStore((state) => state.defineVariable)
   return (
     <>
-      {describe(isFailed, names.length)}{' '}
+      {lead ?? describe(isFailed, names.length)}{' '}
       {names.map((name) => (
         <button key={name} type="button" title={UNRESOLVED_TEXT.define(name)} className={NAME_BUTTON} onClick={() => defineVariable(name)}>
           {UNRESOLVED_TEXT.placeholder(name)}
@@ -76,15 +76,18 @@ export function UnresolvedNotice({ response, tabId }) {
   const requests = useAppStore((state) => state.requests)
   const vars = useAppStore((state) => state.tabs.find((tab) => tab.id === tabId)?.request?.vars)
   const names = response?.unresolved
+  const requiredEmpty = response?.requiredEmpty
   const { offNames, otherNames } = useMemo(() => {
     const off = switchedOffNames(vars)
     const listed = hasUnresolved(names) ? names : []
     return { offNames: listed.filter((name) => off.includes(name)), otherNames: listed.filter((name) => !off.includes(name)) }
   }, [vars, names])
   const source = useMemo(() => (otherNames.length > 0 ? findSource(requests, otherNames) : null), [requests, otherNames])
-  if (!hasUnresolved(names)) return null
+  if (!hasUnresolved(names) && !hasUnresolved(requiredEmpty)) return null
   return (
     <Notice tone="warning" icon={Braces} role="status">
+      {hasUnresolved(requiredEmpty) && <UnresolvedNames names={requiredEmpty} lead={UNRESOLVED_TEXT.requiredEmpty(requiredEmpty.length)} />}
+      {hasUnresolved(requiredEmpty) && hasUnresolved(names) && ' '}
       {otherNames.length > 0 && <UndefinedHint names={otherNames} isFailed={Boolean(response.error)} source={source} />}
       {otherNames.length > 0 && offNames.length > 0 && ' '}
       {offNames.length > 0 && <SwitchedOffHint names={offNames} tabId={tabId} />}
