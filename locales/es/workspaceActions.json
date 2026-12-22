@@ -25,7 +25,6 @@
     "renameRequest": "Renombrar solicitud",
     "requestName": "Nombre de la solicitud",
     "deleteRequest": "Eliminar solicitud",
-    "deleteRequestMessage": "¿Eliminar «{{name}}»? Esta acción no se puede deshacer.",
     "deleteFolder": "Eliminar carpeta",
     "deleteFolderEmpty": "¿Eliminar la carpeta «{{name}}»? Está vacía.",
     "deleteFolderToTop": "¿Eliminar la carpeta «{{name}}»? Sus {{requests}} y {{subfolders}} pasan al nivel superior.",

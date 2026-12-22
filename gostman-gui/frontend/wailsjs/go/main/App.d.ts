@@ -327,6 +327,8 @@ export function SetAutoInstall(arg1:boolean):Promise<void>;
 
 export function SetSecretConnectionEnabled(arg1:string,arg2:boolean):Promise<void>;
 
+export function SetUnsavedWork(arg1:boolean):Promise<void>;
+
 export function ShareSiblingOrder():Promise<void>;
 
 export function StartCapture(arg1:capture.Settings):Promise<main.CaptureState>;

@@ -21,6 +21,7 @@ import { WorkspaceDialogs, useIncomingLinks } from "./shell/WorkspaceDialogs"
 import { loadCodeEditor } from "./shell/lazyCodeEditor"
 import { restoreTabDrafts, selectActiveRequestId, selectIsDialogOpen, selectShowsWelcome, useAppStore } from "../store/appStore"
 import { useAutoSave } from "../hooks/useAutoSave"
+import { useUnsavedReporting } from "../hooks/useUnsavedReporting"
 import { useDocumentLanguage } from "../hooks/useDocumentLanguage"
 import { useShortcuts } from "../hooks/useShortcuts"
 import { useSharedSecretConnections } from "../hooks/useSecretConnections"
@@ -213,7 +214,6 @@ function usePersistence(backend) {
   const collectionVariables = useAppStore((s) => s.collectionVariables)
   const collectionVariablesMeta = useAppStore((s) => s.collectionVariablesMeta)
   const collectionSettings = useAppStore((s) => s.collectionSettings)
-  const reportPersistenceFailure = useAppStore((s) => s.reportPersistenceFailure)
 
   const environmentState = useMemo(
     () => ({ environments, activeEnvironmentId }),
@@ -225,10 +225,11 @@ function usePersistence(backend) {
     [globalEnvironments, activeGlobalEnvironmentId, collectionVariables, collectionVariablesMeta]
   )
 
-  const persist = useCallback((write) => {
-    if (!useAppStore.getState().hydrated) return
-    write().catch(reportPersistenceFailure)
-  }, [reportPersistenceFailure])
+  const persist = useCallback(async (write) => {
+    if (!useAppStore.getState().hydrated) return false
+    await write()
+    return true
+  }, [])
 
   const saveFolders = useCallback((value) => persist(() => backend.saveFolders(value)), [backend, persist])
   const saveHistory = useCallback((value) => persist(() => backend.saveHistory(value)), [backend, persist])
@@ -245,12 +246,13 @@ function usePersistence(backend) {
 
   const saveCollectionSettings = useCallback((value) => persist(() => backend.saveCollectionSettings(value)), [backend, persist])
 
-  useAutoSave(folders, saveFolders, DATA_SAVE_DELAY_MS)
-  useAutoSave(requestHistory, saveHistory, DATA_SAVE_DELAY_MS)
-  useAutoSave(cookies, saveCookies, DATA_SAVE_DELAY_MS)
-  useAutoSave(environmentState, saveEnvironments, DATA_SAVE_DELAY_MS)
-  useAutoSave(scopeState, saveScopes, DATA_SAVE_DELAY_MS)
-  useAutoSave(collectionSettings, saveCollectionSettings, DATA_SAVE_DELAY_MS)
+  useAutoSave("folders", folders, saveFolders, DATA_SAVE_DELAY_MS)
+  useAutoSave("history", requestHistory, saveHistory, DATA_SAVE_DELAY_MS)
+  useAutoSave("cookies", cookies, saveCookies, DATA_SAVE_DELAY_MS)
+  useAutoSave("environments", environmentState, saveEnvironments, DATA_SAVE_DELAY_MS)
+  useAutoSave("scopes", scopeState, saveScopes, DATA_SAVE_DELAY_MS)
+  useAutoSave("collectionSettings", collectionSettings, saveCollectionSettings, DATA_SAVE_DELAY_MS)
+  useUnsavedReporting(backend)
 }
 
 function PersistenceHost({ backend }) {

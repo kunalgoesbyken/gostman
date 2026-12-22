@@ -11,7 +11,6 @@
     "renameTitle": "API-Spezifikation umbenennen",
     "nameLabel": "Name",
     "deleteTitle": "API-Spezifikation löschen",
-    "deleteMessage": "API-Spezifikation „{{name}}“ löschen? Dies kann nicht rückgängig gemacht werden.",
     "closeTitle": "API-Spezifikation schließen",
     "closeMessage": "„{{name}}“ hat ungespeicherte Änderungen. Vor dem Schließen speichern?",
     "dontSave": "Nicht speichern",

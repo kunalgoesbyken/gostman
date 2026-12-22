@@ -60,8 +60,6 @@
     "requestCount_other": "{{count}} Anfragen",
     "folderCount_one": "{{count}} Ordner",
     "folderCount_other": "{{count}} Ordner",
-    "deleteManyMessage": "{{subject}} löschen? Das lässt sich nicht rückgängig machen.",
-    "deleteManyMessageFolders": "{{subject}} löschen? Alles in einem gelöschten Ordner, das Sie nicht ausgewählt haben, rückt eine Ebene nach oben. Das lässt sich nicht rückgängig machen.",
     "deleteManyFailed": "Die ausgewählten Elemente konnten nicht gelöscht werden",
     "moreTags": "+{{count}}",
     "more": "Mehr"

@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/google/uuid"
@@ -50,6 +51,8 @@ type App struct {
 	savedWindow    windowState
 	hasSavedWindow bool
 	windowRestore  sync.Once
+
+	unsaved atomic.Bool
 }
 
 func NewApp(frameless bool) *App {

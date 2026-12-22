@@ -82,7 +82,7 @@
     "precedence": "Precedence from lowest to highest: Globals, Collection variables (shared, then the collection's own), Environment (inherited ones first), Folder, Request, Session.",
     "secretNote": "Secret values are kept in the system keychain or an encrypted file on this computer, never in the collection folder or exports.",
     "secretNoteWeb": "Secret values stay in this browser and are left out of exports.",
-    "confirmDelete": "Delete \"{{name}}\" and its variables? This can't be undone.",
+    "confirmDelete": "Delete \"{{name}}\" and its variables? It moves to Recently deleted, where you can restore it. Secret values are not kept.",
     "promptTitle": "Values needed",
     "promptMessage": "Enter a value for each prompted variable before the request is sent.",
     "promptRunMessage": "Enter a value for each prompted variable. These values are used for every request in this run.",

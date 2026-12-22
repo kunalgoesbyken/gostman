@@ -198,7 +198,6 @@
     "copyName": "{{name}} 副本",
     "remove": "删除",
     "deleteTitle": "删除流程",
-    "deleteMessage": "要删除流程“{{name}}”吗？此操作无法撤销。",
     "actions": "{{name}} 的操作",
     "saved": "已保存“{{name}}”。",
     "saveFailed": "无法保存流程",

@@ -48,6 +48,9 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - Menus no longer run off the bottom of the screen.
 - On short windows the response gets more room, and the divider between request and response can be moved.
 - The address field stays wide enough to use in a half-screen window.
+- Deleting several items at once puts every one of them in **Recently deleted**, not only the last one. If the bin cannot be written, nothing is deleted and Gostman says why.
+- When an automatic save fails, the status bar shows **Not saved** with the reason and **Retry**, and Gostman keeps trying until it works. Quitting with unsaved changes asks first.
+- Flow and API spec tabs show the **changed on disk** notice when their file changes while you have unsaved edits. Changes to `.json` specs are noticed.
 
 ### Changed
 
@@ -110,6 +113,7 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - The Run window has a **Problems only** filter and an **Only GET** button, and shows how many of the chosen requests change data.
 - Gostman asks once per collection before a run sends requests that change data to a server outside your computer.
 - **Compare with the previous response** is in the clock menu of the response and in the command palette, and works after a restart.
+- Deleted flows and API specs go to **Recently deleted** and can be restored. A message with **Undo** follows each delete.
 
 ## [1.34.1] - 2026-12-17
 

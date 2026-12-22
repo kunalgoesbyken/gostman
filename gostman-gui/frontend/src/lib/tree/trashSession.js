@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { DIALOG_TEXT } from '../shell/dialogText'
 import { normalizeRequest } from '../request/request'
 import {
-  KIND_ENVIRONMENT, KIND_FOLDER, KIND_REQUEST, createEntry, parseTrash, pruned, serializeTrash,
+  KIND_ENVIRONMENT, KIND_FLOW, KIND_FOLDER, KIND_REQUEST, KIND_SPEC, TRASH_LIMIT, createEntry, parseTrash, pruned, serializeTrash,
 } from './trash'
 import { TRASH_TEXT as TEXT } from './trashText'
 import { foldersWithoutSecrets, withoutSecretValues } from '../variables/variableScopes'
@@ -52,64 +52,138 @@ function restoreEnvironment({ item, scope }) {
   app().addEnvironmentTo(scope, withFreshId(item, list))
 }
 
-async function keep(entry) {
-  try {
-    await writeEntries(pruned([...(await readEntries()), entry], Date.now()))
-  } catch (error) {
-    warn(TEXT.saveFailed(messageOf(error)))
-  }
-}
+const entryOf = (kind, item, extra = {}) => createEntry(kind, item, extra, Date.now())
 
-export const keepRequest = (request) => keep(createEntry(KIND_REQUEST, request, {}, Date.now()))
-
-export function keepFolder(folder) {
+const folderEntry = (folder) => {
   const { requests, folders } = app()
   const childRequestIds = requests.filter((request) => request.folderId === folder.id).map((request) => request.id)
   const childFolderIds = folders.filter((candidate) => candidate.parentId === folder.id).map((candidate) => candidate.id)
-  return keep(createEntry(KIND_FOLDER, foldersWithoutSecrets([folder])[0], { childRequestIds, childFolderIds }, Date.now()))
+  return entryOf(KIND_FOLDER, foldersWithoutSecrets([folder])[0], { childRequestIds, childFolderIds })
 }
 
-export const keepEnvironment = (scope, environment) => keep(createEntry(KIND_ENVIRONMENT, withoutSecretValues([environment])[0], { scope }, Date.now()))
+const requestEntry = (request) => entryOf(KIND_REQUEST, request)
 
-export function createTrashActions(backend) {
+let queue = Promise.resolve()
+
+function serial(task) {
+  const run = queue.then(task)
+  queue = run.catch(() => {})
+  return run
+}
+
+function keep(entries) {
+  if (entries.length === 0) return Promise.resolve([])
+  if (entries.length > TRASH_LIMIT) return Promise.reject(new Error(TEXT.keepTooMany(TRASH_LIMIT)))
+  return serial(async () => {
+    try {
+      await writeEntries(pruned([...(await readEntries()), ...entries], Date.now()))
+    } catch (error) {
+      throw new Error(TEXT.keepFailed(messageOf(error)))
+    }
+    return entries.map((entry) => entry.id)
+  })
+}
+
+export const keepRequests = (requests) => keep(requests.map(requestEntry))
+
+export const keepFolder = async (folder) => (await keep([folderEntry(folder)]))[0]
+
+export const keepEnvironment = async (scope, environment) => (await keep([entryOf(KIND_ENVIRONMENT, withoutSecretValues([environment])[0], { scope })]))[0]
+
+export const keepFlow = async (flow) => (await keep([entryOf(KIND_FLOW, flow)]))[0]
+
+export const keepSpec = async (spec) => (await keep([entryOf(KIND_SPEC, spec)]))[0]
+
+export async function keepItems(requests, folders) {
+  const ids = await keep([...requests.map(requestEntry), ...folders.map(folderEntry)])
+  return { requests: ids.slice(0, requests.length), folders: ids.slice(requests.length) }
+}
+
+export const forgetKept = (ids) => serial(async () => {
+  const forgotten = new Set(ids)
+  await writeEntries((await readEntries()).filter((entry) => !forgotten.has(entry.id)))
+}).catch(() => {})
+
+let restorers = {}
+
+async function restoreEntries(ids) {
+  const entries = await readEntries()
+  const restored = new Set()
+  let failure = null
+  for (const id of ids) {
+    const entry = entries.find((candidate) => candidate.id === id)
+    if (!entry) continue
+    try {
+      await restorers[entry.kind](entry)
+      restored.add(entry.id)
+    } catch (error) {
+      failure = error
+      break
+    }
+  }
+  if (restored.size > 0) await writeEntries(entries.filter((entry) => !restored.has(entry.id)))
+  if (failure) throw failure
+  return entries.find((entry) => restored.has(entry.id))
+}
+
+export async function undoKept(ids) {
+  app().dismissNotice()
+  try {
+    const first = await serial(() => restoreEntries([...ids].reverse()))
+    app().showNotice(ids.length === 1 && first ? TEXT.restored(first.name || TEXT.unnamed) : TEXT.restoredMany(ids.length))
+  } catch (error) {
+    warn(TEXT.restoreFailed(messageOf(error)))
+  }
+}
+
+export const offerUndo = (ids) => app().showNotice(TEXT.movedToBin(ids.length), () => undoKept(ids))
+
+export async function deleteEnvironment(scope, environment) {
+  let id
+  try {
+    id = await keepEnvironment(scope, environment)
+  } catch (error) {
+    warn(messageOf(error))
+    return
+  }
+  app().removeEnvironmentFrom(scope, environment.id)
+  offerUndo([id])
+}
+
+export function createTrashActions(backend, { flows, specs }) {
   patch({ storage: backend.trash })
 
-  const restorers = {
+  restorers = {
     [KIND_REQUEST]: (entry) => restoreRequest(backend, entry.item),
     [KIND_FOLDER]: (entry) => restoreFolder(backend, entry),
     [KIND_ENVIRONMENT]: restoreEnvironment,
+    [KIND_FLOW]: (entry) => flows.restore(entry.item),
+    [KIND_SPEC]: (entry) => specs.restore(entry.item),
   }
 
   return {
-    open: async () => {
+    open: () => {
       patch({ isOpen: true })
-      try {
-        await writeEntries(await readEntries())
-      } catch (error) {
-        warn(TEXT.readFailed(messageOf(error)))
-      }
+      return serial(async () => writeEntries(await readEntries())).catch((error) => warn(TEXT.readFailed(messageOf(error))))
     },
     close: () => patch({ isOpen: false }),
     restore: async (id) => {
-      const entry = trash().entries.find((candidate) => candidate.id === id)
-      if (!entry) return
       try {
-        await restorers[entry.kind](entry)
-        await writeEntries(trash().entries.filter((candidate) => candidate.id !== id))
-        app().showNotice(TEXT.restored(entry.name || TEXT.unnamed))
+        const entry = await serial(() => restoreEntries([id]))
+        if (entry) app().showNotice(TEXT.restored(entry.name || TEXT.unnamed))
       } catch (error) {
         warn(TEXT.restoreFailed(messageOf(error)))
       }
     },
-    purge: (id) => writeEntries(trash().entries.filter((entry) => entry.id !== id)).catch((error) => warn(TEXT.saveFailed(messageOf(error)))),
+    purge: (id) => serial(async () => writeEntries((await readEntries()).filter((entry) => entry.id !== id))).catch((error) => warn(TEXT.saveFailed(messageOf(error)))),
     empty: () => app().showConfirm(
       TEXT.emptyBinTitle,
       TEXT.emptyBinMessage,
-      () => writeEntries([]).catch((error) => warn(TEXT.saveFailed(messageOf(error)))),
+      () => serial(() => writeEntries([])).catch((error) => warn(TEXT.saveFailed(messageOf(error)))),
       null,
       'destructive',
       TEXT.emptyBinConfirm,
     ),
-    purgeExpired: () => readEntries().then(writeEntries).catch(() => {}),
+    purgeExpired: () => serial(async () => writeEntries(await readEntries())).catch(() => {}),
   }
 }

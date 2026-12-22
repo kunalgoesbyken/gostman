@@ -224,7 +224,6 @@
     "copyName": "Cópia de {{name}}",
     "remove": "Excluir",
     "deleteTitle": "Excluir fluxo",
-    "deleteMessage": "Excluir o fluxo \"{{name}}\"? Isto não pode ser desfeito.",
     "actions": "Ações de {{name}}",
     "saved": "\"{{name}}\" foi salvo.",
     "saveFailed": "Não foi possível salvar o fluxo",

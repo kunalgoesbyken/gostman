@@ -59,7 +59,6 @@
     "precedence": "Precedência da menor para a maior: Globais, Variáveis da coleção (compartilhadas, depois as próprias da coleção), Ambiente (as herdadas primeiro), Pasta, Requisição, Sessão.",
     "secretNote": "Os valores secretos ficam no chaveiro do sistema ou em um arquivo criptografado neste computador, nunca na pasta da coleção nem em exportações.",
     "secretNoteWeb": "Os valores secretos ficam neste navegador e são deixados de fora das exportações.",
-    "confirmDelete": "Excluir \"{{name}}\" e suas variáveis? Isto não pode ser desfeito.",
     "promptTitle": "Valores necessários",
     "promptMessage": "Informe um valor para cada variável solicitada antes de a requisição ser enviada.",
     "promptRunMessage": "Informe um valor para cada variável solicitada. Estes valores são usados em todas as requisições desta execução.",

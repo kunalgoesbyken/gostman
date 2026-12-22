@@ -25,7 +25,7 @@ import { SCOPE_COLLECTION, SCOPE_GLOBAL, dotEnvEntries, environmentEntries, inhe
 import { extendCandidates, isProtectedEnvironment, resolveChain } from "../../lib/variables/environmentChain"
 import { collectionFolders, environmentGroups, holdsCollections, scopeForNew, variableHolderFor } from "../../lib/variables/environmentScope"
 import { useEnvironmentChoice } from "../../hooks/useEnvironmentChoice"
-import { keepEnvironment } from "../../lib/tree/trashSession"
+import { deleteEnvironment } from "../../lib/tree/trashSession"
 import { createEnvironment, useAppStore } from "../../store/appStore"
 import { RowButton } from "../ui/interactive"
 import { LastChangeLine } from "../git/LastChangeLine"
@@ -115,7 +115,6 @@ function ScopeSelect({ owner, collections, onChange }) {
 function EnvironmentEditor({ git, scope, environment, environments, isActive, scoping, canDelete, secrets, pendingVariable }) {
   const updateEnvironment = useAppStore((s) => s.updateEnvironment)
   const addEnvironmentTo = useAppStore((s) => s.addEnvironmentTo)
-  const removeEnvironmentFrom = useAppStore((s) => s.removeEnvironmentFrom)
   const setActiveEnvironmentIn = useAppStore((s) => s.setActiveEnvironmentIn)
   const showConfirm = useAppStore((s) => s.showConfirm)
   const [rows, setRows] = useState(() => environmentEntries(environment))
@@ -147,10 +146,7 @@ function EnvironmentEditor({ git, scope, environment, environments, isActive, sc
   const remove = () => showConfirm(
     TEXT.remove,
     TEXT.confirmDelete(environment.name),
-    async () => {
-      await keepEnvironment(scope, environment)
-      removeEnvironmentFrom(scope, environment.id)
-    },
+    () => deleteEnvironment(scope, environment),
     null,
     "destructive"
   )
