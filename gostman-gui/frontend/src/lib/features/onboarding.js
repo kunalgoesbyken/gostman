@@ -23,14 +23,8 @@ const gotResponse = (entry) => callsOf(entry).some((call) => !call.noResponse)
 
 const isSet = ({ value, secret, ref, enabled }) => enabled && (secret || Boolean(ref) || asText(value).trim() !== '')
 
-const activeOf = (environments, id) => environments.find((environment) => environment.id === id)
-
 function setVariableNames(state) {
-  const holders = [
-    { variables: state.collectionVariables },
-    activeOf(state.environments, state.activeEnvironmentId),
-    activeOf(state.globalEnvironments, state.activeGlobalEnvironmentId),
-  ].filter(Boolean)
+  const holders = [{ variables: state.collectionVariables }, ...state.environments, ...state.globalEnvironments]
   return new Set(holders.flatMap((holder) => environmentEntries(holder).filter(isSet).map((entry) => entry.name)))
 }
 

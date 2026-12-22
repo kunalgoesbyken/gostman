@@ -753,6 +753,7 @@ export const useAppStore = create(
         openGlobalSearch: (query = '') => set((state) => ({ isSidebarOpen: true, globalSearch: { nonce: state.globalSearch.nonce + 1, query } })),
         jumpToResponse: (tabId, query) => set({ activeTabId: tabId, responseJump: { tabId, query, tab: TAB_BODY } }),
         showResponseTab: (tabId, tab) => set({ activeTabId: tabId, responseJump: { tabId, query: '', tab } }),
+        compareResponses: (tabId) => set({ activeTabId: tabId, responseJump: { tabId, query: '', tab: null, compare: true } }),
         settleResponseJump: (jump) => set((state) => (state.responseJump === jump ? { responseJump: null } : state)),
         closeSidebar: () => set({ isSidebarOpen: false }),
         setSpecLink: (folderId, link) => set((state) => ({ specLinks: { ...state.specLinks, [folderId]: link } })),

@@ -26,6 +26,7 @@ h1 { font-size: 18px; margin: 0 0 4px; }
 .card span { color: var(--muted); font-size: 12px; }
 .card.fail b { color: var(--fail); }
 .card.pass b { color: var(--pass); }
+.card.warn b { color: var(--skip); }
 .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
 .bar button, .bar input { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px; }
 .bar button { cursor: pointer; }
@@ -230,8 +231,10 @@ li small { display: block; color: var(--muted); margin-left: 42px; white-space: 
     cards.appendChild(outcome);
   }
   cards.appendChild(card(summary.requests, flow ? 'sent' : 'planned'));
-  cards.appendChild(card(summary.passed, 'passed', 'pass'));
+  var unchecked = summary.badStatusNoChecks || 0;
+  cards.appendChild(card(summary.passed - unchecked, 'passed', 'pass'));
   cards.appendChild(card(summary.failed, 'failed', summary.failed ? 'fail' : ''));
+  if (unchecked) cards.appendChild(card(unchecked, 'returned 4xx or 5xx without checks', 'warn'));
   if (summary.handled) cards.appendChild(card(summary.handled, 'handled by the flow'));
   cards.appendChild(card(summary.skipped, 'skipped'));
   if (!flow) cards.appendChild(card(summary.notRun, 'not run'));

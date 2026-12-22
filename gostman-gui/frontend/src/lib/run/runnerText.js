@@ -22,12 +22,17 @@ const text = messages('runner', english, (t) => {
         return iterations > 1 ? `${scope} ${t('runner.iterationsInScope', { count: iterations })}` : scope
       },
       selected: (selected, total) => t('runner.selected', { selected, count: total }),
-      progress: ({ isRunning, done, total, passed, failed, skipped }) => [
+      progress: ({ isRunning, done, total, passed, failed, skipped, unchecked, extractMisses }) => [
         t(plannedMessage(isRunning, done > total), { done, total }),
-        t('runner.progressPassed', { count: passed }),
+        t('runner.progressPassed', { count: passed - unchecked }),
+        ...(unchecked > 0 ? [t('runner.progressUnchecked', { count: unchecked })] : []),
         t('runner.progressFailed', { count: failed }),
         ...(skipped > 0 ? [t('runner.progressSkipped', { count: skipped })] : []),
+        ...(extractMisses > 0 ? [t('runner.progressExtract', { count: extractMisses })] : []),
       ].join(' · '),
+      extractNote: ({ name, reason, isCleared }) => t(isCleared ? 'runner.extractCleared' : 'runner.extractKept', { name, reason }),
+      changesData: (changing, total, hosts) => t('runner.changesDataMessage', { changing, total, hosts: formatList(hosts) }),
+      changing: (count) => t('runner.changesData', { count }),
     },
   }
 })

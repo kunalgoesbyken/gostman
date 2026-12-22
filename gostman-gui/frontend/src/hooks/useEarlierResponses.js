@@ -13,6 +13,22 @@ function choicesOf(history, calls, response) {
   return [...memory, ...kept].sort(newestFirst)
 }
 
+const readEntry = async (candidate, onReadKept) => {
+  if (candidate.response) return candidate
+  const record = await onReadKept(candidate.call.responseId)
+  return record?.response ? { at: candidate.at, source: candidate.source, response: record.response, request: record.request || null } : null
+}
+
+function comparisonOf({ latestEntry, choices, past, response, loading, onReadKept }) {
+  if (loading || (response && !latestEntry)) return null
+  const candidates = latestEntry ? [latestEntry, ...choices] : choices
+  const shownIndex = past ? candidates.findIndex((candidate) => candidate.key === past.key) : (latestEntry ? 0 : -1)
+  if (candidates.length < 2 || shownIndex < 0) return null
+  const isLatestShown = shownIndex === 0
+  const [latest, earlier] = [candidates[0], candidates[isLatestShown ? 1 : shownIndex]]
+  return { isLatestShown, read: () => Promise.all([readEntry(earlier, onReadKept), readEntry(latest, onReadKept)]).catch(() => []) }
+}
+
 export function useEarlierResponses({ tabId, history, calls, response, loading, preferredKey, onReadKept }) {
   const [chosenKey, setChosenKey] = useState(null)
   const [loaded, setLoaded] = useState(null)
@@ -44,5 +60,6 @@ export function useEarlierResponses({ tabId, history, calls, response, loading, 
 
   const pending = { response: null, pending: true }
   const past = choice?.call ? { ...choice, ...(loaded?.key === readId ? loaded : pending) } : choice
-  return { choices, past, isChosen: activeKey !== null && activeKey === chosenKey, latestEntry, choose: setChosenKey }
+  const comparison = comparisonOf({ latestEntry, choices, past, response, loading, onReadKept })
+  return { choices, past, isChosen: activeKey !== null && activeKey === chosenKey, latestEntry, comparison, choose: setChosenKey }
 }

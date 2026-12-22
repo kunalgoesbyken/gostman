@@ -758,6 +758,10 @@
   container: response-panel / inline-size;
 }
 
+[data-pane="address"] {
+  container: address / inline-size;
+}
+
 @container response-area (min-width: 40.25rem) {
   html[data-response-layout="right"] .response-split {
     flex-direction: row;
@@ -770,6 +774,23 @@
 
   html[data-response-layout="right"] .response-split > :first-child + [data-pane="response"] {
     border-inline-start: 1px solid hsl(var(--border));
+  }
+}
+
+@media (max-height: 560px) {
+  @container response-area (min-width: 40.25rem) {
+    .response-split {
+      flex-direction: row;
+    }
+
+    .response-split > :first-child,
+    .response-split > :last-child:not([data-collapsed]) {
+      min-width: 20rem;
+    }
+
+    .response-split > :first-child + [data-pane="response"] {
+      border-inline-start: 1px solid hsl(var(--border));
+    }
   }
 }
 
