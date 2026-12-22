@@ -4,6 +4,8 @@
     "sentAsWritten_other": "These variables are not defined, so they were sent as written:",
     "notDefined_one": "This variable is not defined:",
     "notDefined_other": "These variables are not defined:",
+    "requiredEmpty_one": "This variable is required but has no value:",
+    "requiredEmpty_other": "These variables are required but have no value:",
     "openEnvironments": "Open Environments",
     "extractedBy": "{{reference}} is set by an extract rule on \"{{request}}\", so send that request first.",
     "extractedByOnly": "It is set by an extract rule on \"{{request}}\", so send that request first.",

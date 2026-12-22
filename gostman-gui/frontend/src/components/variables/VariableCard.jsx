@@ -83,6 +83,7 @@ export function VariableCard({ info }) {
   return (
     <div className="flex flex-col gap-1 font-sans">
       <ValueLine info={info} />
+      {info.description && <p className="text-muted-foreground [overflow-wrap:anywhere]">{info.description}</p>}
       {info.chain?.length > 0 && <ResolvedLine info={info} />}
       {info.origin && <SecretOrigin origin={info.origin} />}
     </div>

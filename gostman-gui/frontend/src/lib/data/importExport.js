@@ -19,6 +19,7 @@ import { IMPORT_EXPORT_TEXT } from './importExportText'
 import { STEP_FLOW, STEP_REQUEST, compactFlow, mapSteps, normalizeFlow } from '../flows/model'
 import { resolveFlow } from '../flows/validate'
 import { mapInSlices } from './importSlices'
+import { detailsOf } from '../variables/variableDetails'
 import { UNTITLED_REQUEST } from './exportFields'
 import { isConditionsSet, normalizeNetworkConditions } from '../conditions/conditions'
 import { HTTP_VERSION_CHOICES, RPC_TRANSPORT_CHOICES, isChoice } from '../request/requestTransports'
@@ -274,7 +275,7 @@ const sanitizeFolder = (raw) => ({
   ...(typeof raw.collectionVariablesMeta === 'string' && { collectionVariablesMeta: JSON.stringify(secretMarks(raw.collectionVariablesMeta)) }),
 })
 
-const variableMark = (mark) => ({ ...(mark?.secret === true && { secret: true }), ...(mark?.enabled === false && { enabled: false }) })
+const variableMark = (mark) => ({ ...(mark?.secret === true && { secret: true }), ...(mark?.enabled === false && { enabled: false }), ...detailsOf(mark) })
 
 const secretMarks = (meta) => Object.fromEntries(
   Object.entries(parseJSON(stringOr(meta), {}) || {})

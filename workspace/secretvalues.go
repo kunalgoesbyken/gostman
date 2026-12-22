@@ -140,9 +140,39 @@ func hasSecret(flags map[string]bool) bool {
 	return false
 }
 
+type detailText string
+
+func (d *detailText) UnmarshalJSON(data []byte) error {
+	*d = detailText(readableOrZero[string](data))
+	return nil
+}
+
+type detailFlag bool
+
+func (d *detailFlag) UnmarshalJSON(data []byte) error {
+	*d = detailFlag(readableOrZero[bool](data))
+	return nil
+}
+
+func readableOrZero[T any](data []byte) T {
+	var value, zero T
+	if json.Unmarshal(data, &value) != nil {
+		return zero
+	}
+	return value
+}
+
+type VariableDetails struct {
+	Description detailText `json:"description,omitempty"`
+	Type        detailText `json:"type,omitempty"`
+	Choices     detailText `json:"choices,omitempty"`
+	Required    detailFlag `json:"required,omitempty"`
+}
+
 type variableMark struct {
 	Secret  bool  `json:"secret,omitempty"`
 	Enabled *bool `json:"enabled,omitempty"`
+	VariableDetails
 }
 
 func (m variableMark) kept() variableMark {

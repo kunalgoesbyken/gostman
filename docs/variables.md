@@ -46,7 +46,7 @@ The type applies to the value that is used, wherever it comes from. A session va
 
 An empty optional Number, Whole number or JSON value reaches scripts as `null`, so `env.get("count") ?? 10` gives a default; Gostman 1.15.1 and earlier gave an empty string. An empty True or false row is `false`, and is sent as `false`. A True or false whose value comes from a reference, a session value or `--var` that turns out empty is refused instead, because nothing says which of the two was meant; the message says that the value is empty, and for a value such as `TRUE`, `True`, `FALSE` or `False` that only lowercase `true` and `false` are accepted, naming the value that was entered. Mark a row **Required** under **Field options** to ask for a value. Required works the same for every type and checks the value that would be sent: a value that is only spaces is empty, and so is a reference that gives no value, such as `{{token}}` when `token` is empty or not defined anywhere.
 
-A value that does not match its type, or an empty required value, stops the send before any script runs. A value that a pre-request script writes into a typed variable, with `env.session.set` for example, is checked again after the scripts, before the request is sent, with the same message. The request is not sent, the response says which variable is wrong, and the CLI counts it as a request without a response. When you change the type of a row that has a value, the field keeps showing that value next to the message, until you change it. Rows that are switched off are not checked. Only request variables have types; environment, collection and global values keep the JSON type they were saved with.
+A value that does not match its type, or an empty required value, stops the send before any script runs. A value that a pre-request script writes into a typed variable, with `env.session.set` for example, is checked again after the scripts, before the request is sent, with the same message. The request is not sent, the response says which variable is wrong, and the CLI counts it as a request without a response. When you change the type of a row that has a value, the field keeps showing that value next to the message, until you change it. Rows that are switched off are not checked. Environment, collection and global variables can have a type too, a description and a Required mark: see [Description, type and Required](#description-type-and-required). A value in an environment that has no type keeps the JSON type it was saved with.
 
 See [Variables view](requests-and-responses.md#variables-view) to turn a request into a short form of its typed variables.
 
@@ -79,6 +79,28 @@ Each environment is a table of rows: a checkbox (Use this variable) that turns t
 - **Colour**: a label shown next to the environment picker, so production is hard to mistake for staging. Choose one of six colours, or the swatch with a plus for any colour from your system's colour picker.
 - **Inherits from**: the environment whose variables are used first. See [Inheriting from another environment](#inheriting-from-another-environment).
 - **Duplicate**, **Delete** and **Filter variables** (matches names and the values of non-secret rows).
+
+### Description, type and Required
+
+Each row of an environment, a global environment or a list of collection variables has a **Type** column and a **Field options** button (the sliders). Field options open a **Description**, the **Choices** of a One of a list variable, and a **Required** checkbox. They work as the same fields of a request's [Vars tab](#typed-request-variables), with the same types and the same checks, and apply to the value as you wrote it:
+
+- **Type** offers Any, Text, Number, Whole number, True or false, JSON and One of a list. A value that does not fit is flagged under the row with the same message as in the Vars tab, and a typed value that holds `{{references}}` is not checked until it is filled in. An empty True or false is flagged, because an environment value is sent as written. For a secret row the message never repeats the value. Environment values are still saved as you typed them: the type is a check and a label, not a conversion, and scripts read the saved value.
+- **Description** is shown under the row, in the hover preview of `{{name}}` and in the dialog that asks for a `{{?name}}` value. It is plain text for people and is never sent.
+- **Required** marks a variable that must have a value. A required row with no value, or only spaces, is flagged under the row. When you send a request that uses a required variable that is empty, the notice next to the response lists it with a link to the Environments dialog. The request is still sent, as it is for an undefined variable. A row that is switched off, or that a request's own Vars row replaces, is not checked.
+- **A prompt variable** such as `{{?page}}` shows the description of the variable `page`, offers a list or a checkbox for a One of a list or True or false type, and refuses an answer that does not fit its type or is empty when the variable is required.
+- **Secret** stays the only way to mark a value secret, with the lock; there is no secret type. A secret row can have a type, a description and Required like any other, and its description and mark are stored with the other marks, never its value.
+
+Descriptions, types, choices and Required marks are kept in the app's storage and in exports, and in a folder workspace in the environment's `meta`, in `variablesMeta` of `gostman.yaml` and in `collectionVariablesMeta` of a folder's `folder.yaml`, for example:
+
+```yaml
+meta:
+  retries:
+    type: integer
+    description: How many times to retry a failed call
+    required: true
+```
+
+Fields that are empty are left out, so a variable without them writes nothing new and existing files stay as they are. Older versions of Gostman ignore these keys: they load the file, and keep the keys of an environment file and of `gostman.yaml` when they save it. The `folder.yaml` of a collection loses them when an older version saves that folder.
 
 Names may contain letters of any script, digits, underscores, dots and hyphens. Values can be strings, numbers or booleans; a value of `null` is treated as undefined.
 

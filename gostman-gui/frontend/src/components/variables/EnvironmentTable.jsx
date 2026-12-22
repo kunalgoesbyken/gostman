@@ -1,9 +1,11 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from "react"
-import { Eye, EyeOff, KeyRound, Lock, LockOpen, Maximize2, X } from "lucide-react"
+import { Eye, EyeOff, KeyRound, Lock, LockOpen, Maximize2, SlidersHorizontal, X } from "lucide-react"
 import { Button, IconButton } from "../ui/button"
 import { Checkbox } from "../ui/checkbox"
 import { InfoTip } from "../ui/infoTip"
+import { Field } from "../ui/field"
 import { Input } from "../ui/input"
+import { Select } from "../ui/select"
 import { Textarea } from "../ui/textarea"
 import { DialogPending } from "../ui/dialog"
 import { Notice, SectionLabel } from "../ui/panel"
@@ -11,6 +13,11 @@ import { BLANK_REFERENCE, ReferenceFields } from "../auth/SecretReferenceFields"
 import { useSecretConnections } from "../../hooks/useSecretConnections"
 import { looksLikeCredential } from "../../lib/secrets/credentialLook"
 import { ENVIRONMENT_TEXT as TEXT } from "../../lib/variables/environmentText"
+import { REQUEST_VARIABLES_TEXT } from "../../lib/variables/requestVariablesText"
+import { PROBLEM_REQUIRED, TYPE_BOOLEAN, TYPE_ENUM, VARIABLE_TYPES, typeOf } from "../../lib/variables/requestVariables"
+import { VARIABLES_PANEL_TEXT } from "../../lib/variables/variablesPanelText"
+import { detailsOf } from "../../lib/variables/variableDetails"
+import { entryProblem } from "../../lib/variables/variableEntryChecks"
 import { REFERENCE_TEXT } from "../../lib/secrets/secretsText"
 import { asText } from "../../lib/variables/variableScopes"
 import { cn } from "../../lib/utils"
@@ -20,6 +27,18 @@ const VariableValueDialog = lazyDialog(() => import("./VariableValueDialog"), "V
 
 const COLUMNS = "grid grid-cols-[1.5rem_minmax(0,1fr)_minmax(0,1.5fr)_1.5rem_1.5rem_1.5rem] items-center gap-x-2 px-4"
 const REFERENCE_COLUMNS = "grid grid-cols-[1.5rem_minmax(0,1fr)_minmax(0,1.5fr)_1.5rem_1.5rem_1.5rem_1.5rem] items-center gap-x-2 px-4"
+const DETAIL_COLUMNS = "grid grid-cols-[1.5rem_minmax(0,1fr)_7.5rem_minmax(0,1.5fr)_1.5rem_1.5rem_1.5rem_1.5rem] items-center gap-x-2 px-4"
+const DETAIL_REFERENCE_COLUMNS = "grid grid-cols-[1.5rem_minmax(0,1fr)_7.5rem_minmax(0,1.5fr)_1.5rem_1.5rem_1.5rem_1.5rem_1.5rem] items-center gap-x-2 px-4"
+const NONE_OPEN = -1
+
+const columnsOf = (references, features) => {
+  if (features.details) return references ? DETAIL_REFERENCE_COLUMNS : DETAIL_COLUMNS
+  return references ? REFERENCE_COLUMNS : COLUMNS
+}
+
+const hasDetails = (row) => Boolean(row.description || row.choices || row.required)
+
+const typeName = (type) => REQUEST_VARIABLES_TEXT.types[type || "none"]
 const NEWLINE = "\n"
 const MULTILINE_ROWS = 6
 const BLANK_ROW = { name: "", value: "", secret: false, enabled: true }
@@ -152,7 +171,7 @@ function ReferenceSummary({ reference }) {
   )
 }
 
-function RowCells({ row, isDraft, isRevealed, focusField, features, references, onChange, onRemove, onToggleReveal, onOpenEditor }) {
+function RowCells({ row, isDraft, isRevealed, isOpen, focusField, features, references, onChange, onRemove, onToggleReveal, onToggleOptions, onOpenEditor }) {
   const canReveal = row.secret
   const toggleReference = () => onChange(row.ref ? { ref: undefined } : { ref: { ...BLANK_REFERENCE, provider: references.connections[0]?.alias ?? "" }, value: "", secret: false })
   const rowRef = useRef(null)
@@ -162,7 +181,7 @@ function RowCells({ row, isDraft, isRevealed, focusField, features, references, 
     if (!isDraft && isUnnamed(row) && rowRef.current?.contains(event.relatedTarget)) nameRef.current?.focus()
   }
   return (
-    <div ref={rowRef} className={cn(references ? REFERENCE_COLUMNS : COLUMNS, isTall ? "items-start py-1" : "h-9")}>
+    <div ref={rowRef} className={cn(columnsOf(references, features), isTall ? "items-start py-1" : "h-9")}>
       {features.enabled ? (
         <Checkbox
           label={TEXT.enabled}
@@ -172,6 +191,11 @@ function RowCells({ row, isDraft, isRevealed, focusField, features, references, 
         />
       ) : <span />}
       <NameField row={row} isDraft={isDraft} features={features} autoFocus={focusField === "name"} inputRef={nameRef} onChange={onChange} />
+      {features.details && (isDraft || row.ref ? <span /> : (
+        <Select value={typeOf(row)} onChange={(event) => onChange({ type: event.target.value })} aria-label={TEXT.type}>
+          {VARIABLE_TYPES.map((type) => <option key={type || "none"} value={type}>{typeName(type)}</option>)}
+        </Select>
+      ))}
       {row.ref ? <ReferenceSummary reference={row.ref} /> : <ValueField row={row} isRevealed={isRevealed} readOnly={features.readOnly} autoFocus={focusField === "value"} onBlur={askForName} onChange={onChange} onOpenEditor={onOpenEditor} />}
       {canReveal ? (
         <IconButton
@@ -201,6 +225,16 @@ function RowCells({ row, isDraft, isRevealed, focusField, features, references, 
           className={row.ref ? "text-primary" : undefined}
         />
       ) : <span />)}
+      {features.details && (!isDraft && !row.ref ? (
+        <IconButton
+          label={VARIABLES_PANEL_TEXT.fieldOptions}
+          icon={SlidersHorizontal}
+          size="icon-xs"
+          aria-pressed={isOpen}
+          onClick={onToggleOptions}
+          className={hasDetails(row) && !isOpen ? "text-primary" : undefined}
+        />
+      ) : <span />)}
       {!features.readOnly && !isDraft ? <IconButton label={TEXT.removeRow} icon={X} size="icon-xs" onClick={onRemove} /> : <span />}
     </div>
   )
@@ -219,11 +253,48 @@ function CredentialHint({ onMarkSecret }) {
   )
 }
 
+function RowDetails({ row, onChange }) {
+  return (
+    <div className="ms-8 mb-2 mt-1 flex max-w-xl flex-col gap-2 border-s border-border ps-3">
+      <Field label={TEXT.description}>
+        <Input value={row.description ?? ""} placeholder={TEXT.descriptionPlaceholder} onChange={(event) => onChange({ description: event.target.value })} />
+      </Field>
+      {typeOf(row) === TYPE_ENUM && (
+        <Field label={TEXT.choices}>
+          <Input value={row.choices ?? ""} placeholder={TEXT.choicesPlaceholder} onChange={(event) => onChange({ choices: event.target.value })} className="font-mono" />
+        </Field>
+      )}
+      {typeOf(row) !== TYPE_BOOLEAN && (
+        <span className="flex items-center gap-1">
+          <Checkbox checked={row.required === true} onChange={(event) => onChange({ required: event.target.checked })}>{TEXT.required}</Checkbox>
+          <InfoTip text={TEXT.requiredHint} />
+        </span>
+      )}
+    </div>
+  )
+}
+
+function RowNotes({ row, isOpen }) {
+  const problem = row.enabled ? entryProblem(row) : null
+  return (
+    <>
+      {row.description && !isOpen && <p className="ms-8 px-4 pb-1 text-2xs text-muted-foreground">{row.description}</p>}
+      {problem && (
+        <p role={problem.problem === PROBLEM_REQUIRED ? "status" : "alert"} className={cn("ms-8 px-4 pb-1 text-2xs", problem.problem === PROBLEM_REQUIRED ? "text-warning" : "text-destructive")}>
+          {problem.message}
+        </p>
+      )}
+    </>
+  )
+}
+
 function Row(props) {
-  const { row, isDraft, features, references, onChange } = props
+  const { row, isDraft, isOpen, features, references, onChange } = props
   return (
     <div className={cn("border-b border-border", !row.enabled && "opacity-50")}>
       <RowCells {...props} />
+      {features.details && !isDraft && !row.ref && <RowNotes row={row} isOpen={isOpen} />}
+      {features.details && !isDraft && !row.ref && isOpen && <RowDetails row={row} onChange={onChange} />}
       {isUnmarkedCredential(row, isDraft, features) && <CredentialHint onMarkSecret={() => onChange({ secret: true })} />}
       {row.ref && references && <ReferenceFields reference={row.ref} {...references} onChange={(ref) => onChange({ ref })} />}
     </div>
@@ -260,6 +331,7 @@ export function EnvironmentTable({ rows, query, features, secrets, draftName = "
   const [draft, setDraft] = useState(() => draftFor(rows, draftName))
   const [focus, setFocus] = useState(() => focusFor(rows, draftName))
   const [editing, setEditing] = useState(null)
+  const [openAt, setOpenAt] = useState(NONE_OPEN)
   const needle = query.trim().toLowerCase()
   const visible = useMemo(
     () => rows.map((row, index) => ({ row, index })).filter(({ row }) => !needle || matches(row, needle)),
@@ -281,9 +353,10 @@ export function EnvironmentTable({ rows, query, features, secrets, draftName = "
     [inherited, needle]
   )
 
-  const override = ({ name, value, secret, ref }) => {
+  const override = (entry) => {
+    const { name, value, secret, ref } = entry
     setFocus({ index: rows.length, field: "value" })
-    onChange([...rows, { name, value, secret, enabled: true, ...(ref && { ref }) }])
+    onChange([...rows, { name, value, secret, enabled: true, ...(ref && { ref }), ...detailsOf(entry) }])
   }
 
   const edit = (index, patch) => onChange(rows.map((row, at) => (at === index ? { ...row, ...patch } : row)))
@@ -296,29 +369,41 @@ export function EnvironmentTable({ rows, query, features, secrets, draftName = "
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
       {!features.readOnly && rows.some(isUnnamed) && <Notice tone="warning" role="status">{TEXT.unnamedRows}</Notice>}
-      <div className={cn(references ? REFERENCE_COLUMNS : COLUMNS, "h-7 border-b border-border")}>
+      <div className={cn(columnsOf(references, features), "h-7 border-b border-border")}>
         <span />
         <span className="flex min-w-0 items-center gap-1">
           <SectionLabel>{TEXT.variable}</SectionLabel>
           {note && <InfoTip text={note} />}
         </span>
+        {features.details && (
+          <span className="flex min-w-0 items-center gap-1">
+            <SectionLabel>{TEXT.type}</SectionLabel>
+            <InfoTip text={REQUEST_VARIABLES_TEXT.typeHint} />
+          </span>
+        )}
         <SectionLabel>{TEXT.value}</SectionLabel>
         <span />
         <span />
         <span />
         {references && <span />}
+        {features.details && <span />}
       </div>
       {visible.map(({ row, index }) => (
         <Row
           key={index}
           row={row}
           isRevealed={revealed.has(index)}
+          isOpen={openAt === index}
           focusField={focus?.index === index ? focus.field : null}
           features={features}
           references={references}
           onChange={(patch) => edit(index, patch)}
-          onRemove={() => onChange(rows.filter((_, at) => at !== index))}
+          onRemove={() => {
+            setOpenAt(NONE_OPEN)
+            onChange(rows.filter((_, at) => at !== index))
+          }}
           onToggleReveal={() => toggleReveal(index)}
+          onToggleOptions={() => setOpenAt(openAt === index ? NONE_OPEN : index)}
           onOpenEditor={() => setEditing(index)}
         />
       ))}

@@ -36,7 +36,7 @@ export function rowsFromLines(text, rows) {
     const { name, value } = parseLine(line)
     if (name === '') continue
     const before = previous.get(name)
-    parsed.set(name, before && asText(before.value) === value ? before : { name, value, secret: false, enabled: true })
+    parsed.set(name, before ? (asText(before.value) === value ? before : { ...before, value }) : { name, value, secret: false, enabled: true })
   }
   const held = heldRows(rows).filter((row) => !parsed.has(row.name))
   return [...held, ...parsed.values()]

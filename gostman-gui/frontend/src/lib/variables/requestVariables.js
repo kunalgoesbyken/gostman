@@ -91,7 +91,7 @@ function readJson(text) {
 
 const readChoice = (text, choices) => (choices.length === 0 || choices.includes(text) ? accepted(text) : rejected(TYPE_ENUM))
 
-const holdsPlaceholder = (text) => placeholderNames(text).length > 0
+export const holdsPlaceholder = (text) => placeholderNames(text).length > 0
 
 export const usesCheckbox = (row) => typeOf(row) === TYPE_BOOLEAN && (valueText(row) === '' || isBooleanWord(valueText(row)))
 
@@ -137,7 +137,7 @@ function requiredText(winner, values) {
   return fillPlaceholders(winner, (name) => valueOf(values, name) ?? (isUnresolved(values, name) || isEngineName(name) ? undefined : ''))
 }
 
-const isMissing = (row, values) => row.required === true && typeOf(row) !== TYPE_BOOLEAN && isBlank(requiredText(winnerText(row, values), values))
+export const isMissing = (row, values) => row.required === true && typeOf(row) !== TYPE_BOOLEAN && isBlank(requiredText(winnerText(row, values), values))
 
 export function typedValue(row, values) {
   const text = usedText(row, values)
@@ -182,6 +182,23 @@ export function problemText(row, problem, values) {
   if (winner !== sentText(row)) return TEXT.replaced(said)
   return values && holdsPlaceholder(winner) ? TEXT.fromReference({ problem: said, written: winner.trim() }) : said
 }
+
+export function writtenProblem(row) {
+  if (isMissing(row)) return PROBLEM_REQUIRED
+  const text = valueText(row)
+  if (holdsPlaceholder(text)) return ''
+  const read = readFilled(row, text)
+  return read.ok ? '' : read.problem
+}
+
+const valueFreeProblem = (problem) => {
+  if (problem === PROBLEM_BOOLEAN_CASE) return TYPE_BOOLEAN
+  return problem === PROBLEM_JSON_INEXACT ? TYPE_JSON : problem
+}
+
+export const writtenProblemText = (row, problem, isHidden) => (
+  filledProblemText(row, valueText(row), isHidden ? valueFreeProblem(problem) : problem)
+)
 
 const feederListType = (problem) => (problem === PROBLEM_REQUIRED ? 'disjunction' : 'conjunction')
 

@@ -15,6 +15,12 @@ import (
 
 const cookieTimeLayout = time.RFC1123
 
+var sameSiteNames = map[http.SameSite]string{
+	http.SameSiteLaxMode:    "Lax",
+	http.SameSiteStrictMode: "Strict",
+	http.SameSiteNoneMode:   "None",
+}
+
 type cookieLog struct {
 	now     time.Time
 	entries []CookieInfo
@@ -41,6 +47,7 @@ func describeCookie(cookie *http.Cookie, host string, now time.Time) CookieInfo 
 		HttpOnly: cookie.HttpOnly,
 		HostOnly: cookie.Domain == "",
 		Expired:  cookie.MaxAge < 0 || (!expiry.IsZero() && expiry.Before(now)),
+		SameSite: sameSiteNames[cookie.SameSite],
 	}
 	if info.HostOnly {
 		info.Domain = host
@@ -179,7 +186,7 @@ func restoredHost(info CookieInfo) string {
 
 func restoreCookie(info CookieInfo, now time.Time) (*url.URL, *http.Cookie, bool) {
 	host := strings.TrimPrefix(info.Domain, ".")
-	if host == "" || info.Name == "" || info.Expired {
+	if host == "" || info.Name == "" || info.Expired || info.Disabled {
 		return nil, nil, false
 	}
 	cookie := &http.Cookie{Name: info.Name, Value: info.Value, Path: info.Path, Secure: info.Secure, HttpOnly: info.HttpOnly}

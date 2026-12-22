@@ -4,6 +4,7 @@ import { declaredValues, isDeclared, sentText } from './requestVariables'
 import { isSentRow, parseRows } from '../request/rows'
 import { connectionDirectory } from '../secrets/secretOrigins'
 import { environmentChain, resolveChain } from './environmentChain'
+import { detailsOf, markOf } from './variableDetails'
 import { chosenEnvironment, variableHolders } from './environmentScope'
 import { PROCESS_PREFIX, PROMPT_PREFIX, isPromptName } from './variableNames'
 
@@ -29,9 +30,10 @@ export function environmentEntries(environment) {
     .map(([name, value]) => ({
       name,
       value,
-      secret: meta[name]?.secret === true,
-      enabled: meta[name]?.enabled !== false,
-      ref: meta[name]?.ref,
+      secret: markOf(meta, name)?.secret === true,
+      enabled: markOf(meta, name)?.enabled !== false,
+      ref: markOf(meta, name)?.ref,
+      ...detailsOf(markOf(meta, name)),
     }))
 }
 
@@ -49,10 +51,12 @@ export function inheritedEntries(chain, ownRows) {
 export function withEntries(environment, entries) {
   const variables = Object.create(null)
   const meta = Object.create(null)
-  for (const { name, value, secret, enabled, ref } of entries) {
+  for (const entry of entries) {
+    const { name, value, secret, enabled, ref } = entry
     if (name.trim() === '') continue
     variables[name] = value
-    if (secret || !enabled || ref) meta[name] = { ...(secret && { secret: true }), ...(!enabled && { enabled: false }), ...(ref && { ref }) }
+    const mark = { ...(secret && { secret: true }), ...(!enabled && { enabled: false }), ...(ref && { ref }), ...detailsOf(entry) }
+    if (Object.keys(mark).length > 0) meta[name] = mark
   }
   return { ...environment, variables: JSON.stringify(variables, null, 2), meta: JSON.stringify(meta) }
 }
@@ -196,8 +200,8 @@ export function scopeLayers(state, request, referenced = {}) {
 export function resolveLayers(layers) {
   const resolved = new Map()
   for (const layer of layers) {
-    for (const { name, value, text, secret, ref, unresolved } of layer.entries) {
-      resolved.set(name, { value: text ?? asText(value), typed: value, secret: secret === true, source: layer.source, owner: layer.owner, ref, unresolved: unresolved === true })
+    for (const { name, value, text, secret, ref, unresolved, description, type, choices, required } of layer.entries) {
+      resolved.set(name, { value: text ?? asText(value), typed: value, secret: secret === true, source: layer.source, owner: layer.owner, ref, unresolved: unresolved === true, description, type, choices, required })
     }
   }
   return resolved

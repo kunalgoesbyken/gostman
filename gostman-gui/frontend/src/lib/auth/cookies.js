@@ -1,7 +1,7 @@
 const MAX_STORED_COOKIES = 3000
 const MAX_COOKIES_PER_DOMAIN = 150
 
-const identityOf =(cookie) => [cookie.domain, cookie.path, cookie.name].join('\n')
+export const identityOf = (cookie) => [cookie.domain, cookie.path, cookie.name].join('\n')
 
 const hasExpired = (cookie, now) => cookie.expires !== '' && Date.parse(cookie.expires) <= now
 
@@ -29,3 +29,17 @@ export function mergeCookies(stored, received, now = Date.now()) {
 }
 
 export const withoutCookie = (cookies, removed) => cookies.filter((cookie) => identityOf(cookie) !== identityOf(removed))
+
+export function replaceCookie(cookies, previous, next) {
+  const kept = cookies.filter((cookie) => identityOf(cookie) === identityOf(previous) || identityOf(cookie) !== identityOf(next))
+  return kept.map((cookie) => (identityOf(cookie) === identityOf(previous) ? next : cookie))
+}
+
+export const withSending = (cookie, isSending) => {
+  const { disabled, ...rest } = cookie
+  return isSending ? rest : { ...rest, disabled: true }
+}
+
+export const setCookieSending = (cookies, target, isSending) => (
+  cookies.map((cookie) => (identityOf(cookie) === identityOf(target) ? withSending(cookie, isSending) : cookie))
+)

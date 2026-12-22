@@ -3,8 +3,46 @@
     "clearAll": "Clear all",
     "filter": "Filter by name or domain",
     "emptyTitle": "No cookies stored",
-    "emptyHint": "Cookies set by responses are kept here and sent back to the same site on later requests.",
+    "emptyHint": "Cookies set by responses are kept here and sent back to the same site on later requests. Add one to send it yourself.",
     "noMatches": "No cookie name or domain matches.",
-    "remove": "Delete cookie {{name}}"
+    "remove": "Delete cookie {{name}}",
+    "add": "Add cookie",
+    "edit": "Edit cookie {{name}}",
+    "send": "Send cookie {{name}}",
+    "sendHeader": "Send",
+    "sendHint": "Switched off, the cookie stays in the list but is not sent.",
+    "editor": "Cookie",
+    "name": "Name",
+    "value": "Value",
+    "domain": "Domain",
+    "path": "Path",
+    "expires": "Expires",
+    "expiresHint": "Leave empty for a session cookie.",
+    "hostOnly": "Host only",
+    "hostOnlyHint": "Sent to this exact host only, not to its subdomains.",
+    "secure": "Secure",
+    "httpOnly": "HttpOnly",
+    "sameSite": "SameSite",
+    "sameSiteUnset": "Not set",
+    "save": "Save",
+    "cancel": "Cancel",
+    "yes": "Yes",
+    "problems": {
+      "nameRequired": "Enter a name.",
+      "nameInvalid": "The name can use letters, digits and ! # $ % & ' * + - . ^ _ ` | ~ only. Spaces, commas, semicolons and quotes are not allowed.",
+      "valueInvalid": "The value cannot contain a semicolon, a double quote, a backslash or a control character.",
+      "tooLong": "The name and value are longer than 4096 bytes together, which browsers refuse.",
+      "domainRequired": "Enter a domain.",
+      "domainInvalid": "Enter a host name or IP address only, such as example.com or 127.0.0.1, without a scheme, port or path.",
+      "pathInvalid": "The path must start with / and cannot contain a semicolon or a control character.",
+      "expiresPast": "The expiry is in the past, so the cookie would be dropped at once.",
+      "hostPrefix": "A cookie whose name starts with __Host- must be Secure, host only and have the path /.",
+      "securePrefix": "A cookie whose name starts with __Secure- must be Secure."
+    },
+    "warnings": {
+      "sameSiteNone": "SameSite=None without Secure is rejected by browsers. Gostman still sends it.",
+      "domainHostOnly": "An IP address or a name without a dot is always host only.",
+      "replaces": "A cookie with this name, domain and path exists. Saving replaces it."
+    }
   }
 }

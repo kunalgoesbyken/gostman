@@ -32,6 +32,8 @@ import { parseRows } from '../request/rows'
 import { hasNamedRows, sentProblems, withoutGiven, writtenNames } from '../variables/variablesForm'
 import { SECRETS_TEXT } from '../secrets/secretsText'
 import { ENTRY_KINDS, exchangeEntry, scriptEntry, secretsEntry, withActivity } from '../response/timeline'
+import { answerProblems, emptyRequiredNames } from '../variables/variableEntryChecks'
+import { detailsOf } from '../variables/variableDetails'
 import { checkValues, environmentProblem, promptNames, referenceTargets, resolveLayers, scopeLayers, usedVariableNames } from '../variables/variableScopes'
 import { ENVIRONMENT_TEXT } from '../variables/environmentText'
 import { isPromptName } from '../variables/variableNames'
@@ -92,11 +94,17 @@ const withAnswers = (request, answers) => ({ ...request, promptGiven: { ...reque
 
 const offeredAnswer = (text) => (placeholderNames(text).some(isPromptName) ? '' : text)
 
+const promptDetails = (state, request, referenced, names) => {
+  const resolved = resolvedFor(state, request, referenced)
+  return Object.fromEntries(names.filter((name) => resolved.has(name)).map((name) => [name, detailsOf(resolved.get(name))]).filter(([, details]) => Object.keys(details).length > 0))
+}
+
 const askNow = (state, request, referenced) => (names, isForRun) => {
   const known = readVariables(state, request, referenced)
   const defaults = Object.fromEntries(names.map((name) => [name, offeredAnswer(known[name] ?? '')]))
-  const problemsOf = (answers) => requestVariableProblems(state, withAnswers(request, answers), referenced)
-  return state().askVariables(names, defaults, isForRun, problemsOf)
+  const details = promptDetails(state, request, referenced, names)
+  const problemsOf = (answers) => [...answerProblems(details, answers), ...requestVariableProblems(state, withAnswers(request, answers), referenced)]
+  return state().askVariables(names, defaults, details, isForRun, problemsOf)
 }
 
 const askEveryTime = (names, ask) => ask(names, false)
@@ -411,9 +419,10 @@ export function createExecutor(backend, { state, boundWaits = false }) {
       runs.push(outputRun(response))
     }
     const layers = resolveLayers(scopeLayers(state(), request, referenced))
+    const requiredEmpty = emptyRequiredNames(layers, usedVariableNames([withoutBodyComments(request), lineage.map(({ settings }) => settings)]))
     const resolvedUrl = shownUrl(response.url, layers, outgoing.auth)
     const environment = environmentFor(state(), request)?.name ?? ''
-    return { auth: request.auth, response: withSentRequest(response, { resolved: layers, auth: outgoing.auth, environment }), tests: report(runs), extraction, resolvedUrl, operation: contractRun?.operation || '', spec: contractRun?.spec || '', sent: { request: outgoing, variables: variablesText(state, request, referenced) } }
+    return { auth: request.auth, response: { ...withSentRequest(response, { resolved: layers, auth: outgoing.auth, environment }), ...(requiredEmpty.length > 0 && { requiredEmpty }) }, tests: report(runs), extraction, resolvedUrl, operation: contractRun?.operation || '', spec: contractRun?.spec || '', sent: { request: outgoing, variables: variablesText(state, request, referenced) } }
   }
 
   return async function execute(original, sendId, prompts = askEveryTime) {
