@@ -68,7 +68,7 @@
   "response.table.clearFilter": "Tooltip of the button that empties the row filter.",
   "response.table.rows": "How many rows are shown out of all rows, for example 12 of 500 rows. {{shown}} and {{total}} are numbers.",
   "response.table.noMatches": "Shown instead of rows when the typed filter text is in no row.",
-  "response.table.copyCsv": "Tooltip of the button that copies the shown rows and columns to the clipboard as comma-separated text for a spreadsheet.",
+  "response.table.copyRows": "Tooltip of the button that copies the shown rows and columns to the clipboard as tab-separated text, ready to paste into a spreadsheet.",
   "response.table.copied": "Tooltip of the same button after it copied.",
   "response.table.columnsCut": "Notice when a list has more keys than columns shown. Raw and Pretty are the names of the other body views.",
   "response.table.skipped": "Notice when the list also holds items that are not objects, such as numbers or text, which have no columns.",

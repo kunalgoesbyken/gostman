@@ -37,7 +37,7 @@ const TASKS = {
   tableOpen: ({ text, index }) => ({ table: tables(text).open(index) }),
   tableOrder: ({ text, index, sort, query }) => ({ order: tables(text).order(index, sort, query) }),
   tableCell: ({ text, index, row, column }) => ({ cell: tables(text).cell(index, row, column) }),
-  tableCsv: ({ text, index, sort, query }) => ({ csv: tables(text).csv(index, sort, query) }),
+  tableSheet: ({ text, index, sort, query }) => ({ sheet: tables(text).sheet(index, sort, query) }),
 }
 
 self.onmessage = ({ data }) => {

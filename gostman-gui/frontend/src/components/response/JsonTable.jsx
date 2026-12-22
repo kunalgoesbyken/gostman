@@ -160,9 +160,9 @@ function CellDialog({ source, listIndex, model, row, column, onClose }) {
   )
 }
 
-function CsvButton({ source, listIndex, shown }) {
-  const { copied, copy } = useClipboardCopy(() => source.csv(listIndex, shown.sort, shown.query))
-  return <IconButton label={copied ? TEXT.copied : TEXT.copyCsv} icon={copied ? Check : FileSpreadsheet} onClick={copy} />
+function CopyRowsButton({ source, listIndex, shown }) {
+  const { copied, copy } = useClipboardCopy(() => source.sheet(listIndex, shown.sort, shown.query))
+  return <IconButton label={copied ? TEXT.copied : TEXT.copyRows} icon={copied ? Check : FileSpreadsheet} onClick={copy} />
 }
 
 function Controls({ lists, listIndex, onListChange, query, onQueryChange, shown, total, source }) {
@@ -189,7 +189,7 @@ function Controls({ lists, listIndex, onListChange, query, onQueryChange, shown,
       <span role="status" className="whitespace-nowrap font-mono text-2xs text-muted-foreground">
         {TEXT.rows({ count: total, shown: formatNumber(shown.count), total: formatNumber(total) })}
       </span>
-      <CsvButton source={source} listIndex={listIndex} shown={shown} />
+      <CopyRowsButton source={source} listIndex={listIndex} shown={shown} />
     </Toolbar>
   )
 }

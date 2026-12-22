@@ -25,4 +25,4 @@ export const readTableOrder = (text, index, sort, query) => client.run('tableOrd
 
 export const readTableCell = (text, index, row, column) => client.run('tableCell', { text, index, row, column }).then((result) => result.cell)
 
-export const readTableCsv = (text, index, sort, query) => client.run('tableCsv', { text, index, sort, query }).then((result) => result.csv)
+export const readTableSheet = (text, index, sort, query) => client.run('tableSheet', { text, index, sort, query }).then((result) => result.sheet)

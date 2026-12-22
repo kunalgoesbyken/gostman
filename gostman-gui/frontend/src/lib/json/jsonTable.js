@@ -1,5 +1,5 @@
 import { isExactNumber, keysInOrder, stringifyExact } from './exactJson'
-import { csvDocument, csvLine } from '../response/csv'
+import { csvDocument, sheetLine } from '../response/csv'
 import { naturalCompare } from '../i18n/format'
 
 export const MAX_TABLE_COLUMNS = 100
@@ -153,7 +153,7 @@ function sortedRows(table, rows, sort) {
   return [...withValues.map((entry) => entry.row), ...empty]
 }
 
-function csvCell(value) {
+function sheetCell(value) {
   const kind = kindOf(value)
   if (kind === CELL.MISSING || kind === CELL.NULL) return ''
   return fullText(kind, value)
@@ -194,10 +194,10 @@ export function tableEngine(value, readExact) {
       const kind = kindOf(value)
       return kind === CELL.NESTED ? stringifyExact(value, 2) : fullText(kind, value)
     },
-    csv: (index, sort, query) => {
+    sheet: (index, sort, query) => {
       const table = tableAt(index)
-      const lines = rowsFor(index, sort, query).map((row) => csvLine(table.columns.map((key) => csvCell(cellValue(table.rows[row], key)))))
-      return csvDocument([csvLine(table.columns), ...lines])
+      const lines = rowsFor(index, sort, query).map((row) => sheetLine(table.columns.map((key) => sheetCell(cellValue(table.rows[row], key)))))
+      return csvDocument([sheetLine(table.columns), ...lines])
     },
   }
 }
