@@ -198,7 +198,7 @@ func duplicateKeys(node *yaml.Node) []Problem {
 			key := node.Content[i]
 			if key.Kind == yaml.ScalarNode && key.Value != mergeKey {
 				if seen[key.Value] {
-					found = append(found, Problem{Line: key.Line, Message: fmt.Sprintf("%s is written more than once; the last one is used", key.Value)})
+					found = append(found, Problem{Line: key.Line, Message: fmt.Sprintf("%q is written more than once; the last one is used", key.Value)})
 				}
 				seen[key.Value] = true
 			}

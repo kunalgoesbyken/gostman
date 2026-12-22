@@ -123,7 +123,7 @@ func (s *session) describe(request Request, folder string, outcome exchange) Res
 	result.Failed = result.Error != "" || response.Failed || hasFailedCheck(result.Tests)
 	result.Secret = s.markedAmong(result.Unresolved)
 	if result.Failed && response.Error == "" {
-		result.Response = excerptOf(response)
+		result.Response = s.excerptOf(request, response)
 	}
 	if response.Failed && response.Protocol == mcpclient.Protocol {
 		result.Failure = mcpclient.ToolErrorText(response.Body)

@@ -2,6 +2,7 @@ package runner
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/kunalgoesbyken/gostman/engine"
 )
@@ -25,7 +26,7 @@ func (r *Report) locate(files map[string]string) {
 }
 
 func (r Result) Where() string {
-	name := r.ReportName()
+	name := strings.Join(strings.Fields(r.ReportName()), " ")
 	if r.File == "" {
 		return name
 	}

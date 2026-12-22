@@ -74,10 +74,7 @@ func learnQuery(guard *redact.Redactor, address string) {
 	}
 }
 
-func (s *session) shownURL(request Request, address string) string {
-	if strings.TrimSpace(address) == "" {
-		return ""
-	}
+func (s *session) guard(request Request) *redact.Redactor {
 	guard := redact.New()
 	for name, value := range s.scoped(request).plain() {
 		if s.common.isMarked(name) || redact.IsSensitiveName(name) {
@@ -92,6 +89,14 @@ func (s *session) shownURL(request Request, address string) string {
 		guard.LearnSecret(tokenLabel, token.AccessToken)
 		guard.LearnSecret(refreshLabel, token.RefreshToken)
 	}
+	return guard
+}
+
+func (s *session) shownURL(request Request, address string) string {
+	if strings.TrimSpace(address) == "" {
+		return ""
+	}
+	guard := s.guard(request)
 	learnQuery(guard, address)
 	return guard.Text(address)
 }

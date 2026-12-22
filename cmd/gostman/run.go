@@ -338,7 +338,7 @@ func (i invocation) launch(stdout, stderr *os.File) int {
 		fmt.Fprintf(stderr, "warning: %s\n", warning)
 	}
 	for _, doubt := range stored.Doubts {
-		fmt.Fprintf(stderr, "warning: %s\n", doubt)
+		fmt.Fprintf(stderr, "warning: %s\n", oneLine(doubt))
 	}
 	i.doubts = stored.Doubts
 	warnShortData(stderr, i.options)
@@ -488,7 +488,7 @@ func noteDefaultEnvironment(stderr io.Writer, stored runner.Collection, options 
 func (i invocation) strictCode(outcome runner.Report, code int, stderr io.Writer) int {
 	problems := append(slices.Clone(i.doubts), outcome.Gaps()...)
 	for _, problem := range problems {
-		fmt.Fprintf(stderr, "%s: strict: %s\n", programName, problem)
+		fmt.Fprintf(stderr, "%s: strict: %s\n", programName, oneLine(problem))
 	}
 	if len(problems) > 0 && code == exitPassed {
 		return exitFailed

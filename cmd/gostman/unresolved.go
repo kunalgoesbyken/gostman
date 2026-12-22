@@ -25,5 +25,5 @@ func warnUnresolved(stderr io.Writer, label string, names, secret []string) {
 	if label != "" {
 		label += ": "
 	}
-	fmt.Fprintf(stderr, "warning: %s%s\n", label, report.Advice(names, secret))
+	fmt.Fprintf(stderr, "warning: %s\n", oneLine(label+report.Advice(names, secret)))
 }
