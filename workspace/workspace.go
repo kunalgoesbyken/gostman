@@ -70,6 +70,7 @@ type Workspace struct {
 	flows        map[string]*flowEntry
 	specs        map[string]Spec
 	problems     []Problem
+	notes        []Problem
 	shown        shownSet
 	listings     map[string]map[string]bool
 	orders       map[string]int64
@@ -313,6 +314,12 @@ func (w *Workspace) Problems() []Problem {
 	return append([]Problem{}, w.problems...)
 }
 
+func (w *Workspace) Notes() []Problem {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	return append([]Problem{}, w.notes...)
+}
+
 func (w *Workspace) Reload() error {
 	w.mu.Lock()
 	defer w.mu.Unlock()
@@ -320,7 +327,7 @@ func (w *Workspace) Reload() error {
 	if err := scan.run(); err != nil {
 		return err
 	}
-	w.requests, w.folders, w.environments, w.flows, w.specs, w.problems = scan.requests, scan.folders, scan.environments, scan.flows, scan.specs, scan.problems
+	w.requests, w.folders, w.environments, w.flows, w.specs, w.problems, w.notes = scan.requests, scan.folders, scan.environments, scan.flows, scan.specs, scan.problems, scan.notes
 	return nil
 }
 

@@ -30,6 +30,9 @@ func (o Options) DataValues() map[string]string {
 const MaxIterations = 10000
 
 func (o Options) CheckIterations() error {
+	if o.Retry < 0 || o.Retry > MaxRetries {
+		return fmt.Errorf("--retry takes a number from 0 to %d", MaxRetries)
+	}
 	if err := o.checkRows(); err != nil {
 		return err
 	}

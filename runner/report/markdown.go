@@ -25,6 +25,7 @@ func (r markdownReporter) Finish(report runner.Report) error {
 	page.WriteString(markdownHeading(report))
 	page.WriteString(markdownTable(report))
 	page.WriteString(markdownFlow(report.Flow))
+	page.WriteString(markdownGaps(report))
 	page.WriteString(markdownCoverage(report.Coverage))
 	page.WriteString(markdownFailures(report.Results))
 	_, err := io.WriteString(r.output, page.String())
@@ -53,6 +54,22 @@ func markdownTable(report runner.Report) string {
 		table += counted(summary.Handled, "failed and handled by the flow") + ".\n\n"
 	}
 	return table
+}
+
+func markdownGaps(report runner.Report) string {
+	gaps := report.Gaps()
+	if line := UncheckedSummary(report.Summary); line != "" {
+		var section strings.Builder
+		section.WriteString("Not checked: " + line + ".\n\n")
+		for _, gap := range gaps[:min(len(gaps), listedFailures)] {
+			section.WriteString("- " + codeSpan(gap) + "\n")
+		}
+		if len(gaps) > 0 {
+			section.WriteString("\n")
+		}
+		return section.String()
+	}
+	return ""
 }
 
 func markdownFlow(flow *runner.FlowReport) string {
@@ -115,6 +132,9 @@ func markdownFailure(result runner.Result) string {
 			fmt.Fprintf(&item, ": %s", codeSpan(check.Message))
 		}
 		item.WriteString("\n")
+	}
+	for _, line := range context(result) {
+		fmt.Fprintf(&item, "  - %s\n", codeSpan(line))
 	}
 	return item.String()
 }

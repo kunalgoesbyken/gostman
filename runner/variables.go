@@ -9,7 +9,7 @@ import (
 	"strings"
 )
 
-const processEnvironmentPrefix = "process.env."
+const ProcessEnvironmentPrefix = "process.env."
 
 type variables map[string]json.RawMessage
 
@@ -288,7 +288,7 @@ func baseScopes(stored Collection) (variables, variables, variables, error) {
 	processed := variables{}
 	for name, value := range stored.DotEnv {
 		encoded, _ := json.Marshal(value)
-		processed[processEnvironmentPrefix+name] = encoded
+		processed[ProcessEnvironmentPrefix+name] = encoded
 	}
 	return processed, globals, collection, nil
 }

@@ -327,7 +327,7 @@ func sendCommand(arguments []string, stdout, stderr *os.File) int {
 	if err := printOutcome(stdout, stderr, outcome, parsed.asJSON); err != nil {
 		return outputFailed(stderr, err, outcomeCode(outcome))
 	}
-	warnUnresolved(stderr, "", outcome.Unresolved)
+	warnUnresolved(stderr, "", outcome.Unresolved, nil)
 	if ctx.Err() != nil {
 		return exitFailed
 	}

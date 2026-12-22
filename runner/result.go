@@ -38,7 +38,11 @@ type Result struct {
 	DurationMs  int64                 `json:"durationMs"`
 	Error       string                `json:"error"`
 	Failure     string                `json:"failure,omitempty"`
+	Response    string                `json:"response,omitempty"`
+	File        string                `json:"file,omitempty" redact:"plain"`
 	Unresolved  []string              `json:"unresolved,omitempty"`
+	Secret      []string              `json:"secretWithoutValue,omitempty"`
+	Tries       int                   `json:"tries,omitempty"`
 	Withheld    []string              `json:"withheld,omitempty"`
 	Failed      bool                  `json:"failed"`
 	Tests       []Check               `json:"tests"`
@@ -67,6 +71,10 @@ type Summary struct {
 	NotRun      int `json:"notRun"`
 	Tests       int `json:"tests"`
 	FailedTests int `json:"failedTests"`
+	NoChecks    int `json:"noChecks,omitempty"`
+	BadStatus   int `json:"badStatusNoChecks,omitempty"`
+	Undefined   int `json:"undefined,omitempty"`
+	Retried     int `json:"retried,omitempty"`
 }
 
 type Report struct {
@@ -147,7 +155,9 @@ func reached(results []Result) int {
 
 func summarize(results []Result, planned int) Summary {
 	summary := Summary{Requests: planned, NotRun: max(planned-reached(results), 0)}
+	seen := map[requestKey]bool{}
 	for _, result := range results {
+		summary.audit(result, seen)
 		summary.Tests += len(result.Tests)
 		summary.FailedTests += len(result.Tests) - result.PassedTests()
 		switch {

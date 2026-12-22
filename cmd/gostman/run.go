@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -32,6 +34,41 @@ func (o overrides) Set(pair string) error {
 	}
 	o[name] = value
 	return nil
+}
+
+type switchFlag struct {
+	on  bool
+	set bool
+}
+
+func (s *switchFlag) String() string {
+	return strconv.FormatBool(s != nil && s.on)
+}
+
+func (s *switchFlag) IsBoolFlag() bool {
+	return true
+}
+
+func (s *switchFlag) Set(text string) error {
+	on, err := strconv.ParseBool(text)
+	if err != nil {
+		return err
+	}
+	s.on, s.set = on, true
+	return nil
+}
+
+var ciVariables = []string{"CI", "GITHUB_ACTIONS", "GITLAB_CI", "TF_BUILD", "CIRCLECI", "BITBUCKET_BUILD_NUMBER", "BUILDKITE", "JENKINS_URL", "TEAMCITY_VERSION"}
+
+func inCI() bool {
+	for _, name := range ciVariables {
+		switch strings.ToLower(os.Getenv(name)) {
+		case "", "0", "false":
+		default:
+			return true
+		}
+	}
+	return false
 }
 
 type reachFlags struct {
@@ -60,6 +97,9 @@ type invocation struct {
 	options  runner.Options
 	reports  []reporterSpec
 	redact   bool
+	autoCI   bool
+	strict   bool
+	doubts   []string
 	secrets  map[string]bool
 	extras   runExtras
 	monitor  monitorFlags
@@ -75,6 +115,7 @@ type runFlags struct {
 	timeout   timeoutFlag
 	reporters reporterFlags
 	output    string
+	redacting switchFlag
 	signIn    signInFlags
 }
 
@@ -145,7 +186,9 @@ func newRunFlags(name string) (*flag.FlagSet, *runFlags) {
 	parsed.aws.register(flags)
 	flags.Var(&state.reporters, "reporter", "")
 	flags.StringVar(&state.output, "output", "", "")
-	flags.BoolVar(&parsed.redact, "redact", false, "")
+	flags.Var(&state.redacting, "redact", "")
+	flags.BoolVar(&parsed.strict, "strict", false, "")
+	flags.IntVar(&parsed.options.Retry, "retry", 0, "")
 	flags.StringVar(&parsed.contract, "contract", "", "")
 	flags.BoolVar(&parsed.options.UpdateSnapshots, "update-snapshots", false, "")
 	flags.BoolVar(&parsed.coverage, "coverage", false, "")
@@ -163,7 +206,7 @@ func newRunFlags(name string) (*flag.FlagSet, *runFlags) {
 func (r *runFlags) usesRunOnlyFlags() bool {
 	options := r.parsed.options
 	return options.Folder != "" || r.parsed.extras.dataFile != "" || options.Iterations > 0 || len(options.Rows) > 0 || options.RowLabel != "" || options.Parallel > 0 ||
-		len(options.Only) > 0 || len(options.Tags) > 0 || len(options.ExcludeTags) > 0 || options.Bail || r.delayMs > 0
+		len(options.Only) > 0 || len(options.Tags) > 0 || len(options.ExcludeTags) > 0 || options.Bail || r.delayMs > 0 || options.Retry != 0
 }
 
 func (r *runFlags) finish(path string) (invocation, error) {
@@ -173,7 +216,7 @@ func (r *runFlags) finish(path string) (invocation, error) {
 	case r.delayMs < 0:
 		return parsed, errors.New("--delay takes a number of milliseconds, zero or more")
 	case parsed.flow != "" && r.usesRunOnlyFlags():
-		return parsed, errors.New("--folder, --data, --iterations, --row, --row-label, --parallel, --only, --tags, --exclude-tags, --bail and --delay do not apply to a flow")
+		return parsed, errors.New("--folder, --data, --iterations, --row, --row-label, --parallel, --only, --tags, --exclude-tags, --bail, --delay and --retry do not apply to a flow")
 	case (parsed.coverage || parsed.minCoverage != 0) && parsed.contract == "":
 		return parsed, errors.New("--coverage and --min-coverage need --contract <spec>, the OpenAPI spec whose operations are counted")
 	case parsed.options.UpdateSnapshots && !isFolder(path):
@@ -186,6 +229,10 @@ func (r *runFlags) finish(path string) (invocation, error) {
 		return parsed, errors.New("--min-coverage takes a percentage from 0 to 100")
 	case parsed.flow != "" && (parsed.coverage || parsed.minCoverage != 0):
 		return parsed, errors.New("--coverage and --min-coverage do not apply to a flow")
+	}
+	parsed.redact = r.redacting.on
+	if !r.redacting.set && inCI() {
+		parsed.redact, parsed.autoCI = true, true
 	}
 	if err := parsed.monitor.validate(); err != nil {
 		return parsed, err
@@ -290,7 +337,15 @@ func (i invocation) launch(stdout, stderr *os.File) int {
 	for _, warning := range stored.Warnings {
 		fmt.Fprintf(stderr, "warning: %s\n", warning)
 	}
+	for _, doubt := range stored.Doubts {
+		fmt.Fprintf(stderr, "warning: %s\n", oneLine(doubt))
+	}
+	i.doubts = stored.Doubts
 	warnShortData(stderr, i.options)
+	if i.autoCI {
+		fmt.Fprintln(stderr, "note: CI was detected, so secret values are replaced with {{name}} in the output; pass --redact=false to show them")
+	}
+	noteDefaultEnvironment(stderr, stored, i.options)
 	if i.options.Conditions.Set() {
 		describeConditions(i.options.Conditions, i.netsimSeed, stderr)
 	}
@@ -368,7 +423,7 @@ func (i invocation) cycle(ctx context.Context, stored runner.Collection, warned 
 		for _, reporter := range reporters {
 			reporter.Request(result)
 		}
-		warnUnresolved(stderr, result.QualifiedName(), firstMentions(warned, result.Unresolved))
+		warnUnresolved(stderr, result.QualifiedName(), firstMentions(warned, result.Unresolved), result.Secret)
 	}
 	var recorded *agent.Recorded
 	if i.monitor.keepsText() {
@@ -421,8 +476,34 @@ func (i invocation) cycle(ctx context.Context, stored runner.Collection, warned 
 	return outcome, recorded.Text, nil
 }
 
+func noteDefaultEnvironment(stderr io.Writer, stored runner.Collection, options runner.Options) {
+	if options.Environment != "" || options.Folder != "" || len(stored.Environments) < 2 {
+		return
+	}
+	if chosen, err := stored.ChooseEnvironment("", ""); err == nil && chosen.Name != "" {
+		fmt.Fprintf(stderr, "note: no --env was given, so the environment %q (the first of %d) is used\n", chosen.Name, len(stored.Environments))
+	}
+}
+
+func (i invocation) strictCode(outcome runner.Report, code int, stderr io.Writer) int {
+	problems := append(slices.Clone(i.doubts), outcome.Gaps()...)
+	for _, problem := range problems {
+		fmt.Fprintf(stderr, "%s: strict: %s\n", programName, oneLine(problem))
+	}
+	if len(problems) > 0 && code == exitPassed {
+		return exitFailed
+	}
+	return code
+}
+
 func (i invocation) codeOf(outcome runner.Report, stderr io.Writer) int {
 	code := reportCode(outcome)
+	switch {
+	case i.strict:
+		code = i.strictCode(outcome, code, stderr)
+	case outcome.Summary.Requests == 0:
+		fmt.Fprintln(stderr, "warning: no request ran. The collection has no requests, or the selection matched none")
+	}
 	if i.minCoverage > 0 && outcome.Coverage != nil && !outcome.Coverage.Meets(i.minCoverage) {
 		fmt.Fprintf(stderr, "%s: %s\n", programName, outcome.Coverage.Shortfall(i.minCoverage))
 		if code == exitPassed {

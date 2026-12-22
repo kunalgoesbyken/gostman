@@ -42,6 +42,8 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - Imported Postman scripts that read `pm.info.iteration` and `pm.info.iterationCount` get the same values as scripts run with the built-in `pm` support.
 - The prompt that asks before a request starts a local MCP server shows the command with encoded variables filled in, and asks again when one of them changes.
 - Deeply nested encoders such as `{{$base64($base64(x))}}` stop at 8 levels, so an imported collection can no longer make a value grow without limit.
+- `gostman scan` finds passwords in URLs and connection strings inside variable values.
+- The docs recipe for fetching a token no longer writes the token into the environment file.
 
 ### Changed
 
@@ -69,6 +71,12 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - OpenAPI export in the app now uses the same exporter as `gostman export`, with body schemas worked out from your examples, `{id}` path parameters and server variables.
 - Names such as csrf, xsrf, saml, jwt, sid, otp, verifier and assertion are now treated as secret everywhere, not only in the HAR tool.
 - Saved run history now keeps each request's id and iteration.
+- A failed run lists each failed request at the end with its file, the status, the reason and the start of the server's answer, in the text, JUnit, Markdown and JSON reports.
+- Run reports name the environment that ran, and undefined variables appear in JUnit and Markdown with the flag that fills them. A secret with no value says so.
+- The run summary counts requests without checks, 4xx and 5xx answers without checks and undefined variables, and a run that sent nothing prints a warning.
+- `gostman run` hides secret values by default when a CI service is detected. `--redact=false` shows them. The starter pipelines pass `--redact`.
+- `--var-from-env NAME` also fills `{{process.env.NAME}}`.
+- The GitHub action reads quoted values in `extra-args`, such as `--only "Users/Create user"`.
 
 ### Added
 
@@ -90,6 +98,8 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - "Compared with the previous run" in the Runner and in Monitors. It lists requests whose status, duration or checks changed, and requests added or removed, matched by request id.
 - `gostman run --compare last|<report.json>` prints the same comparison, and `--fail-on-regression` makes the run exit 1 on a regression.
 - **Table view**: a JSON response that holds a list of objects, at the top level or inside a wrapper such as `{"data": [...]}`, can be shown as rows and columns. Click a heading to sort, filter the rows, open a long or nested value in full, and paste the rows you see into a spreadsheet. Numbers show exactly as the server wrote them, and lists with tens of thousands of rows stay smooth.
+- `gostman run --strict` exits 1 when a passing run left something unchecked: an undefined variable, a 4xx or 5xx answer without checks, an unknown method, body type or auth type, a field written twice in a request file, or no request at all. `gostman init --ci` and the GitHub action (`strict: true`) use it in new pipelines.
+- `gostman run --retry n` sends a failing request again, up to n more times, and the report says `passed on attempt 3` or `failed after 3 attempts`.
 
 ## [1.34.1] - 2026-12-17
 

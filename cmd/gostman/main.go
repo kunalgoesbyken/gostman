@@ -69,8 +69,9 @@ run
   --folder <name|path>  run only this folder, for example auth or auth/tokens
   --var <key=value>     set a variable; it wins over the environment, folder
                         and request variables (repeatable)
-  --var-from-env <NAME> set the variable NAME from the environment variable
-                        NAME, so the value is not typed or stored (repeatable)
+  --var-from-env <NAME> set the variable NAME, and {{process.env.NAME}}, from the
+                        environment variable NAME, so the value is not typed
+                        or stored; it counts as secret (repeatable)
   --no-prompt           do not ask for {{?name}} values (send and run). In a
                         terminal they ask, before sending, for each one that
                         --var, --var-from-env, --env-file and the --data file
@@ -88,6 +89,12 @@ run
                         like --secrets, with the connection settings read from
                         KEY=value lines; the process environment wins
   --bail                stop at the first failure
+  --retry <n>           send a request that fails again, up to n more times
+                        (0 to 10), and report "passed on attempt 3"
+  --strict              exit 1 when the run passed but left something
+                        unchecked: an undefined variable, a 4xx or 5xx without
+                        checks, an unknown method, body type or auth type, a
+                        field written twice, or no request at all
   --delay <ms>          wait between requests
   --timeout <ms|none>   timeout for requests that do not set their own; none
                         waits for the answer however long it takes (not with
@@ -159,7 +166,9 @@ run
                         variables marked secret or with sensitive names,
                         secret manager, --var-from-env and --env-file values,
                         tokens, credentials and cookies; other values such as
-                        base_url stay readable
+                        base_url stay readable. On by default when a CI service
+                        is detected (CI, GITHUB_ACTIONS, GITLAB_CI and so on);
+                        --redact=false shows the values
   --contract <spec>     check every HTTP response against this OpenAPI spec
                         (file or address): the status, the content type and
                         the body schema of the operation with the same method

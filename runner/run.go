@@ -53,6 +53,7 @@ type Options struct {
 	Variables       map[string]string
 	Secrets         map[string]bool
 	Bail            bool
+	Retry           int
 	Delay           time.Duration
 	AllowProtected  bool
 	UpdateSnapshots bool
@@ -94,7 +95,7 @@ func hasFailedCheck(tests []Check) bool {
 	return false
 }
 
-func describe(request Request, folder string, outcome exchange) Result {
+func (s *session) describe(request Request, folder string, outcome exchange) Result {
 	result := identify(request, folder)
 	result.flow = outcome.flow
 	if outcome.skipped != "" {
@@ -120,6 +121,10 @@ func describe(request Request, folder string, outcome exchange) Result {
 		result.Error = response.Body
 	}
 	result.Failed = result.Error != "" || response.Failed || hasFailedCheck(result.Tests)
+	result.Secret = s.markedAmong(result.Unresolved)
+	if result.Failed && response.Error == "" {
+		result.Response = s.excerptOf(request, response)
+	}
 	if response.Failed && response.Protocol == mcpclient.Protocol {
 		result.Failure = mcpclient.ToolErrorText(response.Body)
 	}
@@ -132,7 +137,7 @@ func (s *session) attempt(ctx context.Context, request Request, folder string, c
 		outcome.stop(err.Error())
 	}
 	s.common.keep(request, outcome)
-	result := describe(request, folder, outcome)
+	result := s.describe(request, folder, outcome)
 	result.ResolvedURL = s.shownURL(request, outcome.response.URL)
 	if captured && !result.IsSkipped() {
 		result.Exchange = capture(request, outcome.response)

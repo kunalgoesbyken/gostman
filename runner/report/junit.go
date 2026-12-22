@@ -79,11 +79,15 @@ func requestCase(result runner.Result, suite string) junitCase {
 	case result.Handled != "":
 		described.Skipped = &junitProblem{Message: result.Handled}
 	case result.Error != "":
-		described.Error = &junitProblem{Message: result.Error}
+		described.Error = &junitProblem{Message: withContext(result.Error, result)}
 	case result.Failed && result.PassedTests() == len(result.Tests):
-		described.Failure = &junitProblem{Message: failureMessage(result)}
+		described.Failure = &junitProblem{Message: withContext(failureMessage(result), result)}
 	}
 	return described
+}
+
+func withContext(message string, result runner.Result) string {
+	return strings.Join(append([]string{message}, context(result)...), "\n")
 }
 
 func failureMessage(result runner.Result) string {
@@ -93,14 +97,14 @@ func failureMessage(result runner.Result) string {
 	return result.Status + ": " + result.Failure
 }
 
-func checkCase(check runner.Check, suite string, handled bool) junitCase {
+func checkCase(check runner.Check, suite string, result runner.Result) junitCase {
 	described := junitCase{Name: check.Name, ClassName: suite, Time: seconds(0)}
 	switch {
 	case check.Passed:
-	case handled:
+	case result.Handled != "":
 		described.Skipped = &junitProblem{Message: check.Message}
 	default:
-		described.Failure = &junitProblem{Message: check.Message}
+		described.Failure = &junitProblem{Message: withContext(check.Message, result)}
 	}
 	return described
 }
@@ -146,6 +150,12 @@ func suiteOutput(result runner.Result) string {
 	for _, line := range result.Logs {
 		lines = append(lines, line.Level+": "+line.Text)
 	}
+	if len(result.Unresolved) > 0 {
+		lines = append(lines, "warning: "+Advice(result.Unresolved, result.Secret))
+	}
+	if result.Tries > 1 {
+		lines = append(lines, triesOf(result))
+	}
 	return strings.Join(lines, "\n")
 }
 
@@ -172,7 +182,7 @@ func suiteOf(result runner.Result, timestamp string) junitSuite {
 	}
 	suite.add(requestCase(result, suite.Name))
 	for _, check := range result.Tests {
-		suite.add(checkCase(check, suite.Name, result.Handled != ""))
+		suite.add(checkCase(check, suite.Name, result))
 	}
 	return suite
 }
@@ -199,8 +209,13 @@ func (r junitReporter) Finish(report runner.Report) error {
 	if report.Flow != nil {
 		all = append(all, flowSuite(report.Flow, timestamp, report.DurationMs))
 	}
-	if report.Coverage != nil && len(all) > 0 {
-		all[0].Props = coverageProperties(*report.Coverage)
+	if len(all) > 0 {
+		if report.Environment != "" {
+			all[0].Props = append(all[0].Props, junitProperty{Name: "environment", Value: report.Environment})
+		}
+		if report.Coverage != nil {
+			all[0].Props = append(all[0].Props, coverageProperties(*report.Coverage)...)
+		}
 	}
 	for _, suite := range all {
 		suites.Tests += suite.Tests

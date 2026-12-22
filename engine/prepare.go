@@ -268,7 +268,7 @@ func applyAuth(auth Auth, substitute func(string) string, headers []pair, target
 }
 
 func applyBodyAuth(auth Auth, substitute func(string) string, body []byte) ([]byte, error) {
-	if auth.Type != authWSSecurity || len(body) == 0 {
+	if auth.Type != AuthWSSecurity || len(body) == 0 {
 		return body, nil
 	}
 	return applyWSSecurity(auth, substitute, body)
