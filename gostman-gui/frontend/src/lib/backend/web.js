@@ -26,6 +26,9 @@ import { clearSnapshots, listSnapshots, readSnapshot, saveSnapshot, snapshotIfDu
 import { clearKeptResponses, webResponses } from './webResponses'
 import { keptResponseIds } from '../response/callHistory'
 import { webRecords } from './webRecords'
+import { exclusively } from './webLock'
+import { mergeSection } from './webMerge'
+import { webTabDrafts } from './webTabDrafts'
 
 const PROXY_PATH = '/api/proxy'
 const GRPC_INVOKE = 'grpc=invoke'
@@ -37,6 +40,7 @@ const OPENAPI_PAGE_SIZE = 200
 const DATA_KEY = 'gostman-data'
 const TRASH_KEY = 'gostman-trash'
 const DAMAGED_DATA_PREFIX = 'gostman-data-damaged-'
+const RESET_MESSAGE = 'reset'
 const LEGACY_KEYS = {
   requests: 'gostman_requests',
   folders: 'gostman_folders',
@@ -87,17 +91,11 @@ const storageGate = createStorageGate()
 const records = webRecords(storage, [DATA_KEY, TAB_DRAFTS_KEY, TRASH_KEY])
 const dataChannel = typeof BroadcastChannel === 'function' ? new BroadcastChannel(DATA_KEY) : null
 let damageNotice = ''
-let cachedDocument = null
+let cached = null
+let shown = null
+let synced = {}
 let pendingChange = Promise.resolve()
-
-const forgetDocument = () => {
-  cachedDocument = null
-}
-
-window.addEventListener('storage', (event) => {
-  if (event.key === DATA_KEY || event.key === null) forgetDocument()
-})
-dataChannel?.addEventListener('message', forgetDocument)
+const followers = new Set()
 
 function serially(change) {
   const result = pendingChange.then(change)
@@ -142,7 +140,41 @@ async function writeDocumentText(text) {
   dataChannel?.postMessage(DATA_KEY)
 }
 
-const writeData = (data) => writeDocumentText(JSON.stringify(data))
+async function writeData(data) {
+  const text = JSON.stringify(data)
+  await writeDocumentText(text)
+  cached = { raw: text, data }
+  shown = text
+}
+
+const remember = (data) => {
+  synced = data
+  return data
+}
+
+const tell = (event) => followers.forEach((follower) => follower[event]())
+
+async function checkForChange() {
+  try {
+    const event = await exclusively(DATA_KEY, async () => {
+      const raw = await readText(DATA_KEY)
+      if (raw === shown) return null
+      return raw === null ? 'onReset' : 'onChange'
+    })
+    if (event) tell(event)
+  } catch {
+    return
+  }
+}
+
+dataChannel?.addEventListener('message', (event) => (event.data === RESET_MESSAGE ? tell('onReset') : checkForChange()))
+window.addEventListener('storage', (event) => {
+  if (event.key === DATA_KEY || event.key === null) checkForChange()
+})
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') checkForChange()
+})
+window.addEventListener('focus', checkForChange)
 
 async function migrateLegacyData(legacy) {
   await writeData(legacy)
@@ -159,28 +191,42 @@ async function setAsideDamagedData(raw) {
   return fresh
 }
 
-async function readDocument() {
+async function readCurrent() {
   const raw = await readText(DATA_KEY)
-  if (raw === null) return emptyData()
-  const stored = parseDocument(raw)
-  if (!stored) throw new Error(WEB_BACKEND_TEXT.unreadableData)
-  return stored
+  if (raw === null) return { raw, data: emptyData() }
+  if (cached?.raw === raw) return cached
+  const data = parseDocument(raw)
+  if (!data) throw new Error(WEB_BACKEND_TEXT.unreadableData)
+  return { raw, data }
 }
+
+const readDocument = async () => (await readCurrent()).data
 
 const afterCurrentTask = () => new Promise((resolve) => setTimeout(resolve))
 
-const mutateData = (mutate) => serially(async () => {
+const mutateData = (mutate, sections = {}) => serially(async () => {
   await afterCurrentTask()
-  const data = cachedDocument || await readDocument()
-  mutate(data)
-  try {
-    await writeData(data)
-    cachedDocument = data
-  } catch (error) {
-    cachedDocument = null
-    throw error
-  }
+  await exclusively(DATA_KEY, async () => {
+    const { raw, data } = await readCurrent()
+    const next = { ...data }
+    mutate(next)
+    const text = JSON.stringify(next)
+    if (text !== raw) await writeDocumentText(text)
+    cached = { raw: text, data: next }
+    synced = { ...synced, ...sections }
+    if (raw === shown) shown = text
+  })
 })
+
+const isEmptyList = (value) => Array.isArray(value) && value.length === 0
+
+const saveSections = (sections, tidy) => mutateData((data) => {
+  for (const [name, ours] of Object.entries(sections)) {
+    const merged = mergeSection(name, synced[name], data[name], ours)
+    if (name in data || !isEmptyList(merged)) data[name] = merged
+  }
+  tidy?.(data)
+}, sections)
 
 function proxyUrl(query) {
   const relay = currentRelay()
@@ -259,34 +305,39 @@ async function openStream(id, request, onMessages) {
 
 async function readStoredData() {
   const raw = await readText(DATA_KEY)
+  shown = raw
   if (raw === null) {
+    cached = null
     const legacy = readLegacyData()
-    return legacy ? migrateLegacyData(legacy) : emptyData()
+    return remember(legacy ? await migrateLegacyData(legacy) : emptyData())
   }
   const stored = parseDocument(raw)
-  if (!stored) return setAsideDamagedData(raw)
+  if (!stored) return remember(await setAsideDamagedData(raw))
   snapshotIfDue(raw).catch(() => {})
-  cachedDocument = stored
-  return stored
+  cached = { raw, data: stored }
+  return remember(stored)
 }
 
 async function load() {
   await storageGate.settled()
-  const data = await serially(readStoredData)
+  const data = await serially(() => exclusively(DATA_KEY, readStoredData))
   return { ...data, notice: damageNotice }
 }
 
-async function replaceDocument(text) {
+async function replaceDocument(text, data) {
   const current = await readText(DATA_KEY)
   if (current !== null) await saveSnapshot(KIND_BEFORE_RESTORE, current)
-  cachedDocument = null
   await writeDocumentText(text)
+  cached = { raw: text, data }
+  shown = text
+  synced = {}
 }
 
 async function restoreSnapshot(id) {
   const snapshot = await readSnapshot(id)
-  if (!snapshot || !parseDocument(snapshot.data)) throw new Error(DATA_TEXT.backupUnreadable)
-  await serially(() => replaceDocument(snapshot.data))
+  const data = snapshot && parseDocument(snapshot.data)
+  if (!data) throw new Error(DATA_TEXT.backupUnreadable)
+  await serially(() => exclusively(DATA_KEY, () => replaceDocument(snapshot.data, data)))
 }
 
 const backups = {
@@ -320,51 +371,26 @@ async function deleteRequests(ids) {
   })
 }
 
-async function saveFolders(folders) {
-  await mutateData((data) => { data.folders = folders })
-}
+const saveFolders = (folders) => saveSections({ folders })
 
-async function saveFlows(flows) {
-  await mutateData((data) => { data.flows = flows })
-}
+const saveFlows = (flows) => saveSections({ flows })
 
 async function saveSpecs(specs) {
-  await mutateData((data) => { data.specs = specs })
+  await saveSections({ specs })
   return specs
 }
 
-async function saveHistory(history) {
-  await mutateData((data) => { data.history = history.map(compactRequest) })
-}
+const saveHistory = (history) => saveSections({ history: history.map(compactRequest) })
 
-async function saveEnvironments(environments, activeEnvironmentId) {
-  await mutateData((data) => {
-    delete data.variables
-    data.environments = environments
-    data.activeEnvironmentId = activeEnvironmentId
-  })
-}
+const saveEnvironments = (environments, activeEnvironmentId) => saveSections({ environments, activeEnvironmentId }, (data) => { delete data.variables })
 
-async function saveScopes(globals, activeGlobalId, collectionVariables, collectionVariablesMeta) {
-  await mutateData((data) => {
-    data.globals = globals
-    data.activeGlobalId = activeGlobalId
-    data.collectionVariables = collectionVariables
-    data.collectionVariablesMeta = collectionVariablesMeta
-  })
-}
+const saveScopes = (globals, activeGlobalId, collectionVariables, collectionVariablesMeta) => saveSections({ globals, activeGlobalId, collectionVariables, collectionVariablesMeta })
 
-async function saveCollectionSettings(settings) {
-  await mutateData((data) => { data.collectionSettings = settings })
-}
+const saveCollectionSettings = (collectionSettings) => saveSections({ collectionSettings })
 
-async function shareOrder() {
-  await mutateData((data) => { data.sharedOrder = true })
-}
+const shareOrder = () => saveSections({ sharedOrder: true })
 
-async function saveCookies(cookies) {
-  await mutateData((data) => { data.cookies = cookies })
-}
+const saveCookies = (cookies) => saveSections({ cookies })
 
 async function authorize(config, variables) {
   const started = await postForResult('oauth=start', { config, variables }, 'authorization')
@@ -372,10 +398,12 @@ async function authorize(config, variables) {
   return { ...answer, codeVerifier: started.codeVerifier, redirectUri: started.redirectUri }
 }
 
-const isStoredData = (key) => key === DATA_KEY || key === TAB_DRAFTS_KEY || key === TRASH_KEY || key.startsWith(DAMAGED_DATA_PREFIX)
+const isStoredData = (key) => key === DATA_KEY || key === TRASH_KEY || key.startsWith(TAB_DRAFTS_KEY) || key.startsWith(DAMAGED_DATA_PREFIX)
 
 async function clearStoredData() {
-  cachedDocument = null
+  cached = null
+  shown = null
+  synced = {}
   const target = await records()
   const keys = await target.keys()
   await Promise.all(keys.filter(isStoredData).map((key) => target.remove(key)))
@@ -384,7 +412,7 @@ async function clearStoredData() {
 }
 
 async function storedResponseIds() {
-  const data = cachedDocument ?? await serially(readDocument).catch(() => null)
+  const data = await serially(readDocument).catch(() => null)
   return data && Array.isArray(data.history) ? keptResponseIds(data.history) : null
 }
 
@@ -396,7 +424,8 @@ async function pruneResponses(kept, everything) {
 }
 
 async function reset() {
-  const target = await serially(clearStoredData)
+  const target = await serially(() => exclusively(DATA_KEY, clearStoredData))
+  dataChannel?.postMessage(RESET_MESSAGE)
   const failIfStored = (error) => {
     if (target.inDatabase) throw error
   }
@@ -404,15 +433,19 @@ async function reset() {
   await clearKeptResponses().catch(failIfStored)
 }
 
-const tabDrafts = {
-  read: readText,
-  write: (key, text) => records().then((target) => target.write(key, text)),
-  remove: (key) => records().then((target) => target.remove(key)),
-}
+const tabDrafts = webTabDrafts(records)
 
 const trash = {
   read: () => readText(TRASH_KEY),
   write: (text) => writeText(TRASH_KEY, text),
+  exclusively: (task) => exclusively(TRASH_KEY, task),
+}
+
+const otherTabs = {
+  follow: (follower) => {
+    followers.add(follower)
+    return () => followers.delete(follower)
+  },
 }
 
 async function saveFile(name, base64, mime) {
@@ -463,6 +496,7 @@ export const webBackend = {
   saveCookies,
   tabDrafts,
   trash,
+  otherTabs,
   responses: { ...webResponses, prune: pruneResponses },
   network: null,
   ai: webAi,

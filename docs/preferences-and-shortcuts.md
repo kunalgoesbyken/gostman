@@ -235,7 +235,7 @@ The AI section holds the consent line, the switch to turn AI on, the provider, b
 
 ### Data
 
-**Where it is saved** says where your collection is kept: in this browser, in the app's data, or in the open workspace folder. In the web version, the collection and the open tabs are in this browser's IndexedDB, and preferences in its local storage; see [Where your data is kept](getting-started.md#where-your-data-is-kept).
+**Where it is saved** says where your collection is kept: in this browser, in the app's data, or in the open workspace folder. In the web version, the collection and the open tabs are in this browser's IndexedDB, and preferences in its local storage; tabs of the same browser share the collection, and each keeps its own open tabs; see [Where your data is kept](getting-started.md#where-your-data-is-kept).
 
 **Backups** lists the automatic copies of your data; see [Backups](#backups) below.
 

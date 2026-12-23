@@ -178,6 +178,8 @@ Gostman has no accounts and no cloud sync. Requests, collections and environment
 
 Data saved by an earlier version of the web app in local storage moves to IndexedDB the first time you open the app. The old copy is removed only after the new one has been read back and matches, so closing or reloading the page while it moves loses nothing.
 
+**More than one tab (web).** You can keep Gostman open in several tabs or windows of the same browser. What you save is shared: folders, requests, environments, global variables, collection settings, history, cookies, flows, API specs and the bin. A change in one tab shows in the others a moment later, and their open tabs, unsaved changes and focus stay as they are. When two tabs change the same item at once, the later save wins for the fields that clash and the rest of both edits is kept. When one tab deletes an item that another tab changed, the save that comes later wins. Each tab keeps its own open tabs and unsaved drafts, and gets them back after a reload; a tab opened fresh starts from the tab you used last, and a duplicated tab starts from the one it was copied from. Gostman keeps the drafts of up to 10 tabs and drops the oldest closed one first. **Restore** and **Delete all data** in one tab apply to every tab, and the others reload.
+
 Both make an automatic copy of your data at most once a day and when a new version first starts, keep the last 10, and let you restore one under **Preferences**, **Data**. See [Backups](preferences-and-shortcuts.md#backups).
 
 ## What Gostman connects to

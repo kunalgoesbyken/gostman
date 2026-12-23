@@ -19,6 +19,7 @@ import { createGrpcStreamActions } from './grpc/grpcSessions'
 import { createSpecActions } from './specs/specActions'
 import { createProcessEnvActions } from './variables/processEnvActions'
 import { createStorageActions } from './storage/storageActions'
+import { createOtherTabsActions } from './storage/otherTabs'
 import { createBackupActions } from './storage/backupActions'
 import { createTabActions } from './tabs/tabActions'
 import { createTreeActions } from './tree/treeActions'
@@ -76,6 +77,7 @@ export function createWorkspaceActions(backend, appStore) {
   ctx.trash = createTrashActions(backend, { flows: ctx.flows, specs: ctx.specs })
   ctx.trash.purgeExpired()
   ctx.storageActions = createStorageActions(backend, attempt)
+  const otherTabs = createOtherTabsActions(backend, attempt)
   ctx.tree = createTreeActions(backend, attempt)
   ctx.tabActions = createTabActions(backend, attempt, cancelTab, ctx.flows, ctx.specs)
 
@@ -127,6 +129,7 @@ export function createWorkspaceActions(backend, appStore) {
       git: { ...storageActions.git, suggestMessage: async () => ctx.ai.start(TASK_COMMIT, { diff: await storageActions.git.stagedDiffText() }) },
     },
     backups: createBackupActions(backend),
+    otherTabs,
     runExtractors: sending.runExtractors,
     getToken: oauth.getToken,
     forgetToken: oauth.forgetToken,

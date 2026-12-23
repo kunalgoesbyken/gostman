@@ -65,8 +65,10 @@ const requestEntry = (request) => entryOf(KIND_REQUEST, request)
 
 let queue = Promise.resolve()
 
+const exclusively = (task) => (trash().storage.exclusively ? trash().storage.exclusively(task) : task())
+
 function serial(task) {
-  const run = queue.then(task)
+  const run = queue.then(() => exclusively(task))
   queue = run.catch(() => {})
   return run
 }

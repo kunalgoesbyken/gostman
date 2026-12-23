@@ -369,6 +369,7 @@ let draftsRestored = null
 let draftsFailure = null
 
 let queuedState = null
+let isDiscarded = false
 
 const TABS_OPEN = '"tabs":['
 const tabJsons = new WeakMap()
@@ -413,13 +414,14 @@ document.addEventListener('visibilitychange', () => {
 const guardedStorage = {
   getItem: async (name) => parseJSON(await draftSource.read(name) ?? '', null),
   setItem: (name, value) => {
-    if (!useAppStore.persist.hasHydrated() || value.state === queuedState) return
+    if (isDiscarded || !useAppStore.persist.hasHydrated() || value.state === queuedState) return
     queuedState = value.state
     pendingWrites.set(name, value)
     clearTimeout(writeTimer)
     writeTimer = setTimeout(flushWrites, WRITE_DELAY_MS)
   },
   removeItem: (name) => {
+    isDiscarded = true
     queuedState = null
     pendingWrites.delete(name)
     draftSource?.remove(name).catch(reportStorageFailure)

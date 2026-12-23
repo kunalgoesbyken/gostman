@@ -72,6 +72,7 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - Secret values are no longer deleted from the keychain when a branch switch, a pull, a merge conflict or an unreadable file makes a variable disappear. They go only when you remove the variable, and 30 days later.
 - When a missing folder comes back, Gostman no longer writes the app's old copy over files that changed meanwhile. It loads the files, or asks which should win when both sides changed.
 - A damaged data file no longer pushes good backups out, and a byte order mark at its start no longer stops the app from loading.
+- Two tabs open on the web app no longer overwrite each other's folders, requests, environments, globals, cookies, history, flows, API specs, settings or bin. Restore and Delete all data in one tab now reach the others.
 
 ### Changed
 
@@ -118,6 +119,7 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - A new request gets a name like `GET /users/7` the first time you save it, unless you typed a name. A user name or password in the address is left out of it.
 - Secret values are filed under a random workspace id in `gostman.yaml`, so moving or renaming a folder keeps them. Older workspaces keep working as before and get no id.
 - The last 10 automatic backups and the last 10 made before a restore are kept apart.
+- Web: each browser tab keeps its own open tabs and unsaved drafts. A new tab starts from the one you used last.
 
 ### Added
 
@@ -152,6 +154,7 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - When the open folder is moved, renamed or its drive goes away, a bar says so and offers Locate and Close folder. Nothing is written to the old place, and your changes stay in the app.
 - A secret with no value on this computer is marked in the variables table, and the response names it when it was sent empty.
 - When the data file cannot be read at start, the app offers to restore the newest good backup or open the data folder.
+- Tabs of the web app share changes as you save. A change in one tab shows in the others a moment later, and their open tabs and unsaved edits stay.
 
 ## [1.34.1] - 2026-12-17
 
