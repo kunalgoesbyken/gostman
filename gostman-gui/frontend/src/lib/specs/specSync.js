@@ -8,7 +8,7 @@ const HASH_BASE = 36
 const FNV_OFFSET = 0x811c9dc5
 const FNV_PRIME = 0x01000193
 
-function hashText(text) {
+export function hashText(text) {
   let hash = FNV_OFFSET
   for (let index = 0; index < text.length; index += 1) {
     hash = Math.imul(hash ^ text.charCodeAt(index), FNV_PRIME)

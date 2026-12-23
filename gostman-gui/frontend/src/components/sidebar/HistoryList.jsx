@@ -17,15 +17,18 @@ import { PANE_SIDEBAR, focusPane } from "../../lib/shell/panes"
 import { ORIENTATION, hasModifier, isFocusLost, moveFocus, tabStopOf, targetIndex } from "../../lib/tree/rovingFocus"
 import { currentTargetOf } from "../../lib/tree/historyIdentity"
 import { STATUS_CLASSES, totalCallsOf } from "../../lib/response/callHistory"
+import { FULL_BY_COUNT, FULL_BY_SIZE, fullnessOf, historyBytes } from "../../lib/response/historyBudget"
 import { ALL_FOLDERS, ALL_STATUSES, ALL_TAGS, RANGES, RANGE_ANY, filterHistory, groupByDate, journalView } from "../../lib/tree/historyFilter"
 import { buildCollectionTree, listFolders } from "../../lib/tree/collectionTree"
 import { collectTags } from "../../lib/request/tags"
+import { formatBytes } from "../../lib/byteSize"
 import { formatDate, formatDateTime, formatNumber } from "../../lib/i18n/format"
-import { HISTORY_VIEWS, HISTORY_VIEW_JOURNAL, updatePreferences, usePreferences } from "../../lib/appearance/preferences"
+import { HISTORY_ENTRIES, HISTORY_VIEWS, HISTORY_VIEW_JOURNAL, updatePreferences, usePreferences } from "../../lib/appearance/preferences"
 import { statusVariant } from "../../lib/response/response"
 import { isRemoveKey, isUndoKey } from "../../lib/shell/shortcuts"
 import { HISTORY_TEXT, SIDEBAR_TEXT } from "../../lib/tree/sidebarText"
 import { TREE_TEXT } from "../../lib/tree/treeText"
+import { useAppStore } from "../../store/appStore"
 import { cn } from "../../lib/utils"
 import { HIGHLIGHT, rowClass } from "../ui/interactive"
 
@@ -143,6 +146,23 @@ function HeaderRow({ group }) {
   return <div role="listitem" className="flex h-7 items-end px-3 pb-1 text-2xs font-medium text-muted-foreground">{HISTORY_TEXT.groups[group]}</div>
 }
 
+function keptText(fullness, entries, limit, size) {
+  if (fullness === FULL_BY_COUNT) return HISTORY_TEXT.fullByCount({ limit: formatNumber(limit) })
+  if (fullness === FULL_BY_SIZE) return HISTORY_TEXT.fullBySize({ size: formatBytes(size) })
+  return HISTORY_TEXT.kept({ count: formatNumber(entries.length), limit: formatNumber(limit) })
+}
+
+function HistoryKept({ entries, limit, onChangeLimit }) {
+  const size = useMemo(() => historyBytes(entries), [entries])
+  const fullness = fullnessOf(entries, limit, size)
+  return (
+    <div className="flex shrink-0 flex-col items-start gap-1 border-t border-border px-3 py-2 text-2xs text-muted-foreground">
+      <p className={cn(fullness && "text-foreground")}>{keptText(fullness, entries, limit, size)}</p>
+      {fullness === FULL_BY_COUNT && limit < HISTORY_ENTRIES.max && <Button variant="outline" size="sm" onClick={onChangeLimit}>{HISTORY_TEXT.changeLimit}</Button>}
+    </div>
+  )
+}
+
 const NO_FILTERS = { range: RANGE_ANY, folderId: ALL_FOLDERS, tag: ALL_TAGS, statusClass: ALL_STATUSES }
 
 const FILTER_CLASS = "min-w-28 flex-1"
@@ -207,7 +227,8 @@ export const HistoryList = memo(function HistoryList({ entries, folders, actions
   const listRef = useRef(null)
   const scrollRef = useRef(null)
   const restoreFocusRef = useRef(false)
-  const { historyView } = usePreferences()
+  const { historyView, historyEntries } = usePreferences()
+  const openPreferences = useAppStore((state) => state.openPreferencesDialog)
   const isJournal = historyView === HISTORY_VIEW_JOURNAL
   const searchedQuery = useDebouncedValue(query, SEARCH_DEBOUNCE_MS)
   const searched = useMemo(() => ({ query: searchedQuery, ...filters }), [searchedQuery, filters])
@@ -399,6 +420,7 @@ export const HistoryList = memo(function HistoryList({ entries, folders, actions
         )}
       </div>
 
+      {entries.length > 0 && <HistoryKept entries={entries} limit={historyEntries} onChangeLimit={openPreferences} />}
       {entries.length > 0 && (
         <div className="flex h-10 shrink-0 items-center gap-1 border-t border-border px-3">
           <Button variant="ghost" size="sm" onClick={actions.clearHistory}>{HISTORY_TEXT.clear}</Button>

@@ -4,6 +4,7 @@ import { withoutActiveContent } from '../secrets/activeContent'
 import { useAppStore } from '../../store/appStore'
 import { shownUrl } from '../shownUrl'
 import { callFromResponse, keptResponseIds } from './callHistory'
+import { HISTORY_BYTES, KEPT_BODY_BYTES } from './historyBudget'
 import { httpStatusOf } from './response'
 import { targetOf } from './sentUrl'
 
@@ -21,7 +22,7 @@ export function keptLimits() {
 
 export function historyLimits() {
   const { historyEntries, historyCalls, keptResponses } = getPreferences()
-  return { entries: historyEntries, calls: historyCalls, responses: keptResponses }
+  return { entries: historyEntries, calls: historyCalls, responses: keptResponses, bytes: HISTORY_BYTES, keptBytes: KEPT_BODY_BYTES }
 }
 
 const NO_VARIABLES = new Map()

@@ -20,7 +20,8 @@ import { TOUR_FINISHED } from '../features/tour.js'
 
 const STORAGE_KEY = 'gostman.preferences'
 const THEME_STYLE_ID = 'gostman-theme'
-const SCHEMA_VERSION = 1
+const SCHEMA_VERSION = 2
+const FIRST_HISTORY_DEFAULT = 50
 const SYSTEM_QUERIES = {
   systemIsDark: '(prefers-color-scheme: dark)',
   systemWantsMoreContrast: '(prefers-contrast: more)',
@@ -42,7 +43,7 @@ export const EDITOR_KEYS_VIM = 'vim'
 export const EDITOR_FONT_SIZES = { min: 10, max: 24 }
 export const REQUEST_TIMEOUT_SECONDS = { min: 0, max: 3600 }
 export const BUILT_IN_TIMEOUT_SECONDS = 30
-export const HISTORY_ENTRIES = { min: 10, max: 1000 }
+export const HISTORY_ENTRIES = { min: 10, max: 10000 }
 export const HISTORY_CALLS = { min: 1, max: 10000 }
 export const KEPT_RESPONSES = { min: 1, max: 100 }
 export const KEPT_RESPONSE_MEGABYTES = { min: 1, max: 50 }
@@ -68,7 +69,7 @@ const DEFAULT_PREFERENCES = {
   editorKeys: 'default',
   requestTimeoutSeconds: 0,
   noRequestTimeout: false,
-  historyEntries: 50,
+  historyEntries: 1000,
   historyCalls: 500,
   historyView: HISTORY_VIEW_JOURNAL,
   keepResponses: true,
@@ -164,10 +165,16 @@ const resolveContrast = (contrast, systemWantsMoreContrast) => {
 
 const readPreferences = () => parseJSON(readStored(STORAGE_KEY) ?? '', null)
 
+function withCurrentDefaults(stored) {
+  if (!isPlainObject(stored) || stored.version === SCHEMA_VERSION || stored.historyEntries !== FIRST_HISTORY_DEFAULT) return stored
+  const { historyEntries, ...rest } = stored
+  return rest
+}
+
 const writePreferences = (preferences) => writeStored(STORAGE_KEY, JSON.stringify({ version: SCHEMA_VERSION, ...preferences }))
 
 export const usePreferencesStore = create((set) => ({
-  preferences: normalizePreferences(readPreferences()),
+  preferences: normalizePreferences(withCurrentDefaults(readPreferences())),
   systemIsDark: false,
   systemWantsMoreContrast: false,
   update: (patch) => set((state) => ({ preferences: normalizePreferences({ ...state.preferences, ...patch }) })),

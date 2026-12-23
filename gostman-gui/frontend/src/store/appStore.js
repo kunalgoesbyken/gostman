@@ -18,6 +18,8 @@ import { knownSecretPaths, untouchedPaths, withoutAuthSecrets } from '../lib/aut
 import { openableRequest } from '../lib/request/links'
 import { LINK_TEXT } from '../lib/tree/treeText'
 import { callsOf, compactCall, keptWithin, newestFirst, recordCall } from '../lib/response/callHistory'
+import { entryBytes, historyBytes, withinKeptBytes } from '../lib/response/historyBudget'
+import { marksFor, mergeVariables, missingFrom, parseVariables } from '../lib/variables/variableMerge'
 import { TAB_BODY } from '../lib/response/responseTabs'
 import { VIEW_FULL, defaultViewOf, viewOf } from '../lib/request/requestView'
 import { normalizeFlow } from '../lib/flows/model'
@@ -36,7 +38,7 @@ import { reorderTabs, stepTab } from '../lib/tabs/tabOrder'
 import { SCOPE_COLLECTION, SCOPE_ENVIRONMENT, SCOPE_GLOBAL, SCOPE_SESSION } from '../lib/scripting/scopes'
 import { withSecretMarks } from '../lib/variables/variableScopes'
 import { currentFormValues } from '../lib/variables/variablesForm'
-import { choiceFor, isSameScope, isScoped, variableHolderFor } from '../lib/variables/environmentScope'
+import { choiceFor, isScoped, joinedEnvironment, variableHolderFor } from '../lib/variables/environmentScope'
 import { isWelcomeDismissed, rememberWelcomeDismissed } from '../lib/features/welcome'
 import { rememberSteps, rememberedSteps } from '../lib/features/onboarding'
 import { NO_WORKSPACE, enterWorkspace, leaveWorkspace, persistableSessions, restoreSessions } from './workspaceSessions'
@@ -234,8 +236,6 @@ const environmentExtras = ({ color, meta, protected: isProtected }) => ({
   meta: typeof meta === 'string' ? meta : EMPTY_VARIABLES,
 })
 
-const parseVariables = (text) => (text.trim() === '' ? {} : parseJSON(text, null))
-
 const hasEntries = (value) => isPlainObject(value) && Object.keys(value).length > 0
 
 const mergedValues = (existing, changes) => (
@@ -272,18 +272,6 @@ function withCollectionWrites(state, changes, folderId = '') {
 const isBlankEnvironment = (environment) => {
   const variables = environment ? parseVariables(environment.variables || EMPTY_VARIABLES) : {}
   return isPlainObject(variables) && Object.keys(variables).length === 0
-}
-
-const missingFrom = (current, additions) => (
-  Object.fromEntries(Object.entries(additions).filter(([name]) => !Object.hasOwn(current, name)))
-)
-
-const mergeVariables = (existing, incoming) => {
-  const current = parseVariables(existing)
-  if (!isPlainObject(current)) return null
-  if (Object.keys(current).length === 0) return incoming
-  const additions = parseVariables(incoming)
-  return isPlainObject(additions) ? JSON.stringify({ ...current, ...missingFrom(current, additions) }, null, 2) : null
 }
 
 const withUnusedId = (environment, environments) => {
@@ -341,17 +329,28 @@ const byTime = (history) => [...history].sort((first, second) => (timeOfEntry(se
 
 const isSentElsewhere = (entry) => entry.calls.length > 0 && entry.calls.every((call) => call.source)
 
-function withinEntryLimit(history, limit, added) {
-  let excess = history.length - limit
-  if (excess <= 0) return history
+function withinEntryLimit(history, { entries, bytes }, added) {
+  let count = history.length - entries
+  let size = historyBytes(history) - bytes
+  if (count <= 0 && size <= 0) return history
   const dropped = new Set()
-  for (let index = history.length - 1; index >= 0 && excess > 0; index -= 1) {
-    if (history[index] !== added && isSentElsewhere(history[index])) {
-      dropped.add(index)
-      excess -= 1
-    }
+  const drop = (index) => {
+    dropped.add(index)
+    count -= 1
+    size -= entryBytes(history[index])
   }
-  return history.filter((_, index) => !dropped.has(index)).slice(0, limit)
+  const isRoom = () => count <= 0 && size <= 0
+  const isDroppable = (index) => history[index] !== added && !dropped.has(index)
+  for (let index = history.length - 1; index >= 0 && !isRoom(); index -= 1) {
+    if (isDroppable(index) && entryBytes(history[index]) > bytes) drop(index)
+  }
+  for (let index = history.length - 1; index >= 0 && !isRoom(); index -= 1) {
+    if (isDroppable(index) && isSentElsewhere(history[index])) drop(index)
+  }
+  for (let index = history.length - 1; index >= 0 && !isRoom(); index -= 1) {
+    if (isDroppable(index)) drop(index)
+  }
+  return history.filter((_, index) => !dropped.has(index))
 }
 
 function placedByTime(history, entry) {
@@ -661,7 +660,7 @@ export const useAppStore = create(
           if (call.responseId && earlier.some((existing) => existing.responseId === call.responseId)) return state
           const placed = withCalls(entry, keptWithin(recordCall(earlier, call, limits.calls), limits.responses))
           const tabs = replaced.size === 0 ? state.tabs : state.tabs.map((tab) => (replaced.has(tab.historyId) ? { ...tab, historyId: entry.id } : tab))
-          return { requestHistory: withinEntryLimit(placedByTime(others, placed), limits.entries, placed), tabs }
+          return { requestHistory: withinKeptBytes(withinEntryLimit(placedByTime(others, placed), limits, placed), limits.keptBytes), tabs }
         }),
         deleteHistoryItem: (id) => set((state) => ({ requestHistory: state.requestHistory.filter((entry) => entry.id !== id) })),
         deleteHistoryCall: (id, position) => set((state) => {
@@ -846,7 +845,7 @@ export const useAppStore = create(
           ...environment,
           meta: withSecretMarks(environment.meta || EMPTY_VARIABLES, JSON.stringify(Object.fromEntries(names.map((name) => [name, { secret: true }]))), names),
         }))),
-        mergeEnvironments: (incoming, scope = 'collection') => {
+        mergeEnvironments: (incoming, scope = 'collection', { keepActive = false } = {}) => {
           const { list, active } = ENVIRONMENT_LISTS[scope]
           const environments = [...get()[list]]
           const skippedNames = []
@@ -857,7 +856,7 @@ export const useAppStore = create(
           for (const candidate of asArray(incoming).filter(isEnvironment)) {
             const { id, name, variables, color, meta, extends: parent, protected: isProtected } = candidate
             const folderId = scope === SCOPE_GLOBAL || typeof candidate.folderId !== 'string' ? '' : candidate.folderId
-            const index = environments.findIndex((environment) => environment.name === name && isSameScope(environment, { folderId }, folders))
+            const index = environments.indexOf(joinedEnvironment(environments, { name, folderId }, folders))
             const merged = index === -1 ? variables : mergeVariables(environments[index].variables, variables)
             if (merged === null) skippedNames.push(name)
             else if (index === -1) {
@@ -867,7 +866,8 @@ export const useAppStore = create(
               placed.set(id, environment.id)
             } else {
               const existing = environments[index]
-              const joinedMeta = mergeVariables(existing.meta || EMPTY_VARIABLES, environmentExtras({ meta }).meta)
+              const addedNames = Object.keys(missingFrom(parseVariables(existing.variables || EMPTY_VARIABLES), parseVariables(variables)))
+              const joinedMeta = mergeVariables(existing.meta || EMPTY_VARIABLES, marksFor(environmentExtras({ meta }).meta, addedNames))
               environments[index] = { ...existing, variables: merged, meta: joinedMeta ?? existing.meta, protected: existing.protected === true || isProtected === true }
               placed.set(id, existing.id)
               if (!isBlankEnvironment(existing)) joinedNames.push(name)
@@ -876,7 +876,9 @@ export const useAppStore = create(
           for (const [environment, parent] of added) environment.extends = placed.get(parent) || ''
           const current = environments.find((environment) => environment.id === get()[active])
           const firstShared = added.map(([environment]) => environment).find((environment) => !isScoped(environment, folders))
-          const activeId = isBlankEnvironment(current) && firstShared ? firstShared.id : get()[active] || environments[0]?.id || ''
+          const fallbackId = get()[active] || environments[0]?.id || ''
+          const keptId = get()[active] || (get()[list].length === 0 ? fallbackId : '')
+          const activeId = keepActive ? keptId : isBlankEnvironment(current) && firstShared ? firstShared.id : fallbackId
           set({ [list]: environments, [active]: activeId })
           return { skipped: skippedNames, joined: joinedNames }
         },

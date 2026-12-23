@@ -23,7 +23,9 @@ import { RichText } from "../ui/richText"
 import { useAppStore } from "../../store/appStore"
 import { awaitsRestart, useWindowFrame } from "../../hooks/useWindowFrame"
 import { isFontInstalled, sortedFamilies } from "../../lib/appearance/fonts"
+import { formatBytes } from "../../lib/byteSize"
 import { formatNumber, formatPercent } from "../../lib/i18n/format"
+import { HISTORY_BYTES, KEPT_BODY_BYTES } from "../../lib/response/historyBudget"
 import { SYSTEM_LANGUAGE, languageChoices, languageName, resolveLanguage } from "../../lib/i18n/languages"
 import { switchLanguage } from "../../lib/i18n/switchLanguage"
 import { openExternal } from "../../lib/about"
@@ -242,7 +244,7 @@ function RequestsSection({ preferences }) {
       <NoTimeoutToggle checked={preferences.noRequestTimeout} onChange={(noRequestTimeout) => updatePreferences({ noRequestTimeout })} />
       <NumberRow
         label={fields.historyEntries}
-        hint={PREFERENCES_TEXT.historyEntriesHint}
+        hint={PREFERENCES_TEXT.historyEntriesHint(formatBytes(HISTORY_BYTES))}
         suffix={PREFERENCES_TEXT.requests}
         range={HISTORY_ENTRIES}
         value={preferences.historyEntries}
@@ -261,7 +263,7 @@ function RequestsSection({ preferences }) {
         <>
           <NumberRow
             label={fields.keptResponses}
-            hint={PREFERENCES_TEXT.keptResponsesHint}
+            hint={PREFERENCES_TEXT.keptResponsesHint(formatBytes(KEPT_BODY_BYTES))}
             suffix={PREFERENCES_TEXT.responses}
             range={KEPT_RESPONSES}
             value={preferences.keptResponses}

@@ -50,9 +50,10 @@ export function createTreeActions(backend, attempt) {
   const undoLatest = attempt(TREE_TEXT.undoFailed, async () => {
     const step = history.done.pop()
     if (!step) return
-    await step.undo()
+    const note = await step.undo()
     history.undone.push(step)
-    store().dismissNotice()
+    if (note) store().showNotice(note)
+    else store().dismissNotice()
   })
 
   const redoLatest = attempt(TREE_TEXT.redoFailed, async () => {
@@ -167,5 +168,5 @@ export function createTreeActions(backend, attempt) {
     return clip.cut ? pasteCut(clip, row) : pasteCopy(clip, row)
   }
 
-  return { moveItem, moveItems, moveItemsToFolder, stepItem, canStep, sortChildren, canSort, moveToFolder, duplicateItem, copyItem, copyLink, cutItem, pasteItem, undo: undoLatest, redo: redoLatest, shareOrder }
+  return { moveItem, moveItems, moveItemsToFolder, stepItem, canStep, sortChildren, canSort, moveToFolder, duplicateItem, copyItem, copyLink, cutItem, pasteItem, record, undo: undoLatest, redo: redoLatest, shareOrder }
 }
