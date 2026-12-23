@@ -21,6 +21,8 @@
   "response.matchPositionCapped": "Same, when the search stopped counting; the plus sign means there are more matches.",
   "response.filterPlaceholder": "Placeholder of the JSONPath filter. $.data[0].id is an example expression and stays as written.",
   "response.receiving": "Shown above a response body that is still arriving, next to the Cancel button. {{size}} is the amount received so far, such as 12 KB, and {{count}} is the number of lines of text received so far.",
+  "response.lines": "Notice above a response that has one JSON value per line (NDJSON, JSON Lines). Pretty and Table and Raw are the names of the view switch.",
+  "response.linesSkipped": "Notice above a JSON Lines response in which some lines are not valid JSON, for example a line cut off at the end. {{first}} is the number of the first such line and {{count}} how many there are. Pretty and Table and Raw are the names of the view switch.",
   "response.incompleteBadge": "A small label next to the status code of a response whose body was cut off before it ended.",
   "response.incompleteSaved": "Shown after the sentence that says what happened to a response whose body stopped arriving.",
   "response.truncated": "{{size}} is a size such as 5 MB. The response was cut because the app keeps at most that much of one response.",

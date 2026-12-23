@@ -75,6 +75,8 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - Two tabs open on the web app no longer overwrite each other's folders, requests, environments, globals, cookies, history, flows, API specs, settings or bin. Restore and Delete all data in one tab now reach the others.
 - Requests no longer disappear from History after 50.
 - Importing the same Postman, OpenAPI, Insomnia, Bruno, HAR or cURL file again no longer adds a second full copy unless you choose it.
+- When the time limit ends while a response is still arriving, the message says the server was still sending. Before, it said the server had stopped.
+- `gostman load` uses the workspace you give with `--workspace`. Before, the option was ignored. ([#163](https://github.com/kunalgoesbyken/gostman/issues/163), thanks to @SleepyMoz)
 
 ### Changed
 
@@ -160,6 +162,8 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - Tabs of the web app share changes as you save. A change in one tab shows in the others a moment later, and their open tabs and unsaved edits stay.
 - Importing a collection you already have asks whether to update it or add a copy, and says what would change. An update keeps your changes and deletes nothing. Scripts, sign-in settings, headers, and variables or addresses that would change where your requests go are applied only if you say so.
 - The History list says how many requests are kept, and when it is full.
+- Responses with one JSON value per line (NDJSON, JSON Lines and `application/json-seq`) open as a list in Pretty and Table, and the JSONPath filter and Format work on them. Raw still shows the body as received. A line that is not valid JSON is left out, and a notice names it.
+- The first screen is available in German. ([#156](https://github.com/kunalgoesbyken/gostman/issues/156), thanks to @SleepyMoz)
 
 ## [1.34.1] - 2026-12-17
 
