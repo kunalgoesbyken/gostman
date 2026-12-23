@@ -36,7 +36,7 @@
   "history.calls.plotLabel": "Accessible name of the plot of the Calls chart, which takes the arrow keys.",
   "history.calls.tableCaption": "Hidden caption of the table that lists the calls.",
   "history.calls.noMatchesTitle": "Title shown when the filters leave no call to show.",
-  "history.calls.clearFilters": "Button that removes every filter of the Calls view.",
+  "history.calls.clearFilters": "Button that removes every filter of the Calls view and the History list.",
   "history.calls.classes.other": "Calls that got a response without an HTTP status, such as gRPC or MCP.",
   "history.calls.reasonLegend": "Accessible name of the group of checkboxes that filter the calls that got no response by why they failed.",
   "history.calls.reasons.timeout": "Why a send got no response: it took longer than the time limit.",

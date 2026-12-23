@@ -3,6 +3,7 @@ import { CalendarDays, Clock, Download, Search } from "lucide-react"
 import { Badge } from "../ui/badge"
 import { Button, IconButton } from "../ui/button"
 import { ContextMenu } from "../ui/ContextMenu"
+import { EmptyState } from "../ui/emptyState"
 import { SegmentedControl } from "../ui/segmented"
 import { Select } from "../ui/select"
 import { VirtualList, scrollIndexIntoView } from "../ui/VirtualList"
@@ -205,6 +206,7 @@ export const HistoryList = memo(function HistoryList({ entries, folders, actions
   const [pendingFocus, setPendingFocus] = useState(null)
   const listRef = useRef(null)
   const scrollRef = useRef(null)
+  const restoreFocusRef = useRef(false)
   const { historyView } = usePreferences()
   const isJournal = historyView === HISTORY_VIEW_JOURNAL
   const searchedQuery = useDebouncedValue(query, SEARCH_DEBOUNCE_MS)
@@ -225,6 +227,7 @@ export const HistoryList = memo(function HistoryList({ entries, folders, actions
   const totalCalls = useMemo(() => totalCallsOf(entries), [entries])
 
   const isSearching = searchedQuery.trim() !== "" || Object.entries(NO_FILTERS).some(([name, none]) => filters[name] !== none)
+  const isEmptySearch = foundCount === 0 && isSearching
   const tabStop = tabStopOf(order, focusedId)
   const tabStopIndex = useMemo(() => rows.findIndex((row) => row.key === tabStop), [rows, tabStop])
 
@@ -256,6 +259,11 @@ export const HistoryList = memo(function HistoryList({ entries, folders, actions
   }, [])
   const openMenu = useCallback((target, position) => setMenu({ target, position }), [])
   const closeMenu = useCallback(() => setMenu(null), [])
+  const clearFilters = () => {
+    restoreFocusRef.current = true
+    setQuery("")
+    setFilters(NO_FILTERS)
+  }
 
   const showMore = () => {
     setPendingFocus(shown.length)
@@ -276,6 +284,14 @@ export const HistoryList = memo(function HistoryList({ entries, folders, actions
     if (row) row.focus()
     else if (isFocusLost()) focusPane(PANE_SIDEBAR)
   }, [pendingFocus])
+
+  useLayoutEffect(() => {
+    if (isEmptySearch || !restoreFocusRef.current) return
+    restoreFocusRef.current = false
+    if (!isFocusLost()) return
+    if (!isJournal && tabStop) requestFocus(tabStop)
+    else focusPane(PANE_SIDEBAR)
+  }, [isEmptySearch])
 
   const enterResultsOnArrow = (event) => {
     if (event.key !== "ArrowDown" || !tabStop) return
@@ -337,12 +353,24 @@ export const HistoryList = memo(function HistoryList({ entries, folders, actions
       )}
 
       <div className={cn("min-h-0 flex-1", !isVirtual && "overflow-y-auto")}>
-        {foundCount === 0 && (
+        {isEmptySearch && (
+          <EmptyState
+            icon={Search}
+            title={TREE_TEXT.noResultsTitle}
+            description={HISTORY_TEXT.noMatches}
+            action={
+              <Button size="sm" variant="outline" onClick={clearFilters}>
+                {HISTORY_TEXT.calls.clearFilters}
+              </Button>
+            }
+          />
+        )}
+        {foundCount === 0 && !isSearching && (
           <FeatureEmpty
-            surface={isSearching ? undefined : "history"}
-            icon={isSearching ? Search : Clock}
-            title={isSearching ? TREE_TEXT.noResultsTitle : HISTORY_TEXT.emptyTitle}
-            description={isSearching ? HISTORY_TEXT.noMatches : HISTORY_TEXT.emptyDescription}
+            surface="history"
+            icon={Clock}
+            title={HISTORY_TEXT.emptyTitle}
+            description={HISTORY_TEXT.emptyDescription}
           />
         )}
         {foundCount > 0 && isJournal && (
