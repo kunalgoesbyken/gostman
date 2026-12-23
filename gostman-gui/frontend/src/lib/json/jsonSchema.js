@@ -1,5 +1,5 @@
 import { SCHEMA_TEXT } from '../request/checksText'
-import { isPlainObject, lookup, parseJSON } from '../dataUtils'
+import { isEqual, isPlainObject, lookup, parseJSON } from '../dataUtils'
 import { FORMAT_CHECKS } from './schemaFormats'
 
 const MAX_DEPTH = 96
@@ -22,16 +22,6 @@ const TYPE_CHECKS = {
 }
 
 export const isSchemaType = (type) => Object.hasOwn(TYPE_CHECKS, type)
-
-function isEqual(first, second) {
-  if (first === second) return true
-  if (Array.isArray(first) && Array.isArray(second)) {
-    return first.length === second.length && first.every((item, index) => isEqual(item, second[index]))
-  }
-  if (!isPlainObject(first) || !isPlainObject(second)) return false
-  const keys = Object.keys(first)
-  return keys.length === Object.keys(second).length && keys.every((key) => Object.hasOwn(second, key) && isEqual(first[key], second[key]))
-}
 
 function decodeToken(token) {
   try {

@@ -33,6 +33,8 @@ export function registerRetry(key, retry) {
 
 export const retrySaves = () => retries.forEach((retry) => retry())
 
+export const settleSaves = () => Promise.all([...retries.values()].map((retry) => retry()))
+
 window.addEventListener('beforeunload', (event) => {
   if (!isUnsaved()) return
   event.preventDefault()

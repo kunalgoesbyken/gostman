@@ -340,6 +340,7 @@ export function LoadedWorkspace({ backend, onBack }) {
   useEffect(watchPaneFocus, [])
   useEffect(returnFocusFromClosedSidebar, [])
   useEffect(() => actions.storage?.followDisk(), [actions])
+  useEffect(() => actions.otherTabs?.follow(), [actions])
   useEffect(() => actions.storage?.followReach(), [actions])
   useEffect(() => watchRemovedSecrets(useAppStore, backend.forgetSecrets), [backend])
   useEffect(() => watchLoads(useAppStore), [])

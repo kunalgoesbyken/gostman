@@ -31,6 +31,7 @@
     "tabsNotStoredNoUsage": "Your open tabs and their unsaved changes could not be stored, so they will be gone after a reload. Make the body smaller, or save the request and close its tab.",
     "tabsNotStoredUsage": "Your open tabs and their unsaved changes could not be stored, so they will be gone after a reload. Gostman uses {{usage}} of the {{quota}} this browser allows for this site. If that is far from full, the disk itself is nearly full. Make the body smaller, or save the request and close its tab.",
     "tabsNotStored": "Your open tabs and their unsaved changes could not be stored, so they will be gone after a reload. The storage for open tabs holds only a few megabytes, and a very large body fills it. Make the body smaller, or save the request and close its tab.",
+    "otherTabFailed": "Could not load the changes made in another tab of Gostman. Reload this tab to see them.",
     "tabsUnreadable": "The open tabs saved in this browser could not be read.",
     "databaseUnavailable": "This browser's database, where your Gostman data is kept, could not be opened. Close other Gostman tabs or restart the browser, then try again.",
     "damagedDataKeptDatabase": "The saved data in this browser could not be read, so the app started empty. The unreadable copy was kept in this browser's IndexedDB, in the \"gostman\" database, under \"{{key}}\".",
