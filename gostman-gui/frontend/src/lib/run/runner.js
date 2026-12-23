@@ -14,6 +14,7 @@ import { RUNNER_TEXT } from './runnerText'
 import { incompleteTextOf } from '../response/responseError'
 import { environmentFor, variableTextFor } from '../../store/selectors'
 import { pause } from '../dataUtils'
+import { keepingToken } from './keepToken'
 
 const BODY_LIMIT = 64 * 1024
 const BASE64 = 'base64'
@@ -149,6 +150,7 @@ const inStartingEnvironment = (state) => (request) => ({ ...request, givenEnviro
 
 export function createRunner(backend, execute, state, sink = storeSink(state)) {
   const folderPath = folderPathOf(state)
+  const executeKeepingToken = keepingToken(execute, state)
   let current = null
   let sequence = 0
   let lastRun = null
@@ -172,7 +174,7 @@ export function createRunner(backend, execute, state, sink = storeSink(state)) {
     sequence += 1
     const sendId = `run-${sequence}`
     run.sendIds.add(sendId)
-    const outcome = await execute(withRunStreamBudget(request), sendId, run.prompts)
+    const outcome = await executeKeepingToken(withRunStreamBudget(request), sendId, run.prompts)
     run.sendIds.delete(sendId)
     if (outcome.skipped) return skipped(request, outcome.skipped, folderPath, outcome.tests.flow)
     const result = runResult(request, outcome, iteration, folderPath)

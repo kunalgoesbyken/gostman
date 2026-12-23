@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/kunalgoesbyken/gostman/locales"
+	"github.com/kunalgoesbyken/gostman/loopback"
 	"github.com/kunalgoesbyken/gostman/workspace"
 )
 
@@ -78,7 +79,7 @@ func (c *collector) noteScriptHosts() {
 	}
 	known := strings.ToLower(collectionAddressText(collection))
 	for _, called := range c.scriptHosts {
-		if !strings.Contains(known, called.host) {
+		if !loopback.IsName(called.host) && !strings.Contains(known, called.host) {
 			c.warn(RemarkScripts, locales.New(locales.ImporterScriptSendHost, locales.Params{"host": called.host, "names": locales.Unit(called.places)}))
 		}
 	}

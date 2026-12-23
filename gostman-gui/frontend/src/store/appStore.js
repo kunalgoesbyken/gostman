@@ -13,7 +13,8 @@ import { ENVIRONMENT_TEXT } from '../lib/variables/environmentText'
 import { REACH_IDLE } from '../lib/storage/unsavedEdits'
 import { DEFAULT_SETTINGS, normalizeSettings } from '../lib/auth/network'
 import { AUTH_INHERIT, AUTH_NONE, inheritedAuthLayer, isBlankScope, normalizeFolder, normalizeScopeSettings, updatedScope } from '../lib/request/inheritance'
-import { normalizeRequest } from '../lib/request/request'
+import { AUTH_OAUTH2, normalizeRequest } from '../lib/request/request'
+import { isSameSignIn } from '../lib/auth/oauth'
 import { knownSecretPaths, untouchedPaths, withoutAuthSecrets } from '../lib/auth/authSecrets'
 import { openableRequest } from '../lib/request/links'
 import { LINK_TEXT } from '../lib/tree/treeText'
@@ -167,6 +168,11 @@ const startingAuth = (state, folderId) => {
   const source = inheritedAuthLayer(state, folderId)
   return source && source.settings.auth.type !== AUTH_NONE ? { auth: { type: AUTH_INHERIT } } : {}
 }
+
+const withStartingAuth = (tabs, state) => tabs.map((tab) => {
+  const { auth } = tab === FIRST_TAB ? startingAuth(state, tab.request.folderId) : {}
+  return auth ? createTab(tab.id, { ...tab.request, auth }) : tab
+})
 
 const appendTab = (state, request, isPreview = false, historyId = '') => {
   const tab = createTab(`${TAB_ID_PREFIX}${state.nextTabId}`, request, isPreview, historyId)
@@ -498,7 +504,8 @@ export const useAppStore = create(
           const folders = asArray(data.folders).map(normalizeFolder)
           const flows = asArray(data.flows).map(normalizeFlow)
           const specs = asArray(data.specs).map(normalizeSpec)
-          const reconciled = withSavedExamples(reconcileTabs(state.tabs, state.requests, requests, folders, state.isRestricted), requests)
+          const loaded = withStartingAuth(state.tabs, { ...state, folders, collectionSettings: normalizeScopeSettings(data.collectionSettings) })
+          const reconciled = withSavedExamples(reconcileTabs(loaded, state.requests, requests, folders, state.isRestricted), requests)
           const tabs = data.restricted ? reconciled : withoutRestrictedTabResults(reconciled)
           return {
             hydrated: true,
@@ -564,6 +571,11 @@ export const useAppStore = create(
           requests: state.requests.filter((request) => request.id !== id),
           tabs: mapTabRequests(state.tabs, withoutRequestId(id)),
         })),
+        renewRequestToken: (id, signIn, token) => set((state) => {
+          const isRenewed = ({ id: requestId, auth }) => requestId === id && auth.type === AUTH_OAUTH2 && isSameSignIn(auth.oauth2, signIn)
+          const withToken = (request) => (isRenewed(request) ? { ...request, auth: { ...request.auth, oauth2: { ...request.auth.oauth2, ...token } } } : request)
+          return { requests: state.requests.map(withToken), tabs: mapTabRequests(state.tabs, withToken) }
+        }),
         patchOpenRequest: (id, changes) => set((state) => ({
           tabs: mapTabRequests(state.tabs, (request) => (request.id === id ? { ...request, ...changes } : request)),
         })),

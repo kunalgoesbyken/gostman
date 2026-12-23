@@ -278,6 +278,10 @@ func tokenFailure(response Response, payload tokenPayload) string {
 	}
 }
 
+func (c OAuth2) NeedsSignIn() bool {
+	return c.Grant == GrantAuthorizationCode || c.Grant == GrantDeviceCode || c.Grant == GrantImplicit
+}
+
 func (c OAuth2) WithoutTokens() OAuth2 {
 	c.AccessToken, c.RefreshToken, c.IDToken, c.ExpiresAt, c.TokenEnvironment = "", "", "", 0, ""
 	return c

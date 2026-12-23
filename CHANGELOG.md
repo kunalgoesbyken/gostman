@@ -77,6 +77,10 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - Importing the same Postman, OpenAPI, Insomnia, Bruno, HAR or cURL file again no longer adds a second full copy unless you choose it.
 - When the time limit ends while a response is still arriving, the message says the server was still sending. Before, it said the server had stopped.
 - `gostman load` uses the workspace you give with `--workspace`. Before, the option was ignored. ([#163](https://github.com/kunalgoesbyken/gostman/issues/163), thanks to @SleepyMoz)
+- `gostman run`, `send` and `mcp` use the token you pass with `--oauth-token-env` or `--oauth-refresh-token-env` when the stored one has expired or is refused. Before, a stored token blocked the one you passed. A stored token that still works is kept. When a collection signs in to more than one provider, a stored token is never replaced.
+- The collection Runner, monitors and flows save a renewed OAuth token on a request that has its own OAuth settings. Before, the next run failed with providers that accept each refresh token only once.
+- The first tab after a start uses the collection's authentication, like every other new request. Before, it was set to No auth.
+- Importing no longer says "Authorize again" for client credentials and password grants, which get their own token, and no longer warns about `pm.sendRequest` calls to localhost.
 
 ### Changed
 
@@ -125,6 +129,7 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - The last 10 automatic backups and the last 10 made before a restore are kept apart.
 - Web: each browser tab keeps its own open tabs and unsaved drafts. A new tab starts from the one you used last.
 - History keeps 1,000 requests by default (up to 10,000) instead of 50. Stored entries stay under 3 MB and all kept responses under 128 MB.
+- `gostman tui` keeps as many sends in its history as the desktop app's History setting (1,000 by default) instead of 50.
 
 ### Added
 

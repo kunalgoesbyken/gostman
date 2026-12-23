@@ -45,6 +45,16 @@ export const isTokenFresh = (config, now = Date.now()) => (
   sentToken(config) !== '' && (config.expiresAt === 0 || config.expiresAt - EXPIRY_MARGIN_MS > now)
 )
 
+const TOKEN_FIELDS = ['accessToken', 'refreshToken', 'idToken', 'expiresAt', 'tokenEnvironment']
+
+export const tokenFieldsOf = (config) => Object.fromEntries(TOKEN_FIELDS.map((field) => [field, config[field]]))
+
+const SIGN_IN_FIELDS = ['grant', 'authUrl', 'tokenUrl', 'deviceUrl', 'issuer', 'clientId', 'clientSecret', 'scope', 'resource', 'username', 'password']
+
+export const isSameSignIn = (config, other) => SIGN_IN_FIELDS.every((field) => (config[field] || '') === (other[field] || ''))
+
+export const hasOtherToken = (config, other) => TOKEN_FIELDS.some((field) => config[field] !== other[field])
+
 export const clearToken = (config) => ({ ...config, accessToken: '', refreshToken: '', idToken: '', expiresAt: 0, tokenEnvironment: '' })
 
 export function withToken(config, token, environmentId) {

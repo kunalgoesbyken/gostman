@@ -102,6 +102,7 @@ func (s *Session) LoadCollectionVariables(stored Collection) error {
 		return err
 	}
 	s.state.values.load(process, globals, collection)
+	s.state.common.useProviders(stored)
 	return nil
 }
 

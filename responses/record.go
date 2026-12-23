@@ -22,6 +22,8 @@ const (
 	DefaultBodyBytes  = 2 << 20
 	DefaultTotal      = 1000
 
+	DefaultHistoryEntries = 1000
+
 	appFolderName = "Gostman"
 	archiveName   = "responses"
 	inboxName     = "inbox"
