@@ -148,12 +148,24 @@ func (s Store) dropLeftovers() {
 	}
 }
 
-func ReadLimits(archive string) Limits {
+func readLimits(archive string) Limits {
 	var limits Limits
 	if data, err := os.ReadFile(filepath.Join(archive, limitsName)); err == nil {
 		_ = json.Unmarshal(data, &limits)
 	}
-	return limits.orDefaults()
+	return limits
+}
+
+func ReadLimits(archive string) Limits {
+	return readLimits(archive).orDefaults()
+}
+
+func HistoryEntries(archive string) int {
+	limits := readLimits(archive)
+	if limits.PerRequest <= 0 || limits.Total <= 0 {
+		return DefaultHistoryEntries
+	}
+	return max(limits.Total/limits.PerRequest, 1)
 }
 
 func SaveLimits(archive string, limits Limits) error {

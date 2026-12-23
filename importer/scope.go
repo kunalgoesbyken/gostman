@@ -45,9 +45,7 @@ func (c *collector) addScopedFolder(name, parentID string, settings scope) strin
 	}
 	c.scoped[id] = scopedFolder{parent: parentID, auth: settings.auth}
 	c.flagScripts(folder.Name, folder.PreScript, folder.PostScript)
-	if folder.Auth.Type == engine.AuthOAuth2 {
-		c.flag(locales.ImporterOauth, folder.Name)
-	}
+	c.flagOAuth(folder.Auth, folder.Name)
 	return id
 }
 

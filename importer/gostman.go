@@ -80,9 +80,7 @@ func (c *collector) gostmanSettings(raw json.RawMessage) {
 	settings.Auth = withoutTokens(settings.Auth)
 	c.withoutProxy(&settings.Proxy, labelOuterSettings)
 	c.flagScripts(labelOuterSettings, settings.PreScript, settings.PostScript)
-	if settings.Auth.Type == engine.AuthOAuth2 {
-		c.flag(locales.ImporterOauth, labelOuterSettings)
-	}
+	c.flagOAuth(settings.Auth, labelOuterSettings)
 	c.Settings = &settings
 }
 
@@ -136,6 +134,12 @@ func exportedVariables(raw json.RawMessage) map[string]any {
 	}
 	_ = json.Unmarshal(raw, &values)
 	return values
+}
+
+func (c *collector) flagOAuth(auth engine.Auth, owner string) {
+	if auth.Type == engine.AuthOAuth2 && auth.OAuth2.NeedsSignIn() {
+		c.flag(locales.ImporterOauth, owner)
+	}
 }
 
 func withoutTokens(auth engine.Auth) engine.Auth {
@@ -193,9 +197,7 @@ func (c *collector) gostmanRequests(raw []json.RawMessage, folders, requests idM
 		request.Auth = withoutTokens(request.Auth)
 		request.Timestamp = ""
 		c.flagScripts(request.Name, request.PreScript, request.PostScript)
-		if request.Auth.Type == engine.AuthOAuth2 {
-			c.flag(locales.ImporterOauth, request.Name)
-		}
+		c.flagOAuth(request.Auth, request.Name)
 		c.keepRequest(request)
 	}
 }
