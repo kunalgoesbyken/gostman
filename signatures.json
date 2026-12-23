@@ -31,6 +31,14 @@
       "created_at": "2026-12-01T15:27:11Z",
       "repoId": 960426118,
       "pullRequestNo": 59
+    },
+    {
+      "name": "nikitao13",
+      "id": 135228392,
+      "comment_id": 7975218770,
+      "created_at": "2026-12-23T01:39:11Z",
+      "repoId": 960426118,
+      "pullRequestNo": 248
     }
   ]
 }
