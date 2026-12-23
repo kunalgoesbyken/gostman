@@ -1,4 +1,5 @@
 import { isPlainObject } from '../dataUtils'
+import { isLocalCommand } from '../mcp/mcp'
 import { isBlankScope, lineageOf, normalizeScopeSettings } from '../request/inheritance'
 import { parseRows } from '../request/rows'
 import { collectionIdOf, joinedEnvironment } from '../variables/environmentScope'
@@ -93,9 +94,8 @@ function rawHost(text) {
 const hostFrom = (text) => parsedHost(text) || rawHost(text)
 
 function hostAt(state, request) {
-  if (!hasPlaceholder(request.url)) return hostFrom(request.url)
-  const resolved = resolveLayers(scopeLayers(state, request))
-  return hostFrom(fillPlaceholders(request.url, (name) => resolved.get(name)?.value))
+  const url = hasPlaceholder(request.url) ? resolvedText(state, request, request.url) : request.url
+  return isLocalCommand({ ...request, url }) ? url : hostFrom(url)
 }
 
 function joinedList(existing, incoming, folders, isScoped) {
