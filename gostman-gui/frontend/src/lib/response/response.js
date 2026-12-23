@@ -1,6 +1,7 @@
 import { base64ToBytes, textToBase64 } from '../base64'
 import { MCP_OK, MCP_PROTOCOL } from '../mcp/mcp'
 import { withoutBom } from '../json/bom'
+import { isLinesType, looksLikeLines, readLines } from '../json/jsonLines'
 import { LARGE_BODY_CHARS } from './largeText'
 import { ERROR_TITLES_TEXT } from './responseText'
 
@@ -146,8 +147,22 @@ function mediaKind(contentType) {
   return null
 }
 
+const linesByResponse = new WeakMap()
+
+function readResponseLines(response) {
+  if (response.error || isBase64(response) || !response.body) return null
+  if (!isLinesType(response.contentType) && (hasJsonBody(response) || !looksLikeLines(response.body))) return null
+  const lines = readLines(response.body)
+  return lines.count > 0 && lines.count >= lines.skipped.length ? lines : null
+}
+
+export function linesOf(response) {
+  if (!linesByResponse.has(response)) linesByResponse.set(response, readResponseLines(response))
+  return linesByResponse.get(response)
+}
+
 function textKind(response) {
-  if (hasJsonBody(response)) return BODY_KINDS.JSON
+  if (hasJsonBody(response) || linesOf(response)) return BODY_KINDS.JSON
   if (XML_TYPES.includes(response.contentType)) return BODY_KINDS.XML
   if (HTML_TYPES.includes(response.contentType)) return BODY_KINDS.HTML
   return BODY_KINDS.TEXT

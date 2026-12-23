@@ -34,9 +34,9 @@
     "failedOf": "The server answered {{status}}, then reading the body failed after {{received}} of {{expected}} bytes: {{detail}}",
     "failed_one": "The server answered {{status}}, then reading the body failed after {{received}} byte: {{detail}}",
     "failed_other": "The server answered {{status}}, then reading the body failed after {{received}} bytes: {{detail}}",
-    "timeoutOf": "The server answered {{status}}, then stopped after {{seconds}} s with {{received}} of {{expected}} bytes received.",
-    "timeout_one": "The server answered {{status}}, then stopped after {{seconds}} s with {{received}} byte received.",
-    "timeout_other": "The server answered {{status}}, then stopped after {{seconds}} s with {{received}} bytes received.",
+    "timeoutOf": "The server answered {{status}} and was still sending when the {{seconds}} s time limit ended, after {{received}} of {{expected}} bytes.",
+    "timeout_one": "The server answered {{status}} and was still sending when the {{seconds}} s time limit ended, after {{received}} byte.",
+    "timeout_other": "The server answered {{status}} and was still sending when the {{seconds}} s time limit ended, after {{received}} bytes.",
     "cancelledOf": "The server answered {{status}}, then the request was cancelled after {{received}} of {{expected}} bytes.",
     "cancelled_one": "The server answered {{status}}, then the request was cancelled after {{received}} byte.",
     "cancelled_other": "The server answered {{status}}, then the request was cancelled after {{received}} bytes."

@@ -45,7 +45,7 @@ import { sentViewOf } from "../../lib/response/sentView"
 import { cn } from "../../lib/utils"
 import { selectTabHistoryEntry, useAppStore } from "../../store/appStore"
 import { MIN_RESPONSE_HEIGHT_PX } from "../../lib/shell/layout"
-import { BODY_KINDS, TEXT_KINDS, bodyKind, lineCount, looksLikeJson, parseJsonBody, textBody } from "../../lib/response/response"
+import { BODY_KINDS, TEXT_KINDS, bodyKind, linesOf, lineCount, looksLikeJson, parseJsonBody, textBody } from "../../lib/response/response"
 import { lazyNamed } from '../../lib/shell/lazyNamed'
 import { responseTabs } from "./responseTabItems"
 import { LargeBodyNotice, TreeControls, viewsFor, isTextView } from "./ResponseBody"
@@ -113,9 +113,11 @@ export const ResponsePanel = memo(function ResponsePanel({ tabId, response, hist
   const [selectedKind, setSelectedKind] = useStateFor([shown], null)
   const hasResult = Boolean(shown && !shown.error)
   const detectedKind = useMemo(() => (hasResult ? bodyKind(shown) : BODY_KINDS.EMPTY), [hasResult, shown])
-  const text = detectedKind === BODY_KINDS.UNDECODABLE ? shown.body : textBody(shown)
+  const rawText = detectedKind === BODY_KINDS.UNDECODABLE ? shown.body : textBody(shown)
   const canViewAs = TEXT_KINDS.includes(detectedKind)
   const kind = canViewAs && selectedKind ? selectedKind : detectedKind
+  const lines = useMemo(() => (hasResult && kind === BODY_KINDS.JSON ? linesOf(shown) : null), [hasResult, kind, shown])
+  const text = lines ? lines.text : rawText
   const isLarge = canViewAs && kind !== BODY_KINDS.HTML && text.length > LARGE_BODY_CHARS
   const canFormat = isLarge && looksLikeJson(text)
   const json = useMemo(() => (kind === BODY_KINDS.JSON && !isLarge ? parseJsonBody(text) : null), [kind, isLarge, text])
@@ -160,13 +162,13 @@ export const ResponsePanel = memo(function ResponsePanel({ tabId, response, hist
     if (filtered) return filtered.text
     if (isFormat(view)) return binary.text ?? ''
     if (view === 'pretty') return xml ?? formatted.text ?? JSON.stringify(json, null, 2)
-    return text
-  }, [searching, view, filtered, json, text, formatted.text, binary.text])
+    return rawText
+  }, [searching, view, filtered, json, rawText, formatted.text, binary.text])
   const { matches, isPending: isCounting } = useMatches(searchText, debouncedQuery)
   const activeMatch = Math.min(matchIndex, Math.max(matches.length - 1, 0))
   const highlight = searching ? { matches, length: debouncedQuery.length, index: activeMatch } : null
   const hasFilterBar = showsBody && hasBody && view !== 'table' && (json !== null || canFormat)
-  const copyText = isFormat(view) ? binary.text ?? '' : filtered ? filtered.text : text
+  const copyText = isFormat(view) ? binary.text ?? '' : filtered ? filtered.text : rawText
   const treeValue = view === 'pretty' && formatted.text === null && !highlight ? (filtered ? filtered.value : json) : null
   const hasTree = treeValue !== null && typeof treeValue === 'object'
   const nesting = useMemo(() => (hasTree ? deepestLevel(treeValue) : 0), [hasTree, treeValue])
@@ -396,6 +398,12 @@ export const ResponsePanel = memo(function ResponsePanel({ tabId, response, hist
                 />
               )}
             </Toolbar>
+          )}
+
+          {showsBody && lines && (
+            <Notice tone={lines.skipped.length > 0 ? 'warning' : 'muted'} icon={FileText}>
+              {lines.skipped.length > 0 ? RESPONSE_TEXT.linesSkipped({ count: lines.skipped.length, first: formatNumber(lines.skipped[0]) }) : RESPONSE_TEXT.lines}
+            </Notice>
           )}
 
           {showsBody && unreadKind && (

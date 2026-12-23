@@ -7,7 +7,7 @@
   "network.dial": "{{host}} is a host name with an optional port, for example localhost:3000.",
   "advice": "Sentences inserted into the network hints above.",
   "failure": "The whole response body shown when a request fails. Keep it short and in lower case if your language allows it.",
-  "incomplete": "One sentence shown with a response whose status and headers arrived but whose body was cut off. {{status}} is the HTTP status code, for example 502. {{received}} is the number of bytes of the body that arrived and {{expected}} the number the server announced. {{seconds}} is how long the request ran before it stopped. {{detail}} is the raw error text from the system and is not translated.",
+  "incomplete": "One sentence shown with a response whose status and headers arrived but whose body was cut off. {{status}} is the HTTP status code, for example 502. {{received}} is the number of bytes of the body that arrived and {{expected}} the number the server announced. {{seconds}} is the time limit of the request in seconds, or for a response that was cancelled how long the request ran. {{detail}} is the raw error text from the system and is not translated.",
   "blocked": "Shown when the web version of Gostman refuses to call a local or private address, or when an agent session may not call a host.",
   "request": "Problems found in a request before it is sent. They are shown as the error of the response.",
   "request.variablesTooDeep": "{{example}} is the literal text of a variable placeholder, with double braces.",

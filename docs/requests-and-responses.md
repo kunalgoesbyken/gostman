@@ -374,6 +374,7 @@ The Body tab chooses a view from the response body and its `Content-Type`.
 | Response | Views |
 | --- | --- |
 | JSON | Pretty, Raw and Hex, plus Table when the body holds a list of objects |
+| JSON Lines | The same views as JSON, with the lines shown as a list. See [JSON Lines](#json-lines) |
 | XML | Pretty (indented), Raw and Hex |
 | HTML | Raw, Preview and Hex |
 | Other text | Raw and Hex |
@@ -390,6 +391,16 @@ The Body tab chooses a view from the response body and its `Content-Type`.
 - Table shows a list of objects as rows and columns. See [Table view](#table-view).
 - The HTML preview runs in a sandboxed frame without scripts, forms or navigation. Images, styles and fonts from other addresses are blocked, so a page cannot reveal your IP address or make the desktop app reach devices on your network; images and fonts written into the page as `data:` addresses still show. **Load remote content** in the notice above the preview loads them for that response only, and **Block again** switches them off. The next response starts blocked again.
 - A body over 500,000 characters is shown whole as plain text, without the tree or colours, so the window stays responsive. Only the lines on screen are drawn, and long lines are wrapped to the width of the panel. For JSON, **Format anyway** in the notice above the body pretty-prints it in the background and then offers Pretty and Raw; the rest of the app keeps working while it formats. Table is offered for a large JSON list too, as soon as the background reading finds it.
+
+### JSON Lines
+
+A body with one JSON value on each line (NDJSON, JSON Lines, `application/json-seq`) is shown as a list, so Pretty, Table, the JSONPath filter and **Format anyway** work on it. Pretty shows the lines as the items of one list, and Raw shows the body as received.
+
+- The type is taken from the `Content-Type`: `application/x-ndjson`, `application/ndjson`, `application/jsonl`, `application/x-jsonl`, `application/jsonlines`, `application/x-jsonlines`, `application/json-seq`, `application/stream+json`, or a type that ends in one of these after a plus sign. A body with a single line of that type is a list of one.
+- For any other type, such as `text/plain`, a body counts as JSON Lines only when it has at least two lines, every line except the last one is a JSON object, and the last one starts like an object. Ordinary text is left alone, and so is a body that is one JSON document.
+- Empty lines are ignored, and `\r\n` line ends work. A line that is not valid JSON, for example one cut off at the end, is left out of Pretty and Table, and a notice names the first such line. Raw still shows every line. If most lines are not valid JSON, the body is shown as text.
+- The JSONPath filter works on the list, for example `$[?(@.level=='error')]` keeps the lines whose `level` is `error`.
+- Scripts and checks still read the body of a JSON Lines response as text.
 
 ### Table view
 
