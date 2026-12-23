@@ -73,6 +73,8 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - When a missing folder comes back, Gostman no longer writes the app's old copy over files that changed meanwhile. It loads the files, or asks which should win when both sides changed.
 - A damaged data file no longer pushes good backups out, and a byte order mark at its start no longer stops the app from loading.
 - Two tabs open on the web app no longer overwrite each other's folders, requests, environments, globals, cookies, history, flows, API specs, settings or bin. Restore and Delete all data in one tab now reach the others.
+- Requests no longer disappear from History after 50.
+- Importing the same Postman, OpenAPI, Insomnia, Bruno, HAR or cURL file again no longer adds a second full copy unless you choose it.
 
 ### Changed
 
@@ -120,6 +122,7 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - Secret values are filed under a random workspace id in `gostman.yaml`, so moving or renaming a folder keeps them. Older workspaces keep working as before and get no id.
 - The last 10 automatic backups and the last 10 made before a restore are kept apart.
 - Web: each browser tab keeps its own open tabs and unsaved drafts. A new tab starts from the one you used last.
+- History keeps 1,000 requests by default (up to 10,000) instead of 50. Stored entries stay under 3 MB and all kept responses under 128 MB.
 
 ### Added
 
@@ -155,6 +158,8 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - A secret with no value on this computer is marked in the variables table, and the response names it when it was sent empty.
 - When the data file cannot be read at start, the app offers to restore the newest good backup or open the data folder.
 - Tabs of the web app share changes as you save. A change in one tab shows in the others a moment later, and their open tabs and unsaved edits stay.
+- Importing a collection you already have asks whether to update it or add a copy, and says what would change. An update keeps your changes and deletes nothing. Scripts, sign-in settings, headers, and variables or addresses that would change where your requests go are applied only if you say so.
+- The History list says how many requests are kept, and when it is full.
 
 ## [1.34.1] - 2026-12-17
 

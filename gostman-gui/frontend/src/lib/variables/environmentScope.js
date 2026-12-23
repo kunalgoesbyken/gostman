@@ -6,7 +6,12 @@ export const holdsCollections = (workspacePath) => workspacePath === ''
 
 const asShared = (environment) => ({ ...environment, folderId: SHARED })
 
-const byIdOf = (folders) => new Map(folders.map((folder) => [folder.id, folder]))
+const indexes = new WeakMap()
+
+const byIdOf = (folders) => {
+  if (!indexes.has(folders)) indexes.set(folders, new Map(folders.map((folder) => [folder.id, folder])))
+  return indexes.get(folders)
+}
 
 function folderIdsUp(byId, folderId) {
   const chain = []
@@ -17,6 +22,10 @@ function folderIdsUp(byId, folderId) {
 const scopeOf = (environment, byId) => (environment.folderId && byId.has(environment.folderId) ? environment.folderId : SHARED)
 
 export const isScoped = (environment, folders) => scopeOf(environment, byIdOf(folders)) !== SHARED
+
+export const joinedEnvironment = (environments, candidate, folders) => (
+  environments.find((environment) => environment.name === candidate.name && isSameScope(environment, candidate, folders))
+)
 
 export const isSameScope = (first, second, folders) => {
   const byId = byIdOf(folders)

@@ -7,8 +7,8 @@ const TEXT_FIELDS = [
   'extractors', 'assertions', 'examples', 'preScript', 'postScript', 'grpcMethod', 'grpcMessage', 'grpcProtos', 'grpcImportRoots',
   'mcpMethod', 'mcpTool', 'mcpArguments', 'socketProtocol', 'socketMessages', 'notes', 'jsonDepth', 'defaultView',
 ]
-const PAIR_FIELDS = ['headers', 'queryParams', 'vars']
-const EMPTY_PAIRS = ['', '{}', '[]']
+export const PAIR_FIELDS = ['headers', 'queryParams', 'vars']
+export const EMPTY_PAIRS = ['', '{}', '[]']
 
 const BLANK_REQUEST = normalizeRequest()
 

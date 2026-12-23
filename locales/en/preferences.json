@@ -193,11 +193,11 @@
     "moveViewDown": "Move {{name}} down",
     "textScaleHint": "Scales the interface and its input fields. The window zoom is applied on top of this size: a base of {{size}} px shows as {{zoomed}} px at 125% zoom.",
     "editorFontSizeHint": "Code editors, in pixels. It does not follow Text size, and the window zoom is applied on top of it.",
-    "historyEntriesHint": "The oldest request leaves the history when another one is sent.",
+    "historyEntriesHint": "How many different requests the history keeps, as long as they take less than {{size}} together. The oldest request leaves the history when another one is sent after that.",
     "historyCallsHint": "Each send of the same request is added to its timeline, with the time, status, duration and size.",
     "requests": "requests",
     "calls": "calls",
-    "keptResponsesHint": "The status, headers, body and timing of the newest sends of each request. Older responses are deleted while their calls stay in History, and Clear history deletes them all.",
+    "keptResponsesHint": "The status, headers, body and timing of the newest sends of each request. Older responses are deleted while their calls stay in History, and Clear history deletes them all. All kept responses together stay under {{size}}, and the oldest go first.",
     "keptResponseMegabytesHint": "A larger response keeps its status, headers and timing without the body.",
     "responses": "responses",
     "megabytes": "MB"
