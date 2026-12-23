@@ -33,6 +33,7 @@ const (
   gostman send [flags] <request>
   gostman send [flags] <METHOD> <url>
   gostman load <export.json | workspace folder> --request <name> [flags]
+  gostman load --workspace <path> --request <name> [flags]
   gostman load [flags] <METHOD> <url>
   gostman mcp [flags]
   gostman changes [workspace folder] [flags]
@@ -344,8 +345,10 @@ load
   generated again for every request. Only target systems you own or have
   permission to test.
 
+  --workspace <path>    workspace folder or export file, instead of giving it
+                        first
   --request <name>      saved request (id, name or Folder/Name) of the workspace
-                        or export file given first
+                        or export file given first or with --workspace
   <METHOD> <url>        a request that is not saved; -H, --header and -d, --data
                         describe it as for send
   --concurrency <n>     simultaneous requests (default 10, at most 500)

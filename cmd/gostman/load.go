@@ -64,6 +64,18 @@ func parseLoading(arguments []string) (loading, error) {
 	parsed.positional = positional
 	parsed.given = map[string]bool{}
 	flags.Visit(func(set *flag.Flag) { parsed.given[set.Name] = true })
+
+	if parsed.workspace != "" {
+		switch len(parsed.positional) {
+		case 0:
+			parsed.positional = []string{parsed.workspace}
+		case adHocArguments:
+			return parsed, errors.New("--workspace names a workspace folder; do not also give a method and a url")
+		default:
+			return parsed, errors.New("name the workspace once, either first or with --workspace")
+		}
+	}
+
 	return parsed, parsed.validate()
 }
 

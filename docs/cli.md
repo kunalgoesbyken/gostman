@@ -331,6 +331,7 @@ For a flow, 0 means it reached its end or an End step marked passed, and a failu
 
 ```bash
 gostman load orders-api --request "Orders/List" --concurrency 20 --duration 30s
+gostman load --workspace orders-api --request "Orders/List" --concurrency 20 --duration 30s
 gostman load --concurrency 50 --requests 5000 GET https://example.com/health
 ```
 
