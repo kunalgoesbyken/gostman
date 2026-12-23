@@ -222,7 +222,11 @@ const changesActive = (local, incoming, reach) => {
   const before = normalizeRequest(local)
   const after = normalizeRequest(incoming)
   const known = changedVariables(before.vars, after.vars).some((name) => reach.namesOf(local).has(name))
-  const flags = { variables: known, address: reach.addressChanges(local, incoming) }
+  const flags = {
+    variables: known,
+    headers: JSON.stringify(parseRows(before.headers)) !== JSON.stringify(parseRows(after.headers)),
+    address: reach.addressChanges(local, incoming),
+  }
   return [...new Set(Object.values(HELD_REQUEST_FIELDS)), ...Object.keys(flags)].filter((label) => (
     label in flags
       ? flags[label]
