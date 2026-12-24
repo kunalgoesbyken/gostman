@@ -8,9 +8,20 @@ The extension does four things: a **Send** lens above each request file, a **Req
 
 - VS Code 1.85 or later, or a compatible editor such as VSCodium or Cursor.
 - The Gostman command line. Downloads are on the [releases page](https://github.com/kunalgoesbyken/gostman/releases); see [Command line](cli.md). The extension starts `gostman` from the PATH; when it is not there, it also looks in `GOBIN`, the `bin` folder of each `GOPATH` entry and `~/go/bin` (where `go install` puts it), on macOS and Linux in `/opt/homebrew/bin`, `/usr/local/bin` and `~/.local/bin`, and on Windows in the `cli` folder of the Gostman installer (`%LOCALAPPDATA%\Programs\Gostman\cli` or `%ProgramFiles%\Gostman\Gostman\cli`). Anywhere else, set `gostman.path` to its full path.
-- A collection: a folder that holds `gostman.yaml`. Create one with `gostman init`, or with **Gostman: Create a collection in this folder**, or open a folder you already use in the desktop app.
+- A collection: a folder that holds `gostman.yaml`. Create one with `gostman init`, or with **Gostman: Create a collection in this folder**, or open a folder you already use in the desktop app. To start from another tool, see [Import from another tool](#import-from-another-tool); a Bruno folder works as it is, see [Bruno folders](#bruno-folders).
 
-Install the extension from the [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=Gostman.gostman), or run `ext install Gostman.gostman` in the Quick Open box (`Ctrl+P`). Then open the collection folder, or a repository that holds one, with **File > Open Folder**. The extension starts when a `gostman.yaml` is anywhere in the workspace, and the status bar shows the environment on the left.
+Install the extension from the [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=Gostman.gostman), or run `ext install Gostman.gostman` in the Quick Open box (`Ctrl+P`). Then open the collection folder, or a repository that holds one, with **File > Open Folder**. The extension starts when a `gostman.yaml`, a Bruno `bruno.json` or an `opencollection.yml` is anywhere in the workspace, and the status bar shows the environment on the left. In a workspace with none of them, the Gostman icon in the activity bar starts it, and its empty view offers **Import from Postman, Bruno, Insomnia and more** and **Create a collection**.
+
+### Remote SSH, WSL and dev containers
+
+The extension declares `extensionKind: ["workspace"]`, so VS Code runs it where the folder is: on the SSH host, in the WSL distribution or in the dev container, not on the computer you sit at. VS Code runs the child processes of such an extension on the remote side too ([Supporting Remote Development](https://code.visualstudio.com/api/advanced-topics/remote-extensions)), so the `gostman` it starts must be installed there:
+
+- Install the Gostman command line inside the WSL distribution, on the SSH host or in the container image, for example with `curl -fsSL https://gostman.com/install.sh | sh` in a dev container's `postCreateCommand`. A Gostman installed on Windows or macOS does not serve a remote window, and the Windows installer folders in the list above are not searched there. The Linux folders in the list are.
+- Install the extension in the remote window too: the Extensions view shows an install button for the remote environment.
+- `gostman.path` is a machine-scoped setting: VS Code takes it from the remote machine's own settings and does not copy the one from your local settings. Set it in the remote window, under the remote tab of the Settings editor, when the CLI is not on the remote PATH.
+- The collection, the requests it sends and the files it reads are on the remote side as well. A request to `localhost` reaches the remote machine, not yours.
+
+The local-folder rule of [Limits](#limits) still applies: a remote repository opened without a folder on the remote disk is a virtual workspace.
 
 ## Collections in a workspace
 
@@ -22,6 +33,22 @@ A collection is named after its workspace folder and the path below it, such as 
 - the Send lens and **Send this request** use the collection the file is in;
 - the status bar shows the environment of the collection of the active editor;
 - the commands that run the CLI in a terminal use the collection of the active editor, and ask which collection to use when the active editor is not in one.
+
+## Import from another tool
+
+Run **Gostman: Import a collection from another tool** from the Command Palette, or choose **Import from Postman, Bruno, Insomnia and more** in the Requests view when it is empty. The command asks:
+
+1. Whether to import a file or a folder. A file is a Postman, Insomnia, Hoppscotch, Thunder Client or OpenAPI export, a HAR, an `.http` or Hurl file or a curl command; a folder is a Bruno collection, or a folder of Hurl or `.http` files. The formats are those of `gostman import`, listed in [Import, export and specs](import-export-and-specs.md).
+2. Which file or folder, in the system dialog.
+3. The folder to write the new collection to, relative to the workspace folder (`gostman` is suggested). It must be new or empty. With several workspace folders, the command asks which one first.
+
+It then runs `gostman import <source> --out <folder>` in a terminal task, so the summary and the warnings, such as a credential that was imported as plain text, are the ones the command line prints. The new collection appears in the Requests view when the CLI is done. Nothing is overwritten: a folder that already holds files is refused with the CLI's message. The command needs a folder open in VS Code.
+
+## Bruno folders
+
+`gostman run` reads a Bruno collection, a folder with `bruno.json` or `opencollection.yml`, where it is, so the extension treats such a folder as a collection and starts when the workspace holds one. Run collection, Run a folder of the collection, Send a saved request and Scan run in it, and the folder is not changed. The Requests view, the Testing view, the Send lens and the environment list read Gostman's own YAML files, so they stay empty for a Bruno folder, and **Select environment** offers only **Collection default**, which leaves `--env` out so the CLI uses the first environment. To get all of the extension, import the folder as described above and work in the imported copy.
+
+A folder that holds `gostman.yaml` is a Gostman collection even when it also holds `bruno.json`, as in the CLI. A Bruno folder with a Gostman collection somewhere below it shows both collections.
 
 ## Send a request from its file
 
@@ -75,7 +102,7 @@ The status bar item on the left shows the environment passed as `--env`; with se
 
 Each collection keeps its own choice, stored in VS Code's storage for this workspace, so it never lands in a file you commit. A collection where you have not chosen yet uses the `gostman.environment` setting, which a team can commit in `.vscode/settings.json` to share a default; when that is empty too, `--env` is left out. If the name in use is not one of the collection's environments, the status bar item turns to a warning and its tooltip says so; select another, or **Collection default**.
 
-These use the selected environment: Run collection, Run a folder, Send a saved request, Run a flow, the Send lens and the Test Explorer. Scan, Lint, Create a collection and Open the documentation take none.
+These use the selected environment: Run collection, Run a folder, Send a saved request, Run a flow, the Send lens and the Test Explorer. Scan, Lint, Create a collection, Import and Open the documentation take none.
 
 ## Commands
 
@@ -92,6 +119,7 @@ Open the Command Palette (`Ctrl+Shift+P`) and type `Gostman`. Commands that do n
 | Lint an OpenAPI spec | `gostman lint <file>`; also in the Explorer context menu of `.yaml`, `.yml` and `.json` files |
 | Scan the collection for leaked secrets | `gostman scan .`; see [Runner, load and scan](runner-load-and-scan.md) |
 | Create a collection in this folder | `gostman init .` in the workspace folder, asking which one when there are several; in a folder that already holds files, the collection goes in a new `gostman` folder, which the extension finds |
+| Import a collection from another tool | asks for a file or a folder and the new folder, then `gostman import <source> --out <folder>`; see [Import from another tool](#import-from-another-tool) |
 | Open the documentation | opens https://gostman.com/docs |
 
 ## Settings

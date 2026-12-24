@@ -120,7 +120,16 @@ function withoutSharedIds(tree) {
   return tree;
 }
 
+async function holdsManifest(root) {
+  try {
+    return (await fs.promises.stat(path.join(root, MANIFEST))).isFile();
+  } catch {
+    return false;
+  }
+}
+
 async function readCollection(root) {
+  if (!(await holdsManifest(root))) return [];
   return withoutSharedIds(await readFolder(root, [], true));
 }
 

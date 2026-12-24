@@ -12,9 +12,13 @@ The extension calls the Gostman command line, so a request or a run in VS Code g
 
 Install the Gostman CLI. The extension starts `gostman` from the PATH, or from `GOBIN`, `GOPATH/bin` or `~/go/bin` where `go install` puts it (and `/opt/homebrew/bin`, `/usr/local/bin` or `~/.local/bin` on macOS and Linux, or the `cli` folder of the Gostman installer on Windows); anywhere else, set `gostman.path` to the full path. Downloads: https://github.com/kunalgoesbyken/gostman/releases
 
+In Remote SSH, WSL and dev containers the extension runs on the remote side (`extensionKind` is `workspace`), so install the CLI there, not on your own computer, and set `gostman.path` in the remote window's settings when it is not on the remote PATH.
+
 ## Collections
 
 A collection is a folder that holds `gostman.yaml`. The extension finds every collection in every workspace folder, at its root or up to four folders below it, such as the `gostman` folder that `gostman init` creates in a repository. Hidden folders, `node_modules`, `bower_components`, `vendor` and `__pycache__` are skipped. With several collections, the Testing view shows one item per collection, the status bar shows the environment of the active editor's collection, and the commands use that collection or ask which one. The extension does not run in virtual workspaces.
+
+A Bruno folder (`bruno.json` or `opencollection.yml`) is a collection too: Run collection, Run a folder, Send a saved request and Scan run in it as they are. Its requests are not listed in the Requests or Testing view; import it with **Gostman: Import a collection from another tool** to get those. The same command imports Postman, Insomnia, OpenAPI, HAR, `.http` and Hurl files, and it is offered in the empty Requests view.
 
 ## Send from the file
 
@@ -45,6 +49,7 @@ Open the Command Palette and type `Gostman`.
 | Lint an OpenAPI spec | `gostman lint <file>`, also in the Explorer context menu |
 | Scan the collection for leaked secrets | `gostman scan .` |
 | Create a collection in this folder | `gostman init .` |
+| Import a collection from another tool | `gostman import <file or folder> --out <folder>` |
 
 The commands that are not the lens or the Testing view show their output in a terminal named after the collection. Create a collection in this folder asks for the workspace folder when there are several. Every command line the extension starts, and what the CLI printed to stderr, is logged in the **Gostman** output channel.
 

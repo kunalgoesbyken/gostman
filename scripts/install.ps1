@@ -1,3 +1,20 @@
+function Get-GostmanSignatureState {
+    param([string]$SumsPath, [string]$SignaturePath, [string]$KeyPath)
+    $ErrorActionPreference = 'Continue'
+    $key = @('-----BEGIN PUBLIC KEY-----', 'MCowBQYDK2VwAyEA5e0+9VQInC8EZ0N7vi1bvTtIm67KEGYXuz8U0C4syy8=', '-----END PUBLIC KEY-----')
+    [IO.File]::WriteAllText($KeyPath, (($key -join "`n") + "`n"))
+    foreach ($candidate in @(Get-Command openssl -CommandType Application -All -ErrorAction SilentlyContinue)) {
+        $output = & $candidate.Source pkeyutl -verify -pubin -inkey $KeyPath -rawin -in $SumsPath -sigfile $SignaturePath 2>&1 | Out-String
+        if ($LASTEXITCODE -eq 0) {
+            return 'verified'
+        }
+        if ($output -match 'Signature Verification Failure') {
+            return 'wrong'
+        }
+    }
+    return 'unchecked'
+}
+
 function Get-GostmanArch {
     $name = $null
     try {
@@ -90,6 +107,7 @@ function Get-GostmanFreeAside {
 }
 
 function Install-Gostman {
+    $unsignedVersion = '1.15.0'
     $ErrorActionPreference = 'Stop'
     $ProgressPreference = 'SilentlyContinue'
     [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
@@ -129,6 +147,28 @@ function Install-Gostman {
             Invoke-WebRequest -UseBasicParsing -Uri "$base/SHA256SUMS" -OutFile (Join-Path $work 'SHA256SUMS')
         } catch {
             throw "Could not download $base/SHA256SUMS. $($_.Exception.Message)"
+        }
+
+        $signaturePath = Join-Path $work 'SHA256SUMS.sig'
+        $hasSignature = $true
+        try {
+            Invoke-WebRequest -UseBasicParsing -Uri "$base/SHA256SUMS.sig" -OutFile $signaturePath
+        } catch {
+            if ($version.TrimStart('v') -ne $unsignedVersion) {
+                throw "Could not download $base/SHA256SUMS.sig, so it is not certain who made this release. Nothing was installed. $($_.Exception.Message)"
+            }
+            $hasSignature = $false
+            Write-Host "$unsignedVersion was released without a signature, so only the checksum was checked."
+        }
+        if ($hasSignature) {
+            $signature = Get-GostmanSignatureState -SumsPath (Join-Path $work 'SHA256SUMS') -SignaturePath $signaturePath -KeyPath (Join-Path $work 'release-key.pem')
+            if ($signature -eq 'wrong') {
+                throw 'SHA256SUMS is not signed with the Gostman release key. Nothing was installed.'
+            } elseif ($signature -eq 'verified') {
+                Write-Host 'Checked the signature of SHA256SUMS'
+            } else {
+                Write-Host 'No openssl 3 or later was found, so the signature of SHA256SUMS was not checked. Only the checksum was.'
+            }
         }
 
         $expected = Get-GostmanExpectedHash -SumsPath (Join-Path $work 'SHA256SUMS') -Name $asset

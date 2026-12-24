@@ -101,11 +101,44 @@ runs:
         else
           url="$base/download/v${GOSTMAN_VERSION#v}/$asset"
         fi
+        case "${GOSTMAN_VERSION#v}" in
+          1.[0-9].* | 1.1[0-4].*) has_sums=no; has_signature=no ;;
+          1.15.0) has_sums=yes; has_signature=no ;;
+          *) has_sums=yes; has_signature=yes ;;
+        esac
         dest="$RUNNER_TEMP/gostman-bin"
         mkdir -p "$dest"
         curl --fail --silent --show-error --location --output "$dest/$asset" "$url"
         sums_status=$(curl --silent --show-error --location --output "$dest/SHA256SUMS" --write-out '%{http_code}' "${url%/*}/SHA256SUMS")
         if [ "$sums_status" = 200 ]; then
+          signature=unchecked
+          sig_status=$(curl --silent --show-error --location --output "$dest/SHA256SUMS.sig" --write-out '%{http_code}' "${url%/*}/SHA256SUMS.sig")
+          if [ "$sig_status" = 200 ]; then
+            printf '%s\n' '-----BEGIN PUBLIC KEY-----' 'MCowBQYDK2VwAyEA5e0+9VQInC8EZ0N7vi1bvTtIm67KEGYXuz8U0C4syy8=' '-----END PUBLIC KEY-----' > "$dest/release-key.pem"
+            for openssl_command in openssl /opt/homebrew/opt/openssl@3/bin/openssl; do
+              command -v "$openssl_command" > /dev/null || continue
+              if verdict=$("$openssl_command" pkeyutl -verify -pubin -inkey "$dest/release-key.pem" -rawin -in "$dest/SHA256SUMS" -sigfile "$dest/SHA256SUMS.sig" 2>&1); then
+                signature=verified
+                break
+              fi
+              case "$verdict" in
+                *"Signature Verification Failure"*) signature=wrong; break ;;
+              esac
+            done
+          elif [ "$has_signature" = yes ]; then
+            echo "::error::Could not download SHA256SUMS.sig (HTTP $sig_status), so it is not certain who made this release."
+            exit 1
+          else
+            echo "::notice::This release was made without a signature, so only the checksum was checked."
+          fi
+          if [ "$signature" = wrong ]; then
+            echo "::error::SHA256SUMS of this release is not signed with the Gostman release key."
+            exit 1
+          elif [ "$signature" = verified ]; then
+            echo "Checked the signature of SHA256SUMS."
+          elif [ "$sig_status" = 200 ]; then
+            echo "::notice::No openssl 3 or later was found on this runner, so the signature of SHA256SUMS was not checked. Only the checksum was."
+          fi
           if command -v sha256sum > /dev/null; then
             actual=$(sha256sum "$dest/$asset" | cut -d' ' -f1)
           else
@@ -120,8 +153,8 @@ runs:
             echo "::error::$asset does not match SHA256SUMS (expected $expected, got $actual)."
             exit 1
           fi
-        elif [ "$GOSTMAN_VERSION" = latest ]; then
-          echo "::error::Could not download SHA256SUMS of the latest release (HTTP $sums_status)."
+        elif [ "$has_sums" = yes ]; then
+          echo "::error::Could not download SHA256SUMS of this release (HTTP $sums_status)."
           exit 1
         else
           echo "::warning::This release has no SHA256SUMS (HTTP $sums_status), so $asset was not verified."

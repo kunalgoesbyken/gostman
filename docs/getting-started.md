@@ -129,7 +129,26 @@ sha256sum --ignore-missing -c SHA256SUMS
 
 It prints `Gostman-linux-amd64.deb: OK` for a file that matches. On macOS, run `shasum -a 256 Gostman-darwin-universal.dmg` and compare the result with the line for that file in `SHA256SUMS`. On Windows, in PowerShell, `(Get-FileHash .\Gostman-windows-amd64-user.exe).Hash` must equal the line for that file in `SHA256SUMS`.
 
-`SHA256SUMS.sig` is an Ed25519 signature of `SHA256SUMS`; the public key is in [`gostman-gui/release-key.pub`](https://github.com/kunalgoesbyken/gostman/blob/main/gostman-gui/release-key.pub). The desktop app checks it before it installs an update.
+### Check the signature
+
+A checksum shows that a file arrived whole. It does not show who published `SHA256SUMS`, because it is downloaded from the same place as the file. `SHA256SUMS.sig` is an Ed25519 signature of `SHA256SUMS`, made when the release is built with a private key that is kept as a secret of the build. The public key is in [`gostman-gui/release-key.pub`](https://github.com/kunalgoesbyken/gostman/blob/main/gostman-gui/release-key.pub), and the desktop app has a copy that it checks before it installs an update.
+
+The install scripts and the GitHub Action check the signature too when they find `openssl` 3 or later (also Homebrew's `openssl@3`). They stop when the signature does not match or `SHA256SUMS.sig` cannot be downloaded. Every release since 1.15.1 has one. Without an `openssl` that can check it, they say so and go on with the checksum alone. Windows PowerShell has no built-in Ed25519 check, so `install.ps1` needs an `openssl.exe` on the PATH, such as the one that comes with Git for Windows.
+
+To check by hand, download `SHA256SUMS` and `SHA256SUMS.sig` of the release (here 1.35.0), and save the key as a PEM file. `openssl` cannot read `release-key.pub` as it is: the PEM is the same key with a fixed 12-byte header in front.
+
+```bash
+curl -fsSLO https://github.com/kunalgoesbyken/gostman/releases/download/v1.35.0/SHA256SUMS
+curl -fsSLO https://github.com/kunalgoesbyken/gostman/releases/download/v1.35.0/SHA256SUMS.sig
+cat > release-key.pem <<'PEM'
+-----BEGIN PUBLIC KEY-----
+MCowBQYDK2VwAyEA5e0+9VQInC8EZ0N7vi1bvTtIm67KEGYXuz8U0C4syy8=
+-----END PUBLIC KEY-----
+PEM
+openssl pkeyutl -verify -pubin -inkey release-key.pem -rawin -in SHA256SUMS -sigfile SHA256SUMS.sig
+```
+
+It prints `Signature Verified Successfully`. A `SHA256SUMS` or a `SHA256SUMS.sig` that was changed prints `Signature Verification Failure` instead, and `openssl` exits with 1. Any other message, such as an unknown option `-rawin`, means this `openssl` is too old (it must be 3.0 or later). To see that the key is the one in the repository, build the PEM from the file: `printf -- '-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA%s\n-----END PUBLIC KEY-----\n' "$(tr -d '[:space:]' < release-key.pub)"`. Then run `sha256sum --ignore-missing -c SHA256SUMS` as above, in the folder with the files you downloaded.
 
 ## Use it from an editor or a coding agent
 
