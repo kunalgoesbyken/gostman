@@ -175,7 +175,19 @@ func (c *collector) httpBody(request *parts, body, contentType string, graphQL b
 	if body == "" {
 		return
 	}
-	if reference, isFile := fileReferencePath(body); isFile {
+	reference, isFile := fileReferencePath(body)
+	call := fileCall
+	if strings.HasPrefix(strings.TrimSpace(body), "<@") {
+		call = templateCall
+	}
+	if text, readable := c.fileBody(call, reference); isFile && readable {
+		request.body, request.bodyType = text, inlineBodyType(httpBodyType(text, contentType))
+		if strings.EqualFold(strings.TrimSpace(contentType), engine.DefaultContentTypes[request.bodyType]) {
+			request.headers = withoutContentType(request.headers)
+		}
+		return
+	}
+	if isFile {
 		request.body = objectJSON(map[string]string{"fileName": baseName(reference)})
 		request.bodyType, request.needsFiles = engine.BodyBinary, true
 		return

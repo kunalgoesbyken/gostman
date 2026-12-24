@@ -132,11 +132,11 @@ Kept as written and listed in the summary with their line, so you can rewrite th
 
 ## From newman run to gostman run
 
-`gostman run` takes the folder that `gostman import` wrote, or a Gostman export, not the Postman file. It runs every request, including those in nested folders. It exits 0 when everything passed, 1 when a check failed, 2 when the command or input is wrong and 3 when a request got no response.
+`gostman run` takes the Postman collection file as it is, converted in memory and nothing written (see [Running a file from another tool](cli.md#running-a-file-from-another-tool)), the folder that `gostman import` wrote, or a Gostman export. It runs every request, including those in nested folders. It exits 0 when everything passed, 1 when a check failed, 2 when the command or input is wrong and 3 when a request got no response.
 
 | `newman run` | `gostman run` |
 | --- | --- |
-| `newman run collection.json -e staging.json` | Put both files in a folder and run `gostman import postman-files --out api` once, then `gostman run api --env Staging` |
+| `newman run collection.json -e staging.json` | `gostman run collection.json --env-file staging.json`, or import once with `gostman import postman-files --out api` and run `gostman run api --env Staging` |
 | `--folder Orders` | `--folder Orders`, with a folder name or a path such as `Shop/Orders`. The import puts every folder under one named after the collection |
 | `--env-var key=value`, `--global-var key=value` | `--var key=value`, or `--var-from-env NAME` to read the value from the process environment |
 | `-d users.csv`, `--iteration-data users.json` | `--data users.csv` or `--data users.json` |

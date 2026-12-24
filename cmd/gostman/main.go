@@ -26,7 +26,7 @@ const (
 	flagParseError = "parse error"
 	usageHint      = `Run "gostman help" to see the commands and flags.`
 	usage          = `Usage:
-  gostman run <export.json | workspace folder | Bruno folder> [flags]
+  gostman run <export.json | workspace folder | Bruno folder | Postman, Insomnia, .http or .hurl file> [flags]
   gostman flow run <name | flow.yaml> [--workspace <folder | export.json>] [flags]
   gostman flow list [--workspace <folder | export.json>] [--json]
   gostman history [workspace folder | export.json] [flags]
@@ -57,7 +57,8 @@ const (
 run
   Run every request of a Gostman export or workspace folder in order, with its
   scripts, checks, extraction rules, cookies and OAuth 2 tokens. A Bruno
-  collection folder (bruno.json or opencollection.yml) is converted in memory.
+  collection folder (bruno.json or opencollection.yml), a Postman collection,
+  an Insomnia export and a .http, .rest or .hurl file are converted in memory.
 
   --env <name>          environment to use (default: the first one); in an
                         export with environments per collection, each
@@ -154,8 +155,9 @@ run
                         (comma list, repeatable)
   --exclude-tags <a,b>  skip requests with any of these tags (comma list,
                         repeatable); combines with --folder, --only and --tags
-  --env-file <file>     read KEY=value lines as variables (--var wins); they
-                        count as secret for --redact
+  --env-file <file>     read KEY=value lines, or a Postman environment file,
+                        as variables (--var wins); they count as secret for
+                        --redact
   --reporter <format[:file]>
                         text, json, junit, html or markdown (default text);
                         with :file the report goes to that file (repeatable,
@@ -312,8 +314,9 @@ send
 
   <request>             id, name or Folder/Name of a saved request
   <METHOD> <url>        a request that is not saved
-  --workspace <path>    workspace folder or export file (default: the current
-                        folder when it is a workspace)
+  --workspace <path>    workspace folder, export file or a Postman, Insomnia,
+                        .http or .hurl file (default: the current folder when
+                        it is a workspace)
   --env, --allow-protected, --var, --var-from-env, --env-file, --timeout,
   --insecure, --allow-files, --allow-aws-profiles
                         as for run
@@ -333,7 +336,9 @@ send
   --no-prompt           as for run: do not ask for {{?name}} values
   --json                print one JSON document: the summary with the body in
                         body.text and its encoding (utf8 or base64) in
-                        body.encoding
+                        body.encoding, and a timings object with the dnsMs,
+                        connectMs, tlsMs, firstByteMs and downloadMs of the
+                        phases that happened
   --reveal              print secret values and credentials as they are, for
                         example a token for the next command; anything that
                         reads the output sees them, so keep it out of logs

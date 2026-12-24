@@ -38,9 +38,9 @@ What happens depends on what you open:
 | Another file inside a workspace | Opens the workspace and says the file is not a request in it |
 | A workspace folder, a folder inside one, or a repository root whose collection is in its `gostman` folder | Opens the workspace |
 | A file outside any workspace (Postman, OpenAPI, Insomnia, HAR, a Gostman export) | Shows the import review: what was found, and nothing is added until you choose **Import** |
-| A folder that is not a workspace, a file that does not exist, a file that is not text or is over 10 MB | A short message; nothing is created or changed |
+| A folder that is not a workspace, a file that does not exist, a file that is not text or is over 128 MB | A short message; nothing is created or changed |
 
-A folder you did not create opens with its scripts, OAuth 2.0 settings, local MCP commands and file reads switched off, exactly as with **Open folder**. A folder is never turned into a workspace from the file manager; use **Open folder** for that. If Gostman is already running, the window comes forward and takes the item; opening several files at once queues them. Up to 20 items are taken from one launch.
+A folder you did not create opens with its scripts, OAuth 2.0 settings, local MCP commands and file reads switched off, exactly as with **Open folder**. A folder is never turned into a workspace from the file manager; use **Open folder** for that. If Gostman is already running, the window comes forward and takes the item; opening several files at once queues them. Up to 20 items are taken from one launch, and the files that Gostman reads for the import review add up to 128 MB for that launch, the same limit as the Import dialog; a file that would go over it gets a short message, so open it on its own.
 
 ## Examples and the mock server (desktop)
 

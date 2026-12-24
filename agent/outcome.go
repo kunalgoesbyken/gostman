@@ -69,6 +69,7 @@ type Outcome struct {
 	CookiesSet   []string              `json:"cookiesSet,omitempty"`
 	VariablesSet []string              `json:"variablesSet,omitempty"`
 	Body         BodySummary           `json:"body"`
+	Timings      *Timings              `json:"timings,omitempty"`
 	Simulated    *engine.Simulated     `json:"simulated,omitempty"`
 	Proxy        *engine.ProxyDecision `json:"proxy,omitempty"`
 	Text         string                `json:"-"`
@@ -199,6 +200,7 @@ func (c *Client) Exchange(ctx context.Context, listed runner.Listed, view View) 
 		Logs:         result.Logs,
 		CookiesSet:   cookieNames(response.Cookies),
 		VariablesSet: changedNames(before, c.session.Variables()),
+		Timings:      timingsOf(response.Timeline),
 		Simulated:    response.Simulated,
 		Proxy:        response.Proxy,
 	}

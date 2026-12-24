@@ -219,8 +219,8 @@ func (r *runFlags) finish(path string) (invocation, error) {
 		return parsed, errors.New("--folder, --data, --iterations, --row, --row-label, --parallel, --only, --tags, --exclude-tags, --bail, --delay and --retry do not apply to a flow")
 	case (parsed.coverage || parsed.minCoverage != 0) && parsed.contract == "":
 		return parsed, errors.New("--coverage and --min-coverage need --contract <spec>, the OpenAPI spec whose operations are counted")
-	case parsed.options.UpdateSnapshots && !isFolder(path):
-		return parsed, errors.New("--update-snapshots rewrites request files, so it needs a workspace folder to run, not an export file")
+	case parsed.options.UpdateSnapshots && !workspace.IsWorkspace(path):
+		return parsed, errors.New("--update-snapshots rewrites request files, so it needs a workspace folder to run, not an export, a Bruno folder or a file that is read in memory")
 	case parsed.options.UpdateSnapshots && parsed.flow != "":
 		return parsed, errors.New("--update-snapshots does not apply to a flow")
 	case parsed.monitor.repeating() && r.timeout == engine.NoTimeoutMs:
