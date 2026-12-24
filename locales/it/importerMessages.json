@@ -96,7 +96,6 @@
   "unitTestTarget": "Lo unit test \"{{suite}}\" / \"{{name}}\" non ha alcuna richiesta nell'importazione ed è stato escluso.",
   "bufReflection": "{{names}} carica i suoi servizi da un registro di schemi Buf, cosa che Gostman non fa; aggiungi i file .proto oppure usa la server reflection.",
   "socketIoArguments": "{{names}} ha messaggi Socket.IO con più di un argomento. Gostman invia un solo argomento, quindi è stato conservato solo il primo.",
-  "oauthAudience": "{{names}} imposta un'audience OAuth 2.0, che Gostman non invia. Aggiungila come parametro della richiesta del token sul tuo provider, se ne ha bisogno.",
   "andMore_one": "{{names}} e altri {{count}}",
   "andMore_many": "{{names}} e altri {{count}}",
   "andMore_other": "{{names}} e altri {{count}}",

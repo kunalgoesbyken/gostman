@@ -229,6 +229,7 @@ func concealAuth(auth engine.Auth) engine.Auth {
 			*secret.Value = hiddenValue(*secret.Value)
 		}
 	}
+	auth.OAuth2.Params = concealJSON(auth.OAuth2.Params, nil)
 	return auth
 }
 

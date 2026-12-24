@@ -998,6 +998,7 @@ export namespace engine {
 	    refreshToken: string;
 	    expiresAt: number;
 	    resource: string;
+	    params: string;
 	    issuer: string;
 	    deviceUrl: string;
 	    sendIdToken: boolean;
@@ -1026,6 +1027,7 @@ export namespace engine {
 	        this.refreshToken = source["refreshToken"];
 	        this.expiresAt = source["expiresAt"];
 	        this.resource = source["resource"];
+	        this.params = source["params"];
 	        this.issuer = source["issuer"];
 	        this.deviceUrl = source["deviceUrl"];
 	        this.sendIdToken = source["sendIdToken"];

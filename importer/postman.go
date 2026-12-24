@@ -443,7 +443,7 @@ func (c *collector) postmanAuth(auth map[string]any, owner string) (engine.Auth,
 	case engine.AuthOAuth1:
 		return postmanOAuth1(fields), true
 	case engine.AuthOAuth2:
-		return c.postmanOAuth2(fields, owner), true
+		return c.postmanOAuth2(fields, postmanParams(auth, kind), owner), true
 	case engine.AuthJWT:
 		return postmanJWT(fields), true
 	case engine.AuthEdgeGrid:
@@ -488,17 +488,21 @@ func postmanOAuth1(fields map[string]string) engine.Auth {
 	}}
 }
 
-func (c *collector) postmanOAuth2(fields map[string]string, owner string) engine.Auth {
+func (c *collector) postmanOAuth2(fields map[string]string, params oauthParams, owner string) engine.Auth {
 	if token := strings.TrimSpace(fields["accessToken"]); isVariableOnly(token) {
 		return postmanTokenAuth(token, fields)
 	} else if token != "" {
 		c.flag(locales.ImporterOauthPasted, owner)
 	}
+	grant := postmanGrant(fields["grant_type"])
+	params.audience(grant, fields["audience"])
+	c.flagDroppedParams(params, owner)
 	auth, ok := oauth2Auth(oauth2Fields{
-		Grant: postmanGrant(fields["grant_type"]), AuthURL: fields["authUrl"], TokenURL: fields["accessTokenUrl"],
+		Grant: grant, AuthURL: fields["authUrl"], TokenURL: fields["accessTokenUrl"],
 		ClientID: fields["clientId"], ClientSecret: fields["clientSecret"], Scope: fields["scope"],
 		Username: fields["username"], Password: fields["password"], CallbackURL: fields["redirect_uri"],
 		PKCE: fields["grant_type"] == "authorization_code_with_pkce", SecretInBody: fields["client_authentication"] == "body",
+		Resource: fields["resource"], Params: params.rows,
 	})
 	if !ok {
 		c.warnOnce(RemarkOAuth, unsupportedGrant(fields["grant_type"]))

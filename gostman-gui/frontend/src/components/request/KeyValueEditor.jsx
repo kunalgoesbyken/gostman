@@ -18,6 +18,7 @@ import { cn } from "../../lib/utils"
 export const PLAIN_COLUMNS = "grid-cols-[1.5rem_minmax(0,1fr)_minmax(0,1fr)_1.75rem]"
 export const HEADER_COLUMNS = "grid-cols-[1.5rem_minmax(0,1fr)_minmax(0,1fr)_1.75rem_1.75rem]"
 const TYPED_COLUMNS = "grid-cols-[1.5rem_minmax(0,1fr)_5rem_minmax(0,1.5fr)_1.75rem]"
+const PLACED_COLUMNS = "grid-cols-[1.5rem_minmax(0,1fr)_minmax(0,1fr)_minmax(0,11rem)_1.75rem]"
 
 export const ROW_GRID = "grid items-center gap-x-2"
 export const ROW_STACK = "flex flex-col gap-1"
@@ -25,18 +26,21 @@ export const ROW_TOGGLE = "justify-start"
 
 const MIN_BULK_LINES = 6
 
-const draftRow = (typed, fileRows) => (fileRows ? asFileRow({ key: "", enabled: true }) : { key: "", value: "", enabled: true, ...(typed && { type: ROW_TEXT }) })
+const draftRow = (typed, fileRows, placements) => (
+  fileRows ? asFileRow({ key: "", enabled: true }) : { key: "", value: "", enabled: true, ...(typed && { type: ROW_TEXT }), ...(placements && { in: placements.fallback }) }
+)
 
 const asTextRow = ({ key, enabled }) => ({ key, value: "", enabled, type: ROW_TEXT })
 const asFileRow = ({ key, enabled }) => ({ key, value: "", enabled, type: ROW_FILE, ...EMPTY_ATTACHMENT })
 
-function ColumnLabels({ columns, typed, secrecy, keyLabel, valueLabel }) {
+function ColumnLabels({ columns, typed, secrecy, placements, keyLabel, valueLabel }) {
   return (
     <div className={cn(ROW_GRID, "h-6", columns)}>
       <span />
       <SectionLabel>{keyLabel}</SectionLabel>
       {typed && <SectionLabel>{TEXT.type}</SectionLabel>}
       <SectionLabel>{valueLabel}</SectionLabel>
+      {placements && <SectionLabel>{placements.label}</SectionLabel>}
       {secrecy && <span />}
       <span />
     </div>
@@ -77,7 +81,7 @@ function ValueCell({ row, label, suggest, onChange }) {
 
 const sameRowProps = ({ row: before, ...beforeRest }, { row: after, ...afterRest }) => shallow(before, after) && shallow(beforeRest, afterRest)
 
-const Row = memo(function Row({ row, index, columns, typed, secrecy, isDraft, keyLabel, valueLabel, suggestions, onChange, onReplace, onRemove }) {
+const Row = memo(function Row({ row, index, columns, typed, secrecy, placements, isDraft, keyLabel, valueLabel, suggestions, onChange, onReplace, onRemove }) {
   const change = (patch) => onChange(index, patch)
   return (
     <div role="group" aria-label={isDraft ? TEXT.newRow : TEXT.row(index + 1)} className={cn(ROW_GRID, columns, !row.enabled && "opacity-50")}>
@@ -108,6 +112,11 @@ const Row = memo(function Row({ row, index, columns, typed, secrecy, isDraft, ke
         </Select>
       )}
       <ValueCell row={row} label={valueLabel} suggest={suggestions && ((text) => suggestions.values(row.key, text))} onChange={change} />
+      {placements && (
+        <Select value={row.in || placements.fallback} onChange={(event) => change({ in: event.target.value })} aria-label={placements.label}>
+          {placements.options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+        </Select>
+      )}
       {secrecy && <SecrecyToggle row={row} isDraft={isDraft} onChange={change} />}
       <IconButton label={TEXT.removeRow} icon={X} onClick={() => onRemove(index)} className={cn(isDraft && "invisible")} />
     </div>
@@ -142,9 +151,9 @@ export function BulkEditor({ rows, keyLabel, onChange }) {
   )
 }
 
-function TableEditor({ rows, typed, secrecy, fileRows, keyLabel, valueLabel, suggestions, onChange }) {
-  const columns = typed ? TYPED_COLUMNS : secrecy ? HEADER_COLUMNS : PLAIN_COLUMNS
-  const shown = [...rows, draftRow(typed, fileRows)]
+export function TableEditor({ rows, typed, secrecy, fileRows, placements, keyLabel, valueLabel, suggestions, onChange }) {
+  const columns = placements ? PLACED_COLUMNS : typed ? TYPED_COLUMNS : secrecy ? HEADER_COLUMNS : PLAIN_COLUMNS
+  const shown = [...rows, draftRow(typed, fileRows, placements)]
   const latest = useRef(null)
   latest.current = { shown, fileRows, onChange }
 
@@ -158,7 +167,7 @@ function TableEditor({ rows, typed, secrecy, fileRows, keyLabel, valueLabel, sug
 
   return (
     <>
-      <ColumnLabels columns={columns} typed={typed} secrecy={secrecy} keyLabel={keyLabel} valueLabel={valueLabel} />
+      <ColumnLabels columns={columns} typed={typed} secrecy={secrecy} placements={placements} keyLabel={keyLabel} valueLabel={valueLabel} />
       <div className={ROW_STACK}>
         {shown.map((row, index) => (
           <Row
@@ -168,6 +177,7 @@ function TableEditor({ rows, typed, secrecy, fileRows, keyLabel, valueLabel, sug
             columns={columns}
             typed={typed}
             secrecy={secrecy}
+            placements={placements}
             isDraft={index === rows.length}
             keyLabel={keyLabel}
             valueLabel={valueLabel}

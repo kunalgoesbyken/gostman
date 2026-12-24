@@ -96,7 +96,7 @@ var flagKinds = map[locales.Code]string{
 	locales.ImporterForeignCalls:    RemarkScripts,
 	locales.ImporterHttpHandlerFile: RemarkScripts,
 	locales.ImporterOauth:           RemarkOAuth,
-	locales.ImporterOauthAudience:   RemarkOAuth,
+	locales.ImporterOauthParams:     RemarkOAuth,
 	locales.ImporterOauthPasted:     RemarkOAuth,
 	locales.ImporterProxy:           RemarkProxy,
 }

@@ -181,9 +181,24 @@ OAuth 2.0 has these fields:
 - Username and Password, for the Password grant only.
 - Send credentials in: Basic auth header or Request body, for every grant except Implicit.
 - Use PKCE, for Authorization code only.
+- Resource: the address of the API the token is for ([RFC 8707](https://www.rfc-editor.org/rfc/rfc8707)). It goes on the authorization request and on every request to the token endpoint.
+- Extra parameters: rows of name, value and **Send in** for the values a provider asks for besides the standard ones, such as `audience` on Auth0, Azure AD, Okta or Keycloak. **Add audience** adds a row with that name. See below.
 - Header prefix.
 - Send the ID token instead of the access token: sends the OpenID Connect ID token the provider returned, for APIs that expect it. The provider returns one when the scope includes `openid`.
 - Access token, or ID token when the option above is on.
+
+Each extra parameter row has a name, a value and a place to send it in. The value accepts `{{variables}}` like the other fields, a row can be switched off with its checkbox, and an empty value is sent as an empty value.
+
+| Send in | What it does |
+| --- | --- |
+| Authorization URL | A query parameter of the sign-in address. For Authorization code and Implicit. A new row starts here for those grants. |
+| Token request body | A field of the form body of the request that asks for a token: client credentials, password, the code exchange, the device authorization request and its polling. A new row starts here for the other grants. |
+| Token request header | A header on every request to the token endpoint, including renewals. |
+| Refresh request body | A field of the form body of the request that renews a token with a refresh token. |
+
+A row for a request the grant never makes is ignored. Each parameter name may appear once in a request (RFC 6749 sections 3.1 and 3.2), so a row whose name Gostman already sends in the same request, such as `state`, `redirect_uri`, `code_challenge`, `client_id` in the body, `grant_type`, or `scope` and `resource` when their own fields are filled in, is refused with a message before anything is sent. Remove the row, or clear the matching field. Two rows with the same name are refused too, except `resource`, which RFC 8707 allows to repeat. A name written as a variable is compared after it is filled in, and a parameter typed into the Authorization URL counts too. A header row cannot replace `Accept`, `Content-Type` or the `Authorization` header that carries the client credentials, and a header name or value with a line break or other control character is refused. Two requests that differ in an extra parameter keep separate tokens, so two requests with different audiences never share one.
+
+A row whose name looks like a credential, such as `client_secret` or `api_key`, is treated like a secret header: the secret scan flags a typed value, exports and shares replace or warn about it, and agents never see it. Put it in a secret variable and use `{{name}}`.
 
 Get token requests a token and Clear token removes it. The panel shows whether a token exists and when it expires. For Authorization code and Implicit, the panel waits for you to finish signing in in your browser, and Cancel stops the wait. In the web version the sign-in opens in a pop-up; if you close it before you finish, choose Cancel. For Device code, the panel shows a code and a link to the provider's sign-in page; open it on any device, enter the code, and the token arrives when you finish. Cancel stops the wait. For the callback address to register with your provider, see [Scripts and checks](scripting-and-settings.md#oauth-20-callback).
 

@@ -96,7 +96,7 @@ func (c *collector) openScope(ctx treeContext, item map[string]any, label locale
 	inherited.headers = openRows(described["headers"])
 	inherited.vars = openRows(described["variables"])
 	if auth := described["auth"]; auth != nil {
-		if converted, ok := c.openAuth(auth); ok {
+		if converted, ok := c.openAuth(auth, label.String()); ok {
 			inherited.auth = &converted
 		}
 	}
@@ -179,7 +179,7 @@ func (c *collector) openRequest(ctx treeContext, name, location string, item map
 		return
 	}
 	if auth := described["auth"]; text(auth) != engine.AuthInherit {
-		converted, supported := c.openAuth(auth)
+		converted, supported := c.openAuth(auth, name)
 		request.auth = c.checkedAuth(name, converted, supported)
 	}
 	c.build(request, folderID)
@@ -294,7 +294,7 @@ func (c *collector) openExtractors(name string, actions any) string {
 	return jsonList(extractors)
 }
 
-func (c *collector) openAuth(value any) (engine.Auth, bool) {
+func (c *collector) openAuth(value any, label string) (engine.Auth, bool) {
 	auth := object(value)
 	kind := text(auth["type"])
 	if auth == nil {
@@ -315,12 +315,12 @@ func (c *collector) openAuth(value any) (engine.Auth, bool) {
 	case engine.AuthAWSV4:
 		return awsAuth(field("accessKeyId"), field("secretAccessKey"), field("sessionToken"), field("region"), field("service")), true
 	case engine.AuthOAuth2:
-		return openOAuth2(auth)
+		return c.openOAuth2(auth, label)
 	}
 	return engine.Auth{}, false
 }
 
-func openOAuth2(auth map[string]any) (engine.Auth, bool) {
+func (c *collector) openOAuth2(auth map[string]any, label string) (engine.Auth, bool) {
 	credentials := object(auth["credentials"])
 	owner := object(auth["resourceOwner"])
 	grant := text(auth["flow"])
@@ -329,12 +329,15 @@ func openOAuth2(auth map[string]any) (engine.Auth, bool) {
 	}
 	pkce := object(auth["pkce"])
 	token := object(auth["tokenConfig"])
+	params := openParams(auth)
+	c.flagDroppedParams(params, label)
 	return oauth2Auth(oauth2Fields{
 		Grant: grant, AuthURL: text(auth["authorizationUrl"]), TokenURL: text(auth["accessTokenUrl"]),
 		ClientID: text(credentials["clientId"]), ClientSecret: text(credentials["clientSecret"]), Scope: text(auth["scope"]),
 		Username: text(owner["username"]), Password: text(owner["password"]), CallbackURL: text(auth["callbackUrl"]),
 		HeaderPrefix: text(object(token["placement"])["header"]), PKCE: pkce != nil && !flag(pkce["disabled"]),
 		SecretInBody: text(credentials["placement"]) != basicAuthHeader, SendIDToken: text(token["source"]) == idTokenSource,
+		Params: params.rows,
 	})
 }
 

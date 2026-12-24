@@ -1,5 +1,6 @@
 import { buildCollectionTree, collectRequests, foldersIn, ROOT_ID } from '../tree/collectionTree'
 import { isSecretField, SCHEMES } from '../auth/authSchemes'
+import { secretParamValues } from '../auth/oauthParams'
 import { isPlainObject, parseJSON } from '../dataUtils'
 import { parseExamples } from '../request/examples'
 import { detachLinks } from '../request/links'
@@ -138,6 +139,7 @@ const hasLiteralSchemeSecret = (auth) => Object.values(SCHEMES).some(({ section,
 const hasLiteralCredentials = ({ auth }) => (
   AUTH_SECRET_FIELDS.some((field) => isLiteralSecret(auth[field]))
   || OAUTH_SECRET_FIELDS.some((field) => isLiteralSecret(auth.oauth2[field]))
+  || secretParamValues(auth.oauth2).some(isLiteralSecret)
   || hasLiteralSchemeSecret(auth)
 )
 

@@ -40,6 +40,7 @@ type OAuth2 struct {
 	RefreshToken     string `json:"refreshToken"`
 	ExpiresAt        int64  `json:"expiresAt"`
 	Resource         string `json:"resource"`
+	Params           string `json:"params"`
 	Issuer           string `json:"issuer"`
 	DeviceURL        string `json:"deviceUrl"`
 	SendIDToken      bool   `json:"sendIdToken"`

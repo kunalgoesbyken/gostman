@@ -250,6 +250,7 @@ func writeBrunoAuth(w *bruWriter, auth engine.Auth, mode string) {
 		w.dict("auth:apikey", []bruEntry{entry("key", auth.Key), entry("value", auth.Value), entry("placement", placement)})
 	case engine.AuthOAuth2:
 		w.dict("auth:oauth2", oauth2Entries(auth.OAuth2))
+		writeBrunoParams(w, auth.OAuth2.Params)
 	}
 }
 

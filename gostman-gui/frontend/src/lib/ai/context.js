@@ -1,5 +1,6 @@
 import { SCHEMES, isSecretField } from '../auth/authSchemes'
 import { AUTH_SECRET_FIELDS, OAUTH2_SECRET_FIELDS } from '../auth/authSecrets'
+import { secretParamValues } from '../auth/oauthParams'
 import { isPlainObject, parseJSON } from '../dataUtils'
 import { isFileRow, parseRows } from '../request/rows'
 import { textBody } from '../response/response'
@@ -146,7 +147,7 @@ const schemeSecrets = (auth) => Object.values(SCHEMES).flatMap(({ section, field
 ))
 
 const authSecrets = (auth) => (
-  isPlainObject(auth) ? [...fieldValues(auth, AUTH_SECRET_FIELDS), ...fieldValues(auth.oauth2, OAUTH2_SECRET_FIELDS), ...schemeSecrets(auth)] : []
+  isPlainObject(auth) ? [...fieldValues(auth, AUTH_SECRET_FIELDS), ...fieldValues(auth.oauth2, OAUTH2_SECRET_FIELDS), ...secretParamValues(auth.oauth2), ...schemeSecrets(auth)] : []
 )
 
 export const requestSecrets = (request, lineage = []) => [request.auth, ...lineage.map(({ settings }) => settings.auth)].flatMap(authSecrets)

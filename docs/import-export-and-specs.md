@@ -188,6 +188,8 @@ The **Export** tab previews the content, shows how many requests, folders and en
 
 [Linked requests](collections-and-git.md#link-a-request-in-another-place) are written as links only by the Gostman format, and only when their source is in the same export. Every other format, and a Gostman export of one request, a shared folder or a collection that leaves the source outside, writes the link as a full copy of the source request under the link's name. A link whose source is missing is left out, and the export names it.
 
+The extra parameters of OAuth 2.0 are kept by the Gostman, Postman and Bruno exports (`authRequestParams`, `tokenRequestParams` and `refreshRequestParams` in Postman, the `additional_params` blocks in Bruno). A row sent as a token request header is written for both the token and the refresh request.
+
 Headers set on a folder or on the collection are kept by every export. Postman, OpenAPI, HAR, curl script, .http and Hurl have no place for headers on a folder, so the export writes the inherited headers into each request that gets them, and the summary says how many requests received them. A header a request sets itself, or switches off, wins over the folder's the way it does when you send the request; in OpenAPI, HAR, .http and Hurl exports the inherited sign-in settings are written into the requests as well.
 
 Gostman, OpenAPI and Bruno exports keep request tags. Bruno only reads tags made of letters, digits, `_` and `-`, so other tags, such as ones with spaces, are left out of a Bruno export.

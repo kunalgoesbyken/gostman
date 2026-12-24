@@ -9,6 +9,7 @@ const text = messages('oauth', english, (t) => ({
       deviceUrlPlaceholder: 'https://provider.example.com/device/code',
       tokenUrlPlaceholder: 'https://provider.example.com/token',
       scopePlaceholder: 'read write',
+      resourcePlaceholder: 'https://api.example.com',
       headerPrefixPlaceholder: 'Bearer',
       callbackTitle: (url) => t('oauth.fields.callbackTitle', { url }),
     },

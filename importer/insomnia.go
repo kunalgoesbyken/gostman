@@ -719,11 +719,10 @@ func (s *insomniaImport) convertAuth(auth map[string]any, kind, name string) (en
 			KeyID: value("keyId"), PrivateKey: value("privateKey"), Claims: value("additionalClaims"),
 		}), true
 	case engine.AuthOAuth2:
-		if value("audience") != "" {
-			s.c.flag(locales.ImporterOauthAudience, name)
-		}
+		var params oauthParams
+		params.audience(strings.ToLower(strings.TrimSpace(value("grantType"))), value("audience"))
 		return oauth2Auth(oauth2Fields{
-			Grant: value("grantType"), AuthURL: value("authorizationUrl"), TokenURL: value("accessTokenUrl"),
+			Params: params.rows, Grant: value("grantType"), AuthURL: value("authorizationUrl"), TokenURL: value("accessTokenUrl"),
 			ClientID: value("clientId"), ClientSecret: value("clientSecret"), Scope: value("scope"),
 			Username: value("username"), Password: value("password"), CallbackURL: value("redirectUrl"),
 			HeaderPrefix: value("tokenPrefix"), Resource: value("resource"),

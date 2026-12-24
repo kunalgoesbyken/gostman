@@ -125,7 +125,7 @@
   "unitTestTarget": "Unit test \"{{suite}}\" / \"{{name}}\" has no request in the import and was left out.",
   "bufReflection": "{{names}} loads its services from a Buf schema registry, which Gostman does not; add the .proto files or use server reflection.",
   "socketIoArguments": "{{names}} has Socket.IO messages with more than one argument. Gostman sends one argument, so only the first was kept.",
-  "oauthAudience": "{{names}} sets an OAuth 2.0 audience, which Gostman does not send. Add it as a token request parameter on your provider if it needs one.",
+  "oauthParams": "{{names}} sets OAuth 2.0 parameters that Gostman cannot send: a query string on the token URL, a header on the authorization request, or a header only on the refresh request. Those were left out; the other parameters came across.",
   "andMore_one": "{{names}} and {{count}} more",
   "andMore_other": "{{names}} and {{count}} more",
   "insomniaCertificates_one": "\"{{name}}\" lists {{count}} CA certificate path, which were not imported. Add them under Network settings, or pass --cacert to gostman run.",

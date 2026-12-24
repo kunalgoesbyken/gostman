@@ -128,6 +128,9 @@ func StartAuthorization(config OAuth2, variables string) (Authorization, error) 
 		query.Set("code_challenge", base64.RawURLEncoding.EncodeToString(challenge[:]))
 		query.Set("code_challenge_method", challengeMethodS256)
 	}
+	if err := addAuthorizeParams(query, config, substitute); err != nil {
+		return Authorization{}, err
+	}
 	target.RawQuery = query.Encode()
 	started.URL = target.String()
 	return started, nil
@@ -138,7 +141,11 @@ func FetchToken(ctx context.Context, exchange TokenExchange, policy Policy) Toke
 	if err != nil {
 		return Token{Error: err.Error()}
 	}
-	response := Send(ctx, tokenRequest(exchange, fields), policy)
+	request, err := tokenRequest(exchange, fields)
+	if err != nil {
+		return Token{Error: err.Error()}
+	}
+	response := Send(ctx, request, policy)
 	if problem, failed := response.problem(); failed {
 		return Token{Error: problem, Localized: response.blockedMessage()}
 	}
@@ -190,7 +197,7 @@ func grantFields(exchange TokenExchange) ([]row, error) {
 	}
 }
 
-func tokenRequest(exchange TokenExchange, fields []row) Request {
+func tokenRequest(exchange TokenExchange, fields []row) (Request, error) {
 	config := exchange.Config
 	isRefresh := fields[0].Value == grantRefreshToken
 	if config.Scope != "" && !isRefresh && config.Grant != GrantAuthorizationCode && config.Grant != GrantDeviceCode {
@@ -199,19 +206,23 @@ func tokenRequest(exchange TokenExchange, fields []row) Request {
 	if config.Resource != "" {
 		fields = append(fields, field("resource", config.Resource))
 	}
-	return clientRequest(exchange, config.TokenURL, fields)
+	kind := kindToken
+	if isRefresh {
+		kind = kindRefresh
+	}
+	return clientRequest(exchange, config.TokenURL, fields, kind)
 }
 
-func clientRequest(exchange TokenExchange, address string, fields []row) Request {
+func clientRequest(exchange TokenExchange, address string, fields []row, kind requestKind) (Request, error) {
 	config := exchange.Config
 	request := Request{
 		Method:    http.MethodPost,
 		URL:       address,
-		Headers:   encodeRows([]row{field("Accept", contentTypeJSON)}),
 		BodyType:  BodyForm,
 		Variables: exchange.Variables,
 		Options:   exchange.Options.withProxyFrom(exchange.Inherited),
 	}
+	headers := []row{field(headerAccept, contentTypeJSON)}
 	if config.CredentialsIn == credentialsInBody || config.ClientSecret == "" {
 		fields = append(fields, field("client_id", config.ClientID))
 		if config.ClientSecret != "" {
@@ -220,8 +231,13 @@ func clientRequest(exchange TokenExchange, address string, fields []row) Request
 	} else {
 		request.Auth = Auth{Type: AuthBasic, Username: config.ClientID, Password: config.ClientSecret}
 	}
+	fields, headers, err := withExtraParams(exchange, kind, fields, headers, request.Auth.Type == AuthBasic)
+	if err != nil {
+		return Request{}, err
+	}
 	request.Body = encodeRows(fields)
-	return request
+	request.Headers = encodeRows(headers)
+	return request, nil
 }
 
 func readToken(response Response, now time.Time) Token {

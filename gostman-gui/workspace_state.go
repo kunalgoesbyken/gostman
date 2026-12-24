@@ -29,7 +29,11 @@ type oauthTokens struct {
 
 func issuerOf(request Request) string {
 	config := request.Auth.OAuth2
-	identity := strings.Join([]string{request.URL, config.TokenURL, config.AuthURL, config.ClientID}, "\n")
+	parts := []string{request.URL, config.TokenURL, config.AuthURL, config.ClientID}
+	if config.Params != "" {
+		parts = append(parts, config.Params)
+	}
+	identity := strings.Join(parts, "\n")
 	digest := sha256.Sum256([]byte(identity))
 	return hex.EncodeToString(digest[:])
 }

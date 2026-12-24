@@ -20,6 +20,7 @@
       "username": "Username",
       "password": "Password",
       "scope": "Scope",
+      "resource": "Resource",
       "credentialsIn": "Send credentials in",
       "credentialsHeader": "Basic auth header",
       "credentialsBody": "Request body",
@@ -28,6 +29,18 @@
       "sendIdToken": "Send the ID token instead of the access token",
       "accessToken": "Access token",
       "idToken": "ID token"
+    },
+    "params": {
+      "title": "Extra parameters",
+      "name": "Name",
+      "value": "Value",
+      "sendIn": "Send in",
+      "authorize": "Authorization URL",
+      "token": "Token request body",
+      "tokenHeader": "Token request header",
+      "refresh": "Refresh request body",
+      "addAudience": "Add audience",
+      "hint": "For providers that ask for more, such as audience on Auth0, Azure AD, Okta or Keycloak. Each row goes where Send in says. A name that Gostman already sends in the same request is refused, because RFC 6749 allows each parameter once."
     },
     "discover": "Discover",
     "discoverTitle": "Fill in the endpoints from the issuer's /.well-known/openid-configuration",

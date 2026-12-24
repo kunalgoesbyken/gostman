@@ -36,6 +36,12 @@ func learnAuth(guard *redact.Redactor, auth engine.Auth) {
 			guard.LearnSecret(authLabelPrefix+secret.Guard, *secret.Value)
 		}
 	}
+	auth.OAuth2.MapSecretParams(func(name, value string) string {
+		if value != "" {
+			guard.LearnSecret(authLabelPrefix+"oauth2.param."+strings.ToLower(name), value)
+		}
+		return value
+	})
 }
 
 func plainHeaders(request engine.Request) map[string]bool {
