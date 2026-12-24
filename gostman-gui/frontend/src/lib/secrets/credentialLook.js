@@ -2,6 +2,7 @@ import TOKEN_FORMATS from '../../../../../redact/token_formats.json'
 import RANDOM_VALUE from '../../../../../redact/random_value.json'
 import PLACEHOLDER_WORDS from '../../../../../scan/placeholder_words.json'
 import { isSensitiveName } from './sensitiveNames'
+import { fallbackText } from '../variables/callNames'
 
 const { minLength: MIN_RANDOM_LENGTH, maxLength: MAX_RANDOM_LENGTH, minEntropy: MIN_ENTROPY } = RANDOM_VALUE
 const MAX_CHECKED_LENGTH = 10000
@@ -12,6 +13,7 @@ const BEARER = 'bearer'
 const PRIVATE_KEY_OPENING = '-----BEGIN '
 const PRIVATE_KEY_CLOSING = 'PRIVATE KEY-----'
 const REFERENCE_OPENING = '{{'
+const REFERENCE = /\{\{([^}]*)\}\}/gu
 const URL_MARKER = '://'
 const SEPARATORS = /[\s;,]+/u
 const WRAPPERS = { '<': '>', '[': ']', '(': ')' }
@@ -80,8 +82,16 @@ const isBearerValue = (pieces, index) => (
 
 const hasPrivateKey = (value) => value.includes(PRIVATE_KEY_OPENING) && value.includes(PRIVATE_KEY_CLOSING)
 
+const hasBareReference = (value) => Array.from(value.matchAll(REFERENCE)).some(([, inner]) => fallbackText(inner) === '')
+
+function looksLikeWrittenCredential(name, value) {
+  const written = value.replace(REFERENCE, (_, inner) => ` ${fallbackText(inner)} `)
+  return !hasBareReference(value) && !written.includes(REFERENCE_OPENING) && looksLikeCredential(name, written)
+}
+
 export function looksLikeCredential(name, value) {
-  if (typeof value !== 'string' || value === '' || value.length > MAX_CHECKED_LENGTH || value.includes(REFERENCE_OPENING)) return false
+  if (typeof value !== 'string' || value === '' || value.length > MAX_CHECKED_LENGTH) return false
+  if (value.includes(REFERENCE_OPENING)) return looksLikeWrittenCredential(name, value)
   const pieces = piecesOf(value)
   if (hasPrivateKey(value) || pieces.some(isKnownToken) || pieces.some((_, index) => isBearerValue(pieces, index))) return true
   return isSensitiveName(name) && pieces.some((piece) => !isPlaceholder(piece) && looksRandom(piece))

@@ -10,6 +10,7 @@ import (
 	"unicode"
 
 	"github.com/kunalgoesbyken/gostman/engine"
+	"github.com/kunalgoesbyken/gostman/engine/fallback"
 	"github.com/kunalgoesbyken/gostman/jsonvalue"
 	"github.com/kunalgoesbyken/gostman/mcp"
 	"github.com/kunalgoesbyken/gostman/redact"
@@ -54,11 +55,12 @@ func isParameterName(name string) bool {
 	return true
 }
 
-func placeholderNames(text string) []string {
+func placeholderNames(text string, withoutDefault bool) []string {
 	var names []string
 	for _, span := range engine.PlaceholderSpans(text) {
-		name := engine.UnencodedName(strings.TrimSpace(text[span[0]+2 : span[1]-2]))
-		if _, prompted := engine.PromptName(name); prompted || strings.HasPrefix(name, dynamicPrefix) {
+		inner := engine.UnencodedName(strings.TrimSpace(text[span[0]+2 : span[1]-2]))
+		name := fallback.Variable(inner)
+		if _, prompted := engine.PromptName(name); prompted || strings.HasPrefix(name, dynamicPrefix) || (withoutDefault && fallback.Has(inner)) {
 			continue
 		}
 		if isParameterName(name) && !redact.IsSensitiveName(name) {
@@ -89,11 +91,14 @@ func addressPath(address string) string {
 	return ""
 }
 
-func parametersOf(request runner.Request) []string {
-	texts := append([]string{addressPath(request.URL), request.Body, request.GraphqlQuery, request.GraphqlVariables, request.GrpcMessage, request.McpArguments}, headerTexts(request.Headers)...)
+func parameterTexts(request runner.Request) []string {
+	return append([]string{addressPath(request.URL), request.Body, request.GraphqlQuery, request.GraphqlVariables, request.GrpcMessage, request.McpArguments}, headerTexts(request.Headers)...)
+}
+
+func parametersOf(request runner.Request, withoutDefault bool) []string {
 	var names []string
-	for _, text := range texts {
-		for _, name := range placeholderNames(text) {
+	for _, text := range parameterTexts(request) {
+		for _, name := range placeholderNames(text, withoutDefault) {
 			if !slices.Contains(names, name) {
 				names = append(names, name)
 			}
@@ -104,7 +109,7 @@ func parametersOf(request runner.Request) []string {
 
 func (d *Desk) plainParameters(request runner.Request) []string {
 	var plain []string
-	for _, name := range parametersOf(request) {
+	for _, name := range parametersOf(request, false) {
 		if !d.client.isSecretName(name) {
 			plain = append(plain, name)
 		}
@@ -210,8 +215,9 @@ func (d *Desk) expose(current scene, tags []string) ([]exposure, error) {
 			description: describeExposed(request, storedRequest(current.files, request.ID), parameters),
 			parameters:  parameters,
 		}
+		bare := parametersOf(request, true)
 		for _, name := range item.parameters {
-			if _, defined := known[name]; !defined {
+			if _, defined := known[name]; !defined && slices.Contains(bare, name) {
 				item.required = append(item.required, name)
 			}
 		}

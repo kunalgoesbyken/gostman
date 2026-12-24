@@ -7,6 +7,8 @@ import (
 	"strconv"
 	"strings"
 	"unicode"
+
+	"github.com/kunalgoesbyken/gostman/engine/fallback"
 )
 
 const (
@@ -73,11 +75,11 @@ func fillReferences(value, filler string) string {
 	var filled strings.Builder
 	for {
 		before, reference, opened := strings.Cut(value, placeholderOpen)
-		_, after, closed := strings.Cut(reference, placeholderEnd)
+		inner, after, closed := strings.Cut(reference, placeholderEnd)
 		if !opened || !closed {
 			return filled.String() + value
 		}
-		filled.WriteString(before + filler)
+		filled.WriteString(before + cmp.Or(fallback.Value(inner), filler))
 		value = after
 	}
 }

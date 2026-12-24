@@ -16,6 +16,8 @@ const (
 	ImporterEmpty                        Code = "importerMessages.empty"
 	ImporterEnvironmentExtends           Code = "importerMessages.environmentExtends"
 	ImporterExportBlanked                Code = "importerMessages.exportBlanked"
+	ImporterExportFallbackDropped        Code = "importerMessages.exportFallbackDropped"
+	ImporterExportFallbackInlined        Code = "importerMessages.exportFallbackInlined"
 	ImporterExportPlaceholders           Code = "importerMessages.exportPlaceholders"
 	ImporterExternalSecrets              Code = "importerMessages.externalSecrets"
 	ImporterFileTags                     Code = "importerMessages.fileTags"

@@ -3,6 +3,8 @@ package scan
 import (
 	"strings"
 	"unicode/utf8"
+
+	"github.com/kunalgoesbyken/gostman/engine/fallback"
 )
 
 const maxLabelLength = 32
@@ -15,11 +17,12 @@ type match struct {
 type judge func(value string) []match
 
 type delimiters struct {
-	open  string
-	close string
+	open     string
+	close    string
+	fallback func(inner string) string
 }
 
-var referenceDelimiters = []delimiters{{"{{", "}}"}, {"${", "}"}}
+var referenceDelimiters = []delimiters{{"{{", "}}", fallback.Value}, {"${", "}", nil}}
 
 func withoutReferences(text string) string {
 	for _, pair := range referenceDelimiters {
@@ -43,6 +46,12 @@ func blank(text string, pair delimiters) string {
 		}
 		out.WriteString(text[:start])
 		out.WriteByte(' ')
+		if pair.fallback != nil {
+			if written := pair.fallback(text[start+len(pair.open) : start+len(pair.open)+end]); written != "" {
+				out.WriteString(written)
+				out.WriteByte(' ')
+			}
+		}
 		text = text[start+len(pair.open)+end+len(pair.close):]
 	}
 }

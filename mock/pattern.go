@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/kunalgoesbyken/gostman/engine"
+	"github.com/kunalgoesbyken/gostman/engine/fallback"
 )
 
 const (
@@ -102,7 +103,7 @@ func parameterName(part string) (string, bool) {
 		return name, true
 	}
 	if spans := engine.PlaceholderSpans(part); len(spans) == 1 && spans[0][0] == 0 && spans[0][1] == len(part) {
-		return strings.TrimSpace(part[len(placeholderOpen) : len(part)-len(placeholderOpen)]), true
+		return fallback.Variable(strings.TrimSpace(part[len(placeholderOpen) : len(part)-len(placeholderOpen)])), true
 	}
 	if inner, ok := strings.CutPrefix(part, templateOpen); ok {
 		name, closed := strings.CutSuffix(inner, templateClose)

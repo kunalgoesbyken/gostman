@@ -1,9 +1,8 @@
 import catalogue from '../../../../../engine/variables.json'
-import { PROMPT_PREFIX, argumentOf, isEncodedName, isEncoderBase, isPromptName, splitCall, trimName } from './callNames'
+import { DYNAMIC_PREFIX, PROMPT_PREFIX, argumentOf, isEncodedName, isEncoderBase, isPromptName, splitCall, trimName } from './callNames'
 
 export { PROCESS_PREFIX } from '../scripting/scopes'
-export { PROMPT_PREFIX, isPromptName }
-export const DYNAMIC_PREFIX = '$'
+export { DYNAMIC_PREFIX, PROMPT_PREFIX, isPromptName }
 const FAKER_PREFIX = 'faker.'
 
 const DESCRIPTIONS = new Map(catalogue.variables.map(({ name, description }) => [name, description]))

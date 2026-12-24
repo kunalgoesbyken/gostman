@@ -2,6 +2,7 @@ import { callsOf } from '../response/callHistory'
 import { isSampleRequest } from './samples'
 import { isActiveAssertion, parseAssertions } from '../scripting/assertions'
 import { readStoredJSON, writeStored } from '../storage/storage'
+import { sourceName } from '../variables/callNames'
 import { findReferences } from '../variables/variables'
 import { asText, environmentEntries } from '../variables/variableScopes'
 
@@ -30,7 +31,7 @@ function setVariableNames(state) {
 
 const collectNames = (value, found) => {
   if (typeof value === 'string') {
-    if (value.includes(PLACEHOLDER_OPEN)) findReferences(value).forEach((reference) => found.add(reference.name))
+    if (value.includes(PLACEHOLDER_OPEN)) findReferences(value).forEach((reference) => found.add(sourceName(reference.name)))
   } else if (value !== null && typeof value === 'object') {
     Object.values(value).forEach((inner) => collectNames(inner, found))
   }

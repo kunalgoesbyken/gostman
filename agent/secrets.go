@@ -50,7 +50,7 @@ func secretLabel(secret engine.AuthSecret) string {
 }
 
 func isLiteral(value string) bool {
-	return value != "" && !hasPlaceholder(value)
+	return value != "" && (!hasPlaceholder(value) || len(engine.FallbackTexts(value)) > 0)
 }
 
 func headerList(raw string) []engine.HeaderEntry {
