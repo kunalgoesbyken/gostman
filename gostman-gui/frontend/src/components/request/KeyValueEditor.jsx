@@ -181,7 +181,7 @@ export function TableEditor({ rows, typed, secrecy, fileRows, placements, keyLab
   return (
     <>
       <ColumnLabels columns={columns} typed={typed} secrecy={secrecy} placements={placements} keyLabel={keyLabel} valueLabel={valueLabel} />
-      <div className={ROW_STACK}>
+      <div className={cn(ROW_STACK, (typed || placements) && "max-sm:gap-4")}>
         {shown.map((row, index) => (
           <Row
             key={index}
