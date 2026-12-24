@@ -1,4 +1,5 @@
 import { lookup } from '../dataUtils'
+import { splitFallback } from '../variables/callNames'
 import { placeholderSources } from '../variables/placeholders'
 import { CURL_FORM, CURL_RAW } from './curl'
 import { ACCESS_TOKEN, exchangeOf } from './describe'
@@ -31,6 +32,7 @@ const USERINFO_GAP = '://@'
 const SCHEME_END = '://'
 const SPARE_HEADER = { key: '', value: '' }
 const PLACEHOLDER_SPLIT = /(\{\{[^}]+\}\})/
+const PLACEHOLDER = /\{\{([^}]+)\}\}/g
 
 const blank = (text) => text.replaceAll(REDACTED, '').replaceAll(ACCESS_TOKEN, '')
 
@@ -58,32 +60,43 @@ function variablesOf(url, headers, body) {
   return Array.from(new Set(placeholderSources(text))).filter(Boolean).sort()
 }
 
+function withoutFallbacks(text, fallbacks) {
+  return text.replace(PLACEHOLDER, (placeholder, inner) => {
+    const written = splitFallback(inner)
+    if (!written) return placeholder
+    if (!fallbacks.has(written.variable)) fallbacks.set(written.variable, written.text)
+    return `{{${written.variable}}}`
+  })
+}
+
 function playgroundOf(request) {
   const exchange = exchangeOf(request)
   if (!exchange) return null
   const kind = exchange.body?.kind
   const readBody = lookup(BODY_TEXT, kind)
-  const body = readBody ? readBody(exchange.body) : ''
-  const url = blank(exchange.url).replace(USERINFO_GAP, SCHEME_END)
-  const headers = headersOf(exchange, kind)
+  const fallbacks = new Map()
+  const plain = (text) => withoutFallbacks(text, fallbacks)
+  const body = plain(readBody ? readBody(exchange.body) : '')
+  const url = plain(blank(exchange.url).replace(USERINFO_GAP, SCHEME_END))
+  const headers = headersOf(exchange, kind).map(({ key, value }) => ({ key: plain(key), value: plain(value) }))
   return {
     method: exchange.method,
     url,
     headers,
     body,
     isBodyUnsupported: Boolean(exchange.body) && !readBody,
-    variables: variablesOf(url, headers, body),
+    variables: variablesOf(url, headers, body).map((name) => ({ name, value: fallbacks.get(name) ?? '' })),
   }
 }
 
 const methodOption = (selected) => (method) => html`<option${method === selected ? ' selected' : ''}>${method}</option>`
 
-const variableField = (name) => html`<label class="try-variable"><code>${name}</code><input type="text" data-variable="${name}" placeholder="${PLAYGROUND_TEXT.variablePlaceholder}" autocomplete="off" spellcheck="false" dir="ltr"></label>`
+const variableField = ({ name, value }) => html`<label class="try-variable"><code>${name}</code><input type="text" data-variable="${name}" value="${value}" placeholder="${PLAYGROUND_TEXT.variablePlaceholder}" autocomplete="off" spellcheck="false" dir="ltr"></label>`
 
 const headerRow = ({ key, value }) => html`<div class="try-header" data-header><input type="text" data-header-name value="${key}" aria-label="${PLAYGROUND_TEXT.headerName}" autocomplete="off" spellcheck="false" dir="ltr"><input type="text" data-header-value value="${value}" aria-label="${PLAYGROUND_TEXT.headerValue}" autocomplete="off" spellcheck="false" dir="ltr"></div>`
 
-const variablesBlock = (names) => (
-  names.length === 0 ? '' : html`<h5>${PLAYGROUND_TEXT.variables}</h5><div class="try-variables">${names.map(variableField)}</div>`
+const variablesBlock = (variables) => (
+  variables.length === 0 ? '' : html`<h5>${PLAYGROUND_TEXT.variables}</h5><div class="try-variables">${variables.map(variableField)}</div>`
 )
 
 const bodyBlock = (model) => (

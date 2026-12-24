@@ -3,6 +3,7 @@
     "dynamic": "generated each time the request is sent",
     "prompt": "asked for when the request is sent",
     "undefinedName": "is not defined in the active environment",
+    "usesFallback": "Not defined, so this default is sent.",
     "resolvesTo": "resolves to",
     "through": "through {{names}}",
     "sources": {

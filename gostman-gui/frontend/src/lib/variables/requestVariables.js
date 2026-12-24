@@ -1,5 +1,6 @@
 import { exactNumbersIn, isJsonNumber, parseExact } from '../json/exactJson'
 import { formatList } from '../i18n/format'
+import { splitFallback } from './callNames'
 import { fillPlaceholders, parseVariableMap, placeholderNames, placeholderSources } from './placeholders'
 import { REQUEST_VARIABLES_TEXT as TEXT } from './requestVariablesText'
 import { isSentRow, parseRows, serializeRows } from '../request/rows'
@@ -123,7 +124,7 @@ const valueOf = (values, name) => values.get(isPromptName(name) ? answerKey(name
 
 const usedText = (row, values) => {
   const winner = winnerText(row, values)
-  return values ? fillPlaceholders(winner, (name) => valueOf(values, name)) : winner
+  return values ? fillPlaceholders(winner, (name) => valueOf(values, name), { fallbacks: true }) : winner
 }
 
 const isUnresolved = (values, name) => values.has(name) && values.get(name) === undefined
@@ -132,9 +133,14 @@ const isPending = (text, values) => placeholderNames(text).some((name) => !value
 
 const readUsed = (row, text, values) => (isPending(text, values) ? accepted(text) : readFilled(row, text))
 
+const blankedValue = (values, name) => valueOf(values, name) ?? (isUnresolved(values, name) || isEngineName(name) ? undefined : '')
+
 function requiredText(winner, values) {
   if (!values) return winner
-  return fillPlaceholders(winner, (name) => valueOf(values, name) ?? (isUnresolved(values, name) || isEngineName(name) ? undefined : ''))
+  return fillPlaceholders(winner, (name) => {
+    const written = splitFallback(name)
+    return written ? valueOf(values, written.variable) ?? (isUnresolved(values, written.variable) ? undefined : written.text) : blankedValue(values, name)
+  })
 }
 
 export const isMissing = (row, values) => row.required === true && typeOf(row) !== TYPE_BOOLEAN && isBlank(requiredText(winnerText(row, values), values))

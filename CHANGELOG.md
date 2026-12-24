@@ -19,6 +19,8 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - Import Postman's new collection format, the folder of YAML files that Postman 12 writes to a Git repository. Pick the folder or a zip in the app, or use `gostman import`. Requests, order, auth, variables, scripts, examples and environments come across as they do from a v2.1 export. Requests that are not HTTP or GraphQL are listed as left out.
 - OAuth 2.0 can send extra parameters, such as the `audience` that Auth0, Okta and Keycloak ask for. Each one goes in the authorization URL, the token request body, a token request header or the refresh request, and can use variables. There is a Resource field and an **Add audience** button too.
 - Extra OAuth 2.0 parameters come across from Postman, Insomnia, Bruno and OpenCollection, and go back out to Postman and Bruno.
+- Variables can have a default value: `{{port:-3000}}` sends the variable `port`, or `3000` when `port` is not defined. It works everywhere variables do, including the command line, the MCP server and the mock server. A name with a default is not reported as undefined, and hovering it shows when the default is what gets sent. A variable that is defined but empty still sends the empty value.
+- Curl exports turn a default into a shell default. The other formats write the default itself, or warn that it was left out.
 
 ### Fixed
 

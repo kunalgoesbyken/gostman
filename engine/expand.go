@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/kunalgoesbyken/gostman/engine/dynamic"
+	"github.com/kunalgoesbyken/gostman/engine/fallback"
 	"github.com/kunalgoesbyken/gostman/locales"
 )
 
@@ -102,6 +103,20 @@ func FillVariables(values map[string]string) map[string]string {
 
 func PlaceholderSpans(text string) [][]int {
 	return placeholderRe.FindAllStringIndex(text, -1)
+}
+
+func VariableName(inner string) string {
+	return fallback.Variable(UnencodedName(inner))
+}
+
+func FallbackTexts(text string) []string {
+	var found []string
+	for _, span := range PlaceholderSpans(text) {
+		if value := fallback.Value(UnencodedName(nameOf(text[span[0]:span[1]]))); value != "" {
+			found = append(found, value)
+		}
+	}
+	return found
 }
 
 func PromptName(name string) (string, bool) {

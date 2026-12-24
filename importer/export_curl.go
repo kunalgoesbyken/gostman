@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/kunalgoesbyken/gostman/engine"
+	"github.com/kunalgoesbyken/gostman/engine/fallback"
 	"github.com/kunalgoesbyken/gostman/redact"
 	"github.com/kunalgoesbyken/gostman/workspace"
 )
@@ -121,9 +122,15 @@ func (s *curlScript) list(name string) {
 	}
 }
 
+var doubleQuotedDefault = strings.NewReplacer(string(rune(0)), "", `\`, `\\`, `$`, `\$`, "`", "\\`", `"`, `\"`, "'", `$(printf \\047)`)
+
 func shellQuote(value string, onVariable func(string)) string {
 	var out strings.Builder
 	splitPlaceholders(value, func(text string) { out.WriteString(singleQuoted(text)) }, func(raw string) {
+		if variable, text, found := fallback.Split(raw); found {
+			out.WriteString(`"${` + shellName(variable) + `-` + doubleQuotedDefault.Replace(text) + `}"`)
+			return
+		}
 		name := shellName(raw)
 		onVariable(name)
 		out.WriteString(`"${` + name + `}"`)

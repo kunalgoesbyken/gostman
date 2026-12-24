@@ -22,7 +22,7 @@ const (
 func isPlaceholder(value string) bool {
 	trimmed := strings.TrimSpace(value)
 	literal := strings.TrimSpace(mapPlaceholders(trimmed, func(string) string { return "" }))
-	return literal != trimmed && isSchemeWord(literal)
+	return literal != trimmed && isSchemeWord(literal) && len(engine.FallbackTexts(trimmed)) == 0
 }
 
 func isSchemeWord(text string) bool {

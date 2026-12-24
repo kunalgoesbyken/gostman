@@ -196,6 +196,8 @@ Gostman, OpenAPI and Bruno exports keep request tags. Bruno only reads tags made
 
 Postman, curl script and HAR exports keep the order the sidebar shows, with requests above or between folders where you put them, and .http files list each folder's requests in that order. Bruno lists folders before requests, so the Bruno export keeps the order within each kind and the export summary names the requests that will run after a folder there. Imports keep the order of the source; see [Order of requests and folders](collections-and-git.md#order-of-requests-and-folders).
 
+A placeholder with a [default value](variables.md#default-values), such as `{{port:-3000}}`, is exported as something that works in the target: the curl script writes a shell default (`${port-3000}`), and the other formats write the default itself when the collection defines no variable called `port`, or `{{port}}` with a warning that the default was left out when it does. The summary counts both.
+
 For Bruno, curl script, HAR and .http exports, an **Include credentials** checkbox is off by default. Off, passwords, tokens and secret-named headers or variables are replaced with `{{NAME}}` placeholders. On, credentials are written into the file in plain text.
 
 ### Scripts and checks in Postman, Bruno and Insomnia

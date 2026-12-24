@@ -48,6 +48,10 @@ func Export(format string, collection workspace.Collection, options Options) ([]
 		collection, placeholders, blanked = RedactSecrets(collection)
 		withheld = WithheldWarnings(placeholders, blanked)
 	}
+	var fallbacks Report
+	if format != ExportCurl {
+		collection, fallbacks = WithoutFallbacks(collection)
+	}
 	var files []File
 	var report Report
 	var err error
@@ -82,6 +86,8 @@ func Export(format string, collection workspace.Collection, options Options) ([]
 	if err != nil {
 		return nil, "", report, err
 	}
+	report.Notes = append(report.Notes, fallbacks.Notes...)
+	report.Warnings = append(report.Warnings, fallbacks.Warnings...)
 	report.Warnings = append(report.Warnings, withheld...)
 	report.Warnings = append(report.Warnings, SkippedLinks(problems)...)
 	if len(files) <= 1 {

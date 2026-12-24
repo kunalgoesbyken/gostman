@@ -5,7 +5,7 @@ import { colorTriplet } from "../appearance/swatches.js"
 import { VARIABLE_TEXT } from "./variablesText.js"
 import { mapText, someText, textsIn } from "../request/textValues.js"
 import { DYNAMIC_PREFIX, DYNAMIC_VARIABLES, FAKER_VARIABLES, callsFile, describeDynamic, isDynamicName, isEngineName, isFakerQuery, isFileName, isPromptName } from "./variableNames.js"
-import { unencodedName } from "./callNames.js"
+import { splitFallback, unencodedName } from "./callNames.js"
 
 const TOKEN = /\{\{\s*([^{}]*?)\s*\}\}/gu
 export const ENGINE_PLACEHOLDER = /\{\{([^}]+)\}\}/gu
@@ -63,7 +63,7 @@ export function withoutFileReferences(text) {
 
 export function isDefined(name, variables) {
   const source = unencodedName(name)
-  return variables.has(name) || variables.has(source) || isEngineName(source)
+  return variables.has(name) || variables.has(source) || isEngineName(source) || splitFallback(source) !== null
 }
 
 const builtInText = (name, kind) => (kind === "dynamic" && describeDynamic(name)) || VARIABLE_TEXT[kind]
@@ -87,7 +87,14 @@ function composition(value, variables) {
   return chain.length > 0 ? { resolved, chain } : NOT_COMPOSED
 }
 
+function describeFallback(name, { variable, text }, variables) {
+  if (variables.has(variable)) return describeReference(variable, variables)
+  return { name: variable, defined: true, value: text, shown: text, secret: false, kind: "fallback", description: VARIABLE_TEXT.usesFallback, ...NOT_COMPOSED }
+}
+
 export function describeReference(name, variables) {
+  const written = variables.has(name) ? null : splitFallback(unencodedName(name))
+  if (written) return describeFallback(name, written, variables)
   const kind = variables.has(name) ? null : builtInKind(name)
   if (kind) return { name, defined: true, value: "", shown: builtInText(name, kind), secret: false, kind, ...NOT_COMPOSED }
   const defined = variables.has(name)
@@ -100,12 +107,15 @@ export function describeReference(name, variables) {
   return { name, defined, value, shown: secret ? MASKED_VALUE : value, secret, kind: null, source, scope: detail?.source, description: detail?.description, origin, ...composed }
 }
 
-export function referenceLook(name, variables) {
+const variableOf = (name, variables) => (variables.has(name) ? name : splitFallback(unencodedName(name))?.variable ?? name)
+
+export function referenceLook(written, variables) {
+  const name = variableOf(written, variables)
   const origin = secretOrigin(variables.details?.get(name)?.ref, variables.connections)
   if (origin?.state === ORIGIN_UNKNOWN) return { className: "gm-var-missing" }
   if (origin) return { className: "gm-var-secret", attributes: { "data-secret-state": origin.state }, tint: colorTriplet(origin.color) }
   const scope = variables.details?.get(name)?.source
-  return { className: isDefined(name, variables) ? "gm-var-ok" : "gm-var-missing", ...(scope && variables.has(name) && { attributes: { "data-scope": scope } }) }
+  return { className: isDefined(written, variables) ? "gm-var-ok" : "gm-var-missing", ...(scope && variables.has(name) && { attributes: { "data-scope": scope } }) }
 }
 
 const wordBefore = (text, caret) => WORD_BEFORE_CARET.exec(text.slice(0, caret))[0]
@@ -117,7 +127,10 @@ function openReference(text, caret) {
   return isFakerQuery(word) ? { start: caret - word.length, query: word } : null
 }
 
+const FALLBACK_FOLLOWS = /^\s*:-/
+
 export function referenceAtCaret(text, caret, explicit) {
+  if (FALLBACK_FOLLOWS.test(text.slice(caret))) return null
   const open = openReference(text, caret)
   if (open || !explicit) return open
   const word = wordBefore(text, caret)

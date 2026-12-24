@@ -1,5 +1,6 @@
 import { lookup } from '../dataUtils'
 import { isSensitiveName } from '../secrets/sensitiveNames'
+import { fallbackText } from '../variables/callNames'
 
 export const REDACTED = '<redacted>'
 
@@ -8,7 +9,7 @@ const KNOWN_SCHEMES = ['basic', 'bearer', 'digest', 'token']
 const COOKIE_SEPARATOR = ';'
 const COOKIE_ASSIGNMENT = '='
 
-const isOnlyPlaceholders = (value) => value.replace(PLACEHOLDER, '').trim() === ''
+const isOnlyPlaceholders = (value) => value.replace(PLACEHOLDER, (placeholder) => fallbackText(placeholder.slice(2, -2))).trim() === ''
 
 export function maskSecret(value) {
   if (value.trim() === '') return ''

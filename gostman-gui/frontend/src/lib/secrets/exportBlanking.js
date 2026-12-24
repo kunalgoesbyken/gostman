@@ -1,4 +1,5 @@
 import TOKEN_FORMATS from '../../../../../redact/token_formats.json'
+import { fallbackText } from '../variables/callNames'
 import {
   AMBIGUOUS_WORDS,
   CREDENTIAL_NOUNS,
@@ -10,7 +11,7 @@ import {
   nameWords,
 } from './sensitiveNames'
 
-const REFERENCE = /\{\{.*?\}\}/gsu
+const REFERENCE = /\{\{(.*?)\}\}/gsu
 const URL_MARKER = '://'
 const MIN_TOP_LABEL = 2
 const OPAQUE_LENGTH = 16
@@ -41,7 +42,7 @@ const isFirmName = (name) => {
 }
 
 const isOnlyReferences = (value) => {
-  const rest = value.replace(REFERENCE, '')
+  const rest = value.replace(REFERENCE, (_, inner) => fallbackText(inner))
   return rest !== value && !/[\p{L}\p{Nd}]/u.test(rest)
 }
 
@@ -58,7 +59,7 @@ const isFullAddress = (value) => {
   if (!value.includes(URL_MARKER)) return false
   let parsed
   try {
-    parsed = new URL(value.replace(REFERENCE, FILLED_REFERENCE))
+    parsed = new URL(value.replace(REFERENCE, (_, inner) => fallbackText(inner) || FILLED_REFERENCE))
     decodeURI(parsed.pathname)
   } catch {
     return false

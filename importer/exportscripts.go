@@ -57,8 +57,14 @@ func AdaptScripts(format string, collection workspace.Collection) (workspace.Col
 	if target == nil {
 		return collection, Report{}, fmt.Errorf(messageExportTarget, format)
 	}
+	var fallbacks Report
+	if format == TargetPostman {
+		collection, fallbacks = WithoutFallbacks(collection)
+	}
 	adapted, export := adaptCollection(target, collection)
 	report := export.report()
+	report.Notes = append(report.Notes, fallbacks.Notes...)
+	report.Warnings = append(report.Warnings, fallbacks.Warnings...)
 	if format == TargetPostman {
 		var inlined int
 		adapted, inlined = inheritedCollection(adapted, withInheritedHeaders)

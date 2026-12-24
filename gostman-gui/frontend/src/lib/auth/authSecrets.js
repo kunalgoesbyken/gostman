@@ -1,5 +1,6 @@
 import { SCHEMES, isSecretField } from './authSchemes'
 import { fillPlaceholders, placeholderNames } from '../variables/placeholders'
+import { fallbackText } from '../variables/callNames'
 
 export const AUTH_SECRET_FIELDS = ['password', 'token', 'value']
 export const OAUTH2_SECRET_FIELDS = ['clientSecret', 'accessToken', 'refreshToken', 'idToken', 'password']
@@ -21,7 +22,7 @@ const isKnownPath = (path) => typeof path === 'string' && SECRET_PATHS.includes(
 
 export const knownSecretPaths = (paths) => (Array.isArray(paths) ? paths.filter(isKnownPath) : [])
 
-const isReferenceOnly = (value) => placeholderNames(value).length > 0 && fillPlaceholders(value, () => '').trim() === ''
+const isReferenceOnly = (value) => placeholderNames(value).length > 0 && fillPlaceholders(value, fallbackText).trim() === ''
 
 const isLiteralSecret = (value) => typeof value === 'string' && value !== '' && !isReferenceOnly(value)
 
