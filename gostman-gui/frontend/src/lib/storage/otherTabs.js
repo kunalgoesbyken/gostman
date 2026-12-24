@@ -29,7 +29,7 @@ const whenHydrated = () => new Promise((resolve) => {
   })
 })
 
-export function createOtherTabsActions(backend, attempt) {
+export function createOtherTabsActions(backend, attempt, holding) {
   const tabs = backend.otherTabs
   if (!tabs) return null
 
@@ -49,13 +49,13 @@ export function createOtherTabsActions(backend, attempt) {
   let running = null
   let again = false
 
-  const takeInWhenIdle = attempt(DATA_TEXT.otherTabFailed, async () => {
+  const takeInWhenIdle = attempt(DATA_TEXT.otherTabFailed, () => holding(async () => {
     do {
       again = false
       await whenHydrated()
       await takeIn()
     } while (again)
-  })
+  }))
 
   const change = () => {
     if (running) {

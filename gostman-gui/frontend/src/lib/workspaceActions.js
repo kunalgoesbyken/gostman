@@ -32,6 +32,7 @@ import { createOAuthActions } from './actions/oauthActions'
 import { createProtocolActions } from './actions/protocolActions'
 import { createSendActions } from './actions/sendActions'
 import { createRequestActions } from './actions/requestActions'
+import { createSaveActions } from './actions/saveActions'
 import { createFolderActions } from './actions/folderActions'
 import { createImportActions } from './actions/importActions'
 import { createFileActions } from './actions/fileActions'
@@ -49,6 +50,7 @@ export function createWorkspaceActions(backend, appStore) {
   ctx.protocols = createProtocolActions(ctx)
   ctx.sending = createSendActions(ctx)
   ctx.requests = createRequestActions(ctx)
+  ctx.saves = createSaveActions(ctx)
   ctx.folders = createFolderActions(ctx)
   ctx.imports = createImportActions(ctx)
   ctx.files = createFileActions(ctx)
@@ -76,10 +78,10 @@ export function createWorkspaceActions(backend, appStore) {
   ctx.ai.load()
   ctx.trash = createTrashActions(backend, { flows: ctx.flows, specs: ctx.specs })
   ctx.trash.purgeExpired()
-  ctx.storageActions = createStorageActions(backend, attempt)
-  const otherTabs = createOtherTabsActions(backend, attempt)
+  ctx.storageActions = createStorageActions(backend, attempt, ctx.saves.holding)
+  const otherTabs = createOtherTabsActions(backend, attempt, ctx.saves.holding)
   ctx.tree = createTreeActions(backend, attempt)
-  ctx.tabActions = createTabActions(backend, attempt, cancelTab, ctx.flows, ctx.specs)
+  ctx.tabActions = createTabActions(backend, attempt, cancelTab, ctx.flows, ctx.specs, ctx.saves)
 
   ctx.history = createHistoryActions(ctx)
   ctx.keptResponses = ctx.history.keptResponses
@@ -163,6 +165,7 @@ export function createWorkspaceActions(backend, appStore) {
     closeMcpSignIn: protocols.closeMcpSignIn,
     setGrpcProtos: protocols.setGrpcProtos,
     save: requests.save,
+    saveAll: ctx.saves.saveAll,
     generateCode: sending.generateCode,
     pasteCurl: requests.pasteCurl,
     importData: imports.importData,

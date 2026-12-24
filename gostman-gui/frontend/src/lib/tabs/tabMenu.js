@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, Columns2, Copy, FolderSearch, Pin, X } from "lucide-react"
+import { ArrowLeft, ArrowRight, Columns2, Copy, FolderSearch, Pin, Save, X } from "lucide-react"
 import { TAB_TEXT } from "../tree/treeText"
 import { isRtl } from "../shell/direction"
 import { isDocumentTab } from "../../store/appStore"
@@ -15,6 +15,7 @@ export function tabMenuItems(tab, tabs, actions, closeTab, besideTabId) {
     { id: "close-others", label: TAB_TEXT.closeOthers, icon: X, disabled: !others, onSelect: () => actions.tabs.closeOthers(tab.id) },
     { id: "close-right", label: TAB_TEXT.closeRight, icon: X, disabled: index === tabs.length - 1, onSelect: () => actions.tabs.closeRight(tab.id) },
     { id: "close-saved", label: TAB_TEXT.closeSaved, icon: X, onSelect: () => actions.tabs.closeSaved() },
+    { id: "save-all", label: TAB_TEXT.saveAll, icon: Save, onSelect: () => actions.saveAll() },
     ...(tab.isPreview ? [{ id: "keep", label: TAB_TEXT.keepOpen, icon: Pin, onSelect: () => actions.tabs.pin(tab.id) }] : []),
     { id: "move-left", label: TAB_TEXT.moveLeft, icon: ArrowLeft, disabled: !canMoveLeft, onSelect: () => actions.tabs.step(tab.id, toLeft) },
     { id: "move-right", label: TAB_TEXT.moveRight, icon: ArrowRight, disabled: !canMoveRight, onSelect: () => actions.tabs.step(tab.id, -toLeft) },

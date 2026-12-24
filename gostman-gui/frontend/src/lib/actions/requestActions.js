@@ -16,16 +16,35 @@ import { joinedNotes, linkNote } from './deletionNotes'
 
 const DESTRUCTIVE = 'destructive'
 
+const turns = new Map()
+
+function inTurn(key, task) {
+  const run = (turns.get(key) ?? Promise.resolve()).then(task)
+  const turn = run.catch(() => {})
+  turns.set(key, turn)
+  turn.then(() => {
+    if (turns.get(key) === turn) turns.delete(key)
+  })
+  return run
+}
+
 export function createRequestActions(ctx) {
   const { backend, store, activeTab, tabById, attempt, promptForName, cancelTab } = ctx
 
-  async function saveTab(tabId) {
-    const { request } = tabById(tabId)
+  const writeTab = (tabId) => inTurn(tabId, async () => {
+    const tab = tabById(tabId)
+    if (!tab) return null
+    const { request } = tab
     const saved = await backend.saveRequest(normalizeRequest({ ...request, name: nameOnFirstSave(request) }))
     store().upsertRequest(saved)
-    store().updateTabRequest(tabId, { id: saved.id, name: saved.name })
-    store().patchTab(tabId, { pastRequest: null })
-    store().showNotice(TEXT.saved(saved.name))
+    if (!request.id) store().updateTabRequest(tabId, { id: saved.id, name: saved.name })
+    store().patchTab(tabId, { pastRequest: null, isPreview: false })
+    return saved
+  })
+
+  async function saveTab(tabId) {
+    const saved = await writeTab(tabId)
+    if (saved) store().showNotice(TEXT.saved(saved.name))
   }
 
   const saveRequestTab = attempt(TEXT.saveFailed, () => saveTab(activeTab().id))
@@ -121,7 +140,7 @@ export function createRequestActions(ctx) {
     focusAddressSoon()
   }
 
-  function closeTab(tabId) {
+  function closeNow(tabId) {
     const { tabs, requests } = store()
     const tab = tabs.find((candidate) => candidate.id === tabId)
     if (!tab) return
@@ -163,5 +182,7 @@ export function createRequestActions(ctx) {
     )
   }
 
-  return { save, duplicateRequest, setRequestTags, renameRequest, deleteRequest, pasteCurl, openNewRequest, closeTab }
+  const closeTab = (tabId) => ctx.saves.afterPending(() => closeNow(tabId))
+
+  return { save, write: writeTab, duplicateRequest, setRequestTags, renameRequest, deleteRequest, pasteCurl, openNewRequest, closeTab }
 }

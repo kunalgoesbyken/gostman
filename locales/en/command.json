@@ -47,6 +47,10 @@
         "label": "Save request",
         "description": "Save the request in the current tab"
       },
+      "saveAll": {
+        "description": "Save every open tab that is already in the collection",
+        "keywords": "every changed unsaved tabs"
+      },
       "duplicateRequest": {
         "label": "Duplicate request",
         "description": "Save a copy of the current request"

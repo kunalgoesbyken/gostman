@@ -167,6 +167,7 @@ The tab context menu contains:
 | Close other tabs | Closes every other tab |
 | Close tabs to the right | Closes the tabs after this one |
 | Close saved tabs | Closes tabs without unsaved changes |
+| Save all | Saves every tab with unsaved changes that is already in the collection; see [Save all](#save-all) |
 | Keep tab open | Only on preview tabs |
 | Move left, Move right | Reorders the tab |
 | Reveal in collection | Scrolls the tree to the saved request; disabled for a request that is not saved |
@@ -174,6 +175,16 @@ The tab context menu contains:
 | Show response beside | Shows the latest response of that tab in a second pane to the right of the open tab, with its own Body, Headers, Cookies, Timeline and Console views and search, so two responses can be read side by side. Choose it again, or the close button in the pane, to stop. The pane is read-only and hidden on phones; it is not a second editor. |
 
 Closing one tab with unsaved changes asks whether to **Save** them first, close with **Don't save**, or **Cancel**. When several tabs with unsaved changes are about to close, a **Close tabs** prompt asks you to confirm with **Discard**. To close without either prompt, clear **Ask before discarding unsaved changes when closing a tab** in the **Requests** section of Preferences.
+
+### Save all
+
+**Save all** saves every open tab that has unsaved changes and is already in your collection: requests, flows and API specs. Choose it in the tab menu or the command palette, or press Ctrl+Shift+S (Command+Shift+S on macOS).
+
+- A tab that was never saved is not saved, because it would need a name and a place. It stays open with its dot, no window appears, and the notice counts how many tabs were left out. The same goes for a tab that shows an older call from History and for a tab that asks whether to keep your version or the one on disk: save those from their own tab.
+- The tabs are saved one after another. When one of them fails, the others are still saved. The notice says how many were saved and names the tabs that failed. Those tabs keep their dot, and the status bar shows **Not saved** with **Retry**.
+- A tab without changes is not written, so a workspace file is only rewritten when its content changes.
+
+To save without pressing anything, turn on **Save changes to saved requests automatically when I stop typing or switch tabs** in the **Requests** section of Preferences; see [Preferences](preferences-and-shortcuts.md#preferences).
 
 ## Welcome panel and getting started
 

@@ -105,12 +105,17 @@ export function createSpecEditorActions(backend, { attempt, promptForName, opena
     if (spec) store().showConfirm(TEXT.deleteTitle, TEXT.deleteMessage(spec.name), () => removeNow(specId), null, DESTRUCTIVE)
   }
 
-  async function saveTab(tabId) {
+  async function writeTab(tabId) {
     const tab = tabById(tabId)
-    if (!tab?.specId) return
+    if (!tab?.specId) return null
     const saved = await upsert({ ...tab.specDraft, id: tab.specId })
     store().replaceSpecTab(tabId, saved)
-    store().showNotice(TEXT.saved(saved.name))
+    return saved
+  }
+
+  async function saveTab(tabId) {
+    const saved = await writeTab(tabId)
+    if (saved) store().showNotice(TEXT.saved(saved.name))
   }
 
   const save = attempt(TEXT.saveFailed, saveTab)
@@ -184,6 +189,7 @@ export function createSpecEditorActions(backend, { attempt, promptForName, opena
     remove,
     restore,
     save,
+    write: writeTab,
     close,
     isDirty,
     importFile,

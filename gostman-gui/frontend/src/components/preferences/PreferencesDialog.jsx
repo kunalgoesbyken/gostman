@@ -279,6 +279,7 @@ function RequestsSection({ preferences }) {
           />
         </>
       )}
+      <FlagRow label={fields.autoSave} name="autoSave" preferences={preferences} />
       <FlagRow label={fields.confirmCloseTab} name="confirmCloseTab" preferences={preferences} />
     </>
   )

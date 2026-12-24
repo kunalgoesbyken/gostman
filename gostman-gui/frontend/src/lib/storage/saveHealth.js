@@ -4,6 +4,13 @@ export const useSaveHealth = create(() => ({ failures: {} }))
 
 const retries = new Map()
 
+const RETRY_FIRST_MS = 5000
+const RETRY_LAST_MS = 60000
+
+export const RETRY_AFTER_CHANGE_MS = 2000
+
+export const retryDelay = (failures) => Math.min(RETRY_LAST_MS, RETRY_FIRST_MS * 2 ** (failures - 1))
+
 export const selectUnsaved = (state) => Object.keys(state.failures).length > 0
 
 export const selectFirstReason = (state) => Object.values(state.failures)[0] ?? ''

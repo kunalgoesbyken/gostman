@@ -93,14 +93,19 @@ export function createFlowActions(backend, { attempt, execute, promptForName }) 
     if (flow) store().showConfirm(FLOW_TEXT.deleteTitle, FLOW_TEXT.deleteMessage(flow.name), () => removeNow(flowId), null, DESTRUCTIVE)
   }
 
-  async function saveTab(tabId) {
+  async function writeTab(tabId) {
     const tab = tabById(tabId)
-    if (!tab?.flowId) return
+    if (!tab?.flowId) return null
     const saved = named({ ...tab.flowDraft, id: tab.flowId })
     const exists = store().flows.some((flow) => flow.id === saved.id)
     await persist(exists ? store().flows.map((flow) => (flow.id === saved.id ? saved : flow)) : [...store().flows, saved])
     store().updateFlowDraft(tabId, saved)
-    store().showNotice(FLOW_TEXT.saved(saved.name))
+    return saved
+  }
+
+  async function saveTab(tabId) {
+    const saved = await writeTab(tabId)
+    if (saved) store().showNotice(FLOW_TEXT.saved(saved.name))
   }
 
   const save = attempt(FLOW_TEXT.saveFailed, saveTab)
@@ -154,6 +159,7 @@ export function createFlowActions(backend, { attempt, execute, promptForName }) 
     remove,
     restore,
     save,
+    write: writeTab,
     addImported,
     close,
     isDirty,

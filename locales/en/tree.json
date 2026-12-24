@@ -107,6 +107,7 @@
     "closeOthers": "Close other tabs",
     "closeRight": "Close tabs to the right",
     "closeSaved": "Close saved tabs",
+    "saveAll": "Save all",
     "keepOpen": "Keep tab open",
     "revealInTree": "Reveal in collection",
     "copyAsCurl": "Copy as cURL",
