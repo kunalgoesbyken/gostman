@@ -4,6 +4,20 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 
 ## [Unreleased]
 
+### Added
+
+- `gostman run collection.json` works on a Postman collection as it is, and so do an Insomnia export and a `.http`, `.rest` or `.hurl` file. `send`, `load`, `negative`, `scan`, `docs`, `flow list` and `tui` take them too. Nothing is written to disk.
+- `--env-file` also reads a Postman environment file.
+- `gostman send --json` and the MCP server report how long each phase of a request took: DNS, connect, TLS, first byte and download.
+
+### Fixed
+
+- `gostman run --update-snapshots` on a Bruno folder says it needs a workspace before it sends anything.
+
+### Changed
+
+- **Open with** and a double click accept files up to 128 MB instead of 10 MB.
+
 ## [1.35.0] - 2026-12-23
 
 Importing a collection with a saved sign-in works again, large responses no longer freeze the window, and your work is much harder to lose.

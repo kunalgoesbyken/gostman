@@ -5,12 +5,14 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/kunalgoesbyken/gostman/datafile"
+	"github.com/kunalgoesbyken/gostman/importer"
 	"github.com/kunalgoesbyken/gostman/runner"
 	"github.com/kunalgoesbyken/gostman/workspace"
 )
@@ -171,6 +173,11 @@ func readEnvFile(path string) (map[string]string, error) {
 	content, err := datafile.ReadText(path)
 	if err != nil {
 		return nil, fmt.Errorf("cannot read the env file: %w", err)
+	}
+	if strings.HasPrefix(strings.TrimSpace(string(content)), "{") {
+		if values, err := importer.PostmanEnvironmentValues(filepath.Base(path), string(content)); err == nil {
+			return values, nil
+		}
 	}
 	values := map[string]string{}
 	for _, text := range strings.Split(string(content), "\n") {

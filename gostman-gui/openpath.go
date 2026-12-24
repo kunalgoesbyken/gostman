@@ -19,7 +19,6 @@ import (
 const (
 	openPathEventName = "openpath:received"
 	maxOpenPaths      = 20
-	maxOpenFileBytes  = 10 << 20
 	localhostName     = "localhost"
 	fileScheme        = "file"
 
@@ -158,7 +157,7 @@ func describeFolder(path string) OpenPath {
 	return OpenPath{Kind: pathWorkspace, Name: baseName(root), Root: knownRoot(root)}
 }
 
-func describeFile(path string, info fs.FileInfo) OpenPath {
+func describeFile(path string, info fs.FileInfo, budget *int64) OpenPath {
 	name := baseName(path)
 	if root, found := workspace.FindRoot(filepath.Dir(path)); found {
 		opened := OpenPath{Kind: pathWorkspace, Name: baseName(root), Root: knownRoot(root)}
@@ -170,14 +169,15 @@ func describeFile(path string, info fs.FileInfo) OpenPath {
 	if !info.Mode().IsRegular() {
 		return problem(reasonUnreadable, name, "not a regular file")
 	}
-	files, err := importer.ReadPath(path, maxOpenFileBytes)
+	files, err := importer.ReadPath(path, *budget)
 	if err != nil {
 		return problem(reasonUnreadable, name, detailOf(err))
 	}
+	*budget -= int64(len(files[0].Text))
 	return OpenPath{Kind: pathImport, Name: name, Import: &files[0]}
 }
 
-func describePath(path string) OpenPath {
+func describePath(path string, budget *int64) OpenPath {
 	info, err := os.Stat(path)
 	switch {
 	case errors.Is(err, fs.ErrNotExist):
@@ -187,14 +187,15 @@ func describePath(path string) OpenPath {
 	case info.IsDir():
 		return describeFolder(path)
 	}
-	return describeFile(path, info)
+	return describeFile(path, info, budget)
 }
 
 func describePaths(args []string, directory string) []OpenPath {
 	paths := pathArguments(args, directory)
 	var described []OpenPath
+	budget := int64(importer.DefaultMaxBytes)
 	for _, path := range paths[:min(len(paths), maxOpenPaths)] {
-		described = append(described, describePath(path))
+		described = append(described, describePath(path, &budget))
 	}
 	if skipped := len(paths) - maxOpenPaths; skipped > 0 {
 		described = append(described, OpenPath{Kind: pathProblem, Reason: reasonTooMany, Count: skipped})

@@ -1,13 +1,17 @@
 package importer
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"maps"
 	"slices"
 
 	"github.com/kunalgoesbyken/gostman/jsonvalue"
 	"github.com/kunalgoesbyken/gostman/workspace"
 )
+
+var errNotEnvironment = errors.New("it is not a Postman environment")
 
 func (r Result) Collection() (workspace.Collection, error) {
 	collection := workspace.Collection{Requests: r.Requests, Folders: r.Folders, Environments: append(append([]workspace.Environment{}, r.Environments...), r.Globals...), VariablesMeta: r.VariablesMeta, SharedOrder: r.SharedOrder, Flows: r.Flows}
@@ -50,10 +54,18 @@ func markedNames(marks map[string]bool) []string {
 
 func valuesWithoutSecrets(environment workspace.Environment) (map[string]string, []string) {
 	kept, secret := workspace.WithoutSecretValues(environment)
+	values := enabledValues(kept)
+	for _, name := range secret {
+		values[name] = ""
+	}
+	return values, secret
+}
+
+func enabledValues(environment workspace.Environment) map[string]string {
 	var flags map[string]variableFlags
 	_ = json.Unmarshal([]byte(environment.Meta), &flags)
 	values := map[string]string{}
-	entries, _ := workspace.ParseVariableEntries(kept.Variables)
+	entries, _ := workspace.ParseVariableEntries(environment.Variables)
 	for _, entry := range entries {
 		if switchedOff(flags[entry.Name]) {
 			continue
@@ -63,10 +75,26 @@ func valuesWithoutSecrets(environment workspace.Environment) (map[string]string,
 			values[entry.Name] = text(value)
 		}
 	}
-	for _, name := range secret {
-		values[name] = ""
+	return values
+}
+
+func PostmanEnvironmentValues(name, source string) (map[string]string, error) {
+	if Recognize(name, source) != FormatPostman {
+		return nil, errNotEnvironment
 	}
-	return values, secret
+	result, err := Import(context.Background(), []File{{Name: name, Text: source}}, FormatPostman, Options{InPlace: true}, Config{})
+	if err != nil {
+		return nil, err
+	}
+	environments := append(slices.Clone(result.Environments), result.Globals...)
+	if len(environments) == 0 {
+		return nil, errNotEnvironment
+	}
+	values := map[string]string{}
+	for _, environment := range environments {
+		maps.Copy(values, enabledValues(environment))
+	}
+	return values, nil
 }
 
 func switchedOff(flags variableFlags) bool {

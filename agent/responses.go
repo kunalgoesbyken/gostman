@@ -35,6 +35,7 @@ type record struct {
 	response engine.Response
 	shown    string
 	failure  string
+	timings  *Timings
 }
 
 type responseLog struct {
@@ -90,6 +91,7 @@ type responseReport struct {
 	Incomplete  string               `json:"incomplete,omitempty"`
 	Headers     []engine.HeaderEntry `json:"headers,omitempty"`
 	Body        BodySummary          `json:"body"`
+	Timings     *Timings             `json:"timings,omitempty"`
 	Comparison  *comparison          `json:"comparison,omitempty"`
 	Text        string               `json:"-"`
 }
@@ -119,7 +121,7 @@ func trimmed(response engine.Response) engine.Response {
 }
 
 func received(response engine.Response) record {
-	kept := record{at: time.Now(), response: trimmed(response), shown: response.ShownType()}
+	kept := record{at: time.Now(), response: trimmed(response), shown: response.ShownType(), timings: timingsOf(response.Timeline)}
 	if response.Error != "" {
 		kept.failure = response.Body
 	}
@@ -374,6 +376,7 @@ func (d *Desk) lastResponse(_ context.Context, current scene, arguments response
 		ContentType: kept.shown,
 		Error:       kept.failure,
 		Body:        summary,
+		Timings:     kept.timings,
 		Text:        text,
 	}
 	if response.Incomplete != nil {

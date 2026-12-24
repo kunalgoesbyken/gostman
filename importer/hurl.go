@@ -122,7 +122,12 @@ func (c *collector) hurlBody(request *parts, entry hurlEntry) {
 		rows := hurlMultipart(append(entry.sections["multipartformdata"], entry.sections["multipart"]...))
 		request.bodyType, request.body, request.needsFiles = engine.BodyMultipart, jsonList(rows), anyFile(rows)
 	case entry.bodyFile:
-		c.flag(locales.ImporterForeignFiles, request.name)
+		text, readable := c.fileBody(fileCall, entry.bodyPath)
+		if !readable {
+			c.flag(locales.ImporterForeignFiles, request.name)
+			break
+		}
+		request.body, request.bodyType = text, inlineBodyType(hurlBodyType(text, contentType))
 	case entry.body != "":
 		body := hurlText(entry.body)
 		request.body, request.bodyType = body, hurlBodyType(body, contentType)
