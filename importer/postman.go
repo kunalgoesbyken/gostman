@@ -38,11 +38,12 @@ func (c *collector) readPostmanCollection(doc document) {
 	name := cleanName(text(info["name"]), strings.TrimSuffix(doc.file.Name, ".json"))
 	c.read(name, FormatPostman, func() {
 		collection := c.postmanScope(root, labelCollection, name)
+		c.addVaultSecrets(&collection, root)
 		collection.description = describedText(info["description"])
 		rootID := c.addScopedFolder(name, "", c.collectionScope(collection))
 		c.postmanRoots = append(c.postmanRoots, rootID)
 		c.postmanItems(list(root["item"]), rootID, object(root["protocolProfileBehavior"]), 0)
-		c.summarizeScripts(postmanDialect, name)
+		c.summarizeScripts(postmanImportDialect, name)
 	})
 }
 
@@ -276,7 +277,7 @@ func joinParts(value any, separator string) string {
 
 func (c *collector) postmanScript(label locales.Message, node map[string]any, listen string) string {
 	return joinScripts(postmanEvents(node, listen, func(code string) string {
-		return c.translateScript(postmanDialect, label, stageName(listen), code)
+		return c.translateScript(postmanImportDialect, label, stageName(listen), code)
 	}))
 }
 
@@ -284,7 +285,7 @@ func (c *collector) postmanAfterScript(label locales.Message, item map[string]an
 	var rules []extractor
 	var rows []assertion
 	scripts := postmanEvents(item, listenTest, func(code string) string {
-		translated, found, checks := c.translateAfterScript(postmanDialect, label, stagePost, code)
+		translated, found, checks := c.translateAfterScript(postmanImportDialect, label, stagePost, code)
 		rules, rows = append(rules, found...), append(rows, checks...)
 		return translated
 	})

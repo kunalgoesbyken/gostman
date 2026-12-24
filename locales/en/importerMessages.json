@@ -22,6 +22,8 @@
   "partContentType": "Multipart text fields in {{names}} set a content type, which Gostman sends only for file fields.",
   "tooManyExamples": "Only the first 20 saved examples were imported for {{names}}.",
   "disabledVariables": "Environment \"{{name}}\" has switched-off variables ({{names}}), which were left out.",
+  "postmanVault_one": "The Postman vault reference {{names}} has no value, because a Postman export never holds vault secrets. It was added as an empty secret collection variable. Fill it in under the collection variables in the Vars tab of the top-level folder's Collection settings, or pass it to gostman run with --var. Scripts read it with pm.vault.get.",
+  "postmanVault_other": "The Postman vault references {{names}} have no value, because a Postman export never holds vault secrets. They were added as empty secret collection variables. Fill each one in under the collection variables in the Vars tab of the top-level folder's Collection settings, or pass it to gostman run with --var. Scripts read them with pm.vault.get.",
   "disabledScopeVariables_one": "The switched-off variable {{names}} was left out.",
   "disabledScopeVariables_other": "The switched-off variables {{names}} were left out.",
   "postmanLegacy": {

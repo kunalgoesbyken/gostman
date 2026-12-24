@@ -185,7 +185,7 @@ func callsForeignAPI(script string) bool {
 	read, ok := readScript(script)
 	return ok && read.reaches(func(path chain) bool {
 		_, native := brunoDialect.nativePath(path)
-		return foreignRoots[path.root] && !native
+		return foreignRoots[path.root] && !native && !postmanImportDialect.keepsPath(path)
 	})
 }
 

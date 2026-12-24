@@ -28,6 +28,7 @@ type callRule func(args []string) (string, bool)
 
 var (
 	supportedModules = map[string]bool{"lodash": true, "crypto-js": true, "moment": true, "dayjs": true, "uuid": true, "ajv": true, "chai": true}
+	registryPrefixes = []string{"npm:", "jsr:"}
 
 	postmanDialect = &dialect{
 		name: "Postman",
@@ -73,12 +74,15 @@ var (
 		implicit: map[string]string{"_": "lodash", "CryptoJS": "crypto-js", "moment": "moment"},
 	}
 
+	postmanImportDialect = withKept(postmanDialect, buildKeptRules())
+
 	postmanScopes = map[string]string{
 		"environment":         environmentAccess,
 		"variables":           sessionAccess,
 		"collectionVariables": collectionAccess,
 		"globals":             globalAccess,
 	}
+	queryMethods   = []string{"has", "all", "count", "idx", "indexOf", "each", "find", "filter", "map", "reduce", "toObject", "toString", "add", "upsert", "remove", "clear"}
 	listMethods    = []string{"get", "has", "one", "all", "count", "idx", "indexOf", "each", "find", "filter", "map", "reduce", "toObject", "toString"}
 	editingMethods = []string{"add", "upsert", "remove", "clear"}
 	statusClasses  = map[string][2]int{
@@ -140,6 +144,43 @@ func buildCallRules() map[string]callRule {
 		rules["pm.cookies."+name] = rename("bru.cookies." + name)
 	}
 	return rules
+}
+
+func withKept(source *dialect, kept map[string]keepRule) *dialect {
+	d := *source
+	d.kept = kept
+	return &d
+}
+
+func buildKeptRules() map[string]keepRule {
+	always := func([]ast.Expression) bool { return true }
+	kept := map[string]keepRule{
+		"pm.require":           notFromRegistry,
+		"pm.cookies.jar":       always,
+		"pm.test.skip":         always,
+		"pm.info.eventName":    always,
+		"pm.request.addHeader": always, "pm.request.upsertHeader": always, "pm.request.removeHeader": always, "pm.request.getHeaders": always,
+		"pm.request.body.isEmpty": always,
+		"pm.response.size":        always,
+	}
+	for _, name := range []string{"get", "set", "unset"} {
+		kept["pm.vault."+name] = always
+	}
+	for scope := range postmanScopes {
+		kept["pm."+scope+".toObject"] = always
+	}
+	for _, name := range queryMethods {
+		kept["pm.request.url.query."+name] = always
+	}
+	return kept
+}
+
+func notFromRegistry(arguments []ast.Expression) bool {
+	if len(arguments) == 0 {
+		return true
+	}
+	name, literal := arguments[0].(*ast.StringLiteral)
+	return !literal || !slices.ContainsFunc(registryPrefixes, func(prefix string) bool { return strings.HasPrefix(string(name.Value), prefix) })
 }
 
 func upTo(limit int, rule callRule) callRule {

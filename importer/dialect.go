@@ -10,6 +10,8 @@ type special func(t *translator, call *ast.CallExpression) string
 
 type check func(t *translator, call *ast.CallExpression)
 
+type keepRule func(arguments []ast.Expression) bool
+
 type receiver struct {
 	fields   map[string]bool
 	methods  map[string]bool
@@ -28,6 +30,7 @@ type dialect struct {
 	specials   map[string]special
 	checks     map[string]check
 	retired    map[string]bool
+	kept       map[string]keepRule
 	implicit   map[string]string
 	receivers  map[string]receiver
 	native     map[string]map[string]bool
@@ -42,6 +45,16 @@ func (d *dialect) rebased(path chain) (string, int, bool) {
 		}
 	}
 	return "", 0, false
+}
+
+func (d *dialect) keepsPath(path chain) bool {
+	text := path.text()
+	for key := range d.kept {
+		if key == text || strings.HasPrefix(key, text+".") {
+			return true
+		}
+	}
+	return false
 }
 
 func (d *dialect) responsePath(path chain) (string, bool) {
