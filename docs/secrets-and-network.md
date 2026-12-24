@@ -348,7 +348,7 @@ The nearest setting wins: a run override, then the request, then its folders fro
 
 - **A request**: the **Network** setting on its Settings tab. **Inherit** is the default.
 - **A folder or collection**: the **Network** tab of its settings; every request below inherits it. See [Folder and collection settings](folder-settings.md).
-- **A run**: the **Network** control of the Run requests dialog (**Saved settings** by default) and the `--network`, `--latency`, `--down`, `--up`, `--drop-rate` and `--seed` flags of `gostman run`, `flow run` and `send`. See [Simulating a network in the command line](ci.md#simulating-a-network).
+- **A run**: the **Network** control of the Run requests dialog (**Saved settings** by default) and the `--network`, `--latency`, `--down`, `--up`, `--drop-rate` and `--seed` flags of `gostman run`, `flow run` and `send`. See [Simulating a network in the command line](cli.md#simulating-a-network).
 
 Saved settings are kept in the YAML files:
 

@@ -124,7 +124,7 @@ Turn on **Protected** in the Environments dialog for an environment you do not w
 - **Monitors** that run on their own never send to a protected environment. The monitor shows that it is waiting, and **Run now** asks the same question; once you confirm, the monitor runs on its schedule for the rest of the session.
 - An environment that inherits from a protected one is protected too, so a `Production-eu` that inherits from `Production` asks as well. The environment a request is sent with is the one that counts, also when a runner or flow was started under another one.
 - The mark is stored with the environment: as `protected: true` in its YAML file in a folder workspace, and with the other environments in the app's own storage. It is kept in Gostman exports and imports. Postman, Bruno and Insomnia formats have no such field, so the mark is not exported there. A global environment cannot be protected, and a file with a `protected` value that is not `true` or `false` is reported as a problem when the workspace loads.
-- The command line and agent sessions do not ask. They refuse: see `--allow-protected` in [Command line](cli.md#protected-environments) and [Agents](agents.md#protected-environments).
+- The command line and agent sessions do not ask. They refuse: see `--allow-protected` in [Command line](cli.md#protected-environments) and [Agents](agents.md).
 
 An environment that is not marked behaves exactly as before.
 

@@ -95,7 +95,7 @@ Open the same folder in the desktop app with **Open folder** to see the requests
 
 | | |
 | --- | --- |
-| **Protocols** | REST, GraphQL (schema browser), gRPC (reflection or `.proto`), WebSocket, Socket.IO, MQTT over WebSocket, SignalR, GraphQL subscriptions, Server-Sent Events, SOAP, MCP servers, and raw TCP, UDP and NATS (desktop) |
+| **Protocols** | REST, GraphQL (schema browser), gRPC (reflection or `.proto`), WebSocket, Socket.IO, MQTT, SignalR, GraphQL subscriptions, Server-Sent Events, SOAP, MCP servers, and raw TCP, UDP and NATS (desktop) |
 | **Auth** | Basic, Bearer, API key, OAuth 2.0 (PKCE, automatic renewal), OAuth 1, Digest, AWS SigV4, NTLM, Akamai EdgeGrid, JWT Bearer, Atlassian ASAP, Hawk |
 | **Workflow** | Nested folders, environments and variables, extraction rules to chain requests, a cookie jar, history, side-by-side compare of earlier responses, a command palette |
 | **Checks** | Assertions, pre-request and post-response scripts with `test()` and `expect()` in a sandbox, snapshot checks, and a runner with CSV, JSON or XLSX data files, parallel runs and HTML, JUnit and JSON reports |
