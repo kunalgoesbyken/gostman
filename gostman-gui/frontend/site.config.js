@@ -35,38 +35,15 @@ export const siteUrl = (process.env.SITE_URL || DEFAULT_SITE_URL).replace(/\/+$/
 
 const appVersion = JSON.parse(readFileSync(resolve('../wails.json'), 'utf8')).info.productVersion
 
-const LANDING_SOURCE = resolve('src/components/LandingPage.jsx')
-const GUIDES_SOURCE = resolve('src/guides/pages.js')
-const PRODUCT_PAGES_SOURCE = resolve('src/guides/productPages.js')
-const TOOLS_SOURCE = resolve('src/apiTools')
+const sitemapPaths = () => ['', ...landingPages().map((page) => page.path), ...docFiles.map((file) => docPath(docSlug(file)).slice(1))]
 
-const lastCommitDate = (file) => {
-  try {
-    return execFileSync('git', ['log', '-1', '--format=%cs', '--', file], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()
-  } catch {
-    return ''
-  }
-}
-
-const sitemapPages = () => [
-  { path: '', source: LANDING_SOURCE },
-  ...productPages.map((page) => ({ path: page.path, source: PRODUCT_PAGES_SOURCE })),
-  ...guidePages.map((page) => ({ path: page.path, source: GUIDES_SOURCE })),
-  ...[toolsIndexPage, ...toolPages].map((page) => ({ path: page.path, source: TOOLS_SOURCE })),
-  ...docFiles.map((file) => ({ path: docPath(docSlug(file)).slice(1), source: join(DOCS_DIR, file) })),
-]
-
-const sitemapEntry = (url, { path, source }) => {
-  const modified = lastCommitDate(source)
-  const lastmod = modified ? `\n    <lastmod>${modified}</lastmod>` : ''
-  return `  <url>
-    <loc>${url}/${path}</loc>${lastmod}
+const sitemapEntry = (url, path) => `  <url>
+    <loc>${url}/${path}</loc>
   </url>`
-}
 
 const sitemapXml = (url) => `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${sitemapPages().map((page) => sitemapEntry(url, page)).join('\n')}
+${sitemapPaths().map((path) => sitemapEntry(url, path)).join('\n')}
 </urlset>
 `
 

@@ -148,6 +148,7 @@ export const guidePages = [
       { label: "Gostman vs Postman", href: docPath("gostman-vs-postman") },
       { label: "Bruno alternative", href: "/bruno-alternative" },
       { label: "Insomnia alternative", href: "/insomnia-alternative" },
+      { label: "Open a Postman collection without an account", href: "/postman-without-account" },
       { label: "Test an API online", href: "/online-api-tester" },
     ],
   },
@@ -185,7 +186,7 @@ export const guidePages = [
         { question: "Which exit codes does gostman run use?", answer: "0 when everything passed, 1 when a check failed, 2 when the command or input is wrong and 3 when a request got no response. A 4xx or 5xx status alone is not a failure, so add a check such as res.status equals 200." },
       ],
     },
-    links: [{ label: "CI recipes", href: docPath("ci") }, { label: "Command line reference", href: docPath("cli") }],
+    links: [{ label: "CI recipes", href: docPath("ci") }, { label: "Command line reference", href: docPath("cli") }, { label: "Run a collection with a CSV file", href: "/postman-collection-csv" }],
   },
   {
     path: "api-client-mcp-server",
@@ -251,7 +252,7 @@ export const guidePages = [
       {
         heading: "Where Bruno may suit you better",
         items: [
-          "Bruno has a VS Code extension and a larger documentation set",
+          "Bruno is older, with a larger community and more written about it",
           "Bruno offers paid support and licence management for companies that need them",
         ],
       },
@@ -305,7 +306,32 @@ export const guidePages = [
         ],
       },
     ],
-    links: [{ label: "Gostman vs Insomnia", href: docPath("gostman-vs-insomnia") }, { label: "Coming from Insomnia", href: docPath("coming-from-insomnia") }],
+    comparison: {
+      heading: "Alternatives to Insomnia, side by side",
+      checked: "December 2026",
+      products: [GOSTMAN, { id: "insomnia", name: "Insomnia" }, { id: "bruno", name: "Bruno" }, POSTMAN],
+      rows: [
+        { feature: "Works without an account", gostman: GOSTMAN_ACCOUNT, insomnia: partial("Local projects yes, cloud and mocks no"), bruno: included("Yes"), postman: POSTMAN_ACCOUNT },
+        { feature: "In the browser, no install", gostman: GOSTMAN_WEB, insomnia: excluded("Desktop only"), bruno: excluded("Desktop only"), postman: POSTMAN_WEB },
+        { feature: "Git commit and push in the app", gostman: included("Free, any team size"), insomnia: partial("Free for up to 3 users"), bruno: partial("Pro plan"), postman: POSTMAN_GIT },
+        { feature: "Secret managers such as Vault", gostman: included("Free"), insomnia: partial("Enterprise plan"), bruno: partial("Ultimate plan"), postman: partial("Paid add-on") },
+        { feature: "Design an OpenAPI spec", gostman: partial("View, lint and sync"), insomnia: included("Spec editor"), bruno: partial("Import and sync"), postman: included("Spec Hub") },
+        { feature: "Live sync between people", gostman: excluded("Git or a link"), insomnia: included("Cloud Sync"), bruno: excluded("Git"), postman: included("Paid plans") },
+        { feature: "Run in CI", gostman: GOSTMAN_CI, insomnia: included("Inso CLI"), bruno: included("bru, needs Node.js"), postman: included("Postman CLI, Newman") },
+        { feature: "Open source", gostman: GOSTMAN_SOURCE, insomnia: included("Apache 2.0"), bruno: included("MIT"), postman: POSTMAN_SOURCE },
+        { feature: "Paid plans, per user a month", gostman: included("None"), insomnia: partial("$12 and $45"), bruno: partial("$6, $11 and $18"), postman: partial("From $9") },
+      ],
+    },
+    faq: {
+      heading: "Questions about leaving Insomnia",
+      entries: [
+        { question: "What is the best free alternative to Insomnia?", answer: "It depends on what you use. For local files, Git and no account, look at Gostman and Bruno. For live cloud workspaces, Postman or Hoppscotch are closer. If you design OpenAPI specs in the same window, staying on Insomnia is reasonable." },
+        { question: "Can I still use Insomnia without an account?", answer: "Yes, for local work. The Scratch Pad opens without signing in. Cloud Sync and mock servers need an account." },
+        { question: "How do I move my Insomnia collections?", answer: "Export them as Insomnia v4 or v5, then drop the file on Import in Gostman. Folders, environments, auth, template tags and most insomnia.* scripts come across, and the summary lists what did not." },
+        { question: "Does Gostman read the files Insomnia keeps in Git?", answer: "Yes. Insomnia's Git Sync writes the same v5 YAML files as its export, so you can import them from the repository." },
+      ],
+    },
+    links: [{ label: "Gostman vs Insomnia", href: docPath("gostman-vs-insomnia") }, { label: "Coming from Insomnia", href: docPath("coming-from-insomnia") }, { label: "Bruno alternative", href: "/bruno-alternative" }, { label: "Postman alternative", href: "/postman-alternative" }],
   },
   {
     path: "thunder-client-alternative",
@@ -716,7 +742,7 @@ export const guidePages = [
   {
     path: "grpc-client",
     title: "gRPC client with a GUI, free and open source | Gostman",
-    description: "A gRPC client for the desktop and the browser. Call methods with server reflection or .proto files, unary and streaming, with metadata and TLS, and run the same calls as tests in CI.",
+    description: "A gRPC client for the desktop and the browser. Call methods with server reflection or .proto files, unary and live streaming, with metadata and TLS, and run the same calls as tests in CI.",
     heading: "A gRPC client with a GUI, for the desktop and the browser",
     intro: "Choose GRPC, enter grpc://host:port or grpcs://host:port, and load the services through server reflection or your .proto files. Pick a method, start from a generated example message, and send. The same request runs as a test in CI.",
     sections: [
@@ -749,9 +775,10 @@ export const guidePages = [
         ],
       },
       {
-        heading: "Streams are collected",
+        heading: "Live streams and repeatable ones",
         paragraphs: [
-          "Gostman does not hold a stream open for you to type into. For a method that reads a stream from the client, write a JSON array and every message is sent up front. For a server stream, the response is a JSON array of every message received, shown when the stream ends. That makes streaming calls repeatable, so they can be checked in a test like any other request.",
+          "In the desktop app, Open stream keeps a streaming call open while you work. Send a message, read the reply, change the text and send again, then select End stream to finish. Replies are listed with their time as they arrive, and the trailers and final status show at the end. It covers client, server and bidirectional streaming over gRPC on HTTP/2.",
+          "Send does the same call in one step, so a test can check it. Write a JSON array to send several messages up front, and the response is a JSON array of every message received. The web app and gostman run use this form.",
         ],
       },
       sameCollectionSection(WEB_APP_REACH, "gRPC-Web and Connect are plain HTTP POST requests, so they also work through HTTP proxies. gRPC-Web needs the .proto files, because it cannot use reflection."),
@@ -762,7 +789,7 @@ export const guidePages = [
       { feature: "Works without an account", gostman: GOSTMAN_ACCOUNT, grpcurl: included("Yes"), postman: POSTMAN_ACCOUNT, kreya: included("Account only for paid plans") },
       { feature: "Open source", gostman: GOSTMAN_SOURCE, grpcurl: included("MIT"), postman: POSTMAN_SOURCE, kreya: excluded("Not open source") },
       { feature: "Server reflection and .proto files", gostman: included("Both, and whole folders"), grpcurl: included("Both, and protosets"), postman: included("Both"), kreya: included("Both") },
-      { feature: "Streaming methods", gostman: partial("All four kinds, collected, not interactive"), grpcurl: included("All four kinds"), postman: included("All four kinds"), kreya: included("All four kinds") },
+      { feature: "Streaming methods", gostman: included("All four kinds, live on the desktop"), grpcurl: included("All four kinds"), postman: included("All four kinds"), kreya: included("All four kinds") },
       { feature: "Requests as files in Git", gostman: GOSTMAN_GIT, grpcurl: excluded("No saved requests"), postman: POSTMAN_GIT, kreya: included("Git-friendly files") },
       { feature: "Run saved calls in CI", gostman: GOSTMAN_CI, grpcurl: partial("Scriptable, no saved requests"), postman: partial("gRPC runs need a paid plan"), kreya: partial("Tests and collections on Pro") },
     ]),
@@ -772,7 +799,7 @@ export const guidePages = [
         { question: "Is there a gRPC client with a GUI, not just grpcurl?", answer: "Yes. Gostman is a graphical gRPC client: pick a service and method from a list, edit the JSON message, set metadata and read the status and headers in the same window. It runs in the browser and as a desktop app, and the saved calls also run from the command line in CI." },
         { question: "Can I call a gRPC API from the browser?", answer: "Yes. The web app at gostman.com/web calls gRPC servers through its hosted relay, with reflection or .proto files. The relay cannot reach localhost or private addresses, so use the desktop app or gostman relay for those." },
         { question: "Does it work when server reflection is turned off?", answer: "Yes. Add the .proto files, or a whole folder of them, and Gostman compiles them and lists the services. Imports resolve by path inside the folder." },
-        { question: "Does Gostman support bidirectional streaming?", answer: "Yes, as a collected call: the messages you write as a JSON array are sent up front, and the replies are shown together when the stream ends. Interactive streams, where you type the next message after reading a reply, are not supported." },
+        { question: "Does Gostman support bidirectional streaming?", answer: "Yes. In the desktop app, Open stream keeps the call open, so you can read a reply and then send the next message. In the web app and in gostman run the messages you write as a JSON array are sent up front, and the replies are shown together when the stream ends." },
         { question: "How do I send auth tokens and metadata?", answer: "Request headers are sent as gRPC metadata, with keys lower-cased, and the Auth tab adds Bearer, Basic or API key auth as it does for HTTP." },
         { question: "Can I run gRPC calls in CI?", answer: "Yes. Save the call in a collection, add checks, and gostman run sends it with every other request and writes JUnit, JSON or HTML reports." },
         { question: "Is it free?", answer: "Yes. Gostman is open source with no account and no paid tier." },
@@ -787,7 +814,7 @@ export const guidePages = [
   {
     path: "websocket-client",
     title: "WebSocket client online, with Socket.IO and MQTT | Gostman",
-    description: "An online WebSocket client that also speaks Socket.IO, MQTT over WebSocket, SignalR and GraphQL subscriptions. Send messages with variables, read a message log, save messages and auto-reconnect.",
+    description: "An online WebSocket client that also speaks Socket.IO, MQTT, SignalR and GraphQL subscriptions. Send messages with variables, read a message log, save messages and auto-reconnect.",
     heading: "A WebSocket client with Socket.IO and MQTT",
     intro: "Enter a ws:// or wss:// URL and connect. Send text or JSON, read every message in a log, and keep the messages you send often with the request. In the browser, WebSocket connections go straight from your computer.",
     sections: [
@@ -841,7 +868,7 @@ export const guidePages = [
       { feature: "Works without an account", gostman: GOSTMAN_ACCOUNT, postman: POSTMAN_ACCOUNT, hoppscotch: included("Sign-in optional") },
       { feature: "Open source", gostman: GOSTMAN_SOURCE, postman: POSTMAN_SOURCE, hoppscotch: included("MIT") },
       { feature: "Socket.IO", gostman: included("Socket.IO 3 and 4"), postman: included("Yes"), hoppscotch: included("Yes") },
-      { feature: "MQTT", gostman: included("MQTT 3.1.1 over WebSocket"), postman: included("Yes"), hoppscotch: included("Yes") },
+      { feature: "MQTT", gostman: included("MQTT 3.1.1, also over TCP on the desktop"), postman: included("Yes"), hoppscotch: included("Yes") },
       { feature: "Requests as files in Git", gostman: included("Saved messages travel with the request"), postman: POSTMAN_GIT, hoppscotch: partial("JSON export") },
     ]),
     faq: {
@@ -850,13 +877,14 @@ export const guidePages = [
         { question: "Can I test a WebSocket online without installing anything?", answer: "Yes. Open gostman.com/web, enter a ws:// or wss:// URL and select Connect. The connection goes straight from your browser, not through a server." },
         { question: "Can I send an Authorization header on a WebSocket?", answer: "In the desktop app, yes: it sends every header. In the browser only Sec-WebSocket-Protocol can be set, because browsers do not allow other headers on a WebSocket. Socket.IO servers can read a token from the Auth payload instead." },
         { question: "Does it support Socket.IO?", answer: "Yes, Socket.IO 3 and 4, with namespaces, a custom path, an auth payload, events and acknowledgements." },
-        { question: "Can it connect to an MQTT broker?", answer: "Yes, over WebSocket with MQTT 3.1.1. Brokers that only accept plain TCP on port 1883 cannot be reached." },
+        { question: "Can it connect to an MQTT broker?", answer: "Yes, with MQTT 3.1.1. The web app reaches brokers over ws:// and wss://. The desktop app also connects over TCP, with mqtt:// on port 1883 and mqtts:// on port 8883." },
         { question: "Does it reconnect automatically?", answer: "Turn on Auto-reconnect and Gostman waits 3 seconds after the connection drops, then tries again." },
         { question: "Is it free?", answer: "Yes. Gostman is open source with no account and no paid tier." },
       ],
     },
     links: [
       { label: "WebSocket in the docs", href: `${docPath("protocols")}#websocket` },
+      { label: "SignalR test client", href: "/signalr-client" },
       { label: "Socket.IO", href: `${docPath("protocols")}#socketio` },
       { label: "MQTT", href: `${docPath("protocols")}#mqtt` },
     ],
@@ -987,6 +1015,158 @@ export const guidePages = [
       { label: "MCP servers in the docs", href: `${docPath("protocols")}#mcp-servers` },
       { label: "Sign in with OAuth", href: `${docPath("protocols")}#sign-in-with-oauth` },
       { label: "Use Gostman from a coding agent", href: docPath("agents") },
+    ],
+  },
+  {
+    path: "postman-without-account",
+    title: "Open a Postman collection without an account | Gostman",
+    description: "Postman needs a sign-in to save or open collections. Open the exported file in your browser instead, with no account: requests, folders, environments and tests come across.",
+    heading: "Open a Postman collection without an account",
+    intro: "You have a Postman collection file and no Postman account, or no wish to sign in. Drop the file into gostman.com/web and send its requests. There is nothing to install and no sign-up.",
+    brands: ["postman"],
+    sections: [
+      {
+        heading: "Open the collection",
+        steps: [
+          { title: "Get the collection as a file.", text: "It is a .json file, often named something.postman_collection.json. If a colleague has the collection in Postman, they can export it from the collection's menu as Collection v2.1." },
+          { title: "Open gostman.com/web and choose Import.", text: "Drop the collection file, and the environment file if you have one, at the same time." },
+          { title: "Read the summary.", text: "It counts the requests, folders and environments and lists any script line that needs a look before you accept the import." },
+          { title: "Pick the environment and press Send.", text: "Fill in the values the export left out, such as tokens. Postman tests run as checks on every send." },
+        ],
+        shot: { file: "screenshots/import.webp", alt: "The Import window of Gostman, where you drop a Postman collection file and read the summary before anything is added" },
+      },
+      {
+        heading: "What Postman does without an account",
+        paragraphs: [
+          "Signed out, the Postman desktop app opens its lightweight API Client. It sends single requests and keeps a history on your computer. Saving requests to collections and using environments and variables need a workspace, and a workspace needs an account. The older Scratch Pad, which did this offline, is no longer supported.",
+        ],
+        links: [{ label: "Postman's page on the lightweight API Client", href: "https://learning.postman.com/docs/getting-started/basics/using-api-client/", brand: "postman" }],
+      },
+      {
+        heading: "Where your data goes",
+        items: [
+          "Desktop app and command line: the file is read on your computer, and requests go straight to your API",
+          "Web app: the import and the requests pass through a small hosted function that does not store them, and the collection is kept in your browser",
+          "Secret or internal collection? Use the desktop app, which also reaches localhost and private addresses",
+        ],
+      },
+      {
+        heading: "From the command line",
+        paragraphs: ["gostman import postman_collection.json --out my-api writes the collection as a folder of YAML files, and gostman run my-api sends every request with its tests. Commit the folder and your team has the collection without an account either."],
+      },
+    ],
+    faq: {
+      heading: "Questions about Postman without an account",
+      entries: [
+        { question: "Can I import a collection into Postman without signing in?", answer: "No. Signed out, Postman opens the lightweight API Client, which sends requests but has no collections. To open the collection without an account you need another client that reads the file, such as Gostman." },
+        { question: "Do my Postman tests still work?", answer: `Mostly. ${POSTMAN_SCRIPTS_ON_IMPORT}` },
+        { question: "Are tokens in the collection imported?", answer: "Fixed values such as a bearer token or an API key come across as plain text, and the import warns you, so move them into secret variables before you commit the folder. OAuth 2.0 tokens do not come across, so sign in again." },
+        { question: "Can I go back to Postman later?", answer: "Yes. Export the collection from Gostman as a Postman collection and import that file in Postman." },
+        { question: "Is it free?", answer: "Yes. Gostman has no account and no paid tier." },
+      ],
+    },
+    links: [
+      { label: "Coming from Postman", href: docPath("coming-from-postman") },
+      { label: "Postman alternative", href: "/postman-alternative" },
+      { label: "Run a collection with a CSV file", href: "/postman-collection-csv" },
+    ],
+  },
+  {
+    path: "postman-collection-csv",
+    title: "Run a Postman collection with a CSV file, free | Gostman",
+    description: "Run a Postman collection once for every row of a CSV file, in an app or from one command, with an HTML or JUnit report. No paid plan, no account and no Node.js.",
+    heading: "Run a Postman collection with a CSV file, for free",
+    intro: "Postman's own Collection Runner takes data files from the Solo plan up. Gostman reads the same collection and the same CSV file, runs the collection once per row, and shows which row failed.",
+    code: ["gostman import users.postman_collection.json --out users-api", "gostman run users-api --data users.csv"].join("\n"),
+    brands: ["postman"],
+    sections: [
+      {
+        heading: "In the command line",
+        steps: [
+          { title: "Install the command.", text: `On Windows, in PowerShell: ${INSTALL_PS1_COMMAND}. On macOS and Linux: ${INSTALL_SH_COMMAND}. It is one file and needs no Node.js.` },
+          { title: "Import the collection once.", text: "gostman import writes a folder with one YAML file per request. The summary lists any script line it could not translate." },
+          { title: "Check the CSV file.", text: "The first line holds the column names. A column named id fills {{id}} in the request, as it does in Postman." },
+          { title: "Run it.", text: "gostman run users-api --data users.csv sends the collection once per row. It exits with 1 when a check failed, so a pipeline stops." },
+        ],
+      },
+      {
+        heading: "Find the row that failed",
+        items: [
+          "--row-label email names each run by that column, so the report says [iteration 3: ana@example.com] and not only the number",
+          "--row 3 runs only row 3 again while you fix it",
+          "--reporter html:report.html writes a page to share, and --reporter junit:report.xml a file your CI reads",
+          "--parallel sends requests side by side when the order does not matter",
+        ],
+      },
+      {
+        heading: "In the app",
+        paragraphs: ["Import the collection, open Run requests, choose the data file and start the run. This works in the desktop app and at gostman.com/web, with no sign-in. JSON and Excel (.xlsx) files work as well as CSV."],
+        shot: { file: "screenshots/runner-select.webp", alt: "The Run requests window of Gostman with the requests of a collection selected before a run" },
+      },
+      {
+        heading: "Scripts that read the row",
+        paragraphs: ["pm.iterationData.get(\"email\") in a test keeps working after the import. The columns are also ordinary variables, so {{email}} works in the URL, the headers and the body."],
+      },
+    ],
+    faq: {
+      heading: "Questions about data files",
+      entries: [
+        { question: "Does Postman's free plan include CSV data files?", answer: "Not in the Collection Runner. In December 2026 Postman's pricing page lists data-driven testing from the Solo plan, 9 dollars a month billed annually. Check the page, because plans change." },
+        { question: "Can Newman do this for free?", answer: "Yes. newman run collection.json -d users.csv is free and needs Node.js. gostman run is one binary, and also has a window to run and edit the same collection." },
+        { question: "Is there a limit on rows or runs?", answer: "No. Runs happen on your computer, and Gostman has no plans or quotas." },
+        { question: "Which file types can I use?", answer: "CSV with a header row in UTF-8, a JSON array of objects, or the first sheet of an .xlsx file." },
+      ],
+    },
+    links: [
+      { label: "Data files in the command line", href: `${docPath("cli")}` },
+      { label: "Run API tests in CI", href: "/api-tests-in-ci" },
+      { label: "Postman pricing", href: "https://www.postman.com/pricing/", brand: "postman" },
+    ],
+  },
+  {
+    path: "signalr-client",
+    title: "SignalR test client: call hub methods with no code | Gostman",
+    description: "Test an ASP.NET Core SignalR hub without writing a client. Connect to the hub URL, call a method with JSON arguments and watch the messages the server sends, in the browser or on the desktop.",
+    heading: "A SignalR test client, with no code to write",
+    intro: "A plain WebSocket tool cannot test a SignalR hub, because SignalR negotiates first and wraps every message in its own protocol. Gostman does both: enter the hub address, type a method and its arguments, and read what the hub sends back.",
+    sections: [
+      {
+        heading: "Call a hub method",
+        steps: [
+          { title: "Enter the hub address.", text: "Use the path you mapped with MapHub, for example ws://localhost:5000/chatHub or wss://example.com/chatHub." },
+          { title: "Choose SignalR in the protocol list and connect.", text: "Gostman posts to /negotiate with the request's headers and auth, connects with the token it gets and completes the handshake." },
+          { title: "Type the method and its arguments.", text: "For SendMessage(string user, string message), the method is SendMessage and the message is [\"ana\", \"hello\"]. A JSON array is the list of arguments, and any other JSON value is a single one." },
+          { title: "Read the log.", text: "Calls from the server appear under their method name, such as ReceiveMessage. Results, stream items and errors appear under the id of your call." },
+        ],
+      },
+      {
+        heading: "Hubs that need a sign-in",
+        paragraphs: ["The Auth tab and the headers of the request are used for the negotiate call. The desktop app also sends them on the WebSocket itself; a browser cannot. For a hub that reads the token from the address, as SignalR does for browser clients, add access_token to the query."],
+      },
+      {
+        heading: "Good to know",
+        items: [
+          "Pings are answered, so the connection stays open while you work",
+          "{{variables}} work in the address, the arguments and the headers",
+          "Save the calls you repeat; they are stored with the request and go into Git with it",
+          "The JSON protocol is supported. MessagePack is not, and neither are the long polling and Server-Sent Events transports",
+          "Azure SignalR Service, which sends clients on to another address, is not supported yet",
+          "For a hub on localhost or a private address, use the desktop app, or run gostman relay next to the web app",
+        ],
+      },
+    ],
+    faq: {
+      heading: "Questions about testing SignalR",
+      entries: [
+        { question: "Can I test a SignalR hub with Postman?", answer: "Only by hand. Postman has no SignalR request type, so you open a raw WebSocket, send the handshake {\"protocol\":\"json\",\"version\":1} yourself and end every message with the 0x1E character. Gostman does this for you." },
+        { question: "Does it work with a hub on localhost?", answer: "Yes, in the desktop app. The web app sends the negotiate call through a hosted relay that cannot reach your computer, so run gostman relay there or use the desktop app." },
+        { question: "Does it support the old ASP.NET SignalR?", answer: "No. It speaks the ASP.NET Core SignalR protocol, which the older ASP.NET version does not use." },
+        { question: "Is it free?", answer: "Yes. Gostman has no account and no paid tier." },
+      ],
+    },
+    links: [
+      { label: "SignalR in the docs", href: `${docPath("protocols")}#signalr` },
+      { label: "WebSocket, Socket.IO and MQTT", href: "/websocket-client" },
     ],
   },
   {
