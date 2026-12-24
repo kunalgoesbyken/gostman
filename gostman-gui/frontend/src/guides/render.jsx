@@ -1,4 +1,3 @@
-import { Suspense } from "react"
 import { renderToStaticMarkup, renderToString } from "react-dom/server"
 import { DocsContent } from "../components/docs/DocsContent"
 import { DocsShell } from "../components/docs/DocsShell"
@@ -6,6 +5,7 @@ import { GuidePage } from "../components/GuidePage"
 import { AgentsPage } from "../components/landing/agents/AgentsPage"
 import { FeaturesPage } from "../components/landing/features/FeaturesPage"
 import { LandingPage } from "../components/LandingPage"
+import { LandingRoute } from "../components/landing/LandingRoute"
 import { AppSkeletonFrame } from "../components/AppSkeletonFrame"
 import { SiteFooter } from "../components/landing/SiteFooter"
 import { ToolPage } from "../components/apiTools/ToolPage"
@@ -163,9 +163,7 @@ const stayOnPage = () => {}
 
 export const renderLandingMarkup = () =>
   renderToString(
-    <Suspense fallback={null}>
-      <LandingPage onGetStarted={stayOnPage} />
-    </Suspense>,
+    <LandingRoute Page={LandingPage} onGetStarted={stayOnPage} />,
   )
 
 export const renderAppSkeletonMarkup = () => renderToStaticMarkup(<AppSkeletonFrame />)

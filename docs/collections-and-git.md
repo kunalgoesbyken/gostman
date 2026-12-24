@@ -194,7 +194,7 @@ A new, blank tab with no response shows the **Welcome to Gostman** panel. Its **
 | --- | --- | --- |
 | Send a request | **Send sample request**, a `GET` to `https://httpbin.org/anything?hello=world` | History has an entry |
 | Save it to your collection | **Save request** saves the open request, or the last one you sent | The collection has a request you saved |
-| Add a variable | **Open environments** | An environment, a global environment or the collection defines a variable |
+| Add a variable | **Open environments** | An environment, a global environment, the collection or one of its folders defines a variable that a saved request uses |
 | Add a check | **Open the Checks tab** of the open or last saved request | A saved request has an assertion or a post-response script |
 | Run your requests together | **Open the runner** | You have started a run |
 | Explore features | **Explore features** opens the [feature list](preferences-and-shortcuts.md#explore-features) | You have opened it from this step |

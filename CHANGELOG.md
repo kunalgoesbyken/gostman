@@ -29,6 +29,12 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - `{{vault:name}}` secrets in a Postman collection are listed on import, each with an empty secret variable to fill in. They used to be sent as plain text without a word.
 - `pm.cookies.jar().getAll` with options calls its callback.
 - The `audience` of an imported Postman or Insomnia OAuth 2.0 setup is no longer dropped.
+- The Environments table, form data and extra OAuth 2.0 parameters are usable on a phone. The value now sits under the name instead of being squeezed to a few pixels.
+- The quick tour is a strip above the status bar and no longer covers the response. It counts only the steps you have left.
+- History rows show the address of each call, with the saved name next to it. Before, several calls of one request all looked the same.
+- The Pretty, Raw and Hex switch no longer shrinks to a bare arrow on narrow screens.
+- "Add a variable" in the welcome checklist is ticked when an imported collection brings its own variables.
+- The home page no longer logs React errors while loading.
 
 ### Changed
 

@@ -515,7 +515,7 @@ The History tab at the top of the sidebar keeps what you sent. The switch under 
 
 ### Journal
 
-The journal lists every send on its own row, newest first. Each row has two lines: the time of the send, to the second, the method and the name of the request (its address when it has no name of its own), then the status, with the reason when the send got no response, the duration and the size. A heading above each day stays in view while you scroll and gives the date, with Today or Yesterday where it applies, and the number of calls of that day, for example "Today · Fri 14 Nov".
+The journal lists every send on its own row, newest first. Each row has two lines: the time of the send, to the second, and the address that was sent, then the method, the status, with the reason when the send got no response, the duration, the size and, when the request has a name of its own, that name. Two sends from one tab to different addresses therefore never look alike. A long address is shortened in the middle so that its end stays visible, and the tooltip and screen readers get the whole address and the name. A heading above each day stays in view while you scroll and gives the date, with Today or Yesterday where it applies, and the number of calls of that day, for example "Today · Fri 14 Nov".
 
 - Click a row to open its request as a tab.
 - Search, the date range, the status filter and the folder and tag filters apply to the calls, so `404` finds the calls that got one. While one of them is on, the journal says how many calls match, for example "12 of 24 calls".

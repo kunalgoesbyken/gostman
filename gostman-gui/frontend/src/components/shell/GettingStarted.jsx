@@ -32,12 +32,14 @@ export function useOnboardingProgress(enabled = true) {
   const requestHistory = useAppStore((s) => s.requestHistory)
   const requests = useAppStore((s) => s.requests)
   const collectionVariables = useAppStore((s) => s.collectionVariables)
+  const collectionVariablesMeta = useAppStore((s) => s.collectionVariablesMeta)
+  const folders = useAppStore((s) => s.folders)
   const environments = useAppStore((s) => s.environments)
   const globalEnvironments = useAppStore((s) => s.globalEnvironments)
   const onboardingSteps = useAppStore((s) => s.onboardingSteps)
   return useMemo(
-    () => (enabled ? onboardingProgress({ requestHistory, requests, collectionVariables, environments, globalEnvironments, onboardingSteps }) : IDLE_PROGRESS),
-    [enabled, requestHistory, requests, collectionVariables, environments, globalEnvironments, onboardingSteps]
+    () => (enabled ? onboardingProgress({ requestHistory, requests, collectionVariables, collectionVariablesMeta, folders, environments, globalEnvironments, onboardingSteps }) : IDLE_PROGRESS),
+    [enabled, requestHistory, requests, collectionVariables, collectionVariablesMeta, folders, environments, globalEnvironments, onboardingSteps]
   )
 }
 

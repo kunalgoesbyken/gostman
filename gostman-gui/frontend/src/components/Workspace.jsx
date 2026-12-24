@@ -393,6 +393,7 @@ export function LoadedWorkspace({ backend, onBack }) {
       <WorkspaceDialogs backend={backend} actions={actions} />
 
       {isFrameless && <WindowEdges />}
+      <TourCard isHidden={isDialogOpen} />
       <StatusBar
         showsResizeGrip={showsResizeGrip}
         tools={actions}
@@ -403,7 +404,6 @@ export function LoadedWorkspace({ backend, onBack }) {
 
       <div className={CORNER_STACK}>
         <NoticeToast />
-        <TourCard isHidden={isDialogOpen} />
       </div>
 
       <AppDialogs onCommand={actions.runCommand} git={actions.storage?.git} secrets={actions.secrets} processEnv={actions.processEnv} listFonts={backend.listInstalledFonts} windowFrame={backend.windowFrame} hasWorkspaces={Boolean(actions.storage)} isAiOn={isAiOn} ai={actions.ai} trash={actions.trash} backups={actions.backups} relay={backend.relay} updates={backend.updates} />

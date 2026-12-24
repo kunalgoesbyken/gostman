@@ -25,10 +25,12 @@ import { lazyDialog } from "../../lib/shell/lazyNamed"
 
 const VariableValueDialog = lazyDialog(() => import("./VariableValueDialog"), "VariableValueDialog")
 
-const COLUMNS = "grid grid-cols-[1.5rem_minmax(0,1fr)_minmax(0,1.5fr)_1.5rem_1.5rem_1.5rem] items-center gap-x-2 px-4"
-const REFERENCE_COLUMNS = "grid grid-cols-[1.5rem_minmax(0,1fr)_minmax(0,1.5fr)_1.5rem_1.5rem_1.5rem_1.5rem] items-center gap-x-2 px-4"
-const DETAIL_COLUMNS = "grid grid-cols-[1.5rem_minmax(0,1fr)_7.5rem_minmax(0,1.5fr)_1.5rem_1.5rem_1.5rem_1.5rem] items-center gap-x-2 px-4"
-const DETAIL_REFERENCE_COLUMNS = "grid grid-cols-[1.5rem_minmax(0,1fr)_7.5rem_minmax(0,1.5fr)_1.5rem_1.5rem_1.5rem_1.5rem_1.5rem] items-center gap-x-2 px-4"
+const NARROW_SPACING = "max-sm:gap-x-1 max-sm:px-3"
+const COLUMNS = `grid grid-cols-[1.5rem_minmax(0,1fr)_minmax(0,1.5fr)_1.5rem_1.5rem_1.5rem] items-center gap-x-2 px-4 ${NARROW_SPACING} max-sm:grid-cols-[1.5rem_minmax(0,1fr)_repeat(3,1.5rem)]`
+const REFERENCE_COLUMNS = `grid grid-cols-[1.5rem_minmax(0,1fr)_minmax(0,1.5fr)_1.5rem_1.5rem_1.5rem_1.5rem] items-center gap-x-2 px-4 ${NARROW_SPACING} max-sm:grid-cols-[1.5rem_minmax(0,1fr)_repeat(4,1.5rem)]`
+const DETAIL_COLUMNS = `grid grid-cols-[1.5rem_minmax(0,1fr)_7.5rem_minmax(0,1.5fr)_1.5rem_1.5rem_1.5rem_1.5rem] items-center gap-x-2 px-4 ${NARROW_SPACING} max-sm:grid-cols-[1.5rem_minmax(0,1fr)_repeat(4,1.5rem)]`
+const DETAIL_REFERENCE_COLUMNS = `grid grid-cols-[1.5rem_minmax(0,1fr)_7.5rem_minmax(0,1.5fr)_1.5rem_1.5rem_1.5rem_1.5rem_1.5rem] items-center gap-x-2 px-4 ${NARROW_SPACING} max-sm:grid-cols-[1.5rem_minmax(0,1fr)_repeat(5,1.5rem)]`
+const BELOW_NAME = "max-sm:order-1 max-sm:[grid-column:2/-1]"
 const NONE_OPEN = -1
 const NO_NAMES = []
 
@@ -62,9 +64,9 @@ const lacksValue = (row, missing) => row.secret && !row.ref && asText(row.value)
 
 const isUnnamed = (row) => row.name.trim() === "" && (asText(row.value) !== "" || Boolean(row.ref))
 
-function ReadOnlyText({ text, label }) {
+function ReadOnlyText({ text, label, className }) {
   return (
-    <span aria-label={label} title={text} className="flex h-7 min-w-0 items-center font-mono text-xs text-foreground">
+    <span aria-label={label} title={text} className={cn("flex h-7 min-w-0 items-center font-mono text-xs text-foreground", className)}>
       <span dir="ltr" className="truncate">{text}</span>
     </span>
   )
@@ -155,7 +157,7 @@ function ValueField({ onOpenEditor, ...props }) {
   const { row, isRevealed, readOnly } = props
   const canOpenEditor = Boolean(onOpenEditor) && !readOnly && (!row.secret || isRevealed)
   return (
-    <div className={cn("relative min-w-0", canOpenEditor && "[&_input]:pe-8 [&_textarea]:pe-8")}>
+    <div className={cn("relative min-w-0", BELOW_NAME, canOpenEditor && "[&_input]:pe-8 [&_textarea]:pe-8")}>
       <ValueInput {...props} />
       {canOpenEditor && (
         <IconButton label={TEXT.openEditor} icon={Maximize2} size="icon-xs" onClick={onOpenEditor} className="absolute end-1 top-0.5" />
@@ -167,10 +169,18 @@ function ValueField({ onOpenEditor, ...props }) {
 function ReferenceSummary({ reference }) {
   const target = reference.path ? `${reference.provider}: ${reference.path}` : REFERENCE_TEXT.manager
   return (
-    <span title={target} className="flex h-7 min-w-0 items-center gap-1.5 rounded-md border border-dashed border-border px-2 text-xs text-muted-foreground">
+    <span title={target} className={cn("flex h-7 min-w-0 items-center gap-1.5 rounded-md border border-dashed border-border px-2 text-xs text-muted-foreground", BELOW_NAME)}>
       <KeyRound className="h-3.5 w-3.5 shrink-0" />
       <span dir="ltr" className="truncate font-mono">{target}</span>
     </span>
+  )
+}
+
+function TypeSelect({ row, onChange }) {
+  return (
+    <Select value={typeOf(row)} onChange={(event) => onChange({ type: event.target.value })} aria-label={TEXT.type}>
+      {VARIABLE_TYPES.map((type) => <option key={type || "none"} value={type}>{typeName(type)}</option>)}
+    </Select>
   )
 }
 
@@ -184,7 +194,7 @@ function RowCells({ row, isDraft, isRevealed, isOpen, focusField, features, refe
     if (!isDraft && isUnnamed(row) && rowRef.current?.contains(event.relatedTarget)) nameRef.current?.focus()
   }
   return (
-    <div ref={rowRef} className={cn(columnsOf(references, features), isTall ? "items-start py-1" : "h-9")}>
+    <div ref={rowRef} className={cn(columnsOf(references, features), "max-sm:gap-y-1", isTall ? "items-start py-1" : "h-9 max-sm:h-auto max-sm:py-1")}>
       {features.enabled ? (
         <Checkbox
           label={TEXT.enabled}
@@ -194,10 +204,10 @@ function RowCells({ row, isDraft, isRevealed, isOpen, focusField, features, refe
         />
       ) : <span />}
       <NameField row={row} isDraft={isDraft} features={features} autoFocus={focusField === "name"} inputRef={nameRef} onChange={onChange} />
-      {features.details && (isDraft || row.ref ? <span /> : (
-        <Select value={typeOf(row)} onChange={(event) => onChange({ type: event.target.value })} aria-label={TEXT.type}>
-          {VARIABLE_TYPES.map((type) => <option key={type || "none"} value={type}>{typeName(type)}</option>)}
-        </Select>
+      {features.details && (isDraft || row.ref ? <span className="max-sm:hidden" /> : (
+        <div className="min-w-0 max-sm:hidden">
+          <TypeSelect row={row} onChange={onChange} />
+        </div>
       ))}
       {row.ref ? <ReferenceSummary reference={row.ref} /> : <ValueField row={row} isRevealed={isRevealed} readOnly={features.readOnly} autoFocus={focusField === "value"} onBlur={askForName} onChange={onChange} onOpenEditor={onOpenEditor} />}
       {canReveal ? (
@@ -259,6 +269,9 @@ function CredentialHint({ onMarkSecret }) {
 function RowDetails({ row, onChange }) {
   return (
     <div className="ms-8 mb-2 mt-1 flex max-w-xl flex-col gap-2 border-s border-border ps-3">
+      <Field label={TEXT.type} className="sm:hidden">
+        <TypeSelect row={row} onChange={onChange} />
+      </Field>
       <Field label={TEXT.description}>
         <Input value={row.description ?? ""} placeholder={TEXT.descriptionPlaceholder} onChange={(event) => onChange({ description: event.target.value })} />
       </Field>
@@ -304,7 +317,8 @@ function Row(props) {
   )
 }
 
-const INHERITED_COLUMNS = "grid grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_minmax(0,8rem)_auto] items-center gap-x-2 px-4"
+const INHERITED_COLUMNS = `grid grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_minmax(0,8rem)_auto] items-center gap-x-2 px-4 ${NARROW_SPACING} max-sm:grid-cols-[minmax(0,1fr)_auto]`
+const INHERITED_LINE = "max-sm:col-start-1"
 
 function InheritedRows({ entries, onOverride }) {
   return (
@@ -314,11 +328,11 @@ function InheritedRows({ entries, onOverride }) {
         <InfoTip text={TEXT.inheritedNote} />
       </div>
       {entries.map((entry) => (
-        <div key={entry.name} className={cn(INHERITED_COLUMNS, "h-9 border-b border-border")}>
+        <div key={entry.name} className={cn(INHERITED_COLUMNS, "h-9 border-b border-border max-sm:h-auto max-sm:py-1")}>
           <ReadOnlyText text={entry.name} label={TEXT.variable} />
-          <ReadOnlyText text={entry.secret || entry.ref ? TEXT.hiddenValue : asText(entry.value)} label={TEXT.value} />
-          <span title={TEXT.inheritedFrom(entry.from)} className="truncate text-xs text-muted-foreground">{TEXT.inheritedFrom(entry.from)}</span>
-          <Button variant="outline" size="sm" aria-label={TEXT.overrideVariable(entry.name)} onClick={() => onOverride(entry)}>{TEXT.override}</Button>
+          <ReadOnlyText text={entry.secret || entry.ref ? TEXT.hiddenValue : asText(entry.value)} label={TEXT.value} className={INHERITED_LINE} />
+          <span title={TEXT.inheritedFrom(entry.from)} className={cn("truncate text-xs text-muted-foreground", INHERITED_LINE)}>{TEXT.inheritedFrom(entry.from)}</span>
+          <Button variant="outline" size="sm" aria-label={TEXT.overrideVariable(entry.name)} onClick={() => onOverride(entry)} className="max-sm:col-start-2 max-sm:row-span-3 max-sm:row-start-1">{TEXT.override}</Button>
         </div>
       ))}
     </section>
@@ -379,12 +393,12 @@ export function EnvironmentTable({ rows, query, features, secrets, draftName = "
           {note && <InfoTip text={note} />}
         </span>
         {features.details && (
-          <span className="flex min-w-0 items-center gap-1">
+          <span className="flex min-w-0 items-center gap-1 max-sm:hidden">
             <SectionLabel>{TEXT.type}</SectionLabel>
             <InfoTip text={REQUEST_VARIABLES_TEXT.typeHint} />
           </span>
         )}
-        <SectionLabel>{TEXT.value}</SectionLabel>
+        <SectionLabel className="max-sm:hidden">{TEXT.value}</SectionLabel>
         <span />
         <span />
         <span />

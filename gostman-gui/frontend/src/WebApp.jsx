@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect } from "react"
 import { AppSkeletonFrame } from "./components/AppSkeletonFrame"
-import { LANDING_ROUTE, normalize, useRoute } from "./hooks/useRoute"
+import { LandingRoute } from "./components/landing/LandingRoute"
+import { useRoute } from "./hooks/useRoute"
 import { bootLanguage } from "./lib/i18n/boot"
 import { revealApp } from "./lib/firstVisit"
 import { onIdle } from "./lib/idle"
@@ -9,8 +10,6 @@ import { preventInputZoom } from "./lib/shell/viewport"
 import { lazyNamed } from "./lib/shell/lazyNamed"
 
 const LandingPage = lazyNamed(() => import("./components/LandingPage"), "LandingPage")
-
-const Analytics = lazyNamed(() => import("@vercel/analytics/react"), "Analytics")
 
 const WebWorkspace = lazy(async () => {
   await bootLanguage()
@@ -21,13 +20,6 @@ const WebWorkspace = lazy(async () => {
   }
   return { default: OfflineReadyWorkspace }
 })
-
-function landingVisit(event) {
-  const url = new URL(event.url)
-  if (normalize(url.pathname) !== LANDING_ROUTE) return null
-  url.hash = ""
-  return { ...event, url: url.href }
-}
 
 function WebApp() {
   const { route, navigate } = useRoute()
@@ -41,16 +33,7 @@ function WebApp() {
   }, [isLanding])
 
   if (isLanding) {
-    return (
-      <>
-        <Suspense fallback={null}>
-          <LandingPage onGetStarted={openClient} />
-        </Suspense>
-        <Suspense fallback={null}>
-          <Analytics beforeSend={landingVisit} />
-        </Suspense>
-      </>
-    )
+    return <LandingRoute Page={LandingPage} onGetStarted={openClient} />
   }
 
   return (
