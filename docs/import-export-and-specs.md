@@ -23,7 +23,7 @@ Gostman reads the content after a short pause and shows a summary before anythin
 
 | Format | Notes |
 | --- | --- |
-| Postman | Collections (v2.0 and v2.1), environments, globals and the JSON file of Postman's **Export data**. Collection variables become collection variables; collection and folder auth and scripts become [folder settings](folder-settings.md) and requests inherit them. Globals become a global environment in the app; `gostman import` adds them to the collection variables in `gostman.yaml`. See [Coming from Postman](coming-from-postman.md) |
+| Postman | Collections (v2.0 and v2.1), the YAML folders of Postman 12's local mode (Collection v3), environments, globals and the JSON file of Postman's **Export data**. Collection variables become collection variables; collection and folder auth and scripts become [folder settings](folder-settings.md) and requests inherit them. Globals become a global environment in the app; `gostman import` adds them to the collection variables in `gostman.yaml`. See [Coming from Postman](coming-from-postman.md) |
 | OpenAPI | OpenAPI and Swagger specs |
 | Insomnia | Insomnia exports |
 | HAR | HAR captures |

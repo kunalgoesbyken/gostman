@@ -26,6 +26,15 @@
   "postmanVault_other": "The Postman vault references {{names}} have no value, because a Postman export never holds vault secrets. They were added as empty secret collection variables. Fill each one in under the collection variables in the Vars tab of the top-level folder's Collection settings, or pass it to gostman run with --var. Scripts read them with pm.vault.get.",
   "disabledScopeVariables_one": "The switched-off variable {{names}} was left out.",
   "disabledScopeVariables_other": "The switched-off variables {{names}} were left out.",
+  "postmanV3Kind_one": "The Postman request {{names}} is not an HTTP or GraphQL request, so it was not imported.",
+  "postmanV3Kind_other": "The Postman requests {{names}} are not HTTP or GraphQL requests, so they were not imported.",
+  "postmanV3Operation_one": "The GraphQL operation name set on {{names}} was left out.",
+  "postmanV3Operation_other": "The GraphQL operation names set on {{names}} were left out.",
+  "postmanV3AuthRules_one": "{{names}} has authentication sets that apply to certain URLs only. They were left out, and the first set without a URL rule is used.",
+  "postmanV3AuthRules_other": "{{names}} have authentication sets that apply to certain URLs only. They were left out, and the first set without a URL rule is used.",
+  "postmanV3Packages": "The scripts of {{names}} import Postman packages, which are not downloaded. Put each package in the packages folder of the workspace.",
+  "postmanV3Vault_one": "The secret {{names}} reads its value from a vault, which Gostman does not read. Set its value yourself.",
+  "postmanV3Vault_other": "The secrets {{names}} read their values from a vault, which Gostman does not read. Set their values yourself.",
   "postmanLegacy": {
     "named": "{{file}}: the collection {{collection}} is in Postman's v1 format; export it from Postman as Collection v2.1 and import that file.",
     "numbered": "{{file}}: the collection number {{number}} is in Postman's v1 format; export it from Postman as Collection v2.1 and import that file."

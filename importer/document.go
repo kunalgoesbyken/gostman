@@ -29,6 +29,11 @@ const (
 	kindPostmanEnvironment    = "postman-environment"
 	kindPostmanDump           = "postman-dump"
 	kindPostmanLegacy         = "postman-legacy"
+	kindPostmanV3Collection   = "postman-v3-collection"
+	kindPostmanV3Definition   = "postman-v3-definition"
+	kindPostmanV3Request      = "postman-v3-request"
+	kindPostmanV3Resource     = "postman-v3-resource"
+	kindPostmanV3Environment  = "postman-v3-environment"
 	kindOpenAPI               = "openapi"
 	kindBruno                 = "bruno"
 	kindBrunoConfig           = "bruno-config"
@@ -74,6 +79,11 @@ var kindFormats = map[string]string{
 	kindPostmanEnvironment:    FormatPostman,
 	kindPostmanDump:           FormatPostman,
 	kindPostmanLegacy:         FormatPostman,
+	kindPostmanV3Collection:   FormatPostman,
+	kindPostmanV3Definition:   FormatPostman,
+	kindPostmanV3Request:      FormatPostman,
+	kindPostmanV3Resource:     FormatPostman,
+	kindPostmanV3Environment:  FormatPostman,
 	kindOpenAPI:               FormatOpenAPI,
 	kindBruno:                 FormatBruno,
 	kindBrunoConfig:           FormatBruno,
@@ -146,6 +156,7 @@ func classify(file File, format string) document {
 		if doc.err == nil {
 			doc.data = unwrapPostmanReply(doc.data)
 			doc.kind = classifyNamed(file.Name, doc.data)
+			doc.data = orderedPostmanV3(doc.kind, doc.data, trimmed)
 		}
 		if (doc.err != nil || doc.kind == kindUnknown) && !hasStructuredName(file.Name) {
 			doc.kind, doc.err = kindUnknown, describeText(file.Text, trimmed, doc.err)
