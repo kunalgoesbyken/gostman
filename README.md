@@ -124,7 +124,7 @@ Download the latest build from the [releases page](https://github.com/kunalgoesb
 | **Linux** | [AppImage](https://github.com/kunalgoesbyken/gostman/releases/latest/download/Gostman-linux-x86_64.AppImage) · [`.deb`](https://github.com/kunalgoesbyken/gostman/releases/latest/download/Gostman-linux-amd64.deb) · [`.tar.gz`](https://github.com/kunalgoesbyken/gostman/releases/latest/download/Gostman-linux-amd64.tar.gz) · AUR: `yay -S gostman-bin` |
 | **Command line only** | `curl -fsSL https://gostman.com/install.sh \| sh` (macOS, Linux) · `irm https://gostman.com/install.ps1 \| iex` (Windows PowerShell) · `brew install kunalgoesbyken/tap/gostman-cli` (macOS, Linux) · `scoop bucket add gostman https://github.com/kunalgoesbyken/scoop-gostman`, then `scoop install gostman-cli` (Windows) · `go install github.com/kunalgoesbyken/gostman/cmd/gostman@latest` |
 
-The scripts check the download against `SHA256SUMS`. Uninstalling and checking a download are covered in [Getting started](docs/getting-started.md#uninstall).
+The scripts check the download against `SHA256SUMS`, and the signature of that file when `openssl` 3 or later is installed. Uninstalling and checking a download are covered in [Getting started](docs/getting-started.md#uninstall).
 
 <details>
 <summary>Every download, and what each one does</summary>

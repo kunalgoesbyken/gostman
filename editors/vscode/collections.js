@@ -2,7 +2,7 @@ const fs = require("fs");
 const path = require("path");
 const vscode = require("vscode");
 const { entriesOf } = require("./workspaceFiles");
-const { MANIFEST, YAML_GLOB, SEARCH_DEPTH, SEARCH_FOLDER_LIMIT, SKIPPED_FOLDERS } = require("./constants");
+const { MANIFEST, COLLECTION_MARKERS, WATCH_GLOB, SEARCH_DEPTH, SEARCH_FOLDER_LIMIT, SKIPPED_FOLDERS } = require("./constants");
 
 const SKIPPED = new Set(SKIPPED_FOLDERS);
 
@@ -10,16 +10,20 @@ function isSkipped(name) {
   return name.startsWith(".") || SKIPPED.has(name.toLowerCase());
 }
 
-function hasManifest(directory) {
+function isFile(file) {
   try {
-    return fs.statSync(path.join(directory, MANIFEST)).isFile();
+    return fs.statSync(file).isFile();
   } catch {
     return false;
   }
 }
 
-function holdsManifest(entries) {
-  return entries.some((entry) => entry.isFile() && entry.name === MANIFEST);
+function hasMarker(directory) {
+  return COLLECTION_MARKERS.some((marker) => isFile(path.join(directory, marker)));
+}
+
+function holdsFile(entries, names) {
+  return entries.some((entry) => entry.isFile() && names.includes(entry.name));
 }
 
 function subfolders(directory, entries) {
@@ -36,8 +40,8 @@ async function searchFolder(top) {
     const listed = await Promise.all(batch.map(async (directory) => ({ directory, entries: await entriesOf(directory) })));
     level = [];
     for (const { directory, entries } of listed) {
-      if (holdsManifest(entries)) found.push(directory);
-      else if (depth < SEARCH_DEPTH) level.push(...subfolders(directory, entries));
+      if (holdsFile(entries, COLLECTION_MARKERS)) found.push(directory);
+      if (depth < SEARCH_DEPTH && !holdsFile(entries, [MANIFEST])) level.push(...subfolders(directory, entries));
     }
   }
   return found;
@@ -71,7 +75,7 @@ function collectionOf(file) {
   if (!parts || parts.some(isSkipped)) return undefined;
   for (let count = parts.length; count >= 0; count--) {
     const directory = path.join(top, ...parts.slice(0, count));
-    if (hasManifest(directory)) return describe(folder, directory);
+    if (hasMarker(directory)) return describe(folder, directory);
   }
   return undefined;
 }
@@ -107,7 +111,7 @@ function createCollections() {
   }
 
   function onYaml(uri) {
-    if (path.basename(uri.fsPath) === MANIFEST) {
+    if (COLLECTION_MARKERS.includes(path.basename(uri.fsPath))) {
       reset();
       return;
     }
@@ -116,7 +120,7 @@ function createCollections() {
   }
 
   function onCreated(uri) {
-    if (hasManifest(uri.fsPath)) reset();
+    if (hasMarker(uri.fsPath)) reset();
   }
 
   function onDeleted(uri) {
@@ -124,7 +128,7 @@ function createCollections() {
   }
 
   function watchFolder(folder) {
-    const yaml = vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(folder, YAML_GLOB));
+    const yaml = vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(folder, WATCH_GLOB));
     yaml.onDidCreate(onYaml);
     yaml.onDidChange(onYaml);
     yaml.onDidDelete(onYaml);

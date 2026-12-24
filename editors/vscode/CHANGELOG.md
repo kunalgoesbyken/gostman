@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Gostman: Import a collection from another tool** imports a Postman, Insomnia, OpenAPI, HAR, `.http` or Hurl file, or a Bruno or Hurl folder, with `gostman import` into a new folder of the workspace. It is in the Command Palette and in the empty Requests view.
+- A folder with `bruno.json` or `opencollection.yml` is a collection, and the extension starts in a workspace that holds one. Run collection, Run a folder, Send a saved request and Scan run in it, as the CLI reads a Bruno collection where it is. The Requests and Testing views still list only Gostman's own files. A Bruno folder with a Gostman collection below it now shows both.
+- The empty Requests view says "No Gostman requests in this workspace yet" and offers the import.
 - Requests whose YAML keys are quoted, such as `"method": POST` or `'url': ...`, show in the sidebar and get the Send action, as the Gostman loader already read them (#55, thanks @xiangwen-ctrl).
 - When the CLI is not on the PATH, the extension also looks in the `cli` folder of the Gostman installers on Windows (`%LOCALAPPDATA%\Programs\Gostman\cli` and `%ProgramFiles%\Gostman\Gostman\cli`).
 

@@ -9,6 +9,10 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - `gostman run collection.json` works on a Postman collection as it is, and so do an Insomnia export and a `.http`, `.rest` or `.hurl` file. `send`, `load`, `negative`, `scan`, `docs`, `flow list` and `tui` take them too. Nothing is written to disk.
 - `--env-file` also reads a Postman environment file.
 - `gostman send --json` and the MCP server report how long each phase of a request took: DNS, connect, TLS, first byte and download.
+- VS Code: **Gostman: Import a collection from another tool**, also offered in the empty Requests view.
+- VS Code: a Bruno folder works as a collection. You can run it, send a saved request and scan it without converting it first.
+- The install scripts and the GitHub Action check who signed the release when `openssl` 3 is available, and stop when the signature is wrong or missing.
+- Help for a blank or white window on Linux, mostly with NVIDIA cards.
 
 ### Fixed
 

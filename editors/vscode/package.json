@@ -43,7 +43,10 @@
   ],
   "l10n": "./l10n",
   "activationEvents": [
-    "workspaceContains:**/gostman.yaml"
+    "workspaceContains:**/gostman.yaml",
+    "workspaceContains:**/bruno.json",
+    "workspaceContains:**/opencollection.yml",
+    "workspaceContains:**/opencollection.yaml"
   ],
   "capabilities": {
     "untrustedWorkspaces": {
@@ -94,6 +97,10 @@
       {
         "command": "gostman.init",
         "title": "%command.init%"
+      },
+      {
+        "command": "gostman.import",
+        "title": "%command.import%"
       },
       {
         "command": "gostman.docs",
