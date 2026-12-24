@@ -30,6 +30,7 @@
       "editorKeys": "Editor keys",
       "requestTimeout": "Default timeout",
       "confirmCloseTab": "Ask before discarding unsaved changes when closing a tab",
+      "autoSave": "Save changes to saved requests automatically when I stop typing or switch tabs",
       "language": "Language",
       "authorName": "Your name on notes",
       "sidebarViews": "Sidebar tabs",

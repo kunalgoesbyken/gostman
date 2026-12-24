@@ -19,7 +19,7 @@ function showProblems(problems) {
   store().showAlert(title, [STORAGE_ACTIONS_TEXT.skippedNote, ...problems.map(STORAGE_ACTIONS_TEXT.describeProblem)].join('\n'), DIALOG_TEXT.ok, 'warning')
 }
 
-export function createStorageActions(backend, attempt) {
+export function createStorageActions(backend, attempt, holding) {
   const { storage } = backend
   if (!storage) return null
 
@@ -147,11 +147,11 @@ export function createStorageActions(backend, attempt) {
     return status
   }
 
-  const adoptDiskChange = attempt(TEXT.reloadFailed, async () => {
+  const adoptDiskChange = attempt(TEXT.reloadFailed, () => holding(async () => {
     if (!store().hydrated || store().reachState !== REACH_IDLE) return
     const status = await loadFromDisk()
     store().showNotice(status.problems.length > 0 ? TEXT.diskReloadedWithProblems(status.problems.length) : TEXT.diskReloaded)
-  })
+  }))
 
   const resave = async () => {
     const state = store()

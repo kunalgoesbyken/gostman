@@ -52,6 +52,7 @@ const requestCommands = () => [
   command("cancel-request", COMMAND_TEXT.commands.cancelRequest, "cancelRequest", { icon: X, shortcutId: "cancelRequest" }),
   command("new-request", COMMAND_TEXT.commands.newRequest, "newRequest", { icon: Plus, shortcutId: "newRequest" }),
   command("save-request", COMMAND_TEXT.commands.saveRequest, "saveRequest", { icon: Save, shortcutId: "saveRequest" }),
+  command("save-all", COMMAND_TEXT.commands.saveAll, "saveAll", { icon: Save, shortcutId: "saveAll" }),
   command("duplicate-request", COMMAND_TEXT.commands.duplicateRequest, "duplicateRequest", { icon: Copy }),
   command("copy-request", COMMAND_TEXT.commands.copyRequest, "copyRequest", { icon: Copy }),
   command("paste-request", COMMAND_TEXT.commands.pasteRequest, "pasteRequest", { icon: ClipboardPaste }),

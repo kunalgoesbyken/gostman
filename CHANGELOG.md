@@ -13,6 +13,8 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - VS Code: a Bruno folder works as a collection. You can run it, send a saved request and scan it without converting it first.
 - The install scripts and the GitHub Action check who signed the release when `openssl` 3 is available, and stop when the signature is wrong or missing.
 - Help for a blank or white window on Linux, mostly with NVIDIA cards.
+- **Save all** (Ctrl+Shift+S, the tab menu or the command palette) saves every changed request, flow and API spec that is already in your collection. If one fails, the others are still saved.
+- Saved requests can save themselves when you stop typing or switch tabs. It is off until you turn it on in Preferences.
 
 ### Fixed
 

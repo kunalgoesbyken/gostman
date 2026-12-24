@@ -137,6 +137,7 @@ const createShortcutHandlers = (actions, isAiOn) => {
     openPreferences: () => store().openPreferencesDialog(),
     newRequest: () => actions.newRequest(),
     saveRequest: actions.save,
+    saveAll: actions.saveAll,
     sendRequest: actions.send,
     cancelRequest: (_position, event) => (isPending(store()) && isCancelContext(event) ? actions.cancel() : false),
     closeTab: () => actions.closeTab(store().activeTabId),

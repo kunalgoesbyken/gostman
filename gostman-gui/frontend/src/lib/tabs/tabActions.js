@@ -15,7 +15,7 @@ const store = () => useAppStore.getState()
 
 const savedFor = (tab) => store().requests.find((request) => request.id === tab.request.id)
 
-export function createTabActions(backend, attempt, cancelTab, flows, specs) {
+export function createTabActions(backend, attempt, cancelTab, flows, specs, saves) {
   function isDirty(tab) {
     if (isFlowTab(tab)) return flows.isDirty(tab)
     if (isSpecTab(tab)) return specs.isDirty(tab)
@@ -44,10 +44,10 @@ export function createTabActions(backend, attempt, cancelTab, flows, specs) {
     )
   }
 
-  const closeGroup = (tabId, scope) => {
+  const closeGroup = (tabId, scope) => saves.afterPending(() => {
     const targets = tabsToClose(store().tabs, tabId, scope, (tab) => !isDirty(tab))
     if (targets.length > 0) closeMany(targets)
-  }
+  })
 
   const canCopyCurl = (request) => !isGrpcRequest(request) && !isMcpRequest(request)
 

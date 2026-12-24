@@ -1,14 +1,9 @@
 import { useCallback, useEffect, useRef } from "react"
-import { clearSaveFailure, hasSaveFailure, registerRetry, reportSaveFailure } from "../lib/storage/saveHealth"
+import { RETRY_AFTER_CHANGE_MS, clearSaveFailure, hasSaveFailure, registerRetry, reportSaveFailure, retryDelay } from "../lib/storage/saveHealth"
 import { messageOf } from "../lib/response/responseError"
 
 const NOT_TRACKED = Symbol("not-tracked")
 const NOT_SAVED = Symbol("not-saved")
-const RETRY_AFTER_CHANGE_MS = 2000
-const RETRY_FIRST_MS = 5000
-const RETRY_LAST_MS = 60000
-
-const retryDelay = (failures) => Math.min(RETRY_LAST_MS, RETRY_FIRST_MS * 2 ** (failures - 1))
 
 export function useAutoSave(name, value, save, delayMs = 0) {
   const saved = useRef(NOT_TRACKED)

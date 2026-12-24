@@ -24,6 +24,7 @@ Open it with Ctrl+K, or with the **Commands** button in the header (shown on wid
 | **Cancel request** | Stop the request that is being sent | Esc |
 | **New request** | Open a new empty tab | Ctrl+N (Alt+N on the web) |
 | **Save request** | Save the request in the current tab | Ctrl+S |
+| **Save all** | Save every open tab that is already in the collection; see [Save all](collections-and-git.md#save-all) | Ctrl+Shift+S |
 | **Duplicate request** | Save a copy of the current request | |
 | **Copy request** | Copy the saved request to paste it into a folder | |
 | **Paste request** | Paste the copied request or folder next to the current request | |
@@ -113,10 +114,12 @@ Preferences is a window you can move and resize inside the app. Its sections, in
 | Requests | **No timeout** | On or off | Off |
 | Requests | **Requests kept in history** | A whole number from 10 to 10000 | 1000 |
 | Requests | **Calls kept per request** | A whole number from 1 to 10000 | 500 |
+| Requests | **Save changes to saved requests automatically when I stop typing or switch tabs** | On or off | Off |
 | Requests | **Ask before discarding unsaved changes when closing a tab** | On or off | On |
 | Language | **Language** | **Same as the system**, **English** and every language that is listed | **Same as the system** |
 | AI | **AI** | Consent, on or off, provider, base URL, API key and model; see [AI features](ai.md) | Off |
 
+- **Save changes to saved requests automatically when I stop typing or switch tabs** is off until you turn it on. When it is on, a request that is already in your collection is saved about a second after you stop typing, and when you switch to another tab, with no notice. A request that was never saved, a tab that shows an older call from History, a tab that asks whether to keep your version or the one on disk, a request whose secret was not kept after a restart, and flows and API specs are never saved this way. Nothing is saved while the collection is loading, a workspace folder cannot be reached, or the workspace is restricted. When a save fails, the tab keeps its unsaved dot, the status bar shows **Not saved** with **Retry**, and Gostman tries again. A request that has not changed is not saved, so a workspace file you edited by hand is not rewritten. Gostman takes a few seconds to notice a file that another program changed; if you are typing in that same request during those seconds, your version is the one that is kept. Closing a tab or several tabs first saves what is waiting, so the **Ask before discarding unsaved changes when closing a tab** prompt only appears for what could not be saved.
 - **Default timeout** applies to requests that set no timeout of their own. 0 uses the built-in limit of 30 seconds. See [Settings](requests-and-responses.md#settings) for request settings.
 - **No timeout** makes every request that sets no timeout of its own wait until the server answers, and greys out **Default timeout**. A request's own timeout, or its own **No timeout**, still wins. In the web app it works with a [local relay](cli.md#local-relay-for-the-web-app) and not with the hosted relay, which ends every request after 30 seconds; with the hosted relay the box is disabled and says so.
 - **Requests kept in history** and **Calls kept per request** limit the [History](requests-and-responses.md#history) tab and the [calls](requests-and-responses.md#calls) of each entry. A lower value applies at the next send. History also keeps to 3 MB of stored entries, and all kept responses together to 128 MB, whichever limit is reached first; the oldest go first.
@@ -322,6 +325,7 @@ Open the Keyboard shortcuts dialog with Ctrl+/, with the **Keyboard shortcuts** 
 | General | AI: explain the response | Ctrl+Shift+X | Alt+Shift+X |
 | Request | New request | Ctrl+N | Alt+N |
 | Request | Save request | Ctrl+S | Ctrl+S |
+| Request | Save all | Ctrl+Shift+S | Ctrl+Shift+S |
 | Request | Send request | Ctrl+Enter | Ctrl+Enter |
 | Request | Cancel request | Esc | Esc |
 | Tabs | Close tab | Ctrl+W | Alt+W |
