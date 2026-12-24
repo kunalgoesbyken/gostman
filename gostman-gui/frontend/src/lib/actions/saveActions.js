@@ -27,7 +27,7 @@ export function createSaveActions(ctx) {
   const { appStore, store, tabById } = ctx
   const failures = new Map()
   const timers = new Map()
-  let holds = 0
+  const reloads = new Set()
 
   const writerOf = (tab) => {
     if (isFlowTab(tab)) return ctx.flows.write
@@ -87,6 +87,7 @@ export function createSaveActions(ctx) {
   }
 
   async function saveAll() {
+    await reloaded()
     const lookup = savedLookup(store())
     const dirty = store().tabs.filter((tab) => isDirty(tab, lookup))
     const ready = dirty.filter((tab) => isSavable(tab, lookup))
@@ -113,7 +114,7 @@ export function createSaveActions(ctx) {
     timers.delete(tabId)
     const tab = tabById(tabId)
     if (!tab) return undefined
-    if (holds > 0) {
+    if (reloads.size > 0) {
       scheduleAutoSave(tabId)
       return undefined
     }
@@ -125,16 +126,21 @@ export function createSaveActions(ctx) {
     timers.set(tabId, setTimeout(() => runAutoSave(tabId), failures.has(tabId) ? RETRY_AFTER_CHANGE_MS : AUTO_SAVE_DELAY_MS))
   }
 
-  const settle = () => Promise.all([...timers.keys()].map(runAutoSave))
+  const flush = () => Promise.all([...timers.keys()].map(runAutoSave))
+
+  const reloaded = () => Promise.allSettled([...reloads])
+
+  const settle = () => reloaded().then(flush)
 
   const afterPending = (proceed) => (timers.size > 0 ? settle().then(proceed) : proceed())
 
   async function holding(task) {
-    holds += 1
+    const reload = task()
+    reloads.add(reload)
     try {
-      return await task()
+      return await reload
     } finally {
-      holds -= 1
+      reloads.delete(reload)
     }
   }
 
@@ -160,7 +166,7 @@ export function createSaveActions(ctx) {
     if (failures.size > 0) forgiveMended(state)
   })
 
-  window.addEventListener('pagehide', settle)
+  window.addEventListener('pagehide', flush)
 
-  return { saveAll, settle, afterPending, holding }
+  return { saveAll, afterPending, holding }
 }
