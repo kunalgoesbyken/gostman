@@ -17,7 +17,7 @@ For how the two tools differ and where Postman is stronger, see [Gostman vs Post
 | Environment | An environment with the same name |
 | Globals | A global environment, under **Environments**, **Globals**. See [Variables](variables.md#scopes-and-precedence) |
 | Initial and current values | One value per variable. Mark a variable **Secret** and its value lives in the operating system keychain; only its name is written to files. See [Secret variables](variables.md#secret-variables) |
-| Postman Vault | [Secret managers](secrets-and-network.md#secret-managers): a variable reads its value from HashiCorp Vault, AWS, Azure, Google Cloud, KeePassXC, 1Password or Bitwarden when the request is sent |
+| Postman Vault | [Secret managers](secrets-and-network.md#secret-managers): a variable reads its value from HashiCorp Vault, AWS, Azure, Google Cloud, KeePassXC, 1Password or Bitwarden when the request is sent. A `{{vault:name}}` in a collection is imported as it is, with an empty secret collection variable named `vault:name` for you to fill in; the summary lists each one |
 | Saved examples | Examples on the request, served by the mock server |
 | Mock servers | `gostman mock`, or **Mock server** in the desktop app. It runs on your machine. See [Folders, mock server and capture](workspaces-and-mock.md#examples-and-the-mock-server-desktop) |
 | Collection Runner and Newman | **Run requests** in the app, and `gostman run` on the command line |
@@ -106,7 +106,7 @@ Postman's newer YAML collection format (v3, a folder of `*.request.yaml` files) 
 | `pm.cookies.get`, `has`, `toObject` and the other list methods | The same methods on `bru.cookies` |
 | `pm.sendRequest(request, callback)` | `await sendRequest(request)`, with the callback called as before. A URL string, Postman's `header` list and `body.raw` are converted, also when the request is built while the script runs, such as `pm.environment.get("baseUrl") + "/health"` |
 | `pm.setNextRequest`, `pm.execution.setNextRequest`, `pm.execution.skipRequest` | `setNextRequest`, `skipRequest` |
-| `pm.visualizer.set(template, data)` | `visualize(template, data)`. Templates support `{{name}}`, `{{#each}}` and `{{#if}}` |
+| `pm.visualizer.set(template, data)` | `visualize(template, data)`. Templates support `{{name}}`, `{{{name}}}`, `{{#each}}`, `{{#if}}`, `{{#unless}}` and `{{else}}`; any other tag stops the script with an error that names it |
 | `postman.setEnvironmentVariable`, `getEnvironmentVariable`, `clearEnvironmentVariable` and the `Global` versions | `env.set`, `env.get`, `env.unset`, and the same calls on `env.globals` |
 | `postman.setNextRequest`, `postman.getResponseHeader(name)` | `setNextRequest`, `res.getHeader(name)` |
 | `tests["name"] = condition` | `test("name", ...)` that expects the condition to be truthy |
@@ -121,12 +121,23 @@ The old Postman globals still work: `environment` and `data` become `env.all()`,
 
 A name your script declares that Gostman scripts already have, such as `const res = pm.response.json()` or a helper `function test(name, fn)`, gets a number added, `res1` or `test1`, everywhere the script uses it, so it no longer hides Gostman's `res` or `test` and the rewritten calls still reach them. This applies to `req`, `res`, `env`, `test`, `expect`, `utils`, `sendRequest`, `setNextRequest`, `skipRequest`, `stopExecution`, `visualize`, `bru` and `insomnia`; the script behaves as it did in Postman. A name counts as declared only where JavaScript sees it: a function parameter, a `let`, `const` or `class` in a block, a `catch` or loop variable, or a `var` in a function. So `function check(pm) { ... }` keeps its own `pm` inside the function, and the `pm.*` calls outside it are still rewritten.
 
+Kept as written, with nothing in the summary, because the script sandbox runs them as Postman documents them:
+
+- `pm.require('@team/package')`, which loads `packages/@team/package` from the workspace; copy the package source there, since Postman's package library is not reachable.
+- `pm.vault.get`, `set` and `unset`, which read and write the variable of that name; see [Packages and the vault](scripting-and-settings.md#packages-and-the-vault).
+- `pm.cookies.jar()` with `set`, `get`, `getAll`, `unset` and `clear`, with callbacks or `await`.
+- `pm.test.skip`, whose test does not run; unlike Postman, Gostman does not list it as skipped.
+- `pm.info.eventName`.
+- `toObject` with options on `pm.environment`, `pm.variables`, `pm.collectionVariables` and `pm.globals`, such as `toObject({ excludeDisabled: true })`. Gostman has no switched-off values to leave out.
+- The list methods of `pm.request.url.query` (`has`, `each`, `add`, `upsert`, `remove`, `clear` and the others except `get`), `pm.request.addHeader`, `upsertHeader`, `removeHeader` and `getHeaders`, `pm.request.body.isEmpty()` and `pm.response.size()`.
+
 Kept as written and listed in the summary with their line, so you can rewrite them before running:
 
-- `pm.execution.runRequest`, `pm.execution.location` and `pm.info.eventName`.
-- `pm.iterationData.set` and `unset`, `pm.request.url.query.add` and the other URL editing calls, and `pm.request.body.update` with an object.
-- `pm.cookies.jar()`. Use `bru.cookies.jar()`, whose methods are `setCookie`, `getCookie`, `getCookies`, `deleteCookie` and `deleteCookies`.
-- `pm.test.skip`, `xml2Json`, `cheerio` and `require` of other modules.
+- `pm.require('npm:...')` and `pm.require('jsr:...')`, which Gostman cannot download.
+- `pm.execution.runRequest`, `pm.execution.location`, `pm.test.index()`, `pm.iterationData.set`, `unset` and `replaceIn`, `pm.visualizer.clear`, and `pm.response.to.have.statusCode()` and `statusReason()`.
+- Calls that exist but answer differently: `toJSON()` on a variable scope returns the plain object, where Postman returns a list of variables under `values`; `pm.info.requestId` is empty; `pm.response.reason()` returns the status code with its text, such as `200 OK`; `pm.request.url.query.get` returns the first of a repeated key, where Postman returns the last; `pm.request.body.mode` is `raw` for a request without a body.
+- The parts of `pm.request.url` such as `path` and `host`, `pm.request.auth`, `pm.request.body.urlencoded` and `formdata`, `pm.request.url.update` and `pm.request.body.update` with an object. `pm.request.url.getRaw()` and `pm.request.name` run, but Postman's reference does not describe them, so the import lists them too.
+- `xml2Json`, `cheerio`, `require` of other modules, and `postman.getResponseCookie`, `clearEnvironmentVariables` and `clearGlobalVariables`.
 
 `pm.variables.set` writes a session value, which is kept in memory and never saved, like Postman's local variables. Scripts run in an isolated worker with no network access of their own and stop after the time limit set on the Script tab of [Settings for all collections](folder-settings.md) (**Collection settings** in a folder workspace): 10 seconds unless you change it, up to 120. The script API is in [Scripts and checks](scripting-and-settings.md#script-api).
 

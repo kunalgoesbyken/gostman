@@ -395,8 +395,16 @@ func (t *translator) renderPath(node ast.Expression, path chain) string {
 		t.translated++
 		return replacement
 	}
+	if t.keeps(path, nil) {
+		return t.text(node)
+	}
 	t.fail(node, locales.ImporterScriptUnsupported, locales.Params{"name": path.text()})
 	return t.text(node)
+}
+
+func (t *translator) keeps(path chain, arguments []ast.Expression) bool {
+	rule, found := t.dialect.kept[path.text()]
+	return found && rule(arguments)
 }
 
 func (t *translator) property(node ast.Expression, path chain) (string, bool) {
@@ -463,6 +471,9 @@ func (t *translator) renderRooted(call *ast.CallExpression, path chain) string {
 	if replacement, ok := t.callRule(call, path, args); ok {
 		t.translated++
 		return replacement
+	}
+	if t.keeps(path, call.ArgumentList) {
+		return t.text(call.Callee) + "(" + strings.Join(args, ", ") + ")"
 	}
 	return t.unsupportedCall(call, path, args)
 }

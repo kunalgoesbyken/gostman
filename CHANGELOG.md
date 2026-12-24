@@ -15,10 +15,14 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - Help for a blank or white window on Linux, mostly with NVIDIA cards.
 - **Save all** (Ctrl+Shift+S, the tab menu or the command palette) saves every changed request, flow and API spec that is already in your collection. If one fails, the others are still saved.
 - Saved requests can save themselves when you stop typing or switch tabs. It is off until you turn it on in Preferences.
+- Visualizer templates understand `{{else}}`, `{{#unless}}` and `{{{raw}}}`. A tag that is not supported now shows an error instead of an empty view.
 
 ### Fixed
 
 - `gostman run --update-snapshots` on a Bruno folder says it needs a workspace before it sends anything.
+- Importing from Postman no longer warns about script calls that already work, such as `pm.vault`, `pm.cookies.jar` and `pm.test.skip`.
+- `{{vault:name}}` secrets in a Postman collection are listed on import, each with an empty secret variable to fill in. They used to be sent as plain text without a word.
+- `pm.cookies.jar().getAll` with options calls its callback.
 
 ### Changed
 

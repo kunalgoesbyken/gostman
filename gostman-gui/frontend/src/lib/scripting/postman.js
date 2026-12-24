@@ -16,6 +16,7 @@ const CONTENT_TYPE = 'Content-Type'
 const FORM_TYPE = 'application/x-www-form-urlencoded'
 const QUERY_PAIR = '='
 const QUERY_SEPARATOR = '&'
+const VAULT_PREFIX = 'vault:'
 
 const variableScope = (scope) => ({
   get: scope.get,
@@ -152,7 +153,11 @@ const postmanJar = (jar, respond) => ({
     isPlainObject(name) ? respond(jar.setCookie(url, name), value) : respond(jar.setCookie(url, name, value), callback)
   ),
   get: (url, name, callback) => respond(jar.getCookie(url, name).then((cookie) => cookie?.value), callback),
-  getAll: (url, callback) => respond(jar.getCookies(url), callback),
+  getAll: (url, options, callback) => {
+    const done = typeof options === 'function' ? options : callback
+    const wanted = (cookie) => options?.http !== false || !cookie.httpOnly
+    return respond(jar.getCookies(url).then((cookies) => cookies.filter(wanted)), done)
+  },
   unset: (url, name, callback) => respond(jar.deleteCookie(url, name), callback),
   clear: (url, callback) => respond(jar.deleteCookies(url), callback),
 })
@@ -174,7 +179,10 @@ function infoOf(layered, request, response) {
 function createVault(scopes, remember) {
   const environment = scopes[SCOPE_ENVIRONMENT]
   return {
-    get: (key) => Promise.resolve(scopes.layered.get(String(key))),
+    get: (key) => {
+      const name = String(key)
+      return Promise.resolve(scopes.layered.get(scopes.layered.has(name) ? name : VAULT_PREFIX + name))
+    },
     set: (key, value) => {
       environment.set(String(key), value)
       remember(String(key))

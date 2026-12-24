@@ -87,6 +87,7 @@ const (
 	ImporterPostmanBehavior              Code = "importerMessages.postmanBehavior"
 	ImporterPostmanLegacyNamed           Code = "importerMessages.postmanLegacy.named"
 	ImporterPostmanLegacyNumbered        Code = "importerMessages.postmanLegacy.numbered"
+	ImporterPostmanVault                 Code = "importerMessages.postmanVault"
 	ImporterProtoMissing                 Code = "importerMessages.protoMissing"
 	ImporterProxy                        Code = "importerMessages.proxy"
 	ImporterRamlScope                    Code = "importerMessages.ramlScope"
