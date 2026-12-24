@@ -93,7 +93,7 @@ func readFolder(root string, limit int64) ([]File, error) {
 		if err != nil {
 			return err
 		}
-		if entry.IsDir() && path != root && (strings.HasPrefix(entry.Name(), ".") || entry.Name() == "node_modules") {
+		if entry.IsDir() && path != root && (strings.HasPrefix(entry.Name(), ".") && entry.Name() != v3ResourcesFolder || entry.Name() == "node_modules") {
 			return filepath.SkipDir
 		}
 		if !entry.Type().IsRegular() || !folderExtensions[strings.ToLower(filepath.Ext(path))] {

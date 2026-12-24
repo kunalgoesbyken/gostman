@@ -28,7 +28,7 @@ For how the two tools differ and where Postman is stronger, see [Gostman vs Post
 
 ## Import a collection
 
-1. In Postman, export the collection as **Collection v2.1** and each environment you need. Export the globals from **Environments**, **Globals**, if you use them. The JSON file of **Settings**, **Data**, **Export data** works too, and so does a `.zip` or folder holding several of these files.
+1. In Postman, export the collection as **Collection v2.1** and each environment you need. Export the globals from **Environments**, **Globals**, if you use them. The JSON file of **Settings**, **Data**, **Export data** works too, and so does a `.zip` or folder holding several of these files. If your workspace is connected to a Git folder (Postman 12 local mode, Native Git), you do not need to export: [import the folder as it is](#postman-v3-folders).
 2. In Gostman, choose **Import** in the header and drop the files, or choose **Choose files** or **Choose folder**.
 3. Read the summary. It counts the collections with their folders and requests, the environments, global environments and collection variables, and the collections and folders that carry their own settings, says how many `pm.*` uses were rewritten, and lists the script lines that need rewriting by hand and the settings that were left out.
 4. Choose **Import**. When the collection carries scripts or OAuth 2.0 settings, Gostman asks before keeping them.
@@ -72,7 +72,21 @@ Listed in the summary and left out:
 
 Postman runs test scripts from the collection inwards: collection, folder, then request. Gostman runs post-response scripts from the request outwards: request, folders, then collection. Pre-request scripts run in the same order in both. Check scripts where a collection or folder script sets a variable that a request's test reads.
 
-Postman's newer YAML collection format (v3, a folder of `*.request.yaml` files) is not read. Export the collection as v2.1 JSON.
+## Postman v3 folders
+
+Postman 12's local mode (Native Git) stores a collection as a folder of YAML files, called Collection v3: one `*.request.yaml` file per request, a `.resources/definition.yaml` file for the collection and for each folder, saved examples under `.resources/<request>.resources/examples/`, and environments and globals under `postman/environments` and `postman/globals`. Newman cannot run them. Gostman reads them directly:
+
+```bash
+gostman import "postman/collections/Shop API" --out shop
+gostman run shop --env Local
+```
+
+- In the app, choose **Import**, then **Choose folder**, or drop the folder. Pick one collection folder, the `postman` folder or the whole repository: every folder that holds requests becomes a collection, and the environments and globals files come along. A `.zip` of the folder works too. The `.postman` and `.git` folders are never read.
+- A single v3 file imports too: one `*.request.yaml` file, or a whole collection written as one document (`$kind: collection` with `items`) in JSON or YAML.
+- The folder is read by the same code as a v2.1 file, so the tables on this page apply unchanged: auth, variables, scripts, bodies, saved examples, descriptions and settings come across the same way and raise the same warnings. Requests and folders keep the order of the `order` field in their files; a file without one comes after them, by name. A collection without a `definition.yaml` is named after its folder, or "Postman collection" when `gostman import` is given that folder itself.
+- A collection variable marked `secret` comes across empty and marked secret. Gostman does not read the vault it points to.
+- Left out and listed in the summary: requests that are not HTTP or GraphQL (gRPC, WebSocket, Socket.IO, MQTT, Kafka, MCP, LLM and data requests), the operation name of a GraphQL request, authentication sets that apply to certain URLs only (the first set without a URL rule is used), and the packages a script imports. The `uses` list, ids and the `.postman/resources.yaml` file are ignored.
+- A v3 folder that sits next to v2.1 `.json` exports of the same collection imports both, so choose the folder you want.
 
 ## Scripts
 

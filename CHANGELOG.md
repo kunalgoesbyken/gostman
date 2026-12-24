@@ -16,6 +16,7 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - **Save all** (Ctrl+Shift+S, the tab menu or the command palette) saves every changed request, flow and API spec that is already in your collection. If one fails, the others are still saved.
 - Saved requests can save themselves when you stop typing or switch tabs. It is off until you turn it on in Preferences.
 - Visualizer templates understand `{{else}}`, `{{#unless}}` and `{{{raw}}}`. A tag that is not supported now shows an error instead of an empty view.
+- Import Postman's new collection format, the folder of YAML files that Postman 12 writes to a Git repository. Pick the folder or a zip in the app, or use `gostman import`. Requests, order, auth, variables, scripts, examples and environments come across as they do from a v2.1 export. Requests that are not HTTP or GraphQL are listed as left out.
 
 ### Fixed
 
