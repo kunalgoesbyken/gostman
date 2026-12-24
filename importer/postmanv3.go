@@ -28,6 +28,7 @@ const (
 	v3Fallback        = "Postman collection"
 	v3Urlencoded      = "urlencoded"
 	rootFolder        = "."
+	v3MaxPathDepth    = maxFolderDepth + 8
 )
 
 var (
@@ -125,6 +126,10 @@ func (c *collector) readPostmanV3(docs []document) {
 	dirs := map[string]bool{}
 	for _, doc := range c.safeDocuments(docs) {
 		dir := path.Dir(doc.file.Name)
+		if strings.Count(dir, "/") > v3MaxPathDepth {
+			c.warnDepth()
+			continue
+		}
 		switch {
 		case doc.kind == kindPostmanV3Definition:
 			owner := dir
@@ -298,5 +303,6 @@ func (t *v3Tree) exampleDocs(dir string, request document, data map[string]any) 
 			found = append(found, doc)
 		}
 	}
+	delete(t.examples, location)
 	return found
 }
