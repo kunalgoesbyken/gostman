@@ -14,7 +14,7 @@ import { useMatches } from "../../hooks/useOffThreadText"
 import { ContextMenu } from "../ui/ContextMenu"
 import { Button, IconButton } from "../ui/button"
 import { formatNumber } from "../../lib/i18n/format"
-import { Notice, SectionLabel, Toolbar } from "../ui/panel"
+import { Notice, STACKED_TOOLBAR, SectionLabel, Toolbar } from "../ui/panel"
 import { ProtocolBody } from "../request/ProtocolBody"
 import { SegmentedControl } from "../ui/segmented"
 import { OverflowTabsList, Tabs } from "../ui/tabs"
@@ -377,7 +377,7 @@ export const ResponsePanel = memo(function ResponsePanel({ tabId, response, hist
           )}
 
           {showsBody && views.length > 1 && (
-            <Toolbar>
+            <Toolbar className={STACKED_TOOLBAR}>
               <SegmentedControl
                 label={RESPONSE_TEXT.bodyView}
                 options={views.map((option) => ({ value: option, label: RESPONSE_TEXT.views[option] }))}

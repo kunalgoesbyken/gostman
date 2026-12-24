@@ -168,6 +168,8 @@ Next, the [tutorial](tutorial-first-collection.md) takes about fifteen minutes t
 
 The first time you open Gostman, the start page lists five **Get started** steps: send a sample request, save it, add a variable in an environment (or in the collection variables) and use it in a saved request, add a check and run your requests together. Each step has a button that takes you to the right place. Until you finish them, a **Get started** button in the header shows the next step.
 
+A **Quick tour** strip with a few tips (variables, the Tools menu, the command palette) appears above the status bar once you have a request or a sent call and the start page is still open. It has its own row, so it never covers the request or the response. Its step count only includes tips you have not done yet: if you already sent a request, the tour starts at the variables tip as step 1. **Skip tour** or Escape closes it, and **Show tour** in the **Help** menu plays it again from the first tip.
+
 From the command line, the same request is:
 
 ```bash

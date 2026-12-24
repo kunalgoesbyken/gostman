@@ -24,8 +24,10 @@ const gotResponse = (entry) => callsOf(entry).some((call) => !call.noResponse)
 
 const isSet = ({ value, secret, ref, enabled }) => enabled && (secret || Boolean(ref) || asText(value).trim() !== '')
 
+const folderHolders = (folder) => [{ variables: folder.variables }, { variables: folder.collectionVariables, meta: folder.collectionVariablesMeta }]
+
 function setVariableNames(state) {
-  const holders = [{ variables: state.collectionVariables }, ...state.environments, ...state.globalEnvironments]
+  const holders = [{ variables: state.collectionVariables, meta: state.collectionVariablesMeta }, ...state.folders.flatMap(folderHolders), ...state.environments, ...state.globalEnvironments]
   return new Set(holders.flatMap((holder) => environmentEntries(holder).filter(isSet).map((entry) => entry.name)))
 }
 
