@@ -52,7 +52,7 @@ gostman run store --env Local
 | Design documents (`spec.insomnia.rest/5.0`, or a v4 `api_spec`) | The collection and tests as above, with the spec kept in the description of the collection's folder. A design document without requests gets requests generated from its spec |
 | `pre-request` and `after-response` scripts | Pre-request and post-response scripts, translated as described below |
 | Basic, Digest, Bearer, API key, NTLM, AWS IAM, OAuth 1.0, Hawk and ASAP auth | The same auth types. A bearer token with a prefix other than `Bearer` becomes an `Authorization` header |
-| OAuth 2.0 with the client credentials, password or authorization code grant | OAuth 2.0 with the same grant, PKCE, credentials placement, `resource` and token prefix. Tokens are never imported, so sign in again |
+| OAuth 2.0 with the client credentials, password or authorization code grant | OAuth 2.0 with the same grant, PKCE, credentials placement, `resource`, token prefix and `audience` (an extra parameter, on the authorization URL for Authorization code and in the token request for the other grants). Tokens are never imported, so sign in again |
 | Follow redirects switched off | The request's **Follow redirects** option switched off |
 | Send cookies or store cookies switched off | The request's **Send cookies from the cookie jar** or **Store cookies the response sets** option switched off |
 
@@ -109,7 +109,7 @@ Scripts run in an isolated worker with no network access of their own and stop a
 Listed in the summary:
 
 - Template tags without an equivalent, as above.
-- The `audience` parameter of OAuth 2.0, and the `netrc` auth type.
+- The `netrc` auth type.
 - gRPC requests that load their services from a Buf schema registry.
 - Socket.IO payloads with more than one argument: Gostman sends the first.
 - Unit tests that target no request.

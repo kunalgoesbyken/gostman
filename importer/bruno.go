@@ -318,7 +318,7 @@ func (c *collector) brunoScope(ctx treeContext, file bruFile, label locales.Mess
 	inherited.headers = bruRows(file.entries("headers"))
 	inherited.vars = bruRows(file.entries("vars:pre-request"))
 	if mode := file.value("auth", "mode"); mode != "" {
-		if auth, ok := c.brunoAuth(file, mode); ok {
+		if auth, ok := c.brunoAuth(file, mode, label.String()); ok {
 			inherited.auth = &auth
 		}
 	}
@@ -350,7 +350,7 @@ func bruRows(entries []bruEntry) []row {
 	return rows
 }
 
-func (c *collector) brunoAuth(file bruFile, mode string) (engine.Auth, bool) {
+func (c *collector) brunoAuth(file bruFile, mode, owner string) (engine.Auth, bool) {
 	value := func(key string) string { return file.value("auth:"+mode, key) }
 	switch mode {
 	case authNone, engine.AuthInherit:
@@ -373,8 +373,10 @@ func (c *collector) brunoAuth(file bruFile, mode string) (engine.Auth, bool) {
 			Nonce: value("nonce"), Timestamp: value("timestamp"), HeadersToSign: value("headersToSign"), MaxBody: value("maxBodySize"),
 		}}, true
 	case engine.AuthOAuth2:
+		params := brunoParams(file)
+		c.flagDroppedParams(params, owner)
 		auth, ok := oauth2Auth(oauth2Fields{
-			Grant: value("grant_type"), AuthURL: value("authorization_url"), TokenURL: value("access_token_url"),
+			Params: params.rows, Grant: value("grant_type"), AuthURL: value("authorization_url"), TokenURL: value("access_token_url"),
 			ClientID: value("client_id"), ClientSecret: value("client_secret"), Scope: value("scope"),
 			Username: value("username"), Password: value("password"), CallbackURL: value("callback_url"),
 			HeaderPrefix: value("token_header_prefix"), PKCE: value("pkce") == "true",
@@ -433,7 +435,7 @@ func (c *collector) importBrunoRequest(ctx treeContext, file brunoFile, folderID
 		c.brunoHTTP(bru, block, &request)
 	}
 	if mode := bru.value(block, "auth"); mode != "" && mode != engine.AuthInherit {
-		auth, supported := c.brunoAuth(bru, mode)
+		auth, supported := c.brunoAuth(bru, mode, name)
 		request.auth = c.checkedAuth(name, auth, supported)
 	}
 	if len(peeled) > 0 {

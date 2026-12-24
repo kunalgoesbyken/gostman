@@ -34,7 +34,7 @@ const CONTENT_TYPES = {
 
 const VARIABLE_FIELDS = ['url', 'headers', 'queryParams', 'body', 'graphqlQuery', 'graphqlVariables', 'grpcMessage']
 const AUTH_VARIABLE_FIELDS = ['username', 'password', 'token', 'key', 'value']
-const OAUTH_VARIABLE_FIELDS = ['authUrl', 'tokenUrl', 'clientId', 'clientSecret', 'scope', 'username', 'password']
+const OAUTH_VARIABLE_FIELDS = ['authUrl', 'tokenUrl', 'clientId', 'clientSecret', 'scope', 'username', 'password', 'resource', 'params']
 
 const isReadable = ([field, value]) => (
   typeof value === 'string' || (OBJECT_FIELDS.includes(field) && isPlainObject(value))

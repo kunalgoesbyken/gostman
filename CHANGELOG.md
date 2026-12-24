@@ -17,6 +17,8 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - Saved requests can save themselves when you stop typing or switch tabs. It is off until you turn it on in Preferences.
 - Visualizer templates understand `{{else}}`, `{{#unless}}` and `{{{raw}}}`. A tag that is not supported now shows an error instead of an empty view.
 - Import Postman's new collection format, the folder of YAML files that Postman 12 writes to a Git repository. Pick the folder or a zip in the app, or use `gostman import`. Requests, order, auth, variables, scripts, examples and environments come across as they do from a v2.1 export. Requests that are not HTTP or GraphQL are listed as left out.
+- OAuth 2.0 can send extra parameters, such as the `audience` that Auth0, Okta and Keycloak ask for. Each one goes in the authorization URL, the token request body, a token request header or the refresh request, and can use variables. There is a Resource field and an **Add audience** button too.
+- Extra OAuth 2.0 parameters come across from Postman, Insomnia, Bruno and OpenCollection, and go back out to Postman and Bruno.
 
 ### Fixed
 
@@ -24,10 +26,12 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - Importing from Postman no longer warns about script calls that already work, such as `pm.vault`, `pm.cookies.jar` and `pm.test.skip`.
 - `{{vault:name}}` secrets in a Postman collection are listed on import, each with an empty secret variable to fill in. They used to be sent as plain text without a word.
 - `pm.cookies.jar().getAll` with options calls its callback.
+- The `audience` of an imported Postman or Insomnia OAuth 2.0 setup is no longer dropped.
 
 ### Changed
 
 - **Open with** and a double click accept files up to 128 MB instead of 10 MB.
+- OAuth 2.0 tokens are kept apart for each set of extra parameters, so two requests with different audiences never share a token.
 
 ## [1.35.0] - 2026-12-23
 

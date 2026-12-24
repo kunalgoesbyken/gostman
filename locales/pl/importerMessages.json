@@ -103,7 +103,6 @@
   "unitTestTarget": "Test jednostkowy „{{suite}}” / „{{name}}” nie ma żądania w imporcie i został pominięty.",
   "bufReflection": "{{names}} wczytuje swoje usługi z rejestru schematów Buf, czego Gostman nie robi; dodaj pliki .proto lub użyj server reflection.",
   "socketIoArguments": "{{names}} ma komunikaty Socket.IO z więcej niż jednym argumentem. Gostman wysyła jeden argument, więc zachowano tylko pierwszy.",
-  "oauthAudience": "{{names}} ustawia odbiorcę (audience) OAuth 2.0, którego Gostman nie wysyła. Jeśli dostawca go wymaga, dodaj go jako parametr żądania tokenu.",
   "andMore_one": "{{names}} i jeszcze {{count}}",
   "andMore_few": "{{names}} i jeszcze {{count}}",
   "andMore_many": "{{names}} i jeszcze {{count}}",

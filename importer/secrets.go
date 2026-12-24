@@ -254,6 +254,7 @@ func (r *redactor) auth(auth engine.Auth) engine.Auth {
 	for _, secret := range auth.Secrets() {
 		*secret.Value = r.value(secret.Placeholder, *secret.Value)
 	}
+	auth.OAuth2 = auth.OAuth2.MapSecretParams(r.value)
 	return auth
 }
 

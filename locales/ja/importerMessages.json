@@ -82,7 +82,6 @@
   "unitTestTarget": "ユニットテスト「{{suite}}」/「{{name}}」に対応するリクエストがインポートに含まれていないため、除外しました。",
   "bufReflection": "{{names}}はBufスキーマレジストリからサービスを読み込みますが、Gostmanは対応していません。.protoファイルを追加するか、サーバーリフレクションを使ってください。",
   "socketIoArguments": "{{names}}には引数が2つ以上あるSocket.IOメッセージがあります。Gostmanは引数を1つだけ送信するため、最初の引数だけを残しました。",
-  "oauthAudience": "{{names}}はOAuth 2.0のaudienceを設定していますが、Gostmanは送信しません。プロバイダーで必要な場合は、トークンリクエストのパラメーターとして追加してください。",
   "andMore_other": "{{names}}、ほか{{count}}件",
   "insomniaCertificates_other": "「{{name}}」には{{count}}件のCA証明書パスが指定されていますが、インポートしていません。「ネットワーク設定」で追加するか、gostman runに--cacertを渡してください。",
   "place": {

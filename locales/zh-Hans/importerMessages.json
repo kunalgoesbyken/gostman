@@ -82,7 +82,6 @@
   "unitTestTarget": "单元测试“{{suite}}”/“{{name}}”在导入内容中没有对应的请求，已排除。",
   "bufReflection": "{{names}} 从 Buf schema registry 加载服务，而 Gostman 不支持此方式；请添加 .proto 文件或使用服务器反射。",
   "socketIoArguments": "{{names}} 中有包含多个参数的 Socket.IO 消息。Gostman 只发送一个参数，因此只保留了第一个。",
-  "oauthAudience": "{{names}} 设置了 OAuth 2.0 audience，而 Gostman 不会发送它。如果你的提供商需要，请将其添加为令牌请求参数。",
   "andMore_other": "{{names}} 等另外 {{count}} 项",
   "insomniaCertificates_other": "“{{name}}”列出了 {{count}} 个 CA 证书路径，未被导入。请在“网络设置”中添加，或向 gostman run 传入 --cacert。",
   "place": {

@@ -49,7 +49,7 @@ const TOKEN_FIELDS = ['accessToken', 'refreshToken', 'idToken', 'expiresAt', 'to
 
 export const tokenFieldsOf = (config) => Object.fromEntries(TOKEN_FIELDS.map((field) => [field, config[field]]))
 
-const SIGN_IN_FIELDS = ['grant', 'authUrl', 'tokenUrl', 'deviceUrl', 'issuer', 'clientId', 'clientSecret', 'scope', 'resource', 'username', 'password']
+const SIGN_IN_FIELDS = ['grant', 'authUrl', 'tokenUrl', 'deviceUrl', 'issuer', 'clientId', 'clientSecret', 'scope', 'resource', 'params', 'username', 'password']
 
 export const isSameSignIn = (config, other) => SIGN_IN_FIELDS.every((field) => (config[field] || '') === (other[field] || ''))
 

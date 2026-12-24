@@ -78,7 +78,7 @@ Both formats carry the same things across.
 | `example` blocks, or `examples` in YAML | Examples with their name, status, headers and body, which the [mock server](workspaces-and-mock.md) serves. The first one is the default |
 | JSON, text, XML, SPARQL, form and multipart bodies | The same body types, with the content type of multipart file fields. File bodies and file fields need the file picked again |
 | Basic, Digest, Bearer, API key, NTLM, AWS Signature v4, OAuth 1.0 and Akamai EdgeGrid auth | The same auth types |
-| OAuth 2.0 with the client credentials, password or authorization code grant | OAuth 2.0 with the same grant, PKCE, credentials placement and token header prefix. A token source of `id_token` switches on **Send the ID token instead of the access token**. Tokens are never imported, so sign in again |
+| OAuth 2.0 with the client credentials, password or authorization code grant | OAuth 2.0 with the same grant, PKCE, credentials placement, token header prefix and extra parameters (see below). A token source of `id_token` switches on **Send the ID token instead of the access token**. Tokens are never imported, so sign in again |
 | `{{process.env.NAME}}` and the collection's `.env` file | The same placeholder. `gostman run` on the Bruno folder reads its `.env`; after `gostman import`, copy `.env` next to `gostman.yaml` and keep it out of Git |
 
 Listed in the summary and left out:
@@ -92,7 +92,8 @@ Not carried over, and not listed:
 
 - `encodeUrl`, `omitHeaders` and the WebSocket `timeout` and `keepAliveInterval` settings. Gostman sends the URL as written, apart from spaces.
 - WebSocket message types: every saved message is sent as text.
-- OAuth 2.0 extra parameters, token placement in the query string and the automatic fetch and refresh settings.
+- Token placement in the query string and the automatic fetch and refresh settings.
+- OAuth 2.0 extra parameters that Gostman has no place for: a header on the authorization request, a query string on the token or refresh address, and a header only on the refresh request. They are named in a warning; the other extra parameters come across.
 - The AWS `profileName`. Fill in the keys, or read them from a secret manager.
 - `bruno.json` settings for the proxy, client certificates, presets and scripts. Use **Network settings** in the desktop app, or `--proxy`, `--cacert` and `--client-cert` with `gostman run`.
 

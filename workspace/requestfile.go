@@ -23,7 +23,7 @@ var (
 	authKeys       = []string{"type", "username", "password", "token", "key", "value", "in", "oauth2", "domain", "aws", "oauth1", "edgegrid", "jwt", "asap", "hawk", "wssecurity", "kerberos"}
 	oauth2Keys     = []string{
 		"grant", "authUrl", "tokenUrl", "clientId", "clientSecret", "scope", "username", "password",
-		"callbackUrl", "credentialsIn", "pkce", "headerPrefix", "accessToken", "refreshToken", "expiresAt", "resource", "issuer", "deviceUrl", "sendIdToken",
+		"callbackUrl", "credentialsIn", "pkce", "headerPrefix", "accessToken", "refreshToken", "expiresAt", "resource", "params", "issuer", "deviceUrl", "sendIdToken",
 	}
 	optionKeys = []string{"timeoutMs", "noFollowRedirects", "insecureTLS", "stream", "streamReconnect", "streamMaxEvents", "streamMaxSeconds", "skipCookies", "discardCookies", "socketIoPath", "socketIoAuth", "httpVersion", "rpcTransport", "conditions", "proxy"}
 )
@@ -105,6 +105,7 @@ func (b nodeBuilder) oauth2(config engine.OAuth2, extras []*yaml.Node) *yaml.Nod
 	}
 	setField(node, "headerPrefix", b.text(config.HeaderPrefix))
 	setField(node, "resource", b.text(config.Resource))
+	setField(node, "params", b.pairs(config.Params))
 	setField(node, "issuer", b.text(config.Issuer))
 	setField(node, "deviceUrl", b.text(config.DeviceURL))
 	setField(node, "sendIdToken", setFlagNode(config.SendIDToken))
@@ -218,6 +219,13 @@ func (r *fieldReader) pairs(key string) string {
 	return r.jsonText(key, false, withEnabledDefaults)
 }
 
+func (r *fieldReader) optionalPairs(key string) string {
+	if !r.has(key) {
+		return ""
+	}
+	return r.jsonText(key, false, withEnabledDefaults)
+}
+
 func (r *fieldReader) body(bodyType string) string {
 	if isRowBody(bodyType) {
 		return r.jsonText("body", false, withEnabledDefaults)
@@ -248,6 +256,7 @@ func readOAuth2(node *yaml.Node, failure *error) (engine.OAuth2, []*yaml.Node) {
 		PKCE:          fields.flag("pkce", true),
 		HeaderPrefix:  fields.text("headerPrefix"),
 		Resource:      fields.text("resource"),
+		Params:        fields.optionalPairs("params"),
 		Issuer:        fields.text("issuer"),
 		DeviceURL:     fields.text("deviceUrl"),
 		SendIDToken:   fields.flag("sendIdToken", false),

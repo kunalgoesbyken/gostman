@@ -19,6 +19,7 @@ const (
 	headerPrefix   = hiddenPrefix + "header."
 	cookiePrefix   = hiddenPrefix + "cookie."
 	awsIssuedLabel = hiddenPrefix + "aws.profile"
+	paramPrefix    = hiddenPrefix + "oauth.param."
 	queryPrefix    = hiddenPrefix + "query."
 	bodyPrefix     = hiddenPrefix + "body."
 	userinfoLabel  = hiddenPrefix + "url.userinfo"
@@ -91,12 +92,22 @@ func literalCredential(headers []engine.HeaderEntry) (string, bool) {
 	return "", false
 }
 
+func paramLabel(name string) string {
+	return paramPrefix + strings.ToLower(strings.TrimSpace(name))
+}
+
 func maskAuth(auth engine.Auth) engine.Auth {
 	for _, secret := range auth.Secrets() {
 		if isLiteral(*secret.Value) {
 			*secret.Value = redact.Marker(secretLabel(secret))
 		}
 	}
+	auth.OAuth2 = auth.OAuth2.MapSecretParams(func(name, value string) string {
+		if isLiteral(value) {
+			return redact.Marker(paramLabel(name))
+		}
+		return value
+	})
 	return auth
 }
 
@@ -344,6 +355,10 @@ func (c *Client) learnCredentials(headers string, auth engine.Auth, variables st
 	for _, secret := range auth.Secrets() {
 		c.learnResolved(secretLabel(secret), expansion.Text(*secret.Value))
 	}
+	auth.OAuth2.MapSecretParams(func(name, value string) string {
+		c.learnResolved(paramLabel(name), expansion.Text(value))
+		return value
+	})
 	sent, err := expansion.Headers(headers, auth)
 	if err != nil {
 		return

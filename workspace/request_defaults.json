@@ -37,6 +37,7 @@
       "refreshToken": "",
       "expiresAt": 0,
       "resource": "",
+      "params": "",
       "issuer": "",
       "deviceUrl": "",
       "sendIdToken": false,

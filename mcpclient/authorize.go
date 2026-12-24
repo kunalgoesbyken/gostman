@@ -421,6 +421,9 @@ func (d *discovery) register() bool {
 	if !sameServer && step.Problem == "" {
 		step.Outcome, step.Problem = OutcomeWarning, ProblemServerChanged
 	}
+	if sameServer {
+		config.Params = d.current.Params
+	}
 	d.plan.Config = d.configWith(config)
 	d.plan.IssuerRequired = d.metadata.IssParameterSupported
 	return d.record(step)
@@ -496,6 +499,7 @@ func (d *discovery) configWith(client engine.OAuth2) engine.OAuth2 {
 		CredentialsIn: client.CredentialsIn,
 		PKCE:          true,
 		HeaderPrefix:  d.current.HeaderPrefix,
+		Params:        client.Params,
 		Resource:      resource,
 		Issuer:        d.metadata.Issuer,
 	}
