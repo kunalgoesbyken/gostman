@@ -97,6 +97,17 @@ case "$signature_state" in
   *) [ ! -s "$work/SHA256SUMS.sig" ] || note "no openssl 3 or later was found, so the signature of SHA256SUMS was not checked. Only the checksum was." ;;
 esac
 
+signed_version="$(sed -n '1s/^# version //p' "$work/SHA256SUMS" | tr -d '\r')"
+if [ -n "$signed_version" ]; then
+  [ "$version" = latest ] || [ "$signed_version" = "${version#v}" ] || fail "SHA256SUMS is for version $signed_version, not for ${version#v}. Nothing was installed."
+  printf 'SHA256SUMS is for version %s\n' "$signed_version"
+else
+  case "${version#v}" in
+    1.[0-9].* | 1.[12][0-9].* | 1.3[0-5].*) ;;
+    *) fail "SHA256SUMS does not say which version it is for. Nothing was installed. Releases before 1.36.0 do not say it: set GOSTMAN_VERSION to install one of them." ;;
+  esac
+fi
+
 expected="$(awk -v name="$asset" '{ file = $2; sub(/^\*/, "", file) } file == name { print $1; exit }' "$work/SHA256SUMS")"
 [ -n "$expected" ] || fail "SHA256SUMS has no entry for $asset."
 actual="$(checksum "$work/$asset")"

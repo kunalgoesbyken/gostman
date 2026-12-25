@@ -43,6 +43,21 @@ function Get-GostmanExpectedHash {
     return $null
 }
 
+function Assert-GostmanSignedVersion {
+    param([string]$SumsPath, [string]$Version)
+    $wanted = $Version.TrimStart('v')
+    $firstLine = [string](Get-Content -LiteralPath $SumsPath -TotalCount 1)
+    if ($firstLine -cmatch '^# version (.+)$') {
+        $signedVersion = $Matches[1].Trim()
+        if ($Version -ne 'latest' -and $signedVersion -ne $wanted) {
+            throw "SHA256SUMS is for version $signedVersion, not for $wanted. Nothing was installed."
+        }
+        Write-Host "SHA256SUMS is for version $signedVersion"
+    } elseif ($wanted -notmatch '^1\.([0-9]|[12][0-9]|3[0-5])\.') {
+        throw 'SHA256SUMS does not say which version it is for. Nothing was installed. Releases before 1.36.0 do not say it: set GOSTMAN_VERSION to install one of them.'
+    }
+}
+
 function Add-GostmanToUserPath {
     param([string]$Directory, [string]$KeyPath = 'Environment')
     $root = [Microsoft.Win32.Registry]::CurrentUser
@@ -170,6 +185,8 @@ function Install-Gostman {
                 Write-Host 'No openssl 3 or later was found, so the signature of SHA256SUMS was not checked. Only the checksum was.'
             }
         }
+
+        Assert-GostmanSignedVersion -SumsPath (Join-Path $work 'SHA256SUMS') -Version $version
 
         $expected = Get-GostmanExpectedHash -SumsPath (Join-Path $work 'SHA256SUMS') -Name $asset
         if (-not $expected) {
