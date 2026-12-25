@@ -1,22 +1,22 @@
 import { Suspense } from 'react'
 import { Cookie, FileText, FileX, List } from "lucide-react"
-import { ConsolePanel } from "./ConsolePanel"
-import { DataTable } from "../ui/dataTable"
-import { EmptyState } from "../ui/emptyState"
-import { FeatureEmpty } from "../features/FeatureEmpty"
-import { SendingState } from "./SendingState"
-import { SkeletonLines } from "../ui/skeleton"
-import { TestResults } from "./TestResults"
-import { VisualizeTab } from "./VisualizeTab"
-import { TAB_CALLS } from "../../lib/response/responseTabs"
-import { RESPONSE_TEXT } from "../../lib/response/responseText"
-import { lazyNamed } from '../../lib/shell/lazyNamed'
+import { ConsolePanel } from "../ConsolePanel"
+import { DataTable } from "../../ui/dataTable"
+import { EmptyState } from "../../ui/emptyState"
+import { FeatureEmpty } from "../../features/FeatureEmpty"
+import { SendingState } from "../SendingState"
+import { SkeletonLines } from "../../ui/skeleton"
+import { TestResults } from "../TestResults"
+import { VisualizeTab } from "../VisualizeTab"
+import { TAB_CALLS } from "../../../lib/response/responseTabs"
+import { RESPONSE_TEXT } from "../../../lib/response/responseText"
+import { lazyNamed } from '../../../lib/shell/lazyNamed'
 import { TAB_HEADERS, TAB_COOKIES, TAB_TESTS, TAB_CONSOLE, TAB_VISUALIZE, TAB_TIMELINE, TAB_REQUEST, CallsTab } from "./responseTabItems"
-import { ResponseBody } from "./ResponseBody"
+import { ResponseBody } from "../ResponseBody"
 import { ErrorBody } from "./ResponseStatus"
 
-const SentRequestTab = lazyNamed(() => import("./SentRequestTab"), 'SentRequestTab')
-const TimelineTab = lazyNamed(() => import("./TimelineTab"), 'TimelineTab')
+const SentRequestTab = lazyNamed(() => import("../SentRequestTab"), 'SentRequestTab')
+const TimelineTab = lazyNamed(() => import("../TimelineTab"), 'TimelineTab')
 
 const HISTORY_TEXT = RESPONSE_TEXT.history
 

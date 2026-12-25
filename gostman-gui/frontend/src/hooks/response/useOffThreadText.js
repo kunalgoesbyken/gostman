@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
-import { breakRowsInWorker, findMatchesInWorker } from '../lib/json/textTasks'
-import { LARGE_BODY_CHARS } from '../lib/response/largeText'
-import { findMatches } from '../lib/response/textSearch'
+import { breakRowsInWorker, findMatchesInWorker } from '../../lib/json/textTasks'
+import { LARGE_BODY_CHARS } from '../../lib/response/largeText'
+import { findMatches } from '../../lib/response/textSearch'
 
 const NO_MATCHES = []
 const SETTLED_NOTHING = { text: null, query: null, matches: NO_MATCHES }

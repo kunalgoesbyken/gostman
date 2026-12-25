@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
-import { bodyBytes } from '../lib/response/response'
-import { DECODE_TIMEOUT_MS, MAX_DECODE_BYTES } from '../lib/binary/limits'
-import { isFormat } from '../lib/binary/formats'
+import { bodyBytes } from '../../lib/response/response'
+import { DECODE_TIMEOUT_MS, MAX_DECODE_BYTES } from '../../lib/binary/limits'
+import { isFormat } from '../../lib/binary/formats'
 
 const BINARY_IDLE = 'idle'
 const BINARY_WORKING = 'working'
@@ -19,7 +19,7 @@ async function read(response, view) {
   const bytes = bodyBytes(response)
   if (view === 'hex') return { status: BINARY_DONE, bytes }
   if (bytes.length > MAX_DECODE_BYTES) return { status: BINARY_TOO_LARGE, bytes }
-  const { TIMED_OUT, decodeInWorker } = await import('../lib/binary/decodeTask')
+  const { TIMED_OUT, decodeInWorker } = await import('../../lib/binary/decodeTask')
   try {
     return { status: BINARY_DONE, bytes, text: await decodeInWorker(view, bytes) }
   } catch (error) {

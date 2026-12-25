@@ -1,7 +1,7 @@
-import { SectionLabel } from "../ui/panel"
-import { Select } from "../ui/select"
-import { TEXT_KINDS } from "../../lib/response/response"
-import { RESPONSE_TEXT } from "../../lib/response/responseText"
+import { SectionLabel } from "../../ui/panel"
+import { Select } from "../../ui/select"
+import { TEXT_KINDS } from "../../../lib/response/response"
+import { RESPONSE_TEXT } from "../../../lib/response/responseText"
 
 export function ViewAs({ value, onChange }) {
   return (

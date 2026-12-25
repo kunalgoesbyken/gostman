@@ -1,13 +1,13 @@
 import { Suspense } from 'react'
 import { BarChart3 } from "lucide-react"
-import { EmptyState } from "../ui/emptyState"
-import { TabCount } from "../ui/tabs"
-import { SkeletonLines } from "../ui/skeleton"
-import { countPassed } from "./TestResults"
-import { TAB_BODY, TAB_CALLS } from "../../lib/response/responseTabs"
-import { RESPONSE_TEXT } from "../../lib/response/responseText"
-import { historyIdentityOf } from "../../lib/tree/historyIdentity"
-import { lazyNamed } from '../../lib/shell/lazyNamed'
+import { EmptyState } from "../../ui/emptyState"
+import { TabCount } from "../../ui/tabs"
+import { SkeletonLines } from "../../ui/skeleton"
+import { countPassed } from "../TestResults"
+import { TAB_BODY, TAB_CALLS } from "../../../lib/response/responseTabs"
+import { RESPONSE_TEXT } from "../../../lib/response/responseText"
+import { historyIdentityOf } from "../../../lib/tree/historyIdentity"
+import { lazyNamed } from '../../../lib/shell/lazyNamed'
 
 export const TAB_HEADERS = 'headers'
 export const TAB_COOKIES = 'cookies'
@@ -19,7 +19,7 @@ export const TAB_REQUEST = 'request'
 
 const CALLS_BADGE_MAX = 99
 
-const CallsExplorer = lazyNamed(() => import("./CallsExplorer"), 'CallsExplorer')
+const CallsExplorer = lazyNamed(() => import("../CallsExplorer"), 'CallsExplorer')
 
 const testTone = (tests) => (tests.error || countPassed(tests.results) < tests.results.length ? 'destructive' : 'success')
 

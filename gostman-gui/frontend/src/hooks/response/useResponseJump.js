@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { useAppStore } from '../store/appStore'
+import { useAppStore } from '../../store/appStore'
 
 export function useResponseJump(tabId, reveal) {
   const jump = useAppStore((state) => state.responseJump)

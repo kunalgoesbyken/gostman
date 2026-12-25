@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { directSource, workerSource } from '../lib/json/tableSource'
+import { directSource, workerSource } from '../../lib/json/tableSource'
 
 const NO_LISTS = []
 

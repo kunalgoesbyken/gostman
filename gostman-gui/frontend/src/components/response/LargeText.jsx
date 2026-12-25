@@ -1,6 +1,6 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { markedSegments } from '../request/HighlightedText'
-import { useRows } from '../../hooks/useOffThreadText'
+import { useRows } from '../../hooks/response/useOffThreadText'
 import { lastAtOrBefore } from '../../lib/response/largeText'
 import { RESPONSE_TEXT } from '../../lib/response/responseText'
 

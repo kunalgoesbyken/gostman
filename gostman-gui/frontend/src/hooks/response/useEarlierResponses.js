@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 
 const NO_CALLS = []
 
@@ -29,9 +29,20 @@ function comparisonOf({ latestEntry, choices, past, response, loading, onReadKep
   return { isLatestShown, read: () => Promise.all([readEntry(earlier, onReadKept), readEntry(latest, onReadKept)]).catch(() => []) }
 }
 
-export function useEarlierResponses({ tabId, history, calls, response, loading, preferredKey, onReadKept }) {
-  const [chosenKey, setChosenKey] = useState(null)
+const settledPick = (held, { response, tabId, preferredKey }) => {
+  const isReset = held.response !== response || held.tabId !== tabId
+  const isPreferred = held.preferred !== preferredKey && Boolean(preferredKey?.key)
+  if (!isReset && held.preferred === preferredKey) return held
+  return { response, tabId, preferred: preferredKey, key: isPreferred ? preferredKey.key : (isReset ? null : held.key) }
+}
+
+export function useEarlierResponses({ tabId, history, calls, response, loading, receiving, preferredKey, onReadKept }) {
+  const [held, setHeld] = useState({ response, tabId, preferred: preferredKey, key: preferredKey?.key || null })
   const [loaded, setLoaded] = useState(null)
+  const settled = settledPick(held, { response, tabId, preferredKey })
+  if (settled !== held) setHeld(settled)
+  const chosenKey = settled.key
+  const choose = useCallback((key) => setHeld((current) => ({ ...current, key })), [])
   const keptCalls = onReadKept ? calls : NO_CALLS
   const choices = useMemo(() => choicesOf(history, keptCalls, response), [history, keptCalls, response])
   const latestEntry = history.find((entry) => entry.response === response)
@@ -39,12 +50,6 @@ export function useEarlierResponses({ tabId, history, calls, response, loading, 
   const activeKey = isChoice(chosenKey) ? chosenKey : (response || loading ? null : choices[0]?.key ?? null)
   const choice = choices.find((candidate) => candidate.key === activeKey) || null
   const readId = choice?.call ? choice.call.responseId : ''
-
-  useEffect(() => setChosenKey(null), [response, tabId])
-
-  useEffect(() => {
-    if (preferredKey?.key) setChosenKey(preferredKey.key)
-  }, [preferredKey])
 
   useEffect(() => {
     if (!readId) return undefined
@@ -61,5 +66,7 @@ export function useEarlierResponses({ tabId, history, calls, response, loading, 
   const pending = { response: null, pending: true }
   const past = choice?.call ? { ...choice, ...(loaded?.key === readId ? loaded : pending) } : choice
   const comparison = comparisonOf({ latestEntry, choices, past, response, loading, onReadKept })
-  return { choices, past, isChosen: activeKey !== null && activeKey === chosenKey, latestEntry, comparison, choose: setChosenKey }
+  const arriving = loading ? receiving : null
+  const shown = arriving ?? (loading ? null : past ? past.response : response)
+  return { choices, past, isChosen: activeKey !== null && activeKey === chosenKey, latestEntry, comparison, choose, arriving, shown }
 }
