@@ -16,6 +16,12 @@ import (
 	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
 	"github.com/wailsapp/wails/v2/pkg/options/mac"
 	wailsruntime "github.com/wailsapp/wails/v2/pkg/runtime"
+	"gostman-gui/internal/appdata"
+	"gostman-gui/internal/core"
+	"gostman-gui/internal/erase"
+	"gostman-gui/internal/secretstore"
+	"gostman-gui/internal/updates"
+	"gostman-gui/internal/window"
 )
 
 //go:embed all:frontend/dist
@@ -23,7 +29,6 @@ var assets embed.FS
 
 const (
 	singleInstanceID = "app.gostman.desktop"
-	maxWindowSide    = 16384
 )
 
 func isolateSandbox(next http.Handler) http.Handler {
@@ -42,35 +47,39 @@ func applicationMenu() *menu.Menu {
 	return menu.NewMenuFromItems(menu.AppMenu(), menu.EditMenu(), menu.WindowMenu())
 }
 
+func (a *App) handleSecondInstance(data options.SecondInstanceData) {
+	a.showExistingWindow()
+	a.inbox.ReceiveArguments(data.Args, data.WorkingDirectory)
+}
+
 func (a *App) showExistingWindow() {
-	wailsruntime.WindowUnminimise(a.context())
-	wailsruntime.Show(a.context())
+	wailsruntime.WindowUnminimise(a.core.Context())
+	wailsruntime.Show(a.core.Context())
 }
 
 func (a *App) pageLoaded(ctx context.Context) {
-	a.unsaved.Store(false)
-	a.closeSockets()
-	a.bodies.clear()
-	a.restoreWindowOnceShown(ctx)
+	a.window.ClearUnsaved()
+	a.live.CloseSockets()
+	a.bodies.Clear()
+	a.window.RestoreOnceShown(ctx)
 }
 
 func (a *App) closeDown(ctx context.Context) {
-	a.closeSockets()
-	a.bodies.clear()
-	a.cancelLiveStreams()
-	a.stopServers(ctx)
-	a.installOnQuit()
+	a.live.CloseSockets()
+	a.bodies.Clear()
+	a.live.CancelStreams()
+	a.servers.StopAll()
+	updates.InstallOnQuit(a.updates)
 }
 
 func main() {
-	if purgeRequested(os.Args[1:]) {
-		os.Exit(runPurge())
+	appCore := core.New()
+	vault := secretstore.New(appdata.Dir, appCore.Announce)
+	if erase.PurgeRequested(os.Args[1:]) {
+		os.Exit(erase.RunPurge(vault))
 	}
-	frameless := opensFrameless()
-	app := NewApp(frameless)
-	theme := savedWindowTheme()
-	app.savedWindow, app.hasSavedWindow = loadWindowState()
-	width, height, startState := startingWindow(app.savedWindow, app.hasSavedWindow)
+	app, bound := newApp(appCore, vault)
+	width, height, startState := app.window.StartingWindow()
 
 	err := wails.Run(&options.App{
 		Title:            "Gostman",
@@ -79,19 +88,19 @@ func main() {
 		WindowStartState: startState,
 		MinWidth:         800,
 		MinHeight:        600,
-		MaxWidth:         maxWindowSide,
-		MaxHeight:        maxWindowSide,
-		Frameless:        frameless,
-		AssetServer:      &assetserver.Options{Assets: assets, Middleware: assetserver.ChainMiddleware(isolateSandbox, app.bodies.serving)},
-		BackgroundColour: &theme.background,
+		MaxWidth:         window.MaxSide,
+		MaxHeight:        window.MaxSide,
+		Frameless:        app.window.Frameless(),
+		AssetServer:      &assetserver.Options{Assets: assets, Middleware: assetserver.ChainMiddleware(isolateSandbox, app.bodies.Serving)},
+		BackgroundColour: app.window.BackgroundColour(),
 		OnStartup:        app.startup,
 		OnDomReady:       app.pageLoaded,
-		OnBeforeClose:    app.beforeClose,
+		OnBeforeClose:    app.window.BeforeClose,
 		OnShutdown:       app.closeDown,
 		Menu:             applicationMenu(),
-		Windows:          windowsOptions(theme),
-		Mac:              &mac.Options{OnUrlOpen: app.receiveLink, OnFileOpen: app.receiveFile},
-		Bind:             []interface{}{app},
+		Windows:          app.window.WindowsOptions(),
+		Mac:              &mac.Options{OnUrlOpen: app.inbox.ReceiveLink, OnFileOpen: app.inbox.ReceiveFile},
+		Bind:             bound,
 		SingleInstanceLock: &options.SingleInstanceLock{
 			UniqueId:               singleInstanceID,
 			OnSecondInstanceLaunch: app.handleSecondInstance,

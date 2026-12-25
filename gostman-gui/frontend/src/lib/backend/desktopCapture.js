@@ -1,7 +1,20 @@
 import {
-  CaptureConfig, CaptureStatus, CapturedDetails, CapturedExchanges, CapturedHAR, CapturedMockRule, ClearCaptured,
-  DropHeld, ExportCaptureRules, HeldExchanges, ImportCaptureRules, ReleaseHeld, SaveCaptureConfig, StartCapture, StopCapture,
-} from '../../../wailsjs/go/main/App'
+  CaptureConfig,
+  CaptureStatus,
+  CapturedDetails,
+  CapturedExchanges,
+  CapturedHAR,
+  CapturedMockRule,
+  ClearCaptured,
+  DropHeld,
+  ExportCaptureRules,
+  HeldExchanges,
+  ImportCaptureRules,
+  ReleaseHeld,
+  SaveCaptureConfig,
+  StartCapture,
+  StopCapture,
+} from '../../../wailsjs/go/servers/Capture'
 import { EventsOn } from '../../../wailsjs/runtime/runtime'
 
 const EXCHANGE_EVENT = 'capture:exchange'

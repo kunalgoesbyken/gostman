@@ -1,4 +1,4 @@
-import { AgentActivity, AllowAgentHost, RevokeAgentHost } from '../../../wailsjs/go/main/App'
+import { AgentActivity, AllowAgentHost, RevokeAgentHost } from '../../../wailsjs/go/agents/Agents'
 
 export const desktopAgents = {
   activity: (addresses) => AgentActivity(addresses),

@@ -1,6 +1,4 @@
-import {
-  AiCancel, AiCheck, AiComplete, AiKeyStored, AiModels, AiPreview, AiRemoveKey, AiSaveKey,
-} from '../../../wailsjs/go/main/App'
+import { AiCancel, AiCheck, AiComplete, AiKeyStored, AiModels, AiPreview, AiRemoveKey, AiSaveKey } from '../../../wailsjs/go/assist/Assist'
 import { KIND_NETWORK, aiError } from '../ai/errors'
 import { messageOf } from '../response/responseError'
 

@@ -1,74 +1,102 @@
 import {
-  AllowProcessVariables,
-  AttachmentSize,
-  Authorize,
-  CancelAuthorization,
-  CancelRequest,
-  CloseWorkspace,
-  CollectionNetwork,
+  OpenDataFolder,
+  RestoreNewestBackup,
+} from '../../../wailsjs/go/appdata/Backups'
+import {
+  SaveCookies,
+  SaveHistory,
+} from '../../../wailsjs/go/appdata/Sections'
+import {
   CollectResponses,
-  DeleteRequests,
-  FetchLink,
-  FetchToken,
-  ForgetWorkspace,
-  InstalledFonts,
-  DescribeGrpc,
-  DescribeMcp,
-  DiscoverIssuer,
-  DiscoverMcpAuthorization,
-  ExpandTexts,
-  Import,
-  InvokeGrpc,
-  InvokeMcp,
   KeepResponse,
   KeptResponse,
-  LoadData,
-  LintSpec,
-  DiffSpecs,
-  OpenAPI,
-  OpenWorkspace,
-  DiskChangedWhileAway,
-  ForgetSecrets,
-  OpenDataFolder,
-  ParseCurl,
-  RelocateWorkspace,
-  RestoreNewestBackup,
-  TestProxy,
-  PickFile,
-  PickWorkspaceFolder,
-  PinWorkspace,
-  PrepareRequest,
-  ProcessEnvironment,
   PruneResponses,
-  ReloadWorkspace,
-  RenameWorkspace,
-  RequestIdAt,
-  ResetData,
-  RevealWorkspace,
-  SaveCollectionPassphrase,
+} from '../../../wailsjs/go/archive/Archive'
+import {
+  DeleteRequests,
+  LoadData,
+  ForgetSecrets,
   SaveCollectionSettings,
-  SaveCollectionToFolder,
   ReadTrash,
-  SaveCookies,
   SaveEnvironments,
-  SaveFile,
   SaveFlows,
   SaveSpecs,
   SaveFolders,
-  SaveHistory,
   SaveRequests,
   SaveScopes,
-  SaveSettings,
-  SetUnsavedWork,
   ShareSiblingOrder,
-  ScanSecrets,
+  WriteTrash,
+} from '../../../wailsjs/go/collection/Data'
+import {
+  AllowProcessVariables,
+  ProcessEnvironment,
   ScriptModules,
-  SendRequest,
-  StartDeviceAuthorization,
+} from '../../../wailsjs/go/collection/Trusted'
+import {
+  AttachmentSize,
+  CloseWorkspace,
+  ForgetWorkspace,
+  OpenWorkspace,
+  DiskChangedWhileAway,
+  RelocateWorkspace,
+  PickWorkspaceFolder,
+  PinWorkspace,
+  ReloadWorkspace,
+  RenameWorkspace,
+  RevealWorkspace,
+  SaveCollectionToFolder,
   TrustWorkspace,
   WorkspaceStatus,
-  WriteTrash,
-} from '../../../wailsjs/go/main/App'
+} from '../../../wailsjs/go/collection/Workspaces'
+import { ResetData } from '../../../wailsjs/go/erase/Erase'
+import {
+  PickFile,
+  SaveFile,
+} from '../../../wailsjs/go/files/Files'
+import {
+  FetchLink,
+  RequestIdAt,
+} from '../../../wailsjs/go/links/Links'
+import {
+  CollectionNetwork,
+  TestProxy,
+  SaveCollectionPassphrase,
+  SaveSettings,
+} from '../../../wailsjs/go/network/Settings'
+import {
+  DescribeGrpc,
+  InvokeGrpc,
+} from '../../../wailsjs/go/requests/Grpc'
+import {
+  DescribeMcp,
+  DiscoverMcpAuthorization,
+  InvokeMcp,
+} from '../../../wailsjs/go/requests/Mcp'
+import {
+  Authorize,
+  CancelAuthorization,
+  FetchToken,
+  DiscoverIssuer,
+  StartDeviceAuthorization,
+} from '../../../wailsjs/go/requests/OAuth'
+import {
+  CancelRequest,
+  ExpandTexts,
+  ParseCurl,
+  PrepareRequest,
+  SendRequest,
+} from '../../../wailsjs/go/requests/Requests'
+import {
+  Import,
+  LintSpec,
+  DiffSpecs,
+  OpenAPI,
+  ScanSecrets,
+} from '../../../wailsjs/go/specs/Specs'
+import {
+  InstalledFonts,
+  SetUnsavedWork,
+} from '../../../wailsjs/go/window/Controls'
 import { EventsOn } from '../../../wailsjs/runtime/runtime'
 import { WEB_APP_URL } from '../constants'
 import { desktopAgents } from './desktopAgents'

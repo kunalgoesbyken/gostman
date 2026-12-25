@@ -90,8 +90,8 @@ jobs:
             exit 1
           fi
 
-      - name: Verify the Wails bindings match the App methods
-        run: go run .github/scripts/wailsbindings.go gostman-gui gostman-gui/frontend/wailsjs/go/main
+      - name: Verify the Wails bindings match the bound Go methods
+        run: go run .github/scripts/wailsbindings.go gostman-gui gostman-gui/frontend/wailsjs/go
 
   # ---------------------------------------------------------------------------
   # Known vulnerabilities in the code that is reachable from the two modules.
@@ -249,7 +249,7 @@ jobs:
       # markers that exist on only one side:
       #   * `api/proxy`   - web-only HTTP proxy endpoint (src/lib/api.js), which
       #                     lives in the lazy web backend chunk, not the entry
-      #   * `SendRequest` - desktop-only Wails binding (wailsjs/go/main/App)
+      #   * `SendRequest` - desktop-only Wails binding (wailsjs/go/<package>/<Struct>)
       # -----------------------------------------------------------------------
       - name: Verify desktop and web bundles are different apps
         working-directory: ./gostman-gui/frontend
@@ -363,8 +363,8 @@ jobs:
           # fetches, so only the entry bundle is inspected here.
           echo
           echo "== Web entry bundle must not eagerly import the Wails bindings =="
-          for marker in "go.main.App" "wailsjs/go/main"; do
-            if grep -qF "$marker" "$WEB_JS"; then
+          for marker in 'window\.go\.[A-Za-z]+\.[A-Za-z]+' 'wailsjs/go/'; do
+            if grep -qE "$marker" "$WEB_JS"; then
               fail "found '$marker' in the web entry bundle ($WEB_JS)"
             else
               echo "  ok: no '$marker' in web entry bundle"

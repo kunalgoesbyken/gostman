@@ -1,4 +1,5 @@
-import { SendRequestLive, StreamRequest } from '../../../wailsjs/go/main/App'
+import { StreamRequest } from '../../../wailsjs/go/live/Streams'
+import { SendRequestLive } from '../../../wailsjs/go/requests/Requests'
 import { EventsOn } from '../../../wailsjs/runtime/runtime'
 
 const STREAM_EVENT = 'sse:messages'
