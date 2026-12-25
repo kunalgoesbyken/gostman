@@ -1,5 +1,5 @@
 import { lookup } from '../dataUtils'
-import { isSensitiveName } from '../secrets/sensitiveNames'
+import { isCredentialHeader, isSensitiveName } from '../secrets/sensitiveNames'
 import { fallbackText } from '../variables/callNames'
 
 export const REDACTED = '<redacted>'
@@ -39,7 +39,7 @@ const HEADER_MASKS = {
 
 export function maskHeader(row) {
   const name = row.key.trim()
-  const mask = lookup(HEADER_MASKS, name.toLowerCase()) || (isSensitiveName(name) ? maskSecret : null)
+  const mask = lookup(HEADER_MASKS, name.toLowerCase()) || (isCredentialHeader(name) || isSensitiveName(name) ? maskSecret : null)
   return mask ? { ...row, value: mask(row.value) } : row
 }
 

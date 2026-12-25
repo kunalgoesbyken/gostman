@@ -4,5 +4,6 @@
   "words": ["accesskey", "apikey", "authorization", "key", "pass", "privatekey", "pw"],
   "ambiguous": ["auth", "key", "keys", "session", "sessions"],
   "credentialNouns": ["code", "data", "hash", "id", "pin", "value"],
-  "schemes": ["basic", "bearer", "digest"]
+  "schemes": ["basic", "bearer", "digest"],
+  "descriptors": ["type", "scheme", "algorithm", "format", "encoding", "kind", "name", "label", "description", "scope", "url"]
 }

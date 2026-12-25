@@ -13,12 +13,13 @@ const Masked = "***"
 var sensitiveWordsJSON []byte
 
 type sensitiveNames struct {
-	Contains  []string `json:"contains"`
-	Exact     []string `json:"exact"`
-	Words     []string `json:"words"`
-	Ambiguous []string `json:"ambiguous"`
-	Nouns     []string `json:"credentialNouns"`
-	Schemes   []string `json:"schemes"`
+	Contains    []string `json:"contains"`
+	Exact       []string `json:"exact"`
+	Words       []string `json:"words"`
+	Ambiguous   []string `json:"ambiguous"`
+	Nouns       []string `json:"credentialNouns"`
+	Schemes     []string `json:"schemes"`
+	Descriptors []string `json:"descriptors"`
 }
 
 var sensitiveWords = loadSensitiveWords()
@@ -54,6 +55,14 @@ func loadCredentialHeaders() map[string]bool {
 		headers[name] = true
 	}
 	return headers
+}
+
+func IsCredentialScheme(word string) bool {
+	return slices.Contains(sensitiveWords.Schemes, strings.ToLower(word))
+}
+
+func isDescriptor(name string) bool {
+	return slices.Contains(sensitiveWords.Descriptors, strings.ToLower(name))
 }
 
 func IsCredentialHeader(name string) bool {

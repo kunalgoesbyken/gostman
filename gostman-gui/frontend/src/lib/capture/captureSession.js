@@ -171,12 +171,19 @@ export function createCaptureActions(backend, mockActions) {
     return report(loadWorkbench)()
   }
 
-  if (server) {
-    useAppStore.subscribe((state, previous) => {
+  function watch() {
+    const stopWatching = server && useAppStore.subscribe((state, previous) => {
       if (!capture().isOpen) return
       if (isAnotherWorkspace(state, previous)) reopenWorkbench()
       else if (previous.isRestricted && !state.isRestricted) report(loadWorkbench)()
     })
+    return () => {
+      stopWatching?.()
+      unlisten()
+      stopHeld?.()
+      stopHeld = null
+      return saveTimer ? save() : undefined
+    }
   }
 
   async function open() {
@@ -313,6 +320,7 @@ export function createCaptureActions(backend, mockActions) {
     closeComparison: () => patch({ comparison: null }),
     release,
     drop,
+    watch,
     open,
     resume,
     close,

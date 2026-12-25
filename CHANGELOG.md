@@ -31,6 +31,16 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 
 ### Fixed
 
+- A value taken from a JSON response keeps its digits: a 64-bit id, `1.50`, `1.0` and `-0` reach the next request as the server wrote them, in the app, the command line and the MCP server, and so do objects and lists. Scripts and checks still see response numbers as plain JavaScript numbers.
+- Numbers typed into an environment or collection variable keep their digits, their order and a trailing `.0` when Gostman rewrites the variable text.
+- Leaving a workspace and coming back no longer runs every monitor once more each time. A paused or deleted monitor stops firing, and a run that was still going when you left does not write its result.
+- Switching workspace while a request is still sending stops that request, so its tab is not left on sending and nothing is written to the history of the other workspace.
+- The notice about damaged data in the web app is shown once instead of on every load.
+- A failed read of the process environment no longer stops the desktop app from loading your data. The error is shown as a notice.
+- Pasting a curl command that starts with `sudo`, `env`, `time` or a `NAME=value`, or two curl commands joined with `;` or `&&`, now gives one request for each command.
+- The share dialog warns about a stored OAuth 2.0 token and about a token that mixes text with a variable, such as `abc{{x}}`. It used to count neither.
+- A captured request leaves out a `Set-Cookie` header the same way as `Authorization` and `Cookie`.
+- The Postman export in the app now hides the same credentials as `gostman export`: tokens and passwords in auth, headers, query parameters, bodies and folder settings are replaced with `{{NAME}}` placeholders, not only variables.
 - `gostman run --update-snapshots` on a Bruno folder says it needs a workspace before it sends anything.
 - Importing from Postman no longer warns about script calls that already work, such as `pm.vault`, `pm.cookies.jar` and `pm.test.skip`.
 - `{{vault:name}}` secrets in a Postman collection are listed on import, each with an empty secret variable to fill in. They used to be sent as plain text without a word.
@@ -55,7 +65,7 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - Switching the export format while a file was still being built no longer leaves Save disabled.
 - On Windows the desktop app no longer quits when a file dialog opens or is cancelled, for example when picking a data file.
 - An export says how many requests it left out because they sit in folders nested deeper than 32 levels. It used to drop them without a word.
-- Exports without credentials also hide the password in an address (`https://user:password@host`), secret-named elements in XML and SOAP bodies, and secrets in saved example responses.
+- Exports without credentials also hide the password in an address (`https://user:password@host` or `user:password@host`), secret-named elements and attributes in XML and SOAP bodies, string values of secret-named arguments in GraphQL, every text under a secret name in JSON (lists and nested objects too), and secrets in saved example responses of any body type. A body that cannot be read, such as broken JSON or plain text that mentions a credential, is named in the export's warnings. A value counts as a placeholder only when it stands alone or follows `Bearer`, `Basic` or `Digest`, so `hunter{{x}}` is hidden.
 - Saving another API spec no longer writes the app's older copy over a spec you changed in another editor.
 - Saving variables or settings keeps the line endings, comments and blank lines of `gostman.yaml`.
 - Saving a file no longer widens its permissions: a request file you keep private stays private.

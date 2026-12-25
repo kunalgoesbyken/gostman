@@ -1,6 +1,9 @@
 import { isPlainObject } from '../dataUtils'
 import { FLOW_ENGINE_TEXT as TEXT } from './flowsText'
-import { queryJson } from '../json/jsonPath'
+import { withoutBom } from '../json/bom'
+import { exactEntries, exactValue, parseExact, stringifyExact } from '../json/exactJson'
+import { queryExactJson } from '../json/jsonPath'
+import { textBody } from '../response/response'
 import { substitutePlaceholders, variableMap } from '../variables/placeholders'
 import { evaluateAssertionList, isActiveAssertion, titleOf } from '../scripting/assertions'
 import { responseSubject } from '../scripting/subjects'
@@ -12,12 +15,18 @@ const RESPONSE_ROOT = 'res.body'
 
 export const asText = (value) => {
   if (value === undefined || value === null) return ''
-  return typeof value === 'string' ? value : JSON.stringify(value)
+  const exact = exactValue(value)
+  return typeof exact === 'string' ? exact : JSON.stringify(exact)
 }
 
 export const withoutNames = (values, names) => Object.fromEntries(Object.entries(values).filter(([name]) => !names.includes(name)))
 
-export const subjectOf = (response) => (isPlainObject(response) ? responseSubject({ headers: [], body: '', ...response }) : {})
+export function subjectOf(response) {
+  if (!isPlainObject(response)) return {}
+  const given = { headers: [], body: '', ...response }
+  const subject = responseSubject(given)
+  return subject.body !== null && typeof subject.body === 'object' ? { ...subject, source: textBody(given) } : subject
+}
 
 const failure = (message) => ({ ok: false, message })
 
@@ -25,9 +34,11 @@ const success = (value) => ({ ok: true, value })
 
 const jsonPathOf = (path) => (path.startsWith('$') ? path : `$.${path}`)
 
+const exactBody = (subject) => () => (subject.source === undefined ? subject.body : parseExact(withoutBom(subject.source)))
+
 function readBody(subject, path, title) {
   try {
-    const found = queryJson(jsonPathOf(path), subject.body)
+    const found = queryExactJson(jsonPathOf(path), subject.body, exactBody(subject))
     return found === undefined ? failure(TEXT.nothingFound(path, title)) : success(found)
   } catch (error) {
     return failure(error.message)
@@ -86,13 +97,14 @@ export const evaluateUntil = (conditions, subject, variables) => evaluateAsserti
 export function listItems(subject, path, title) {
   const read = readResponse(subject, { path }, title)
   if (!read.ok) return read
-  return Array.isArray(read.value) ? read : failure(TEXT.notAList(path, title))
+  return Array.isArray(read.value) ? success(read.value.map((item) => stringifyExact(item))) : failure(TEXT.notAList(path, title))
 }
 
-export function itemValues(item, index, names) {
+export function itemValues(source, index, names) {
+  const item = parseExact(source)
   const values = { [names.as]: asText(item), [names.indexAs]: String(index) }
   if (!isPlainObject(item)) return values
-  Object.entries(item).forEach(([key, value]) => {
+  exactEntries(item).forEach(([key, value]) => {
     values[`${names.as}.${key}`] = asText(value)
   })
   return values

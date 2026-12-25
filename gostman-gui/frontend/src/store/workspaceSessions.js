@@ -5,7 +5,9 @@ const MAX_SESSIONS = 12
 
 export const NO_WORKSPACE = { path: '', name: '', workspaces: [], problems: [], notice: '', unreachable: false }
 
-const settledTab = (tab) => (tab.pastRequest ? { ...tab, request: requestAfterPast(tab), pastRequest: null } : tab)
+const withoutPending = (tab) => (tab.pendingId === null ? tab : { ...tab, pendingId: null, receiving: null })
+
+const settledTab = (tab) => withoutPending(tab.pastRequest ? { ...tab, request: requestAfterPast(tab), pastRequest: null } : tab)
 
 const sessionOf = ({ tabs, activeTabId, nextTabId, requests }) => ({ tabs: tabs.map(settledTab), activeTabId, nextTabId, requests })
 

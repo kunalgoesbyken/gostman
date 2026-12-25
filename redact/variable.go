@@ -97,7 +97,7 @@ func isFullAddress(value string) bool {
 	if err != nil || parsed.Host == "" || parsed.User != nil || parsed.Fragment != "" {
 		return false
 	}
-	if slices.ContainsFunc(strings.Split(parsed.Path, pathSeparator), looksLikeCredential) {
+	if slices.ContainsFunc(strings.Split(parsed.Path, pathSeparator), LooksLikeCredential) {
 		return false
 	}
 	if _, err := strconv.ParseUint(cmp.Or(parsed.Port(), filledReference), 10, 16); err != nil {
@@ -108,8 +108,8 @@ func isFullAddress(value string) bool {
 		return false
 	}
 	for name, values := range query {
-		if looksLikeCredential(name) || slices.ContainsFunc(values, func(item string) bool {
-			return item != "" && (IsSensitiveName(name) || looksLikeCredential(item))
+		if LooksLikeCredential(name) || slices.ContainsFunc(values, func(item string) bool {
+			return item != "" && (IsSensitiveName(name) || LooksLikeCredential(item))
 		}) {
 			return false
 		}
@@ -164,14 +164,14 @@ func endsLikeCredential(name string) bool {
 
 func hasScheme(value string) bool {
 	fields := strings.Fields(value)
-	return len(fields) > 1 && slices.Contains(sensitiveWords.Schemes, strings.ToLower(fields[0]))
+	return len(fields) > 1 && IsCredentialScheme(fields[0])
 }
 
 func isCredentialValue(value string) bool {
 	if hasScheme(value) || slices.ContainsFunc(strings.Fields(value), hasCredentialPrefix) {
 		return true
 	}
-	return !isPlainValue(value) && (strings.Contains(value, urlSeparator) || looksLikeCredential(value))
+	return !isPlainValue(value) && (strings.Contains(value, urlSeparator) || LooksLikeCredential(value))
 }
 
 func IsSecretVariable(name, value string) bool {

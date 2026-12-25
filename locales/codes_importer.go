@@ -20,6 +20,7 @@ const (
 	ImporterExportFallbackDropped        Code = "importerMessages.exportFallbackDropped"
 	ImporterExportFallbackInlined        Code = "importerMessages.exportFallbackInlined"
 	ImporterExportPlaceholders           Code = "importerMessages.exportPlaceholders"
+	ImporterExportUnchecked              Code = "importerMessages.exportUnchecked"
 	ImporterExternalSecrets              Code = "importerMessages.externalSecrets"
 	ImporterFileTags                     Code = "importerMessages.fileTags"
 	ImporterFiles                        Code = "importerMessages.files"

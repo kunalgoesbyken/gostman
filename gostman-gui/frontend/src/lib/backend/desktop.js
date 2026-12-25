@@ -136,10 +136,12 @@ const storageGate = createStorageGate()
 
 allowDiskAttachments({ pick: PickFile, measure: AttachmentSize })
 
+const readProcessEnvironment = () => ProcessEnvironment().then((processEnv) => ({ processEnv }), (error) => ({ notice: messageOf(error) }))
+
 async function load() {
   await storageGate.settled()
-  const [data, processEnv] = await Promise.all([LoadData(), ProcessEnvironment()])
-  return { ...data, processEnv }
+  const [data, environment] = await Promise.all([LoadData(), readProcessEnvironment()])
+  return { ...data, ...environment, notice: [data.notice, environment.notice].filter(Boolean).join('\n') }
 }
 
 export const desktopBackend = {

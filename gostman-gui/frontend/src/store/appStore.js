@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { devtools, persist } from 'zustand/middleware'
 import { mergeCookies, replaceCookie, setCookieSending, withoutCookie } from '../lib/auth/cookies'
 import { asArray, isPlainObject, parseJSON } from '../lib/dataUtils'
+import { JSON_INDENT, exactEntries, exactObject, stringifyExact } from '../lib/json/exactJson'
 import { DATA_TEXT } from '../lib/dataText'
 import { DIALOG_TEXT } from '../lib/shell/dialogText'
 import { TAB_DRAFTS_KEY, isStorageFull, readSeenVersion, writeSeenVersion } from '../lib/storage/storage'
@@ -20,7 +21,7 @@ import { openableRequest } from '../lib/request/links'
 import { LINK_TEXT } from '../lib/tree/treeText'
 import { callsOf, compactCall, keptWithin, newestFirst, recordCall } from '../lib/response/callHistory'
 import { entryBytes, historyBytes, withinKeptBytes } from '../lib/response/historyBudget'
-import { marksFor, mergeVariables, missingFrom, parseVariables } from '../lib/variables/variableMerge'
+import { marksFor, mergeVariables, missingFrom, parseExactVariables, parseVariables } from '../lib/variables/variableMerge'
 import { TAB_BODY } from '../lib/response/responseTabs'
 import { VIEW_FULL, defaultViewOf, viewOf } from '../lib/request/requestView'
 import { normalizeFlow } from '../lib/flows/model'
@@ -252,9 +253,13 @@ const withoutNames = (values, names) => Object.fromEntries(Object.entries(values
 
 const namesWithValues = (values) => Object.keys(values).filter((name) => values[name] !== null)
 
+const mergedExactValues = (existing, changes) => (
+  exactObject([...new Map([...exactEntries(existing), ...Object.entries(changes)])].filter(([, value]) => value !== null))
+)
+
 const mergedVariablesText = (text, changes) => {
-  const current = parseVariables(text || EMPTY_VARIABLES)
-  return isPlainObject(current) ? JSON.stringify(mergedValues(current, changes), null, 2) : null
+  const current = parseExactVariables(text || EMPTY_VARIABLES)
+  return isPlainObject(current) ? stringifyExact(mergedExactValues(current, changes), JSON_INDENT) : null
 }
 
 function withGlobalWrites(state, changes) {
@@ -834,10 +839,9 @@ export const useAppStore = create(
         )),
         mergeActiveVariables: (additions, request) => {
           if (!isPlainObject(additions) || Object.keys(additions).length === 0) return true
-          const existing = parseVariables(environmentFor(get(), request)?.variables ?? EMPTY_VARIABLES)
+          const existing = parseExactVariables(environmentFor(get(), request)?.variables ?? EMPTY_VARIABLES)
           if (!isPlainObject(existing)) return false
-          const merged = Object.entries({ ...existing, ...additions }).filter(([, value]) => value !== null)
-          get().setActiveVariables(JSON.stringify(Object.fromEntries(merged), null, 2), request)
+          get().setActiveVariables(stringifyExact(mergedExactValues(existing, additions), JSON_INDENT), request)
           return true
         },
         storeSessionVariables: (changes, forgotten = []) => set((state) => ({

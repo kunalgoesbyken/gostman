@@ -12,7 +12,7 @@ import { SCAN_TEXT } from "../../lib/data/scanText"
 import { buildDocs } from "../../lib/docs"
 import { EXPORT_TEXT } from "../../lib/data/importText"
 import { noteExport } from "../../lib/data/exportReminder"
-import { withoutSecretValues } from "../../lib/secrets/exportBlanking"
+import { withoutExportSecrets } from "../../lib/secrets/exportRedaction"
 import { collectionFolders } from "../../lib/variables/environmentScope"
 import { collectionSelection } from "../../lib/data/shareContent"
 import { brokenLinks, usableLinks } from "../../lib/request/links"
@@ -54,10 +54,8 @@ const exportFormats = () => [
     extension: "postman_collection.json",
     mime: JSON_MIME,
     adapt: "postman",
-    secretsNote: EXPORT_TEXT.variableSecretsNote,
-    build: ({ requests, folders, variables, settings, sharedOrder, includeSecrets }) => (
-      toJSON(exportToPostman(requests, folders, { variables: includeSecrets ? variables : withoutSecretValues(variables).values, settings, sharedOrder }))
-    ),
+    redactsSecrets: true,
+    build: ({ requests, folders, variables, settings, sharedOrder }) => toJSON(exportToPostman(requests, folders, { variables, settings, sharedOrder })),
   },
   {
     value: "openapi-json",
@@ -238,19 +236,22 @@ export function ExportTab({ requests, folders, environments, globals, collection
   )
   const scripts = useAdaptedScripts(format, data, importer)
   const source = format.adapt ? scripts.adapted : data
+  const redaction = useMemo(
+    () => (format.redactsSecrets && !includeSecrets && source ? withoutExportSecrets({ ...source, variables: source.variables || {} }) : null),
+    [format, includeSecrets, source]
+  )
   const local = useMemo(
-    () => (format.backend || !source ? { content: "", error: "" } : buildExport(format, { ...source, docsOptions, includeSecrets })),
-    [format, source, docsOptions, includeSecrets]
+    () => (format.backend || !source ? { content: "", error: "" } : buildExport(format, { ...source, ...redaction?.collection, docsOptions, includeSecrets })),
+    [format, source, redaction, docsOptions, includeSecrets]
   )
   const remote = useBackendExport(format, data, importer, includeSecrets)
   const content = format.backend ? (remote.reply ? previewOf(remote.reply.files) : "") : local.content
   const error = format.backend ? remote.error : local.error
   const report = format.backend ? { notes: remote.reply?.notes || [], warnings: remote.reply?.warnings || [] } : scripts
-  const blanked = useMemo(
-    () => (format.value === "postman" && !includeSecrets ? withoutSecretValues(data.variables || {}).blanked : []),
-    [format, includeSecrets, data.variables]
-  )
-  const warnings = [...report.warnings, ...(blanked.length > 0 ? [EXPORT_TEXT.blankedVariables(blanked)] : []), ...skippedLinks.map((link) => LINK_TEXT.exportSkipped(link.linkProblem))]
+  const blanked = redaction?.blanked ?? []
+  const placeholders = redaction?.placeholders ?? []
+  const unchecked = redaction?.unchecked ?? []
+  const warnings = [...report.warnings, ...(blanked.length > 0 ? [EXPORT_TEXT.blankedVariables(blanked)] : []), ...(placeholders.length > 0 ? [EXPORT_TEXT.placeholderVariables(placeholders)] : []), ...(unchecked.length > 0 ? [EXPORT_TEXT.uncheckedBodies(unchecked)] : []), ...skippedLinks.map((link) => LINK_TEXT.exportSkipped(link.linkProblem))]
   const save = () => {
     if (format.backend && remote.reply?.archive) onSaveBase64(`${fileStem(collection)}.zip`, remote.reply.archive, ZIP_MIME)
     else if (format.backend) onSaveFile(format.fileName || `${fileStem(collection)}.${format.extension}`, remote.reply.files[0].text, format.mime)
@@ -275,11 +276,11 @@ export function ExportTab({ requests, folders, environments, globals, collection
         </Button>
       </div>
 
-      {(format.backend || format.secretsNote) && (
+      {(format.backend || format.redactsSecrets) && (
         <label className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
           <input type="checkbox" checked={includeSecrets} onChange={(event) => setIncludeSecrets(event.target.checked)} />
           {EXPORT_TEXT.includeSecrets}
-          <span>{includeSecrets ? EXPORT_TEXT.secretsWarning : format.secretsNote || EXPORT_TEXT.secretsNote}</span>
+          <span>{includeSecrets ? EXPORT_TEXT.secretsWarning : EXPORT_TEXT.secretsNote}</span>
         </label>
       )}
 

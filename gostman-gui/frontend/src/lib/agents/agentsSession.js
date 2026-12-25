@@ -84,11 +84,17 @@ export function createAgentActions(backend, { readKept }) {
     patch({ isOpen: false })
   }
 
+  function watchWhileOpen() {
+    if (server && agents().isOpen) timer = setInterval(refresh, REFRESH_MS)
+    return () => clearInterval(timer)
+  }
+
   return {
     isAvailable: Boolean(server),
     setView: (view) => patch({ view }),
     allowHost: (host) => changeHost(server.allowHost, host),
     revokeHost: (host) => changeHost(server.revokeHost, host),
+    watchWhileOpen,
     open,
     close,
   }

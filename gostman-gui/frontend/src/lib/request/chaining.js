@@ -1,7 +1,8 @@
 import { CHAINING_TEXT } from './chainingText'
 import { isPlainObject, parseJSON, stringOr } from '../dataUtils'
 import { withoutBom } from '../json/bom'
-import { queryJson } from '../json/jsonPath'
+import { exactValue, parseExact } from '../json/exactJson'
+import { queryExactJson } from '../json/jsonPath'
 import { findHeader, textBody } from '../response/response'
 import { SCOPE_ENVIRONMENT, SCOPE_SESSION } from '../scripting/scopes'
 import { isVariableName } from './validation'
@@ -54,7 +55,10 @@ function parseBody(response) {
   const text = textBody(response)
   if (text.trim() === '') return missing(response.body ? CHAINING_TEXT.binaryBody : CHAINING_TEXT.emptyBody)
   try {
-    return { json: JSON.parse(withoutBom(text)) }
+    const clean = withoutBom(text)
+    const json = JSON.parse(clean)
+    let exact
+    return { json, readExact: () => (exact ??= parseExact(clean)) }
   } catch {
     return missing(response.truncated || response.incomplete ? CHAINING_TEXT.cutOff : CHAINING_TEXT.notJson)
   }
@@ -65,9 +69,9 @@ function jsonBody(response) {
   return parsedBodies.get(response)
 }
 
-export function evaluateJsonPath(json, path) {
+export function evaluateJsonPath(json, path, readExact) {
   try {
-    return { value: queryJson(path, json) }
+    return { value: queryExactJson(path, json, readExact) }
   } catch (error) {
     return { error: error.message }
   }
@@ -77,11 +81,11 @@ function fromBody(response, path) {
   if (path === '') return missing(CHAINING_TEXT.enterPath)
   const body = jsonBody(response)
   if (body.reason) return body
-  const { value: match, error } = evaluateJsonPath(body.json, path)
+  const { value: match, error } = evaluateJsonPath(body.json, path, body.readExact)
   if (error) return missing(CHAINING_TEXT.invalidPath(error))
   if (match === undefined) return missing(CHAINING_TEXT.noMatch)
   if (match === null) return missing(CHAINING_TEXT.matchedNull)
-  return found(typeof match === 'object' ? JSON.stringify(match) : match)
+  return found(exactValue(match))
 }
 
 function fromHeader(response, name) {

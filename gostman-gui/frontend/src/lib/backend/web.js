@@ -321,7 +321,9 @@ async function readStoredData() {
 async function load() {
   await storageGate.settled()
   const data = await serially(() => exclusively(DATA_KEY, readStoredData))
-  return { ...data, notice: damageNotice }
+  const notice = damageNotice
+  damageNotice = ''
+  return { ...data, notice }
 }
 
 async function replaceDocument(text, data) {

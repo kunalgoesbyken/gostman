@@ -1,7 +1,7 @@
 import { lookup } from '../dataUtils'
 import { formatBytes } from '../byteSize'
 import { compareText, formatTime as formatMoment } from '../i18n/format'
-import { withoutBom } from '../json/bom'
+import { prettyJson as formatJson } from '../json/exactJson'
 import { shortMomentText } from './callDisplay'
 import { ERROR_TITLES, textBody } from './response'
 import { RESPONSE_TEXT } from './responseText'
@@ -38,7 +38,7 @@ const LANGUAGE_TEXT = 'plaintext'
 
 function prettyJson(response) {
   try {
-    return JSON.stringify(JSON.parse(withoutBom(textBody(response))), null, 2)
+    return formatJson(textBody(response))
   } catch {
     return null
   }

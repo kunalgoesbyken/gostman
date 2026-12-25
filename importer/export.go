@@ -44,9 +44,9 @@ type exportTree struct {
 func Export(format string, collection workspace.Collection, options Options) ([]File, string, Report, error) {
 	var withheld []string
 	if format != ExportCurl && !options.IncludeSecrets {
-		var placeholders, blanked []string
-		collection, placeholders, blanked = RedactSecrets(collection)
-		withheld = WithheldWarnings(placeholders, blanked)
+		var placeholders, blanked, unchecked []string
+		collection, placeholders, blanked, unchecked = RedactSecrets(collection)
+		withheld = WithheldWarnings(placeholders, blanked, unchecked)
 	}
 	var fallbacks Report
 	if format != ExportCurl {
@@ -73,7 +73,9 @@ func Export(format string, collection workspace.Collection, options Options) ([]
 	case ExportOpenAPIYAML:
 		files, err = exportOpenAPIYAML(collection)
 	case ExportCurl:
-		files = exportCurl(collection, options)
+		var unchecked []string
+		files, unchecked = exportCurl(collection, options)
+		withheld = WithheldWarnings(nil, nil, unchecked)
 	case ExportHAR:
 		files, err = exportHAR(collection)
 	case ExportHTTP:
@@ -126,13 +128,16 @@ func exportedTimeoutMs(options engine.Options) (int, bool) {
 	return 0, false
 }
 
-func WithheldWarnings(placeholders, blanked []string) []string {
+func WithheldWarnings(placeholders, blanked, unchecked []string) []string {
 	var warnings []string
 	if len(blanked) > 0 {
 		warnings = append(warnings, locales.New(locales.ImporterExportBlanked, locales.Params{"names": listNames(blanked), "count": len(blanked)}).String())
 	}
 	if len(placeholders) > 0 {
 		warnings = append(warnings, locales.New(locales.ImporterExportPlaceholders, locales.Params{"names": listNames(placeholders), "count": len(placeholders)}).String())
+	}
+	if len(unchecked) > 0 {
+		warnings = append(warnings, locales.New(locales.ImporterExportUnchecked, locales.Params{"names": listNames(unchecked), "count": len(unchecked)}).String())
 	}
 	return warnings
 }

@@ -5,6 +5,9 @@ import { isPlainObject, parseJSON } from '../dataUtils'
 import { exactText, parseExact } from '../json/exactJson'
 import { withoutBom } from '../json/bom'
 
+export const PLACEHOLDER_OPEN = '{{'
+export const PLACEHOLDER_CLOSE = '}}'
+
 const ONE_PLACEHOLDER = /\{\{([^}]+)\}\}/
 const PLACEHOLDER = new RegExp(ONE_PLACEHOLDER.source, 'g')
 

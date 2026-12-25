@@ -1,4 +1,5 @@
 import { paramsOf } from '../response/sentUrl'
+import { isCredentialHeader } from '../secrets/sensitiveNames'
 import { timelineHops } from '../response/timeline'
 
 export const HAR_FILE_NAME = 'gostman-history.har'
@@ -9,10 +10,9 @@ const HAR_CREATOR = 'Gostman'
 const HTTP_VERSION = 'HTTP/1.1'
 const UNKNOWN_SIZE = -1
 const MASK = '***'
-const MASKED_HEADERS = new Set(['authorization', 'cookie', 'proxy-authorization', 'set-cookie'])
 const ENCODING_BASE64 = 'base64'
 
-const isMasked = ({ key, masked }) => masked || MASKED_HEADERS.has(key.toLowerCase())
+const isMasked = ({ key, masked }) => masked || isCredentialHeader(key)
 
 const pairsOf = (headers) => headers.map((header) => ({ name: header.key, value: isMasked(header) ? MASK : header.value }))
 

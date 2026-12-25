@@ -1,6 +1,7 @@
 import { looksLikeCredential } from './secrets/credentialLook'
 import { redactText } from './secrets/redact'
 import { isSensitiveName } from './secrets/sensitiveNames'
+import { isSecretEntry } from './variables/variableScopes'
 import { ENGINE_PLACEHOLDER } from './variables/variables'
 
 const TOKEN_LABEL = 'oauth.accessToken'
@@ -22,7 +23,7 @@ const VALUE_MARK = '='
 const FORM_SPACE = '+'
 const SESSION_SOURCE = 'session'
 
-const isSecretVariable = (name, entry) => (entry.secret && entry.source !== SESSION_SOURCE) || isSensitiveName(name)
+const isSecretVariable = (name, entry) => isSecretEntry(name, entry.source === SESSION_SOURCE ? { ...entry, secret: false } : entry)
 
 const variableSecrets = (resolved) => Array.from(resolved)
   .filter(([name, entry]) => isSecretVariable(name, entry))

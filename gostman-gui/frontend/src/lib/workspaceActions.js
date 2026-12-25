@@ -66,7 +66,11 @@ export function createWorkspaceActions(backend, appStore) {
   const loadTest = createLoadTestActions(backend)
   const negative = createNegativeActions(ctx.running.runNegative)
   ctx.monitors = createMonitorActions(backend, { execute: createExecutor(backend, { state: store, boundWaits: true }) })
-  ctx.monitors.start()
+  ctx.onStart(ctx.monitors.start)
+  ctx.onStart(capture.watch)
+  ctx.onStart(grpcStreams.watch)
+  ctx.onStart(mock.watchWhileUsed)
+  ctx.onStart(agents.watchWhileOpen)
   ctx.flows = createFlowActions(backend, { attempt, execute: ctx.execute, promptForName })
 
   ctx.openapi = createSpecActions({ backend, attempt, addImported: ctx.imports.addReviewed })
@@ -109,6 +113,7 @@ export function createWorkspaceActions(backend, appStore) {
   const { oauth, protocols, sending, requests, folders, imports, files, running, history } = ctx
 
   return {
+    start: ctx.start,
     ai: ctx.ai,
     features: ctx.features,
     flows: ctx.flows,

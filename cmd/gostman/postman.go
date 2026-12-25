@@ -26,9 +26,9 @@ type postmanOptions struct {
 func exportPostmanCollection(source string, collection workspace.Collection, includeSecrets bool) ([]importer.File, importer.Report, error) {
 	var placeholders, withheld []string
 	if !includeSecrets {
-		var blanked []string
-		collection, placeholders, blanked = importer.RedactSecrets(collection)
-		withheld = importer.WithheldWarnings(placeholders, blanked)
+		var blanked, unchecked []string
+		collection, placeholders, blanked, unchecked = importer.RedactSecrets(collection)
+		withheld = importer.WithheldWarnings(placeholders, blanked, unchecked)
 	}
 	collection, report, err := importer.AdaptScripts(importer.TargetPostman, collection)
 	if err != nil {

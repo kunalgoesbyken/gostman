@@ -1,4 +1,5 @@
 import { withoutBom } from './json/bom'
+import { isExactNumber } from './json/exactJson'
 
 const KILOBYTE = 1024
 const MEGABYTE = KILOBYTE * KILOBYTE
@@ -13,7 +14,7 @@ export function parseJSON(jsonString, defaultValue = {}) {
 }
 
 export function isPlainObject(value) {
-  return value !== null && typeof value === 'object' && !Array.isArray(value)
+  return value !== null && typeof value === 'object' && !Array.isArray(value) && !isExactNumber(value)
 }
 
 export function isEqual(first, second) {

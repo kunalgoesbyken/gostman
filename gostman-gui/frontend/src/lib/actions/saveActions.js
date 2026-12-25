@@ -160,13 +160,20 @@ export function createSaveActions(ctx) {
     })
   }
 
-  appStore.subscribe((state, previous) => {
-    if (state.activeTabId !== previous.activeTabId) runAutoSave(previous.activeTabId)
-    if (state.tabs !== previous.tabs && getPreferences().autoSave) scheduleEdited(state.tabs, previous.tabs)
-    if (failures.size > 0) forgiveMended(state)
+  ctx.onStart(() => {
+    const stopWatching = appStore.subscribe((state, previous) => {
+      if (state.activeTabId !== previous.activeTabId) runAutoSave(previous.activeTabId)
+      if (state.tabs !== previous.tabs && getPreferences().autoSave) scheduleEdited(state.tabs, previous.tabs)
+      if (failures.size > 0) forgiveMended(state)
+    })
+    window.addEventListener('pagehide', flush)
+    return async () => {
+      stopWatching()
+      window.removeEventListener('pagehide', flush)
+      await flush()
+      failures.forEach((_, tabId) => forgive(tabId))
+    }
   })
-
-  window.addEventListener('pagehide', flush)
 
   return { saveAll, afterPending, holding }
 }
