@@ -66,11 +66,32 @@ or straight from Git:
 docker build -f Dockerfile.web --build-arg SITE_URL=https://api-client.example.com -t gostman-web https://github.com/kunalgoesbyken/gostman.git
 ```
 
+**Keep it running.** `docker run` does not bring the container back after a crash or a reboot. A Docker Compose file does, with `restart: unless-stopped`. Save this as `compose.yaml` and use the name people reach the server by in place of `api-client.example.com`:
+
+```yaml
+services:
+  gostman-web:
+    image: ghcr.io/kunalgoesbyken/gostman-web:1.35.0
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8080"
+    command: ["--host", "api-client.example.com"]
+```
+
+Run `docker compose up -d` and open `http://127.0.0.1:8080`. `command` is added after the image's entry point, so this starts the same server as `docker run ... gostman-web --host api-client.example.com`. The port is published to this host only, for a reverse proxy on the same host, see [Put it behind HTTPS](#put-it-behind-https). The tag is a release version; the [releases page](https://github.com/kunalgoesbyken/gostman/releases) lists newer ones.
+
 **Updating.** For the prebuilt image, pull it and start a new container:
 
 ```bash
 docker pull ghcr.io/kunalgoesbyken/gostman-web
 docker stop <container> && docker run -d -p 8080:8080 ghcr.io/kunalgoesbyken/gostman-web
+```
+
+With Compose, change the tag in `compose.yaml` to the newer version, then pull and start again:
+
+```bash
+docker compose pull
+docker compose up -d
 ```
 
 For an image you built, run the `docker build` command again from the latest source, then start a new container from it.
@@ -97,7 +118,48 @@ go build -o gostman ./cmd/gostman
 
 It prints a warning when `--allow-private` is on. It sends the same headers as gostman.com, including the Content-Security-Policy that stops scripts in the sandbox worker from using the network, so a script in a request cannot send data anywhere.
 
-**Updating.** Pull the repository, run `npm ci` and `npm run build:web` again, rebuild `gostman` and restart it.
+**Keep it running.** On a Linux server with systemd, run it as a service that starts at boot and restarts after a failure. Run the commands from the folder where you built it. They add a user for the service and put the binary and the built web app where the service reads them:
+
+```bash
+sudo useradd --system --no-create-home --shell /usr/sbin/nologin gostman
+sudo install -m 0755 gostman /usr/local/bin/gostman
+sudo mkdir -p /opt/gostman-web
+sudo cp -r gostman-gui/frontend/dist-web/. /opt/gostman-web/
+```
+
+Save this as `/etc/systemd/system/gostman-web.service`, with the name people reach the server by in place of `api-client.example.com`:
+
+```ini
+[Unit]
+Description=Gostman web app
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=gostman
+ExecStart=/usr/local/bin/gostman serve --dir /opt/gostman-web --addr 127.0.0.1:8080 --host api-client.example.com
+Restart=on-failure
+RestartSec=2
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
+```
+
+Start it, check it and read its log:
+
+```bash
+sudo systemctl enable --now gostman-web
+curl -I http://127.0.0.1:8080
+journalctl -u gostman-web
+```
+
+It listens on `127.0.0.1` only, so put a reverse proxy in front of it, see [Put it behind HTTPS](#put-it-behind-https).
+
+**Updating.** Pull the repository, run `npm ci` and `npm run build:web` again and rebuild `gostman`. For a service, install the new binary and web app with the same `install` and `cp` commands as above, then run `sudo systemctl restart gostman-web`. Otherwise restart it.
 
 ## Your own Vercel project
 

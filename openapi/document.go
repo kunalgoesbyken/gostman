@@ -3,15 +3,12 @@ package openapi
 import (
 	"context"
 	"errors"
-	"fmt"
 	"net/url"
 	"sort"
 	"strings"
 
 	"github.com/kunalgoesbyken/gostman/jsonvalue"
 )
-
-var methodOrder = []string{"get", "put", "post", "delete", "options", "head", "patch", "trace"}
 
 type Info struct {
 	Title       string `json:"title"`
@@ -81,20 +78,11 @@ func Load(ctx context.Context, source Source, opt Options) (*Document, error) {
 
 func build(ctx context.Context, opt Options, root map[string]any, base, hash string) (*Document, error) {
 	doc := &Document{Hash: hash, Servers: []Server{}, Tags: []Tag{}, schemas: []string{}, source: base, byKey: map[string]*Operation{}, l: newLoader(ctx, opt, root, base)}
-	switch {
-	case jsonvalue.AsString(root["swagger"]) != "":
-		if !strings.HasPrefix(jsonvalue.AsString(root["swagger"]), "2") {
-			return nil, fmt.Errorf("Swagger %s is not supported", jsonvalue.AsString(root["swagger"]))
-		}
-		doc.Version, doc.v2 = jsonvalue.AsString(root["swagger"]), true
-	case jsonvalue.AsString(root["openapi"]) != "":
-		if !strings.HasPrefix(jsonvalue.AsString(root["openapi"]), "3.") {
-			return nil, fmt.Errorf("OpenAPI %s is not supported", jsonvalue.AsString(root["openapi"]))
-		}
-		doc.Version = jsonvalue.AsString(root["openapi"])
-	default:
-		return nil, errors.New("this is not an OpenAPI document: it has no \"openapi\" or \"swagger\" field")
+	version, swagger, err := ReadVersion(root)
+	if err != nil {
+		return nil, err
 	}
+	doc.Version, doc.v2 = version, swagger
 	info := jsonvalue.AsMap(root["info"])
 	doc.Info = Info{Title: jsonvalue.AsString(info["title"]), Description: jsonvalue.AsString(info["description"]), Version: jsonvalue.AsString(info["version"])}
 	doc.readTags(root)
@@ -216,7 +204,7 @@ func (d *Document) readOperations(root map[string]any) error {
 		if item == nil {
 			continue
 		}
-		for _, method := range methodOrder {
+		for _, method := range MethodsOf(root) {
 			raw, ok := item[method]
 			if !ok {
 				continue

@@ -23,7 +23,7 @@ const (
 		"or when the token URL or client ID uses a variable and a folder or request sets its own variables."
 )
 
-var repeatableMethods = []string{http.MethodGet, http.MethodHead, http.MethodOptions, http.MethodTrace, http.MethodPut, http.MethodDelete}
+var repeatableMethods = []string{http.MethodGet, http.MethodHead, http.MethodOptions, http.MethodTrace, http.MethodPut, http.MethodDelete, engine.MethodQuery}
 
 type tokenCache map[engine.OAuth2]engine.OAuth2
 

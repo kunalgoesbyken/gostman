@@ -21,6 +21,10 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - Extra OAuth 2.0 parameters come across from Postman, Insomnia, Bruno and OpenCollection, and go back out to Postman and Bruno.
 - Variables can have a default value: `{{port:-3000}}` sends the variable `port`, or `3000` when `port` is not defined. It works everywhere variables do, including the command line, the MCP server and the mock server. A name with a default is not reported as undefined, and hovering it shows when the default is what gets sent. A variable that is defined but empty still sends the empty value.
 - Curl exports turn a default into a shell default. The other formats write the default itself, or warn that it was left out.
+- OpenAPI 3.2: a path's query operation now imports as a QUERY request, and gostman lint, gostman diff, contract checks and the OpenAPI viewer read it too.
+- QUERY is in the method list of the request bar, mock rules, the docs playground, the terminal UI and AI drafts, and counts as a read-only method.
+- New example examples/oauth2-client-credentials: OAuth 2.0 client credentials that run offline against the local mock server.
+- The self-hosting page has a Docker Compose file and a systemd unit that keep the web app running.
 
 ### Fixed
 

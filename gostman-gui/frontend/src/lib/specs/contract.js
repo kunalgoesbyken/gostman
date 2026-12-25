@@ -5,7 +5,7 @@ import { textBody } from '../response/response'
 
 export const CONTRACT_KIND = 'contract'
 
-const HTTP_METHODS = ['GET', 'PUT', 'POST', 'DELETE', 'OPTIONS', 'HEAD', 'PATCH', 'TRACE']
+const HTTP_METHODS = ['GET', 'PUT', 'POST', 'DELETE', 'OPTIONS', 'HEAD', 'PATCH', 'TRACE', 'QUERY']
 const SCHEME_MARK = '://'
 const ANY_TYPE = '*/*'
 const JSON_TYPE = 'application/json'

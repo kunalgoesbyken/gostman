@@ -30,8 +30,8 @@ const (
 )
 
 var (
-	safeMethods       = []string{http.MethodGet, http.MethodHead, http.MethodOptions}
-	idempotentMethods = []string{http.MethodGet, http.MethodHead, http.MethodOptions, http.MethodPut, http.MethodDelete}
+	safeMethods       = []string{http.MethodGet, http.MethodHead, http.MethodOptions, engine.MethodQuery}
+	idempotentMethods = []string{http.MethodGet, http.MethodHead, http.MethodOptions, http.MethodPut, http.MethodDelete, engine.MethodQuery}
 )
 
 type exposure struct {

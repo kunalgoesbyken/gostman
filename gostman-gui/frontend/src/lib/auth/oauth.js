@@ -2,6 +2,7 @@ import { AUTH_OAUTH2, GRANT_CLIENT_CREDENTIALS } from '../request/request'
 import { SIGN_IN_ERROR, errorMessageOf, resultFailure } from '../response/responseError'
 import { OAUTH_TEXT } from './oauthText'
 import { findReferences } from '../variables/variables'
+import { SAFE_METHODS } from '../request/httpMethods'
 
 export const GRANT_PASSWORD = 'password'
 export const GRANT_AUTHORIZATION_CODE = 'authorization_code'
@@ -23,7 +24,7 @@ const SECOND_MS = 1_000
 const RENEWAL_SHARE_MS = 30_000
 const UNAUTHORIZED = 401
 const CHALLENGE_HEADER = 'www-authenticate'
-const REPEATABLE_METHODS = ['GET', 'HEAD', 'OPTIONS', 'TRACE', 'PUT', 'DELETE']
+const REPEATABLE_METHODS = [...SAFE_METHODS, 'TRACE', 'PUT', 'DELETE']
 
 const renewals = new Map()
 

@@ -26,8 +26,6 @@ const (
 	maxChanges = 5000
 )
 
-var methods = []string{"get", "put", "post", "delete", "options", "head", "patch", "trace"}
-
 type Change struct {
 	Severity Severity `json:"severity"`
 	Method   string   `json:"method,omitempty"`
@@ -187,8 +185,8 @@ func (c *comparison) comparePaths() {
 		if _, existed := oldPaths[path]; existed {
 			continue
 		}
-		for _, method := range methods {
-			if jsonvalue.AsMap(resolve(c.new, newPaths[path]))[method] != nil {
+		for _, method := range openapi.Methods {
+			if methodValue(c.new, jsonvalue.AsMap(resolve(c.new, newPaths[path])), method) != nil {
 				c.method, c.path = strings.ToUpper(method), path
 				c.add(NonBreaking, "", locales.New(locales.LintDiffOperationAdded, nil))
 			}
@@ -196,10 +194,17 @@ func (c *comparison) comparePaths() {
 	}
 }
 
+func methodValue(root, item map[string]any, method string) any {
+	if !openapi.HasMethod(root, method) {
+		return nil
+	}
+	return item[method]
+}
+
 func (c *comparison) removedPath(path string, item any) {
 	found := false
-	for _, method := range methods {
-		if jsonvalue.AsMap(resolve(c.old, item))[method] != nil {
+	for _, method := range openapi.Methods {
+		if methodValue(c.old, jsonvalue.AsMap(resolve(c.old, item)), method) != nil {
 			found = true
 			c.method, c.path = strings.ToUpper(method), path
 			c.add(Breaking, "", locales.New(locales.LintDiffOperationRemoved, nil))
@@ -212,9 +217,10 @@ func (c *comparison) removedPath(path string, item any) {
 }
 
 func (c *comparison) comparePath(path string, oldItem, newItem map[string]any) {
-	for _, method := range methods {
+	for _, method := range openapi.Methods {
 		c.method, c.path = strings.ToUpper(method), path
-		before, after := jsonvalue.AsMap(resolve(c.old, oldItem[method])), jsonvalue.AsMap(resolve(c.new, newItem[method]))
+		before := jsonvalue.AsMap(resolve(c.old, methodValue(c.old, oldItem, method)))
+		after := jsonvalue.AsMap(resolve(c.new, methodValue(c.new, newItem, method)))
 		switch {
 		case before == nil && after == nil:
 			continue

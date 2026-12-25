@@ -2,15 +2,13 @@ package lint
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"sort"
 	"strings"
 
 	"github.com/kunalgoesbyken/gostman/jsonvalue"
+	"github.com/kunalgoesbyken/gostman/openapi"
 )
-
-var methods = []string{"get", "put", "post", "delete", "options", "head", "patch", "trace"}
 
 type Operation struct {
 	Key     string
@@ -31,6 +29,7 @@ type Spec struct {
 
 	ctx     context.Context
 	targets map[string]refTarget
+	methods []string
 }
 
 type Parameter struct {
@@ -40,7 +39,7 @@ type Parameter struct {
 }
 
 func newSpec(ctx context.Context, root map[string]any) (*Spec, error) {
-	spec := &Spec{Root: root, ctx: ctx, targets: map[string]refTarget{}}
+	spec := &Spec{Root: root, ctx: ctx, targets: map[string]refTarget{}, methods: openapi.MethodsOf(root)}
 	if err := spec.detectVersion(); err != nil {
 		return nil, err
 	}
@@ -54,21 +53,9 @@ func newSpec(ctx context.Context, root map[string]any) (*Spec, error) {
 }
 
 func (s *Spec) detectVersion() error {
-	if swagger := jsonvalue.AsString(s.Root["swagger"]); swagger != "" {
-		if !strings.HasPrefix(swagger, "2") {
-			return fmt.Errorf("Swagger %s is not supported", swagger)
-		}
-		s.V2 = true
-		return nil
-	}
-	version := jsonvalue.AsString(s.Root["openapi"])
-	if version == "" {
-		return errors.New("this is not an OpenAPI document: it has no \"openapi\" or \"swagger\" field")
-	}
-	if !strings.HasPrefix(version, "3.") {
-		return fmt.Errorf("OpenAPI %s is not supported", version)
-	}
-	return nil
+	_, swagger, err := openapi.ReadVersion(s.Root)
+	s.V2 = swagger
+	return err
 }
 
 func (s *Spec) readOperations() {
@@ -81,7 +68,7 @@ func (s *Spec) readOperations() {
 	sort.Strings(s.Paths)
 	for _, path := range s.Paths {
 		item := s.resolve(paths[path])
-		for _, method := range methods {
+		for _, method := range s.methods {
 			if data := s.resolve(item[method]); data != nil {
 				s.Operations = append(s.Operations, newOperation(path, method, data, item))
 			}

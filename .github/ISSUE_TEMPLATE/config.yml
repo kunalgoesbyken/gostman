@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Ask a question
+    url: https://github.com/kunalgoesbyken/gostman/discussions
+    about: Ask how to do something, or talk about an idea, in Discussions.
+  - name: Request a language or help translate
+    url: https://github.com/kunalgoesbyken/gostman/issues/15
+    about: Translation requests and reports go to this issue.
+  - name: Report a security problem
+    url: https://github.com/kunalgoesbyken/gostman/security
+    about: Choose Report a vulnerability. Do not open a public issue for it.

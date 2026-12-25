@@ -8,11 +8,11 @@ import { SectionLabel } from "../ui/panel"
 import { Select } from "../ui/select"
 import { Textarea } from "../ui/textarea"
 import { MethodTag } from "../request/MethodTag"
+import { HTTP_VERBS } from "../../lib/request/httpMethods"
 import { MockBehaviorFields, NumberInput } from "./MockBehaviorFields"
 import { FIELD_BODY, FIELD_HEADER, FIELD_PARAM, FIELD_QUERY, OP_CONTAINS, OP_EQUALS, OP_EXISTS, emptyCondition, emptyDataLookup, headersToText, keepData, textToHeaders, toCount, toStatus } from "../../lib/mock/mockServer"
 import { MOCK_TEXT } from "../../lib/mock/mockText"
 
-const RULE_METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"]
 const FIELDS = [FIELD_QUERY, FIELD_HEADER, FIELD_BODY]
 const DATA_FIELDS = [FIELD_PARAM, FIELD_QUERY, FIELD_HEADER, FIELD_BODY]
 const OPS = [OP_EQUALS, OP_CONTAINS, OP_EXISTS]
@@ -108,7 +108,7 @@ function RuleForm({ rule, onChange }) {
         <Input value={rule.name} onChange={(event) => onChange({ name: event.target.value })} placeholder={MOCK_TEXT.ruleName} aria-label={MOCK_TEXT.ruleName} />
         <Select value={rule.method} onChange={(event) => onChange({ method: event.target.value })} aria-label={MOCK_TEXT.methodLabel}>
           <option value="">{MOCK_TEXT.anyMethod}</option>
-          {RULE_METHODS.map((method) => <option key={method} value={method}>{method}</option>)}
+          {HTTP_VERBS.map((method) => <option key={method} value={method}>{method}</option>)}
         </Select>
         <Input value={rule.path} onChange={(event) => onChange({ path: event.target.value })} placeholder={MOCK_TEXT.pathPlaceholder} aria-label={MOCK_TEXT.pathLabel} className="font-mono" />
       </div>
