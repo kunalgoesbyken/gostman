@@ -4,104 +4,41 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 
 ## [Unreleased]
 
-### Added
+## [1.36.0] - 2026-12-26
 
-- `gostman run collection.json` works on a Postman collection as it is, and so do an Insomnia export and a `.http`, `.rest` or `.hurl` file. `send`, `load`, `negative`, `scan`, `docs`, `flow list` and `tui` take them too. Nothing is written to disk.
-- `--env-file` also reads a Postman environment file.
-- `gostman send --json` and the MCP server report how long each phase of a request took: DNS, connect, TLS, first byte and download.
-- VS Code: **Gostman: Import a collection from another tool**, also offered in the empty Requests view.
-- VS Code: a Bruno folder works as a collection. You can run it, send a saved request and scan it without converting it first.
-- The install scripts and the GitHub Action check who signed the release when `openssl` 3 is available, and stop when the signature is wrong or missing.
-- Help for a blank or white window on Linux, mostly with NVIDIA cards.
-- **Save all** (Ctrl+Shift+S, the tab menu or the command palette) saves every changed request, flow and API spec that is already in your collection. If one fails, the others are still saved.
-- Saved requests can save themselves when you stop typing or switch tabs. It is off until you turn it on in Preferences.
-- Visualizer templates understand `{{else}}`, `{{#unless}}` and `{{{raw}}}`. A tag that is not supported now shows an error instead of an empty view.
-- Import Postman's new collection format, the folder of YAML files that Postman 12 writes to a Git repository. Pick the folder or a zip in the app, or use `gostman import`. Requests, order, auth, variables, scripts, examples and environments come across as they do from a v2.1 export. Requests that are not HTTP or GraphQL are listed as left out.
-- OAuth 2.0 can send extra parameters, such as the `audience` that Auth0, Okta and Keycloak ask for. Each one goes in the authorization URL, the token request body, a token request header or the refresh request, and can use variables. There is a Resource field and an **Add audience** button too.
-- Extra OAuth 2.0 parameters come across from Postman, Insomnia, Bruno and OpenCollection, and go back out to Postman and Bruno.
-- Variables can have a default value: `{{port:-3000}}` sends the variable `port`, or `3000` when `port` is not defined. It works everywhere variables do, including the command line, the MCP server and the mock server. A name with a default is not reported as undefined, and hovering it shows when the default is what gets sent. A variable that is defined but empty still sends the empty value.
-- Curl exports turn a default into a shell default. The other formats write the default itself, or warn that it was left out.
-- OpenAPI 3.2: a path's query operation now imports as a QUERY request, and gostman lint, gostman diff, contract checks and the OpenAPI viewer read it too.
-- QUERY is in the method list of the request bar, mock rules, the docs playground, the terminal UI and AI drafts, and counts as a read-only method.
-- New example examples/oauth2-client-credentials: OAuth 2.0 client credentials that run offline against the local mock server.
-- The self-hosting page has a Docker Compose file and a systemd unit that keep the web app running.
-- Scripts can read the parts of the request address with Postman's names: pm.request.url.protocol, host, port, path, hash, getPathWithQuery() and getRemote().
-- pm.sendRequest sends a formdata body as a real multipart form. A file row or a file body stops with a clear error, because a script cannot send files.
-- URLSearchParams is now available in gostman run, flow run and the MCP server, and gives the same results as in the app.
+The desktop app no longer closes when you pick a file, Postman files run without importing them, and variables can have default values.
+
+### Highlights
+
+- **Run it as it is.** `gostman run collection.json` takes a Postman collection, an Insomnia export or a `.http` or `.hurl` file, with nothing written to disk.
+- **Default values.** `{{port:-3000}}` sends `3000` when `port` is not defined, in the app, the command line, the MCP server and the mock server.
+- **OAuth 2.0 extras.** Send an `audience`, a resource or any other parameter that Auth0, Okta or Keycloak asks for. They come across from Postman, Insomnia and Bruno too.
+- **Postman's new folders.** Import the folder of YAML files that Postman 12 writes to a Git repository.
+- **Save all.** Ctrl+Shift+S saves every changed request, flow and spec. Saving by itself when you stop typing is a new option in Preferences.
+- **OpenAPI 3.2.** The new `query` operation imports, lints and compares. ([#268](https://github.com/kunalgoesbyken/gostman/issues/268))
 
 ### Fixed
 
-- `gostman serve` sends the same page security header as the hosted site, so the self-hosted web app cannot be shown inside another site's frame.
-- `gostman docs --logo` and the export dialog agree on the size limit: a logo just under 300 KB is shown instead of being dropped.
-- Provider error text and answers from the AI helper are cut at the same size on the desktop and the web app, and never in the middle of a character. The web app allows plain http for every loopback address, such as `127.0.0.2`, like the desktop.
-- Dropping a folder or zip into the web app skips `.txt` files, like opening a folder on the desktop.
-- Capture rules files up to 64 MB load, like mock files.
-- Responses kept only by the command line or the MCP server are pruned at the same default as the app (10 per request, 10,000 in total).
-- `gostman lint` and imports treat `http://LOCALHOST` like `http://localhost`, and `gostman diff` refuses a Swagger or OpenAPI version that lint and import refuse.
-- The app no longer crashes with a fatal error when you save a request while it is reading a workspace folder for the first time or after a change on disk.
-- A secret that is too long for the system keychain and is saved in the encrypted file instead no longer keeps sending its old keychain value. The new value is always the one that is used, and the old one is removed from the keychain.
-- When your saved network settings cannot be applied at start, for example because a certificate file was moved, the app now says so in a notice and in the network settings. Before, requests silently went out without your proxy and certificates.
-- The desktop app installs an update only when the signed `SHA256SUMS` names the release version, so an old signed release cannot be passed off as a newer one. New releases start `SHA256SUMS` with a `# version` line, which older versions of the app ignore. The app also takes the files from the release it checked, not from another one.
-- Cookies are written to disk with a flush, so a power cut no longer leaves an empty cookies file and a lost login. The new program file of an update is flushed before it replaces the old one, and an error while installing an update on quit is written to the log.
-- Closing a WebSocket yourself shows only that it was closed. Before, the log also showed an error, and a server that closed with no status code was shown as an error too. A real network failure or a server that drops the connection still shows an error.
-- VS Code: linked requests, and request files written as `{method: GET, url: ...}` or as JSON, show in the Requests view and get the Send action, like the app reads them.
-- A value taken from a JSON response keeps its digits: a 64-bit id, `1.50`, `1.0` and `-0` reach the next request as the server wrote them, in the app, the command line and the MCP server, and so do objects and lists. Scripts and checks still see response numbers as plain JavaScript numbers.
-- Numbers typed into an environment or collection variable keep their digits, their order and a trailing `.0` when Gostman rewrites the variable text.
-- Leaving a workspace and coming back no longer runs every monitor once more each time. A paused or deleted monitor stops firing, and a run that was still going when you left does not write its result.
-- Switching workspace while a request is still sending stops that request, so its tab is not left on sending and nothing is written to the history of the other workspace.
-- The notice about damaged data in the web app is shown once instead of on every load.
-- A failed read of the process environment no longer stops the desktop app from loading your data. The error is shown as a notice.
-- Pasting a curl command that starts with `sudo`, `env`, `time` or a `NAME=value`, or two curl commands joined with `;` or `&&`, now gives one request for each command.
-- The share dialog warns about a stored OAuth 2.0 token and about a token that mixes text with a variable, such as `abc{{x}}`. It used to count neither.
-- A captured request leaves out a `Set-Cookie` header the same way as `Authorization` and `Cookie`.
-- The Postman export in the app now hides the same credentials as `gostman export`: tokens and passwords in auth, headers, query parameters, bodies and folder settings are replaced with `{{NAME}}` placeholders, not only variables.
-- `gostman run --update-snapshots` on a Bruno folder says it needs a workspace before it sends anything.
-- Importing from Postman no longer warns about script calls that already work, such as `pm.vault`, `pm.cookies.jar` and `pm.test.skip`.
-- `{{vault:name}}` secrets in a Postman collection are listed on import, each with an empty secret variable to fill in. They used to be sent as plain text without a word.
-- `pm.cookies.jar().getAll` with options calls its callback.
-- The `audience` of an imported Postman or Insomnia OAuth 2.0 setup is no longer dropped.
-- The Environments table, form data and extra OAuth 2.0 parameters are usable on a phone. The value now sits under the name instead of being squeezed to a few pixels.
-- The quick tour is a strip above the status bar and no longer covers the response. It counts only the steps you have left.
-- History rows show the address of each call, with the saved name next to it. Before, several calls of one request all looked the same.
-- The Pretty, Raw and Hex switch no longer shrinks to a bare arrow on narrow screens.
-- "Add a variable" in the welcome checklist is ticked when an imported collection brings its own variables.
-- The home page no longer logs React errors while loading.
-- Review comments can be added again. Since 1.34.0 a new comment, a reply, resolve and reopen all failed with "the id and thread must be plain names". Comments saved before still open and keep their order.
-- `gostman fuzz` and `gostman negative` no longer pass when nothing got an answer. They now exit 3 when a request could not be sent (a host that is not allowed, a server that is down), as `run` does, and the JSON says `"passed": false`; before they exited 0. They exit 2 when no request was selected, for example a mistyped `--only`.
-- `gostman negative` reports a request that got no answer in time as a `timeout` finding, as `fuzz` does, instead of counting it as not sent. Requests that were not sent now wait for the `--rate` pause and count toward `--max-requests` too.
-- `gostman run --every` says FAIL, saves the run as failed and posts `run.failed` when `--strict` or `--min-coverage` fails it, as its exit code already did. Before, it said PASS and `--notify-on fail` stayed silent.
-- A monitor run after the first one that cannot start, for example because the flow was removed, is saved and posted as failed with the reason. Before, it only printed a line and the monitor went quiet.
-- A Params row or an API key in the query no longer rewrites the rest of the query. The order, `%20` and parts such as `a=1;b=2` stay as you typed them, and OAuth 1.0 and AWS signatures cover exactly what is sent.
-- AWS Signature V4 sorted query parameters wrongly when one name starts with another, such as `a` and `a-b`, so the server refused the signature.
-- AWS Signature V4, OAuth 1.0, Akamai EdgeGrid and Hawk stop with a message that names the empty fields when only some of them are filled in, or when OAuth 1.0 cannot sign with its private key. Before, the request went out unsigned and the server just answered 401 or 403.
-- Importing `curl --digest -u user:pass` or `--ntlm -u user:pass` gives Digest or NTLM auth instead of Basic, in any order of the flags.
-- Exporting to Bruno no longer overwrites a file when a request or folder is called `folder`, `collection`, `environments` or `node_modules`. A number is added to its name.
-- Switching the export format while a file was still being built no longer leaves Save disabled.
-- On Windows the desktop app no longer quits when a file dialog opens or is cancelled, for example when picking a data file.
-- An export says how many requests it left out because they sit in folders nested deeper than 32 levels. It used to drop them without a word.
-- Exports without credentials also hide the password in an address (`https://user:password@host` or `user:password@host`), secret-named elements and attributes in XML and SOAP bodies, string values of secret-named arguments in GraphQL, every text under a secret name in JSON (lists and nested objects too), and secrets in saved example responses of any body type. A body that cannot be read, such as broken JSON or plain text that mentions a credential, is named in the export's warnings. A value counts as a placeholder only when it stands alone or follows `Bearer`, `Basic` or `Digest`, so `hunter{{x}}` is hidden.
-- Saving another API spec no longer writes the app's older copy over a spec you changed in another editor.
-- Saving variables or settings keeps the line endings, comments and blank lines of `gostman.yaml`.
-- Saving a file no longer widens its permissions: a request file you keep private stays private.
-- A contract check says so when the spec is too large or too deep to read in full, instead of accepting those responses without a word.
-- PAC scripts that call `weekdayRange`, `dateRange`, `timeRange` or the `...Ex` helpers work, and a `PROXY` entry that does not answer falls through to the next entry.
-- A raw TCP or UDP request that gets nothing before its timeout reports the timeout instead of "Received 0 bytes".
-- Stopping an MCP server command on Windows also stops the programs it started, and closing the input of `gostman mcp` stops the tool calls still running.
-- An MCP server that names itself with the default port, such as `https://example.com:443`, no longer fails sign-in discovery with a mismatch.
-- The terminal variables view hides every variable the rest of the app treats as secret, such as `sessionId`, `pwd`, `jwt`, `otp` and `csrf`.
-- An agent reading a request with Bearer or another sign-in no longer sees leftover WS-Security settings.
-- An OpenAPI import turns a path parameter written as `{name}` into a variable even when it follows a declared one.
-- In gostman run, url.searchParams now decodes a bad percent code the way the browser does, and string.toWellFormed() and isWellFormed() no longer break emoji.
-- A status code of 600 or more is no longer shown as a server error in the response panel and in exported docs, and the HAR tool no longer shows a 1xx response as a success.
-- Sizes in exported docs and the HAR tool can now go up to GB.
-- Exported docs list every variable a request uses in the variables section, including those in MCP and OAuth settings.
-- The docs search button shows the right shortcut key on a Mac or iPad.
-- The messages shown when a script continues or stops a run are in your language.
+- On Windows the app no longer closes when a file dialog opens or is cancelled. ([#272](https://github.com/kunalgoesbyken/gostman/issues/272))
+- Saving a request while a workspace folder is being read no longer crashes the app.
+- A long secret that you change is the one that gets sent, not the old one from the system keychain.
+- If your proxy or certificate settings cannot be used at start, the app says so instead of sending without them.
+- Large ids and numbers such as `1.50` keep every digit when a value from a response is used in the next request.
+- Review comments can be added again.
+- Postman exports from the app hide tokens and passwords in requests and folders, not only in variables.
+- AWS and OAuth 1.0 signatures match what is sent, and an incomplete setup is named instead of going out unsigned.
+- Closing a WebSocket yourself no longer shows an error.
+- More Postman scripts run as they are: address parts, form bodies and `URLSearchParams`. ([#189](https://github.com/kunalgoesbyken/gostman/issues/189), [#194](https://github.com/kunalgoesbyken/gostman/issues/194))
 
 ### Changed
 
-- **Open with** and a double click accept files up to 128 MB instead of 10 MB.
-- OAuth 2.0 tokens are kept apart for each set of extra parameters, so two requests with different audiences never share a token.
+- `gostman fuzz` and `gostman negative` fail when nothing got an answer. Before, they passed.
+- The install scripts and the GitHub Action check who signed the release when `openssl` 3 is there.
+- The desktop app only installs an update whose signed file names that version.
+
+There are many smaller fixes too: see the [complete list](https://github.com/kunalgoesbyken/gostman/blob/42d73582/CHANGELOG.md#unreleased).
+
+Thanks to @nguyenthuthuyaa98-art for reporting #272.
 
 ## [1.35.0] - 2026-12-23
 
