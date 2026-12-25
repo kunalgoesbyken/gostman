@@ -54,10 +54,10 @@ const namedIndex = (rows, name) => (name ? rows.findIndex((row) => row.name === 
 
 const draftFor = (rows, name) => (name && namedIndex(rows, name) < 0 ? { ...BLANK_ROW, name } : BLANK_ROW)
 
-function focusFor(rows, name) {
+function focusFor(rows, name, needle) {
   if (!name) return null
   const index = namedIndex(rows, name)
-  return { index: index < 0 ? rows.length : index, field: "value" }
+  return { index: index < 0 ? rows.length : index, field: "value", needle }
 }
 
 const lacksValue = (row, missing) => row.secret && !row.ref && asText(row.value) === "" && missing.includes(row.name)
@@ -360,10 +360,10 @@ export function EnvironmentTable({ rows, query, features, secrets, draftName = "
   const references = secrets && features.references ? { secrets, connections, kinds, isLoaded } : null
   const [revealed, setRevealed] = useState(() => new Set())
   const [draft, setDraft] = useState(() => draftFor(rows, draftName))
-  const [focus, setFocus] = useState(() => focusFor(rows, draftName))
   const [editing, setEditing] = useState(null)
   const [openAt, setOpenAt] = useState(NONE_OPEN)
   const needle = query.trim().toLowerCase()
+  const [focus, setFocus] = useState(() => focusFor(rows, draftName, needle))
   const visible = useMemo(
     () => rows.map((row, index) => ({ row: lacksValue(row, missing) ? { ...row, noValue: true } : row, index })).filter(({ row }) => !needle || matches(row, needle)),
     [rows, needle, missing]
@@ -373,8 +373,10 @@ export function EnvironmentTable({ rows, query, features, secrets, draftName = "
     if (focus) setFocus(null)
   }
 
+  const focusFieldAt = (index) => (focus?.index === index && focus.needle === needle ? focus.field : null)
+
   const addRow = (patch) => {
-    setFocus({ index: rows.length, field: Object.keys(patch)[0] })
+    setFocus({ index: rows.length, field: Object.keys(patch)[0], needle })
     setDraft(BLANK_ROW)
     onChange([...rows, { ...draft, ...patch }])
   }
@@ -386,7 +388,7 @@ export function EnvironmentTable({ rows, query, features, secrets, draftName = "
 
   const override = (entry) => {
     const { name, value, secret, ref } = entry
-    setFocus({ index: rows.length, field: "value" })
+    setFocus({ index: rows.length, field: "value", needle })
     onChange([...rows, { name, value, secret, enabled: true, ...(ref && { ref }), ...detailsOf(entry) }])
   }
 
@@ -425,7 +427,7 @@ export function EnvironmentTable({ rows, query, features, secrets, draftName = "
           row={row}
           isRevealed={revealed.has(index)}
           isOpen={openAt === index}
-          focusField={focus?.index === index ? focus.field : null}
+          focusField={focusFieldAt(index)}
           features={features}
           references={references}
           onChange={(patch) => edit(index, patch)}
@@ -442,7 +444,7 @@ export function EnvironmentTable({ rows, query, features, secrets, draftName = "
         <Row
           isDraft
           row={draft}
-          focusField={focus?.index === rows.length ? focus.field : null}
+          focusField={focusFieldAt(rows.length)}
           features={features}
           references={references}
           onChange={addRow}
