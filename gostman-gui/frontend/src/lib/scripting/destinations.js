@@ -12,6 +12,8 @@ const QUERY_START = '?'
 const FRAGMENT_START = '#'
 const PATH_END = [QUERY_START, FRAGMENT_START]
 const ROOT_PATH = '/'
+const PORT_START = ':'
+const HOST_SEPARATOR = '.'
 const SECURE_SCHEMES = ['https', 'wss']
 
 const firstIndexOf = (text, marks) => Math.min(text.length, ...marks.map((mark) => text.indexOf(mark)).filter((index) => index >= 0))
@@ -39,8 +41,15 @@ const hasAmbiguousCharacters = (address) => (
 export function hostOf(address) {
   if (hasAmbiguousCharacters(address)) return ''
   const authority = authorityOf(address)
-  const host = authority.startsWith('[') ? authority.slice(1, authority.indexOf(']')) : authority.split(':')[0]
+  const host = authority.startsWith('[') ? authority.slice(1, authority.indexOf(']')) : authority.split(PORT_START)[0]
   return host.toLowerCase()
+}
+
+function portOf(address) {
+  if (hasAmbiguousCharacters(address)) return ''
+  const authority = authorityOf(address)
+  const portAt = authority.startsWith('[') ? authority.indexOf(']') + 1 : authority.indexOf(PORT_START)
+  return authority[portAt] === PORT_START ? authority.slice(portAt + 1) : ''
 }
 
 export function serverOf(address, variablesJSON) {
@@ -55,7 +64,16 @@ export function addressParts(address) {
   const pathEnd = firstIndexOf(tail, PATH_END)
   const rest = tail.slice(pathEnd)
   const query = rest.startsWith(QUERY_START) ? rest.slice(1, firstIndexOf(rest, [FRAGMENT_START])) : ''
-  return { secure: SECURE_SCHEMES.includes(scheme), host: hostOf(address), path: tail.slice(0, pathEnd) || ROOT_PATH, query }
+  const fragmentAt = tail.indexOf(FRAGMENT_START)
+  return {
+    scheme,
+    secure: SECURE_SCHEMES.includes(scheme),
+    host: hostOf(address),
+    port: portOf(address),
+    path: tail.slice(0, pathEnd) || ROOT_PATH,
+    query,
+    fragment: fragmentAt >= 0 ? tail.slice(fragmentAt + FRAGMENT_START.length) : '',
+  }
 }
 
 const isOctet = (part) => OCTET_DIGITS.test(part) && Number(part) <= OCTET_MAX
@@ -64,6 +82,19 @@ const isLoopbackAddress = (host) => {
   const parts = host.split('.')
   return parts.length === IPV4_PARTS && parts[0] === LOOPBACK_FIRST_OCTET && parts.every(isOctet)
 }
+
+const bracketed = (host) => (host.includes(PORT_START) ? `[${host}]` : host)
+
+export const hostLabels = ({ host }) => {
+  if (host === '') return []
+  return host.includes(PORT_START) ? [bracketed(host)] : host.split(HOST_SEPARATOR)
+}
+
+export const remoteOf = ({ host, port }) => bracketed(host) + (port === '' ? '' : PORT_START + port)
+
+export const pathSegments = ({ path }) => path.slice(ROOT_PATH.length).split(ROOT_PATH)
+
+export const pathWithQuery = ({ path, query }) => (query === '' ? path : `${path}${QUERY_START}${query}`)
 
 export const isLoopbackHost = (host) => LOOPBACK_NAMES.includes(host) || isLoopbackAddress(host)
 

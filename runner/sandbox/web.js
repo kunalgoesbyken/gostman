@@ -233,80 +233,167 @@
   }
 
   const percentEncode = (text) => encodeURIComponent(text).replace(/[!'()~]/g, (character) => '%' + character.charCodeAt(0).toString(16).toUpperCase()).replace(/%20/g, '+')
-  const percentDecode = (text) => {
-    try {
-      return decodeURIComponent(text.replace(/\+/g, ' '))
-    } catch (error) {
-      return text
+
+  const ASCII_LIMIT = 0x80
+  const CONTINUATION_LAST = 0xbf
+  const REPLACEMENT = '\ufffd'
+  const LEAD_BYTES = [
+    { from: 0xc2, to: 0xdf, extra: 1, low: ASCII_LIMIT, high: CONTINUATION_LAST },
+    { from: 0xe0, to: 0xe0, extra: 2, low: 0xa0, high: CONTINUATION_LAST },
+    { from: 0xe1, to: 0xec, extra: 2, low: ASCII_LIMIT, high: CONTINUATION_LAST },
+    { from: 0xed, to: 0xed, extra: 2, low: ASCII_LIMIT, high: 0x9f },
+    { from: 0xee, to: 0xef, extra: 2, low: ASCII_LIMIT, high: CONTINUATION_LAST },
+    { from: 0xf0, to: 0xf0, extra: 3, low: 0x90, high: CONTINUATION_LAST },
+    { from: 0xf1, to: 0xf3, extra: 3, low: ASCII_LIMIT, high: CONTINUATION_LAST },
+    { from: 0xf4, to: 0xf4, extra: 3, low: ASCII_LIMIT, high: 0x8f },
+  ]
+
+  const utf8Text = (bytes) => {
+    let text = ''
+    let at = 0
+    while (at < bytes.length) {
+      const lead = bytes[at]
+      at += 1
+      const rule = LEAD_BYTES.find(({ from, to }) => lead >= from && lead <= to)
+      if (lead < ASCII_LIMIT) {
+        text += String.fromCharCode(lead)
+      } else if (rule === undefined) {
+        text += REPLACEMENT
+      } else {
+        let { low, high, extra } = rule
+        let point = lead & (0x3f >> extra)
+        while (extra > 0 && bytes[at] >= low && bytes[at] <= high) {
+          point = (point << 6) | (bytes[at] & 0x3f)
+          at += 1
+          extra -= 1
+          low = ASCII_LIMIT
+          high = CONTINUATION_LAST
+        }
+        text += extra === 0 ? String.fromCodePoint(point) : REPLACEMENT
+      }
     }
+    return text
   }
 
-  class QueryParams {
-    constructor(owner) {
-      Object.defineProperty(this, '_owner', { value: owner })
+  const percentDecode = (text) => text.replace(/\+/g, ' ').replace(/(?:%[0-9a-fA-F]{2})+/g, (run) => utf8Text(run.slice(1).split('%').map((code) => parseInt(code, 16))))
+
+  const usv = (value) => `${value}`.toWellFormed()
+
+  const parseQuery = (text) => text.split('&').filter((part) => part !== '').map((part) => {
+    const at = part.indexOf('=')
+    return at < 0 ? [percentDecode(part), ''] : [percentDecode(part.slice(0, at)), percentDecode(part.slice(at + 1))]
+  })
+
+  const formatQuery = (pairs) => pairs.map(([key, value]) => percentEncode(key) + '=' + percentEncode(value)).join('&')
+
+  const compareUnits = (first, second) => {
+    const shared = Math.min(first.length, second.length)
+    for (let at = 0; at < shared; at += 1) {
+      const gap = first.charCodeAt(at) - second.charCodeAt(at)
+      if (gap !== 0) return gap
     }
-    _pairs() {
-      const text = this._owner.search.slice(1)
-      return text === '' ? [] : text.split('&').filter((part) => part !== '').map((part) => {
-        const at = part.indexOf('=')
-        return at < 0 ? [percentDecode(part), ''] : [percentDecode(part.slice(0, at)), percentDecode(part.slice(at + 1))]
-      })
+    return first.length - second.length
+  }
+
+  const requireArguments = (given, count, method) => {
+    if (given < count) throw new TypeError(`Failed to execute '${method}' on 'URLSearchParams': ${count} argument${count === 1 ? '' : 's'} required, but only ${given} present.`)
+  }
+
+  const pairOf = (pair) => {
+    const items = Object(pair) === pair && typeof pair[Symbol.iterator] === 'function' ? [...pair] : []
+    if (items.length !== 2) throw new TypeError('Each query pair must be an iterable [name, value] tuple')
+    return [usv(items[0]), usv(items[1])]
+  }
+
+  let attachParams
+
+  class URLSearchParams {
+    #pairs = []
+    #owner = null
+    static {
+      attachParams = (owner) => {
+        const params = new URLSearchParams()
+        params.#owner = owner
+        return params
+      }
     }
-    _write(pairs) {
-      this._owner.search = pairs.length === 0 ? '' : '?' + pairs.map(([key, value]) => percentEncode(key) + '=' + percentEncode(value)).join('&')
+    constructor(init = '') {
+      if (Object(init) !== init) {
+        const text = usv(init)
+        this.#pairs = parseQuery(text.startsWith('?') ? text.slice(1) : text)
+      } else if (typeof init[Symbol.iterator] === 'function') {
+        this.#pairs = Array.from(init, pairOf)
+      } else {
+        this.#pairs = Reflect.ownKeys(init).filter((key) => Object.getOwnPropertyDescriptor(init, key).enumerable).map((key) => [usv(key), usv(init[key])])
+      }
+    }
+    #read() {
+      return this.#owner ? parseQuery(this.#owner.search.slice(1)) : this.#pairs
+    }
+    #write(pairs) {
+      if (this.#owner) this.#owner.search = formatQuery(pairs)
+      else this.#pairs = pairs
     }
     get size() {
-      return this._pairs().length
+      return this.#read().length
     }
     get(name) {
-      const found = this._pairs().find(([key]) => key === String(name))
+      requireArguments(arguments.length, 1, 'get')
+      const key = usv(name)
+      const found = this.#read().find(([current]) => current === key)
       return found ? found[1] : null
     }
     getAll(name) {
-      return this._pairs().filter(([key]) => key === String(name)).map(([, value]) => value)
+      requireArguments(arguments.length, 1, 'getAll')
+      const key = usv(name)
+      return this.#read().filter(([current]) => current === key).map(([, value]) => value)
     }
-    has(name) {
-      return this._pairs().some(([key]) => key === String(name))
+    has(name, value) {
+      requireArguments(arguments.length, 1, 'has')
+      const key = usv(name)
+      const text = value === undefined ? undefined : usv(value)
+      return this.#read().some(([current, held]) => current === key && (text === undefined || held === text))
     }
     append(name, value) {
-      this._write([...this._pairs(), [String(name), String(value)]])
+      requireArguments(arguments.length, 2, 'append')
+      this.#write([...this.#read(), [usv(name), usv(value)]])
     }
     set(name, value) {
-      const pairs = this._pairs()
-      const at = pairs.findIndex(([key]) => key === String(name))
-      if (at < 0) {
-        pairs.push([String(name), String(value)])
-      } else {
-        pairs[at][1] = String(value)
-        for (let index = pairs.length - 1; index > at; index -= 1) if (pairs[index][0] === String(name)) pairs.splice(index, 1)
-      }
-      this._write(pairs)
+      requireArguments(arguments.length, 2, 'set')
+      const key = usv(name)
+      const pairs = this.#read()
+      const at = pairs.findIndex(([current]) => current === key)
+      const text = usv(value)
+      this.#write(at < 0 ? [...pairs, [key, text]] : pairs.flatMap((pair, index) => (index === at ? [[key, text]] : pair[0] === key ? [] : [pair])))
     }
-    delete(name) {
-      this._write(this._pairs().filter(([key]) => key !== String(name)))
+    delete(name, value) {
+      requireArguments(arguments.length, 1, 'delete')
+      const key = usv(name)
+      const text = value === undefined ? undefined : usv(value)
+      this.#write(this.#read().filter(([current, held]) => current !== key || (text !== undefined && held !== text)))
     }
     sort() {
-      this._write(this._pairs().map((pair, index) => [pair, index]).sort((a, b) => (a[0][0] < b[0][0] ? -1 : a[0][0] > b[0][0] ? 1 : a[1] - b[1])).map(([pair]) => pair))
+      this.#write([...this.#read()].sort(([first], [second]) => compareUnits(first, second)))
     }
     forEach(callback, thisArg) {
-      for (const [key, value] of this._pairs()) callback.call(thisArg, value, key, this)
+      requireArguments(arguments.length, 1, 'forEach')
+      if (typeof callback !== 'function') throw new TypeError("Failed to execute 'forEach' on 'URLSearchParams': parameter 1 is not of type 'Function'.")
+      for (const [key, value] of this.entries()) callback.call(thisArg, value, key, this)
     }
-    keys() {
-      return this._pairs().map(([key]) => key)[Symbol.iterator]()
+    *entries() {
+      for (let at = 0; at < this.#read().length; at += 1) yield [...this.#read()[at]]
     }
-    values() {
-      return this._pairs().map(([, value]) => value)[Symbol.iterator]()
+    *keys() {
+      for (const [key] of this.entries()) yield key
     }
-    entries() {
-      return this._pairs()[Symbol.iterator]()
-    }
-    [Symbol.iterator]() {
-      return this.entries()
+    *values() {
+      for (const [, value] of this.entries()) yield value
     }
     toString() {
-      return this._owner.search.slice(1)
+      return formatQuery(this.#read())
     }
   }
+  Object.defineProperty(URLSearchParams.prototype, Symbol.iterator, { value: URLSearchParams.prototype.entries, writable: true, configurable: true })
 
   const URL_FIELDS = ['href', 'protocol', 'username', 'password', 'host', 'hostname', 'port', 'pathname', 'search', 'hash', 'origin']
 
@@ -334,7 +421,7 @@
     constructor(input, base) {
       if (arguments.length === 0) throw new TypeError("Failed to construct 'URL': 1 argument required, but only 0 present.")
       Object.defineProperty(this, '_parts', { value: parseURL(input, base), writable: true })
-      Object.defineProperty(this, '_params', { value: new QueryParams(this) })
+      Object.defineProperty(this, '_params', { value: attachParams(this) })
     }
     static canParse(input, base) {
       return host.url(String(input), base === undefined ? '' : String(base)) !== ''
@@ -818,8 +905,8 @@
   Object.defineProperty(String.prototype, 'toLocaleLowerCase', { value: function toLocaleLowerCase(locales) { return turkic(locales) ? String(this).replace(/I/g, '\u0131').replace(/\u0130/g, 'i').toLowerCase() : nativeLower.call(this) }, writable: true, configurable: true })
 
   if (typeof String.prototype.isWellFormed !== 'function') {
-    Object.defineProperty(String.prototype, 'isWellFormed', { value: function isWellFormed() { return !/[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/.test(String(this)) }, writable: true, configurable: true })
-    Object.defineProperty(String.prototype, 'toWellFormed', { value: function toWellFormed() { return String(this).replace(/[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g, '\ufffd') }, writable: true, configurable: true })
+    Object.defineProperty(String.prototype, 'isWellFormed', { value: function isWellFormed() { return !/[\ud800-\udfff]/u.test(String(this)) }, writable: true, configurable: true })
+    Object.defineProperty(String.prototype, 'toWellFormed', { value: function toWellFormed() { return String(this).replace(/[\ud800-\udfff]/gu, '\ufffd') }, writable: true, configurable: true })
   }
 
   const groupBy = (items, callback, target, add) => {
@@ -839,6 +926,7 @@
 
   define('Intl', Intl)
   define('URL', URL)
+  define('URLSearchParams', URLSearchParams)
   define('structuredClone', structuredClone)
   define('TextEncoder', TextEncoder)
   define('TextDecoder', TextDecoder)
@@ -854,5 +942,5 @@
   define('FinalizationRegistry', FinalizationRegistry)
   define('reportError', function reportError(error) { setTimeout(() => { throw error }, 0) })
   define('self', global)
-  for (const [type, name] of [[URL, 'URL'], [TextEncoder, 'TextEncoder'], [TextDecoder, 'TextDecoder'], [AbortController, 'AbortController'], [AbortSignal, 'AbortSignal'], [Blob, 'Blob'], [EventTarget, 'EventTarget'], [Event, 'Event']]) tag(type, name)
+  for (const [type, name] of [[URL, 'URL'], [URLSearchParams, 'URLSearchParams'], [TextEncoder, 'TextEncoder'], [TextDecoder, 'TextDecoder'], [AbortController, 'AbortController'], [AbortSignal, 'AbortSignal'], [Blob, 'Blob'], [EventTarget, 'EventTarget'], [Event, 'Event']]) tag(type, name)
 })(__web, globalThis)

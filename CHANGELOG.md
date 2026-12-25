@@ -25,6 +25,9 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - QUERY is in the method list of the request bar, mock rules, the docs playground, the terminal UI and AI drafts, and counts as a read-only method.
 - New example examples/oauth2-client-credentials: OAuth 2.0 client credentials that run offline against the local mock server.
 - The self-hosting page has a Docker Compose file and a systemd unit that keep the web app running.
+- Scripts can read the parts of the request address with Postman's names: pm.request.url.protocol, host, port, path, hash, getPathWithQuery() and getRemote().
+- pm.sendRequest sends a formdata body as a real multipart form. A file row or a file body stops with a clear error, because a script cannot send files.
+- URLSearchParams is now available in gostman run, flow run and the MCP server, and gives the same results as in the app.
 
 ### Fixed
 
@@ -64,6 +67,7 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - The terminal variables view hides every variable the rest of the app treats as secret, such as `sessionId`, `pwd`, `jwt`, `otp` and `csrf`.
 - An agent reading a request with Bearer or another sign-in no longer sees leftover WS-Security settings.
 - An OpenAPI import turns a path parameter written as `{name}` into a variable even when it follows a declared one.
+- In gostman run, url.searchParams now decodes a bad percent code the way the browser does, and string.toWellFormed() and isWellFormed() no longer break emoji.
 
 ### Changed
 

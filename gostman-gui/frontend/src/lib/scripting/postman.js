@@ -2,6 +2,8 @@ import { expect } from 'chai'
 import { isPlainObject } from '../dataUtils'
 import { withoutBom } from '../json/bom'
 import { readParamRows, writeParamRows } from '../request/queryString'
+import { ROW_FILE } from '../request/rows'
+import { hostLabels, pathSegments, pathWithQuery, remoteOf } from './destinations'
 import { markResponse } from './postmanAssertions'
 import { createPropertyList } from './propertyList'
 import { SCOPE_COLLECTION, SCOPE_ENVIRONMENT, SCOPE_GLOBAL, SCOPE_SESSION } from './scopes'
@@ -12,6 +14,9 @@ const BODY_MODES = { json: 'raw', text: 'raw', xml: 'raw', soap: 'raw', form: 'u
 const MODE_RAW = 'raw'
 const MODE_URLENCODED = 'urlencoded'
 const MODE_GRAPHQL = 'graphql'
+const MODE_FORMDATA = BODY_MODES.multipart
+const MODE_FILE = BODY_MODES.binary
+const FILES_REFUSED = 'pm.sendRequest cannot send files from a script. Use text fields in a formdata body.'
 const CONTENT_TYPE = 'Content-Type'
 const FORM_TYPE = 'application/x-www-form-urlencoded'
 const QUERY_PAIR = '='
@@ -65,6 +70,13 @@ const postmanUrl = (request) => ({
   getHost: request.getHost,
   getPath: request.getPath,
   getQueryString: request.getQueryString,
+  getPathWithQuery: () => pathWithQuery(request.getAddress()),
+  getRemote: () => remoteOf(request.getAddress()),
+  get protocol() { return request.getAddress().scheme },
+  get host() { return hostLabels(request.getAddress()) },
+  get port() { return request.getAddress().port },
+  get path() { return pathSegments(request.getAddress()) },
+  get hash() { return request.getAddress().fragment },
   update: (url) => request.setUrl(String(url)),
   query: queryList(request),
 })
@@ -131,11 +143,19 @@ const formText = (rows) => (rows || [])
   .map(({ key, value }) => `${encodeURIComponent(key)}${QUERY_PAIR}${encodeURIComponent(value ?? '')}`)
   .join(QUERY_SEPARATOR)
 
+function formRows(rows) {
+  const sent = (rows || []).filter((row) => row && !row.disabled)
+  if (sent.some((row) => row.type === ROW_FILE)) throw new Error(FILES_REFUSED)
+  return sent.map(({ key, value }) => ({ key, value }))
+}
+
 function bodyOf(body) {
   if (body === undefined || body === null || typeof body === 'string') return body ?? ''
   if (body.mode === MODE_RAW) return body.raw ?? ''
   if (body.mode === MODE_URLENCODED) return formText(body.urlencoded)
   if (body.mode === MODE_GRAPHQL) return body.graphql ?? {}
+  if (body.mode === MODE_FORMDATA) return ''
+  if (body.mode === MODE_FILE) throw new Error(FILES_REFUSED)
   return body
 }
 
@@ -145,7 +165,8 @@ function postmanTarget(options) {
   if (typeof options === 'string' || !isPlainObject(options)) return { url: String(options) }
   const headers = headersOf(options.header ?? options.headers)
   if (options.body?.mode === MODE_URLENCODED && !hasHeader(headers, CONTENT_TYPE)) headers[CONTENT_TYPE] = FORM_TYPE
-  return { url: String(options.url ?? ''), method: options.method, headers, body: bodyOf(options.body), timeout: options.timeout }
+  const formdata = options.body?.mode === MODE_FORMDATA ? formRows(options.body.formdata) : undefined
+  return { url: String(options.url ?? ''), method: options.method, headers, body: bodyOf(options.body), formdata, timeout: options.timeout }
 }
 
 const postmanJar = (jar, respond) => ({
@@ -209,7 +230,7 @@ export function createPostman({ scopes, environmentName, request, response, cook
     response: postmanResponse(response),
     cookies: { ...cookies, jar: () => postmanJar(cookies.jar(), respond) },
     info: infoOf(layered, request, response),
-    sendRequest: (options, callback) => respond(sendRequest(postmanTarget(options)).then(postmanResponse), callback),
+    sendRequest: (options, callback) => respond(new Promise((resolve) => resolve(sendRequest(postmanTarget(options)))).then(postmanResponse), callback),
     visualizer: { set: (template, data) => visualize(template, data) },
     execution: { setNextRequest: flow.setNextRequest, skipRequest: flow.skipRequest },
     setNextRequest: flow.setNextRequest,
