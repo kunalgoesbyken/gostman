@@ -94,6 +94,34 @@ jobs:
         run: go run .github/scripts/wailsbindings.go gostman-gui gostman-gui/frontend/wailsjs/go
 
   # ---------------------------------------------------------------------------
+  # The release publishes this image after the release itself is out, so a
+  # Dockerfile that no longer builds has to stop the CI run that a release
+  # waits for.
+  # ---------------------------------------------------------------------------
+  web-image:
+    name: Self-hosted web app image
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build the image
+        run: docker build -f Dockerfile.web -t gostman-web .
+
+      - name: Open the app and the docs in a container
+        shell: bash
+        run: |
+          docker run -d --name web -p 8080:8080 gostman-web
+          for page in / /docs; do
+            if ! curl -fsS --retry 10 --retry-delay 1 --retry-all-errors -o /dev/null "http://localhost:8080$page"; then
+              docker logs web
+              exit 1
+            fi
+          done
+
+  # ---------------------------------------------------------------------------
   # Known vulnerabilities in the code that is reachable from the two modules.
   # Informational: a new advisory in a dependency appears without any change
   # here, so it must not turn the CI run (and with it the release) red.
