@@ -2,7 +2,6 @@ package secretstore
 
 import (
 	"errors"
-	"fmt"
 	"log"
 	"path/filepath"
 	"sync"
@@ -20,8 +19,6 @@ const (
 	vaultPendingName = "secrets-pending.json"
 	forgetGrace      = 30 * 24 * time.Hour
 	vaultKeyBytes    = 32
-
-	shadowedKeychainValue = "the old copy of this secret could not be removed from the system keychain and would still be used instead of the new value: %w"
 
 	fallbackVaultNotice = "The system keychain could not store a secret, so it was saved in an encrypted file in the Gostman data folder instead. The key for that file is stored next to it."
 )
@@ -71,7 +68,11 @@ func (v *Store) Lookup(key string, file *File) (string, error) {
 }
 
 func (v *Store) read(key string, file *File) (string, error) {
-	var keychainErr error
+	values, fileErr := v.load(file)
+	if value, found := values[key]; found {
+		delete(v.stored, key)
+		return value, nil
+	}
 	if v.useKeyring {
 		value, err := keyring.Get(keychainService, key)
 		if err == nil {
@@ -79,19 +80,12 @@ func (v *Store) read(key string, file *File) (string, error) {
 			return value, nil
 		}
 		delete(v.stored, key)
-		if !errors.Is(err, keyring.ErrNotFound) {
-			keychainErr = err
+		if fileErr == nil && !errors.Is(err, keyring.ErrNotFound) {
+			return "", err
 		}
 	}
-	values, err := v.load(file)
-	if err != nil {
-		return "", err
-	}
-	if value, found := values[key]; found {
-		return value, nil
-	}
-	if keychainErr != nil {
-		return "", keychainErr
+	if fileErr != nil {
+		return "", fileErr
 	}
 	return "", errSecretNotFound
 }
@@ -113,13 +107,16 @@ func (v *Store) Set(key, value string) error {
 
 func (v *Store) store(key, value string, file *File) error {
 	delete(v.unreadable, key)
+	delete(v.stored, key)
 	if v.useKeyring {
 		err := keyring.Set(keychainService, key, value)
 		if err == nil {
+			if err := v.dropFromFile(key, file); err != nil {
+				return err
+			}
 			v.stored[key] = value
-			return v.dropFromFile(key, file)
+			return nil
 		}
-		delete(v.stored, key)
 		v.announceFallback(err)
 	}
 	values, err := v.load(file)
@@ -148,35 +145,24 @@ func (v *Store) flush(file *File) error {
 		return nil
 	}
 	if err := v.writeFile(file.values); err != nil {
+		clear(v.stored)
 		return err
 	}
 	file.dirty = false
-	return v.evictShadowed(file)
+	v.evictShadowed(file)
+	return nil
 }
 
-func (v *Store) evictShadowed(file *File) error {
+func (v *Store) evictShadowed(file *File) {
 	if !v.useKeyring {
-		return nil
+		return
 	}
-	var failures []error
 	for _, key := range file.shadowed {
-		if err := evictFromKeychain(key); err != nil {
-			failures = append(failures, err)
+		if err := keyring.Delete(keychainService, key); err != nil && !errors.Is(err, keyring.ErrNotFound) {
+			log.Printf("the old copy of a secret could not be removed from the keychain: %v", err)
 		}
 	}
 	file.shadowed = nil
-	return errors.Join(failures...)
-}
-
-func evictFromKeychain(key string) error {
-	err := keyring.Delete(keychainService, key)
-	if err == nil || errors.Is(err, keyring.ErrNotFound) {
-		return nil
-	}
-	if _, readable := keyring.Get(keychainService, key); readable != nil {
-		return nil
-	}
-	return fmt.Errorf(shadowedKeychainValue, err)
 }
 
 func (v *Store) announceFallback(cause error) {
