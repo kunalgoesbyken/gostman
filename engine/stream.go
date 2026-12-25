@@ -63,6 +63,7 @@ type stream struct {
 	unresolved []string
 	simulation *simulation
 	proxy      *ProxyUse
+	endAttempt context.CancelFunc
 }
 
 func Stream(ctx context.Context, r Request, policy Policy, emit func([]StreamMessage)) Response {
@@ -107,7 +108,14 @@ func EventLimit(options Options) int {
 	return min(options.StreamMaxEvents, maxStreamEvents)
 }
 
+func (s *stream) release() {
+	if s.endAttempt != nil {
+		s.endAttempt()
+	}
+}
+
 func (s *stream) run(ctx context.Context) Response {
+	defer s.release()
 	incoming, cookies, failure := s.dial(ctx)
 	if failure != nil {
 		return *failure
@@ -147,7 +155,10 @@ func (s *stream) run(ctx context.Context) Response {
 }
 
 func (s *stream) dial(ctx context.Context) (*http.Response, *cookieLog, *Response) {
-	setup, err := newExchange(ctx, s.request, s.policy, newRecorder(s.policy.RevealSecrets))
+	s.release()
+	var attempt context.Context
+	attempt, s.endAttempt = context.WithCancel(ctx)
+	setup, err := newExchange(attempt, s.request, s.policy, newRecorder(s.policy.RevealSecrets))
 	if err != nil {
 		failure := setupFailure(err)
 		return nil, nil, &failure

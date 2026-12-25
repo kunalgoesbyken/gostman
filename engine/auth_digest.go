@@ -150,78 +150,6 @@ func readBody(req *http.Request) ([]byte, error) {
 	return io.ReadAll(reader)
 }
 
-type authChallenge struct {
-	scheme string
-	params map[string]string
-}
-
-type challengeScanner struct {
-	text string
-	at   int
-}
-
-func (s *challengeScanner) skip(separators string) {
-	for s.at < len(s.text) && strings.IndexByte(separators, s.text[s.at]) >= 0 {
-		s.at++
-	}
-}
-
-func (s *challengeScanner) done() bool { return s.at >= len(s.text) }
-
-func (s *challengeScanner) peek() byte { return s.text[s.at] }
-
-func (s *challengeScanner) token() string {
-	start := s.at
-	for s.at < len(s.text) && strings.IndexByte(" \t,=", s.text[s.at]) < 0 {
-		s.at++
-	}
-	return s.text[start:s.at]
-}
-
-func (s *challengeScanner) value() string {
-	if s.done() || s.peek() != '"' {
-		start := s.at
-		for s.at < len(s.text) && s.text[s.at] != ',' {
-			s.at++
-		}
-		return strings.TrimSpace(s.text[start:s.at])
-	}
-	s.at++
-	var quoted strings.Builder
-	for s.at < len(s.text) && s.text[s.at] != '"' {
-		if s.text[s.at] == '\\' && s.at+1 < len(s.text) {
-			s.at++
-		}
-		quoted.WriteByte(s.text[s.at])
-		s.at++
-	}
-	s.at++
-	return quoted.String()
-}
-
-func parseChallenges(headers []string) []authChallenge {
-	var challenges []authChallenge
-	for _, header := range headers {
-		scanner := &challengeScanner{text: header}
-		for {
-			scanner.skip(" \t,")
-			if scanner.done() {
-				break
-			}
-			name := scanner.token()
-			scanner.skip(" \t")
-			if !scanner.done() && scanner.peek() == '=' && len(challenges) > 0 {
-				scanner.at++
-				scanner.skip(" \t")
-				challenges[len(challenges)-1].params[strings.ToLower(name)] = scanner.value()
-				continue
-			}
-			challenges = append(challenges, authChallenge{scheme: strings.ToLower(name), params: map[string]string{}})
-		}
-	}
-	return challenges
-}
-
 type digestChallenge struct {
 	params    map[string]string
 	algorithm string
@@ -231,11 +159,11 @@ type digestChallenge struct {
 func pickDigestChallenge(headers []string) (digestChallenge, bool) {
 	var best digestChallenge
 	found := false
-	for _, challenge := range parseChallenges(headers) {
-		if challenge.scheme != digestScheme {
+	for _, challenge := range ParseChallenges(headers) {
+		if challenge.Scheme != digestScheme {
 			continue
 		}
-		candidate := newDigestChallenge(challenge.params)
+		candidate := newDigestChallenge(challenge.Params)
 		if _, supported := candidate.hasher(); !supported {
 			continue
 		}

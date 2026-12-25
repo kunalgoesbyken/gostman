@@ -41,6 +41,10 @@ func (w *Workspace) manifestObject(key string) string {
 	if err != nil {
 		return emptyObject
 	}
+	return manifestObjectOf(root, key)
+}
+
+func manifestObjectOf(root *yaml.Node, key string) string {
 	var failure error
 	fields := readFields(root, []string{key}, &failure)
 	if !fields.has(key) {
@@ -76,25 +80,17 @@ func (w *Workspace) SaveMarkedVariables(text, meta string) error {
 }
 
 func (w *Workspace) saveVariables(text, meta string) error {
-	root, err := w.readManifest()
-	if err != nil {
-		return err
-	}
 	plain, _, err := WithoutSecretVariables(text, meta)
 	if err != nil {
 		return err
 	}
-	if err := setObject(root, variablesKey, placedNames(w.manifestObject(variablesKey), plain)); err != nil {
-		return err
-	}
-	if err := setObject(root, variablesMetaKey, placedNames(w.manifestObject(variablesMetaKey), meta)); err != nil {
-		return err
-	}
-	content, err := encodeDocument(root)
-	if err != nil {
-		return err
-	}
-	return w.disk.write(ManifestName, content)
+	plain, meta = placedNames(w.manifestObject(variablesKey), plain), placedNames(w.manifestObject(variablesMetaKey), meta)
+	return w.updateManifest(func(_ nodeBuilder, root *yaml.Node) error {
+		if err := setObject(root, variablesKey, plain); err != nil {
+			return err
+		}
+		return setObject(root, variablesMetaKey, meta)
+	})
 }
 
 func setObject(root *yaml.Node, key, text string) error {

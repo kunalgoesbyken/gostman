@@ -51,6 +51,19 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - Exporting to Bruno no longer overwrites a file when a request or folder is called `folder`, `collection`, `environments` or `node_modules`. A number is added to its name.
 - Switching the export format while a file was still being built no longer leaves Save disabled.
 - On Windows the desktop app no longer quits when a file dialog opens or is cancelled, for example when picking a data file.
+- An export says how many requests it left out because they sit in folders nested deeper than 32 levels. It used to drop them without a word.
+- Exports without credentials also hide the password in an address (`https://user:password@host`), secret-named elements in XML and SOAP bodies, and secrets in saved example responses.
+- Saving another API spec no longer writes the app's older copy over a spec you changed in another editor.
+- Saving variables or settings keeps the line endings, comments and blank lines of `gostman.yaml`.
+- Saving a file no longer widens its permissions: a request file you keep private stays private.
+- A contract check says so when the spec is too large or too deep to read in full, instead of accepting those responses without a word.
+- PAC scripts that call `weekdayRange`, `dateRange`, `timeRange` or the `...Ex` helpers work, and a `PROXY` entry that does not answer falls through to the next entry.
+- A raw TCP or UDP request that gets nothing before its timeout reports the timeout instead of "Received 0 bytes".
+- Stopping an MCP server command on Windows also stops the programs it started, and closing the input of `gostman mcp` stops the tool calls still running.
+- An MCP server that names itself with the default port, such as `https://example.com:443`, no longer fails sign-in discovery with a mismatch.
+- The terminal variables view hides every variable the rest of the app treats as secret, such as `sessionId`, `pwd`, `jwt`, `otp` and `csrf`.
+- An agent reading a request with Bearer or another sign-in no longer sees leftover WS-Security settings.
+- An OpenAPI import turns a path parameter written as `{name}` into a variable even when it follows a declared one.
 
 ### Changed
 

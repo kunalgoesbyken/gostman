@@ -14,7 +14,6 @@ import (
 	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/loopback"
 	"github.com/kunalgoesbyken/gostman/mcp"
-	"golang.org/x/net/http/httpguts"
 )
 
 const (
@@ -96,11 +95,6 @@ type AuthPlan struct {
 	Ready          bool          `json:"ready"`
 	Config         engine.OAuth2 `json:"config"`
 	IssuerRequired bool          `json:"issuerRequired"`
-}
-
-type challenge struct {
-	scheme string
-	params map[string]string
 }
 
 type resourceMetadata struct {
@@ -268,18 +262,18 @@ func (d *discovery) get(address string) (fetched, error) {
 }
 
 func (d *discovery) readChallenge(status int, values []string) bool {
-	bearer := findChallenge(parseChallenges(values), schemeBearer)
+	bearer := engine.FindChallenge(engine.ParseChallenges(values), schemeBearer)
 	step := AuthStep{Step: StepChallenge, Outcome: OutcomeOK, Detail: strings.Join(values, "\n")}
-	d.scope = bearer.params[paramScope]
-	if status == http.StatusForbidden && bearer.params[paramError] == errorScope {
+	d.scope = bearer.Params[paramScope]
+	if status == http.StatusForbidden && bearer.Params[paramError] == errorScope {
 		d.stepUp = true
 		d.scope = unionScopes(d.current.Scope, d.scope)
 		step.Problem = ProblemInsufficientScope
 	}
-	if bearer.params[paramMetadata] == "" {
+	if bearer.Params[paramMetadata] == "" {
 		step.Outcome, step.Problem = OutcomeWarning, ProblemNoChallenge
 	}
-	d.located = bearer.params[paramMetadata]
+	d.located = bearer.Params[paramMetadata]
 	return d.record(step)
 }
 
@@ -505,103 +499,6 @@ func (d *discovery) configWith(client engine.OAuth2) engine.OAuth2 {
 	}
 }
 
-func parseChallenges(values []string) []challenge {
-	var challenges []challenge
-	for _, value := range values {
-		scanner := challengeScanner{text: value}
-		for scanner.more() {
-			name := scanner.token()
-			if name == "" {
-				scanner.skip()
-				continue
-			}
-			if !scanner.consume('=') {
-				challenges = append(challenges, challenge{scheme: strings.ToLower(name), params: map[string]string{}})
-				continue
-			}
-			parameter := scanner.value()
-			if len(challenges) > 0 {
-				challenges[len(challenges)-1].params[strings.ToLower(name)] = parameter
-			}
-		}
-	}
-	return challenges
-}
-
-func findChallenge(challenges []challenge, scheme string) challenge {
-	for _, candidate := range challenges {
-		if candidate.scheme == scheme {
-			return candidate
-		}
-	}
-	return challenge{params: map[string]string{}}
-}
-
-type challengeScanner struct {
-	text     string
-	position int
-}
-
-func (s *challengeScanner) skipSeparators() {
-	for s.position < len(s.text) && strings.IndexByte(" \t,", s.text[s.position]) >= 0 {
-		s.position++
-	}
-}
-
-func (s *challengeScanner) more() bool {
-	s.skipSeparators()
-	return s.position < len(s.text)
-}
-
-func (s *challengeScanner) skip() {
-	s.position++
-}
-
-func (s *challengeScanner) token() string {
-	start := s.position
-	for s.position < len(s.text) && httpguts.ValidHeaderFieldName(s.text[s.position:s.position+1]) {
-		s.position++
-	}
-	return s.text[start:s.position]
-}
-
-func (s *challengeScanner) consume(expected byte) bool {
-	look := s.position
-	for look < len(s.text) && (s.text[look] == ' ' || s.text[look] == '\t') {
-		look++
-	}
-	if look < len(s.text) && s.text[look] == expected && !s.isToken68Padding(look) {
-		s.position = look + 1
-		return true
-	}
-	return false
-}
-
-func (s *challengeScanner) isToken68Padding(at int) bool {
-	next := at + 1
-	return next >= len(s.text) || s.text[next] == '=' || s.text[next] == ','
-}
-
-func (s *challengeScanner) value() string {
-	for s.position < len(s.text) && (s.text[s.position] == ' ' || s.text[s.position] == '\t') {
-		s.position++
-	}
-	if s.position >= len(s.text) || s.text[s.position] != '"' {
-		return s.token()
-	}
-	s.position++
-	var quoted strings.Builder
-	for s.position < len(s.text) && s.text[s.position] != '"' {
-		if s.text[s.position] == '\\' && s.position+1 < len(s.text) {
-			s.position++
-		}
-		quoted.WriteByte(s.text[s.position])
-		s.position++
-	}
-	s.position++
-	return quoted.String()
-}
-
 func unionScopes(first, second string) string {
 	var scopes []string
 	for _, scope := range append(strings.Fields(first), strings.Fields(second)...) {
@@ -614,7 +511,8 @@ func unionScopes(first, second string) string {
 
 func coversServer(server *url.URL, resource string) bool {
 	parsed, err := url.Parse(resource)
-	if err != nil || !strings.EqualFold(parsed.Scheme, server.Scheme) || !strings.EqualFold(parsed.Host, server.Host) {
+	origin := engine.Origin(resource)
+	if err != nil || origin == "" || origin != engine.Origin(server.String()) {
 		return false
 	}
 	prefix := strings.TrimSuffix(parsed.Path, "/")

@@ -8,6 +8,7 @@ const (
 	ImporterBlueprintScope               Code = "importerMessages.blueprintScope"
 	ImporterBrunoSecrets                 Code = "importerMessages.brunoSecrets"
 	ImporterBufReflection                Code = "importerMessages.bufReflection"
+	ImporterContractCut                  Code = "importerMessages.contractCut"
 	ImporterDepth                        Code = "importerMessages.depth"
 	ImporterDisabledScopeVariables       Code = "importerMessages.disabledScopeVariables"
 	ImporterDisabledVariables            Code = "importerMessages.disabledVariables"

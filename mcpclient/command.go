@@ -36,6 +36,7 @@ const (
 
 type commandLink struct {
 	process *exec.Cmd
+	tree    *childproc.Tree
 	input   io.WriteCloser
 	stderr  *tail
 	done    chan struct{}
@@ -154,7 +155,12 @@ func openCommand(ctx context.Context, command string, target Target, expansion *
 func startCommand(ctx context.Context, args []string, environment []string, limit int64) (*commandLink, error) {
 	process := exec.CommandContext(ctx, args[0], args[1:]...)
 	process.Env = environment
-	childproc.NoWindow(process)
+	tree := &childproc.Tree{}
+	tree.Contain(process)
+	process.Cancel = func() error {
+		tree.Kill()
+		return nil
+	}
 	input, err := process.StdinPipe()
 	if err != nil {
 		return nil, configError("%v", err)
@@ -168,8 +174,10 @@ func startCommand(ctx context.Context, args []string, environment []string, limi
 	if err := process.Start(); err != nil {
 		return nil, configError("the command could not start: %v", err)
 	}
+	tree.Adopt(process)
 	started := &commandLink{
 		process: process,
+		tree:    tree,
 		input:   input,
 		stderr:  stderr,
 		done:    make(chan struct{}),
@@ -305,7 +313,8 @@ func (c *commandLink) shutDown() {
 	select {
 	case <-c.done:
 	case <-time.After(farewellTimeout):
-		c.process.Process.Kill()
+		c.tree.Kill()
 		<-c.done
 	}
+	c.tree.Kill()
 }

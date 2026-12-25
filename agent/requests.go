@@ -209,7 +209,8 @@ func changedOptions(options engine.Options) map[string]any {
 }
 
 var authSections = map[string]string{
-	"oauth2": "oauth2", "awsv4": "aws", "oauth1": "oauth1", "edgegrid": "edgegrid", "jwt": "jwt", "asap": "asap", "hawk": "hawk", "kerberos": "kerberos",
+	engine.AuthOAuth2: "oauth2", engine.AuthAWSV4: "aws", engine.AuthOAuth1: "oauth1", engine.AuthEdgeGrid: "edgegrid", engine.AuthJWT: "jwt",
+	engine.AuthASAP: "asap", engine.AuthHawk: "hawk", engine.AuthWSSecurity: "wssecurity", engine.AuthKerberos: "kerberos",
 }
 
 func shownAuth(auth engine.Auth) map[string]any {

@@ -8,12 +8,13 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/kunalgoesbyken/gostman/atomicfile"
 	"github.com/kunalgoesbyken/gostman/scan"
+	"github.com/kunalgoesbyken/gostman/workspace"
 )
 
 const (
-	conflictStart     = "<<<<<<< "
-	conflictEnd       = ">>>>>>> "
+	resolvedFileMode  = 0o644
 	logLimit          = "100"
 	sideLimit         = 1 << 20
 	reviewLimit       = 8 << 20
@@ -638,20 +639,11 @@ func present(content string, found bool) []byte {
 	return []byte(content)
 }
 
-func hasConflictMarkers(content string) bool {
-	var start, end bool
-	for _, line := range strings.Split(content, "\n") {
-		start = start || strings.HasPrefix(line, conflictStart)
-		end = end || strings.HasPrefix(line, conflictEnd)
-	}
-	return start && end
-}
-
 func (r Repo) Resolve(file, content string) error {
 	if r.Restricted {
 		return ErrRestricted
 	}
-	if hasConflictMarkers(content) {
+	if workspace.HasConflictMarkers(content) {
 		return errors.New("the result still contains conflict markers; remove the <<<<<<< and >>>>>>> lines first")
 	}
 	full, err := r.absolute(file)
@@ -659,7 +651,7 @@ func (r Repo) Resolve(file, content string) error {
 		return err
 	}
 	clean, _ := r.path(file)
-	if err := os.WriteFile(full, []byte(content), 0o644); err != nil {
+	if err := atomicfile.Write(full, []byte(content), atomicfile.Options{Mode: resolvedFileMode, Sync: true}); err != nil {
 		return err
 	}
 	_, err = r.runWrite("add", "--", clean)

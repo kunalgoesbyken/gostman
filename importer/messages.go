@@ -42,5 +42,6 @@ var (
 	messageExportExtractSkipped = countedText{"%d extract rule turned off in Gostman was left out.", "%d extract rules turned off in Gostman were left out."}
 	messageExportFolderSettings = countedText{"The headers and sign-in settings from folders and the collection were written into %d request, because %s has no place for them on a folder.", "The headers and sign-in settings from folders and the collection were written into %d requests, because %s has no place for them on a folder."}
 	messageExportFolderHeaders  = countedText{"The headers from folders and the collection were written into %d request, because %s has no headers on a folder.", "The headers from folders and the collection were written into %d requests, because %s has no headers on a folder."}
+	messageExportDepth          = countedText{"%[1]d request sits in folders nested deeper than %[2]d levels and was left out.", "%[1]d requests sit in folders nested deeper than %[2]d levels and were left out."}
 	messageExportBrunoOrder     = countedText{"Bruno lists folders before requests, so %[2]s will run after the folders beside it in Bruno.", "Bruno lists folders before requests, so %[2]s will run after the folders beside them in Bruno."}
 )

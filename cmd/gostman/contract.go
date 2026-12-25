@@ -23,5 +23,8 @@ func loadContract(location string, network *engine.Network) (*openapi.Contract, 
 		fmt.Fprintf(os.Stderr, "warning: %s\n", report.Printable(importer.IgnoredResponseKeysRemark(keys).English()))
 	}
 	contract := document.Contract()
+	if contract.Cut {
+		fmt.Fprintf(os.Stderr, "warning: %s\n", importer.ContractCutRemark().English())
+	}
 	return &contract, nil
 }

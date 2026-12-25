@@ -3,6 +3,8 @@ package workspace
 import (
 	"cmp"
 	"slices"
+
+	"gopkg.in/yaml.v3"
 )
 
 const (
@@ -99,9 +101,10 @@ func ShareOrder(folders []Folder, requests []Request) {
 
 func (w *Workspace) sharedOrder() bool {
 	root, err := w.readManifest()
-	if err != nil {
-		return false
-	}
+	return err == nil && sharedOrderOf(root)
+}
+
+func sharedOrderOf(root *yaml.Node) bool {
 	var failure error
 	return readFields(root, []string{sharedOrderKey}, &failure).flag(sharedOrderKey, false) && failure == nil
 }
@@ -116,17 +119,11 @@ func (w *Workspace) markSharedOrder() error {
 	if w.sharedOrder() {
 		return nil
 	}
-	root, err := w.readManifest()
-	if err != nil {
-		return err
-	}
-	withoutKey(root, sharedOrderKey)
-	setField(root, sharedOrderKey, flagNode(true))
-	content, err := encodeDocument(root)
-	if err != nil {
-		return err
-	}
-	return w.disk.write(ManifestName, content)
+	return w.updateManifest(func(_ nodeBuilder, root *yaml.Node) error {
+		withoutKey(root, sharedOrderKey)
+		setField(root, sharedOrderKey, flagNode(true))
+		return nil
+	})
 }
 
 func (w *Workspace) ShareOrder() error {

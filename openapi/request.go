@@ -217,8 +217,16 @@ func placeholders(path string) []string {
 	var names []string
 	for {
 		start := strings.Index(path, "{")
-		if start < 0 || strings.HasPrefix(path[start:], "{{") {
+		if start < 0 {
 			return names
+		}
+		if strings.HasPrefix(path[start:], "{{") {
+			closing := strings.Index(path[start:], "}}")
+			if closing < 0 {
+				return names
+			}
+			path = path[start+closing+2:]
+			continue
 		}
 		end := strings.Index(path[start:], "}")
 		if end < 0 {

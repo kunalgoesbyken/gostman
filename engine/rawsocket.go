@@ -125,7 +125,7 @@ func exchangeRaw(ctx context.Context, conn net.Conn, target rawTarget, limit int
 		}
 	}
 	received, truncated, err := readRaw(conn, target.network, limit)
-	if err != nil && ctx.Err() == nil {
+	if err != nil && (ctx.Err() == nil || len(received) == 0) {
 		return classify(ctx, err)
 	}
 	return receivedResponse(rawStatusReceived, strings.ToLower(target.network)+"://"+target.address, received, truncated)

@@ -101,6 +101,8 @@ Every response the agent gets is also handed to the Gostman desktop app on the s
 
 `gostman mcp` takes `--workspace`, `--env`, `--allow-protected`, `--allow-kerberos`, `--var`, `--var-from-env`, `--env-file`, `--secrets`, `--secrets-env-file`, `--allow-host`, `--block-private`, `--expose-tag`, `--oauth-token-env`, `--oauth-refresh-token-env`, `--session` and `--keep-responses`, plus the network flags of `gostman run`: `--timeout` (milliseconds, or `none` to let every request wait for its answer, for example while you debug the server it calls), `--insecure`, `--cacert`, `--client-cert`, `--client-key`, `--client-cert-pass-env`, `--proxy` and `--noproxy`. See [Command line](cli.md).
 
+Over stdio, the server stops when the client closes its end, and a tool call that is still running is cancelled.
+
 ### Over HTTP
 
 stdio is the default. `--listen <port>` serves the same tools over Streamable HTTP at `http://127.0.0.1:<port>/mcp`, for clients that connect to a running server:

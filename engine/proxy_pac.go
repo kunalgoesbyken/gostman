@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"net"
 	"net/http"
 	"net/url"
 	"time"
@@ -15,6 +16,7 @@ import (
 const (
 	pacMaxBytes   = 1 << 20
 	pacFetchLimit = 10 * time.Second
+	pacProbeLimit = 2 * time.Second
 	pacLifetime   = 5 * time.Minute
 )
 
@@ -39,8 +41,30 @@ func (n *Network) pacFor(address string) (proxyPicker, error) {
 		if err != nil {
 			return proxyVerdict{}, locales.Wrap(locales.EngineProxyPacFailed, locales.Params{"address": address}, err)
 		}
-		return pacVerdict(entries[0])
+		return pacVerdict(firstReachable(request.Context(), entries))
 	}, nil
+}
+
+func firstReachable(ctx context.Context, entries []pac.Entry) pac.Entry {
+	last := len(entries) - 1
+	for _, entry := range entries[:last] {
+		if entry.Direct || proxyAnswers(ctx, entry.Address) {
+			return entry
+		}
+	}
+	return entries[last]
+}
+
+func proxyAnswers(ctx context.Context, address string) bool {
+	if _, _, err := net.SplitHostPort(address); err != nil {
+		return true
+	}
+	connection, err := (&net.Dialer{Timeout: pacProbeLimit}).DialContext(ctx, "tcp", address)
+	if err != nil {
+		return false
+	}
+	connection.Close()
+	return true
 }
 
 func pacVerdict(entry pac.Entry) (proxyVerdict, error) {

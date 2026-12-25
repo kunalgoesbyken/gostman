@@ -415,6 +415,18 @@ func (w *Workspace) orderedEnvironments() []*environmentEntry {
 func (w *Workspace) Collection() Collection {
 	w.mu.Lock()
 	defer w.mu.Unlock()
+	collection := w.snapshot()
+	w.rememberShown(collection)
+	return collection
+}
+
+func (w *Workspace) EnvironmentCount() int {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	return len(w.environments)
+}
+
+func (w *Workspace) snapshot() Collection {
 	collection := Collection{Requests: []Request{}, Folders: []Folder{}, Environments: []Environment{}, Variables: w.manifestObject(variablesKey), VariablesMeta: w.manifestObject(variablesMetaKey), Settings: w.manifestSettings(), SharedOrder: w.sharedOrder()}
 	for _, entry := range w.orderedFolders() {
 		folder := entry.folder
@@ -431,6 +443,5 @@ func (w *Workspace) Collection() Collection {
 	}
 	collection.Flows = w.orderedFlows()
 	collection.Specs = w.orderedSpecs()
-	w.rememberShown(collection)
 	return collection
 }
