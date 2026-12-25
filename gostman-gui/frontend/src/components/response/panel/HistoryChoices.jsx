@@ -1,11 +1,12 @@
 import { Check, History } from "lucide-react"
-import { Notice } from "../ui/panel"
-import { RESPONSE_TEXT } from "../../lib/response/responseText"
-import { formatTime, sourceText } from "../../lib/response/responseHistory"
-import { historyCallOf } from "../../lib/response/keptResponses"
-import { durationText, sizeText } from "../../lib/response/callDisplay"
-import { CallStatus } from "./CallStatus"
-import { LINK_BUTTON } from "../ui/interactive"
+import { ContextMenu } from "../../ui/ContextMenu"
+import { Notice } from "../../ui/panel"
+import { RESPONSE_TEXT } from "../../../lib/response/responseText"
+import { formatTime, sourceText } from "../../../lib/response/responseHistory"
+import { historyCallOf } from "../../../lib/response/keptResponses"
+import { durationText, sizeText } from "../../../lib/response/callDisplay"
+import { CallStatus } from "../CallStatus"
+import { LINK_BUTTON } from "../../ui/interactive"
 
 const HISTORY_TEXT = RESPONSE_TEXT.history
 
@@ -27,7 +28,7 @@ const choiceLabel = (entry, call) => [formatTime(entry.at), call.host, call.quer
 
 export const compareLabel = (compare) => (compare.isLatestShown ? HISTORY_TEXT.comparePrevious : HISTORY_TEXT.compare)
 
-export function historyMenuItems(choices, past, hasLatest, select, exportHar, forget, clearRequest, compare = null) {
+function historyMenuItems({ choices, past, hasLatest, select, exportHar, forget, clearRequest, compare }) {
   const latest = hasLatest ? [{ id: 'latest', label: HISTORY_TEXT.latest, icon: markOf(!past), onSelect: () => select(null) }] : []
   const entries = choices.map((entry) => {
     const call = entry.call || historyCallOf(entry.response, new Date(entry.at).toISOString())
@@ -46,6 +47,11 @@ export function historyMenuItems(choices, past, hasLatest, select, exportHar, fo
     ...(exportHar ? [{ id: 'har', label: HISTORY_TEXT.exportHar, onSelect: exportHar }] : []),
   ].map((item, index) => (index === 0 ? { ...item, separated: true } : item))
   return [...latest, ...entries, ...actions]
+}
+
+export function HistoryMenu({ position, earlier, hasLatest, actions, compare, onClose }) {
+  const items = historyMenuItems({ choices: earlier.choices, past: earlier.past, hasLatest, select: earlier.choose, compare, ...actions })
+  return <ContextMenu position={position} title={HISTORY_TEXT.menu} items={items} onClose={onClose} />
 }
 
 export function PastResponseNotice({ past, inEditor, compare, onBack, onOpenSent }) {

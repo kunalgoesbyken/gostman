@@ -1,6 +1,6 @@
 import { X } from "lucide-react"
 import { MethodTag } from "../request/MethodTag"
-import { ResponsePanel } from "./ResponsePanel"
+import { ResponsePanel } from "./panel/ResponsePanel"
 import { ErrorBoundary, SCOPE_PANEL } from "../shell/ErrorBoundary"
 import { IconButton } from "../ui/button"
 import { Toolbar } from "../ui/panel"

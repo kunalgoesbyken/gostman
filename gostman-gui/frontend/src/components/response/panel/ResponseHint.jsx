@@ -1,14 +1,14 @@
 import { useMemo } from "react"
 import { Info } from "lucide-react"
-import { Button } from "../ui/button"
-import { Notice } from "../ui/panel"
-import { OpenAuthButton } from "../auth/OpenAuthButton"
+import { Button } from "../../ui/button"
+import { Notice } from "../../ui/panel"
+import { OpenAuthButton } from "../../auth/OpenAuthButton"
 import { TAB_TIMELINE } from "./responseTabItems"
-import { GRAPHQL_METHOD } from "../../lib/request/request"
-import { BODY_PANEL } from "../../lib/request/requestSections"
-import { HINT_AUTH, HINT_BODY, responseHint } from "../../lib/response/responseHints"
-import { RESPONSE_TEXT } from "../../lib/response/responseText"
-import { useAppStore } from "../../store/appStore"
+import { GRAPHQL_METHOD } from "../../../lib/request/request"
+import { BODY_PANEL } from "../../../lib/request/requestSections"
+import { HINT_AUTH, HINT_BODY, responseHint } from "../../../lib/response/responseHints"
+import { RESPONSE_TEXT } from "../../../lib/response/responseText"
+import { useAppStore } from "../../../store/appStore"
 
 export function ResponseHint({ response, tabId }) {
   const hint = useMemo(() => responseHint(response), [response])

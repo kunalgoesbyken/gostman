@@ -1,6 +1,8 @@
 import { evaluateJsonPath } from '../request/chaining'
 import { RESPONSE_TEXT } from './responseText'
 
+export const SEARCH_DEBOUNCE_MS = 200
+
 export function stepIndex(current, count, direction) {
   if (count === 0) return 0
   return (current + direction + count) % count

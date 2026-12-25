@@ -1,10 +1,10 @@
 import { useEffect, useRef } from 'react'
 import { ChevronDown, ChevronUp, Filter, Search, X } from 'lucide-react'
-import { IconButton } from '../ui/button'
-import { Input } from '../ui/input'
-import { Toolbar } from '../ui/panel'
-import { RESPONSE_TEXT as TEXT } from '../../lib/response/responseText'
-import { cn } from '../../lib/utils'
+import { IconButton } from '../../ui/button'
+import { Input } from '../../ui/input'
+import { Toolbar } from '../../ui/panel'
+import { RESPONSE_TEXT as TEXT } from '../../../lib/response/responseText'
+import { cn } from '../../../lib/utils'
 
 function statusText(query, index, count, capped, isCounting) {
   if (query === '' || isCounting) return ''

@@ -4,46 +4,18 @@ import { BinaryViews } from "./BinaryViews"
 import { JsonTable } from "./JsonTable"
 import { JsonTree } from "./JsonTree"
 import { TextBody } from "../request/TextBody"
-import { FORMAT_NAMES, formatForContentType, isFormat } from "../../lib/binary/formats"
-import { FORMAT_FAILED, FORMAT_WORKING } from "../../hooks/useOffThreadJson"
+import { isFormat } from "../../lib/binary/formats"
+import { FORMAT_FAILED, FORMAT_WORKING } from "../../hooks/response/useOffThreadJson"
 import { Button, IconButton } from "../ui/button"
 import { EmptyState } from "../ui/emptyState"
 import { Notice } from "../ui/panel"
 import { Select } from "../ui/select"
 import { formatBytes } from "../../lib/byteSize"
 import { DEPTH_SETTINGS, depthLabel, depthOfSetting, settingOfDepth } from "../../lib/json/jsonDepth"
-import { AUTO_DECODE_BYTES } from "../../lib/binary/limits"
 import { PREVIEW_TEXT, RESPONSE_TEXT } from "../../lib/response/responseText"
 import { previewDocument } from "../../lib/response/visualizeFrame"
-import { BODY_KINDS, TEXT_KINDS, bodyBytes, dataUrl, isScriptableImage, mimeType } from "../../lib/response/response"
+import { BODY_KINDS, bodyBytes, dataUrl, isScriptableImage, mimeType } from "../../lib/response/response"
 import { LINK_BUTTON } from "../ui/interactive"
-
-const MEDIA_KINDS = [BODY_KINDS.IMAGE, BODY_KINDS.PDF, BODY_KINDS.AUDIO, BODY_KINDS.VIDEO]
-
-function binaryViews(response) {
-  const named = formatForContentType(response.contentType)
-  const preferred = response.size <= AUTO_DECODE_BYTES ? named : null
-  const others = FORMAT_NAMES.filter((name) => name !== preferred)
-  return preferred ? [preferred, 'info', 'hex', ...others] : ['info', 'hex', ...others]
-}
-
-function textViews(kind, isText, isPretty, hasTable) {
-  if (isPretty) return hasTable ? ['pretty', 'table', 'raw'] : ['pretty', 'raw']
-  if (hasTable) return ['raw', 'table']
-  if (kind === BODY_KINDS.HTML) return ['raw', 'preview']
-  if (TEXT_KINDS.includes(kind)) return ['raw']
-  if (!MEDIA_KINDS.includes(kind)) return []
-  return isText ? ['preview', 'raw'] : ['preview']
-}
-
-export function viewsFor(kind, isText, isPretty, response, hasTable) {
-  if (kind === BODY_KINDS.EMPTY) return []
-  if (kind === BODY_KINDS.UNDECODABLE) return ['info', 'raw', 'hex']
-  if (kind === BODY_KINDS.BINARY) return binaryViews(response)
-  return [...textViews(kind, isText, isPretty, hasTable), 'hex']
-}
-
-export const isTextView = (view) => view === 'pretty' || view === 'raw' || isFormat(view)
 
 function useObjectUrl(response) {
   const [url, setUrl] = useState(null)

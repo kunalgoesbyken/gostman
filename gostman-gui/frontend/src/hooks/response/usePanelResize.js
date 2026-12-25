@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
-import { BLOCK_AXIS, clamp, defaultResponseShare, forgetResponseShare, INLINE_AXIS, rememberResponseShare, rememberedResponseShare } from "../lib/shell/layout"
-import { isRtl } from "../lib/shell/direction"
+import { BLOCK_AXIS, clamp, defaultResponseShare, forgetResponseShare, INLINE_AXIS, rememberResponseShare, rememberedResponseShare } from "../../lib/shell/layout"
+import { isRtl } from "../../lib/shell/direction"
 
 const KEY_SHARE_STEP = 5
 
