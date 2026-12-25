@@ -50,6 +50,7 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - Importing `curl --digest -u user:pass` or `--ntlm -u user:pass` gives Digest or NTLM auth instead of Basic, in any order of the flags.
 - Exporting to Bruno no longer overwrites a file when a request or folder is called `folder`, `collection`, `environments` or `node_modules`. A number is added to its name.
 - Switching the export format while a file was still being built no longer leaves Save disabled.
+- On Windows the desktop app no longer quits when a file dialog opens or is cancelled, for example when picking a data file.
 
 ### Changed
 

@@ -61,7 +61,7 @@ var (
 	enumerationGuard   sync.Mutex
 )
 
-func trackWindow(context.Context) {}
+func trackWindow(context.Context) { holdFocusBehindDialogs(mainWindowHandle()) }
 
 func prepareEnumerations() {
 	enumerationsReady.Do(func() {
