@@ -12,7 +12,7 @@ import {
 import { ALL_REASONS, REASON_NAMES } from "../../lib/response/noResponse"
 import { callLabel, durationText, momentText, shortMomentText, sizeText } from "../../lib/response/callDisplay"
 import { sourceText } from "../../lib/response/responseHistory"
-import { formatNumber, formatPercent } from "../../lib/i18n/format"
+import { formatNumber, formatPercent, localInputText } from "../../lib/i18n/format"
 import { layoutBars, nearestIndex } from "../../lib/response/callBars"
 import { hasModifier } from "../../lib/tree/rovingFocus"
 import { RESPONSE_TEXT } from "../../lib/response/responseText"
@@ -21,6 +21,7 @@ import { cn } from "../../lib/utils"
 import { useElementWidth } from "../../hooks/useElementWidth"
 import { textWidth } from "../../hooks/useFittingText"
 import { HIGHLIGHT, LINK_BUTTON } from "../ui/interactive"
+import { PRIMARY_BUTTON } from "../../hooks/usePointerDrag"
 
 const TEXT = HISTORY_TEXT.calls
 const HEIGHT = 200
@@ -50,11 +51,7 @@ const CLASS_FILL = {
 
 const ALL_CLASSES = new Set(STATUS_CLASSES)
 
-const pad = (number) => String(number).padStart(2, "0")
-const toLocalInput = (time) => {
-  const date = new Date(time)
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
-}
+const toLocalInput = (time) => localInputText(time, true)
 const fromLocalInput = (value) => {
   const time = value ? new Date(value).getTime() : NaN
   return Number.isNaN(time) ? null : time
@@ -214,7 +211,7 @@ function CallsChart({ calls, view, label, plotRef, onZoom, onOpen }) {
     onZoom({ from: Math.min(timeAt(left), ...times), to: Math.max(timeAt(right), ...times) })
   }
   const start = (event) => {
-    if (event.button !== 0) return
+    if (event.button !== PRIMARY_BUTTON) return
     event.currentTarget.setPointerCapture?.(event.pointerId)
     const pointer = offsetX(event)
     setDrag({ from: inPlot(pointer), to: inPlot(pointer), pointer })

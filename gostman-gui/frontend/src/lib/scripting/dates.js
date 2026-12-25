@@ -1,15 +1,17 @@
+import { DAY_MS, HOUR_MS, MINUTE_MS, SECOND_MS, WEEK_MS } from '../time'
+
 const DEFAULT_PATTERN = 'YYYY-MM-DDTHH:mm:ss.SSS[Z]'
 
 const UNIT_MILLISECONDS = {
   millisecond: 1,
-  second: 1000,
-  minute: 60_000,
-  hour: 3_600_000,
-  day: 86_400_000,
-  week: 604_800_000,
+  second: SECOND_MS,
+  minute: MINUTE_MS,
+  hour: HOUR_MS,
+  day: DAY_MS,
+  week: WEEK_MS,
 }
 
-const pad = (value, width) => String(value).padStart(width, '0')
+export const pad = (value, width = 2) => String(value).padStart(width, '0')
 
 const TOKENS = [
   ['YYYY', (date) => pad(date.getUTCFullYear(), 4)],
@@ -56,7 +58,7 @@ function add(value, amount, unit = 'millisecond') {
 export const createDates = () => ({
   now: () => new Date().toISOString(),
   timestamp: (value) => toDate(value).getTime(),
-  unix: (value) => Math.floor(toDate(value).getTime() / 1000),
+  unix: (value) => Math.floor(toDate(value).getTime() / SECOND_MS),
   format,
   add,
 })

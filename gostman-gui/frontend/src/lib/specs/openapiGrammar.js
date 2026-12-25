@@ -1,4 +1,5 @@
-const METHODS = ['get', 'put', 'post', 'delete', 'options', 'head', 'patch', 'trace']
+import { OPENAPI_METHODS } from '../request/httpMethods'
+
 const SCHEMA_TYPES = ['string', 'integer', 'number', 'boolean', 'array', 'object', 'null']
 const SCHEMA_FORMATS = ['int32', 'int64', 'float', 'double', 'date', 'date-time', 'time', 'duration', 'uuid', 'email', 'hostname', 'uri', 'ipv4', 'ipv6', 'password', 'byte', 'binary']
 const PARAMETER_LOCATIONS = ['query', 'header', 'path', 'cookie']
@@ -41,8 +42,8 @@ const operation = {
   children: { parameters, requestBody, responses },
 }
 const pathItem = {
-  keys: [...METHODS, 'summary', 'description', 'parameters', 'servers', '$ref'],
-  children: { parameters, ...Object.fromEntries(METHODS.map((method) => [method, operation])) },
+  keys: [...OPENAPI_METHODS, 'summary', 'description', 'parameters', 'servers', '$ref'],
+  children: { parameters, ...Object.fromEntries(OPENAPI_METHODS.map((method) => [method, operation])) },
 }
 const securityScheme = {
   keys: ['type', 'description', 'name', 'in', 'scheme', 'bearerFormat', 'flows', 'openIdConnectUrl'],

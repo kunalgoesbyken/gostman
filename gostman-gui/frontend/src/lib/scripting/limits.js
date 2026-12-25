@@ -1,5 +1,6 @@
 import { CHECK_RUN_TEXT, CONTRACT_TEXT, JSON_PATH_TEXT } from '../request/checksText'
 import { FLOW_ENGINE_TEXT } from '../flows/flowsText'
+import { SECOND_MS } from '../time'
 
 export const TIMEOUT_MS = 10_000
 export const MIN_TIMEOUT_MS = 1_000
@@ -25,7 +26,7 @@ const allowance = (milliseconds, timedOut) => {
   return {
     limit,
     get message() {
-      return timedOut(limit / 1000)
+      return timedOut(limit / SECOND_MS)
     },
   }
 }

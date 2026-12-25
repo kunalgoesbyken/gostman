@@ -1,4 +1,4 @@
-import { formatTime } from '../i18n/format'
+import { CLOCK_OPTIONS, formatTime } from '../i18n/format'
 import { parseRows, isSentRow } from '../request/rows'
 import { STREAM_END_TEXT } from './sseText'
 
@@ -24,7 +24,7 @@ export const STREAM_ENDED = 'ended'
 const EVENT_STREAM = 'text/event-stream'
 const ACCEPT_HEADER = 'accept'
 const JSON_OPENERS = ['{', '[']
-const TIME_FORMAT = { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit', fractionalSecondDigits: 3 }
+const TIME_FORMAT = { ...CLOCK_OPTIONS, fractionalSecondDigits: 3 }
 
 export function isStreamRequest(request) {
   if (request.options.stream) return true

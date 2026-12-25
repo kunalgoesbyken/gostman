@@ -43,6 +43,7 @@ import { withSentRequest } from '../response/sentRequest'
 import { sampleTransport } from '../response/sampleResponses'
 import { isSampleRequest } from '../features/samples'
 import { environmentFor, scriptLayersFor, selectScriptHosts, variableTextFor } from '../../store/selectors'
+import { EMPTY_VARIABLES } from '../variables/variableMerge'
 
 const CONFIG_ERROR = 'config'
 const CANCELLED_ERROR = 'cancelled'
@@ -215,13 +216,11 @@ const requestVariableProblems = (state, request, referenced) => (
   hasVariables(request) ? sentProblems(request, resolvedFor(state, request, referenced)) : []
 )
 
-const NO_VARIABLES = '{}'
-
 async function withGeneratedValues(backend, state, request, referenced) {
   const resolved = resolvedFor(state, request, referenced)
   const pending = generationsFor(parseRows(request.vars), checkValues(resolved))
   if (pending.length === 0) return { request, resolved }
-  const expanded = await backend.expand(pending.flatMap(({ placeholders }) => placeholders), NO_VARIABLES)
+  const expanded = await backend.expand(pending.flatMap(({ placeholders }) => placeholders), EMPTY_VARIABLES)
   const generated = { ...request, vars: sentVariables(request.vars, generatedTexts(pending, expanded)) }
   return withGeneratedValues(backend, state, generated, referenced)
 }

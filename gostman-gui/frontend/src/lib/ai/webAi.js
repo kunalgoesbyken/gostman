@@ -4,22 +4,23 @@ import {
   aiError, cleanDetail, rejectsSchema, statusError, unreachableMessage,
 } from './errors'
 import { AI_RULES, providerById } from './providers'
-import { cutAtBytes, utf8Length } from './utf8'
+import { cutAtBytes } from './utf8'
+import { utf8ByteLength } from '../byteUnits'
+import { JSON_TYPE } from '../request/bodyMime'
+import { SECOND_MS } from '../time'
 import { hostOf as hostOfAddress, isLoopbackHost } from '../scripting/destinations'
 import { scrubPrompt, scrubText } from '../secrets/redact'
 
 const KEY_PREFIX = 'gostman-ai-key:'
 const BASE_SUFFIX = ':base'
-const MILLISECONDS = 1000
 const {
   requestTimeoutSeconds, maxPromptBytes: MAX_PROMPT_BYTES, maxOutputBytes: MAX_OUTPUT_BYTES, defaultTokens: DEFAULT_TOKENS,
   maxTokens: MAX_TOKENS, checkTokens: CHECK_TOKENS, maxModels: MAX_MODELS,
 } = AI_RULES.limits
-const REQUEST_TIMEOUT_MS = requestTimeoutSeconds * MILLISECONDS
+const REQUEST_TIMEOUT_MS = requestTimeoutSeconds * SECOND_MS
 const { anthropicVersion: ANTHROPIC_VERSION, cutOff: CUT_OFF, check: CHECK_PROMPT } = AI_RULES
 const GEMINI_GENERATE = 'generateContent'
 const GEMINI_MODEL_PREFIX = 'models/'
-const JSON_TYPE = 'application/json'
 const SCHEMA_NAME = 'reply'
 const TEXT = AI_TEXT.errors
 
@@ -222,7 +223,7 @@ async function exchange(id, config, prompt, maxTokens) {
   if (!config.model.trim()) return { error: aiError(KIND_CONFIG, TEXT.enterModel) }
   const connection = connect(config)
   if (connection.problem) return { error: connection.problem }
-  if (utf8Length(prompt.system) + utf8Length(prompt.user) > MAX_PROMPT_BYTES) return { error: aiError(KIND_TOO_LARGE, TEXT.tooLarge) }
+  if (utf8ByteLength(prompt.system) + utf8ByteLength(prompt.user) > MAX_PROMPT_BYTES) return { error: aiError(KIND_TOO_LARGE, TEXT.tooLarge) }
   const wire = wireFor(config.provider)
   const context = { ...connection, config }
   const ask = (asked) => send(id, wire.complete({ ...connection, model: config.model.trim(), prompt: asked, maxTokens }), context)

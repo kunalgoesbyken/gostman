@@ -1,10 +1,12 @@
 import { lookup } from '../dataUtils'
 import { isCredentialHeader, isSensitiveName } from '../secrets/sensitiveNames'
 import { fallbackText } from '../variables/callNames'
+import { SCHEME_SEPARATOR } from '../webAddress'
+import { PLACEHOLDER_PATTERN } from '../variables/placeholders'
 
 export const REDACTED = '<redacted>'
 
-const PLACEHOLDER = /\{\{[^}]+\}\}/g
+const PLACEHOLDER = new RegExp(PLACEHOLDER_PATTERN, 'g')
 const KNOWN_SCHEMES = ['basic', 'bearer', 'digest', 'token']
 const COOKIE_SEPARATOR = ';'
 const COOKIE_ASSIGNMENT = '='
@@ -67,7 +69,6 @@ export function maskJsonText(text) {
   }
 }
 
-const SCHEME_END = '://'
 const PATH_START = '/'
 const USERINFO_END = '@'
 const QUERY_START = '?'
@@ -102,9 +103,9 @@ const maskQuery = (query) => (
 )
 
 function maskUserinfo(base) {
-  const schemeAt = base.indexOf(SCHEME_END)
+  const schemeAt = base.indexOf(SCHEME_SEPARATOR)
   if (schemeAt === -1) return base
-  const start = schemeAt + SCHEME_END.length
+  const start = schemeAt + SCHEME_SEPARATOR.length
   const [authority, path] = cutAt(base.slice(start), PATH_START)
   const at = authority.lastIndexOf(USERINFO_END)
   if (at === -1) return base

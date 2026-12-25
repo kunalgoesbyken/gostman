@@ -6,6 +6,7 @@ import { UNRESOLVED_TEXT } from '../response/unresolvedText'
 import { errorBodyOf, messageOf } from '../response/responseError'
 import { ENTRY_ERROR, ENTRY_INFO, ENTRY_RECEIVED, ENTRY_SENT, ENTRY_WARNING, createSessionLog, textEntry } from '../realtime/sessionLog'
 import { useAppStore, variableTextFor } from '../../store/appStore'
+import { SECOND_MS } from '../time'
 
 export const STREAM_IDLE = 'idle'
 export const STREAM_OPENING = 'opening'
@@ -26,7 +27,6 @@ const REASON_MAX_EVENTS = 'maxEvents'
 const REASON_MAX_BYTES = 'maxBytes'
 const CANCELLED_ERROR = 'cancelled'
 const STATUS_OK = 0
-const MS_PER_SECOND = 1000
 
 const app = () => useAppStore.getState()
 
@@ -48,7 +48,7 @@ const info = (event, text) => ({ kind: ENTRY_INFO, text, time: event.at })
 const statusLine = (outcome) => `${outcome.code} ${outcome.name}`
 
 function limitNote(outcome, limitMs) {
-  if (outcome.reason === REASON_MAX_DURATION) return TEXT.timeLimit(limitMs / MS_PER_SECOND)
+  if (outcome.reason === REASON_MAX_DURATION) return TEXT.timeLimit(limitMs / SECOND_MS)
   if (outcome.reason === REASON_MAX_EVENTS) return TEXT.messageLimit(outcome.messages)
   return outcome.reason === REASON_MAX_BYTES ? TEXT.byteLimit : ''
 }
@@ -85,7 +85,7 @@ export function createGrpcStreamActions(backend) {
       [EVENT_OPEN]: () => {
         link.limitMs = event.limitMs
         patch(tabId, () => ({ status: STREAM_OPEN }))
-        log(tabId, info(event, TEXT.opened(sessionOf(tabId).method, event.limitMs / MS_PER_SECOND)))
+        log(tabId, info(event, TEXT.opened(sessionOf(tabId).method, event.limitMs / SECOND_MS)))
         if (event.unresolved?.length > 0) log(tabId, unresolvedEntry(event))
       },
       [EVENT_SENT]: () => {

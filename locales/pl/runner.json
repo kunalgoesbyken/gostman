@@ -91,6 +91,14 @@
     "coverageResponses": "Udokumentowane odpowiedzi: {{covered}} z {{total}} ({{percent}}%)",
     "coverageNotCalled": "nie wywołano",
     "coverageMissing": "brak odpowiedzi: {{codes}}",
-    "coverageUndocumented": "nieudokumentowany status: {{codes}}"
+    "coverageUndocumented": "nieudokumentowany status: {{codes}}",
+    "flow": {
+      "endless": "Skrypt w „{{name}}” wciąż kontynuował uruchomienie od „{{target}}”, więc uruchomienie zatrzymano. Wysłane żądania: {{sent}}. Zaplanowane żądania: {{planned}}. Uruchomienie może wysłać co najwyżej {{limit}} więcej niż zaplanowano. Pętla musi mieć sposób zakończenia, na przykład limit ponowień.",
+      "notParallel": "Skrypt poprosił o kontynuację od „{{target}}”, ale żądania są wysyłane równolegle, więc nie można zmienić kolejności.",
+      "unknown": "Skrypt poprosił o kontynuację od „{{target}}”, ale żadne żądanie w tym uruchomieniu nie ma takiej nazwy.",
+      "skippedJump": "Nie uruchomiono, bo skrypt w „{{name}}” kontynuował uruchomienie od „{{target}}”.",
+      "skippedStop": "Nie uruchomiono, bo skrypt w „{{name}}” zatrzymał uruchomienie.",
+      "skippedEnd": "Nie uruchomiono, bo skrypt w „{{name}}” zakończył iterację {{iteration}}."
+    }
   }
 }

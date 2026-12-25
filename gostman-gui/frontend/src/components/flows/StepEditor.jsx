@@ -28,10 +28,9 @@ import { caseLabel, kindText, resolveFlow, resolveRequest, stepTitle } from "../
 import { SCOPE_SESSION } from "../../lib/scripting/scopes"
 import { hasActiveCondition } from "../../lib/flows/conditions"
 import { cn } from "../../lib/utils"
+import { wholeNumber } from "../../lib/wholeNumber"
 
 const DEPTH_INDENT = " "
-
-const wholeNumber = (text, lowest, highest) => Math.min(Math.max(Math.trunc(Number(text)) || 0, lowest), highest)
 
 const Section = ({ title, id, children }) => <PanelSection id={id || title} title={title}>{children}</PanelSection>
 

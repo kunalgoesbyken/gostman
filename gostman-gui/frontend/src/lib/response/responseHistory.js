@@ -1,5 +1,6 @@
 import { lookup } from '../dataUtils'
 import { formatBytes } from '../byteSize'
+import { MEGABYTE } from '../byteUnits'
 import { compareText, formatTime as formatMoment } from '../i18n/format'
 import { prettyJson as formatJson } from '../json/exactJson'
 import { shortMomentText } from './callDisplay'
@@ -8,7 +9,7 @@ import { RESPONSE_TEXT } from './responseText'
 import { requestText, sentViewOf } from './sentView'
 
 const RESPONSE_HISTORY_LIMIT = 10
-const MAX_KEPT_BODY = 2 * 1024 * 1024
+const MAX_KEPT_BODY = 2 * MEGABYTE
 
 export function rememberResponse(history = [], response, at, request = null) {
   if (!response || (response.body || '').length > MAX_KEPT_BODY) return history

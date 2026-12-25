@@ -10,7 +10,7 @@ import { warningsIn } from './importRemarks'
 import { SCRIPT_FIELDS } from '../secrets/activeContent'
 import { placeholderSources } from '../variables/placeholders'
 import { environmentChain } from '../variables/environmentChain'
-import { environmentEntries, usedVariableNames, withEntries } from '../variables/variableScopes'
+import { environmentEntries, usedVariableNames, withEntries, folderChain } from '../variables/variableScopes'
 import { environmentsForShare, foldersForShare, isScoped, ownsCollectionVariables } from '../variables/environmentScope'
 
 const NOTHING_EXISTING = { requestIds: [], folderIds: [], flows: [] }
@@ -33,13 +33,6 @@ export function collectionSelection({ requests, folders, environments }, collect
   if (!folder) return { requests, folders, environments }
   const selected = folderSelection(requests, folders, folder)
   return { ...selected, environments: environmentsForShare(environments, folders, selected.folders) }
-}
-
-function folderChain(folders, folderId) {
-  const byId = new Map(folders.map((folder) => [folder.id, folder]))
-  const chain = []
-  for (let folder = byId.get(folderId); folder && !chain.includes(folder); folder = byId.get(folder.parentId)) chain.push(folder)
-  return chain.reverse()
 }
 
 function selectionOf(requests, folders, scopeId) {

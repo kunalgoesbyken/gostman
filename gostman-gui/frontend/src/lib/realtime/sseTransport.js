@@ -3,13 +3,14 @@ import { MESSAGE_EVENT, SSE_PROTOCOL, eventsToText } from './sse'
 import { toEngineRequest } from '../request/request'
 import { failureResponse } from '../response/response'
 import { NETWORK_ERROR, messageOf } from '../response/responseError'
+import { ENCODING_UTF8 } from '../base64'
 
 function settle(streamId, response, received) {
   if (response.protocol !== SSE_PROTOCOL) {
     removeSession(streamId)
     return response
   }
-  return { ...response, streamId, body: eventsToText(received), bodyEncoding: 'utf8' }
+  return { ...response, streamId, body: eventsToText(received), bodyEncoding: ENCODING_UTF8 }
 }
 
 export const transmitStream = (backend) => async (streamId, request, variables, cookies) => {

@@ -5,10 +5,11 @@ import { createStoredState } from './storage'
 import { SECTION_UPDATES, selectPreferencesSection } from '../appearance/preferencesSection'
 import { UPDATES_TEXT } from './updatesText'
 import { flushPendingWrites, useAppStore } from '../../store/appStore'
+import { DAY_MS, HOUR_MS } from '../time'
 
 const STORAGE_KEY = 'gostman.updates'
-const CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000
-const RECHECK_EVERY_MS = 60 * 60 * 1000
+const CHECK_INTERVAL_MS = DAY_MS
+const RECHECK_EVERY_MS = HOUR_MS
 
 const PHASE_IDLE = ''
 export const PHASE_DOWNLOADING = 'downloading'

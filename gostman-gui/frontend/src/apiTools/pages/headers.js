@@ -1,4 +1,5 @@
 import { JWT_EXAMPLE } from "./jwt.js"
+import { SITE_HOST } from "../../lib/siteLinks.js"
 
 const CHECKED = "December 2026"
 
@@ -74,7 +75,7 @@ const inspectorPage = {
       heading: "Where your headers go",
       paragraphs: [
         "Pasted headers are parsed and checked in your browser. They are not sent to Gostman or anyone else, and nothing is stored.",
-        "Check a URL is different: the address you type is sent to Gostman's engine, which runs as a stateless function on gostman.com. It sends one GET request and returns the response headers. Nothing is stored. Private and local addresses are blocked there, so use the paste box for those, or send the request from the Gostman desktop app.",
+        `Check a URL is different: the address you type is sent to Gostman's engine, which runs as a stateless function on ${SITE_HOST}. It sends one GET request and returns the response headers. Nothing is stored. Private and local addresses are blocked there, so use the paste box for those, or send the request from the Gostman desktop app.`,
         "The engine sends its own default request headers. A site can answer it differently from your browser, for example with no cookies and a different Accept header.",
       ],
     },

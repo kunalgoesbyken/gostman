@@ -6,7 +6,7 @@ import { ContextMenu } from "../ui/ContextMenu"
 import { EmptyState } from "../ui/emptyState"
 import { SegmentedControl } from "../ui/segmented"
 import { Select } from "../ui/select"
-import { VirtualList, scrollIndexIntoView } from "../ui/VirtualList"
+import { LIST_ROW_HEIGHT_PX, VirtualList, scrollIndexIntoView } from "../ui/VirtualList"
 import { FeatureEmpty } from "../features/FeatureEmpty"
 import { RowMenuButton, menuOpener, rowMenuItems } from "./HistoryRowMenu"
 import { JournalList } from "../response/JournalList"
@@ -33,15 +33,11 @@ import { TREE_TEXT } from "../../lib/tree/treeText"
 import { useAppStore } from "../../store/appStore"
 import { cn } from "../../lib/utils"
 import { HIGHLIGHT, rowClass } from "../ui/interactive"
+import { DAY_MS, HOUR_MS, MINUTE_MS, WEEK_MS } from "../../lib/time"
 
-const MINUTE_MS = 60 * 1000
-const HOUR_MS = 60 * MINUTE_MS
-const DAY_MS = 24 * HOUR_MS
-const WEEK_MS = 7 * DAY_MS
 const JOURNAL_PAGE = 200
 const SEARCH_DEBOUNCE_MS = 150
 const ENTRY_KEYS = { selector: "[data-history-entry]", orientation: ORIENTATION.vertical }
-const ROW_HEIGHT_PX = 28
 const ROW_HEADER = "header"
 const ROW_ENTRY = "entry"
 
@@ -260,7 +256,7 @@ export const HistoryList = memo(function HistoryList({ entries, folders, actions
 
   const requestFocus = useStableCallback((id) => {
     const index = rows.findIndex((row) => row.key === id)
-    if (index >= 0) scrollIndexIntoView(scrollRef.current, index, ROW_HEIGHT_PX)
+    if (index >= 0) scrollIndexIntoView(scrollRef.current, index, LIST_ROW_HEIGHT_PX)
     setFocusedId(id)
     setFocusRequest((current) => ({ id, count: (current?.count ?? 0) + 1 }))
   })
@@ -410,7 +406,7 @@ export const HistoryList = memo(function HistoryList({ entries, folders, actions
             role="list"
             aria-label={SIDEBAR_TEXT.history}
             items={rows}
-            rowHeight={ROW_HEIGHT_PX}
+            rowHeight={LIST_ROW_HEIGHT_PX}
             renderRow={renderRow}
             scrollRef={scrollRef}
             pinnedIndex={tabStopIndex}

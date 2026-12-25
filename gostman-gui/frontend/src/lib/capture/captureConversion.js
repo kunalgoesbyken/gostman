@@ -4,12 +4,12 @@ import { exampleFromResponse, serializeExamples, withExample } from '../request/
 import { normalizeRequest } from '../request/request'
 import { serializeRows } from '../request/rows'
 import { isCredentialHeader } from '../secrets/sensitiveNames'
+import { FORM_TYPE } from '../request/bodyMime'
+import { ENCODING_BASE64 } from '../base64'
 
 const DERIVED_HEADERS = ['accept-encoding', 'connection', 'content-length']
 const ENCODING_HEADER = 'content-encoding'
 const DECODED_ENCODING = 'gzip'
-const ENCODING_BASE64 = 'base64'
-const FORM_TYPE = 'application/x-www-form-urlencoded'
 const JSON_MARKER = 'json'
 const XML_MARKER = 'xml'
 const QUERY_MARK = '?'

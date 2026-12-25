@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
 import { useLatest } from "../../hooks/useLatest"
+import { clamp } from "../../lib/shell/layout"
+import { PRIMARY_BUTTON } from "../../hooks/usePointerDrag"
 
 const MIN_ZOOM = 0.25
 const FIRST_ZOOM = 0.8
@@ -10,15 +12,12 @@ const VIEW_MARGIN = 24
 const KEEP_VISIBLE = 80
 const GLIDE_MS = 250
 const CLICK_SLOP = 4
-const PRIMARY_BUTTON = 0
 const NODE_SELECTOR = "[data-step-node]"
 
 export const ZOOM_STEP = 1.2
 export const OVERLAYS = "[role=tooltip], [role=menu], [data-canvas-control]"
 
 const views = new Map()
-
-const clamp = (value, lowest, highest) => Math.min(Math.max(value, lowest), highest)
 
 function fitView(layout, viewport) {
   const scale = clamp(Math.min((viewport.width - VIEW_MARGIN) / layout.width, (viewport.height - VIEW_MARGIN) / layout.height), MIN_ZOOM, 1)

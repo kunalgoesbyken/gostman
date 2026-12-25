@@ -1,14 +1,15 @@
 import { maxAttachmentBytes } from '../request/attachments'
 import { parseJSON } from '../dataUtils'
+import { MEGABYTE, utf8ByteLength } from '../byteUnits'
 
 export const MAX_UPLOADED_PROTO_FILES = 200
-const MAX_PROTO_BYTES = 4 * 1024 * 1024
+const MAX_PROTO_BYTES = 4 * MEGABYTE
 
 export const maxUploadedProtoBytes = () => Math.min(MAX_PROTO_BYTES, maxAttachmentBytes())
 
 const withinBudget = (count, bytes) => count <= MAX_UPLOADED_PROTO_FILES && bytes <= maxUploadedProtoBytes()
 
-const contentBytes = (files) => files.reduce((sum, file) => sum + new TextEncoder().encode(file.content).byteLength, 0)
+const contentBytes = (files) => files.reduce((sum, file) => sum + utf8ByteLength(file.content), 0)
 
 export const fitsUploadBudget = (files) => withinBudget(files.length, contentBytes(files))
 

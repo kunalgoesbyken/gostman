@@ -3,6 +3,8 @@ import { FEATURE_SAMPLES_TEXT as TEXT } from './featuresText'
 import { GRAPHQL_METHOD, normalizeRequest } from '../request/request'
 import { TYPE_STRING } from '../flows/declared'
 import { OUTCOME_FAILED, OUTCOME_PASSED, STEP_END, STEP_PARALLEL, STEP_REPEAT, STEP_REQUEST, STEP_SET, STEP_SWITCH, normalizeFlow } from '../flows/model'
+import { JSON_TYPE } from '../request/bodyMime'
+import { ENCODING_BASE64, ENCODING_UTF8 } from '../base64'
 
 const SAMPLE_HOST = 'sample.gostman.test'
 export const SAMPLE_FOLDER_ID = 'folder-sample-collection'
@@ -11,7 +13,6 @@ const SAMPLE_ORIGIN = `https://${SAMPLE_HOST}`
 const SAMPLE_SCAN_REQUEST_ID = 'request-sample-fake-token'
 const SAMPLE_FLOW_ID = 'flow-sample-users'
 const FAKE_TOKEN = 'ghp_aB3dE5gH7jK9mN1pQ3rS5tU7vW9xY1zA3bC5'
-const JSON_TYPE = 'application/json'
 const CBOR_TYPE = 'application/cbor'
 const CBOR_USER = 'omJpZAFkbmFtZWNBZGE='
 
@@ -21,7 +22,7 @@ const jsonExample = (id, name, status, body) => ({
   status,
   headers: [{ key: 'Content-Type', value: JSON_TYPE }],
   body: JSON.stringify(body, null, 2),
-  bodyEncoding: 'utf8',
+  bodyEncoding: ENCODING_UTF8,
   contentType: JSON_TYPE,
   isDefault: true,
 })
@@ -32,7 +33,7 @@ const cborExample = () => ({
   status: 200,
   headers: [{ key: 'Content-Type', value: CBOR_TYPE }],
   body: CBOR_USER,
-  bodyEncoding: 'base64',
+  bodyEncoding: ENCODING_BASE64,
   contentType: CBOR_TYPE,
   isDefault: true,
 })

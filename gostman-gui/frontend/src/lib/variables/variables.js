@@ -1,4 +1,4 @@
-import { fillPlaceholders } from "./placeholders.js"
+import { ENGINE_PLACEHOLDER, fillPlaceholders } from "./placeholders.js"
 import { isSensitiveName } from "../secrets/sensitiveNames.js"
 import { ORIGIN_UNKNOWN, secretOrigin } from "../secrets/secretOrigins.js"
 import { colorTriplet } from "../appearance/swatches.js"
@@ -8,7 +8,6 @@ import { DYNAMIC_PREFIX, DYNAMIC_VARIABLES, FAKER_VARIABLES, callsFile, describe
 import { splitFallback, unencodedName } from "./callNames.js"
 
 const TOKEN = /\{\{\s*([^{}]*?)\s*\}\}/gu
-export const ENGINE_PLACEHOLDER = /\{\{([^}]+)\}\}/gu
 const OPEN_REFERENCE = /\{\{\s*([\p{L}\p{N}_.$?-]*)$/u
 const WORD_BEFORE_CARET = /[\p{L}\p{N}_.$]*$/u
 export const CLOSING_REFERENCE = /^\s*\}\}/

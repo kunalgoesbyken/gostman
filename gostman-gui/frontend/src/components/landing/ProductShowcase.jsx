@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import { AnimatePresence, m } from "framer-motion"
-import { easeOutExpo, springLayout } from "../../lib/motion"
+import { easeOutExpo, springLayout, scrollBehavior } from "../../lib/motion"
 import { cn } from "../../lib/utils"
 import { whenLoadedAndIdle } from "../../lib/idle"
 import { scrollIntoStrip } from "../../lib/tabs/scrollIntoStrip"
@@ -60,8 +60,6 @@ const VIEWS = [
   },
 ]
 
-const MOTION_OK = "(prefers-reduced-motion: no-preference)"
-
 const KEY_STEPS = { ArrowRight: 1, ArrowLeft: -1 }
 
 const tabId = (id) => `showcase-tab-${id}`
@@ -69,7 +67,7 @@ const panelId = (id) => `showcase-panel-${id}`
 
 function useCenteredInList(ref, isActive) {
   useEffect(() => {
-    if (isActive) scrollIntoStrip(ref.current, { center: true, behavior: window.matchMedia(MOTION_OK).matches ? "smooth" : "auto" })
+    if (isActive) scrollIntoStrip(ref.current, { center: true, behavior: scrollBehavior() })
   }, [ref, isActive])
 }
 

@@ -1,5 +1,7 @@
+import { MEGABYTE } from '../byteUnits'
+
 const MAX_REQUESTS = 50
-const MAX_CHARACTERS = 20 * 1024 * 1024
+const MAX_CHARACTERS = 20 * MEGABYTE
 
 const kept = new Map()
 let characters = 0

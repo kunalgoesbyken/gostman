@@ -1,7 +1,7 @@
 import { TAB_BAR_TEXT } from '../tabs/tabBarText'
+import { SCHEME_SEPARATOR } from '../webAddress'
 
 const MAX_NAME_CHARACTERS = 80
-const SCHEME_SEPARATOR = '://'
 const PATH_SEPARATOR = '/'
 const SUFFIX_SEPARATORS = ['?', '#']
 const LOGIN_SEPARATOR = '@'

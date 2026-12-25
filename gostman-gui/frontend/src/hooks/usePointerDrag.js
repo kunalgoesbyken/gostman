@@ -7,7 +7,7 @@ const TOUCH_SLOP_PX = 10
 const EDGE_PX = 32
 const SCROLL_STEP_PX = 14
 const SCROLL_INTERVAL_MS = 16
-const PRIMARY_BUTTON = 0
+export const PRIMARY_BUTTON = 0
 const MOUSE = "mouse"
 
 const distance = (session, event) => Math.hypot(event.clientX - session.startX, event.clientY - session.startY)

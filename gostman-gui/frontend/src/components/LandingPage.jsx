@@ -29,6 +29,7 @@ import { revealStep } from "./landing/revealStep"
 import { whenLoadedAndIdle } from "../lib/idle"
 import { ROUTE_INTENT, prefetchRoutes } from "../lib/routePrefetch"
 import { HOVER_FILL } from "./ui/interactive"
+import { JSON_TYPE } from "../lib/request/bodyMime"
 
 const loadMotionFeatures = () => import("../lib/motionFeatures").then((module) => module.default)
 
@@ -59,7 +60,7 @@ const introStep = (step) => ({ "--intro-step": step })
 
 const NAV_LINK = cn(buttonVariants({ variant: "ghost", size: "sm" }), `gap-2 text-sm ${HOVER_FILL}`, PHONE_TOUCH_TARGET)
 
-const isJsonResponse = (response) => response.ok && (response.headers.get("content-type") ?? "").includes("application/json")
+const isJsonResponse = (response) => response.ok && (response.headers.get("content-type") ?? "").includes(JSON_TYPE)
 
 async function latestStars(signal) {
   const own = await fetch("/api/stars", { signal })

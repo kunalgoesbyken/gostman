@@ -29,6 +29,8 @@ import { webRecords } from './webRecords'
 import { exclusively } from './webLock'
 import { mergeSection } from './webMerge'
 import { webTabDrafts } from './webTabDrafts'
+import { MEGABYTE } from '../byteUnits'
+import { JSON_TYPE } from '../request/bodyMime'
 
 const PROXY_PATH = '/api/proxy'
 const GRPC_INVOKE = 'grpc=invoke'
@@ -234,7 +236,7 @@ function proxyUrl(query) {
   return `${relay.origin}${PROXY_PATH}${query ? `?${query}` : ''}`
 }
 
-const GZIP_REQUEST_FLOOR = 1024 * 1024
+const GZIP_REQUEST_FLOOR = MEGABYTE
 
 async function gzipBody(text) {
   if (text.length <= GZIP_REQUEST_FLOOR || typeof CompressionStream === 'undefined') return { body: text, headers: {} }
@@ -247,12 +249,12 @@ async function postJSON(query, payload, signal, { compress = false } = {}) {
   const { body, headers } = compress ? await gzipBody(text) : { body: text, headers: {} }
   const response = await reach(proxyUrl(query), {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...headers },
+    headers: { 'Content-Type': JSON_TYPE, ...headers },
     body,
     signal,
   })
   const contentType = response.headers.get('content-type') || ''
-  if (!response.ok || !contentType.includes('application/json')) throw statusError(response.status)
+  if (!response.ok || !contentType.includes(JSON_TYPE)) throw statusError(response.status)
   return response.json()
 }
 

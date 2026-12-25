@@ -5,7 +5,9 @@ export const SPONSOR_URL = `https://github.com/sponsors/${OWNER}`
 export const ISSUES_URL = `${REPOSITORY_URL}/issues`
 export const TRANSLATIONS_ISSUE_URL = `${ISSUES_URL}/15`
 export const TRANSLATE_URL = "https://hosted.weblate.org/engage/gostman/"
-export const RELEASES_URL = `${REPOSITORY_URL}/releases/latest`
+export const ALL_RELEASES_URL = `${REPOSITORY_URL}/releases`
+export const RELEASES_URL = `${ALL_RELEASES_URL}/latest`
+export const RELEASE_DOWNLOAD_URL = `${RELEASES_URL}/download`
 export const HOMEBREW_TAP = `${OWNER}/tap`
 export const SCOOP_BUCKET_URL = `https://github.com/${OWNER}/scoop-gostman`
 export const GO_MODULE = `github.com/${REPOSITORY}`
@@ -25,9 +27,12 @@ export const CAPYLAUNCH_BADGE_DARK_URL = "https://capylaunch.com/badge.svg?site=
 
 export const DEFAULT_SITE_URL = "https://gostman.com"
 
+export const SITE_URL = typeof __SITE_URL__ === "string" ? __SITE_URL__ : DEFAULT_SITE_URL
+export const SITE_HOST = new URL(SITE_URL).host
+export const WEB_APP_ADDRESS = `${SITE_HOST}/web`
+
 export const isHostedSite = () => window.location.origin === new URL(docsUrl()).origin
 
 export function docsUrl(path = "") {
-  const site = typeof __SITE_URL__ === "string" ? __SITE_URL__ : DEFAULT_SITE_URL
-  return path ? `${site}/docs/${path}` : `${site}/docs`
+  return path ? `${SITE_URL}/docs/${path}` : `${SITE_URL}/docs`
 }

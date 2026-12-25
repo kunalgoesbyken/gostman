@@ -1,3 +1,6 @@
+export const ENCODING_BASE64 = 'base64'
+export const ENCODING_UTF8 = 'utf8'
+
 const CHUNK_SIZE = 0x8000
 
 export function bytesToBase64(bytes) {

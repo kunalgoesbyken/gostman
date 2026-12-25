@@ -9,7 +9,7 @@ import { FailureNotice } from "../response/BlockedNotice"
 import { EDGE_START } from "../../hooks/usePaneResize"
 import { GRAPHQL_BUILDER_PANE } from "../../lib/shell/layout"
 import { SegmentedControl } from "../ui/segmented"
-import { VirtualList } from "../ui/VirtualList"
+import { LIST_ROW_HEIGHT_PX, VirtualList } from "../ui/VirtualList"
 import { SkeletonLines } from "../ui/skeleton"
 import { useDebouncedValue } from "../../hooks/useDebouncedValue"
 import { ROW_ARGUMENT, ROW_FIELD, ROW_FRAGMENT, buildRows, filterRows } from "../../lib/graphql/graphqlBuilder"
@@ -19,7 +19,6 @@ import { buildIndex } from "../../lib/graphql/graphqlModel"
 import { cn } from "../../lib/utils"
 import { HOVER } from "../ui/interactive"
 
-const ROW_HEIGHT_PX = 28
 const INDENT_PX = 14
 const BASE_INDENT_PX = 8
 const FILTER_DEBOUNCE_MS = 150
@@ -39,7 +38,7 @@ function BuilderRow({ row, disabled, onToggleOpen, onToggleSelected }) {
   const title = row.locked ? BUILDER_TEXT.viaFragment : [row.name, row.description].filter(Boolean).join("\n")
   return (
     <div
-      style={{ height: ROW_HEIGHT_PX, paddingInlineStart: BASE_INDENT_PX + row.depth * INDENT_PX }}
+      style={{ height: LIST_ROW_HEIGHT_PX, paddingInlineStart: BASE_INDENT_PX + row.depth * INDENT_PX }}
       className="flex items-center gap-1.5 pe-2 text-xs"
     >
       {row.composite ? (
@@ -144,7 +143,7 @@ const GraphQLBuilderTree = memo(function GraphQLBuilderTree({ index, query, vari
         />
       </Toolbar>
       {builder.error && <Notice tone="warning">{BUILDER_TEXT.syntaxError(builder.error.message)}</Notice>}
-      {hasRoot && rows.length > 0 && <VirtualList items={rows} rowHeight={ROW_HEIGHT_PX} renderRow={renderRow} className="min-h-0 flex-1 py-1" />}
+      {hasRoot && rows.length > 0 && <VirtualList items={rows} rowHeight={LIST_ROW_HEIGHT_PX} renderRow={renderRow} className="min-h-0 flex-1 py-1" />}
       {hasRoot && rows.length === 0 && <p className="p-3 text-xs text-muted-foreground">{BUILDER_TEXT.empty}</p>}
       {!hasRoot && <p className="p-3 text-xs text-muted-foreground">{BUILDER_TEXT.noRoot}</p>}
     </>

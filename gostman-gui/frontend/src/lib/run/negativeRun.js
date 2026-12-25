@@ -6,12 +6,12 @@ import { isSocketAddress } from '../realtime/socketSessions'
 import { variableTextFor } from '../../store/appStore'
 import { pause } from '../dataUtils'
 import { HTTP_VERBS } from '../request/httpMethods'
+import { SECOND_MS } from '../time'
 
 export const DEFAULT_RATE = 5
 export const DEFAULT_LIMIT = 300
 const NO_TAG_FILTER = { include: [], exclude: [] }
 const SEND_ID_PREFIX = 'negative'
-const MILLISECONDS = 1000
 
 const isTestable = (state, request) => HTTP_VERBS.includes(request.method) && !isSocketAddress(request.url, variableTextFor(state, request))
 
@@ -42,7 +42,7 @@ export function createNegativeRunner(execute) {
         sent += 1
         onSent(sent)
         if (!response.error) negativeFindings(variant, response).forEach((found) => onFinding({ ...found, requestId: request.id, requestName: request.name, method: request.method }))
-        await pause(MILLISECONDS / rate)
+        await pause(SECOND_MS / rate)
       }
     }
   }

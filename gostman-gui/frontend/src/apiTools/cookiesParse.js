@@ -1,3 +1,5 @@
+import { KILOBYTE, utf8ByteLength } from "../lib/byteUnits"
+
 export const MAX_COOKIE_CHARS = 262144
 export const MAX_COOKIE_COUNT = 200
 
@@ -16,9 +18,6 @@ const VALUE_OCTET = /^[\x21\x23-\x2B\x2D-\x3A\x3C-\x5B\x5D-\x7E]*$/
 const CONTROL = /(?![\t\x80-\x9F])\p{Cc}/u
 const KNOWN = new Set(["expires", "max-age", "domain", "path", "secure", "httponly", "samesite", "partitioned"])
 const PREFIX = /^(set-cookie|cookie)\s*:/i
-const encoder = new TextEncoder()
-
-const byteLength = (text) => encoder.encode(text).length
 
 const safeDecode = (value) => {
   try {
@@ -71,7 +70,7 @@ const emptyAttributes = () => ({ expires: null, maxAge: null, domain: null, path
 
 const readAttribute = (attributes, found, name, value) => {
   const lowered = name.toLowerCase()
-  if (byteLength(value) > MAX_ATTRIBUTE_BYTES) {
+  if (utf8ByteLength(value) > MAX_ATTRIBUTE_BYTES) {
     found.push(problem(LEVEL_WARN, `${name} is longer than ${MAX_ATTRIBUTE_BYTES} bytes, so browsers ignore that attribute.`))
     return
   }
@@ -167,7 +166,7 @@ function parseSetCookie(body) {
   const semicolon = body.indexOf(";")
   const pairText = semicolon < 0 ? body : body.slice(0, semicolon)
   const { name, value, unnamed } = splitPair(pairText)
-  const size = byteLength(name) + byteLength(value)
+  const size = utf8ByteLength(name) + utf8ByteLength(value)
   const attributes = emptyAttributes()
   const found = []
   if (size > MAX_PAIR_BYTES) found.push(problem(LEVEL_REJECT, `Name and value together are ${size} bytes. Over ${MAX_PAIR_BYTES} bytes, browsers ignore the whole Set-Cookie.`))
@@ -198,7 +197,7 @@ function parseSetCookie(body) {
 const parseCookieHeader = (body) => body.split(";").map((part) => part.trim()).filter(Boolean).map((part) => {
   const { name, value, unnamed } = splitPair(part)
   const decoded = safeDecode(value)
-  const size = byteLength(name) + byteLength(value)
+  const size = utf8ByteLength(name) + utf8ByteLength(value)
   const found = valueProblems(name, value, unnamed)
   if (size > MAX_PAIR_BYTES) found.push(problem(LEVEL_REJECT, `Name and value together are ${size} bytes, over the ${MAX_PAIR_BYTES} byte limit browsers store.`))
   return { source: SOURCE_COOKIE, name, value, decoded: decoded !== null && decoded !== value ? decoded : null, size, problems: found, jwt: looksLikeJwt(value) || (decoded !== null && looksLikeJwt(decoded)) }
@@ -206,7 +205,7 @@ const parseCookieHeader = (body) => body.split(";").map((part) => part.trim()).f
 
 export function parseCookies(text) {
   const source = String(text ?? "")
-  if (source.length > MAX_COOKIE_CHARS) return { cookies: [], notes: [], error: `That paste is over ${MAX_COOKIE_CHARS / 1024} KB. Paste only the cookie lines.` }
+  if (source.length > MAX_COOKIE_CHARS) return { cookies: [], notes: [], error: `That paste is over ${MAX_COOKIE_CHARS / KILOBYTE} KB. Paste only the cookie lines.` }
   const cookies = []
   const notes = []
   for (const raw of source.split(/\r\n|\r|\n/)) {

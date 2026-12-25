@@ -9,7 +9,8 @@ import { evaluateAssertionList, isActiveAssertion, titleOf } from '../scripting/
 import { responseSubject } from '../scripting/subjects'
 import { MATCH_ANY, isGroup } from './conditions'
 import { typedValue } from './declared'
-import { CONDITION_VARIABLES, SOURCE_HEADER, SOURCE_STATUS } from './model'
+import { CONDITION_VARIABLES } from './model'
+import { SOURCE_HEADER, SOURCE_STATUS } from '../request/valueSources'
 
 const RESPONSE_ROOT = 'res.body'
 

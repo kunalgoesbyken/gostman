@@ -1,7 +1,7 @@
 import { BODY_BINARY, BODY_FORM, BODY_JSON, BODY_MULTIPART, BODY_NONE, BODY_TEXT, BODY_XML } from '../request/body'
 import { isPlainObject, lookup, parseJSON, stringOr } from '../dataUtils'
 import { GRPC_METHOD } from '../grpc/grpc'
-import { placeholderSources } from '../variables/placeholders'
+import { usedVariableNames } from '../variables/variableScopes'
 import { readParamRows } from '../request/queryString'
 import { AUTH_API_KEY, AUTH_BASIC, AUTH_BEARER, AUTH_OAUTH2, GRAPHQL_METHOD, normalizeRequest } from '../request/request'
 import { isFileRow, isSentRow, parseRows } from '../request/rows'
@@ -9,6 +9,8 @@ import { isSocketURL } from '../realtime/socketUrl'
 import { stripJsonComments } from '../json/jsonc'
 import { CURL_FILE, CURL_FORM, CURL_MULTIPART, CURL_RAW, curlCommand } from './curl'
 import { REDACTED, maskHeader, maskJsonNode, maskJsonText, maskParameter, maskSecret, maskUrl } from './redaction'
+import { JSON_TYPE } from '../request/bodyMime'
+import { UNTITLED_REQUEST } from '../data/exportFields'
 
 export const PROTOCOL_HTTP = 'http'
 export const PROTOCOL_GRAPHQL = 'graphql'
@@ -21,20 +23,14 @@ const AUTHORIZATION = 'Authorization'
 const CONTENT_TYPE = 'Content-Type'
 const BEARER_PREFIX = 'Bearer'
 export const ACCESS_TOKEN = '<access token>'
-const JSON_CONTENT = 'application/json'
-const UNTITLED_REQUEST = 'Untitled request'
 const OBJECT_FIELDS = ['auth', 'options']
 const NO_AUTH = { headers: [], query: [], user: '' }
 
 const CONTENT_TYPES = {
-  [BODY_JSON]: JSON_CONTENT,
+  [BODY_JSON]: JSON_TYPE,
   [BODY_TEXT]: 'text/plain',
   [BODY_XML]: 'application/xml',
 }
-
-const VARIABLE_FIELDS = ['url', 'headers', 'queryParams', 'body', 'graphqlQuery', 'graphqlVariables', 'grpcMessage']
-const AUTH_VARIABLE_FIELDS = ['username', 'password', 'token', 'key', 'value']
-const OAUTH_VARIABLE_FIELDS = ['authUrl', 'tokenUrl', 'clientId', 'clientSecret', 'scope', 'username', 'password', 'resource', 'params']
 
 const isReadable = ([field, value]) => (
   typeof value === 'string' || (OBJECT_FIELDS.includes(field) && isPlainObject(value))
@@ -141,7 +137,7 @@ const CURL_BUILDERS = {
     return curlParts(request, request.method, body, body?.kind === CURL_RAW ? lookup(CONTENT_TYPES, request.bodyType) : '')
   },
   [PROTOCOL_GRAPHQL]: (request) => (
-    curlParts(request, POST, { kind: CURL_RAW, text: graphqlPayload(request) }, JSON_CONTENT)
+    curlParts(request, POST, { kind: CURL_RAW, text: graphqlPayload(request) }, JSON_TYPE)
   ),
 }
 
@@ -155,16 +151,4 @@ export function curlExample(request) {
   return exchange ? curlCommand(exchange) : ''
 }
 
-function variableSources(request) {
-  const { auth } = request
-  return [
-    ...VARIABLE_FIELDS.map((field) => request[field]),
-    ...AUTH_VARIABLE_FIELDS.map((field) => stringOr(auth[field])),
-    ...OAUTH_VARIABLE_FIELDS.map((field) => stringOr(auth.oauth2?.[field])),
-  ]
-}
-
-export function variablesUsed(requests) {
-  const names = requests.flatMap(variableSources).flatMap(placeholderSources).filter(Boolean)
-  return Array.from(new Set(names)).sort()
-}
+export const variablesUsed = (requests) => Array.from(usedVariableNames(requests)).filter(Boolean).sort()

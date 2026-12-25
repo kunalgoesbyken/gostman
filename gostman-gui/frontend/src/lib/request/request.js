@@ -14,7 +14,7 @@ export const AUTH_INHERIT = 'inherit'
 export const GRANT_CLIENT_CREDENTIALS = 'client_credentials'
 
 const DEFAULT_AUTH = DEFAULT_FIELDS.auth
-const DEFAULT_OAUTH2 = DEFAULT_AUTH.oauth2
+export const DEFAULT_OAUTH2 = DEFAULT_AUTH.oauth2
 const DEFAULT_OPTIONS = DEFAULT_FIELDS.options
 
 const DEFAULT_ENTRIES = Object.entries(DEFAULT_FIELDS)

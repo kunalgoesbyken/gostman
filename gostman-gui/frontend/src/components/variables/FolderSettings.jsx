@@ -38,6 +38,7 @@ import { failureState } from "../../lib/response/responseError"
 import { MAX_TIMEOUT_MS, MIN_TIMEOUT_MS, TIMEOUT_MS } from "../../lib/scripting/limits"
 import { environmentEntries, withEntries } from "../../lib/variables/variableScopes"
 import { environmentForFolder, useAppStore, variableTextFor } from "../../store/appStore"
+import { SECOND_MS } from "../../lib/time"
 
 const TAB_HEADERS = "headers"
 const TAB_AUTH = SETTINGS_AUTH_TAB
@@ -164,9 +165,7 @@ function VarsTab({ folder, isCollection, rootNote, onChange }) {
   return <Panel><FolderVariables variables={folder.variables} onChange={(variables) => onChange({ variables })} /></Panel>
 }
 
-const MS_PER_SECOND = 1000
-
-const timeLimitOf = (text) => Math.min(Math.round(Number(text) * MS_PER_SECOND) || 0, MAX_TIMEOUT_MS)
+const timeLimitOf = (text) => Math.min(Math.round(Number(text) * SECOND_MS) || 0, MAX_TIMEOUT_MS)
 
 function TimeLimitField({ value, onChange }) {
   return (
@@ -174,10 +173,10 @@ function TimeLimitField({ value, onChange }) {
       <span className="max-sm:sr-only">{TEXT.timeLimit}</span>
       <Input
         type="number"
-        min={MIN_TIMEOUT_MS / MS_PER_SECOND}
-        max={MAX_TIMEOUT_MS / MS_PER_SECOND}
-        value={value ? value / MS_PER_SECOND : ""}
-        placeholder={String(TIMEOUT_MS / MS_PER_SECOND)}
+        min={MIN_TIMEOUT_MS / SECOND_MS}
+        max={MAX_TIMEOUT_MS / SECOND_MS}
+        value={value ? value / SECOND_MS : ""}
+        placeholder={String(TIMEOUT_MS / SECOND_MS)}
         aria-label={TEXT.timeLimit}
         onChange={(event) => onChange({ scriptTimeoutMs: timeLimitOf(event.target.value) })}
         className="w-20"

@@ -4,6 +4,7 @@ import { APP_TEXT } from "../../lib/appText"
 import { useIsMaximised } from "../../hooks/useIsMaximised"
 import { useWindowFrame } from "../../hooks/useWindowFrame"
 import { HOVER_TEXT } from "../ui/interactive"
+import { PRIMARY_BUTTON } from "../../hooks/usePointerDrag"
 
 const EDGES = [
   { edge: "n-resize", className: "inset-x-3 top-0 h-1.5 cursor-n-resize" },
@@ -17,7 +18,7 @@ const EDGES = [
 ]
 
 const startResize = (edge) => (event) => {
-  if (event.button !== 0) return
+  if (event.button !== PRIMARY_BUTTON) return
   event.preventDefault()
   event.stopPropagation()
   resizeWindowFrom(edge)

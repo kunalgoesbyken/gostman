@@ -18,6 +18,7 @@ import {
 import { SCRIPT_POST, SCRIPT_PRE, taskById } from "../../lib/ai/tasks"
 import { cn } from "../../lib/utils"
 import { HOVER_FILL } from "../ui/interactive"
+import { utf8ByteLength } from "../../lib/byteUnits"
 
 const AI_WINDOW = toolWindow("ai")
 
@@ -63,7 +64,7 @@ function InputStage({ task, dialog, actions }) {
 
 function PreviewStage({ dialog, host, skipNextTime, onSkipChange }) {
   const { scrubbed, tokens, includeValues } = dialog.preview
-  const bytes = new TextEncoder().encode(scrubbed.system + scrubbed.user).length
+  const bytes = utf8ByteLength(scrubbed.system + scrubbed.user)
   return (
     <div className="flex flex-col gap-3">
       <DialogNote icon={ShieldCheck}>{AI_TEXT.previewNote(host, formatBytes(bytes), tokens, includeValues)}</DialogNote>

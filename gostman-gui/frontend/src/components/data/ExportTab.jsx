@@ -24,10 +24,10 @@ import {
   exportToMarkdown,
   exportToPostman,
 } from "../../lib/data/importExport"
+import { JSON_TYPE } from "../../lib/request/bodyMime"
 
 const PREVIEW_LIMIT = 20000
 const FILE_BASE_NAME = "gostman-export"
-const JSON_MIME = "application/json"
 const ZIP_MIME = "application/zip"
 const BACKUP_FORMAT = "gostman"
 const ALL_COLLECTIONS = ""
@@ -45,14 +45,14 @@ const exportFormats = () => [
     value: BACKUP_FORMAT,
     ...EXPORT_TEXT.formats.gostman,
     extension: "json",
-    mime: JSON_MIME,
+    mime: JSON_TYPE,
     build: ({ requests, folders, environments, settings, collectionVariables, sharedOrder, globals, flows }) => toJSON(exportToGostman(requests, folders, environments, settings, collectionVariables, sharedOrder, globals, flows)),
   },
   {
     value: "postman",
     ...EXPORT_TEXT.formats.postman,
     extension: "postman_collection.json",
-    mime: JSON_MIME,
+    mime: JSON_TYPE,
     adapt: "postman",
     redactsSecrets: true,
     build: ({ requests, folders, variables, settings, sharedOrder }) => toJSON(exportToPostman(requests, folders, { variables, settings, sharedOrder })),
@@ -61,7 +61,7 @@ const exportFormats = () => [
     value: "openapi-json",
     ...EXPORT_TEXT.formats.openapiJson,
     extension: "openapi.json",
-    mime: JSON_MIME,
+    mime: JSON_TYPE,
     backend: "openapi",
   },
   {
@@ -91,7 +91,7 @@ const exportFormats = () => [
 const backendFormats = () => [
   { value: "bruno", ...EXPORT_TEXT.formats.bruno, mime: ZIP_MIME, backend: "bruno" },
   { value: "curl", ...EXPORT_TEXT.formats.curl, fileName: "requests.sh", mime: "text/x-shellscript", backend: "curl" },
-  { value: "har", ...EXPORT_TEXT.formats.har, fileName: "requests.har", mime: JSON_MIME, backend: "har" },
+  { value: "har", ...EXPORT_TEXT.formats.har, fileName: "requests.har", mime: JSON_TYPE, backend: "har" },
   { value: "http", ...EXPORT_TEXT.formats.http, fileName: "requests.http", mime: "text/plain", backend: "http" },
   { value: "hurl", ...EXPORT_TEXT.formats.hurl, fileName: "requests.hurl", mime: "text/plain", backend: "hurl" },
 ]

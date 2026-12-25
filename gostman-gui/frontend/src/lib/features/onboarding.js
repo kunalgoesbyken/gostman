@@ -2,9 +2,7 @@ import { callsOf } from '../response/callHistory'
 import { isSampleRequest } from './samples'
 import { isActiveAssertion, parseAssertions } from '../scripting/assertions'
 import { readStoredJSON, writeStored } from '../storage/storage'
-import { sourceName } from '../variables/callNames'
-import { findReferences } from '../variables/variables'
-import { asText, environmentEntries } from '../variables/variableScopes'
+import { asText, environmentEntries, usedVariableNames } from '../variables/variableScopes'
 
 const STORAGE_KEY = 'gostman.onboarding'
 
@@ -16,7 +14,6 @@ export const STEP_RUN = 'run'
 export const STEP_EXPLORE = 'explore'
 
 const RETIRED_SAMPLE_REQUEST_ID = '1'
-const PLACEHOLDER_OPEN = '{{'
 
 const isOwnRequest = (request) => request.id !== RETIRED_SAMPLE_REQUEST_ID && !isSampleRequest(request)
 
@@ -31,19 +28,10 @@ function setVariableNames(state) {
   return new Set(holders.flatMap((holder) => environmentEntries(holder).filter(isSet).map((entry) => entry.name)))
 }
 
-const collectNames = (value, found) => {
-  if (typeof value === 'string') {
-    if (value.includes(PLACEHOLDER_OPEN)) findReferences(value).forEach((reference) => found.add(sourceName(reference.name)))
-  } else if (value !== null && typeof value === 'object') {
-    Object.values(value).forEach((inner) => collectNames(inner, found))
-  }
-  return found
-}
-
 const namesByRequest = new WeakMap()
 
 const namesIn = (request) => {
-  if (!namesByRequest.has(request)) namesByRequest.set(request, collectNames(request, new Set()))
+  if (!namesByRequest.has(request)) namesByRequest.set(request, usedVariableNames(request))
   return namesByRequest.get(request)
 }
 

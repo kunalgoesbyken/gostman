@@ -1,4 +1,5 @@
-const SCHEME_SEPARATOR = '://'
+import { SCHEME_SEPARATOR } from '../webAddress'
+
 const AUTHORITY_END = ['/', '?', '#']
 
 export const USERINFO_END = '@'

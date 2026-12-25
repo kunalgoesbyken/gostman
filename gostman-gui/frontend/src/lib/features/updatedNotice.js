@@ -1,12 +1,13 @@
 import { ABOUT_TEXT } from '../aboutText'
-import { RELEASES_URL, openLink } from '../about'
+import { openLink } from '../about'
+import { ALL_RELEASES_URL } from '../siteLinks'
 import { APP_VERSION } from '../appVersion'
 import { releasesBetween } from './releaseNotes'
 import { writeSeenVersion } from '../storage/storage'
 import { compareVersions, isValidVersion } from './versions'
 import { isDesktopShell } from '../shell/windowControls'
 
-export const releaseNotesUrl = (version) => `${RELEASES_URL}/tag/v${version}`
+export const releaseNotesUrl = (version) => `${ALL_RELEASES_URL}/tag/v${version}`
 
 export function updatedNotice(seen, current = APP_VERSION) {
   if (!isDesktopShell() || !isValidVersion(seen) || !isValidVersion(current)) return null

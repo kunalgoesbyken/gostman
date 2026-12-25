@@ -1,5 +1,5 @@
 import { docPath } from "../docs/manifest.js"
-import { RELEASES_URL } from "../lib/siteLinks.js"
+import { REPOSITORY, RELEASES_URL, SITE_HOST, WEB_APP_ADDRESS } from "../lib/siteLinks.js"
 import { GO_INSTALL_COMMAND, HOMEBREW_CLI_COMMAND, INSTALL_PS1_COMMAND, INSTALL_SH_COMMAND, SCOOP_BUCKET_COMMAND, SCOOP_CLI_COMMAND, TUI_COMMAND } from "../lib/storage/cliInstall.js"
 
 const POSTMAN_SCRIPTS_ON_IMPORT = "Common pm.* script calls are rewritten to Gostman's script API on import, and the import summary lists the lines that need rewriting by hand."
@@ -137,7 +137,7 @@ export const guidePages = [
       entries: [
         { question: "Can I use Postman without an account?", answer: "Only in part. The lightweight API Client in Postman's desktop app sends requests without an account, but saving to collections and using environments and variables need a workspace, and so an account. Gostman needs no account for any of it, in the browser or on the desktop." },
         { question: "Is there a free Postman alternative with no account and a CLI for CI?", answer: "Yes. Gostman needs no account, and gostman run runs a collection in CI from one binary, with JUnit, JSON or HTML reports and a non-zero exit code when a check fails. There is a GitHub Action and a Docker image." },
-        { question: "Does it work both in the browser and as a desktop app?", answer: "Yes. The web app at gostman.com/web needs no install or sign-in, and the desktop app runs on Windows, macOS and Linux. The web app relays requests through a hosted proxy, so for localhost use the desktop app or gostman relay." },
+        { question: "Does it work both in the browser and as a desktop app?", answer: `Yes. The web app at ${WEB_APP_ADDRESS} needs no install or sign-in, and the desktop app runs on Windows, macOS and Linux. The web app relays requests through a hosted proxy, so for localhost use the desktop app or gostman relay.` },
         { question: "Can I import my Postman collections and scripts?", answer: `Yes, collections, environments and globals, in the app or with gostman import. ${POSTMAN_SCRIPTS_ON_IMPORT}` },
         { question: "Where are my collections stored?", answer: "On your computer. A folder workspace keeps one YAML file per request, so you can commit it next to your code. The web app keeps its data in your browser. There is no Gostman cloud and no account, so collections are never synced anywhere you did not choose." },
         { question: "Is it really free?", answer: "Yes. Gostman is MIT licensed, with no account, no paid tier and no licence key, so every feature in the docs is in the download." },
@@ -179,7 +179,7 @@ export const guidePages = [
     faq: {
       heading: "Questions about API tests in CI",
       entries: [
-        { question: "Is there a Newman alternative that doesn't need Node.js?", answer: "Yes. gostman run is a single binary with no Node.js or npm. It runs a collection with its scripts and checks, and there is a GitHub Action (kunalgoesbyken/gostman) and a Docker image (ghcr.io/kunalgoesbyken/gostman)." },
+        { question: "Is there a Newman alternative that doesn't need Node.js?", answer: `Yes. gostman run is a single binary with no Node.js or npm. It runs a collection with its scripts and checks, and there is a GitHub Action (${REPOSITORY}) and a Docker image (ghcr.io/${REPOSITORY}).` },
         { question: "Can I run my Postman collection with it?", answer: "Yes, after one import: gostman import postman_collection.json --out orders-api writes a folder, and gostman run orders-api runs it. Commit the folder so the pipeline runs the same requests you edit in the app." },
         { question: "Which reports does it write?", answer: "Text in the job log, plus JUnit, JSON or HTML files with --reporter and --output. The GitHub Action can also write a job summary and a pull request comment." },
         { question: "How do I pass API tokens without committing them?", answer: "Keep the token in a CI secret and pass it with --var-from-env API_TOKEN. Add --redact so its value shows as {{API_TOKEN}} in every report." },
@@ -680,7 +680,7 @@ export const guidePages = [
       {
         heading: "Send your first request",
         steps: [
-          { title: "Open gostman.com/web.", text: "The web app opens on a request tab. There is no sign-in screen, and nothing is installed." },
+          { title: `Open ${WEB_APP_ADDRESS}.`, text: "The web app opens on a request tab. There is no sign-in screen, and nothing is installed." },
           { title: "Paste a URL or a curl command.", text: "A curl command pasted into the address bar fills in the method, URL, headers, body, basic auth, cookies and timeout. Copy as cURL from Chrome, Edge and Firefox pastes as it was copied, in the bash and the Windows form." },
           { title: "Add headers, auth and a body.", text: "Bodies can be JSON, text, XML, SOAP, URL-encoded form, multipart or a file. Auth covers Bearer, Basic, API key and OAuth 2." },
           { title: "Press Send and read the response.", text: "The status, time and size sit above the body. JSON is shown as a tree you can filter with JSONPath, next to the headers, cookies and a timeline of the exchange." },
@@ -701,7 +701,7 @@ export const guidePages = [
       {
         heading: "Where your data is kept",
         paragraphs: [
-          "Collections and environments are kept in your browser's IndexedDB, not on a server. Clearing the site data for gostman.com deletes them, so export a collection, or use the desktop app or a folder in Git, for anything you want to keep.",
+          `Collections and environments are kept in your browser's IndexedDB, not on a server. Clearing the site data for ${SITE_HOST} deletes them, so export a collection, or use the desktop app or a folder in Git, for anything you want to keep.`,
           "Browsers cannot call most APIs directly, so each request goes through a small hosted relay. It sends your request and returns the answer, and stores neither; its code is open source. WebSocket connections go straight from your browser.",
           "Responses larger than 3 MB are cut off in the web app. The desktop app reads up to 50 MB.",
         ],
@@ -725,7 +725,7 @@ export const guidePages = [
     faq: {
       heading: "Questions about testing APIs online",
       entries: [
-        { question: "Do I need an account to test an API online?", answer: "No. Gostman has no accounts at all. Open gostman.com/web, paste a URL and press Send." },
+        { question: "Do I need an account to test an API online?", answer: `No. Gostman has no accounts at all. Open ${WEB_APP_ADDRESS}, paste a URL and press Send.` },
         { question: "Is the online API tester free?", answer: "Yes. Gostman is open source and every feature is free, in the browser, the desktop app and the command line." },
         { question: "Can I test a localhost API from the browser?", answer: "Not through the hosted relay, which cannot reach localhost or private addresses. Start gostman relay on your computer and choose it in Preferences, or use the desktop app." },
         { question: "Does the relay store my requests or tokens?", answer: "No. It sends the request and returns the answer and keeps neither. Vercel, which hosts it, keeps standard request logs such as the time, path, status and IP address, but not the request body. If you would rather nothing passed through a third party, use a local relay or the desktop app." },
@@ -797,7 +797,7 @@ export const guidePages = [
       heading: "Questions about the gRPC client",
       entries: [
         { question: "Is there a gRPC client with a GUI, not just grpcurl?", answer: "Yes. Gostman is a graphical gRPC client: pick a service and method from a list, edit the JSON message, set metadata and read the status and headers in the same window. It runs in the browser and as a desktop app, and the saved calls also run from the command line in CI." },
-        { question: "Can I call a gRPC API from the browser?", answer: "Yes. The web app at gostman.com/web calls gRPC servers through its hosted relay, with reflection or .proto files. The relay cannot reach localhost or private addresses, so use the desktop app or gostman relay for those." },
+        { question: "Can I call a gRPC API from the browser?", answer: `Yes. The web app at ${WEB_APP_ADDRESS} calls gRPC servers through its hosted relay, with reflection or .proto files. The relay cannot reach localhost or private addresses, so use the desktop app or gostman relay for those.` },
         { question: "Does it work when server reflection is turned off?", answer: "Yes. Add the .proto files, or a whole folder of them, and Gostman compiles them and lists the services. Imports resolve by path inside the folder." },
         { question: "Does Gostman support bidirectional streaming?", answer: "Yes. In the desktop app, Open stream keeps the call open, so you can read a reply and then send the next message. In the web app and in gostman run the messages you write as a JSON array are sent up front, and the replies are shown together when the stream ends." },
         { question: "How do I send auth tokens and metadata?", answer: "Request headers are sent as gRPC metadata, with keys lower-cased, and the Auth tab adds Bearer, Basic or API key auth as it does for HTTP." },
@@ -874,7 +874,7 @@ export const guidePages = [
     faq: {
       heading: "Questions about the WebSocket client",
       entries: [
-        { question: "Can I test a WebSocket online without installing anything?", answer: "Yes. Open gostman.com/web, enter a ws:// or wss:// URL and select Connect. The connection goes straight from your browser, not through a server." },
+        { question: "Can I test a WebSocket online without installing anything?", answer: `Yes. Open ${WEB_APP_ADDRESS}, enter a ws:// or wss:// URL and select Connect. The connection goes straight from your browser, not through a server.` },
         { question: "Can I send an Authorization header on a WebSocket?", answer: "In the desktop app, yes: it sends every header. In the browser only Sec-WebSocket-Protocol can be set, because browsers do not allow other headers on a WebSocket. Socket.IO servers can read a token from the Auth payload instead." },
         { question: "Does it support Socket.IO?", answer: "Yes, Socket.IO 3 and 4, with namespaces, a custom path, an auth payload, events and acknowledgements." },
         { question: "Can it connect to an MQTT broker?", answer: "Yes, with MQTT 3.1.1. The web app reaches brokers over ws:// and wss://. The desktop app also connects over TCP, with mqtt:// on port 1883 and mqtts:// on port 8883." },
@@ -935,7 +935,7 @@ export const guidePages = [
     faq: {
       heading: "Questions about the GraphQL client",
       entries: [
-        { question: "Can I use it as an online GraphQL playground?", answer: "Yes. Open gostman.com/web, choose GRAPHQL, enter the endpoint and send. There is no account and nothing to install." },
+        { question: "Can I use it as an online GraphQL playground?", answer: `Yes. Open ${WEB_APP_ADDRESS}, choose GRAPHQL, enter the endpoint and send. There is no account and nothing to install.` },
         { question: "How does the schema browser get the schema?", answer: "It sends an introspection query with the request's own URL, headers and auth, so it works with APIs that need a token. A server with introspection turned off returns no schema." },
         { question: "Does it support subscriptions?", answer: "Yes, over WebSocket with the graphql-transport-ws protocol, or as server-sent events. The older subscriptions-transport-ws protocol is not supported." },
         { question: "Can I upload files to a GraphQL API?", answer: "Yes, with the GraphQL multipart request spec, from the Files tab. In the web app files are limited to 3 MB." },
@@ -1004,7 +1004,7 @@ export const guidePages = [
       heading: "Questions about testing MCP servers",
       entries: [
         { question: "How do I test my MCP server, call its tools and run checks in CI?", answer: "Load the server in Gostman, call its tools, read resources and get prompts, then save the calls in a collection with checks such as res.body.isError is false. gostman run sends them in CI, and a tool error fails the run and appears in JUnit reports with the tool's text." },
-        { question: "Can I test a remote MCP server in the browser?", answer: "Yes. The web app at gostman.com/web loads Streamable HTTP servers, calls their tools and signs in with OAuth through a pop-up. Local stdio servers need the desktop app." },
+        { question: "Can I test a remote MCP server in the browser?", answer: `Yes. The web app at ${WEB_APP_ADDRESS} loads Streamable HTTP servers, calls their tools and signs in with OAuth through a pop-up. Local stdio servers need the desktop app.` },
         { question: "Which MCP versions does it support?", answer: "MCP 2026-07-28, and the earlier revisions that start with an initialize handshake: 2025-11-25, 2025-06-18, 2025-03-26 and 2024-11-05. Gostman probes with server/discover and falls back to initialize." },
         { question: "Does it use an AI model to check my tools?", answer: "No. The checks on tool definitions are fixed rules, and nothing is sent to a model." },
         { question: "How is this different from Gostman's own MCP server?", answer: "This page is about testing your MCP server. gostman mcp is the other direction: it lets a coding agent call your API through your collection." },
@@ -1022,14 +1022,14 @@ export const guidePages = [
     title: "Open a Postman collection without an account | Gostman",
     description: "Postman needs a sign-in to save or open collections. Open the exported file in your browser instead, with no account: requests, folders, environments and tests come across.",
     heading: "Open a Postman collection without an account",
-    intro: "You have a Postman collection file and no Postman account, or no wish to sign in. Drop the file into gostman.com/web and send its requests. There is nothing to install and no sign-up.",
+    intro: `You have a Postman collection file and no Postman account, or no wish to sign in. Drop the file into ${WEB_APP_ADDRESS} and send its requests. There is nothing to install and no sign-up.`,
     brands: ["postman"],
     sections: [
       {
         heading: "Open the collection",
         steps: [
           { title: "Get the collection as a file.", text: "It is a .json file, often named something.postman_collection.json. If a colleague has the collection in Postman, they can export it from the collection's menu as Collection v2.1." },
-          { title: "Open gostman.com/web and choose Import.", text: "Drop the collection file, and the environment file if you have one, at the same time." },
+          { title: `Open ${WEB_APP_ADDRESS} and choose Import.`, text: "Drop the collection file, and the environment file if you have one, at the same time." },
           { title: "Read the summary.", text: "It counts the requests, folders and environments and lists any script line that needs a look before you accept the import." },
           { title: "Pick the environment and press Send.", text: "Fill in the values the export left out, such as tokens. Postman tests run as checks on every send." },
         ],
@@ -1100,7 +1100,7 @@ export const guidePages = [
       },
       {
         heading: "In the app",
-        paragraphs: ["Import the collection, open Run requests, choose the data file and start the run. This works in the desktop app and at gostman.com/web, with no sign-in. JSON and Excel (.xlsx) files work as well as CSV."],
+        paragraphs: [`Import the collection, open Run requests, choose the data file and start the run. This works in the desktop app and at ${WEB_APP_ADDRESS}, with no sign-in. JSON and Excel (.xlsx) files work as well as CSV.`],
         shot: { file: "screenshots/runner-select.webp", alt: "The Run requests window of Gostman with the requests of a collection selected before a run" },
       },
       {
@@ -1199,7 +1199,7 @@ export const guidePages = [
       {
         heading: "Install",
         paragraphs: [
-          "Download the gostman-cli archive for your platform from the releases page, or install it with go install github.com/kunalgoesbyken/gostman/cmd/gostman@latest.",
+          `Download the gostman-cli archive for your platform from the releases page, or install it with ${GO_INSTALL_COMMAND}.`,
           "Gostman is a free, open source API client with no account and no paid tier.",
         ],
       },

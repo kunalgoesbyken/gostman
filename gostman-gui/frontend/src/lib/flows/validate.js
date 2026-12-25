@@ -6,6 +6,7 @@ import {
   BRANCH_KINDS, CONDITION_RESPONSE, END_TARGET, MAX_FLOW_DEPTH, STEP_FLOW, STEP_FOR_EACH, STEP_IF, STEP_KINDS, STEP_PARALLEL, STEP_REPEAT,
   STEP_REQUEST, STEP_SET, STEP_SWITCH, casePosition, indexSteps, isBranch, isCaseField, loopsAround, normalizeFlow, targetsOf, walkSteps,
 } from './model'
+import { PLACEHOLDER_OPEN } from '../variables/placeholders'
 
 const PATH_SEPARATOR = '/'
 const REACH_FINE = 'fine'
@@ -189,7 +190,7 @@ function stepProblems(step, scope) {
   return [...own, ...branch, ...(branch.length > 0 ? [] : targetProblems(scope.index, step))]
 }
 
-const hasPlaceholder = (template) => template.includes('{{')
+const hasPlaceholder = (template) => template.includes(PLACEHOLDER_OPEN)
 
 const isInput = (declared) => declared.input === true
 

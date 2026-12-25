@@ -6,6 +6,7 @@ import { USERINFO_END, splitUserinfo } from '../request/urlUserinfo'
 import { textBody } from '../response/response'
 import { isSensitiveName } from '../secrets/sensitiveNames'
 import { isSecretEntry } from '../variables/variableScopes'
+import { PLACEHOLDER_OPEN } from '../variables/placeholders'
 
 const MASK = '{{redacted}}'
 
@@ -13,11 +14,10 @@ const BODY_EXCERPT_BYTES = 4096
 const REQUEST_BODY_BYTES = 6144
 const SHAPE_DEPTH = 6
 const SHAPE_KEYS = 40
-const TEMPLATE_OPEN = '{{'
 const ROW_BODIES = ['form', 'multipart']
 const BODY_BINARY = 'binary'
 
-const isTemplate = (value) => String(value).includes(TEMPLATE_OPEN)
+const isTemplate = (value) => String(value).includes(PLACEHOLDER_OPEN)
 
 const maskedValue = (name, value) => (isSensitiveName(name) && !isTemplate(value) && value !== '' ? MASK : value)
 

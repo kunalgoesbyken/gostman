@@ -3,6 +3,8 @@ import { SIGN_IN_ERROR, errorMessageOf, resultFailure } from '../response/respon
 import { OAUTH_TEXT } from './oauthText'
 import { findReferences } from '../variables/variables'
 import { SAFE_METHODS } from '../request/httpMethods'
+import { STATUS_UNAUTHORIZED } from '../request/httpStatus'
+import { SECOND_MS } from '../time'
 
 export const GRANT_PASSWORD = 'password'
 export const GRANT_AUTHORIZATION_CODE = 'authorization_code'
@@ -20,9 +22,7 @@ export const GRANTS = [
 const EXPIRY_MARGIN_MS = 30_000
 const SLOW_DOWN_MS = 5_000
 const DEVICE_LIFETIME_MS = 900_000
-const SECOND_MS = 1_000
 const RENEWAL_SHARE_MS = 30_000
-const UNAUTHORIZED = 401
 const CHALLENGE_HEADER = 'www-authenticate'
 const REPEATABLE_METHODS = [...SAFE_METHODS, 'TRACE', 'PUT', 'DELETE']
 
@@ -46,7 +46,7 @@ export const isTokenFresh = (config, now = Date.now()) => (
   sentToken(config) !== '' && (config.expiresAt === 0 || config.expiresAt - EXPIRY_MARGIN_MS > now)
 )
 
-const TOKEN_FIELDS = ['accessToken', 'refreshToken', 'idToken', 'expiresAt', 'tokenEnvironment']
+export const TOKEN_FIELDS = ['accessToken', 'refreshToken', 'idToken', 'expiresAt', 'tokenEnvironment']
 
 export const tokenFieldsOf = (config) => Object.fromEntries(TOKEN_FIELDS.map((field) => [field, config[field]]))
 
@@ -186,7 +186,7 @@ const isChallenged = (response) => response.headers.some(({ key }) => key.toLowe
 export const isRefusedToken = (request, response) => (
   request.auth.type === AUTH_OAUTH2
   && !response.error
-  && response.statusCode === UNAUTHORIZED
+  && response.statusCode === STATUS_UNAUTHORIZED
   && (request.auth.oauth2.refreshToken !== '' || !needsSignIn(request.auth.oauth2))
   && (REPEATABLE_METHODS.includes(request.method.toUpperCase()) || isChallenged(response))
 )

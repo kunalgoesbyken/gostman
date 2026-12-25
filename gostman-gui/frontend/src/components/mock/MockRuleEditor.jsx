@@ -10,8 +10,9 @@ import { Textarea } from "../ui/textarea"
 import { MethodTag } from "../request/MethodTag"
 import { HTTP_VERBS } from "../../lib/request/httpMethods"
 import { MockBehaviorFields, NumberInput } from "./MockBehaviorFields"
-import { FIELD_BODY, FIELD_HEADER, FIELD_PARAM, FIELD_QUERY, OP_CONTAINS, OP_EQUALS, OP_EXISTS, emptyCondition, emptyDataLookup, headersToText, keepData, textToHeaders, toCount, toStatus } from "../../lib/mock/mockServer"
+import { FIELD_BODY, FIELD_HEADER, FIELD_PARAM, FIELD_QUERY, OP_CONTAINS, OP_EQUALS, OP_EXISTS, emptyCondition, emptyDataLookup, headersToText, keepData, textToHeaders, toStatus } from "../../lib/mock/mockServer"
 import { MOCK_TEXT } from "../../lib/mock/mockText"
+import { wholeNumber } from "../../lib/wholeNumber"
 
 const FIELDS = [FIELD_QUERY, FIELD_HEADER, FIELD_BODY]
 const DATA_FIELDS = [FIELD_PARAM, FIELD_QUERY, FIELD_HEADER, FIELD_BODY]
@@ -120,7 +121,7 @@ function RuleForm({ rule, onChange }) {
           <NumberInput label={MOCK_TEXT.status} value={rule.status} convert={toStatus} placeholder={MOCK_TEXT.statusPlaceholder} onChange={(status) => onChange({ status })} />
         </Field>
         <Field label={MOCK_TEXT.nth}>
-          <NumberInput label={MOCK_TEXT.nth} value={rule.nth} convert={toCount} placeholder={MOCK_TEXT.nthPlaceholder} onChange={(nth) => onChange({ nth })} />
+          <NumberInput label={MOCK_TEXT.nth} value={rule.nth} convert={wholeNumber} placeholder={MOCK_TEXT.nthPlaceholder} onChange={(nth) => onChange({ nth })} />
         </Field>
       </div>
       <SectionLabel>{MOCK_TEXT.headersLabel}</SectionLabel>

@@ -1,16 +1,16 @@
-import { base64ToBytes, textToBase64 } from '../base64'
+import { ENCODING_BASE64, ENCODING_UTF8, base64ToBytes, textToBase64 } from '../base64'
 import { MCP_OK, MCP_PROTOCOL } from '../mcp/mcp'
 import { withoutBom } from '../json/bom'
 import { isLinesType, looksLikeLines, readLines } from '../json/jsonLines'
 import { LARGE_BODY_CHARS } from './largeText'
 import { ERROR_TITLES_TEXT } from './responseText'
+import { statusFamily } from '../request/httpStatus'
+import { JSON_TYPE } from '../request/bodyMime'
 
-const ENCODING_BASE64 = 'base64'
 const FALLBACK_MIME = 'application/octet-stream'
 const FALLBACK_FILE_NAME = 'response'
 const UNSAFE_FILE_NAME_CHARACTERS = /[/:*?"<>|]/g
 const JSON_START = /^\s*[[{]/
-const JSON_TYPE = 'application/json'
 const JSON_LABEL = 'json'
 const GRPC_PROTOCOL = 'grpc'
 const GRPC_OK = 0
@@ -20,7 +20,7 @@ export const XML_TYPES = ['text/xml', 'application/xml', 'application/soap+xml']
 const SCRIPTABLE_IMAGE = 'image/svg+xml'
 
 const FILE_EXTENSIONS = {
-  'application/json': 'json',
+  [JSON_TYPE]: 'json',
   'application/pdf': 'pdf',
   'application/xml': 'xml',
   'application/zip': 'zip',
@@ -68,7 +68,7 @@ export function failureResponse(kind, message) {
     headers: [],
     cookies: [],
     body: message,
-    bodyEncoding: 'utf8',
+    bodyEncoding: ENCODING_UTF8,
     contentType: '',
     size: 0,
     durationMs: 0,
@@ -223,11 +223,7 @@ const mcpVariant = (status) => (status === MCP_OK ? 'success' : 'clientError')
 export function statusVariant({ statusCode, status, protocol }) {
   if (protocol === GRPC_PROTOCOL) return grpcVariant(statusCode)
   if (protocol === MCP_PROTOCOL) return mcpVariant(status)
-  if (statusCode >= 500) return 'serverError'
-  if (statusCode >= 400) return 'clientError'
-  if (statusCode >= 300) return 'redirect'
-  if (statusCode >= 200) return 'success'
-  return 'default'
+  return statusFamily(statusCode) ?? 'default'
 }
 
 export function findHeader(headers, name) {

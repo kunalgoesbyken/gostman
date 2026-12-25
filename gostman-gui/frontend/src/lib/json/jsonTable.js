@@ -1,6 +1,7 @@
 import { isExactNumber, keysInOrder, stringifyExact } from './exactJson'
 import { csvDocument, sheetLine } from '../response/csv'
 import { naturalCompare } from '../i18n/format'
+import { isPlainObject } from '../dataUtils'
 
 export const MAX_TABLE_COLUMNS = 100
 export const MAX_TABLE_CELLS = 3_000_000
@@ -17,8 +18,6 @@ const MAX_LIST_VISITS = 100_000
 const ELLIPSIS = '…'
 const INTEGER = /^-?\d+$/u
 const CELL_SEPARATOR = '\u0000'
-
-const isRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value) && !isExactNumber(value)
 
 const isHighSurrogate = (code) => code >= 0xd800 && code <= 0xdbff
 
@@ -56,9 +55,9 @@ function findLists(root) {
     const { value, path, depth } = queue[at]
     visits += 1
     if (Array.isArray(value)) {
-      const count = value.filter(isRecord).length
+      const count = value.filter(isPlainObject).length
       if (count > 0) lists.push({ path, depth, count, length: value.length })
-    } else if (isRecord(value) && depth < MAX_LIST_DEPTH) {
+    } else if (isPlainObject(value) && depth < MAX_LIST_DEPTH) {
       for (const key of keysInOrder(value)) queue.push({ value: value[key], path: [...path, key], depth: depth + 1 })
     }
   }
@@ -67,7 +66,7 @@ function findLists(root) {
 
 function openTable(root, list) {
   const items = valueAt(root, list.path)
-  const rows = items.filter(isRecord)
+  const rows = items.filter(isPlainObject)
   const everyKey = new Set()
   for (const row of rows) for (const key of keysInOrder(row)) everyKey.add(key)
   const limit = Math.max(1, Math.min(MAX_TABLE_COLUMNS, Math.floor(MAX_TABLE_CELLS / rows.length)))

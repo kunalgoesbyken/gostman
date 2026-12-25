@@ -1,12 +1,11 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { BLOCK_AXIS, clamp, defaultResponseShare, forgetResponseShare, INLINE_AXIS, rememberResponseShare, rememberedResponseShare } from "../../lib/shell/layout"
 import { isRtl } from "../../lib/shell/direction"
+import { PRIMARY_BUTTON } from "../usePointerDrag"
 
 const KEY_SHARE_STEP = 5
 
 const KEY_SHARE_SIGNS = { [BLOCK_AXIS]: { ArrowUp: 1, ArrowDown: -1 }, [INLINE_AXIS]: { ArrowLeft: 1, ArrowRight: -1 } }
-
-const PRIMARY_BUTTON = 0
 
 export const isInline = (axis) => axis === INLINE_AXIS
 

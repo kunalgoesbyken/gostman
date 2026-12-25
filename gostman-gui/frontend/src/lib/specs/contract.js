@@ -2,14 +2,14 @@ import { CONTRACT_TEXT } from '../request/checksText'
 import { parseJSON } from '../dataUtils'
 import { schemaMismatches } from '../json/jsonSchema'
 import { textBody } from '../response/response'
+import { SCHEME_SEPARATOR } from '../webAddress'
+import { isJsonMime, mimeEssence } from '../request/bodyMime'
+import { OPENAPI_METHODS, OPENAPI_QUERY_METHOD } from '../request/httpMethods'
 
 export const CONTRACT_KIND = 'contract'
 
-const HTTP_METHODS = ['GET', 'PUT', 'POST', 'DELETE', 'OPTIONS', 'HEAD', 'PATCH', 'TRACE', 'QUERY']
-const SCHEME_MARK = '://'
+const CONTRACT_METHODS = [...OPENAPI_METHODS, OPENAPI_QUERY_METHOD].map((method) => method.toUpperCase())
 const ANY_TYPE = '*/*'
-const JSON_TYPE = 'application/json'
-const JSON_SUFFIX = '+json'
 const DEFAULT_RESPONSE = 'default'
 const HEAD_METHOD = 'HEAD'
 const NO_OPERATION = { operation: null, note: '' }
@@ -25,8 +25,8 @@ function decodeSegment(segment) {
 
 function pathOf(address) {
   const text = String(address ?? '').split(/[?#]/)[0]
-  const scheme = text.indexOf(SCHEME_MARK)
-  const start = scheme >= 0 ? text.indexOf('/', scheme + SCHEME_MARK.length) : text.indexOf('/')
+  const scheme = text.indexOf(SCHEME_SEPARATOR)
+  const start = scheme >= 0 ? text.indexOf('/', scheme + SCHEME_SEPARATOR.length) : text.indexOf('/')
   return start < 0 ? '/' : text.slice(start)
 }
 
@@ -67,7 +67,7 @@ const isBetter = (score, best) => {
 
 export function findOperation(contract, method, address) {
   const verb = String(method || '').toUpperCase()
-  if (!HTTP_METHODS.includes(verb)) return NO_OPERATION
+  if (!CONTRACT_METHODS.includes(verb)) return NO_OPERATION
   const path = pathOf(address)
   const segments = segmentsOf(path)
   const bases = contract.basePaths?.length ? contract.basePaths : ['']
@@ -78,10 +78,6 @@ export function findOperation(contract, method, address) {
   }
   return best ? { operation: best.operation, note: '' } : { operation: null, note: CONTRACT_TEXT.unmatched(verb, path) }
 }
-
-const bareType = (value) => String(value || '').split(';')[0].trim().toLowerCase()
-
-const isJsonType = (type) => type === JSON_TYPE || type.endsWith(JSON_SUFFIX)
 
 export function documentedCode(codes, status) {
   const family = `${Math.floor(status / 100)}xx`
@@ -97,8 +93,8 @@ function documentedResponse(responses, status) {
 
 function documentedType(types, actual) {
   const family = `${actual.split('/')[0]}/*`
-  return types.find((type) => bareType(type) === actual)
-    ?? types.find((type) => bareType(type) === family)
+  return types.find((type) => mimeEssence(type) === actual)
+    ?? types.find((type) => mimeEssence(type) === family)
     ?? types.find((type) => type === ANY_TYPE)
 }
 
@@ -121,14 +117,14 @@ export function contractChecks(operation, root, response) {
   const statusResult = result(CONTRACT_TEXT.status(status, operation.key), entry ? '' : CONTRACT_TEXT.statusMissing(Object.keys(responses)))
   const content = entry?.content || {}
   const types = Object.keys(content)
-  const actual = bareType(response.contentType)
+  const actual = mimeEssence(response.contentType)
   const text = textBody(response)
   if (types.length === 0 || (actual === '' && text === '')) return [statusResult]
   const documented = documentedType(types, actual)
   const typeResult = result(CONTRACT_TEXT.contentType(actual), documented === undefined ? CONTRACT_TEXT.contentTypeMissing(types) : '')
   const schema = documented === undefined ? null : content[documented]
   const isBodiless = text === '' && operation.method === HEAD_METHOD
-  if (schema === null || schema === undefined || !isJsonType(actual) || isBodiless) return [statusResult, typeResult]
+  if (schema === null || schema === undefined || !isJsonMime(actual) || isBodiless) return [statusResult, typeResult]
   return [statusResult, typeResult, bodyResult(schema, root, text)]
 }
 

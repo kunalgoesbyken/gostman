@@ -1,6 +1,7 @@
 import catalogue from '../../../../../engine/variables.json'
 import { argumentOf, engineName, isPromptName, promptTarget, sourceName, splitCall, splitFallback, trimName } from './callNames'
-import { ENCODERS, utf8Length } from './encoders'
+import { ENCODERS } from './encoders'
+import { utf8Length } from '../scripting/encoding'
 import { isPlainObject, parseJSON } from '../dataUtils'
 import { exactText, parseExact } from '../json/exactJson'
 import { withoutBom } from '../json/bom'
@@ -8,8 +9,14 @@ import { withoutBom } from '../json/bom'
 export const PLACEHOLDER_OPEN = '{{'
 export const PLACEHOLDER_CLOSE = '}}'
 
-const ONE_PLACEHOLDER = /\{\{([^}]+)\}\}/
-const PLACEHOLDER = new RegExp(ONE_PLACEHOLDER.source, 'g')
+const PLACEHOLDER_BODY = '[^}]+'
+
+export const PLACEHOLDER_PATTERN = `\\{\\{${PLACEHOLDER_BODY}\\}\\}`
+export const PLACEHOLDER_NAMED_PATTERN = `\\{\\{(${PLACEHOLDER_BODY})\\}\\}`
+export const ENGINE_PLACEHOLDER = new RegExp(PLACEHOLDER_NAMED_PATTERN, 'gu')
+
+const ONE_PLACEHOLDER = new RegExp(PLACEHOLDER_NAMED_PATTERN)
+const PLACEHOLDER = new RegExp(PLACEHOLDER_NAMED_PATTERN, 'g')
 
 const { nesting: MAX_NESTING, expansions: MAX_EXPANSIONS, encodedBytes: MAX_BYTES } = catalogue.limits
 
@@ -37,6 +44,8 @@ function readVariableMap(json) {
 }
 
 let lastParsed = { json: null, variables: null }
+
+export const NO_VARIABLES = new Map()
 
 export function parseVariableMap(json) {
   if (json !== lastParsed.json) lastParsed = { json, variables: readVariableMap(json) }

@@ -1,7 +1,8 @@
 import { callsOf, compactCall, timeOf, withoutKeptResponse } from './callHistory'
+import { MEGABYTE } from '../byteUnits'
 
-export const HISTORY_BYTES = 3 * 1024 * 1024
-export const KEPT_BODY_BYTES = 128 * 1024 * 1024
+export const HISTORY_BYTES = 3 * MEGABYTE
+export const KEPT_BODY_BYTES = 128 * MEGABYTE
 const FULL_SHARE = 0.9
 
 const sizes = new WeakMap()

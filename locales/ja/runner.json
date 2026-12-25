@@ -73,6 +73,14 @@
     "coverageResponses": "ドキュメント化された{{total}}件中{{covered}}件のレスポンス（{{percent}}%）",
     "coverageNotCalled": "未呼び出し",
     "coverageMissing": "レスポンスなし：{{codes}}",
-    "coverageUndocumented": "ドキュメントにないステータス：{{codes}}"
+    "coverageUndocumented": "ドキュメントにないステータス：{{codes}}",
+    "flow": {
+      "endless": "「{{name}}」のスクリプトが「{{target}}」で実行を繰り返し続けたため、実行を停止しました。送信したリクエスト数: {{sent}}。予定のリクエスト数: {{planned}}。1 回の実行で予定より多く送信できるのは最大 {{limit}} 件です。ループには、再試行回数の上限など、終わる条件が必要です。",
+      "notParallel": "スクリプトが「{{target}}」への継続を要求しましたが、リクエストは並列で実行されるため、順序は変更できません。",
+      "unknown": "スクリプトが「{{target}}」への継続を要求しましたが、この実行にはその名前のリクエストがありません。",
+      "skippedJump": "「{{name}}」のスクリプトが「{{target}}」で実行を継続したため、実行されませんでした。",
+      "skippedStop": "「{{name}}」のスクリプトが実行を停止したため、実行されませんでした。",
+      "skippedEnd": "「{{name}}」のスクリプトがイテレーション {{iteration}} を終了したため、実行されませんでした。"
+    }
   }
 }

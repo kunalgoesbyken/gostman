@@ -122,6 +122,14 @@
       "nowPassing": "Now passing: {{names}}",
       "newRequest": "Not in the previous run: {{status}}, {{duration}}",
       "goneRequest": "Not in this run"
+    },
+    "flow": {
+      "endless": "The script in \"{{name}}\" kept continuing the run with \"{{target}}\", so the run was stopped. Requests sent: {{sent}}. Requests planned: {{planned}}. A run may send at most {{limit}} more than planned. Give the loop a way to end, such as a retry count.",
+      "notParallel": "The script asked to continue with \"{{target}}\", but requests run in parallel so the order cannot be changed.",
+      "unknown": "The script asked to continue with \"{{target}}\", but no request in this run has that name.",
+      "skippedJump": "Not run because a script in \"{{name}}\" continued the run with \"{{target}}\".",
+      "skippedStop": "Not run because a script in \"{{name}}\" stopped the run.",
+      "skippedEnd": "Not run because a script in \"{{name}}\" ended iteration {{iteration}}."
     }
   }
 }

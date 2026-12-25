@@ -7,6 +7,7 @@ import { hostLabels, pathSegments, pathWithQuery, remoteOf } from './destination
 import { markResponse } from './postmanAssertions'
 import { createPropertyList } from './propertyList'
 import { SCOPE_COLLECTION, SCOPE_ENVIRONMENT, SCOPE_GLOBAL, SCOPE_SESSION } from './scopes'
+import { FORM_TYPE } from '../request/bodyMime'
 
 const EVENT_PRE_REQUEST = 'prerequest'
 const EVENT_TEST = 'test'
@@ -18,7 +19,6 @@ const MODE_FORMDATA = BODY_MODES.multipart
 const MODE_FILE = BODY_MODES.binary
 const FILES_REFUSED = 'pm.sendRequest cannot send files from a script. Use text fields in a formdata body.'
 const CONTENT_TYPE = 'Content-Type'
-const FORM_TYPE = 'application/x-www-form-urlencoded'
 const QUERY_PAIR = '='
 const QUERY_SEPARATOR = '&'
 const VAULT_PREFIX = 'vault:'

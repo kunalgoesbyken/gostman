@@ -2,7 +2,7 @@ import { looksLikeCredential } from './secrets/credentialLook'
 import { redactText } from './secrets/redact'
 import { isSensitiveName } from './secrets/sensitiveNames'
 import { isSecretEntry } from './variables/variableScopes'
-import { ENGINE_PLACEHOLDER } from './variables/variables'
+import { ENGINE_PLACEHOLDER } from './variables/placeholders'
 
 const TOKEN_LABEL = 'oauth.accessToken'
 const REFRESH_LABEL = 'oauth.refreshToken'

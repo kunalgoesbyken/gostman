@@ -1,11 +1,11 @@
 import { useEffect, useRef } from "react"
 import { cn } from "../../lib/utils"
+import { prefersReducedMotion } from "../../lib/motion"
 
-const REDUCED_MOTION = "(prefers-reduced-motion: reduce)"
 const VISIBLE_SHARE = 0.4
 
 const savesData = () => Boolean(navigator.connection?.saveData)
-const mayAutoplay = () => !window.matchMedia(REDUCED_MOTION).matches && !savesData()
+const mayAutoplay = () => !prefersReducedMotion() && !savesData()
 
 function usePlayWhenVisible(ref) {
   useEffect(() => {

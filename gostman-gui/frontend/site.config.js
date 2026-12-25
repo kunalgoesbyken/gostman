@@ -11,12 +11,11 @@ import { relatedTools, toolGroups, toolPages, toolsIndexPage } from './src/apiTo
 import { docFiles, docOutputFile, docPath, docSlug } from './src/docs/manifest.js'
 import { loadDocs, loadImage } from './site-docs.js'
 import { CLIENT_METADATA_PATH, clientMetadata } from './src/lib/mcp/mcpClientMetadata.js'
-import { REPOSITORY } from './src/lib/siteLinks.js'
+import { DEFAULT_SITE_URL, REPOSITORY } from './src/lib/siteLinks.js'
 import { FAQ } from './src/components/landing/faq.js'
 import { faqPage, jsonLd, socialImagePath, softwareApplication } from './src/guides/structuredData.js'
 import { DATA_LOCATION_KEY, FIRST_VISIT_ID, FIRST_VISIT_VARIANTS } from './src/lib/firstVisit.js'
 
-const DEFAULT_SITE_URL = 'https://gostman.com'
 const SITE_URL_TOKEN = '__SITE_URL__'
 const APP_VERSION_TOKEN = '__APP_VERSION__'
 const GUIDE_ENTRY = resolve('src/guides/render.jsx')

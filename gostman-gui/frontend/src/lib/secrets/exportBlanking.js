@@ -10,9 +10,9 @@ import {
   isSensitiveName,
   nameWords,
 } from './sensitiveNames'
+import { SCHEME_SEPARATOR } from '../webAddress'
 
-const REFERENCE = /\{\{(.*?)\}\}/gsu
-const URL_MARKER = '://'
+const SPANNING_REFERENCE = /\{\{(.*?)\}\}/gsu
 const MIN_TOP_LABEL = 2
 const OPAQUE_LENGTH = 16
 const MIXED_LENGTH = 8
@@ -42,7 +42,7 @@ export const isFirmName = (name) => {
 }
 
 const isOnlyReferences = (value) => {
-  const rest = value.replace(REFERENCE, (_, inner) => fallbackText(inner))
+  const rest = value.replace(SPANNING_REFERENCE, (_, inner) => fallbackText(inner))
   return rest !== value && !/[\p{L}\p{Nd}]/u.test(rest)
 }
 
@@ -56,10 +56,10 @@ const isHostName = (value) => {
 }
 
 const isFullAddress = (value) => {
-  if (!value.includes(URL_MARKER)) return false
+  if (!value.includes(SCHEME_SEPARATOR)) return false
   let parsed
   try {
-    parsed = new URL(value.replace(REFERENCE, (_, inner) => fallbackText(inner) || FILLED_REFERENCE))
+    parsed = new URL(value.replace(SPANNING_REFERENCE, (_, inner) => fallbackText(inner) || FILLED_REFERENCE))
     decodeURI(parsed.pathname)
   } catch {
     return false
@@ -96,7 +96,7 @@ const hasScheme = (value) => {
 
 const isCredentialValue = (value) => hasScheme(value)
   || wordsOf(value).some(hasTokenPrefix)
-  || (!isPlainValue(value) && (value.includes(URL_MARKER) || looksLikeCredential(value)))
+  || (!isPlainValue(value) && (value.includes(SCHEME_SEPARATOR) || looksLikeCredential(value)))
 
 export const isSecretVariable = (name, value) => {
   if (isFirmName(name) || (isSensitiveName(name) && endsLikeCredential(name))) return !holdsNothingSecret(value)
