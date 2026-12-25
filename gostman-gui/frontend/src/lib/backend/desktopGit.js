@@ -31,7 +31,7 @@ import {
   GitSwitchBranch,
   GitUnstage,
   GitVersion,
-} from '../../../wailsjs/go/main/App'
+} from '../../../wailsjs/go/git/Git'
 
 export const desktopGit = {
   state: () => GitState(),

@@ -8,7 +8,7 @@ import {
   SetSecretConnectionEnabled,
   TestSecretReference,
   UnlockSecretConnection,
-} from '../../../wailsjs/go/main/App'
+} from '../../../wailsjs/go/secretconn/Connections'
 import { messageOf } from '../response/responseError'
 
 const listeners = new Set()

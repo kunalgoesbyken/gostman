@@ -1,4 +1,5 @@
-import { CancelRequest, WSClose, WSConnect, WSSend, WSSendBinary } from '../../../wailsjs/go/main/App'
+import { WSClose, WSConnect, WSSend, WSSendBinary } from '../../../wailsjs/go/live/Sockets'
+import { CancelRequest } from '../../../wailsjs/go/requests/Requests'
 import { EventsOn } from '../../../wailsjs/runtime/runtime'
 import { base64ToBytes, bytesToBase64 } from '../base64'
 

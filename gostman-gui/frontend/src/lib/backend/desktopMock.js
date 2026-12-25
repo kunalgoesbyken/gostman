@@ -10,7 +10,7 @@ import {
   StartMock,
   StopMock,
   UpdateMock,
-} from '../../../wailsjs/go/main/App'
+} from '../../../wailsjs/go/servers/Mock'
 import { EventsOn } from '../../../wailsjs/runtime/runtime'
 
 const REQUEST_EVENT = 'mock:request'
