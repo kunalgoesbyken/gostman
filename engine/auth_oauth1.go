@@ -10,13 +10,17 @@ import (
 	"encoding/base64"
 	"fmt"
 	"net/url"
-	"sort"
 	"strconv"
 	"strings"
+
+	"github.com/kunalgoesbyken/gostman/locales"
 )
 
 const (
 	AuthOAuth1 = "oauth1"
+
+	oauth1Scheme           = "OAuth 1.0"
+	oauth1LabelConsumerKey = "Consumer key"
 
 	oauth1NonceSize  = 16
 	oauth1HMACSHA1   = "HMAC-SHA1"
@@ -45,9 +49,11 @@ type OAuth1Auth struct {
 	In              string `json:"in"`
 }
 
-func signOAuth1(config OAuth1Auth, substitute func(string) string, method string, target *url.URL, headers []pair, body []byte) ([]pair, []byte) {
-	if strings.TrimSpace(substitute(config.ConsumerKey)) == "" {
-		return headers, body
+func signOAuth1(config OAuth1Auth, substitute func(string) string, method string, target *url.URL, headers []pair, body []byte) ([]pair, []byte, error) {
+	proceed, err := checkSigning(oauth1Scheme, []pair{{oauth1LabelConsumerKey, substitute(config.ConsumerKey)}},
+		substitute(config.ConsumerSecret), substitute(config.Token), substitute(config.TokenSecret), substitute(config.PrivateKey), substitute(config.Callback), substitute(config.Verifier))
+	if !proceed {
+		return headers, body, err
 	}
 	signatureMethod := strings.ToUpper(strings.TrimSpace(config.SignatureMethod))
 	if signatureMethod == "" {
@@ -56,10 +62,10 @@ func signOAuth1(config OAuth1Auth, substitute func(string) string, method string
 	oauth := oauth1Params(config, substitute, signatureMethod)
 	formBody := isFormContent(headers) && len(body) > 0
 
-	base := strings.ToUpper(method) + "&" + percentEncode(oauth1BaseURI(target)) + "&" + percentEncode(normalizeOAuth1Params(oauth1SignedParams(oauth, target, body, formBody)))
+	base := strings.ToUpper(method) + "&" + percentEncode(oauth1BaseURI(target)) + "&" + percentEncode(canonicalQuery(oauth1SignedParams(oauth, target, body, formBody)))
 	signature, err := oauth1Signature(signatureMethod, base, substitute(config.ConsumerSecret), substitute(config.TokenSecret), substitute(config.PrivateKey))
 	if err != nil {
-		return headers, body
+		return headers, body, locales.Wrap(locales.EngineSigningOauth1Failed, nil, err)
 	}
 	oauth = append(oauth, pair{"oauth_signature", signature})
 
@@ -67,11 +73,12 @@ func signOAuth1(config OAuth1Auth, substitute func(string) string, method string
 	case oauth1InQuery:
 		overrideQuery(target, oauth)
 	case oauth1InBody:
-		return placeOAuth1InBody(oauth, headers, body, formBody)
+		signedHeaders, signedBody := placeOAuth1InBody(oauth, headers, body, formBody)
+		return signedHeaders, signedBody, nil
 	default:
 		headers = setHeader(headers, headerAuthorization, oauth1Header(oauth, strings.TrimSpace(substitute(config.Realm))))
 	}
-	return headers, body
+	return headers, body, nil
 }
 
 func oauth1Params(config OAuth1Auth, substitute func(string) string, signatureMethod string) []pair {
@@ -105,25 +112,11 @@ func oauth1Params(config OAuth1Auth, substitute func(string) string, signatureMe
 
 func oauth1SignedParams(oauth []pair, target *url.URL, body []byte, formBody bool) []pair {
 	signed := append([]pair{}, oauth...)
-	signed = append(signed, queryPairs(target.Query())...)
+	signed = append(signed, queryPairsOf(target.RawQuery)...)
 	if !formBody {
 		return signed
 	}
-	values, err := url.ParseQuery(string(body))
-	if err != nil {
-		return signed
-	}
-	return append(signed, queryPairs(values)...)
-}
-
-func queryPairs(values url.Values) []pair {
-	var pairs []pair
-	for key, list := range values {
-		for _, value := range list {
-			pairs = append(pairs, pair{key, value})
-		}
-	}
-	return pairs
+	return append(signed, queryPairsOf(string(body))...)
 }
 
 func placeOAuth1InBody(oauth []pair, headers []pair, body []byte, formBody bool) ([]pair, []byte) {
@@ -177,24 +170,6 @@ func oauth1BaseURI(target *url.URL) string {
 		path = "/"
 	}
 	return scheme + "://" + host + path
-}
-
-func normalizeOAuth1Params(params []pair) string {
-	encoded := make([][2]string, 0, len(params))
-	for _, param := range params {
-		encoded = append(encoded, [2]string{percentEncode(param.key), percentEncode(param.value)})
-	}
-	sort.Slice(encoded, func(i, j int) bool {
-		if encoded[i][0] != encoded[j][0] {
-			return encoded[i][0] < encoded[j][0]
-		}
-		return encoded[i][1] < encoded[j][1]
-	})
-	parts := make([]string, len(encoded))
-	for i, entry := range encoded {
-		parts[i] = entry[0] + "=" + entry[1]
-	}
-	return strings.Join(parts, "&")
 }
 
 func oauth1Signature(method, base, consumerSecret, tokenSecret, privateKey string) (string, error) {

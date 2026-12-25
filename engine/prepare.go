@@ -105,7 +105,9 @@ func prepareWith(r Request, expansion *substitution, stream *bodyStream) (Prepar
 	if body, err = applyBodyAuth(r.Auth, substitute, body); err != nil {
 		return Prepared{}, err
 	}
-	headers, body = signRequest(r.Auth, substitute, method, target, headers, body)
+	if headers, body, err = signRequest(r.Auth, substitute, method, target, headers, body); err != nil {
+		return Prepared{}, err
+	}
 	if err := expansion.failure(); err != nil {
 		return Prepared{}, err
 	}
@@ -242,14 +244,59 @@ func overrideQuery(target *url.URL, params []pair) {
 	if len(params) == 0 {
 		return
 	}
-	query := target.Query()
+	var keys []string
+	replacements := map[string][]string{}
 	for _, param := range params {
-		query.Del(param.key)
+		if _, seen := replacements[param.key]; !seen {
+			keys = append(keys, param.key)
+		}
+		replacements[param.key] = append(replacements[param.key], url.QueryEscape(param.key)+"="+url.QueryEscape(param.value))
 	}
-	for _, param := range params {
-		query.Add(param.key, param.value)
+	var segments []string
+	placed := map[string]bool{}
+	for _, segment := range querySegments(target.RawQuery) {
+		key, _, _ := strings.Cut(segment, "=")
+		key = unescapeQuery(key)
+		switch {
+		case replacements[key] == nil:
+			segments = append(segments, segment)
+		case !placed[key]:
+			placed[key] = true
+			segments = append(segments, replacements[key]...)
+		}
 	}
-	target.RawQuery = query.Encode()
+	for _, key := range keys {
+		if !placed[key] {
+			segments = append(segments, replacements[key]...)
+		}
+	}
+	target.RawQuery = strings.Join(segments, "&")
+}
+
+func querySegments(raw string) []string {
+	if raw == "" {
+		return nil
+	}
+	return strings.Split(raw, "&")
+}
+
+func unescapeQuery(text string) string {
+	if decoded, err := url.QueryUnescape(text); err == nil {
+		return decoded
+	}
+	return text
+}
+
+func queryPairsOf(raw string) []pair {
+	var pairs []pair
+	for _, segment := range querySegments(raw) {
+		if segment == "" {
+			continue
+		}
+		key, value, _ := strings.Cut(segment, "=")
+		pairs = append(pairs, pair{unescapeQuery(key), unescapeQuery(value)})
+	}
+	return pairs
 }
 
 func applyAuth(auth Auth, substitute func(string) string, headers []pair, target *url.URL) ([]pair, error) {

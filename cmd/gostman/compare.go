@@ -55,7 +55,7 @@ func readBaseline(path string) (*monitor.Record, error) {
 	if err := json.Unmarshal(data, &saved); err != nil || saved.Version == 0 || len(saved.Results) == 0 {
 		return nil, fmt.Errorf("--compare: %s is not a JSON report with results; write one with --reporter json:report.json", path)
 	}
-	record := monitor.Source{Kind: monitor.KindRun, Target: saved.Collection}.Record(saved)
+	record := monitor.Source{Kind: monitor.KindRun, Target: saved.Collection, ExitCode: reportCode(saved)}.Record(saved)
 	return &record, nil
 }
 

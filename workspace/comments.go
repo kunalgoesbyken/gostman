@@ -33,7 +33,7 @@ const (
 	commentFileLimit  = 5000
 	commentFileBytes  = 64 << 10
 	commentIdBytes    = 6
-	commentIdStamp    = "20060102T150405.000000Z"
+	commentIdStamp    = "20060102T150405Z"
 	segmentLimit      = 128
 	targetIdLimit     = 512
 	targetNameLimit   = 200
@@ -160,7 +160,8 @@ func newRecordId() (string, error) {
 	if _, err := rand.Read(random); err != nil {
 		return "", err
 	}
-	return time.Now().UTC().Format(commentIdStamp) + wordSeparator + hex.EncodeToString(random), nil
+	now := time.Now().UTC()
+	return fmt.Sprintf("%s%06d%s%s", now.Format(commentIdStamp), now.Nanosecond()/int(time.Microsecond), wordSeparator, hex.EncodeToString(random)), nil
 }
 
 func recordMoment(record CommentRecord) time.Time {

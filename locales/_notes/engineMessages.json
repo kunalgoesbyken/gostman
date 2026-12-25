@@ -27,5 +27,9 @@
   "grpc.importConflict": "{{importer}} is the name of a .proto file, {{path}} is a path written in one of its import lines and {{file}} is the name of an added .proto file, for example validate.proto.",
   "aws": "Problems with AWS profiles used for AWS Signature V4 auth. Setting names such as aws_access_key_id, credential_process, role_arn and the SSO setting names are literal text and stay as they are.",
   "aws.ssoLogin": "{{command}} is the literal command the person types, for example aws sso login --profile dev.",
-  "aws.ssoIncomplete": "{{missing}} is a list of setting names such as sso_account_id, sso_role_name and sso_region."
+  "aws.ssoIncomplete": "{{missing}} is a list of setting names such as sso_account_id, sso_role_name and sso_region.",
+  "signing": "Shown when a request signing sign-in (AWS Signature V4, OAuth 1.0, Hawk, Akamai EdgeGrid) has some fields filled in and others empty. The request is stopped before it is sent.",
+  "signing.fieldsMissing": "{{scheme}} is the name of the signing method and stays as written. {{fields}} is a list of the empty field names exactly as they are labelled in the auth panel, for example Region, Service.",
+  "signing.awsRegionProfile": "{{profile}} is the name of an AWS profile. Region and the word region in the profile are the Region field of the auth panel and the region setting of the AWS file; keep them as written.",
+  "signing.oauth1Failed": "{{detail}} is the technical reason, in English, for example that the private key is not an RSA key."
 }

@@ -404,16 +404,29 @@ func (i invocation) execute(stored runner.Collection, stdout, stderr *os.File) i
 }
 
 func (i invocation) cycle(ctx context.Context, stored runner.Collection, warned map[string]bool, stdout, stderr *os.File) (runner.Report, func(string) string, error) {
+	var recorded *agent.Recorded
+	var scrub func(string) string
+	if i.monitor.keepsText() {
+		folder := i.options.Folder
+		if i.flow != "" {
+			folder = ""
+		}
+		var err error
+		if recorded, err = agent.NewRecorded(stored, folder, i.options, i.redact); err != nil {
+			return runner.Report{}, nil, err
+		}
+		scrub = recorded.Text
+	}
 	var flow workspace.Flow
 	if i.flow != "" {
 		var err error
 		if flow, err = chooseFlow(stored, i.flow); err != nil {
-			return runner.Report{}, nil, err
+			return runner.Report{}, scrub, err
 		}
 	}
 	opened, err := openReports(i.reports, stdout, i.monitor.repeating(), i.coverage)
 	if err != nil {
-		return runner.Report{}, nil, err
+		return runner.Report{}, scrub, err
 	}
 	defer opened.close()
 	reporters := opened.reporters
@@ -424,16 +437,6 @@ func (i invocation) cycle(ctx context.Context, stored runner.Collection, warned 
 			reporter.Request(result)
 		}
 		warnUnresolved(stderr, result.QualifiedName(), firstMentions(warned, result.Unresolved), result.Secret)
-	}
-	var recorded *agent.Recorded
-	if i.monitor.keepsText() {
-		folder := i.options.Folder
-		if i.flow != "" {
-			folder = ""
-		}
-		if recorded, err = agent.NewRecorded(stored, folder, i.options, i.redact); err != nil {
-			return runner.Report{}, nil, err
-		}
 	}
 	var outcome runner.Report
 	if i.flow != "" {
@@ -455,25 +458,22 @@ func (i invocation) cycle(ctx context.Context, stored runner.Collection, warned 
 		}
 	}
 	if err != nil {
-		return runner.Report{}, nil, err
+		return runner.Report{}, scrub, err
 	}
 	outcome.Collection = i.path
 	for _, reporter := range reporters {
 		if err := reporter.Finish(outcome); err != nil {
-			return outcome, nil, deliveryError{err}
+			return outcome, scrub, deliveryError{err}
 		}
 	}
 	if i.options.UpdateSnapshots {
 		updated, err := runner.UpdateSnapshotFiles(i.path, outcome.Results)
 		if err != nil {
-			return outcome, nil, deliveryError{err}
+			return outcome, scrub, deliveryError{err}
 		}
 		fmt.Fprintf(stderr, "updated %s in %s\n", plural(updated, "snapshot"), i.path)
 	}
-	if recorded == nil {
-		return outcome, nil, nil
-	}
-	return outcome, recorded.Text, nil
+	return outcome, scrub, nil
 }
 
 func noteDefaultEnvironment(stderr io.Writer, stored runner.Collection, options runner.Options) {

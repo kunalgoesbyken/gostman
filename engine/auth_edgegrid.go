@@ -12,6 +12,11 @@ import (
 const (
 	AuthEdgeGrid = "edgegrid"
 
+	edgeGridScheme            = "Akamai EdgeGrid"
+	edgeGridLabelClientToken  = "Client token"
+	edgeGridLabelClientSecret = "Client secret"
+	edgeGridLabelAccessToken  = "Access token"
+
 	edgeGridAlgorithm   = "EG1-HMAC-SHA256"
 	edgeGridTimeLayout  = "20060102T15:04:05-0700"
 	edgeGridDefaultBody = 131072
@@ -27,12 +32,13 @@ type EdgeGridAuth struct {
 	MaxBody       string `json:"maxBody"`
 }
 
-func signEdgeGrid(config EdgeGridAuth, substitute func(string) string, method string, target *url.URL, headers []pair, body []byte) []pair {
+func signEdgeGrid(config EdgeGridAuth, substitute func(string) string, method string, target *url.URL, headers []pair, body []byte) ([]pair, error) {
 	clientToken := strings.TrimSpace(substitute(config.ClientToken))
 	accessToken := strings.TrimSpace(substitute(config.AccessToken))
 	clientSecret := substitute(config.ClientSecret)
-	if clientToken == "" || accessToken == "" || clientSecret == "" {
-		return headers
+	required := []pair{{edgeGridLabelClientToken, clientToken}, {edgeGridLabelClientSecret, clientSecret}, {edgeGridLabelAccessToken, accessToken}}
+	if proceed, err := checkSigning(edgeGridScheme, required); !proceed {
+		return headers, err
 	}
 	timestamp := strings.TrimSpace(substitute(config.Timestamp))
 	if timestamp == "" {
@@ -57,7 +63,7 @@ func signEdgeGrid(config EdgeGridAuth, substitute func(string) string, method st
 
 	signingKey := base64.StdEncoding.EncodeToString(hmacSHA256([]byte(clientSecret), timestamp))
 	signature := base64.StdEncoding.EncodeToString(hmacSHA256([]byte(signingKey), data))
-	return setHeader(headers, headerAuthorization, prefix+"signature="+signature)
+	return setHeader(headers, headerAuthorization, prefix+"signature="+signature), nil
 }
 
 func edgeGridHeaders(headers []pair, names string) string {

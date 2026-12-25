@@ -29,6 +29,17 @@ func reachesSeverity(failOn, severity string) bool {
 	return failOn != "none" && negativeSeverities[severity] >= negativeSeverities[failOn]
 }
 
+func probeCode(interrupted, reached bool, unsent int) int {
+	code := exitPassed
+	if interrupted || reached {
+		code = exitFailed
+	}
+	if unsent > 0 {
+		code = worse(code, exitUnsent)
+	}
+	return code
+}
+
 type negating struct {
 	source         string
 	allowProtected bool
@@ -101,11 +112,11 @@ func (n negating) reaches(outcome runner.NegativeReport) bool {
 	})
 }
 
-func (n negating) write(out io.Writer, outcome runner.NegativeReport) error {
+func (n negating) write(out io.Writer, outcome runner.NegativeReport, passed bool) error {
 	if n.reporter == report.FormatJSON {
 		encoder := json.NewEncoder(out)
 		encoder.SetIndent("", "  ")
-		return encoder.Encode(negativeDocument{NegativeReport: outcome, FailOn: n.failOn, Passed: !n.reaches(outcome)})
+		return encoder.Encode(negativeDocument{NegativeReport: outcome, FailOn: n.failOn, Passed: passed})
 	}
 	for _, found := range outcome.Findings {
 		if _, err := fmt.Fprintf(out, "%-6s %s %s  [%s] %s (status %d)\n", found.Severity, report.Printable(found.Method), report.Printable(found.Request), found.Rule, report.Printable(found.Message), found.Status); err != nil {
@@ -154,11 +165,11 @@ func negativeCommand(arguments []string, stdout, stderr *os.File) int {
 	if err != nil && ctx.Err() == nil {
 		return complain(stderr, err)
 	}
-	code := exitPassed
-	if ctx.Err() != nil || parsed.reaches(outcome) {
-		code = exitFailed
+	if outcome.Requests == 0 && ctx.Err() == nil {
+		return complain(stderr, errors.New("no request to test: the collection has no HTTP request, or --only and --folder matched none"))
 	}
-	if err := parsed.write(stdout, outcome); err != nil {
+	code := probeCode(ctx.Err() != nil, parsed.reaches(outcome), outcome.Unsent)
+	if err := parsed.write(stdout, outcome, code == exitPassed); err != nil {
 		return outputFailed(stderr, err, code)
 	}
 	return code
