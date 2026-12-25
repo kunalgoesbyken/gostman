@@ -65,8 +65,8 @@ func githubSource(manualOnly bool, key ed25519.PublicKey) updateSource {
 	return updateSource{latest: versioncheck.LatestReleaseAPI, downloads: githubDownloads, hosts: githubAssetHosts, manualOnly: manualOnly, key: key}
 }
 
-func (s updateSource) permits(address string) bool {
-	return strings.HasPrefix(address, s.downloads) && !strings.Contains(strings.TrimPrefix(address, s.downloads), "..")
+func (s updateSource) permits(release githubRelease, address string) bool {
+	return release.TagName != "" && strings.HasPrefix(address, s.downloads+release.TagName+"/") && !strings.Contains(strings.TrimPrefix(address, s.downloads), "..")
 }
 
 func (s updateSource) follows(target *url.URL) bool {
@@ -137,7 +137,7 @@ func installableAsset(release githubRelease, source updateSource, plan installPl
 	asset, hasAsset := release.asset(plan.Asset)
 	sums, hasSums := release.asset(checksumsAsset)
 	signature, hasSignature := release.asset(signatureAsset)
-	usable := hasAsset && hasSums && hasSignature && source.permits(asset.URL) && source.permits(sums.URL) && source.permits(signature.URL)
+	usable := hasAsset && hasSums && hasSignature && source.permits(release, asset.URL) && source.permits(release, sums.URL) && source.permits(release, signature.URL)
 	return asset, releaseChecksums{sums: sums, signature: signature}, usable
 }
 
@@ -151,7 +151,7 @@ func (s *Updates) LatestRelease() (Release, error) {
 	plan := currentInstall()
 	_, _, installs := installableAsset(latest, source, plan)
 	release := Release{Version: version, URL: releasePage(latest.HTMLURL), Newer: versioncheck.Newer(version, s.version), Installs: installs}
-	if asset, found := latest.asset(plan.Download); found && source.permits(asset.URL) {
+	if asset, found := latest.asset(plan.Download); found && source.permits(latest, asset.URL) {
 		release.Download = asset.URL
 	}
 	return release, nil

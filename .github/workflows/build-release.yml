@@ -299,7 +299,13 @@ jobs:
 
       - name: Write the checksums the desktop updater verifies
         working-directory: artifacts
-        run: sha256sum Gostman-* gostman-cli-* > SHA256SUMS
+        env:
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: |
+          {
+            printf '# version %s\n' "$VERSION"
+            sha256sum Gostman-* gostman-cli-*
+          } > SHA256SUMS
 
       - name: Sign the checksums with the release key
         working-directory: artifacts

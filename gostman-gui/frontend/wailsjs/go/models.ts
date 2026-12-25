@@ -4921,6 +4921,7 @@ export namespace monitor {
 	    startedAt: string;
 	    durationMs: number;
 	    passed: boolean;
+	    error?: string;
 	    requests: number;
 	    failedRequests: number;
 	    failedChecks: number;
@@ -4939,6 +4940,7 @@ export namespace monitor {
 	        this.startedAt = source["startedAt"];
 	        this.durationMs = source["durationMs"];
 	        this.passed = source["passed"];
+	        this.error = source["error"];
 	        this.requests = source["requests"];
 	        this.failedRequests = source["failedRequests"];
 	        this.failedChecks = source["failedChecks"];
@@ -4976,6 +4978,7 @@ export namespace monitor {
 	    passed: boolean;
 	    exitCode: number;
 	    outcome?: string;
+	    error?: string;
 	    summary: runner.Summary;
 	    requests: Entry[];
 	
@@ -4996,6 +4999,7 @@ export namespace monitor {
 	        this.passed = source["passed"];
 	        this.exitCode = source["exitCode"];
 	        this.outcome = source["outcome"];
+	        this.error = source["error"];
 	        this.summary = this.convertValues(source["summary"], runner.Summary);
 	        this.requests = this.convertValues(source["requests"], Entry);
 	    }
@@ -5033,6 +5037,7 @@ export namespace network {
 	    active: boolean;
 	    restricted: boolean;
 	    error: string;
+	    globalError: string;
 	
 	    static createFrom(source: any = {}) {
 	        return new CollectionNetwork(source);
@@ -5049,6 +5054,7 @@ export namespace network {
 	        this.active = source["active"];
 	        this.restricted = source["restricted"];
 	        this.error = source["error"];
+	        this.globalError = source["globalError"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -5372,6 +5378,7 @@ export namespace openapi {
 	    basePaths: string[];
 	    operations: ContractOperation[];
 	    root: Record<string, any>;
+	    cut?: boolean;
 	
 	    static createFrom(source: any = {}) {
 	        return new Contract(source);
@@ -5382,6 +5389,7 @@ export namespace openapi {
 	        this.basePaths = source["basePaths"];
 	        this.operations = this.convertValues(source["operations"], ContractOperation);
 	        this.root = source["root"];
+	        this.cut = source["cut"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {

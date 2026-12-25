@@ -22,7 +22,7 @@ func companionAsset(release githubRelease, source updateSource, plan installPlan
 		return githubAsset{}
 	}
 	asset, found := release.asset(plan.Companion)
-	if !found || !source.permits(asset.URL) {
+	if !found || !source.permits(release, asset.URL) {
 		return githubAsset{}
 	}
 	return asset
@@ -32,8 +32,8 @@ func companionPath(staged stagedUpdate) string {
 	return filepath.Join(updatesFolder(), staged.Version, staged.Companion)
 }
 
-func (s *Updates) stageCompanion(ctx context.Context, target updateTarget, staged *stagedUpdate) *updateFailure {
-	expected, err := s.fetchChecksum(ctx, target.client, target.sums, target.key, target.companion.Name)
+func (s *Updates) stageCompanion(ctx context.Context, target updateTarget, staged *stagedUpdate, sums []byte) *updateFailure {
+	expected, err := checksumIn(sums, target.companion.Name)
 	if err != nil {
 		return failed(failureUnverified, err)
 	}

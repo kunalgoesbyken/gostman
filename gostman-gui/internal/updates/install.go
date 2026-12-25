@@ -259,7 +259,11 @@ func (s *Updates) resolveUpdate(ctx context.Context) (updateTarget, *updateFailu
 }
 
 func (s *Updates) stageUpdate(ctx context.Context, target updateTarget) (stagedUpdate, *updateFailure) {
-	expected, err := s.fetchChecksum(ctx, target.client, target.sums, target.key, target.asset.Name)
+	sums, err := s.fetchSums(ctx, target.client, target.sums, target.key, target.version)
+	if err != nil {
+		return stagedUpdate{}, failed(failureUnverified, err)
+	}
+	expected, err := checksumIn(sums, target.asset.Name)
 	if err != nil {
 		return stagedUpdate{}, failed(failureUnverified, err)
 	}
@@ -269,7 +273,7 @@ func (s *Updates) stageUpdate(ctx context.Context, target updateTarget) (stagedU
 		return staged, failed(failureStorage, err)
 	}
 	if target.companion.Name != "" {
-		if failure := s.stageCompanion(ctx, target, &staged); failure != nil {
+		if failure := s.stageCompanion(ctx, target, &staged, sums); failure != nil {
 			return staged, failure
 		}
 	}
@@ -349,18 +353,25 @@ func (s *Updates) fetchSmall(ctx context.Context, client *http.Client, address s
 	return io.ReadAll(io.LimitReader(response.Body, maxChecksumBytes))
 }
 
-func (s *Updates) fetchChecksum(ctx context.Context, client *http.Client, checksums releaseChecksums, key ed25519.PublicKey, asset string) (string, error) {
+func (s *Updates) fetchSums(ctx context.Context, client *http.Client, checksums releaseChecksums, key ed25519.PublicKey, version string) ([]byte, error) {
 	sums, err := s.fetchSmall(ctx, client, checksums.sums.URL)
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 	signature, err := s.fetchSmall(ctx, client, checksums.signature.URL)
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 	if err := verifySigned(key, sums, signature); err != nil {
-		return "", err
+		return nil, err
 	}
+	if err := verifyVersion(sums, version); err != nil {
+		return nil, err
+	}
+	return sums, nil
+}
+
+func checksumIn(sums []byte, asset string) (string, error) {
 	lines := bufio.NewScanner(bytes.NewReader(sums))
 	for lines.Scan() {
 		if digest, found := checksumFor(lines.Text(), asset); found {
@@ -569,5 +580,7 @@ func InstallOnQuit(s *Updates) {
 	if !found || staged.Method != plan.Method {
 		return
 	}
-	applyStaged(staged, plan)
+	if err := applyStaged(staged, plan); err != nil {
+		log.Printf(updateFailedLog, staged.Version, failureInstall, err)
+	}
 }

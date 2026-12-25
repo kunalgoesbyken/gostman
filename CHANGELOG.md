@@ -38,6 +38,13 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - Capture rules files up to 64 MB load, like mock files.
 - Responses kept only by the command line or the MCP server are pruned at the same default as the app (10 per request, 10,000 in total).
 - `gostman lint` and imports treat `http://LOCALHOST` like `http://localhost`, and `gostman diff` refuses a Swagger or OpenAPI version that lint and import refuse.
+- The app no longer crashes with a fatal error when you save a request while it is reading a workspace folder for the first time or after a change on disk.
+- A secret that is too long for the system keychain and is saved in the encrypted file instead no longer keeps sending its old keychain value. The old value is removed after the file is written, and you get an error if it cannot be removed.
+- When your saved network settings cannot be applied at start, for example because a certificate file was moved, the app now says so in a notice and in the network settings. Before, requests silently went out without your proxy and certificates.
+- The desktop app installs an update only when the signed `SHA256SUMS` names the release version, so an old signed release cannot be passed off as a newer one. New releases start `SHA256SUMS` with a `# version` line, which older versions of the app ignore. The app also takes the files from the release it checked, not from another one.
+- Cookies are written to disk with a flush, so a power cut no longer leaves an empty cookies file and a lost login. The new program file of an update is flushed before it replaces the old one, and an error while installing an update on quit is written to the log.
+- Closing a WebSocket yourself shows only that it was closed. Before, the log also showed an error, and a server that closed with no status code was shown as an error too. A real network failure or a server that drops the connection still shows an error.
+- VS Code: linked requests, and request files written as `{method: GET, url: ...}` or as JSON, show in the Requests view and get the Send action, like the app reads them.
 - A value taken from a JSON response keeps its digits: a 64-bit id, `1.50`, `1.0` and `-0` reach the next request as the server wrote them, in the app, the command line and the MCP server, and so do objects and lists. Scripts and checks still see response numbers as plain JavaScript numbers.
 - Numbers typed into an environment or collection variable keep their digits, their order and a trailing `.0` when Gostman rewrites the variable text.
 - Leaving a workspace and coming back no longer runs every monitor once more each time. A paused or deleted monitor stops firing, and a run that was still going when you left does not write its result.

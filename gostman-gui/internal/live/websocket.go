@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/url"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/gorilla/websocket"
@@ -63,6 +64,7 @@ type wsConn struct {
 	feed       *frameFeed
 	writeMutex sync.Mutex
 	closeOnce  sync.Once
+	closing    atomic.Bool
 }
 
 type webSocketPipe struct {
@@ -126,7 +128,7 @@ func (p *webSocketPipe) farewell() {
 }
 
 func (p *webSocketPipe) endedNormally(err error) bool {
-	return websocket.IsCloseError(err, websocket.CloseNormalClosure, websocket.CloseGoingAway)
+	return websocket.IsCloseError(err, websocket.CloseNormalClosure, websocket.CloseGoingAway, websocket.CloseNoStatusReceived)
 }
 
 var (
@@ -266,7 +268,7 @@ func (s *Sockets) readLoop(id string, c *wsConn) {
 		if err != nil {
 			takeWSConn(id)
 			c.feed.flush()
-			if !c.pipe.endedNormally(err) {
+			if !c.closing.Load() && !c.pipe.endedNormally(err) {
 				s.emitWSState(id, "error", err.Error())
 			}
 			s.shutdown(id, c, "connection closed by peer")
@@ -285,6 +287,7 @@ func frameOf(kind int, data []byte) WSFrame {
 
 func (s *Sockets) shutdown(id string, c *wsConn, detail string) {
 	c.closeOnce.Do(func() {
+		c.closing.Store(true)
 		c.feed.flush()
 		c.pipe.farewell()
 		c.pipe.close()

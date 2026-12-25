@@ -18,14 +18,6 @@ func (d *Data) LoadData() (appdata.SavedData, error) {
 	return d.c.loadData()
 }
 
-func (d *Data) SaveRequest(request workspace.Request) (workspace.Request, error) {
-	saved, err := d.SaveRequests([]workspace.Request{request})
-	if err != nil {
-		return workspace.Request{}, err
-	}
-	return saved[0], nil
-}
-
 func (d *Data) SaveRequests(requests []workspace.Request) ([]workspace.Request, error) {
 	for i := range requests {
 		if requests[i].Id == "" {

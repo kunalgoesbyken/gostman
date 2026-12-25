@@ -32,6 +32,7 @@ type carriedSections struct {
 type section struct {
 	key     string
 	path    string
+	durable bool
 	carried func(carriedSections) json.RawMessage
 }
 
@@ -190,7 +191,7 @@ func saveSection(s section, raw string) error {
 			return err
 		}
 	}
-	return s.write(items, false)
+	return s.write(items, s.durable)
 }
 
 func writeStored(stored storedData) error {

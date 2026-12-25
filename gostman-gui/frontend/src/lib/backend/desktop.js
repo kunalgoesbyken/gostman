@@ -166,10 +166,13 @@ allowDiskAttachments({ pick: PickFile, measure: AttachmentSize })
 
 const readProcessEnvironment = () => ProcessEnvironment().then((processEnv) => ({ processEnv }), (error) => ({ notice: messageOf(error) }))
 
+const readNetworkFailure = () => CollectionNetwork().then((status) => ({ networkFailed: Boolean(status.globalError) }), () => ({}))
+
 async function load() {
   await storageGate.settled()
   const [data, environment] = await Promise.all([LoadData(), readProcessEnvironment()])
-  return { ...data, ...environment, notice: [data.notice, environment.notice].filter(Boolean).join('\n') }
+  const network = await readNetworkFailure()
+  return { ...data, ...environment, ...network, notice: [data.notice, environment.notice].filter(Boolean).join('\n') }
 }
 
 export const desktopBackend = {

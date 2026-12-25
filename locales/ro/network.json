@@ -52,6 +52,8 @@
     "collection": "Această colecție (gostman.yaml)",
     "collectionActive": "Aplicate peste setările de mai sus. Certificatele sale sunt încercate primele.",
     "collectionRestricted": "Neaplicate până nu acordați încredere acestui dosar: un dosar creat de altcineva nu poate alege un proxy sau face ca Gostman să citească fișiere.",
+    "globalFailed": "Setările de rețea salvate nu au putut fi aplicate, așa că cererile sunt trimise fără proxy, certificate și suprascrieri de gazde până când le corectați și le salvați. {{detail}}",
+    "globalFailedNotice": "Setările de rețea nu au putut fi aplicate, așa că cererile sunt trimise fără proxy și fără certificate. Deschideți setările de rețea pentru a vedea motivul.",
     "collectionProxy": "Proxy",
     "collectionBypass": "Ocolire",
     "collectionCA": "Certificat CA",

@@ -40,13 +40,21 @@ func (n *Network) current() (*engine.Network, CollectionNetwork) {
 	n.mu.Lock()
 	defer n.mu.Unlock()
 	n.refresh()
-	return n.built, n.layer
+	status := n.layer
+	status.GlobalError = n.failure
+	return n.built, status
 }
 
 func (n *Network) useGlobal(config engine.NetworkConfig) {
 	n.mu.Lock()
 	defer n.mu.Unlock()
-	n.global, n.built = config, nil
+	n.global, n.built, n.failure = config, nil, ""
+}
+
+func (n *Network) reportFailure(err error) {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	n.failure = err.Error()
 }
 
 func (n *Network) forget() {

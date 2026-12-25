@@ -41,6 +41,7 @@ import { SIDEBAR_TEXT } from "../lib/tree/sidebarText"
 import { DATA_TEXT } from "../lib/dataText"
 import { APP_TEXT } from "../lib/appText"
 import { WORKSPACE_TEXT } from "../lib/storage/workspaceText"
+import { NETWORK_TEXT } from "../lib/auth/networkText"
 import { takeDataDeleted } from "../lib/storage/storage"
 import { messageOf } from "../lib/response/responseError"
 import { watchRemovedSecrets } from "../lib/secrets/forgetSecrets"
@@ -214,6 +215,7 @@ function useStoredData(backend) {
       hydrate(data)
       if (data.notice) showAlert(APP_TEXT.loadFailure.unreadable, data.notice, APP_TEXT.loadFailure.ok, "warning")
       if (data.restricted) showNotice(WORKSPACE_TEXT.restrictedOpened)
+      if (data.networkFailed) showNotice(NETWORK_TEXT.globalFailedNotice)
       if (takeDataDeleted()) showNotice(DATA_TEXT.deleted)
     }
     const fail = (error) => {

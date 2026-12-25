@@ -2,6 +2,7 @@ package secretstore
 
 import (
 	"errors"
+	"fmt"
 	"log"
 	"path/filepath"
 	"sync"
@@ -20,6 +21,8 @@ const (
 	forgetGrace      = 30 * 24 * time.Hour
 	vaultKeyBytes    = 32
 
+	shadowedKeychainValue = "the old copy of this secret could not be removed from the system keychain and would still be used instead of the new value: %w"
+
 	fallbackVaultNotice = "The system keychain could not store a secret, so it was saved in an encrypted file in the Gostman data folder instead. The key for that file is stored next to it."
 )
 
@@ -36,9 +39,10 @@ type Store struct {
 }
 
 type File struct {
-	values map[string]string
-	loaded bool
-	dirty  bool
+	values   map[string]string
+	loaded   bool
+	dirty    bool
+	shadowed []string
 }
 
 func New(directory string, announce func(string)) *Store {
@@ -124,6 +128,7 @@ func (v *Store) store(key, value string, file *File) error {
 	}
 	values[key] = value
 	file.dirty = true
+	file.shadowed = append(file.shadowed, key)
 	return nil
 }
 
@@ -146,7 +151,32 @@ func (v *Store) flush(file *File) error {
 		return err
 	}
 	file.dirty = false
-	return nil
+	return v.evictShadowed(file)
+}
+
+func (v *Store) evictShadowed(file *File) error {
+	if !v.useKeyring {
+		return nil
+	}
+	var failures []error
+	for _, key := range file.shadowed {
+		if err := evictFromKeychain(key); err != nil {
+			failures = append(failures, err)
+		}
+	}
+	file.shadowed = nil
+	return errors.Join(failures...)
+}
+
+func evictFromKeychain(key string) error {
+	err := keyring.Delete(keychainService, key)
+	if err == nil || errors.Is(err, keyring.ErrNotFound) {
+		return nil
+	}
+	if _, readable := keyring.Get(keychainService, key); readable != nil {
+		return nil
+	}
+	return fmt.Errorf(shadowedKeychainValue, err)
 }
 
 func (v *Store) announceFallback(cause error) {

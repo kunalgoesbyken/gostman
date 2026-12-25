@@ -52,6 +52,8 @@
     "collection": "Cette collection (gostman.yaml)",
     "collectionActive": "Appliqués en plus des paramètres ci-dessus. Ses certificats sont essayés en premier.",
     "collectionRestricted": "Non appliqués tant que vous n’approuvez pas ce dossier : un dossier que vous n’avez pas créé ne doit pas pouvoir choisir un proxy ni faire lire des fichiers à Gostman.",
+    "globalFailed": "Vos paramètres réseau enregistrés n’ont pas pu être appliqués : les requêtes sont donc envoyées sans votre proxy, vos certificats ni vos remplacements d’hôte, tant que vous ne les corrigez pas et ne les enregistrez pas. {{detail}}",
+    "globalFailedNotice": "Vos paramètres réseau n’ont pas pu être appliqués : les requêtes sont donc envoyées sans votre proxy ni vos certificats. Ouvrez les paramètres réseau pour en voir la raison.",
     "collectionProxy": "Proxy",
     "collectionBypass": "Contournement",
     "collectionCA": "Certificat CA",

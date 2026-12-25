@@ -52,6 +52,8 @@
     "collection": "Diese Sammlung (gostman.yaml)",
     "collectionActive": "Zusätzlich zu den Einstellungen oben angewendet. Ihre Zertifikate werden zuerst versucht.",
     "collectionRestricted": "Wird erst angewendet, wenn Sie diesem Ordner vertrauen: Ein Ordner, den Sie nicht selbst erstellt haben, darf keinen Proxy wählen oder Gostman Dateien lesen lassen.",
+    "globalFailed": "Ihre gespeicherten Netzwerkeinstellungen konnten nicht angewendet werden. Anfragen werden daher ohne Ihren Proxy, Ihre Zertifikate und Host-Überschreibungen gesendet, bis Sie die Einstellungen korrigieren und speichern. {{detail}}",
+    "globalFailedNotice": "Ihre Netzwerkeinstellungen konnten nicht angewendet werden. Anfragen werden daher ohne Ihren Proxy und Ihre Zertifikate gesendet. Öffnen Sie die Netzwerkeinstellungen, um den Grund zu sehen.",
     "collectionProxy": "Proxy",
     "collectionBypass": "Umgehen",
     "collectionCA": "CA-Zertifikat",
