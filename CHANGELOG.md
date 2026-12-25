@@ -6,7 +6,7 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 
 ### Fixed
 
-- The GitHub Action works on Windows runners. It stopped with "does not match SHA256SUMS" although the download was fine.
+- The GitHub Action works on Windows runners. It stopped with "does not match SHA256SUMS" although the download was fine, and it needed `unzip`, which they do not have.
 
 ### Changed
 
