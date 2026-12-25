@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useCallback } from 'react'
+import { useState, useMemo, useCallback, useSyncExternalStore } from 'react'
 import { ChevronsDownUp, ChevronsUpDown, Download, FileDigit, FileText, FileWarning, FileX, Pin, ShieldCheck } from "lucide-react"
 import { BinaryViews } from "./BinaryViews"
 import { JsonTable } from "./JsonTable"
@@ -17,20 +17,25 @@ import { previewDocument } from "../../lib/response/visualizeFrame"
 import { BODY_KINDS, bodyBytes, dataUrl, isScriptableImage, mimeType } from "../../lib/response/response"
 import { LINK_BUTTON } from "../ui/interactive"
 
+const objectUrlStore = (response) => {
+  const isInline = isScriptableImage(response)
+  let url = null
+  return {
+    subscribe(onChange) {
+      url = isInline ? dataUrl(response) : URL.createObjectURL(new Blob([bodyBytes(response)], { type: mimeType(response) }))
+      onChange()
+      return () => {
+        if (!isInline) URL.revokeObjectURL(url)
+        url = null
+      }
+    },
+    read: () => url,
+  }
+}
+
 function useObjectUrl(response) {
-  const [url, setUrl] = useState(null)
-
-  useEffect(() => {
-    if (isScriptableImage(response)) {
-      setUrl(dataUrl(response))
-      return undefined
-    }
-    const objectUrl = URL.createObjectURL(new Blob([bodyBytes(response)], { type: mimeType(response) }))
-    setUrl(objectUrl)
-    return () => URL.revokeObjectURL(objectUrl)
-  }, [response])
-
-  return url
+  const store = useMemo(() => objectUrlStore(response), [response])
+  return useSyncExternalStore(store.subscribe, store.read)
 }
 
 function BinaryBody({ response, onSave }) {

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useCallback, useMemo, useState } from "react"
 import { PanelRight, PictureInPicture2, Play, Redo2, Save, Settings2, Square, Undo2, Workflow, X } from "lucide-react"
 import { Button, IconButton } from "../ui/button"
 import { ResizeHandles, WindowGrip } from "../ui/dialog"
@@ -175,11 +175,14 @@ export function FlowView({ tab, actions, EditorComponent }) {
   const selectedStep = context.index.get(selected)?.step
   const stepVariables = useMemo(() => flowVariables(flow.steps, catalog, selectedStep, shown.variables, shown.name), [flow.steps, catalog, selectedStep, shown.variables, shown.name])
 
-  useEffect(() => {
-    if (!isRunning) return
-    setPanel(PANEL_RUN)
-    setPanelOpen(true)
-  }, [isRunning])
+  const [wasRunning, setWasRunning] = useState(false)
+  if (isRunning !== wasRunning) {
+    setWasRunning(isRunning)
+    if (isRunning) {
+      setPanel(PANEL_RUN)
+      setPanelOpen(true)
+    }
+  }
 
   const togglePanelMode = () => {
     const next = panelMode === FLOATING ? DOCKED : FLOATING

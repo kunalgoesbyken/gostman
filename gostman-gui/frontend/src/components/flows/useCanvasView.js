@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
+import { useLatest } from "../../hooks/useLatest"
 
 const MIN_ZOOM = 0.25
 const FIRST_ZOOM = 0.8
@@ -174,24 +175,23 @@ export function useCanvasView(viewportRef, viewKey, layout, onBackground) {
   const viewport = useViewportSize(viewportRef)
   const [view, setStoredView] = useState(() => views.get(viewKey) || null)
   const [isGliding, setGliding] = useState(false)
-  const latest = useRef({ layout, viewport, view })
-  latest.current = { layout, viewport, view }
+  const latest = useLatest({ layout, viewport, view })
 
   const setView = useCallback((change, glide = false) => {
     setStoredView((current) => {
       const wanted = typeof change === "function" ? change(current) : change
-      const next = wanted && latest.current.viewport ? keptInView(wanted, latest.current.layout, latest.current.viewport) : wanted
-      views.set(viewKey, next)
-      return next
+      return wanted && latest.current.viewport ? keptInView(wanted, latest.current.layout, latest.current.viewport) : wanted
     })
     if (!glide) return
     setGliding(true)
     setTimeout(() => setGliding(false), GLIDE_MS)
-  }, [viewKey])
+  }, [latest])
+
+  if (!view && viewport) setStoredView(keptInView(firstView(layout, viewport), layout, viewport))
 
   useEffect(() => {
-    if (!view && viewport) setView(firstView(layout, viewport))
-  }, [view, viewport, layout, setView])
+    if (view) views.set(viewKey, view)
+  }, [viewKey, view])
 
   useWheel(viewportRef, setView)
   const pointerHandlers = useDrag(setView, onBackground)
@@ -211,7 +211,7 @@ export function useCanvasView(viewportRef, viewKey, layout, onBackground) {
     const shiftX = nudge(current.x + box.x * current.scale, box.width * current.scale, room.width)
     const shiftY = nudge(current.y + box.y * current.scale, box.height * current.scale, room.height)
     if (shiftX !== 0 || shiftY !== 0) setView({ ...current, x: current.x + shiftX, y: current.y + shiftY }, true)
-  }, [setView])
+  }, [latest, setView])
 
   const onScroll = (event) => {
     const element = event.currentTarget

@@ -1,4 +1,4 @@
-import { memo, useCallback, useId, useRef, useState } from "react"
+import { memo, useId, useState } from "react"
 import { Lock, LockOpen, X } from "lucide-react"
 import { shallow } from "zustand/shallow"
 import { Button, IconButton } from "../ui/button"
@@ -8,6 +8,7 @@ import { PanelBody, SectionLabel } from "../ui/panel"
 import { InfoTip } from "../ui/infoTip"
 import { Select } from "../ui/select"
 import { FileField } from "./FileField"
+import { useStableCallback } from "../../hooks/useStableCallback"
 import { EMPTY_ATTACHMENT } from "../../lib/request/attachments"
 import { ROW_FILE, ROW_TEXT, isBlankFileRow, isBlankRow, isFileRow } from "../../lib/request/rows"
 import { asksHeaderSecrecy, isMarkedNotSecret, NOT_SECRET } from "../../lib/request/headerSecrecy"
@@ -167,16 +168,10 @@ export function BulkEditor({ rows, keyLabel, onChange }) {
 export function TableEditor({ rows, typed, secrecy, fileRows, placements, keyLabel, valueLabel, suggestions, onChange }) {
   const columns = placements ? PLACED_COLUMNS : typed ? TYPED_COLUMNS : secrecy ? HEADER_COLUMNS : PLAIN_COLUMNS
   const shown = [...rows, draftRow(typed, fileRows, placements)]
-  const latest = useRef(null)
-  latest.current = { shown, fileRows, onChange }
-
-  const commit = useCallback((next) => {
-    const { fileRows: isFile, onChange: report } = latest.current
-    report(next.filter((row) => !(isFile ? isBlankFileRow(row) : isBlankRow(row))))
-  }, [])
-  const replaceRow = useCallback((index, replacement) => commit(latest.current.shown.map((row, at) => (at === index ? replacement : row))), [commit])
-  const editRow = useCallback((index, patch) => replaceRow(index, { ...latest.current.shown[index], ...patch }), [replaceRow])
-  const removeRow = useCallback((index) => commit(latest.current.shown.filter((_, at) => at !== index)), [commit])
+  const commit = useStableCallback((next) => onChange(next.filter((row) => !(fileRows ? isBlankFileRow(row) : isBlankRow(row)))))
+  const replaceRow = useStableCallback((index, replacement) => commit(shown.map((row, at) => (at === index ? replacement : row))))
+  const editRow = useStableCallback((index, patch) => replaceRow(index, { ...shown[index], ...patch }))
+  const removeRow = useStableCallback((index) => commit(shown.filter((_, at) => at !== index)))
 
   return (
     <>

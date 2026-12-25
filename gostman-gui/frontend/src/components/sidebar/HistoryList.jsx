@@ -13,6 +13,8 @@ import { JournalList } from "../response/JournalList"
 import { MethodTag } from "../request/MethodTag"
 import { SearchField } from "./SearchField"
 import { useDebouncedValue } from "../../hooks/useDebouncedValue"
+import { useStableCallback } from "../../hooks/useStableCallback"
+import { useToday } from "../../hooks/useToday"
 import { PANE_SIDEBAR, focusPane } from "../../lib/shell/panes"
 import { ORIENTATION, hasModifier, isFocusLost, moveFocus, tabStopOf, targetIndex } from "../../lib/tree/rovingFocus"
 import { currentTargetOf } from "../../lib/tree/historyIdentity"
@@ -233,15 +235,17 @@ export const HistoryList = memo(function HistoryList({ entries, folders, actions
   const searchedQuery = useDebouncedValue(query, SEARCH_DEBOUNCE_MS)
   const searched = useMemo(() => ({ query: searchedQuery, ...filters }), [searchedQuery, filters])
 
-  const journal = useMemo(() => (isJournal ? journalView(entries, searched, folders, Date.now()) : null), [isJournal, entries, searched, folders])
-  const found = useMemo(() => (isJournal ? [] : filterHistory(entries, searched, folders, Date.now())), [isJournal, entries, searched, folders])
+  const today = useToday()
+
+  const journal = useMemo(() => (isJournal ? journalView(entries, searched, folders, today) : null), [isJournal, entries, searched, folders, today])
+  const found = useMemo(() => (isJournal ? [] : filterHistory(entries, searched, folders, today)), [isJournal, entries, searched, folders, today])
   const shownDays = useMemo(() => (journal ? journal.days(journalLimit) : []), [journal, journalLimit])
   const shown = useMemo(() => (journal ? shownDays.flatMap((day) => day.rows) : found), [journal, shownDays, found])
   const foundCount = journal ? journal.count : found.length
   const rows = useMemo(() => {
     if (isJournal) return []
-    return withHeaders(isGrouped ? groupByDate(found, Date.now()) : [{ key: "", entries: found }])
-  }, [isJournal, found, isGrouped])
+    return withHeaders(isGrouped ? groupByDate(found, today) : [{ key: "", entries: found }])
+  }, [isJournal, found, isGrouped, today])
   const order = useMemo(() => (isJournal ? shown.map((item) => item.id) : rows.filter((row) => row.kind === ROW_ENTRY).map((row) => row.key)), [isJournal, shown, rows])
   const folderOptions = useMemo(() => listFolders(buildCollectionTree(folders, [])), [folders])
   const tags = useMemo(() => collectTags(entries), [entries])
@@ -254,25 +258,21 @@ export const HistoryList = memo(function HistoryList({ entries, folders, actions
 
   const menuTarget = useMemo(() => (menu ? currentTargetOf(entries, menu.target) : null), [menu, entries])
 
-  const latest = useRef(null)
-  latest.current = { entries, order, rows, actions }
-
-  const requestFocus = useCallback((id) => {
-    const index = latest.current.rows.findIndex((row) => row.key === id)
+  const requestFocus = useStableCallback((id) => {
+    const index = rows.findIndex((row) => row.key === id)
     if (index >= 0) scrollIndexIntoView(scrollRef.current, index, ROW_HEIGHT_PX)
     setFocusedId(id)
     setFocusRequest((current) => ({ id, count: (current?.count ?? 0) + 1 }))
-  }, [])
+  })
 
-  const removeTarget = useCallback((stale) => {
-    const { entries: current, order: ids, actions: handlers } = latest.current
-    const target = currentTargetOf(current, stale)
+  const removeTarget = useStableCallback((stale) => {
+    const target = currentTargetOf(entries, stale)
     if (!target) return
-    const index = ids.indexOf(target.id)
-    if (index >= 0) setPendingFocus(index)
-    if (target.callIndex === null) handlers.removeHistoryEntry(target.entry.id)
-    else handlers.removeHistoryCall(target.entry.id, target.callIndex)
-  }, [])
+    const index = order.indexOf(target.id)
+    if (index >= 0) setPendingFocus({ index })
+    if (target.callIndex === null) actions.removeHistoryEntry(target.entry.id)
+    else actions.removeHistoryCall(target.entry.id, target.callIndex)
+  })
 
   const trackFocus = useCallback((id) => {
     setFocusedId(id)
@@ -287,32 +287,38 @@ export const HistoryList = memo(function HistoryList({ entries, folders, actions
   }
 
   const showMore = () => {
-    setPendingFocus(shown.length)
+    setPendingFocus({ index: shown.length })
     setJournalLimit(journalLimit + JOURNAL_PAGE)
   }
 
-  useLayoutEffect(() => {
-    if (pendingFocus === null) return
-    setPendingFocus(null)
+  const focusAround = useStableCallback((index) => {
     if (!isJournal) {
-      const id = order[Math.min(pendingFocus, order.length - 1)]
+      const id = order[Math.min(index, order.length - 1)]
       if (id !== undefined) requestFocus(id)
       else if (isFocusLost()) focusPane(PANE_SIDEBAR)
       return
     }
     const domRows = [...(listRef.current?.querySelectorAll(ENTRY_KEYS.selector) ?? [])]
-    const row = domRows[Math.min(pendingFocus, domRows.length - 1)]
+    const row = domRows[Math.min(index, domRows.length - 1)]
     if (row) row.focus()
     else if (isFocusLost()) focusPane(PANE_SIDEBAR)
-  }, [pendingFocus])
+  })
+
+  const restoreFocus = useStableCallback(() => {
+    if (!isFocusLost()) return
+    if (!isJournal && tabStop) requestFocus(tabStop)
+    else focusPane(PANE_SIDEBAR)
+  })
+
+  useLayoutEffect(() => {
+    if (pendingFocus !== null) focusAround(pendingFocus.index)
+  }, [pendingFocus, focusAround])
 
   useLayoutEffect(() => {
     if (isEmptySearch || !restoreFocusRef.current) return
     restoreFocusRef.current = false
-    if (!isFocusLost()) return
-    if (!isJournal && tabStop) requestFocus(tabStop)
-    else focusPane(PANE_SIDEBAR)
-  }, [isEmptySearch])
+    restoreFocus()
+  }, [isEmptySearch, restoreFocus])
 
   const enterResultsOnArrow = (event) => {
     if (event.key !== "ArrowDown" || !tabStop) return

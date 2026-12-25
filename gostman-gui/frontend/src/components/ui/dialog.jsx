@@ -5,6 +5,7 @@ import { Button, IconButton } from "./button"
 import { Skeleton, SkeletonLines } from "./skeleton"
 import { RESIZE_EDGES, useFloatingWindow } from "../../hooks/useFloatingWindow"
 import { useFocusTrap } from "../../hooks/useFocusTrap"
+import { useLatest } from "../../hooks/useLatest"
 import { DIALOG_TEXT } from "../../lib/shell/dialogText"
 import { focusOrigin } from "../../lib/shell/panes"
 import { APP_TEXT } from "../../lib/appText"
@@ -62,15 +63,13 @@ const isInEditor = (event) => {
 
 function useModalChain(ref, isModal, { label, onClose, origin }) {
   useSyncExternalStore(subscribeToWindows, modalStack, modalStack)
-  const labelRef = useRef(label)
-  const closeRef = useRef(onClose)
-  labelRef.current = label
-  closeRef.current = onClose
+  const labelRef = useLatest(label)
+  const closeRef = useLatest(onClose)
   const [entersOverParent] = useState(hasModal)
   useEffect(() => {
     if (!isModal) return undefined
     return holdModal(ref, { labelOf: () => labelRef.current, close: () => closeRef.current(), opener: origin?.element })
-  }, [ref, isModal, origin])
+  }, [ref, isModal, origin, labelRef, closeRef])
   const parent = isModal ? parentOf(ref) : null
   return {
     isCovered: isModal && isCovered(ref),

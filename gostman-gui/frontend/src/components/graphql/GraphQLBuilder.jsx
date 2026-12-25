@@ -1,4 +1,4 @@
-import { memo, useMemo, useRef, useState } from "react"
+import { memo, useMemo, useState } from "react"
 import { ChevronDown, ChevronRight, Network } from "lucide-react"
 import { Button } from "../ui/button"
 import { EmptyState } from "../ui/emptyState"
@@ -76,9 +76,9 @@ function BuilderRow({ row, disabled, onToggleOpen, onToggleSelected }) {
 
 function useBuilderState({ index, query, variables, onChange }) {
   const parsed = useMemo(() => parseQuery(query), [query])
-  const lastDocument = useRef(null)
-  if (parsed.document) lastDocument.current = parsed.document
-  const document = lastDocument.current
+  const [lastDocument, setLastDocument] = useState(null)
+  if (parsed.document && parsed.document !== lastDocument) setLastDocument(parsed.document)
+  const document = parsed.document || lastDocument
   const operationKind = document && firstOperation(document)?.operation
   const [chosenRoot, setChosenRoot] = useState("")
   const roots = ROOTS.filter((candidate) => index.roots[candidate])

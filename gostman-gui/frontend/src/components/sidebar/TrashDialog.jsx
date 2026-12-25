@@ -1,3 +1,4 @@
+import { useState } from "react"
 import { FileCode, Folder, Globe, Send, Trash2, Undo2, Workflow } from "lucide-react"
 import { Badge } from "../ui/badge"
 import { Button, IconButton } from "../ui/button"
@@ -35,7 +36,7 @@ function TrashRow({ entry, now, onRestore, onPurge }) {
 
 export function TrashDialog({ actions }) {
   const entries = useTrashStore((state) => state.entries)
-  const now = Date.now()
+  const [now] = useState(() => Date.now())
 
   return (
     <Dialog label={TEXT.title} size="lg" floating={TRASH_WINDOW} onClose={actions.close}>

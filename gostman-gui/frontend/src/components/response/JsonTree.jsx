@@ -5,6 +5,7 @@ import { VirtualList, scrollIndexIntoView } from '../ui/VirtualList'
 import { ROW_CLOSE, ROW_EMPTY, ROW_OPEN, treeRows, valueKind, valueText } from '../../lib/json/jsonTree'
 import { isExpandedIn, noteToggle } from '../../lib/json/jsonTreeView'
 import { RESPONSE_TEXT } from '../../lib/response/responseText'
+import { useStateFor } from '../../hooks/useStateFor'
 import { cn } from '../../lib/utils'
 
 const ROW_HEIGHT_PX = 20
@@ -21,6 +22,8 @@ export const VALUE_CLASSES = {
 }
 
 const brackets = (isList) => (isList ? ['[', ']'] : ['{', '}'])
+
+const rowsOf = (data, epoch) => treeRows(data, (path, level) => isExpandedIn(epoch, path, level))
 
 const nextOpen = (rows, from, step) => {
   for (let index = from; index >= 0 && index < rows.length; index += step) {
@@ -84,11 +87,12 @@ function RowContent({ entry, isActive, onToggle, onKeyDown }) {
 }
 
 export const JsonTree = memo(function JsonTree({ data, epoch }) {
-  const [revision, setRevision] = useState(0)
   const [focused, setFocused] = useState(0)
   const scrollRef = useRef(null)
   const wantsFocus = useRef(false)
-  const { rows, omitted } = useMemo(() => treeRows(data, (path, level) => isExpandedIn(epoch, path, level)), [data, epoch, revision])
+  const initialTree = useMemo(() => rowsOf(data, epoch), [data, epoch])
+  const [toggledTree, setToggledTree] = useStateFor([initialTree], null)
+  const { rows, omitted } = toggledTree ?? initialTree
   const active = rows[focused]?.type === ROW_OPEN ? focused : Math.max(nextOpen(rows, 0, 1), 0)
 
   useLayoutEffect(() => {
@@ -99,8 +103,8 @@ export const JsonTree = memo(function JsonTree({ data, epoch }) {
 
   const toggle = useCallback((entry) => {
     noteToggle(epoch, entry.path, entry.level, !entry.isOpen)
-    setRevision((current) => current + 1)
-  }, [epoch])
+    setToggledTree(rowsOf(data, epoch))
+  }, [data, epoch, setToggledTree])
 
   const moveTo = (index) => {
     if (index < 0) return

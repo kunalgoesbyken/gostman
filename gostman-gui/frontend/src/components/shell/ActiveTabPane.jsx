@@ -1,5 +1,4 @@
 import { Suspense, useCallback, useMemo } from "react"
-import { DiskChangeNotice } from "../git/DiskChangeNotice"
 import { LastChangeLine } from "../git/LastChangeLine"
 import { TARGET_REQUEST } from "../../lib/comments/commentsSession"
 import { RequestBar } from "../request/RequestBar"

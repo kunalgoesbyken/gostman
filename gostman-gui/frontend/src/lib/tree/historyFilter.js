@@ -25,12 +25,12 @@ const BUCKET_OLDER = 'older'
 const RANGE_DAYS = { [RANGE_TODAY]: 1, [RANGE_WEEK]: 7, [RANGE_MONTH]: 30 }
 const RELATIVE_DAYS = { 0: BUCKET_TODAY, 1: BUCKET_YESTERDAY }
 
-const startOfDay = (time) => {
+export const startOfDay = (time) => {
   const date = new Date(time)
   return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime()
 }
 
-const startOfNextDay = (day) => {
+export const startOfNextDay = (day) => {
   const date = new Date(day)
   return new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1).getTime()
 }

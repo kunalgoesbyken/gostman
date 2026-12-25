@@ -1,4 +1,3 @@
-import { useEffect, useState } from "react"
 import { ArrowDown, ArrowUp, Copy, ExternalLink, Plus, Trash2, Workflow, X } from "lucide-react"
 import { Button, IconButton } from "../ui/button"
 import { Field } from "../ui/field"
@@ -11,13 +10,14 @@ import { MethodTag } from "../request/MethodTag"
 import { ScopeMark } from "../variables/ScopeMark"
 import { VariableInput } from "../variables/VariableInput"
 import { ChecksEditor, ConditionTree } from "./ConditionTree"
-import { iconOf } from "./FlowNode"
+import { StepIcon } from "./FlowNode"
 import { PanelSection } from "./PanelSection"
 import { StepInputs } from "./StepInputs"
 import { RequestSteps, SourceSelect, SourceValue } from "./ValueSource"
 import { FLOW_CANVAS_TEXT, FLOW_EDITOR_TEXT as TEXT } from "../../lib/flows/flowsText"
 import { blankCase } from "../../lib/flows/edit"
 import { flowInputs } from "../../lib/flows/declared"
+import { useStateFor } from "../../hooks/useStateFor"
 import {
   BRANCH_STATES, CONDITION_RESPONSE, CONDITION_VARIABLES, ELAPSED_FACT, END_TARGET, MAX_ATTEMPTS, MAX_DELAY_MS, MAX_PASSES, OUTCOME_FAILED,
   OUTCOME_PASSED, STEP_DELAY, STEP_END, STEP_FLOW, STEP_FOR_EACH, STEP_IF, STEP_PARALLEL, STEP_REPEAT,
@@ -497,8 +497,7 @@ const KIND_FIELDS = {
 }
 
 function StepIdField({ id, onRename }) {
-  const [draft, setDraft] = useState(id)
-  useEffect(() => setDraft(id), [id])
+  const [draft, setDraft] = useStateFor([id], id)
   const commit = () => {
     if (draft.trim() && draft !== id) onRename(draft)
     else setDraft(id)
@@ -517,16 +516,19 @@ function StepIdField({ id, onRename }) {
   )
 }
 
+function KindFields({ kind, ...props }) {
+  const Fields = KIND_FIELDS[kind]
+  return Fields ? <Fields {...props} /> : null
+}
+
 export function StepEditor({ step, index, requests, flows, problems, onPatch, onRename, onMove, onDuplicate, onRemove, onPickRequest, onPickFlow, onOpenFlow, EditorComponent }) {
-  const Icon = iconOf(step.kind)
-  const Fields = KIND_FIELDS[step.kind]
   const targets = (field, label, emptyLabel) => (
     <TargetSelect label={label} value={step[field] || ""} emptyLabel={emptyLabel} step={step} index={index} requests={requests} flows={flows} onChange={(value) => onPatch({ [field]: value })} />
   )
   return (
     <div data-flow-editor className="flex min-h-0 flex-1 flex-col overflow-y-auto [overflow-wrap:anywhere]">
       <div className="flex h-10 shrink-0 items-center gap-2 border-b border-border px-3">
-        <Icon aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+        <StepIcon kind={step.kind} className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
         <span className="min-w-0 flex-1 truncate text-xs font-medium">{kindText(step.kind).label}</span>
         <IconButton label={FLOW_CANVAS_TEXT.moveUp} icon={ArrowUp} onClick={() => onMove(-1)} />
         <IconButton label={FLOW_CANVAS_TEXT.moveDown} icon={ArrowDown} onClick={() => onMove(1)} />
@@ -546,21 +548,20 @@ export function StepEditor({ step, index, requests, flows, problems, onPatch, on
         <SectionLabel className="pt-1">{TEXT.note}</SectionLabel>
         <MarkdownField value={step.note} onChange={(note) => onPatch({ note })} placeholder={TEXT.notePlaceholder} rows={3} label={TEXT.note} />
       </Section>
-      {Fields && (
-        <Fields
-          step={step}
-          index={index}
-          requests={requests}
-          flows={flows}
-          onPatch={onPatch}
-          onPickRequest={onPickRequest}
-          onPickFlow={onPickFlow}
-          onOpenFlow={onOpenFlow}
-          EditorComponent={EditorComponent}
-          targets={targets}
-          inBranch={isBranch(index, step.id)}
-        />
-      )}
+      <KindFields
+        kind={step.kind}
+        step={step}
+        index={index}
+        requests={requests}
+        flows={flows}
+        onPatch={onPatch}
+        onPickRequest={onPickRequest}
+        onPickFlow={onPickFlow}
+        onOpenFlow={onOpenFlow}
+        EditorComponent={EditorComponent}
+        targets={targets}
+        inBranch={isBranch(index, step.id)}
+      />
     </div>
   )
 }

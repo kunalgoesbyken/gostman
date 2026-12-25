@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from "react"
+import { useCallback, useLayoutEffect, useState, useSyncExternalStore } from "react"
 import { cn } from "../../lib/utils"
 
 const OVERSCAN_ROWS = 8
@@ -9,32 +9,43 @@ export function scrollIndexIntoView(container, index, rowHeight, headerHeight = 
   else if (top + rowHeight + headerHeight > container.scrollTop + container.clientHeight) container.scrollTop = top + rowHeight + headerHeight - container.clientHeight
 }
 
+function useScrolledRows(container, rowHeight) {
+  const subscribe = useCallback((notify) => {
+    if (!container) return () => {}
+    container.addEventListener("scroll", notify)
+    return () => container.removeEventListener("scroll", notify)
+  }, [container])
+  return useSyncExternalStore(subscribe, () => (container ? Math.floor(container.scrollTop / rowHeight) : 0))
+}
+
 export function VirtualList({ items, rowHeight, renderRow, className, scrollRef, header, pinnedIndex = -1, ...props }) {
-  const ownRef = useRef(null)
-  const containerRef = scrollRef || ownRef
-  const [scrolledRows, setScrolledRows] = useState(0)
+  const [container, setContainer] = useState(null)
   const [viewportHeight, setViewportHeight] = useState(0)
+  const scrolledRows = useScrolledRows(container, rowHeight)
+
+  const attach = useCallback((node) => {
+    setContainer(node)
+    if (scrollRef) scrollRef.current = node
+  }, [scrollRef])
 
   useLayoutEffect(() => {
-    const container = containerRef.current
+    if (!container) return undefined
     const measure = () => setViewportHeight(container.clientHeight)
     measure()
     const observer = new ResizeObserver(measure)
     observer.observe(container)
     return () => observer.disconnect()
-  }, [])
+  }, [container])
 
   const totalHeight = items.length * rowHeight
-  const currentScrollTop = containerRef.current?.scrollTop ?? scrolledRows * rowHeight
-  const visibleTop = Math.min(currentScrollTop, Math.max(0, totalHeight - viewportHeight))
+  const visibleTop = Math.min(scrolledRows * rowHeight, Math.max(0, totalHeight - viewportHeight))
   const first = Math.max(0, Math.floor(visibleTop / rowHeight) - OVERSCAN_ROWS)
   const last = Math.min(items.length, Math.ceil((visibleTop + viewportHeight) / rowHeight) + OVERSCAN_ROWS)
   const isPinnedHidden = pinnedIndex >= 0 && pinnedIndex < items.length && (pinnedIndex < first || pinnedIndex >= last)
 
   return (
     <div
-      ref={containerRef}
-      onScroll={(event) => setScrolledRows(Math.floor(event.currentTarget.scrollTop / rowHeight))}
+      ref={attach}
       className={cn("overflow-y-auto", className)}
       {...props}
     >
