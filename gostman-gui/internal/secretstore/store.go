@@ -158,6 +158,9 @@ func (v *Store) evictShadowed(file *File) {
 		return
 	}
 	for _, key := range file.shadowed {
+		if _, kept := file.values[key]; !kept {
+			continue
+		}
 		if err := keyring.Delete(keychainService, key); err != nil && !errors.Is(err, keyring.ErrNotFound) {
 			log.Printf("the old copy of a secret could not be removed from the keychain: %v", err)
 		}
