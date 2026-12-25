@@ -1,11 +1,14 @@
 import { isPlainObject, parseJSON } from '../dataUtils'
+import { JSON_INDENT, exactEntries, exactObject, plainValue, stringifyExact } from '../json/exactJson'
 import { placeholderSources } from './placeholders'
 import { declaredValues, isDeclared, sentText } from './requestVariables'
 import { isSentRow, parseRows } from '../request/rows'
 import { connectionDirectory } from '../secrets/secretOrigins'
+import { isSensitiveName } from '../secrets/sensitiveNames'
 import { environmentChain, resolveChain } from './environmentChain'
 import { detailsOf, markOf } from './variableDetails'
 import { chosenEnvironment, variableHolders } from './environmentScope'
+import { parseExactVariables } from './variableMerge'
 import { PROCESS_PREFIX, PROMPT_PREFIX, isPromptName } from './variableNames'
 
 import { SCOPE_COLLECTION, SCOPE_ENVIRONMENT, SCOPE_FOLDER, SCOPE_GLOBAL, SCOPE_REQUEST, SCOPE_SESSION } from '../scripting/scopes'
@@ -14,19 +17,27 @@ export { SCOPE_COLLECTION, SCOPE_GLOBAL }
 
 const PROMPT_TOKEN = /\{\{\s*\?([^{}]*?)\s*\}\}/gu
 
-export const asText = (value) => (value !== null && typeof value === 'object' ? JSON.stringify(value) : String(value))
+export const isSecretEntry = (name, entry) => entry.secret === true || isSensitiveName(name)
+
+export const asText = (value) => (value !== null && typeof value === 'object' ? stringifyExact(value) : String(value))
 
 const parseObject = (text) => {
   const parsed = parseJSON(text || '{}', null)
   return isPlainObject(parsed) ? parsed : {}
 }
 
+const variableEntries = (text) => {
+  const parsed = parseExactVariables(text || '{}')
+  return isPlainObject(parsed) ? exactEntries(parsed) : []
+}
+
+const setEntries = (text) => variableEntries(text).filter(([, value]) => value !== null)
+
 const findById = (environments, id) => (id ? environments.find((environment) => environment.id === id) : undefined)
 
 export function environmentEntries(environment) {
   const meta = parseObject(environment.meta)
-  return Object.entries(parseObject(environment.variables))
-    .filter(([, value]) => value !== null)
+  return setEntries(environment.variables)
     .map(([name, value]) => ({
       name,
       value,
@@ -49,16 +60,16 @@ export function inheritedEntries(chain, ownRows) {
 }
 
 export function withEntries(environment, entries) {
-  const variables = Object.create(null)
+  const variables = new Map()
   const meta = Object.create(null)
   for (const entry of entries) {
     const { name, value, secret, enabled, ref } = entry
     if (name.trim() === '') continue
-    variables[name] = value
+    variables.set(name, value)
     const mark = { ...(secret && { secret: true }), ...(!enabled && { enabled: false }), ...(ref && { ref }), ...detailsOf(entry) }
     if (Object.keys(mark).length > 0) meta[name] = mark
   }
-  return { ...environment, variables: JSON.stringify(variables, null, 2), meta: JSON.stringify(meta) }
+  return { ...environment, variables: stringifyExact(exactObject(variables), JSON_INDENT), meta: JSON.stringify(meta) }
 }
 
 export const secretNamesOf = (meta) => Object.entries(parseObject(meta)).filter(([, mark]) => mark?.secret === true).map(([name]) => name)
@@ -82,8 +93,8 @@ export function withoutSecretValues(environments) {
   return environments.map((environment) => {
     const secrets = environmentEntries(environment).filter((entry) => entry.secret).map((entry) => entry.name)
     if (secrets.length === 0) return environment
-    const kept = Object.fromEntries(Object.entries(parseObject(environment.variables)).filter(([name]) => !secrets.includes(name)))
-    return { ...environment, variables: JSON.stringify(kept, null, 2) }
+    const kept = exactObject(variableEntries(environment.variables).filter(([name]) => !secrets.includes(name)))
+    return { ...environment, variables: stringifyExact(kept, JSON_INDENT) }
   })
 }
 
@@ -103,7 +114,7 @@ const emptyLayer = (source) => ({ source, entries: [] })
 
 const objectLayer = (source, text) => ({
   source,
-  entries: Object.entries(parseObject(text)).filter(([, value]) => value !== null).map(([name, value]) => ({ name, value })),
+  entries: setEntries(text).map(([name, value]) => ({ name, value })),
 })
 
 const listLayer = (source, variables, meta) => ({
@@ -201,7 +212,7 @@ export function resolveLayers(layers) {
   const resolved = new Map()
   for (const layer of layers) {
     for (const { name, value, text, secret, ref, unresolved, description, type, choices, required } of layer.entries) {
-      resolved.set(name, { value: text ?? asText(value), typed: value, secret: secret === true, source: layer.source, owner: layer.owner, ref, unresolved: unresolved === true, description, type, choices, required })
+      resolved.set(name, { value: text ?? asText(value), typed: plainValue(value), secret: secret === true, source: layer.source, owner: layer.owner, ref, unresolved: unresolved === true, description, type, choices, required })
     }
   }
   return resolved

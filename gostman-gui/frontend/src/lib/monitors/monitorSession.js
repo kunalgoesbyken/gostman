@@ -131,6 +131,7 @@ export function createMonitorActions(backend, { execute }) {
   const history = backend.monitors
   const timers = new Map()
   let queue = Promise.resolve()
+  let life = 0
 
   const executeIn = (environmentId) => {
     const pin = pinnedFor(environmentId)
@@ -206,9 +207,9 @@ export function createMonitorActions(backend, { execute }) {
     return true
   }
 
-  async function perform(id, attended) {
+  async function perform(id, attended, mine) {
     const monitor = state().monitors.find((candidate) => candidate.id === id)
-    if (!monitor || state().running[id]) return
+    if (mine !== life || !monitor || state().running[id] || (!attended && monitor.paused)) return
     if (monitor.dataName && !rowsFor.has(id)) {
       patch({ hasData: withKey(state().hasData, id, false) })
       return
@@ -223,8 +224,10 @@ export function createMonitorActions(backend, { execute }) {
         patch({ failures: withKey(state().failures, id, error?.message || MONITORS_TEXT.runFailed) })
         return
       }
+      if (mine !== life) return
       const previous = state().histories[id]?.at(-1)
       await history.save(scopeOf(), record, RETENTION)
+      if (mine !== life) return
       patch({ histories: withKey(state().histories, id, [...(state().histories[id] || []), record].slice(-RETENTION)) })
       await announce(monitor, record, previous).catch((error) => patch({ failures: withKey(state().failures, id, messageOf(error)) }))
     } finally {
@@ -233,7 +236,8 @@ export function createMonitorActions(backend, { execute }) {
   }
 
   const runQueued = (id, attended) => {
-    queue = queue.then(() => perform(id, attended)).catch(() => {})
+    const mine = life
+    queue = queue.then(() => perform(id, attended, mine)).catch(() => {})
     return queue
   }
 
@@ -249,19 +253,22 @@ export function createMonitorActions(backend, { execute }) {
     unschedule(monitor.id)
     if (monitor.paused) return
     const delay = monitor.intervalMinutes * MS_PER_MINUTE
+    const mine = life
     patch({ nextRuns: withKey(state().nextRuns, monitor.id, Date.now() + delay) })
     timers.set(monitor.id, setTimeout(async () => {
       await runQueued(monitor.id, false)
       const current = state().monitors.find((candidate) => candidate.id === monitor.id)
-      if (current) schedule(current)
+      if (current && mine === life) schedule(current)
     }, delay))
   }
 
   async function adopt(monitors) {
+    const mine = life
     timers.forEach((_, id) => unschedule(id))
     patch({ monitors, histories: {} })
     monitors.forEach(schedule)
     const records = await history.runs(scopeOf()).catch(() => [])
+    if (mine !== life) return
     const histories = {}
     monitors.forEach((monitor) => {
       histories[monitor.id] = records.filter((record) => record.monitor === monitor.id).sort((first, second) => (first.id < second.id ? -1 : 1))
@@ -339,14 +346,22 @@ export function createMonitorActions(backend, { execute }) {
   const togglePause = (id) => setPaused([id], !state().monitors.find((monitor) => monitor.id === id)?.paused)
 
   function start() {
+    life += 1
     adopt(loadDefinitions())
     let path = scopeOf()
-    useAppStore.subscribe((next) => {
+    const stopWatching = useAppStore.subscribe((next) => {
       const current = workspacePathOf(next)
       if (current === path) return
       path = current
       adopt(loadDefinitions())
     })
+    return () => {
+      life += 1
+      stopWatching()
+      timers.forEach((timer) => clearTimeout(timer))
+      timers.clear()
+      patch({ nextRuns: {} })
+    }
   }
 
   return {

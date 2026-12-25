@@ -32,7 +32,7 @@ const isCredentialWord = (word) => {
     || (length >= MIXED_LENGTH && /\p{L}/u.test(word) && /\p{Nd}/u.test(word))
 }
 
-const looksLikeCredential = (value) => wordsOf(value).some(isCredentialWord)
+export const looksLikeCredential = (value) => wordsOf(value).some(isCredentialWord)
 
 const isFirmName = (name) => {
   const lowered = String(name).toLowerCase()

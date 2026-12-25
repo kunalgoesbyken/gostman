@@ -322,6 +322,7 @@ export function LoadedWorkspace({ backend, onBack }) {
   const isFrameless = useFramelessWindow(backend.windowFrame)
   const showsResizeGrip = useAdjustableWindow(backend.windowFrame)
   const actions = useMemo(() => createWorkspaceActions(backend, useAppStore), [backend])
+  useEffect(() => actions.start(), [actions])
   const toggleSidebar = useCallback(() => actions.runCommand("toggleSidebar"), [actions])
   const exportWorkspace = useCallback(() => actions.runCommand("export"), [actions])
   const gettingStarted = useMemo(() => <GettingStartedSlot actions={actions} />, [actions])

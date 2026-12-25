@@ -1,6 +1,17 @@
 import { isPlainObject, parseJSON } from '../dataUtils'
+import { withoutBom } from '../json/bom'
+import { parseExact } from '../json/exactJson'
 
 export const parseVariables = (text) => (text.trim() === '' ? {} : parseJSON(text, null))
+
+export function parseExactVariables(text) {
+  if (text.trim() === '') return {}
+  try {
+    return parseExact(withoutBom(text))
+  } catch {
+    return null
+  }
+}
 
 export const missingFrom = (current, additions) => (
   Object.fromEntries(Object.entries(additions).filter(([name]) => !Object.hasOwn(current, name)))

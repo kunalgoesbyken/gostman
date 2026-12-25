@@ -341,6 +341,8 @@ A rule saved with an explicit choice keeps it wherever the collection is opened.
 | Cookie | Cookie name | `session` |
 | Status code | none | `200` |
 
+A number the server wrote is kept as written: a 64-bit id such as `1234567890123456789`, `1.50`, `1.0` and `1e400` reach the next request with every digit, and an object or list is written out as it came. A JSONPath filter such as `[?(@.id>5)]` compares plain numbers. Scripts and checks read response numbers as plain JavaScript numbers, so `res.body.id` is rounded there.
+
 Rules run in the background with the collection's script time limit (10 seconds unless you change it). Rules that run past it, usually because of a slow regular expression in a JSONPath filter, keep no values: the Extract tab and the Checks tab of the response say so, the runner and `gostman run` count the request as failed, and its checks and post-response script still run. The value column of the Extract tab is worked out the same way, so a slow rule shows that it was stopped instead of holding up the app.
 
 ## Where substitution happens

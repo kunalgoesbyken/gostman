@@ -64,8 +64,10 @@ export function createSendActions(ctx) {
     const { auth, response, tests, extraction, sent: outgoing } = outcome
     if (outgoing) lastSent.set(response, outgoing)
     if (outgoing?.isUnverified) store().showNotice(RESPONSE_TEXT.withoutVerificationNotice)
+    const isWaiting = tabById(tab.id)?.pendingId === pendingId
     const sent = withoutBodyComments(withoutFormGiven(request))
     store().finishTabRequest(tab.id, pendingId, response, { tests, extraction }, sent)
+    if (!isWaiting) return
     if (auth.oauth2 !== tab.request.auth.oauth2) ctx.oauth.setToken(tab.id, auth.oauth2)
     if (!UNRECORDED_ERRORS.includes(response.error)) {
       const at = new Date().toISOString()

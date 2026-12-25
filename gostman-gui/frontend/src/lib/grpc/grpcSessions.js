@@ -189,7 +189,7 @@ export function createGrpcStreamActions(backend) {
     backend.cancel(link.id)
   }
 
-  useAppStore.subscribe((state, previous) => {
+  const watch = () => useAppStore.subscribe((state, previous) => {
     if (state.tabs === previous.tabs) return
     const openTabIds = new Set(state.tabs.map((tab) => tab.id))
     Object.keys(useGrpcStreamStore.getState().sessions)
@@ -200,5 +200,5 @@ export function createGrpcStreamActions(backend) {
       })
   })
 
-  return { isSupported, open, send, endStream, cancel, clearLog: streamLog.clear }
+  return { isSupported, watch, open, send, endStream, cancel, clearLog: streamLog.clear }
 }

@@ -17,8 +17,6 @@ export const SECRET_TINT = "--gm-secret"
 const MASKED_VALUE = "••••••••"
 const MAX_SUGGESTIONS = 50
 
-export const looksSecret = isSensitiveName
-
 export function findReferences(text) {
   return Array.from(text.matchAll(new RegExp(TOKEN)), (match) => ({
     name: match[1],
@@ -73,7 +71,7 @@ function builtInKind(name) {
   return isPromptName(name) ? "prompt" : null
 }
 
-const isSecretName = (name, variables) => variables.details?.get(name)?.secret === true || looksSecret(name)
+const isSecretName = (name, variables) => variables.details?.get(name)?.secret === true || isSensitiveName(name)
 
 const NOT_COMPOSED = { resolved: "", chain: [] }
 

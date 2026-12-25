@@ -1,6 +1,9 @@
 package engine
 
 import (
+	_ "embed"
+	"encoding/json"
+	"slices"
 	"strings"
 	"unicode"
 
@@ -10,14 +13,25 @@ import (
 
 const shebangStart = "#!"
 
+//go:embed command_wrappers.json
+var commandWrappersData []byte
+
 var (
-	commandWrappers = wordSet("sudo env time command exec nohup")
+	commandWrappers = loadCommandWrappers()
 	nestingWords    = wordSet("do then else elif if while until ! { (")
 	commandRunners  = wordSet("xargs parallel watch timeout eval ssh bash sh zsh")
 	blockOpeners    = wordSet("for while until if case select")
 	blockClosers    = wordSet("done fi esac")
 	promptMarks     = wordSet("$ % >")
 )
+
+func loadCommandWrappers() map[string][]string {
+	var wrappers map[string][]string
+	if err := json.Unmarshal(commandWrappersData, &wrappers); err != nil {
+		panic(err)
+	}
+	return wrappers
+}
 
 type CurlScriptEntry struct {
 	Name     string
@@ -140,6 +154,7 @@ func commandWords(tokens []string) ([]string, bool) {
 	nested := false
 	for index := 0; index < len(tokens); {
 		token := tokens[index]
+		valueOptions, wrapper := commandWrappers[token]
 		switch {
 		case index == 0 && promptMarks[token]:
 			index++
@@ -148,8 +163,8 @@ func commandWords(tokens []string) ([]string, bool) {
 		case nestingWords[token] || endsPattern(token):
 			nested = true
 			index++
-		case commandWrappers[token]:
-			next := skipOptions(tokens, index+1)
+		case wrapper:
+			next := skipOptions(tokens, index+1, valueOptions)
 			if token == "command" && next > index+1 && lookupOption(tokens[index+1:next]) {
 				return nil, nested
 			}
@@ -172,11 +187,14 @@ func withoutPrompt(tokens []string) []string {
 	return tokens
 }
 
-func skipOptions(tokens []string, index int) int {
+func skipOptions(tokens []string, index int, valueOptions []string) int {
 	for index < len(tokens) && isCurlOption(tokens[index]) {
+		if slices.Contains(valueOptions, tokens[index]) {
+			index++
+		}
 		index++
 	}
-	return index
+	return min(index, len(tokens))
 }
 
 func lookupOption(options []string) bool {

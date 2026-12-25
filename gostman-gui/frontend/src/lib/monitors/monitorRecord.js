@@ -8,7 +8,8 @@ import { resolvedSecretValues } from '../secrets/resolvedSecrets'
 import { summarize } from '../run/runReport'
 import { entryOf } from '../run/runCompare'
 import { AUTH_INHERIT, inheritedAuthSource, lineageOf } from '../request/inheritance'
-import { isDefined, looksSecret } from '../variables/variables'
+import { isSensitiveName } from '../secrets/sensitiveNames'
+import { isDefined } from '../variables/variables'
 import { variableTextFor } from '../../store/appStore'
 
 const RECORD_VERSION = 1
@@ -39,7 +40,7 @@ function leavesOf(node, key = '') {
   return Object.entries(node).flatMap(([name, child]) => leavesOf(child, name))
 }
 
-const isCredentialField = (key, value) => value !== '' && (looksSecret(key) || looksLikeCredential(key, value))
+const isCredentialField = (key, value) => value !== '' && (isSensitiveName(key) || looksLikeCredential(key, value))
 
 function credentialLeaves(auth, variables) {
   return leavesOf(auth).filter(([key, value]) => isCredentialField(key, value))

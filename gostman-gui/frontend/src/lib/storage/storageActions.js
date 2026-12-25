@@ -4,6 +4,7 @@ import { createGitActions } from '../git/gitSession'
 import { STORAGE_ACTIONS_TEXT, WORKSPACE_TEXT as TEXT } from './workspaceText'
 import { TREE_TEXT } from '../tree/treeText'
 import { messageOf } from '../response/responseError'
+import { cancelExecution } from '../run/execution'
 import { retrySaves } from './saveHealth'
 import { useAppStore } from '../../store/appStore'
 import { REACH_ASKING, REACH_CHECKING, REACH_IDLE, hasUnsavedEdits, markSaved, skipUnchangedSaves } from './unsavedEdits'
@@ -23,7 +24,10 @@ export function createStorageActions(backend, attempt, holding) {
   const { storage } = backend
   if (!storage) return null
 
+  const cancelSends = () => store().tabs.forEach((tab) => tab.pendingId && cancelExecution(backend, tab.pendingId))
+
   function switchStorage(change) {
+    cancelSends()
     const { folders, environments, activeEnvironmentId } = store()
     const isHeld = store().workspaceStatus.unreachable || store().reachState !== REACH_IDLE
     const switched = storage.change(async () => {

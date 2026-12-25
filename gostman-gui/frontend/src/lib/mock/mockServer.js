@@ -271,6 +271,16 @@ export function createMockActions(backend) {
     })
   }
 
+  function watchWhileUsed() {
+    if (server && (mock().isRunning || app().mockDialogOpen)) watch()
+    return () => {
+      clearTimeout(refreshTimer)
+      stopWatching?.()
+      stopWatching = null
+      return saveTimer ? save() : undefined
+    }
+  }
+
   function stopWatchingWhenIdle() {
     if (mock().isRunning || app().mockDialogOpen || !stopWatching) return
     clearTimeout(refreshTimer)
@@ -395,6 +405,7 @@ export function createMockActions(backend) {
     addRules,
     exportRules,
     importRules,
+    watchWhileUsed,
     open,
     resume,
     close,

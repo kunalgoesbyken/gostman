@@ -1,5 +1,5 @@
 import { buildCollectionTree, collectRequests, foldersIn, ROOT_ID } from '../tree/collectionTree'
-import { isSecretField, SCHEMES } from '../auth/authSchemes'
+import { hasLiteralAuthSecret, isLiteralSecret } from '../auth/authSecrets'
 import { secretParamValues } from '../auth/oauthParams'
 import { isPlainObject, parseJSON } from '../dataUtils'
 import { parseExamples } from '../request/examples'
@@ -13,9 +13,6 @@ import { environmentChain } from '../variables/environmentChain'
 import { environmentEntries, usedVariableNames, withEntries } from '../variables/variableScopes'
 import { environmentsForShare, foldersForShare, isScoped, ownsCollectionVariables } from '../variables/environmentScope'
 
-const PLACEHOLDER_START = '{{'
-const AUTH_SECRET_FIELDS = ['password', 'token', 'value']
-const OAUTH_SECRET_FIELDS = ['clientSecret', 'password']
 const NOTHING_EXISTING = { requestIds: [], folderIds: [], flows: [] }
 const QUOTES = ['"', "'", '`']
 
@@ -130,18 +127,7 @@ export function buildSharedExport({ requests, folders, environments, collectionV
   )
 }
 
-const isLiteralSecret = (value) => typeof value === 'string' && value !== '' && !value.includes(PLACEHOLDER_START)
-
-const hasLiteralSchemeSecret = (auth) => Object.values(SCHEMES).some(({ section, fields }) => (
-  fields.some((field) => isSecretField(field) && isLiteralSecret((section ? auth[section] : auth)?.[field.key]))
-))
-
-const hasLiteralCredentials = ({ auth }) => (
-  AUTH_SECRET_FIELDS.some((field) => isLiteralSecret(auth[field]))
-  || OAUTH_SECRET_FIELDS.some((field) => isLiteralSecret(auth.oauth2[field]))
-  || secretParamValues(auth.oauth2).some(isLiteralSecret)
-  || hasLiteralSchemeSecret(auth)
-)
+const hasLiteralCredentials = ({ auth }) => hasLiteralAuthSecret(auth) || secretParamValues(auth.oauth2).some(isLiteralSecret)
 
 export const countLiteralCredentials = (requests) => requests.filter(hasLiteralCredentials).length
 
