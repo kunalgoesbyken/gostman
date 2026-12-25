@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { omit } from '../dataUtils'
 
 export const ENTRY_SENT = 'sent'
 export const ENTRY_RECEIVED = 'received'
@@ -78,10 +79,7 @@ export function createSessionLog(idleFields) {
 
   function drop(tabId) {
     queued.delete(tabId)
-    useStore.setState((state) => {
-      const { [tabId]: removed, ...sessions } = state.sessions
-      return { sessions }
-    })
+    useStore.setState((state) => ({ sessions: omit(state.sessions, tabId) }))
   }
 
   return { useStore, select, sessionOf, patch, log, addDropped, clear, drop }

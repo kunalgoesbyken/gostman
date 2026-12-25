@@ -1,4 +1,5 @@
 import { getPreferences } from '../appearance/preferences'
+import { omit } from '../dataUtils'
 import { normalizeRequest } from '../request/request'
 import { withoutActiveContent } from '../secrets/activeContent'
 import { useAppStore } from '../../store/appStore'
@@ -34,7 +35,7 @@ export const historyCallOf = (response, at, kept) => (
 )
 
 function keptRecordOf(response, request, limits) {
-  const { sent, timeline, ...kept } = response
+  const kept = omit(response, 'sent', 'timeline')
   const bodyOmitted = (kept.body || '').length > limits.bodyBytes
   return { request: { ...request, examples: '' }, response: bodyOmitted ? { ...kept, body: '' } : kept, bodyOmitted }
 }

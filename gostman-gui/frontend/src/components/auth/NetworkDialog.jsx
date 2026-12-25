@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 import { FolderOpen, Plus, X } from "lucide-react"
 import { Button, IconButton } from "../ui/button"
 import { toolWindow } from "../../lib/shell/dialogWindows"
@@ -215,10 +215,10 @@ function collectionState(status) {
 function CollectionSection({ actions }) {
   const [status, setStatus] = useState(null)
   const [failure, setFailure] = useState("")
-  const reload = () => actions.collectionNetwork().then(setStatus, (error) => setFailure(messageOf(error)))
+  const reload = useCallback(() => actions.collectionNetwork().then(setStatus, (error) => setFailure(messageOf(error))), [actions])
   useEffect(() => {
     reload()
-  }, [])
+  }, [reload])
 
   if (!hasCollectionNetwork(status) && !failure) return null
   const savePassphrase = async (host, certFile, passphrase) => {

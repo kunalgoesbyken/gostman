@@ -1,3 +1,5 @@
+import { omit } from '../dataUtils'
+
 const MAX_STORED_COOKIES = 3000
 const MAX_COOKIES_PER_DOMAIN = 150
 
@@ -36,7 +38,7 @@ export function replaceCookie(cookies, previous, next) {
 }
 
 export const withSending = (cookie, isSending) => {
-  const { disabled, ...rest } = cookie
+  const rest = omit(cookie, 'disabled')
   return isSending ? rest : { ...rest, disabled: true }
 }
 

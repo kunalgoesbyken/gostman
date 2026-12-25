@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react"
+import { useLatest } from "./useLatest"
 
 const MOUSE_THRESHOLD_PX = 5
 const TOUCH_HOLD_MS = 320
@@ -23,8 +24,7 @@ function scrollDirection(container, position, isVertical) {
 export function usePointerDrag({ resolveDrop, onDrop, scrollRef, axis = "y" }) {
   const [drag, setDrag] = useState(null)
   const session = useRef(null)
-  const latest = useRef({ resolveDrop, onDrop })
-  latest.current = { resolveDrop, onDrop }
+  const latest = useLatest({ resolveDrop, onDrop })
 
   const finish = useCallback(() => {
     const current = session.current
@@ -51,7 +51,7 @@ export function usePointerDrag({ resolveDrop, onDrop, scrollRef, axis = "y" }) {
     current.pointer = point
     current.drop = element ? latest.current.resolveDrop(element, point, current.source) : null
     setDrag({ source: current.source, drop: current.drop, point })
-  }, [])
+  }, [latest])
 
   const scrollBy = useCallback((current) => {
     const container = scrollRef?.current
@@ -59,8 +59,8 @@ export function usePointerDrag({ resolveDrop, onDrop, scrollRef, axis = "y" }) {
     const isVertical = axis === "y"
     const step = scrollDirection(container, isVertical ? current.pointer.y : current.pointer.x, isVertical)
     if (step === 0) return
-    if (isVertical) container.scrollTop += step * SCROLL_STEP_PX
-    else container.scrollLeft += step * SCROLL_STEP_PX
+    const distance = step * SCROLL_STEP_PX
+    container.scrollBy({ top: isVertical ? distance : 0, left: isVertical ? 0 : distance, behavior: "instant" })
     track(current.pointer)
   }, [axis, scrollRef, track])
 
@@ -127,7 +127,7 @@ export function usePointerDrag({ resolveDrop, onDrop, scrollRef, axis = "y" }) {
       document.removeEventListener("touchmove", blockTouchScroll)
       finish()
     }
-  }, [activate, finish, suppressNextClick, track])
+  }, [activate, finish, latest, suppressNextClick, track])
 
   return { drag, begin }
 }

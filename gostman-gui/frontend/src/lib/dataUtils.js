@@ -28,6 +28,12 @@ export function isEqual(first, second) {
 
 export const pause = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds))
 
+export function omit(object, ...keys) {
+  const rest = { ...object }
+  for (const key of keys) delete rest[key]
+  return rest
+}
+
 export const asArray = (value) => (Array.isArray(value) ? value : [])
 
 export const stringOr = (value) => (typeof value === 'string' ? value : '')

@@ -52,7 +52,7 @@ export function usePaneResize(pane, edge, onClose) {
 
   useEffect(() => () => {
     if (dragRef.current) holdResizeCursor(pane, false)
-  }, [])
+  }, [pane])
 
   const commit = (next) => {
     setWidth(next)

@@ -81,41 +81,60 @@ function readFixed(reader, code, depth) {
   return reader.text(code & 0x1f)
 }
 
+const readBinary = (width) => (reader) => new BinaryValue(reader.take(reader.unsigned(width)))
+
+const readSizedExtension = (width) => (reader) => readExtension(reader, reader.unsigned(width))
+
+const readFixedExtension = (size) => (reader) => readExtension(reader, size)
+
+const readUnsigned = (width) => (reader) => reader.unsigned(width)
+
+const readNumber = (width, read) => (reader) => numberFrom(reader.take(width), read)
+
+const readSizedText = (width) => (reader) => reader.text(reader.unsigned(width))
+
+const readSizedArray = (width) => (reader, depth) => readArray(reader, reader.unsigned(width), depth)
+
+const readSizedMap = (width) => (reader, depth) => readMap(reader, reader.unsigned(width), depth)
+
+const WIDE_READERS = new Map([
+  [0xc0, () => null],
+  [0xc2, () => false],
+  [0xc3, () => true],
+  [0xc4, readBinary(1)],
+  [0xc5, readBinary(2)],
+  [0xc6, readBinary(4)],
+  [0xc7, readSizedExtension(1)],
+  [0xc8, readSizedExtension(2)],
+  [0xc9, readSizedExtension(4)],
+  [0xca, readNumber(4, (view) => view.getFloat32(0))],
+  [0xcb, readNumber(8, (view) => view.getFloat64(0))],
+  [0xcc, readUnsigned(1)],
+  [0xcd, readUnsigned(2)],
+  [0xce, readUnsigned(4)],
+  [0xcf, (reader) => readBigInt(reader.take(8), false)],
+  [0xd0, readNumber(1, (view) => view.getInt8(0))],
+  [0xd1, readNumber(2, (view) => view.getInt16(0))],
+  [0xd2, readNumber(4, (view) => view.getInt32(0))],
+  [0xd3, (reader) => readBigInt(reader.take(8), true)],
+  [0xd4, readFixedExtension(1)],
+  [0xd5, readFixedExtension(2)],
+  [0xd6, readFixedExtension(4)],
+  [0xd7, readFixedExtension(8)],
+  [0xd8, readFixedExtension(16)],
+  [0xd9, readSizedText(1)],
+  [0xda, readSizedText(2)],
+  [0xdb, readSizedText(4)],
+  [0xdc, readSizedArray(2)],
+  [0xdd, readSizedArray(4)],
+  [0xde, readSizedMap(2)],
+  [0xdf, readSizedMap(4)],
+])
+
 function readWide(reader, code, depth) {
-  switch (code) {
-    case 0xc0: return null
-    case 0xc2: return false
-    case 0xc3: return true
-    case 0xc4: return new BinaryValue(reader.take(reader.unsigned(1)))
-    case 0xc5: return new BinaryValue(reader.take(reader.unsigned(2)))
-    case 0xc6: return new BinaryValue(reader.take(reader.unsigned(4)))
-    case 0xc7: return readExtension(reader, reader.unsigned(1))
-    case 0xc8: return readExtension(reader, reader.unsigned(2))
-    case 0xc9: return readExtension(reader, reader.unsigned(4))
-    case 0xca: return numberFrom(reader.take(4), (view) => view.getFloat32(0))
-    case 0xcb: return numberFrom(reader.take(8), (view) => view.getFloat64(0))
-    case 0xcc: return reader.unsigned(1)
-    case 0xcd: return reader.unsigned(2)
-    case 0xce: return reader.unsigned(4)
-    case 0xcf: return readBigInt(reader.take(8), false)
-    case 0xd0: return numberFrom(reader.take(1), (view) => view.getInt8(0))
-    case 0xd1: return numberFrom(reader.take(2), (view) => view.getInt16(0))
-    case 0xd2: return numberFrom(reader.take(4), (view) => view.getInt32(0))
-    case 0xd3: return readBigInt(reader.take(8), true)
-    case 0xd4: return readExtension(reader, 1)
-    case 0xd5: return readExtension(reader, 2)
-    case 0xd6: return readExtension(reader, 4)
-    case 0xd7: return readExtension(reader, 8)
-    case 0xd8: return readExtension(reader, 16)
-    case 0xd9: return reader.text(reader.unsigned(1))
-    case 0xda: return reader.text(reader.unsigned(2))
-    case 0xdb: return reader.text(reader.unsigned(4))
-    case 0xdc: return readArray(reader, reader.unsigned(2), depth)
-    case 0xdd: return readArray(reader, reader.unsigned(4), depth)
-    case 0xde: return readMap(reader, reader.unsigned(2), depth)
-    case 0xdf: return readMap(reader, reader.unsigned(4), depth)
-    default: throw new SyntaxError(`Unknown MessagePack type 0x${code.toString(16)}`)
-  }
+  const read = WIDE_READERS.get(code)
+  if (!read) throw new SyntaxError(`Unknown MessagePack type 0x${code.toString(16)}`)
+  return read(reader, depth)
 }
 
 function numberFrom(slice, read) {
