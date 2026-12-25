@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react"
 import { STATUS_EMPTY, STATUS_ERROR, STATUS_JWE, STATUS_JWS, parseToken } from "../../apiTools/jwtCodec"
 import { DANGER, TIME_CLAIMS, claimNote, headerNote, isNumericDate, relativeText, tokenWarnings, utcText } from "../../apiTools/jwtClaims"
 import { RESULT_INVALID, RESULT_NONE, RESULT_VALID, isSupported, usesSecret, verifySignature } from "../../apiTools/jwtVerify"
 import { savedRequest } from "../../apiTools/requests"
+import { useStateFor } from "../../hooks/useStateFor"
 import { Badge } from "../ui/badge"
 import { Button } from "../ui/button"
 import { CodeBlock, CopyButton, ErrorNote, Note, OpenInGostmanButton, TOOL_INPUT, TOOL_TEXTAREA, ToolPanel } from "./toolKit"
@@ -23,30 +24,42 @@ const isUnsigned = (alg) => typeof alg === "string" && alg.toLowerCase() === "no
 
 const valueText = (value) => (typeof value === "string" ? value : JSON.stringify(value))
 
+function clockStore() {
+  let now = null
+  return {
+    subscribe(onTick) {
+      now = Date.now()
+      const timer = setInterval(() => {
+        now = Date.now()
+        onTick()
+      }, CLOCK_REFRESH_MS)
+      return () => clearInterval(timer)
+    },
+    read: () => now,
+  }
+}
+
+const readServerClock = () => null
+
 function useClock() {
-  const [now, setNow] = useState(null)
-  useEffect(() => {
-    setNow(Date.now())
-    const timer = setInterval(() => setNow(Date.now()), CLOCK_REFRESH_MS)
-    return () => clearInterval(timer)
-  }, [])
-  return now
+  const store = useMemo(() => clockStore(), [])
+  return useSyncExternalStore(store.subscribe, store.read, readServerClock)
 }
 
 function useVerification(parsed, keyText, secretMode) {
-  const [result, setResult] = useState(null)
-  const latest = useRef(0)
+  const waitsForKey = parsed.status === STATUS_JWS && keyText.trim() === "" && isSupported(parsed.header.alg)
+  const canVerify = parsed.status === STATUS_JWS && !waitsForKey
+  const [result, setResult] = useStateFor([canVerify], null)
   useEffect(() => {
-    const run = ++latest.current
-    const waitsForKey = parsed.status === STATUS_JWS && keyText.trim() === "" && isSupported(parsed.header.alg)
-    if (parsed.status !== STATUS_JWS || waitsForKey) {
-      setResult(null)
-      return
-    }
+    if (!canVerify) return undefined
+    let isStale = false
     verifySignature(parsed, { text: keyText, base64: secretMode === SECRET_BASE64 }).then((outcome) => {
-      if (run === latest.current) setResult(outcome)
+      if (!isStale) setResult(outcome)
     })
-  }, [parsed, keyText, secretMode])
+    return () => {
+      isStale = true
+    }
+  }, [parsed, keyText, secretMode, canVerify, setResult])
   return result
 }
 

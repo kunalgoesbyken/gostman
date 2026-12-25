@@ -1,6 +1,7 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { markedSegments } from '../request/HighlightedText'
 import { useRows } from '../../hooks/response/useOffThreadText'
+import { useStateFor } from '../../hooks/useStateFor'
 import { lastAtOrBefore } from '../../lib/response/largeText'
 import { RESPONSE_TEXT } from '../../lib/response/responseText'
 
@@ -39,7 +40,7 @@ function useBox(scrollRef, sampleRef) {
 export const LargeText = memo(function LargeText({ text, highlight }) {
   const scrollRef = useRef(null)
   const sampleRef = useRef(null)
-  const [scrollTop, setScrollTop] = useState(0)
+  const [scrollTop, setScrollTop] = useStateFor([text], 0)
   const box = useBox(scrollRef, sampleRef)
   const marks = highlight || NO_MATCHES
 
@@ -57,7 +58,6 @@ export const LargeText = memo(function LargeText({ text, highlight }) {
 
   useLayoutEffect(() => {
     scrollRef.current.scrollTop = 0
-    setScrollTop(0)
   }, [text])
 
   const activeOffset = marks.matches[marks.index]

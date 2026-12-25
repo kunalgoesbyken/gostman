@@ -12,6 +12,7 @@ import { useAppStore } from "../../store/appStore"
 import { isCollectionRoot } from "../../lib/variables/environmentScope"
 import { inlineStart, isRtl } from "../../lib/shell/direction"
 import { usePointerDrag } from "../../hooks/usePointerDrag"
+import { useStableCallback } from "../../hooks/useStableCallback"
 import { useTypeahead } from "../../hooks/useTypeahead"
 import { buildCollectionTree, buildSearchIndex, findMatches, flattenCollection, ROOT_ID, ROW_EMPTY, ROW_FOLDER, siblingsIn } from "../../lib/tree/collectionTree"
 import { checksContract, syncsSpec, watchesSpec } from "../../lib/specs/contractCheck"
@@ -200,9 +201,7 @@ export const CollectionTree = memo(function CollectionTree({ folders, requests, 
     setIsPicking(false)
   }, [])
 
-  useEffect(() => {
-    if (!hasSelection) setIsPicking(false)
-  }, [hasSelection])
+  if (!hasSelection && isPicking) setIsPicking(false)
 
   const clearQuery = useCallback(() => setQuery(""), [])
   useRevealRow(rows, scrollRef, clearQuery)
@@ -246,12 +245,12 @@ export const CollectionTree = memo(function CollectionTree({ folders, requests, 
     activateRow(row)
   }, [isPicking, selected, rows, focusedKey, clearSelection, activateRow])
 
-  const selectRow = useCallback((source) => {
+  const selectRow = useStableCallback((source) => {
     const key = `${source.kind}:${source.id}`
     anchorKey.current = key
     setIsPicking(true)
     setSelection(new Set([...selected, key]))
-  }, [selected])
+  })
 
   const pinRow = useCallback((row) => {
     if (row.kind !== ROW_FOLDER) actions.openRequest(row.request)

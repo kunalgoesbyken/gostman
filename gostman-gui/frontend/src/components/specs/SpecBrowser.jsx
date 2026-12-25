@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 import { FileJson, Search, Send } from "lucide-react"
 import { Badge } from "../ui/badge"
 import { Button } from "../ui/button"
 import { EmptyState } from "../ui/emptyState"
 import { ROW_INSET, ResizablePane, SPLIT_LIST, SPLIT_PANES } from "../ui/panel"
 import { EDGE_END } from "../../hooks/usePaneResize"
+import { useLatest } from "../../hooks/useLatest"
+import { useStateFor } from "../../hooks/useStateFor"
 import { SPEC_PANE } from "../../lib/shell/layout"
 import { Tabs, TabsList, TabsTrigger } from "../ui/tabs"
 import { VirtualList } from "../ui/VirtualList"
@@ -133,24 +135,25 @@ function OperationDetail({ detail, onSend }) {
   )
 }
 
-function useLoaded(load, deps) {
-  const [state, setState] = useState({ value: null, error: "", isLoading: false })
+const NOT_LOADED = { load: undefined, value: null, error: "" }
+const IDLE = { value: null, error: "", isLoading: false }
+
+function useLoaded(load) {
+  const [settled, setSettled] = useStateFor([load === null], NOT_LOADED)
   useEffect(() => {
-    if (load === null) {
-      setState({ value: null, error: "", isLoading: false })
-      return undefined
-    }
+    if (load === null) return undefined
     let isCurrent = true
-    setState((current) => ({ ...current, error: "", isLoading: true }))
     load().then(
-      (value) => isCurrent && setState({ value, error: "", isLoading: false }),
-      (error) => isCurrent && setState({ value: null, error: error.message, isLoading: false }),
+      (value) => isCurrent && setSettled({ load, value, error: "" }),
+      (error) => isCurrent && setSettled({ load, value: null, error: error.message }),
     )
     return () => {
       isCurrent = false
     }
-  }, deps)
-  return state
+  }, [load, setSettled])
+  if (load === null) return IDLE
+  const isLoading = settled.load !== load
+  return { value: settled.value, error: isLoading ? "" : settled.error, isLoading }
 }
 
 function Status({ state, keepsStale = false, children }) {
@@ -211,10 +214,15 @@ export function useSpecBrowser({ source, actions, initialTab = TAB_OPERATIONS, o
     onReveal?.({ kind: "model", name })
   }
 
-  const summary = useLoaded(() => actions.summary(source), [source])
-  const lint = useLoaded(hasOpenedLint ? () => actions.lint(source) : null, [source, hasOpenedLint])
-  const detail = useLoaded(operationKey === null ? null : () => actions.operation(source, operationKey), [source, operationKey])
-  const model = useLoaded(modelName === null ? null : () => actions.schema(source, modelName), [source, modelName])
+  const latestActions = useLatest(actions)
+  const loadSummary = useCallback(() => latestActions.current.summary(source), [latestActions, source])
+  const loadLint = useMemo(() => (hasOpenedLint ? () => latestActions.current.lint(source) : null), [latestActions, source, hasOpenedLint])
+  const loadOperation = useMemo(() => (operationKey === null ? null : () => latestActions.current.operation(source, operationKey)), [latestActions, source, operationKey])
+  const loadModel = useMemo(() => (modelName === null ? null : () => latestActions.current.schema(source, modelName)), [latestActions, source, modelName])
+  const summary = useLoaded(loadSummary)
+  const lint = useLoaded(loadLint)
+  const detail = useLoaded(loadOperation)
+  const model = useLoaded(loadModel)
   const rows = useMemo(() => (summary.value ? groupRows(summary.value, query) : []), [summary.value, query])
 
   return { actions, tab, changeTab, query, setQuery, operationKey, modelName, openOperation, selectOperation, selectModel, summary, lint, detail, model, rows }

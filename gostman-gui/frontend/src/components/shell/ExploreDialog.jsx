@@ -8,15 +8,12 @@ import { DesktopOnlyDetails } from "../DesktopOnly"
 import { LearnMore } from "../features/LearnMore"
 import { SearchField } from "../sidebar/SearchField"
 import { GHOST_AT_EDGE } from "../ui/panel"
-import { openExternal } from "../../lib/about"
 import { useFeatureAccess } from "../../lib/features/featureAccess"
 import { featureBlurb, featureTitle, groupTitle, isMissingHere, isNewFeature, platformLabel, searchFeatures, shownFeatures } from "../../lib/features/featureIndex"
 import { featureIcon } from "../../lib/features/featureIcons"
 import { FEATURES_TEXT as TEXT } from "../../lib/features/featuresText"
 import { GROUPS } from "../../lib/features/featureCatalog"
 import { isDesktopApp } from "../../lib/shell/platform"
-import { RELEASES_URL } from "../../lib/siteLinks"
-import { formatList } from "../../lib/i18n/format"
 import { cn } from "../../lib/utils"
 import { useAppStore } from "../../store/appStore"
 import { HIGHLIGHT } from "../ui/interactive"
@@ -36,8 +33,7 @@ function GroupTabs({ group, onChange }) {
   )
 }
 
-function FeatureRow({ feature, isFocused, scrollsToFocus, seenVersion, canTry, onTry }) {
-  const Icon = featureIcon(feature)
+function FeatureRow({ feature, icon: Icon, isFocused, scrollsToFocus, seenVersion, canTry, onTry }) {
   const ref = useRef(null)
   const tag = platformLabel(feature)
   const title = featureTitle(feature)
@@ -94,7 +90,7 @@ export function ExploreDialog({ onClose }) {
         ) : (
           <ul className="-mx-2 flex flex-col gap-0.5">
             {features.map((feature) => (
-              <FeatureRow key={feature.id} feature={feature} isFocused={feature.id === focusId} scrollsToFocus={!showsNotice} seenVersion={seenVersion} canTry={canTry(feature.id)} onTry={open} />
+              <FeatureRow key={feature.id} feature={feature} icon={featureIcon(feature)} isFocused={feature.id === focusId} scrollsToFocus={!showsNotice} seenVersion={seenVersion} canTry={canTry(feature.id)} onTry={open} />
             ))}
           </ul>
         )}

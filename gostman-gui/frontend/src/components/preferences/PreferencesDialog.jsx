@@ -8,6 +8,7 @@ import { Dialog, DialogFooter, DialogHeader, DialogTitle } from "../ui/dialog"
 import { CONTROL_BASE, CONTROL_SIZES, Input } from "../ui/input"
 import { GHOST_AT_EDGE, ResizablePane, SPLIT_LIST, SPLIT_PANES } from "../ui/panel"
 import { EDGE_END } from "../../hooks/usePaneResize"
+import { useStateFor } from "../../hooks/useStateFor"
 import { PREFERENCES_PANE } from "../../lib/shell/layout"
 import { INTERFACE_MODES } from "../../lib/appearance/interfaceModes"
 import { Select } from "../ui/select"
@@ -49,10 +50,8 @@ const SECTION_KEYS = { selector: "[role=tab]", orientation: ORIENTATION.both, ac
 
 function FontRow({ label, hint, name, isCode, suggestions, preferences }) {
   const saved = preferences[name]
-  const [draft, setDraft] = useState(saved)
+  const [draft, setDraft] = useStateFor([saved], saved)
   const isMissing = saved !== "" && !isFontInstalled(saved)
-
-  useEffect(() => setDraft(saved), [saved])
 
   const change = (event) => {
     setDraft(event.target.value)
@@ -102,10 +101,8 @@ const digitsOnly = (text) => {
 const NUMBER_FIELD = "flex w-36 items-center gap-1.5 focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-ring focus-within:[outline-style:solid]"
 
 function NumberRow({ label, hint, suffix, range, value, disabled = false, onCommit }) {
-  const [draft, setDraft] = useState(String(value))
+  const [draft, setDraft] = useStateFor([value], String(value))
   const isValid = draft !== "" && isWithin(range, Number(draft))
-
-  useEffect(() => setDraft(String(value)), [value])
 
   const change = (event) => {
     const digits = digitsOnly(event.target.value)

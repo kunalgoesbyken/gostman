@@ -51,6 +51,7 @@ export function useOnboardingCompletion() {
   const [isFinished, setIsFinished] = useState(false)
   const progress = useOnboardingProgress(hydrated && !isDismissed && !isFinished)
   const isComplete = isFinished || progress.isComplete
+  if (progress.isComplete && !isFinished) setIsFinished(true)
   const wasComplete = useRef(null)
   const isNoticeDue = useRef(false)
 
@@ -61,10 +62,7 @@ export function useOnboardingCompletion() {
     }
     if (wasComplete.current === false && isComplete && !isDismissed) isNoticeDue.current = true
     wasComplete.current = isComplete
-    if (isComplete) {
-      rememberWelcomeDismissed()
-      setIsFinished(true)
-    }
+    if (isComplete) rememberWelcomeDismissed()
     if (isNoticeDue.current && !isRunnerOpen) {
       isNoticeDue.current = false
       showNotice(TEXT.completeNotice)

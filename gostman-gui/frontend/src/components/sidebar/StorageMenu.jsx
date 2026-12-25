@@ -3,7 +3,6 @@ import { AlertTriangle, ChevronDown, Folder, HardDrive, ShieldAlert } from "luci
 import { Button, ICON_ONLY_BELOW_MD } from "../ui/button"
 import { DialogPending } from "../ui/dialog"
 import { WorkspaceMenu } from "./WorkspaceMenu"
-import { inlineStart } from "../../lib/shell/direction"
 import { useShortcutLabel } from "../../hooks/useShortcuts"
 import { hintWithShortcut } from "../../lib/shell/shortcuts"
 import { APP_TEXT } from "../../lib/appText"
@@ -73,7 +72,6 @@ function FolderStorage({ storage }) {
 
   const hasFolder = status.path !== ""
   const Icon = hasFolder ? Folder : HardDrive
-  const rect = isOpen ? buttonRef.current?.getBoundingClientRect() : null
   const title = isRestricted ? TEXT.restrictedHint : hintWithShortcut(status.path || TEXT.localHint, shortcut)
 
   return (
@@ -94,7 +92,7 @@ function FolderStorage({ storage }) {
         {status.problems.length > 0 && <AlertTriangle className="text-warning" />}
         <ChevronDown />
       </Button>
-      {rect && <WorkspaceMenu anchor={{ x: inlineStart(rect), y: rect.bottom }} status={status} storage={storage} isRestricted={isRestricted} onClose={closeMenu} />}
+      {isOpen && <WorkspaceMenu anchorRef={buttonRef} status={status} storage={storage} isRestricted={isRestricted} onClose={closeMenu} />}
       {isGitOpen && <Suspense fallback={<DialogPending />}><GitPanel actions={storage.git} onTrust={storage.confirmTrust} /></Suspense>}
     </>
   )

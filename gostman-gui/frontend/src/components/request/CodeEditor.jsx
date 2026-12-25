@@ -1,6 +1,7 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import { Annotation, Compartment, EditorState } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
+import { useStableCallback } from '../../hooks/useStableCallback'
 import { useVariableMap } from '../../hooks/useVariableMap'
 import { EDITOR_KEYS_VIM, usePreferences } from '../../lib/appearance/preferences'
 import { baseExtensions, canFormat, diagnosticsExtension, formatDocument, formatKeymap, isLazyLanguage, languageExtension, loadLanguage, loadVim, phraseExtension, refreshDiagnostics, revealOffset, variableExtension, wrapExtension } from '../../lib/request/codeEditor'
@@ -79,32 +80,25 @@ export function useEditorConfig(language, variables, fileReads, formatting = NO_
 }
 
 function useCompletion(completer) {
-  const completerRef = useRef(completer)
+  const complete = useStableCallback(completer)
   const isOn = Boolean(completer)
 
-  useEffect(() => {
-    completerRef.current = completer
-  }, [completer])
-
-  return useMemo(() => (isOn ? ghostText((before, after, signal) => completerRef.current(before, after, signal)) : NO_EXTENSION), [isOn])
+  return useMemo(() => (isOn ? ghostText(complete) : NO_EXTENSION), [isOn, complete])
 }
 
 function useFormatting(language, onFormat) {
-  const onFormatRef = useRef(onFormat)
-  const isFormattable = Boolean(onFormat) && canFormat(language)
-
-  useEffect(() => {
-    onFormatRef.current = onFormat
-  }, [onFormat])
+  const report = useStableCallback(onFormat)
+  const hasHandler = Boolean(onFormat)
+  const isFormattable = hasHandler && canFormat(language)
 
   return useMemo(() => {
-    const run = (view) => onFormatRef.current?.(formatDocument(view, language))
+    const run = (view) => (hasHandler ? report(formatDocument(view, language)) : undefined)
     const runFromKeys = (view) => {
       run(view)
       return true
     }
     return { run, extension: isFormattable ? formatKeymap(runFromKeys) : NO_EXTENSION }
-  }, [language, isFormattable])
+  }, [language, isFormattable, hasHandler, report])
 }
 
 export const CodeEditor = forwardRef(function CodeEditor(
@@ -123,9 +117,9 @@ export const CodeEditor = forwardRef(function CodeEditor(
   const { editorFontSize } = usePreferences()
   const formatting = useFormatting(language, onFormat)
   const completion = useCompletion(completer)
-  const diagnosticsRef = useRef(diagnostics)
+  const readDiagnostics = useStableCallback(() => diagnostics)
   const hasDiagnostics = Boolean(diagnostics)
-  const lintExtension = useMemo(() => (hasDiagnostics ? diagnosticsExtension(() => diagnosticsRef.current) : NO_EXTENSION), [hasDiagnostics])
+  const lintExtension = useMemo(() => (hasDiagnostics ? diagnosticsExtension(readDiagnostics) : NO_EXTENSION), [hasDiagnostics, readDiagnostics])
   const extras = useMemo(() => [formatting.extension, completion, lintExtension, extensions], [formatting.extension, completion, lintExtension, extensions])
   const config = useEditorConfig(highlightedLanguage(language, value), variables, fileReads, extras, label)
 
@@ -154,7 +148,6 @@ export const CodeEditor = forwardRef(function CodeEditor(
   }, [onChange])
 
   useEffect(() => {
-    diagnosticsRef.current = diagnostics
     if (viewRef.current && diagnostics) refreshDiagnostics(viewRef.current)
   }, [diagnostics])
 

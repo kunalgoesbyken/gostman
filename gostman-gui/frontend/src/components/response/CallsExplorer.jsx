@@ -368,7 +368,8 @@ function CallsTable({ calls, limit, selected, rowRefs, onLeaveRow, onShowMore, o
 }
 
 export function CallsExplorer({ calls, entry, onExport, onShowResponse = null }) {
-  const fullView = useMemo(() => paddedSpan(timeSpan(calls) ?? { from: Date.now(), to: Date.now() }), [calls])
+  const [openedAt] = useState(Date.now)
+  const fullView = useMemo(() => paddedSpan(timeSpan(calls) ?? { from: openedAt, to: openedAt }), [calls, openedAt])
   const [classes, setClasses] = useState(ALL_CLASSES)
   const [reasons, setReasons] = useState(ALL_REASONS)
   const [duration, setDuration] = useState(NO_DURATION_FILTER)

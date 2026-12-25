@@ -45,7 +45,7 @@ const ariaSort = (sort, column) => {
   return sort.direction === SORT_ASCENDING ? 'ascending' : 'descending'
 }
 
-function useSettled(load, inputs, isReady) {
+function useSettled({ inputs, load }, isReady) {
   const [settled, setSettled] = useState({ inputs: null, value: null, error: '' })
 
   useEffect(() => {
@@ -58,7 +58,7 @@ function useSettled(load, inputs, isReady) {
     return () => {
       isLive = false
     }
-  }, [...inputs, isReady])
+  }, [inputs, load, isReady])
 
   return settled
 }
@@ -144,7 +144,8 @@ function Header({ columns, sort, activeColumn, isHeaderActive }) {
 }
 
 function CellDialog({ source, listIndex, model, row, column, onClose }) {
-  const settled = useSettled(() => source.cell(listIndex, row, column), [source, listIndex, row, column], true)
+  const request = useMemo(() => ({ inputs: [source, listIndex, row, column], load: () => source.cell(listIndex, row, column) }), [source, listIndex, row, column])
+  const settled = useSettled(request, true)
   const { copied, copy } = useClipboardCopy(settled.value ?? '')
   const title = TEXT.valueTitle({ column: nameOf(model.columns[column]), row: formatNumber(row + 1) })
   return (
@@ -297,10 +298,12 @@ export const JsonTable = memo(function JsonTable({ response, table }) {
   const debouncedQuery = useDebouncedValue(query, FILTER_DEBOUNCE_MS, listIndex)
   const index = Math.min(listIndex, lists.length - 1)
 
-  const loaded = useSettled(() => source.open(index), [source, index], lists.length > 0)
+  const openRequest = useMemo(() => ({ inputs: [source, index], load: () => source.open(index) }), [source, index])
+  const loaded = useSettled(openRequest, lists.length > 0)
   const model = loaded.inputs?.[0] === source && loaded.inputs[1] === index ? loaded.value : null
   const isFiltering = query !== '' || sort !== null
-  const ordering = useSettled(() => source.order(index, sort, debouncedQuery), [source, index, sort, debouncedQuery], model !== null && isFiltering)
+  const orderRequest = useMemo(() => ({ inputs: [source, index, sort, debouncedQuery], load: () => source.order(index, sort, debouncedQuery) }), [source, index, sort, debouncedQuery])
+  const ordering = useSettled(orderRequest, model !== null && isFiltering)
   const isOrdered = ordering.inputs?.[0] === source && ordering.inputs[1] === index
   const isCurrent = isFiltering && isOrdered
   const order = isCurrent ? ordering.value : null

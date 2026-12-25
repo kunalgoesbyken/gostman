@@ -68,6 +68,10 @@ const addMenu = (actions, chooseFile) => [
   { id: "import-address", label: TEXT.importAddress, icon: Link, onSelect: actions.promptAddress },
 ]
 
+function AddSpecMenu({ actions, position, onChooseFile, onClose }) {
+  return <ContextMenu position={position} title={TEXT.newSpec} items={addMenu(actions, onChooseFile)} onClose={onClose} />
+}
+
 export const SpecList = memo(function SpecList({ actions }) {
   const specs = useAppStore((state) => state.specs)
   const activeSpecId = useAppStore((state) => selectActiveTab(state).specId)
@@ -86,8 +90,9 @@ export const SpecList = memo(function SpecList({ actions }) {
     setAddPosition(addPosition ? null : { x: rect.right, y: rect.bottom })
   }
 
+  const chooseFile = () => fileRef.current.click()
   const fileInput = <input ref={fileRef} type="file" accept={SPEC_FILE_TYPES} onChange={pickFile} className="hidden" />
-  const addContextMenu = addPosition && <ContextMenu position={addPosition} title={TEXT.newSpec} items={addMenu(actions, () => fileRef.current.click())} onClose={() => setAddPosition(null)} />
+  const addContextMenu = addPosition && <AddSpecMenu actions={actions} position={addPosition} onChooseFile={chooseFile} onClose={() => setAddPosition(null)} />
 
   if (specs.length === 0) {
     return (

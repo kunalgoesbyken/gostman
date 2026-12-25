@@ -15,7 +15,7 @@ import { PLACE_AFTER, PLACE_BEFORE, PLACE_INSIDE } from "../../lib/tree/dropPlac
 import { normalizeTags } from "../../lib/request/tags"
 import { colorHex } from "../../lib/appearance/swatches"
 import { isLink } from "../../lib/request/links"
-import { LINK_TEXT, TREE_TEXT } from "../../lib/tree/treeText"
+import { TREE_TEXT } from "../../lib/tree/treeText"
 import { cn } from "../../lib/utils"
 import { HIGHLIGHT, SELECTED, rowClass } from "../ui/interactive"
 
