@@ -304,7 +304,7 @@ func (r *Redactor) render(text string, longOnly bool) string {
 	return cleaned.String()
 }
 
-func cutAtRune(text string, limit int) string {
+func CutAtRune(text string, limit int) string {
 	if len(text) <= limit {
 		return text
 	}
@@ -318,13 +318,13 @@ func cutAtRune(text string, limit int) string {
 func (r *Redactor) Excerpt(text string, limit int) (string, bool) {
 	margin := r.longest()
 	for size := max(limit+margin, 1); ; size *= growth {
-		window := cutAtRune(text, size)
+		window := CutAtRune(text, size)
 		cleaned := r.Text(window)
 		if len(window) == len(text) {
-			return cutAtRune(cleaned, limit), len(cleaned) > limit
+			return CutAtRune(cleaned, limit), len(cleaned) > limit
 		}
-		if settled := cutAtRune(cleaned, len(cleaned)-margin); len(settled) >= limit {
-			return cutAtRune(settled, limit), true
+		if settled := CutAtRune(cleaned, len(cleaned)-margin); len(settled) >= limit {
+			return CutAtRune(settled, limit), true
 		}
 	}
 }

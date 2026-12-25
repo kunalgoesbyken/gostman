@@ -1,11 +1,13 @@
 package agent
 
 import (
+	"fmt"
 	"net/http"
 
 	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/importer"
 	"github.com/kunalgoesbyken/gostman/mcp"
+	"github.com/kunalgoesbyken/gostman/mock"
 )
 
 const (
@@ -132,7 +134,7 @@ var environmentInput = object(map[string]schema{
 }, "name")
 
 var mockInput = object(map[string]schema{
-	"port":     whole("The localhost port to listen on. Defaults to 4010.", lowestPort, highestPort),
+	"port":     whole(fmt.Sprintf("The localhost port to listen on. Defaults to %d.", mock.DefaultPort), lowestPort, highestPort),
 	"delay_ms": whole("Wait this long before every answer.", 0, highestDelay),
 })
 

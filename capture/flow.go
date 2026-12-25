@@ -306,7 +306,7 @@ func (s *Server) holdResponse(response *http.Response, take *recording, body []b
 }
 
 func (s *Server) applyResponseDecision(response *http.Response, decision Decision, original []byte) []byte {
-	if decision.Status >= 100 && decision.Status <= 599 {
+	if engine.IsValidStatus(decision.Status) {
 		response.StatusCode = decision.Status
 		response.Status = strconv.Itoa(decision.Status) + " " + http.StatusText(decision.Status)
 	}

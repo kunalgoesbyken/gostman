@@ -7,6 +7,7 @@ import (
 
 	"github.com/dop251/goja/ast"
 	"github.com/kunalgoesbyken/gostman/locales"
+	"github.com/kunalgoesbyken/gostman/workspace"
 )
 
 const (
@@ -102,9 +103,9 @@ func processValue(args []string) (string, bool) {
 		return "", false
 	}
 	if name, err := strconv.Unquote(args[0]); err == nil {
-		return fmt.Sprintf("(env.get(%q) ?? env.get(%q))", processPrefix+name, name), true
+		return fmt.Sprintf("(env.get(%q) ?? env.get(%q))", workspace.ProcessEnvironmentPrefix+name, name), true
 	}
-	return fmt.Sprintf("((name) => env.get(%q + name) ?? env.get(name))(%s)", processPrefix, args[0]), true
+	return fmt.Sprintf("((name) => env.get(%q + name) ?? env.get(name))(%s)", workspace.ProcessEnvironmentPrefix, args[0]), true
 }
 
 func pause(args []string) (string, bool) {

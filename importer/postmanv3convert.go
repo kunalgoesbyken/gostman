@@ -245,7 +245,7 @@ func (c *collector) readPostmanV3Document(doc document) {
 
 func (c *collector) v3Items(source any, depth int) []any {
 	items := []any{}
-	if depth >= maxFolderDepth {
+	if depth >= limits.MaxFolderDepth {
 		c.warnDepth()
 		return items
 	}

@@ -92,7 +92,7 @@ func Export(format string, collection workspace.Collection, options Options) ([]
 	report.Warnings = append(report.Warnings, fallbacks.Warnings...)
 	report.Warnings = append(report.Warnings, withheld...)
 	report.Warnings = append(report.Warnings, SkippedLinks(problems)...)
-	report.Warnings = appendCounted(report.Warnings, messageExportDepth, requestsPastDepth(collection), maxFolderDepth)
+	report.Warnings = appendCounted(report.Warnings, messageExportDepth, requestsPastDepth(collection), limits.MaxFolderDepth)
 	if len(files) <= 1 {
 		return files, "", report, nil
 	}
@@ -108,10 +108,10 @@ func requestsPastDepth(collection workspace.Collection) int {
 	var count int
 	for _, request := range collection.Requests {
 		depth := 0
-		for id := request.FolderId; id != "" && depth <= maxFolderDepth; id = parents[id] {
+		for id := request.FolderId; id != "" && depth <= limits.MaxFolderDepth; id = parents[id] {
 			depth++
 		}
-		if depth > maxFolderDepth {
+		if depth > limits.MaxFolderDepth {
 			count++
 		}
 	}
@@ -184,7 +184,7 @@ func buildTree(collection workspace.Collection) exportTree {
 }
 
 func folderFiles[S any](tree exportTree, id, directory, extension string, scope S, used map[string]bool, depth int, enter func(folder workspace.Folder, outer S) S, render func(inner S, requests []workspace.Request) string) []File {
-	if depth >= maxFolderDepth {
+	if depth >= limits.MaxFolderDepth {
 		return nil
 	}
 	var files []File

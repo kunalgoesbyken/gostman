@@ -136,7 +136,7 @@ func restClientVariable(inner string) string {
 	if replacement, found := restClientAliases[inner]; found {
 		return replacement
 	}
-	if name, found := strings.CutPrefix(inner, processPrefix); found {
+	if name, found := strings.CutPrefix(inner, workspace.ProcessEnvironmentPrefix); found {
 		return dotenvReader + " " + name
 	}
 	if low, high, found := randomBounds(inner); found {
@@ -296,11 +296,11 @@ func graphQLText(request workspace.Request) string {
 
 func withContentType(headers []row, contentType string, replace bool) []row {
 	for _, header := range headers {
-		if strings.EqualFold(header.Key, contentTypeHeader) && !replace {
+		if strings.EqualFold(header.Key, engine.HeaderContentType) && !replace {
 			return headers
 		}
 	}
-	return append(withoutContentType(headers), row{Key: contentTypeHeader, Value: contentType, Enabled: true})
+	return append(withoutContentType(headers), row{Key: engine.HeaderContentType, Value: contentType, Enabled: true})
 }
 
 func httpAuthorization(auth engine.Auth, headers []row, address string) ([]row, string, string) {
@@ -384,7 +384,7 @@ func multipartText(rows []row) exportedBody {
 		name := attachedName(candidate.FileName)
 		lines = append(lines, disposition+"; filename="+quotedParameter(name))
 		if candidate.ContentType != "" {
-			lines = append(lines, contentTypeHeader+": "+singleLine(candidate.ContentType))
+			lines = append(lines, engine.HeaderContentType+": "+singleLine(candidate.ContentType))
 		}
 		lines = append(lines, "", "< ./"+name)
 	}

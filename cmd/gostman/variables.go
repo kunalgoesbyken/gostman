@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/kunalgoesbyken/gostman/runner"
+	"github.com/kunalgoesbyken/gostman/workspace"
 )
 
 type fromEnvironment struct {
@@ -22,7 +22,7 @@ func (f fromEnvironment) Set(name string) error {
 	if !found || name == "" {
 		return fmt.Errorf("the environment variable %q is not set", name)
 	}
-	for _, key := range []string{name, runner.ProcessEnvironmentPrefix + name} {
+	for _, key := range []string{name, workspace.ProcessEnvironmentPrefix + name} {
 		f.values[key] = value
 		f.names[key] = true
 	}

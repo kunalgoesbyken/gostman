@@ -10,6 +10,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/kunalgoesbyken/gostman/locales"
+	"github.com/kunalgoesbyken/gostman/loopback"
 )
 
 const (
@@ -20,7 +21,7 @@ const (
 	AuthAPIKey = "apikey"
 	authQuery  = "query"
 
-	headerContentType   = "Content-Type"
+	HeaderContentType   = "Content-Type"
 	headerAuthorization = "Authorization"
 )
 
@@ -95,8 +96,8 @@ func prepareWith(r Request, expansion *substitution, stream *bodyStream) (Prepar
 	if r.BodyType == BodySOAP && len(body) > 0 {
 		headers, contentType = soapHeaders(headers, body)
 	}
-	if contentType != "" && !hasHeader(headers, headerContentType) {
-		headers = append(headers, pair{headerContentType, contentType})
+	if contentType != "" && !hasHeader(headers, HeaderContentType) {
+		headers = append(headers, pair{HeaderContentType, contentType})
 	}
 	headers, err = applyAuth(r.Auth, substitute, headers, target)
 	if err != nil {
@@ -234,7 +235,7 @@ func defaultScheme(raw string) string {
 	if name, _, err := net.SplitHostPort(host); err == nil {
 		host = name
 	}
-	if host == "localhost" || net.ParseIP(strings.Trim(host, "[]")) != nil {
+	if loopback.IsName(host) || net.ParseIP(strings.Trim(host, "[]")) != nil {
 		return "http"
 	}
 	return "https"

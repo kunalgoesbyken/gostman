@@ -218,6 +218,9 @@ jobs:
         working-directory: ./gostman-gui/frontend
         run: node ../../.github/scripts/import-auth-check.mjs .
 
+      - name: Check that vercel.json sends the same site headers as gostman serve
+        run: node .github/scripts/site-headers-check.mjs .
+
       - name: Check translation files
         working-directory: ./gostman-gui/frontend
         run: npm run i18n:check

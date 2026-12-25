@@ -146,7 +146,7 @@ func (c *collector) requestAuth(own *engine.Auth, folderID string) engine.Auth {
 }
 
 func (c *collector) inheritsAuth(folderID string) bool {
-	for depth := 0; depth <= maxFolderDepth; depth++ {
+	for depth := 0; depth <= limits.MaxFolderDepth; depth++ {
 		folder, scoped := c.scoped[folderID]
 		switch {
 		case !scoped:

@@ -97,7 +97,7 @@ func fetchMetadata(ctx context.Context, address string, query DiscoveryQuery, po
 	response := Send(ctx, Request{
 		Method:  http.MethodGet,
 		URL:     address,
-		Headers: encodeRows([]row{field("Accept", contentTypeJSON)}),
+		Headers: encodeRows([]row{field("Accept", ContentTypeJSON)}),
 		Options: Options{TimeoutMs: query.Options.TimeoutMs, InsecureTLS: query.Options.InsecureTLS, InsecureServer: query.Options.InsecureServer, Proxy: query.Options.Proxy},
 	}, policy)
 	if problem, failed := response.problem(); failed {

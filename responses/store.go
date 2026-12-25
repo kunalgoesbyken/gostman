@@ -163,7 +163,7 @@ func ReadLimits(archive string) Limits {
 func HistoryEntries(archive string) int {
 	limits := readLimits(archive)
 	if limits.PerRequest <= 0 || limits.Total <= 0 {
-		return DefaultHistoryEntries
+		return Defaults.HistoryEntries
 	}
 	return max(limits.Total/limits.PerRequest, 1)
 }

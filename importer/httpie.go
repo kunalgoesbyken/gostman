@@ -21,7 +21,7 @@ func (c *collector) readHTTPie(doc document) {
 }
 
 func (c *collector) httpieCollection(entry map[string]any, parentID string, depth int) {
-	if depth >= maxFolderDepth {
+	if depth >= limits.MaxFolderDepth {
 		c.warnDepth()
 		return
 	}

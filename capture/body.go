@@ -12,7 +12,6 @@ import (
 
 const (
 	bodyLimit             = 2 << 20
-	headerContentType     = "Content-Type"
 	headerContentEncoding = "Content-Encoding"
 )
 
@@ -81,7 +80,7 @@ func (k *keptBody) message(header http.Header) Message {
 		Headers:      sortedHeaders(header),
 		Body:         text,
 		BodyEncoding: encoding,
-		ContentType:  engine.MediaType(header.Get(headerContentType), body),
+		ContentType:  engine.MediaType(header.Get(engine.HeaderContentType), body),
 		Size:         k.size,
 		Truncated:    truncated,
 	}

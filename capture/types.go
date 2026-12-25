@@ -1,12 +1,19 @@
 package capture
 
 import (
+	_ "embed"
 	"time"
 
 	"github.com/kunalgoesbyken/gostman/engine"
+	"github.com/kunalgoesbyken/gostman/jsonvalue"
 )
 
-const DefaultPort = 4020
+//go:embed defaults.json
+var defaultsJSON []byte
+
+var DefaultPort = jsonvalue.Embedded[struct {
+	Port int `json:"port"`
+}](defaultsJSON).Port
 
 type Settings struct {
 	Upstream     string `json:"upstream"`

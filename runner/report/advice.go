@@ -8,6 +8,7 @@ import (
 
 	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/runner"
+	"github.com/kunalgoesbyken/gostman/workspace"
 )
 
 const (
@@ -78,7 +79,7 @@ func (g group) secret() string {
 func prefixed(names []string) []string {
 	full := make([]string, len(names))
 	for i, name := range names {
-		full[i] = runner.ProcessEnvironmentPrefix + name
+		full[i] = workspace.ProcessEnvironmentPrefix + name
 	}
 	return full
 }
@@ -87,8 +88,8 @@ func Advice(names, secret []string) string {
 	var open, held, process group
 	for _, name := range names {
 		switch {
-		case strings.HasPrefix(name, runner.ProcessEnvironmentPrefix):
-			process = append(process, strings.TrimPrefix(name, runner.ProcessEnvironmentPrefix))
+		case strings.HasPrefix(name, workspace.ProcessEnvironmentPrefix):
+			process = append(process, strings.TrimPrefix(name, workspace.ProcessEnvironmentPrefix))
 		case slices.Contains(secret, name):
 			held = append(held, name)
 		default:

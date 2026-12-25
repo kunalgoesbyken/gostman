@@ -5,7 +5,6 @@ import (
 	"log"
 	"net/http"
 	"os"
-	"time"
 
 	handler "github.com/kunalgoesbyken/gostman/api"
 	"github.com/kunalgoesbyken/gostman/engine"
@@ -19,16 +18,16 @@ func main() {
 	}
 
 	mux := http.NewServeMux()
-	mux.Handle("/api/proxy", loopbackOnly(handler.NewHandler(engine.Policy{RecordBody: true, ProxyOverrides: true})))
+	mux.Handle(handler.ProxyPath, loopbackOnly(handler.NewHandler(engine.Policy{RecordBody: true, ProxyOverrides: true})))
 
 	addr := "127.0.0.1:" + port
 	srv := &http.Server{
 		Addr:              addr,
 		Handler:           mux,
-		ReadHeaderTimeout: 10 * time.Second,
+		ReadHeaderTimeout: loopback.ReadHeaderTimeout,
 	}
 
-	log.Printf("Starting local proxy server on http://%s/api/proxy", addr)
+	log.Printf("Starting local proxy server on http://%s%s", addr, handler.ProxyPath)
 	if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		log.Fatalf("Server failed: %v", err)
 	}
@@ -36,14 +35,10 @@ func main() {
 
 func loopbackOnly(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if !isLoopbackHost(r.Host) || !isLoopbackHost(r.Header.Get("X-Forwarded-Host")) {
+		if forwarded := r.Header.Get("X-Forwarded-Host"); !loopback.IsHost(r.Host) || (forwarded != "" && !loopback.IsHost(forwarded)) {
 			http.Error(w, "the local proxy only answers requests addressed to localhost", http.StatusForbidden)
 			return
 		}
 		next.ServeHTTP(w, r)
 	})
-}
-
-func isLoopbackHost(hostport string) bool {
-	return hostport == "" || loopback.IsHost(hostport)
 }

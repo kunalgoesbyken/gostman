@@ -9,6 +9,7 @@ import (
 	"io"
 	"net/http"
 
+	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/mcp"
 )
 
@@ -21,14 +22,14 @@ var (
 func (l *httpLink) reply(ctx context.Context, incoming *http.Response, id json.RawMessage, received *answer) (envelope, error) {
 	body := l.bounded(incoming)
 	switch mediaType(incoming.Header) {
-	case typeJSON:
+	case engine.ContentTypeJSON:
 		return l.readReply(body, id)
 	case typeStream:
 		return l.awaitReply(ctx, body, id, received)
 	default:
 		return envelope{}, protocolError(
 			"%s did not answer as an MCP server: it sent %q instead of JSON or an event stream",
-			l.address, incoming.Header.Get(headerContentType),
+			l.address, incoming.Header.Get(engine.HeaderContentType),
 		)
 	}
 }

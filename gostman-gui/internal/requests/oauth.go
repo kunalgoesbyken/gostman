@@ -161,7 +161,7 @@ func awaitCallback(ctx context.Context, listener net.Listener, path, state, issu
 	} else {
 		mux.HandleFunc(path, codeHandler(outcomes, state, issuer))
 	}
-	server := &http.Server{Handler: mux, ReadHeaderTimeout: 10 * time.Second}
+	server := &http.Server{Handler: mux, ReadHeaderTimeout: loopback.ReadHeaderTimeout}
 	go server.Serve(listener)
 	defer server.Close()
 
@@ -170,7 +170,7 @@ func awaitCallback(ctx context.Context, listener net.Listener, path, state, issu
 		return outcome, outcome.err
 	case <-ctx.Done():
 		if errors.Is(ctx.Err(), context.DeadlineExceeded) {
-			return callbackOutcome{}, errors.New("no sign-in arrived within five minutes")
+			return callbackOutcome{}, fmt.Errorf("no sign-in arrived within %d minutes", int(authorizationTimeout/time.Minute))
 		}
 		return callbackOutcome{}, errors.New("the sign-in was cancelled")
 	}

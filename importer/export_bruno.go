@@ -125,7 +125,7 @@ func brunoReserved(directory string) map[string]bool {
 func brunoItems(tree exportTree, id, directory string, depth int) []brunoItem {
 	var items []brunoItem
 	used := brunoReserved(directory)
-	if depth < maxFolderDepth {
+	if depth < limits.MaxFolderDepth {
 		for index, folder := range tree.folders[id] {
 			child := path.Join(directory, uniqueName(used, safeStem(folder.Name, folderFallback), ""))
 			items = append(items, brunoItem{folder: &folder, location: child, sequence: index + 1})
@@ -166,7 +166,7 @@ func requestsAboveFolders(tree exportTree, id string, depth int) []string {
 			continue
 		}
 		names, pending = append(names, pending...), nil
-		if depth < maxFolderDepth {
+		if depth < limits.MaxFolderDepth {
 			names = append(names, requestsAboveFolders(tree, sibling.Folder.Id, depth+1)...)
 		}
 	}

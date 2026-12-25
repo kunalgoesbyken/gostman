@@ -1,5 +1,6 @@
 import { AI_TEXT } from './aiText'
-import { PROVIDER_ANTHROPIC, PROVIDER_CUSTOM, PROVIDER_LM_STUDIO, PROVIDER_OLLAMA } from './providers'
+import { AI_RULES, PROVIDER_ANTHROPIC, PROVIDER_CUSTOM, PROVIDER_LM_STUDIO, PROVIDER_OLLAMA } from './providers'
+import { cutAtBytes } from './utf8'
 
 const KIND_AUTH = 'auth'
 const KIND_RATE_LIMIT = 'rate_limit'
@@ -13,8 +14,7 @@ export const KIND_TOO_LARGE = 'too_large'
 export const KIND_REPLY = 'reply'
 export const KIND_CUT_OFF = 'cut_off'
 
-const DETAIL_LIMIT = 300
-const MAX_RETRY_SECONDS = 3600
+const { detailBytes: DETAIL_BYTES, maxRetrySeconds: MAX_RETRY_SECONDS } = AI_RULES.limits
 const STATUS_BAD_REQUEST = 400
 const STATUS_UNAUTHORIZED = 401
 const STATUS_FORBIDDEN = 403
@@ -41,7 +41,7 @@ function classify(status) {
   return [KIND_REQUEST, TEXT.refused(status)]
 }
 
-export const cleanDetail = (text) => String(text).split(/\s+/).filter(Boolean).join(' ').slice(0, DETAIL_LIMIT)
+export const cleanDetail = (text) => cutAtBytes(String(text).split(/\s+/).filter(Boolean).join(' '), DETAIL_BYTES)
 
 function retrySeconds(retryAfter) {
   const seconds = Number(retryAfter)

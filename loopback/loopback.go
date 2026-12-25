@@ -1,16 +1,24 @@
 package loopback
 
 import (
+	"context"
 	"fmt"
 	"net"
+	"net/http"
 	"strconv"
 	"strings"
+	"time"
 )
 
 const (
+	ReadHeaderTimeout = 10 * time.Second
+	IdleTimeout       = 60 * time.Second
+	StopGrace         = 2 * time.Second
+
+	LocalName   = "localhost"
 	bindAddress = "127.0.0.1"
 	highestPort = 65535
-	localName   = "localhost"
+	devSuffix   = ".localhost"
 )
 
 func CheckPort(port int) error {
@@ -28,6 +36,15 @@ func Listen(port int) (net.Listener, error) {
 	return listener, nil
 }
 
+func Stop(server *http.Server, grace time.Duration) error {
+	deadline, release := context.WithTimeout(context.Background(), grace)
+	defer release()
+	if err := server.Shutdown(deadline); err != nil {
+		return server.Close()
+	}
+	return nil
+}
+
 func IsHost(hostport string) bool {
 	if name, _, err := net.SplitHostPort(hostport); err == nil {
 		return IsName(name)
@@ -35,8 +52,12 @@ func IsHost(hostport string) bool {
 	return IsName(hostport)
 }
 
+func IsDevName(host string) bool {
+	return IsName(host) || strings.HasSuffix(strings.ToLower(host), devSuffix)
+}
+
 func IsName(host string) bool {
-	if strings.EqualFold(host, localName) {
+	if strings.EqualFold(host, LocalName) {
 		return true
 	}
 	address := net.ParseIP(host)

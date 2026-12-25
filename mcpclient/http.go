@@ -13,13 +13,11 @@ import (
 )
 
 const (
-	headerAccept      = "Accept"
-	headerContentType = "Content-Type"
-	headerSession     = "Mcp-Session-Id"
+	headerAccept  = "Accept"
+	headerSession = "Mcp-Session-Id"
 
-	typeJSON      = "application/json"
 	typeStream    = "text/event-stream"
-	acceptedTypes = typeJSON + ", " + typeStream
+	acceptedTypes = engine.ContentTypeJSON + ", " + typeStream
 )
 
 type httpLink struct {
@@ -50,7 +48,7 @@ func (l *httpLink) header(extra http.Header) http.Header {
 		header.Add(entry.Key, entry.Value)
 	}
 	setDefault(header, headerAccept, acceptedTypes)
-	setDefault(header, headerContentType, typeJSON)
+	setDefault(header, engine.HeaderContentType, engine.ContentTypeJSON)
 	setDefault(header, headerSession, l.id)
 	setDefault(header, mcp.HeaderVersion, l.version)
 	for name := range extra {

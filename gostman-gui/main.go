@@ -9,7 +9,7 @@ import (
 	"runtime"
 	"strings"
 
-	handler "github.com/kunalgoesbyken/gostman/api"
+	"github.com/kunalgoesbyken/gostman/siteheaders"
 	"github.com/wailsapp/wails/v2"
 	"github.com/wailsapp/wails/v2/pkg/menu"
 	"github.com/wailsapp/wails/v2/pkg/options"
@@ -33,8 +33,8 @@ const (
 
 func isolateSandbox(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if strings.HasPrefix(r.URL.Path, handler.SandboxWorkerPrefix) {
-			w.Header().Set("Content-Security-Policy", handler.SandboxPolicy)
+		if strings.HasPrefix(r.URL.Path, siteheaders.SandboxWorkerPrefix) {
+			w.Header().Set("Content-Security-Policy", siteheaders.SandboxPolicy)
 		}
 		next.ServeHTTP(w, r)
 	})

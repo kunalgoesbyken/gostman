@@ -1,12 +1,19 @@
 package mock
 
 import (
+	_ "embed"
 	"time"
 
+	"github.com/kunalgoesbyken/gostman/jsonvalue"
 	"github.com/kunalgoesbyken/gostman/locales"
 )
 
-const DefaultPort = 4010
+//go:embed defaults.json
+var defaultsJSON []byte
+
+var DefaultPort = jsonvalue.Embedded[struct {
+	Port int `json:"port"`
+}](defaultsJSON).Port
 
 const (
 	StateServed    = "served"

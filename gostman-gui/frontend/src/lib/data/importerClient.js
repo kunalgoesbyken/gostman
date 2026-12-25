@@ -1,12 +1,12 @@
+import IMPORT_LIMITS from '../../../../../importer/limits.json'
 import { formatBytes, formatSizeAndLimit } from '../byteSize'
 import { importFilesLimit } from './importLimits'
 import { IMPORT_TEXT } from './importText'
 import { OPEN_LINK_TEXT } from './openLinkText'
 import { readZip } from './zipReader'
 
-const MAX_FILES = 5000
-const MAX_DEPTH = 32
-const IMPORTABLE = new Set(['bru', 'json', 'yml', 'yaml', 'xml', 'wsdl', 'xsd', 'har', 'http', 'rest', 'proto', 'hurl', 'raml', 'apib', 'sh', 'curl', 'txt'])
+const { maxFiles: MAX_FILES, maxFolderDepth: MAX_DEPTH } = IMPORT_LIMITS
+const IMPORTABLE = new Set(IMPORT_LIMITS.folderExtensions.map((extension) => extension.slice(1)))
 const SKIPPED_SEGMENTS = ['node_modules']
 const KEPT_HIDDEN_SEGMENTS = ['.resources']
 const BOM_LABELS = [

@@ -16,9 +16,7 @@ import (
 )
 
 const (
-	releasesPage       = "https://github.com/kunalgoesbyken/gostman/releases"
-	githubLatest       = "https://api.github.com/repos/kunalgoesbyken/gostman/releases/latest"
-	githubDownloads    = releasesPage + "/download/"
+	githubDownloads    = versioncheck.ReleasesPage + "/download/"
 	releaseTimeout     = 15 * time.Second
 	maxReleaseBytes    = 1 << 20
 	releaseUnavailable = "GitHub answered with HTTP %d"
@@ -64,7 +62,7 @@ type releaseChecksums struct {
 }
 
 func githubSource(manualOnly bool, key ed25519.PublicKey) updateSource {
-	return updateSource{latest: githubLatest, downloads: githubDownloads, hosts: githubAssetHosts, manualOnly: manualOnly, key: key}
+	return updateSource{latest: versioncheck.LatestReleaseAPI, downloads: githubDownloads, hosts: githubAssetHosts, manualOnly: manualOnly, key: key}
 }
 
 func (s updateSource) permits(address string) bool {
@@ -102,10 +100,10 @@ func (r githubRelease) version() string {
 }
 
 func releasePage(address string) string {
-	if strings.HasPrefix(address, releasesPage+"/") {
+	if strings.HasPrefix(address, versioncheck.ReleasesPage+"/") {
 		return address
 	}
-	return releasesPage
+	return versioncheck.ReleasesPage
 }
 
 func (s *Updates) fetchRelease(ctx context.Context, source updateSource) (githubRelease, error) {

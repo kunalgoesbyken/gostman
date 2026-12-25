@@ -9,12 +9,14 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+
+	"github.com/kunalgoesbyken/gostman/versioncheck"
 )
 
 const (
 	ciFilePerm   = 0o644
 	ciFolderPerm = 0o755
-	releaseURL   = "https://github.com/kunalgoesbyken/gostman/releases/latest/download/gostman-cli-linux-amd64.tar.gz"
+	releaseURL   = versioncheck.LatestDownload + "gostman-cli-linux-amd64.tar.gz"
 	installSteps = "curl -fsSL -o gostman.tar.gz " + releaseURL + " && tar -xzf gostman.tar.gz"
 )
 
@@ -36,7 +38,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: kunalgoesbyken/gostman@main
+      - uses: ` + versioncheck.Repository + `@main
         with:
           collection: %[1]s
           reporter: junit

@@ -1,8 +1,9 @@
+import IMPORT_LIMITS from '../../../../../importer/limits.json'
 import { compareOrder } from './sortOrder.js'
 import { foldCase, normalizeTags } from '../request/tags.js'
 
 export const ROOT_ID = ''
-export const MAX_FOLDER_DEPTH = 32
+export const MAX_FOLDER_DEPTH = IMPORT_LIMITS.maxFolderDepth
 
 export const ROW_FOLDER = 'folder'
 export const ROW_REQUEST = 'request'

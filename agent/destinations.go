@@ -48,7 +48,7 @@ func hostOf(address string) string {
 }
 
 const (
-	collectionScope = "gostman.yaml"
+	collectionScope = workspace.ManifestName
 	collectionList  = "/collection"
 )
 

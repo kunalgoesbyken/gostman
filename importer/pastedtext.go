@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/kunalgoesbyken/gostman/locales"
+	"github.com/kunalgoesbyken/gostman/loopback"
 )
 
 const (
@@ -89,7 +90,7 @@ func hasHostWord(words []string) bool {
 		switch {
 		case strings.Contains(word, "://"), strings.HasPrefix(word, ":"), strings.HasPrefix(word, "/"):
 			return true
-		case !strings.ContainsAny(word, "=@") && (strings.Contains(word, ".") || strings.HasPrefix(strings.ToLower(word), localhostAddress)):
+		case !strings.ContainsAny(word, "=@") && (strings.Contains(word, ".") || strings.HasPrefix(strings.ToLower(word), loopback.LocalName)):
 			return true
 		}
 	}

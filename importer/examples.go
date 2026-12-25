@@ -4,21 +4,20 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/locales"
 	"github.com/kunalgoesbyken/gostman/openapi"
+	"github.com/kunalgoesbyken/gostman/redact"
 )
 
 const (
-	maxExamples        = 20
-	maxExampleName     = 120
-	exampleEncoding    = "utf8"
-	lowestExampleCode  = 100
-	highestExampleCode = 599
+	maxExamples     = 20
+	maxExampleName  = 120
+	exampleEncoding = "utf8"
 )
 
 var (
-	unsavedExampleHeaders = map[string]bool{"set-cookie": true, "authorization": true, "proxy-authenticate": true, "www-authenticate": true}
-	previewContentTypes   = map[string]string{"json": "application/json", "xml": "application/xml", "html": "text/html", "text": "text/plain"}
+	previewContentTypes = map[string]string{"json": "application/json", "xml": "application/xml", "html": "text/html", "text": "text/plain"}
 )
 
 type exampleDraft struct {
@@ -43,13 +42,13 @@ func (c *collector) savedExamples(requestName string, drafts []exampleDraft) str
 
 func savedExample(draft exampleDraft, isDefault bool) openapi.Example {
 	status, err := strconv.Atoi(strings.TrimSpace(draft.status))
-	if err != nil || status < lowestExampleCode || status > highestExampleCode {
+	if err != nil || !engine.IsValidStatus(status) {
 		status = 200
 	}
 	contentType := draft.contentType
 	headers := []openapi.Header{}
 	for _, header := range draft.headers {
-		if !header.Enabled || unsavedExampleHeaders[strings.ToLower(header.Key)] {
+		if !header.Enabled || redact.IsPrivateResponseHeader(header.Key) {
 			continue
 		}
 		if strings.EqualFold(header.Key, "content-type") {

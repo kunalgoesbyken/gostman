@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import CAPTURE_DEFAULTS from '../../../../../capture/defaults.json'
 import { draftRequests, isSavable, suggestedFolderName } from './captureConversion'
 import { textToBase64 } from '../base64'
 import { answerRuleFrom, canAnswerWith, emptyCaptureRule, normalizeCaptureConfig, normalizeCaptureRule, withoutDraftEdits } from './captureRules'
@@ -15,7 +16,7 @@ import { messageOf } from '../response/responseError'
 
 export const NEW_FOLDER = 'capture:new-folder'
 
-const DEFAULT_PORT = 4020
+const DEFAULT_PORT = CAPTURE_DEFAULTS.port
 const LOG_LIMIT = 500
 const SAVE_DELAY_MS = 400
 const YAML_TYPE = 'application/yaml'

@@ -176,7 +176,7 @@ func (s *stream) dial(ctx context.Context) (*http.Response, *cookieLog, *Respons
 }
 
 func carriesEvents(incoming *http.Response) bool {
-	return incoming.StatusCode == http.StatusOK && MediaType(incoming.Header.Get(headerContentType), nil) == mediaEventStream
+	return incoming.StatusCode == http.StatusOK && MediaType(incoming.Header.Get(HeaderContentType), nil) == mediaEventStream
 }
 
 func streamResponse(incoming *http.Response, cookies *cookieLog) Response {

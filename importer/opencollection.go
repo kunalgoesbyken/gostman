@@ -57,7 +57,7 @@ func sortedItems(items []any) []map[string]any {
 }
 
 func openPaths(items []any, prefix string, depth int) []requestPath {
-	if depth >= maxFolderDepth {
+	if depth >= limits.MaxFolderDepth {
 		return nil
 	}
 	var paths []requestPath
@@ -74,7 +74,7 @@ func openPaths(items []any, prefix string, depth int) []requestPath {
 }
 
 func (c *collector) openItems(ctx treeContext, items []any, folderID, prefix string, depth int) {
-	if depth >= maxFolderDepth {
+	if depth >= limits.MaxFolderDepth {
 		c.warnDepth()
 		return
 	}

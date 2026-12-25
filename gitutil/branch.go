@@ -1,6 +1,7 @@
 package gitutil
 
 import (
+	"cmp"
 	"errors"
 	"strings"
 )
@@ -88,7 +89,7 @@ func (r Repo) BranchChanges() (BranchChanges, error) {
 		}
 		var before, after []byte
 		if change.Index != "A" {
-			before = r.object(fork + ":" + firstNonEmpty(change.OrigPath, change.Path))
+			before = r.object(fork + ":" + cmp.Or(change.OrigPath, change.Path))
 		}
 		if change.Index != "D" {
 			after = r.object("HEAD:" + change.Path)

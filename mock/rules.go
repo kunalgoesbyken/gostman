@@ -191,7 +191,7 @@ func (r *compiledRule) overlay(base answer, row datafile.Row) answer {
 	}
 	if r.Body == "" && row != nil {
 		base.body, base.binary = rowJSON(row), false
-		base.headers = withHeaders(base.headers, []Header{{Key: headerContentType, Value: contentTypeJSON}})
+		base.headers = withHeaders(base.headers, []Header{{Key: engine.HeaderContentType, Value: engine.ContentTypeJSON}})
 	}
 	base.headers = withHeaders(base.headers, r.Headers)
 	if r.Body != "" {

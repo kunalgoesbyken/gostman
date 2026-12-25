@@ -7,22 +7,12 @@ import (
 	"net/url"
 	"slices"
 	"strings"
-	"time"
 
 	"github.com/kunalgoesbyken/gostman/loopback"
 	"github.com/kunalgoesbyken/gostman/redact"
 )
 
 const (
-	MaxPromptBytes  = 96 * 1024
-	MaxOutputBytes  = 64 * 1024
-	DefaultTokens   = 4096
-	MaxTokens       = 8192
-	CheckTokens     = 32
-	MaxModels       = 1000
-	RequestTimeout  = 120 * time.Second
-	checkPrompt     = "Reply with the single word ok."
-	checkSystem     = "You are a connection test."
 	secretLabel     = "secret"
 	noAnswer        = "The provider returned no answer"
 	cutOff          = "The answer was cut off because it reached the length limit"
@@ -31,7 +21,7 @@ const (
 
 func newClient() *http.Client {
 	return &http.Client{
-		Timeout: RequestTimeout,
+		Timeout: requestTimeout(),
 		CheckRedirect: func(*http.Request, []*http.Request) error {
 			return http.ErrUseLastResponse
 		},
@@ -57,7 +47,7 @@ func resolveBase(config Config, preset Preset) (string, *Error) {
 }
 
 func ResolveBase(config Config) (string, *Error) {
-	preset, known := presets()[config.Provider]
+	preset, known := presets[config.Provider]
 	if !known {
 		return "", failure(KindConfig, "Choose a provider")
 	}
@@ -65,7 +55,7 @@ func ResolveBase(config Config) (string, *Error) {
 }
 
 func connect(config Config, key string) (Provider, string, *Error) {
-	preset, known := presets()[config.Provider]
+	preset, known := presets[config.Provider]
 	if !known {
 		return nil, "", failure(KindConfig, "Choose a provider")
 	}
@@ -88,7 +78,7 @@ func Scrub(prompt Prompt, secrets []string) Prompt {
 }
 
 func withinLimit(prompt Prompt) *Error {
-	if len(prompt.System)+len(prompt.User) > MaxPromptBytes {
+	if len(prompt.System)+len(prompt.User) > rules.Limits.MaxPromptBytes {
 		return failure(KindTooLarge, "The request is too large to send. Select less content")
 	}
 	return nil
@@ -96,16 +86,13 @@ func withinLimit(prompt Prompt) *Error {
 
 func capTokens(requested int) int {
 	if requested <= 0 {
-		return DefaultTokens
+		return rules.Limits.DefaultTokens
 	}
-	return min(requested, MaxTokens)
+	return min(requested, rules.Limits.MaxTokens)
 }
 
 func capOutput(text string) string {
-	if len(text) <= MaxOutputBytes {
-		return text
-	}
-	return text[:MaxOutputBytes]
+	return redact.CutAtRune(text, rules.Limits.MaxOutputBytes)
 }
 
 func rejectsSchema(err error) bool {
@@ -134,7 +121,7 @@ func complete(ctx context.Context, config Config, key string, prompt Prompt, tok
 	if problem := withinLimit(prompt); problem != nil {
 		return Answer{}, problem
 	}
-	ctx, cancel := context.WithTimeout(ctx, RequestTimeout)
+	ctx, cancel := context.WithTimeout(ctx, requestTimeout())
 	defer cancel()
 	call := Call{BaseURL: base, Model: strings.TrimSpace(config.Model), Key: key, Prompt: prompt, MaxTokens: tokens}
 	answer, err := ask(ctx, provider, call)
@@ -158,7 +145,7 @@ func Run(ctx context.Context, config Config, key string, prompt Prompt, secrets 
 }
 
 func Check(ctx context.Context, config Config, key string) error {
-	answer, err := complete(ctx, config, key, Prompt{System: checkSystem, User: checkPrompt}, CheckTokens)
+	answer, err := complete(ctx, config, key, rules.Check, rules.Limits.CheckTokens)
 	if err == nil && !answer.CutOff && strings.TrimSpace(answer.Text) == "" {
 		return failure(KindReply, noAnswer)
 	}
@@ -170,7 +157,7 @@ func Models(ctx context.Context, config Config, key string) ([]string, error) {
 	if problem != nil {
 		return nil, problem
 	}
-	ctx, cancel := context.WithTimeout(ctx, RequestTimeout)
+	ctx, cancel := context.WithTimeout(ctx, requestTimeout())
 	defer cancel()
 	ids, err := provider.Models(ctx, Call{BaseURL: base, Key: key})
 	if err != nil {
@@ -178,5 +165,5 @@ func Models(ctx context.Context, config Config, key string) ([]string, error) {
 	}
 	slices.Sort(ids)
 	ids = slices.Compact(ids)
-	return ids[:min(len(ids), MaxModels)], nil
+	return ids[:min(len(ids), rules.Limits.MaxModels)], nil
 }

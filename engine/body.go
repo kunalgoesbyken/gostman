@@ -23,15 +23,15 @@ const (
 )
 
 const (
-	contentTypeJSON   = "application/json"
+	ContentTypeJSON   = "application/json"
 	contentTypeBinary = "application/octet-stream"
 )
 
 var DefaultContentTypes = map[string]string{
-	BodyJSON: contentTypeJSON,
+	BodyJSON: ContentTypeJSON,
 	BodyText: "text/plain",
 	BodyXML:  "application/xml",
-	BodyForm: contentTypeForm,
+	BodyForm: ContentTypeForm,
 }
 
 type filePart struct {
@@ -120,7 +120,7 @@ func isJSONBody(r Request) bool {
 		return false
 	}
 	if pairs, err := parsePairs(r.Headers); err == nil {
-		if IsJSONType(headerValue(pairs, headerContentType)) {
+		if IsJSONType(headerValue(pairs, HeaderContentType)) {
 			return true
 		}
 	}
@@ -149,7 +149,7 @@ func rawBody(r Request, substitute func(string) string) ([]byte, string, error) 
 	}
 	contentType := DefaultContentTypes[r.BodyType]
 	if r.BodyType == "" && json.Valid([]byte(body)) {
-		contentType = contentTypeJSON
+		contentType = ContentTypeJSON
 	}
 	return []byte(body), contentType, nil
 }
@@ -170,7 +170,7 @@ func graphqlBody(r Request, substitute func(string) string) ([]byte, string, err
 	}
 
 	body, err := json.Marshal(payload)
-	return body, contentTypeJSON, err
+	return body, ContentTypeJSON, err
 }
 
 func formBody(raw string, substitute func(string) string) ([]byte, string, error) {
@@ -182,7 +182,7 @@ func formBody(raw string, substitute func(string) string) ([]byte, string, error
 	for _, p := range substitutePairs(pairs, substitute) {
 		fields = append(fields, url.QueryEscape(p.key)+"="+url.QueryEscape(p.value))
 	}
-	return []byte(strings.Join(fields, "&")), contentTypeForm, nil
+	return []byte(strings.Join(fields, "&")), ContentTypeForm, nil
 }
 
 func inline(stream *bodyStream) []byte {

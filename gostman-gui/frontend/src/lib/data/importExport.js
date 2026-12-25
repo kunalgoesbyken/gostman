@@ -17,6 +17,7 @@ import { remark, remarksOf } from './importRemarks'
 import { FLOW_IMPORT_TEXT } from '../flows/flowsText'
 import { IMPORT_EXPORT_TEXT } from './importExportText'
 import { STEP_FLOW, STEP_REQUEST, compactFlow, mapSteps, normalizeFlow } from '../flows/model'
+import IMPORT_LIMITS from '../../../../../importer/limits.json'
 import { resolveFlow } from '../flows/validate'
 import { mapInSlices } from './importSlices'
 import { detailsOf } from '../variables/variableDetails'
@@ -28,8 +29,7 @@ export { exportToPostman } from './postmanExport'
 export { exportToMarkdown } from './markdownExport'
 
 const MAX_NAMES_IN_WARNING = 5
-const MAX_NAME_LENGTH = 200
-const MAX_METHOD_LENGTH = 16
+const { maxNameChars: MAX_NAME_LENGTH, maxMethodLength: MAX_METHOD_LENGTH } = IMPORT_LIMITS
 
 const GOSTMAN_FORMAT_VERSION = '2.0.0'
 const DEFAULT_METHOD = 'GET'

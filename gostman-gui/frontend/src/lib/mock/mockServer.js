@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import MOCK_DEFAULTS from '../../../../../mock/defaults.json'
 import { textToBase64 } from '../base64'
 import { omit } from '../dataUtils'
 import { DIALOG_TEXT } from '../shell/dialogText'
@@ -36,7 +37,7 @@ export const OP_EQUALS = 'equals'
 export const OP_CONTAINS = 'contains'
 export const OP_EXISTS = 'exists'
 
-const DEFAULT_PORT = 4010
+const DEFAULT_PORT = MOCK_DEFAULTS.port
 const HIGHEST_PORT = 65535
 const HIGHEST_DELAY_MS = 60_000
 const HIGHEST_PERCENT = 100

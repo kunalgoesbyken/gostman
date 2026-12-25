@@ -13,7 +13,6 @@ import (
 
 const (
 	requestTypeHeader   = "X-Request-Type"
-	contentTypeHeader   = "Content-Type"
 	authorizationHeader = "Authorization"
 	graphQLRequest      = "graphql"
 	promptPrefix        = "?"
@@ -47,7 +46,7 @@ func (c *collector) httpFolder(stem string, folders map[string]string) (string, 
 	if id, found := folders[stem]; found {
 		return id, true
 	}
-	if strings.Count(stem, "/")+1 > maxFolderDepth {
+	if strings.Count(stem, "/")+1 > limits.MaxFolderDepth {
 		return "", false
 	}
 	parentID := ""
@@ -131,7 +130,7 @@ func (c *collector) httpRequest(section httpSection, label string, variables map
 				request.auth = &auth
 				continue
 			}
-		case strings.EqualFold(header.Key, contentTypeHeader):
+		case strings.EqualFold(header.Key, engine.HeaderContentType):
 			contentType = resolveVariables(header.Value, variables)
 		}
 		request.headers = append(request.headers, header)
@@ -237,7 +236,7 @@ func httpBodyType(body, contentType string) string {
 func withoutContentType(headers []row) []row {
 	var kept []row
 	for _, header := range headers {
-		if !strings.EqualFold(header.Key, contentTypeHeader) {
+		if !strings.EqualFold(header.Key, engine.HeaderContentType) {
 			kept = append(kept, header)
 		}
 	}

@@ -12,6 +12,7 @@ import (
 
 	"github.com/kunalgoesbyken/gostman/deeplink"
 	"github.com/kunalgoesbyken/gostman/importer"
+	"github.com/kunalgoesbyken/gostman/loopback"
 	"github.com/kunalgoesbyken/gostman/workspace"
 	wailsruntime "github.com/wailsapp/wails/v2/pkg/runtime"
 	"gostman-gui/internal/collection"
@@ -20,7 +21,6 @@ import (
 const (
 	openPathEventName = "openpath:received"
 	maxOpenPaths      = 20
-	localhostName     = "localhost"
 	fileScheme        = "file"
 
 	pathWorkspace = "workspace"
@@ -58,7 +58,7 @@ func pathFromFileURL(raw string) (string, bool) {
 		return "", false
 	}
 	path := parsed.Path
-	if parsed.Host != "" && !strings.EqualFold(parsed.Host, localhostName) {
+	if parsed.Host != "" && !strings.EqualFold(parsed.Host, loopback.LocalName) {
 		if runtime.GOOS != "windows" {
 			return "", false
 		}

@@ -8,12 +8,13 @@ import (
 
 	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/locales"
+	"github.com/kunalgoesbyken/gostman/workspace"
 )
 
 const (
 	systemMark         = "$"
 	encodedMark        = "%"
-	processPrefix      = "process.env."
+	processExample     = "{{" + workspace.ProcessEnvironmentPrefix + "NAME}}"
 	randomRange        = "$randomInt(%d,%d)"
 	randomIntegerCall  = "$random.integer("
 	jetbrainsEnvPrefix = "$env."
@@ -91,7 +92,7 @@ func (c *collector) systemVariable(inner, label string) (string, bool) {
 	}
 	if name, ok := environmentReference(fields); ok {
 		c.flagUnique(locales.ImporterHttpProcessEnv, label)
-		return processPrefix + name, true
+		return workspace.ProcessEnvironmentPrefix + name, true
 	}
 	return inner, false
 }

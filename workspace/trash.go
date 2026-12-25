@@ -6,7 +6,7 @@ import (
 )
 
 const (
-	trashDirectory = agentDirectory + "/trash"
+	trashDirectory = AgentDirectory + "/trash"
 	trashFile      = trashDirectory + "/trash.json"
 	trashIgnore    = trashDirectory + "/.gitignore"
 	trashIgnoreAll = "*\n"

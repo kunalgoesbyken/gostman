@@ -12,9 +12,10 @@ import (
 )
 
 const (
-	agentDirectory      = ".gostman"
-	agentLedger         = agentDirectory + "/agent-requests.json"
-	agentVariableLedger = agentDirectory + "/agent-variables.json"
+	AgentDirectory      = ".gostman"
+	RunsFolder          = "runs"
+	agentLedger         = AgentDirectory + "/agent-requests.json"
+	agentVariableLedger = AgentDirectory + "/agent-variables.json"
 )
 
 type AgentValues map[string]map[string]string
@@ -43,7 +44,7 @@ func (w *Workspace) writeLedger(path string, value any) error {
 	if err != nil {
 		return err
 	}
-	if err := w.disk.makeDirectory(agentDirectory); err != nil {
+	if err := w.disk.makeDirectory(AgentDirectory); err != nil {
 		return err
 	}
 	return w.disk.write(path, append(content, '\n'))

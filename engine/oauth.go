@@ -222,7 +222,7 @@ func clientRequest(exchange TokenExchange, address string, fields []row, kind re
 		Variables: exchange.Variables,
 		Options:   exchange.Options.withProxyFrom(exchange.Inherited),
 	}
-	headers := []row{field(headerAccept, contentTypeJSON)}
+	headers := []row{field(headerAccept, ContentTypeJSON)}
 	if config.CredentialsIn == credentialsInBody || config.ClientSecret == "" {
 		fields = append(fields, field("client_id", config.ClientID))
 		if config.ClientSecret != "" {

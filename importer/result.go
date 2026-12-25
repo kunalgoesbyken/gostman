@@ -119,7 +119,7 @@ func cleanName(name, fallback string) string {
 	if cleaned == "" {
 		return fallback
 	}
-	return clip(cleaned, maxNameRunes)
+	return clip(cleaned, limits.MaxNameChars)
 }
 
 const (
@@ -196,7 +196,7 @@ func defaultRequestName(method, address string) string {
 
 func cleanMethod(method string) string {
 	upper := strings.ToUpper(strings.TrimSpace(method))
-	if upper == "" || len(upper) > maxMethodLength {
+	if upper == "" || len(upper) > limits.MaxMethodLength {
 		return defaultMethod
 	}
 	for _, r := range upper {
@@ -279,7 +279,7 @@ func (c *collector) flagUnique(code locales.Code, name string) {
 }
 
 func (c *collector) warnDepth() {
-	c.leadOnce(locales.New(locales.ImporterDepth, locales.Params{"count": maxFolderDepth}))
+	c.leadOnce(locales.New(locales.ImporterDepth, locales.Params{"count": limits.MaxFolderDepth}))
 }
 
 func (c *collector) read(name, format string, run func()) {
@@ -376,7 +376,7 @@ func remarkTexts(remarks []Remark, warning bool) []string {
 func flagged(code locales.Code, names []string) locales.Message {
 	params := locales.Params{"names": listNames(names), "count": len(names)}
 	if code == locales.ImporterHttpProcessEnv {
-		params["example"] = "{{process.env.NAME}}"
+		params["example"] = processExample
 	}
 	return locales.New(code, params)
 }

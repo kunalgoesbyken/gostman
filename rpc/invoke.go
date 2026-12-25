@@ -27,8 +27,6 @@ import (
 )
 
 const (
-	contentTypeJSON = "application/json"
-
 	headerStatus  = "grpc-status"
 	headerMessage = "grpc-message"
 )
@@ -237,7 +235,7 @@ func (e *exchange) response(address string) engine.Response {
 		Headers:      e.headers(),
 		Body:         string(body),
 		BodyEncoding: engine.EncodingUTF8,
-		ContentType:  contentTypeJSON,
+		ContentType:  engine.ContentTypeJSON,
 		Size:         int64(len(body)),
 		URL:          address,
 		Truncated:    e.truncated,

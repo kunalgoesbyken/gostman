@@ -18,7 +18,6 @@ import (
 )
 
 const (
-	DefaultTimeout     = 30 * time.Second
 	defaultMaxResponse = 50 << 20
 	maxRedirects       = 10
 	maxRequestBody     = 10 << 20
@@ -154,7 +153,7 @@ func collect(ctx context.Context, incoming *http.Response, cookies *cookieLog, l
 	response := describe(incoming, cookies)
 	response.Size = int64(len(body))
 	response.Truncated = truncated
-	response.ContentType = MediaType(incoming.Header.Get(headerContentType), body)
+	response.ContentType = MediaType(incoming.Header.Get(HeaderContentType), body)
 	response.Body, response.BodyEncoding = EncodeBody(body, truncated || err != nil)
 	if err != nil {
 		response.Failed = true
@@ -251,7 +250,7 @@ func newExchange(ctx context.Context, r Request, policy Policy, timeline *record
 		setup.sentRequest = sentRequestOf(prepared, outgoing, r)
 	}
 	if policy.RecordBody && timeline != nil {
-		setup.sent = sentBody(prepared.body, outgoing.Header.Get(headerContentType))
+		setup.sent = sentBody(prepared.body, outgoing.Header.Get(HeaderContentType))
 	}
 	return setup, nil
 }
@@ -301,7 +300,7 @@ func dropCredentials(header http.Header) {
 
 func opening(incoming *http.Response, cookies *cookieLog) Response {
 	response := describe(incoming, cookies)
-	response.ContentType = MediaType(incoming.Header.Get(headerContentType), nil)
+	response.ContentType = MediaType(incoming.Header.Get(HeaderContentType), nil)
 	response.BodyEncoding = EncodingUTF8
 	return response
 }
