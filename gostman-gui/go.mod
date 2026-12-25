@@ -5,7 +5,7 @@ go 1.26.0
 require (
 	github.com/google/uuid v1.6.0
 	github.com/gorilla/websocket v1.5.3
-	github.com/wailsapp/wails/v2 v2.17.3
+	github.com/wailsapp/wails/v2 v2.17.4
 	github.com/zalando/go-keyring v0.2.9
 	golang.org/x/image v0.49.0
 	golang.org/x/sys v0.51.0
