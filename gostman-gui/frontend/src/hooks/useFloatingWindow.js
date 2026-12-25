@@ -2,16 +2,15 @@ import { useRef, useState, useSyncExternalStore } from "react"
 import { parseJSON } from "../lib/dataUtils"
 import { readStored, removeStored, writeStored } from "../lib/storage/storage"
 import { openWindows } from "../lib/shell/windowLayers"
+import { VIEWPORT_MARGIN, clamp, COMPACT_VIEWPORT_QUERY } from "../lib/shell/layout"
+import { PRIMARY_BUTTON } from "./usePointerDrag"
 
 const STORAGE_PREFIX = "gostman.window."
-const MARGIN_PX = 8
 const DOCK_GAP_PX = 32
 const CASCADE_STEP_PX = 32
 const KEY_STEP_PX = 16
 const DEFAULT_MIN_WIDTH_PX = 360
 const DEFAULT_MIN_HEIGHT_PX = 240
-const PRIMARY_BUTTON = 0
-const COMPACT_QUERY = "(max-width: 639px)"
 const MOVE = "move"
 const START = "start"
 const END = "end"
@@ -25,8 +24,6 @@ const AXES = { x: { size: "width", min: "minWidth" }, y: { size: "height", min: 
 
 export const RESIZE_EDGES = ["n", "e", "s", "w", "ne", "se", "sw", "nw"]
 
-const clamp = (value, min, max) => Math.min(Math.max(value, min), max)
-
 const ignoreChanges = () => () => {}
 
 function subscribeToResize(onChange) {
@@ -35,14 +32,14 @@ function subscribeToResize(onChange) {
 }
 
 function subscribeToCompact(onChange) {
-  const media = window.matchMedia(COMPACT_QUERY)
+  const media = window.matchMedia(COMPACT_VIEWPORT_QUERY)
   media.addEventListener("change", onChange)
   return () => media.removeEventListener("change", onChange)
 }
 
 const viewportWidth = () => window.innerWidth
 const viewportHeight = () => window.innerHeight
-const isCompact = () => window.matchMedia(COMPACT_QUERY).matches
+const isCompact = () => window.matchMedia(COMPACT_VIEWPORT_QUERY).matches
 const emptyViewport = () => 0
 const compactOnServer = () => true
 
@@ -57,13 +54,13 @@ const rememberRect = (id, rect) => writeStored(STORAGE_PREFIX + id, JSON.stringi
 const forgetRect = (id) => removeStored(STORAGE_PREFIX + id)
 
 function fitted(rect, viewport, limits) {
-  const roomWidth = viewport.width - MARGIN_PX * 2
-  const roomHeight = viewport.height - MARGIN_PX * 2
+  const roomWidth = viewport.width - VIEWPORT_MARGIN * 2
+  const roomHeight = viewport.height - VIEWPORT_MARGIN * 2
   const width = Math.round(clamp(rect.width, Math.min(limits.minWidth, roomWidth), roomWidth))
   const height = Math.round(clamp(rect.height, Math.min(limits.minHeight, roomHeight), roomHeight))
   return {
-    x: Math.round(clamp(rect.x, MARGIN_PX, viewport.width - MARGIN_PX - width)),
-    y: Math.round(clamp(rect.y, MARGIN_PX, viewport.height - MARGIN_PX - height)),
+    x: Math.round(clamp(rect.x, VIEWPORT_MARGIN, viewport.width - VIEWPORT_MARGIN - width)),
+    y: Math.round(clamp(rect.y, VIEWPORT_MARGIN, viewport.height - VIEWPORT_MARGIN - height)),
     width,
     height,
   }
@@ -87,9 +84,13 @@ const placed = (options, viewport, limits) => (options.docked ? docked : centred
 const moved = (rect, delta, viewport, limits) => fitted({ ...rect, x: rect.x + delta.x, y: rect.y + delta.y }, viewport, limits)
 
 function resizedSpan(position, size, delta, side, minSize, extent) {
-  if (side === END) return { position, size: clamp(size + delta, minSize, extent - MARGIN_PX - position) }
+  if (side === END) {
+    const room = extent - VIEWPORT_MARGIN - position
+    return { position, size: clamp(size + delta, Math.min(minSize, room), room) }
+  }
   const end = position + size
-  const start = clamp(position + delta, MARGIN_PX, end - minSize)
+  const latest = end - minSize
+  const start = clamp(position + delta, Math.min(VIEWPORT_MARGIN, latest), latest)
   return { position: start, size: end - start }
 }
 

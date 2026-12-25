@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react"
 import { BLOCK_AXIS, clamp, paneWidthStyle, paneWidthValue, rememberPaneWidth, rememberedPaneWidth, widestPaneFor } from "../lib/shell/layout"
 import { isRtl } from "../lib/shell/direction"
+import { PRIMARY_BUTTON } from "./usePointerDrag"
 
 const KEY_STEP_PX = 16
-const PRIMARY_BUTTON = 0
 
 export const RESIZE_IDLE = "idle"
 const RESIZE_ACTIVE = "active"

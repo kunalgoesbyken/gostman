@@ -1,7 +1,8 @@
 import { useSyncExternalStore } from "react"
 import { Monitor, Moon, Sun } from "../landing/icons"
 import { DOCS_TEXT } from "../../lib/docsText"
-import { THEME_CHOICES, readTheme, serverTheme, subscribeTheme, writeTheme } from "../../docs/theme"
+import { THEMES } from "../../lib/appearance/themeKeys"
+import { readTheme, serverTheme, subscribeTheme, writeTheme } from "../../docs/theme"
 
 const ICONS = { system: Monitor, light: Sun, dark: Moon }
 
@@ -12,7 +13,7 @@ export function DocsThemeSwitch({ name }) {
     <fieldset className="flex items-center justify-between gap-3">
       <legend className="float-left text-xs text-muted-foreground">{DOCS_TEXT.theme.label}</legend>
       <div className="flex gap-0.5">
-        {THEME_CHOICES.map((choice) => {
+        {THEMES.map((choice) => {
           const Icon = ICONS[choice]
           return (
             <label key={choice} title={DOCS_TEXT.theme[choice]} className="relative">

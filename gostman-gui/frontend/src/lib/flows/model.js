@@ -2,6 +2,7 @@ import { isPlainObject, lookup } from '../dataUtils'
 import { normalizeAssertions } from '../scripting/assertions'
 import { MATCHES, MATCH_ALL, hasActiveCondition, normalizeFlowConditions } from './conditions'
 import { normalizeDeclared } from './declared'
+import { SOURCE_BODY, SOURCE_HEADER, SOURCE_STATUS } from '../request/valueSources'
 
 export { MATCH_ALL } from './conditions'
 
@@ -26,9 +27,6 @@ export const OUTCOME_PASSED = 'passed'
 export const OUTCOME_FAILED = 'failed'
 const OUTCOMES = [OUTCOME_PASSED, OUTCOME_FAILED]
 
-export const SOURCE_BODY = 'body'
-export const SOURCE_HEADER = 'header'
-export const SOURCE_STATUS = 'status'
 export const VALUE_SOURCES = [SOURCE_BODY, SOURCE_HEADER, SOURCE_STATUS]
 
 export const CONDITION_RESPONSE = 'response'

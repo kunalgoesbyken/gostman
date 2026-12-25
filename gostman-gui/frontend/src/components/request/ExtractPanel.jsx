@@ -12,7 +12,6 @@ import {
   BLANK_EXTRACTOR,
   EXTRACTOR_SCOPES,
   EXTRACTOR_SOURCES,
-  SOURCE_STATUS,
   defaultExtractScope,
   isBlankExtractor,
   isUsableResponse,
@@ -27,6 +26,7 @@ import { SCOPE_ENVIRONMENT } from "../../lib/scripting/scopes"
 import { VARIABLE_TEXT } from "../../lib/variables/variablesText"
 import { cn } from "../../lib/utils"
 import { selectActiveTab, useAppStore } from "../../store/appStore"
+import { SOURCE_STATUS } from "../../lib/request/valueSources"
 
 const COLUMNS = "grid-cols-[1.5rem_minmax(0,1fr)_6.5rem_minmax(0,1fr)_9rem_minmax(0,1.25fr)_1.75rem]"
 

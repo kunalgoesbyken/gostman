@@ -1,6 +1,8 @@
 import { COOKIES_TEXT as TEXT } from './cookiesText'
 import { identityOf } from './cookies'
 import { withoutLeadingDot } from '../scripting/scriptCookies'
+import { utf8ByteLength } from '../byteUnits'
+import { localInputText } from '../i18n/format'
 
 export const SAME_SITE_VALUES = ['Lax', 'Strict', 'None']
 
@@ -17,12 +19,10 @@ const IPV4 = /^\d{1,3}(\.\d{1,3}){3}$/u
 
 export const BLANK_DRAFT = { name: '', value: '', domain: '', path: ROOT_PATH, expires: '', hostOnly: true, secure: false, httpOnly: false, sameSite: '' }
 
-const pad = (number) => String(number).padStart(2, '0')
-
 export function inputTime(text) {
   const time = new Date(text)
   if (text === '' || Number.isNaN(time.getTime())) return ''
-  return `${time.getFullYear()}-${pad(time.getMonth() + 1)}-${pad(time.getDate())}T${pad(time.getHours())}:${pad(time.getMinutes())}`
+  return localInputText(time)
 }
 
 export const draftOf = (cookie) => ({
@@ -55,8 +55,6 @@ const hasControl = (text) => Array.from(text).some((character) => character.char
 
 const hasForbidden = (text) => hasControl(text) || VALUE_FORBIDDEN.some((character) => text.includes(character))
 
-const byteLength = (text) => new TextEncoder().encode(text).length
-
 const pathOf = (draft) => draft.path.trim() || ROOT_PATH
 
 const expiryOf = (draft) => (draft.expires === '' ? '' : new Date(draft.expires).toUTCString())
@@ -69,7 +67,7 @@ function problemsOf(draft, host) {
   if (draft.name === '') problems.push(TEXT.problems.nameRequired)
   else if (!TOKEN.test(draft.name)) problems.push(TEXT.problems.nameInvalid)
   if (hasForbidden(draft.value)) problems.push(TEXT.problems.valueInvalid)
-  if (byteLength(draft.name) + byteLength(draft.value) > MAX_NAME_AND_VALUE_BYTES) problems.push(TEXT.problems.tooLong)
+  if (utf8ByteLength(draft.name) + utf8ByteLength(draft.value) > MAX_NAME_AND_VALUE_BYTES) problems.push(TEXT.problems.tooLong)
   if (host === '') problems.push(TEXT.problems.domainRequired)
   else if (!isHost(host)) problems.push(TEXT.problems.domainInvalid)
   if (!path.startsWith(ROOT_PATH) || path.includes(';') || hasControl(path)) problems.push(TEXT.problems.pathInvalid)

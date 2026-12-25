@@ -1,6 +1,6 @@
 import { parseVariableMap, substitutePlaceholders } from '../variables/placeholders'
+import { SCHEME_SEPARATOR } from '../webAddress'
 
-const SCHEME_SEPARATOR = '://'
 const AUTHORITY_END = ['/', '?', '#']
 const LOOPBACK_NAMES = ['localhost', '::1']
 const LOOPBACK_FIRST_OCTET = '127'

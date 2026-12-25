@@ -1,4 +1,5 @@
 import { CONTENT_POLICY } from './page'
+import { BODILESS_METHODS } from '../request/httpMethods'
 
 export const PLAYGROUND_POLICY = `${CONTENT_POLICY}; connect-src http: https:`
 
@@ -38,7 +39,7 @@ export const PLAYGROUND_SCRIPT = `
   var TEXT = ${JSON.stringify(MESSAGES)};
   var TIMEOUT_MS = 60000;
   var BODY_LIMIT = 200000;
-  var BODYLESS = ['GET', 'HEAD'];
+  var BODYLESS = ${JSON.stringify(BODILESS_METHODS)};
   var PLACEHOLDER = /\\{\\{([^}]+)\\}\\}/g;
 
   function field(panel, name) {

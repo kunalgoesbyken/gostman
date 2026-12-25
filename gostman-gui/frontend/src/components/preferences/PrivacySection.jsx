@@ -5,14 +5,14 @@ import { Input } from "../ui/input"
 import { SegmentedControl } from "../ui/segmented"
 import { PreferenceRow, optionsOf } from "./PreferenceRows"
 import { openExternal } from "../../lib/about"
-import { WEB_APP_URL } from "../../lib/constants"
+import { SITE_URL } from "../../lib/siteLinks"
 import { PRIVACY_TEXT as TEXT } from "../../lib/privacyText"
 import { RELAY_LOCAL, RELAY_MODES, RelayUnreachableError, relayOrigin, updateRelay, useRelayStore } from "../../lib/storage/relay"
 import { messageOf } from "../../lib/response/responseError"
 import { cn } from "../../lib/utils"
 import { TEXT_LINK } from "../ui/interactive"
 
-const PRIVACY_DOCS_URL = `${WEB_APP_URL}/docs/getting-started#what-gostman-connects-to`
+const PRIVACY_DOCS_URL = `${SITE_URL}/docs/getting-started#what-gostman-connects-to`
 const IDLE = { state: "idle", message: "" }
 const CHECKING = "checking"
 const FAILED = "failed"

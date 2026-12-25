@@ -85,6 +85,11 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - An agent reading a request with Bearer or another sign-in no longer sees leftover WS-Security settings.
 - An OpenAPI import turns a path parameter written as `{name}` into a variable even when it follows a declared one.
 - In gostman run, url.searchParams now decodes a bad percent code the way the browser does, and string.toWellFormed() and isWellFormed() no longer break emoji.
+- A status code of 600 or more is no longer shown as a server error in the response panel and in exported docs, and the HAR tool no longer shows a 1xx response as a success.
+- Sizes in exported docs and the HAR tool can now go up to GB.
+- Exported docs list every variable a request uses in the variables section, including those in MCP and OAuth settings.
+- The docs search button shows the right shortcut key on a Mac or iPad.
+- The messages shown when a script continues or stops a run are in your language.
 
 ### Changed
 

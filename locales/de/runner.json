@@ -79,6 +79,14 @@
     "coverageResponses": "{{covered}} von {{total}} dokumentierten Antworten ({{percent}} %)",
     "coverageNotCalled": "nicht aufgerufen",
     "coverageMissing": "keine Antwort: {{codes}}",
-    "coverageUndocumented": "nicht dokumentierter Status: {{codes}}"
+    "coverageUndocumented": "nicht dokumentierter Status: {{codes}}",
+    "flow": {
+      "endless": "Das Skript in „{{name}}“ hat den Durchlauf immer wieder mit „{{target}}“ fortgesetzt, deshalb wurde der Durchlauf gestoppt. Gesendete Anfragen: {{sent}}. Geplante Anfragen: {{planned}}. Ein Durchlauf darf höchstens {{limit}} Anfragen mehr als geplant senden. Die Schleife braucht ein Ende, zum Beispiel eine Obergrenze für Wiederholungen.",
+      "notParallel": "Das Skript wollte mit „{{target}}“ fortfahren, aber die Anfragen laufen parallel, daher lässt sich die Reihenfolge nicht ändern.",
+      "unknown": "Das Skript wollte mit „{{target}}“ fortfahren, aber keine Anfrage in diesem Durchlauf hat diesen Namen.",
+      "skippedJump": "Nicht ausgeführt, weil ein Skript in „{{name}}“ den Durchlauf mit „{{target}}“ fortgesetzt hat.",
+      "skippedStop": "Nicht ausgeführt, weil ein Skript in „{{name}}“ den Durchlauf gestoppt hat.",
+      "skippedEnd": "Nicht ausgeführt, weil ein Skript in „{{name}}“ Iteration {{iteration}} beendet hat."
+    }
   }
 }

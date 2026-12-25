@@ -3,10 +3,11 @@ import { isLocalCommand } from '../mcp/mcp'
 import { isBlankScope, lineageOf, normalizeScopeSettings } from '../request/inheritance'
 import { parseRows } from '../request/rows'
 import { collectionIdOf, joinedEnvironment } from '../variables/environmentScope'
-import { fillPlaceholders, placeholderSources } from '../variables/placeholders'
+import { fillPlaceholders, placeholderSources, PLACEHOLDER_OPEN } from '../variables/placeholders'
 import { mergeVariables, missingFrom, parseVariables } from '../variables/variableMerge'
 import { folderChain, resolveLayers, scopeLayers } from '../variables/variableScopes'
 import { appliedPlan } from './importMatch'
+import { SCHEME_SEPARATOR } from '../webAddress'
 
 const TOP = ''
 const NEVER_SENT = new Set(['id', 'name', 'description', 'notes', 'tags', 'examples', 'assertions', 'folderId', 'timestamp', 'sortOrder'])
@@ -16,7 +17,7 @@ const namesIn = (text) => {
   return isPlainObject(parsed) ? Object.keys(parsed) : []
 }
 
-const hasPlaceholder = (text) => text.includes('{{')
+const hasPlaceholder = (text) => text.includes(PLACEHOLDER_OPEN)
 
 const rowNames = (request) => parseRows(request.vars).map((row) => row.key.trim())
 
@@ -85,7 +86,7 @@ function parsedHost(text) {
 }
 
 function rawHost(text) {
-  const start = text.indexOf('://')
+  const start = text.indexOf(SCHEME_SEPARATOR)
   const rest = start < 0 ? text : text.slice(start + 3)
   const stops = ['/', '?', '#'].map((mark) => rest.indexOf(mark)).filter((index) => index >= 0)
   return rest.slice(0, stops.length > 0 ? Math.min(...stops) : rest.length)

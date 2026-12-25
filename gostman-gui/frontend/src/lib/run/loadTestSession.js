@@ -11,8 +11,7 @@ import { MODELESS_WINDOWS } from '../shell/dialogWindows'
 import { showWindow } from '../shell/windowLayers'
 import { messageOf } from '../response/responseError'
 import { confirmProtected } from './protectedGuard'
-
-const MS_PER_SECOND = 1000
+import { SECOND_MS } from '../time'
 
 const INITIAL_STATE = {
   isOpen: false,
@@ -53,7 +52,7 @@ const splitThresholds = (text) => text.split(',').map((entry) => entry.trim()).f
 
 const toConfig = ({ concurrency, durationSeconds, rateLimit, stages, thresholds }) => ({
   concurrency,
-  durationMs: durationSeconds * MS_PER_SECOND,
+  durationMs: durationSeconds * SECOND_MS,
   requests: 0,
   ratePerSecond: rateLimit,
   rampMs: 0,

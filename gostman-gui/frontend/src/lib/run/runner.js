@@ -16,9 +16,10 @@ import { environmentFor, variableTextFor } from '../../store/selectors'
 import { pause } from '../dataUtils'
 import { keepingToken } from './keepToken'
 import { SAFE_METHODS } from '../request/httpMethods'
+import { KILOBYTE } from '../byteUnits'
+import { ENCODING_BASE64 } from '../base64'
 
-const BODY_LIMIT = 64 * 1024
-const BASE64 = 'base64'
+const BODY_LIMIT = 64 * KILOBYTE
 const FOLDER_SEPARATOR = '/'
 
 export const folderPathOf = (state) => (folderId) => folderChain(state().folders, folderId).map((folder) => folder.name).join(FOLDER_SEPARATOR)
@@ -48,7 +49,7 @@ const brokenLink = (request, iteration, folderPath) => ({
 })
 
 function capture(request, response) {
-  const isBinary = response.bodyEncoding === BASE64
+  const isBinary = response.bodyEncoding === ENCODING_BASE64
   const body = isBinary ? `(binary body, ${response.size} bytes)` : response.body.slice(0, BODY_LIMIT)
   return {
     request: { method: request.method, url: request.url, headers: request.headers, body: request.body },

@@ -1,3 +1,5 @@
+import { SECOND_MS } from "../lib/time"
+
 const CLAIM_NOTES = new Map([
   ["iss", "Issuer: who created and signed the token."],
   ["sub", "Subject: who the token is about, usually a user ID."],
@@ -53,10 +55,10 @@ const MS_LIMIT = 8.64e15
 const MILLISECOND_HINT = 1e11
 const LONG_LIFETIME_SECONDS = 365 * 86400
 
-export const isNumericDate = (value) => typeof value === "number" && Number.isFinite(value) && Math.abs(value * 1000) <= MS_LIMIT
+export const isNumericDate = (value) => typeof value === "number" && Number.isFinite(value) && Math.abs(value * SECOND_MS) <= MS_LIMIT
 
 export function utcText(seconds) {
-  const iso = new Date(seconds * 1000).toISOString()
+  const iso = new Date(seconds * SECOND_MS).toISOString()
   return iso.replace("T", " ").replace(/\.000Z$/, " UTC").replace(/Z$/, " UTC")
 }
 

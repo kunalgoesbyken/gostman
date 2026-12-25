@@ -1,10 +1,10 @@
 import { localizedText } from '../data/localized'
 import { MESSAGE_CHUNK, MESSAGE_OPEN } from '../realtime/sse'
+import { ENCODING_UTF8 } from '../base64'
 
 const INCOMPLETE_NAMESPACE = 'engineMessages.incomplete.'
 const NETWORK_KIND = 'network'
 const CANCELLED_KIND = 'cancelled'
-const ENCODING_UTF8 = 'utf8'
 
 const encoder = new TextEncoder()
 

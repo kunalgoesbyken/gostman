@@ -5,6 +5,7 @@ import { schemaMismatches } from '../json/jsonSchema'
 import { SNAPSHOT_OPERATOR, refreshedSnapshot, snapshotMismatches } from '../storage/snapshot'
 import { substitutePlaceholders, variableMap } from '../variables/placeholders'
 import { PATTERN_TIMEOUT_MS } from './limits'
+import { SECOND_MS } from '../time'
 
 const isPrimitive = (value) => value === null || typeof value !== 'object'
 
@@ -27,7 +28,7 @@ const asList = (expected) => (Array.isArray(expected) ? expected : String(expect
 function matchesPattern(actual, expected) {
   const started = Date.now()
   const matched = new RegExp(String(expected)).test(String(actual))
-  if (Date.now() - started >= PATTERN_TIMEOUT_MS) throw new Error(CHECK_RUN_TEXT.patternTooSlow(PATTERN_TIMEOUT_MS / 1000))
+  if (Date.now() - started >= PATTERN_TIMEOUT_MS) throw new Error(CHECK_RUN_TEXT.patternTooSlow(PATTERN_TIMEOUT_MS / SECOND_MS))
   return matched
 }
 

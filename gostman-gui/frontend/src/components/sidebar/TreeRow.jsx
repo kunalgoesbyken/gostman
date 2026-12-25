@@ -18,8 +18,8 @@ import { isLink } from "../../lib/request/links"
 import { TREE_TEXT } from "../../lib/tree/treeText"
 import { cn } from "../../lib/utils"
 import { HIGHLIGHT, SELECTED, rowClass } from "../ui/interactive"
+import { LIST_ROW_HEIGHT_PX } from "../ui/VirtualList"
 
-export const ROW_HEIGHT_PX = 28
 const INDENT_STEP_PX = 12
 const BASE_PADDING_PX = 12
 const MAX_INDENT_LEVELS = 10
@@ -71,7 +71,7 @@ export const EmptyRow = memo(function EmptyRow({ row, dropPlace }) {
   return (
     <div
       data-row-key={row.key}
-      style={{ height: ROW_HEIGHT_PX, paddingInlineStart: indentOf(row.depth) + 20 }}
+      style={{ height: LIST_ROW_HEIGHT_PX, paddingInlineStart: indentOf(row.depth) + 20 }}
       className={cn("flex items-center text-xs text-muted-foreground", dropPlace === PLACE_INSIDE && "bg-accent")}
     >
       {TREE_TEXT.emptyFolder}
@@ -112,7 +112,7 @@ export const TreeRow = memo(function TreeRow({ row, search, isActive, isTabStop,
       onContextMenu={openMenuAtPointer}
       onKeyDown={(event) => onKeyDown(event, row)}
       onFocus={() => onFocus(row)}
-      style={{ height: ROW_HEIGHT_PX }}
+      style={{ height: LIST_ROW_HEIGHT_PX }}
       className={cn(
         "group relative flex select-none items-center pe-1.5 text-xs [-webkit-touch-callout:none]",
         isSelected || isActive ? SELECTED : isMenuOpen || dropPlace === PLACE_INSIDE ? HIGHLIGHT : rowClass(false),

@@ -1,12 +1,13 @@
 import { create } from 'zustand'
 import { omit } from '../dataUtils'
+import { MINUTE_MS } from '../time'
 
 export const useSaveHealth = create(() => ({ failures: {} }))
 
 const retries = new Map()
 
 const RETRY_FIRST_MS = 5000
-const RETRY_LAST_MS = 60000
+const RETRY_LAST_MS = MINUTE_MS
 
 export const RETRY_AFTER_CHANGE_MS = 2000
 

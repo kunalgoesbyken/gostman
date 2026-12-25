@@ -8,6 +8,7 @@ export const MIN_REQUEST_HEIGHT_PX = 120
 export const COMFORT_RESPONSE_HEIGHT_PX = 288
 export const DEFAULT_RESPONSE_SHARE = 55
 const NARROW_VIEWPORT_QUERY = "(max-width: 767px)"
+export const COMPACT_VIEWPORT_QUERY = "(max-width: 639px)"
 const RESPONSE_SHARE_KEYS = { [BLOCK_AXIS]: "gostman.responseShare", [INLINE_AXIS]: "gostman.responseWidthShare" }
 const SIDEBAR_OPEN_KEY = "gostman.sidebarOpen"
 const MIN_SHARE = 5

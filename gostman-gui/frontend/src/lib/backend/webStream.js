@@ -5,11 +5,11 @@ import { failureKind, isTooLarge, reach, statusError } from './relayFetch'
 import {
   END_CANCELLED, END_FAILED, MESSAGE_END, MESSAGE_OPEN, MESSAGE_RESPONSE, SSE_PROTOCOL,
 } from '../realtime/sse'
+import { JSON_TYPE } from '../request/bodyMime'
 
 export const STREAM_CAP_SECONDS = 60
 
 const LINE_BREAK = '\n'
-const JSON_TYPE = 'application/json'
 const CLOSED = 'closed'
 
 function splitLines(text, pending) {

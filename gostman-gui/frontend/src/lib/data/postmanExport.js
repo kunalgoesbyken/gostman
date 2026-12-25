@@ -9,6 +9,8 @@ import { PARAM_AUTHORIZE, PARAM_REFRESH, PARAM_TOKEN, PARAM_TOKEN_HEADER, readPa
 import { readParamRows } from '../request/queryString'
 import { AUTH_API_KEY, AUTH_BASIC, AUTH_BEARER, AUTH_OAUTH2, GRAPHQL_METHOD, normalizeRequest } from '../request/request'
 import { isFileRow, parseRows, ROW_FILE, ROW_TEXT } from '../request/rows'
+import { SCHEME_SEPARATOR } from '../webAddress'
+import { isContentType } from '../request/uploadParts'
 
 const POSTMAN_SCHEMA = 'https://schema.getpostman.com/json/collection/v2.1.0/collection.json'
 
@@ -142,7 +144,7 @@ const placeholderSegment = (name) => `{{${name}}}`
 function withPathVariables(url, rows) {
   const [address, ...rest] = url.split('?')
   const segments = address.split('/')
-  const firstPathSegment = address.includes('://') ? 3 : 1
+  const firstPathSegment = address.includes(SCHEME_SEPARATOR) ? 3 : 1
   const pathSegments = new Set(segments.slice(firstPathSegment))
   const variables = rows.filter((row) => pathSegments.has(placeholderSegment(row.key)))
   const named = new Map(variables.map((row) => [placeholderSegment(row.key), `:${row.key}`]))
@@ -153,7 +155,7 @@ function withPathVariables(url, rows) {
 function toPostmanUrl(request) {
   const { url, variables } = withPathVariables(request.url, sentRows(request.vars))
   const address = url.split(/[?#]/)[0]
-  const schemeEnd = address.indexOf('://')
+  const schemeEnd = address.indexOf(SCHEME_SEPARATOR)
   const [host, ...path] = (schemeEnd === -1 ? address : address.slice(schemeEnd + 3)).split('/')
   return {
     raw: url,
@@ -165,15 +167,13 @@ function toPostmanUrl(request) {
   }
 }
 
-const hasContentType = (headers) => headers.some((header) => header.key.toLowerCase() === 'content-type')
-
 const toPostmanResponse = (originalRequest) => (example) => {
   const header = example.headers.map(({ key, value }) => ({ key, value }))
   return {
     name: exampleLabel(example),
     originalRequest,
     code: example.status,
-    header: example.contentType && !hasContentType(header) ? [...header, { key: 'Content-Type', value: example.contentType }] : header,
+    header: example.contentType && !header.some(isContentType) ? [...header, { key: 'Content-Type', value: example.contentType }] : header,
     body: isBinaryExample(example) ? '' : example.body,
   }
 }

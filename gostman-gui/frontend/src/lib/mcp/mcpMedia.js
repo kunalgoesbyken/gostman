@@ -1,5 +1,6 @@
 import { isPlainObject, parseJSON } from '../dataUtils'
 import { MCP_PROTOCOL } from './mcp'
+import { mimeEssence } from '../request/bodyMime'
 
 export const MEDIA_IMAGE = 'image'
 export const MEDIA_AUDIO = 'audio'
@@ -18,12 +19,10 @@ const isBase64 = (data) => {
   }
 }
 
-const bareType = (mimeType) => String(mimeType ?? '').split(';')[0].trim().toLowerCase()
-
 function mediaOf(block) {
   if (!isPlainObject(block) || typeof block.data !== 'string') return null
   const safe = SAFE_TYPES[block.type]
-  const mimeType = bareType(block.mimeType)
+  const mimeType = mimeEssence(block.mimeType)
   if (!safe?.has(mimeType) || !isBase64(block.data)) return null
   return { kind: block.type, mimeType, url: `data:${mimeType};base64,${block.data}` }
 }

@@ -19,17 +19,16 @@ import {
 } from './themes.js'
 import { reportWindowTheme } from './windowTheme.js'
 import { TOUR_FINISHED } from '../features/tour.js'
+import { PREFERENCES_KEY, SYSTEM_DARK_QUERY, THEMES } from './themeKeys.js'
 
-const STORAGE_KEY = 'gostman.preferences'
 const THEME_STYLE_ID = 'gostman-theme'
 const SCHEMA_VERSION = 2
 const FIRST_HISTORY_DEFAULT = 50
 const SYSTEM_QUERIES = {
-  systemIsDark: '(prefers-color-scheme: dark)',
+  systemIsDark: SYSTEM_DARK_QUERY,
   systemWantsMoreContrast: '(prefers-contrast: more)',
 }
 
-export const THEMES = ['system', 'light', 'dark']
 export const CONTRASTS = ['system', 'standard', 'more']
 export const ACCENTS = ['cyan', 'blue', 'violet', 'pink', 'graphite']
 export const TEXT_SCALES = [90, 100, 110, 125]
@@ -167,14 +166,14 @@ const resolveContrast = (contrast, systemWantsMoreContrast) => {
   return contrast
 }
 
-const readPreferences = () => parseJSON(readStored(STORAGE_KEY) ?? '', null)
+const readPreferences = () => parseJSON(readStored(PREFERENCES_KEY) ?? '', null)
 
 function withCurrentDefaults(stored) {
   if (!isPlainObject(stored) || stored.version === SCHEMA_VERSION || stored.historyEntries !== FIRST_HISTORY_DEFAULT) return stored
   return omit(stored, 'historyEntries')
 }
 
-const writePreferences = (preferences) => writeStored(STORAGE_KEY, JSON.stringify({ version: SCHEMA_VERSION, ...preferences }))
+const writePreferences = (preferences) => writeStored(PREFERENCES_KEY, JSON.stringify({ version: SCHEMA_VERSION, ...preferences }))
 
 export const usePreferencesStore = create((set) => ({
   preferences: normalizePreferences(withCurrentDefaults(readPreferences())),

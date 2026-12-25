@@ -1,11 +1,13 @@
 import { lookup } from '../dataUtils'
 import { HTTP_VERBS } from '../request/httpMethods'
 import { splitFallback } from '../variables/callNames'
-import { placeholderSources } from '../variables/placeholders'
+import { PLACEHOLDER_NAMED_PATTERN, PLACEHOLDER_PATTERN, placeholderSources } from '../variables/placeholders'
 import { CURL_FORM, CURL_RAW } from './curl'
 import { ACCESS_TOKEN, exchangeOf } from './describe'
 import { html } from './markup'
 import { REDACTED, UNPARSED_BODY } from './redaction'
+import { SCHEME_SEPARATOR } from '../webAddress'
+import { FORM_TYPE } from '../request/bodyMime'
 
 const PLAYGROUND_TEXT = {
   title: 'Try it',
@@ -27,12 +29,10 @@ const PLAYGROUND_TEXT = {
 const AUTHORIZATION = 'Authorization'
 const BASIC_PREFIX = 'Basic '
 const CONTENT_TYPE = 'Content-Type'
-const FORM_CONTENT = 'application/x-www-form-urlencoded'
 const USERINFO_GAP = '://@'
-const SCHEME_END = '://'
 const SPARE_HEADER = { key: '', value: '' }
-const PLACEHOLDER_SPLIT = /(\{\{[^}]+\}\})/
-const PLACEHOLDER = /\{\{([^}]+)\}\}/g
+const PLACEHOLDER_SPLIT = new RegExp(`(${PLACEHOLDER_PATTERN})`)
+const PLACEHOLDER = new RegExp(PLACEHOLDER_NAMED_PATTERN, 'g')
 
 const blank = (text) => text.replaceAll(REDACTED, '').replaceAll(ACCESS_TOKEN, '')
 
@@ -52,7 +52,7 @@ const hasContentType = (headers) => headers.some(({ key }) => key.toLowerCase() 
 function headersOf(exchange, kind) {
   const basic = exchange.user ? [{ key: AUTHORIZATION, value: BASIC_PREFIX }] : []
   const headers = [...exchange.headers.map(({ key, value }) => ({ key, value: blank(value) })), ...basic]
-  return kind === CURL_FORM && !hasContentType(headers) ? [...headers, { key: CONTENT_TYPE, value: FORM_CONTENT }] : headers
+  return kind === CURL_FORM && !hasContentType(headers) ? [...headers, { key: CONTENT_TYPE, value: FORM_TYPE }] : headers
 }
 
 function variablesOf(url, headers, body) {
@@ -77,7 +77,7 @@ function playgroundOf(request) {
   const fallbacks = new Map()
   const plain = (text) => withoutFallbacks(text, fallbacks)
   const body = plain(readBody ? readBody(exchange.body) : '')
-  const url = plain(blank(exchange.url).replace(USERINFO_GAP, SCHEME_END))
+  const url = plain(blank(exchange.url).replace(USERINFO_GAP, SCHEME_SEPARATOR))
   const headers = headersOf(exchange, kind).map(({ key, value }) => ({ key: plain(key), value: plain(value) }))
   return {
     method: exchange.method,

@@ -1,6 +1,8 @@
 import { useCallback, useLayoutEffect, useState, useSyncExternalStore } from "react"
 import { cn } from "../../lib/utils"
 
+export const LIST_ROW_HEIGHT_PX = 28
+
 const OVERSCAN_ROWS = 8
 
 export function scrollIndexIntoView(container, index, rowHeight, headerHeight = 0) {

@@ -8,8 +8,8 @@ import { cancelExecution } from '../run/execution'
 import { retrySaves } from './saveHealth'
 import { useAppStore } from '../../store/appStore'
 import { REACH_ASKING, REACH_CHECKING, REACH_IDLE, hasUnsavedEdits, markSaved, skipUnchangedSaves } from './unsavedEdits'
+import { GIT_TEXT } from '../git/gitText'
 
-const CLONE_PLACEHOLDER = 'https://github.com/owner/repository.git'
 const TRUST_DECLINED = 'trust was not granted'
 
 const store = () => useAppStore.getState()
@@ -62,7 +62,7 @@ export function createStorageActions(backend, attempt, holding) {
     if (parent) await switchAndReport(() => storage.git.clone(address.trim(), parent))
   })
 
-  const promptClone = () => store().showPrompt(STORAGE_ACTIONS_TEXT.cloneTitle, STORAGE_ACTIONS_TEXT.cloneMessage, '', CLONE_PLACEHOLDER, (address) => {
+  const promptClone = () => store().showPrompt(STORAGE_ACTIONS_TEXT.cloneTitle, STORAGE_ACTIONS_TEXT.cloneMessage, '', GIT_TEXT.remotePlaceholder, (address) => {
     if (address?.trim()) clone(address)
   }, STORAGE_ACTIONS_TEXT.cloneConfirm)
 

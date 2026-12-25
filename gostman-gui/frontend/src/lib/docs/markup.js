@@ -12,7 +12,9 @@ class Markup {
   }
 }
 
-const escapeText = (text) => text.replace(UNPRINTABLE, '').replace(RESERVED, (character) => ENTITIES[character])
+export const escapeMarkup = (text) => String(text).replace(RESERVED, (character) => ENTITIES[character])
+
+const escapeText = (text) => escapeMarkup(text.replace(UNPRINTABLE, ''))
 
 function render(value) {
   if (value instanceof Markup) return value.source

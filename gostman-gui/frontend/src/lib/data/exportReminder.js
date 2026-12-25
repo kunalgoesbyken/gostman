@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { createStoredState } from '../storage/storage'
+import { DAY_MS } from '../time'
 
 const STORAGE_KEY = 'gostman.exportReminder'
 const LARGE_COLLECTION = 50
-const REMIND_AFTER_MS = 30 * 24 * 60 * 60 * 1000
+const REMIND_AFTER_MS = 30 * DAY_MS
 
 const timeOf = (value) => (Number.isFinite(value) ? value : 0)
 

@@ -8,6 +8,7 @@ import { KIND_REQUEST, KIND_RESPONSE, headersFromEngine, headersToText, parseHea
 import { looksLikeRequest, requestForUrl, requestFromHeaders } from "../../apiTools/headersRequest"
 import { Badge } from "../ui/badge"
 import { Button } from "../ui/button"
+import { SITE_HOST } from "../../lib/siteLinks"
 import { CopyButton, ErrorNote, Note, OpenInGostmanButton, TOOL_INPUT, TOOL_TEXTAREA, ToolPanel } from "./toolKit"
 
 const MODE_HEADERS = "headers"
@@ -145,7 +146,7 @@ function UrlCheck({ url, onUrl, onCheck, busy, error, summary }) {
       </div>
       <ErrorNote message={error} />
       {summary ? <Note>{summary}</Note> : null}
-      <Note>Check a URL sends one GET request from Gostman's stateless engine function on gostman.com. Nothing is stored, and private addresses are blocked there. Pasted headers never leave your browser.</Note>
+      <Note>{`Check a URL sends one GET request from Gostman's stateless engine function on ${SITE_HOST}. Nothing is stored, and private addresses are blocked there. Pasted headers never leave your browser.`}</Note>
       <OpenInGostmanButton label="Open this URL in Gostman" disabled={!valid} build={async () => ({ requests: [requestForUrl(httpsUrlOf(url))] })} />
     </div>
   )

@@ -6,11 +6,9 @@ import { queryExactJson } from '../json/jsonPath'
 import { findHeader, textBody } from '../response/response'
 import { SCOPE_ENVIRONMENT, SCOPE_SESSION } from '../scripting/scopes'
 import { isVariableName } from './validation'
+import { SOURCE_BODY, SOURCE_HEADER, SOURCE_STATUS } from './valueSources'
 
-const SOURCE_BODY = 'body'
-const SOURCE_HEADER = 'header'
 const SOURCE_COOKIE = 'cookie'
-export const SOURCE_STATUS = 'status'
 
 export const EXTRACTOR_SOURCES = [
   { value: SOURCE_BODY, get label() { return CHAINING_TEXT.sources.body }, hint: '$.data.token' },

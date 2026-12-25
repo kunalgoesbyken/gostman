@@ -1,4 +1,5 @@
 import { getPreferences } from '../appearance/preferences'
+import { MEGABYTE } from '../byteUnits'
 import { omit } from '../dataUtils'
 import { normalizeRequest } from '../request/request'
 import { withoutActiveContent } from '../secrets/activeContent'
@@ -9,7 +10,6 @@ import { HISTORY_BYTES, KEPT_BODY_BYTES } from './historyBudget'
 import { httpStatusOf } from './response'
 import { targetOf } from './sentUrl'
 
-const MEGABYTE = 1024 * 1024
 const PRUNE_DELAY_MS = 2000
 const COLLECT_INTERVAL_MS = 5000
 const READ_CACHE_SIZE = 8

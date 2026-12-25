@@ -1,4 +1,5 @@
 import { OPENAPI_3_LIST } from "../openapiVersions.js"
+import { SITE_HOST } from "../../lib/siteLinks.js"
 
 const EXAMPLE_SPEC = `openapi: 3.1.0
 info:
@@ -333,7 +334,7 @@ const privacySection = {
   heading: "Where your spec goes",
   paragraphs: [
     "Reading and showing the spec happens in your browser. When you paste text or open a file, nothing is uploaded: the page parses the YAML or JSON itself and draws the result.",
-    "Load from address first asks your browser to fetch the file. Many hosts do not allow that from another site. When the browser is blocked, Gostman's stateless function on gostman.com fetches the address for you and returns the text, and the page tells you when that happened. Nothing is stored.",
+    `Load from address first asks your browser to fetch the file. Many hosts do not allow that from another site. When the browser is blocked, Gostman's stateless function on ${SITE_HOST} fetches the address for you and returns the text, and the page tells you when that happened. Nothing is stored.`,
     "Open in Gostman turns the operations into requests. For a pasted or opened spec, that conversion runs on Gostman's Go engine as a stateless function, which can also fetch external references the spec points to (up to 10 documents). For a spec you loaded from an address, the button opens the Gostman web app with that address, and the web app loads it from there.",
   ],
 }

@@ -1,10 +1,9 @@
 import { html, toSource, trusted } from '../docs/markup'
 import {
-  BREAK, CODE, CODE_BLOCK, EMPHASIS, HEADING, LINK, LIST, PARAGRAPH, QUOTE, RULE, STRONG, TABLE, TEXT,
+  BREAK, CODE, CODE_BLOCK, EMPHASIS, HEADING, LINK, LIST, MAX_HEADING, PARAGRAPH, QUOTE, RULE, STRONG, TABLE, TEXT,
 } from './nodes'
 import { isAnchor } from './urls'
 
-const MAX_HEADING = 6
 const LINK_RELATIONSHIP = 'noopener noreferrer nofollow'
 const FIRST_NUMBER = 1
 

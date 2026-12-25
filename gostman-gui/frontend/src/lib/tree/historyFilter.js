@@ -3,8 +3,7 @@ import { mergeCalls } from '../capture/journalMerge'
 import { foldCase, matchesTags } from '../request/tags'
 import { folderChain } from '../variables/variableScopes'
 import { inheritedTags } from './collectionTree'
-
-const DAY_MS = 24 * 60 * 60 * 1000
+import { DAY_MS } from '../time'
 
 export const RANGE_ANY = 'any'
 const RANGE_TODAY = 'today'

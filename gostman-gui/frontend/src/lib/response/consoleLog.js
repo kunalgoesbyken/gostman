@@ -1,6 +1,5 @@
-import { formatTime as formatMoment } from '../i18n/format'
+import { CLOCK_OPTIONS, formatTime as formatMoment } from '../i18n/format'
 
-const CLOCK_OPTIONS = { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' }
 const MILLISECOND_DIGITS = 3
 
 const MAX_CONSOLE_GROUPS = 100

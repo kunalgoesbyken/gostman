@@ -1,9 +1,11 @@
+import { browserPlatform } from "./platform"
+
 const DESKTOP_TOUCH_POINTS = 1
 const APPLE_TOUCH_AGENT = /iphone|ipad|ipod/
 
 const browserTraits = () => ({
   userAgent: navigator.userAgent,
-  platform: navigator.userAgentData?.platform || navigator.platform,
+  platform: browserPlatform(),
   maxTouchPoints: navigator.maxTouchPoints,
 })
 

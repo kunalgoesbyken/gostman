@@ -1,4 +1,5 @@
 import { docPath } from "../docs/manifest.js"
+import { GO_INSTALL_COMMAND } from "../lib/storage/cliInstall.js"
 
 const agentsDoc = (anchor) => `${docPath("agents")}#${anchor}`
 
@@ -53,7 +54,7 @@ export const agentsPage = {
   },
   closing: {
     title: "Try it on a collection you already have",
-    code: ["go install github.com/kunalgoesbyken/gostman/cmd/gostman@latest", "gostman init --skill"],
+    code: [GO_INSTALL_COMMAND, "gostman init --skill"],
     link: { label: "Use Gostman from a coding agent", href: docPath("agents") },
   },
 }

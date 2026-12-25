@@ -85,6 +85,14 @@
     "coverageResponses": "{{covered}} din {{total}} răspunsuri documentate ({{percent}}%)",
     "coverageNotCalled": "neapelată",
     "coverageMissing": "fără răspuns: {{codes}}",
-    "coverageUndocumented": "stare nedocumentată: {{codes}}"
+    "coverageUndocumented": "stare nedocumentată: {{codes}}",
+    "flow": {
+      "endless": "Scriptul din „{{name}}” a continuat rularea cu „{{target}}” la nesfârșit, așa că rularea a fost oprită. Cereri trimise: {{sent}}. Cereri planificate: {{planned}}. O rulare poate trimite cel mult {{limit}} în plus față de cele planificate. Bucla are nevoie de o modalitate de a se încheia, de exemplu un număr maxim de reîncercări.",
+      "notParallel": "Scriptul a cerut continuarea cu „{{target}}”, dar cererile rulează în paralel, deci ordinea nu poate fi schimbată.",
+      "unknown": "Scriptul a cerut continuarea cu „{{target}}”, dar nicio cerere din această rulare nu are acest nume.",
+      "skippedJump": "Nerulată, deoarece un script din „{{name}}” a continuat rularea cu „{{target}}”.",
+      "skippedStop": "Nerulată, deoarece un script din „{{name}}” a oprit rularea.",
+      "skippedEnd": "Nerulată, deoarece un script din „{{name}}” a încheiat iterația {{iteration}}."
+    }
   }
 }

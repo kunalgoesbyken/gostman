@@ -1,9 +1,10 @@
 import { RESPONSE_TEXT } from './responseText'
+import { STATUS_UNAUTHORIZED } from '../request/httpStatus'
+import { ENCODING_BASE64 } from '../base64'
 
 export const HINT_AUTH = 'auth'
 export const HINT_BODY = 'body'
 
-const UNAUTHORIZED = 401
 const UNSUPPORTED_TYPE = 415
 const FIRST_REDIRECT = 300
 const FIRST_ERROR = 400
@@ -12,7 +13,6 @@ const LOGIN_WORDS = ['login', 'logon', 'signin', 'sso']
 const LOGIN_WORD_PAIRS = [['log', 'in'], ['sign', 'in'], ['sign', 'on']]
 const PASSWORD_FIELDS = ['type="password"', "type='password'", 'type=password']
 const ACCEPT_HEADERS = ['accept-post', 'accept-patch', 'accept']
-const BASE64 = 'base64'
 
 const TEXT = RESPONSE_TEXT.hints
 
@@ -32,7 +32,7 @@ const isLoginPath = (address) => {
 }
 
 const hasPasswordField = (response) => {
-  if (response.bodyEncoding === BASE64) return false
+  if (response.bodyEncoding === ENCODING_BASE64) return false
   const text = (response.body ?? '').slice(0, MAX_SCANNED_CHARACTERS).toLowerCase()
   return PASSWORD_FIELDS.some((field) => text.includes(field))
 }
@@ -68,7 +68,7 @@ function unsupportedTypeHint(response) {
 
 export function responseHint(response) {
   if (!response || response.error) return null
-  if (response.statusCode === UNAUTHORIZED) return unauthorizedHint(response)
+  if (response.statusCode === STATUS_UNAUTHORIZED) return unauthorizedHint(response)
   if (response.statusCode === UNSUPPORTED_TYPE) return unsupportedTypeHint(response)
   const signIn = signInPageHint(response)
   return signIn ? { text: TEXT.signInPage(signIn.address), action: HINT_AUTH, hasRedirects: true } : null

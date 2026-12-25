@@ -3,8 +3,11 @@ import { isPlainObject, lookup } from "../lib/dataUtils"
 import { followRef, has, own, parsePointer, resolvePointer, textOf } from "./openapiRefs"
 import { schemaSummary, schemaTree } from "./openapiSchema"
 import { OPENAPI_3_LIST, hasQueryMethod, isSupportedOpenApi3 } from "./openapiVersions"
+import { MEGABYTE, utf8ByteLength } from "../lib/byteUnits"
+import { FORM_TYPE, JSON_TYPE, MULTIPART_TYPE, isJsonMime, mimeEssence } from "../lib/request/bodyMime"
+import { OPENAPI_METHODS, OPENAPI_QUERY_METHOD } from "../lib/request/httpMethods"
 
-export const MAX_SPEC_BYTES = 10 * 1024 * 1024
+export const MAX_SPEC_BYTES = 10 * MEGABYTE
 export const MAX_OPERATIONS = 10000
 export const ORIGIN_PLACEHOLDER = "https://example.com"
 
@@ -13,16 +16,10 @@ const MAX_MEDIA_TYPES = 20
 const MAX_RESPONSES = 60
 const MAX_WALK_VALUES = 2000000
 const MAX_LISTED_ISSUES = 10
-const METHODS = ["get", "put", "post", "delete", "options", "head", "patch", "trace"]
-const QUERY_METHOD = "query"
 const SWAGGER_2 = /^2(\.0)?$/
 const SERVER_VARIABLE = /\{([^{}]*)\}/g
 const MEDIA_TYPE = /^[\w!#$&^.+*-]+\/[\w!#$&^.+*-]+$/
-const JSON_MEDIA_TYPE = /(^|[/+])json($|[;+])/i
-const FORM_MEDIA_TYPE = "application/x-www-form-urlencoded"
-const MULTIPART_MEDIA_TYPE = "multipart/form-data"
-const FORM_MEDIA_TYPES = [FORM_MEDIA_TYPE, MULTIPART_MEDIA_TYPE]
-const DEFAULT_CONSUMES = "application/json"
+const FORM_MEDIA_TYPES = [FORM_TYPE, MULTIPART_TYPE]
 const SWAGGER_SCHEMES = ["http", "https", "ws", "wss"]
 const NAME_MAPS = new Set(["properties", "patternProperties", "schemas", "responses", "parameters", "requestBodies", "headers", "content", "definitions", "$defs", "securitySchemes", "links", "callbacks", "paths", "pathItems", "dependentSchemas"])
 const DATA_KEYS = new Set(["example", "examples", "default", "enum", "const", "value"])
@@ -30,8 +27,6 @@ const DATA_KEYS = new Set(["example", "examples", "default", "enum", "const", "v
 export const specTooLarge = "This spec is over the 10 MB limit for this tool."
 
 export const hasHtmlStart = (text) => text.trimStart().startsWith("<")
-
-const utf8Length = (text) => new TextEncoder().encode(text).length
 
 const firstLine = (error) => {
   if (error instanceof RangeError) return "The document is nested too deeply to read."
@@ -53,7 +48,7 @@ function readDocument(text) {
 
 export function parseSpec(text) {
   if (typeof text !== "string" || text.trim() === "") return { empty: true }
-  if (text.length > MAX_SPEC_BYTES || utf8Length(text) > MAX_SPEC_BYTES) return { error: specTooLarge }
+  if (text.length > MAX_SPEC_BYTES || utf8ByteLength(text) > MAX_SPEC_BYTES) return { error: specTooLarge }
   if (hasHtmlStart(text)) return { error: "This looks like a web page, not a spec. Use the address of the raw YAML or JSON file." }
   let doc
   try {
@@ -145,7 +140,7 @@ function operationEntry(id, method, path, pathItem, operation) {
 }
 
 function methodsOf(doc) {
-  return hasQueryMethod(textOf(own(doc, "openapi"))) ? [...METHODS, QUERY_METHOD] : METHODS
+  return hasQueryMethod(textOf(own(doc, "openapi"))) ? [...OPENAPI_METHODS, OPENAPI_QUERY_METHOD] : OPENAPI_METHODS
 }
 
 function listOperations(doc) {
@@ -334,11 +329,11 @@ function swaggerBody(model, operation, rows) {
   const body = rows.find((row) => row.location === "body")
   const form = rows.filter((row) => row.location === "formData")
   const example = (schema) => findExample(doc, {}, schema)
-  if (body) return { required: body.required, description: body.description, content: schemaEntries(doc, mediaTypesOf(operation, doc, "consumes", [DEFAULT_CONSUMES]), own(body.raw, "schema"), example) }
+  if (body) return { required: body.required, description: body.description, content: schemaEntries(doc, mediaTypesOf(operation, doc, "consumes", [JSON_TYPE]), own(body.raw, "schema"), example) }
   if (form.length === 0) return null
   const hasFile = form.some(({ raw }) => own(raw, "type") === "file")
   const declared = mediaTypesOf(operation, doc, "consumes", []).filter((mediaType) => FORM_MEDIA_TYPES.includes(mediaType))
-  const mediaTypes = declared.length > 0 ? declared : [hasFile ? MULTIPART_MEDIA_TYPE : FORM_MEDIA_TYPE]
+  const mediaTypes = declared.length > 0 ? declared : [hasFile ? MULTIPART_TYPE : FORM_TYPE]
   return { required: form.some((row) => row.required), description: "", content: schemaEntries(doc, mediaTypes, formSchema(form), () => ({ found: false })) }
 }
 
@@ -391,14 +386,14 @@ const usableMediaType = (mediaType) => MEDIA_TYPE.test(mediaType)
 
 function encodedExample(mediaType, value) {
   if (typeof value === "string") return value
-  if (JSON_MEDIA_TYPE.test(mediaType)) {
+  if (isJsonMime(mimeEssence(mediaType))) {
     try {
       return JSON.stringify(value)
     } catch {
       return undefined
     }
   }
-  if (mediaType.startsWith(FORM_MEDIA_TYPE) && isPlainObject(value)) {
+  if (mediaType.startsWith(FORM_TYPE) && isPlainObject(value)) {
     const fields = Object.entries(value).map(([name, field]) => [name, typeof field === "string" ? field : JSON.stringify(field)])
     return new URLSearchParams(fields).toString()
   }

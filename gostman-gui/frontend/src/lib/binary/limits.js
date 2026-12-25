@@ -1,3 +1,5 @@
-export const MAX_DECODE_BYTES = 16 * 1024 * 1024
-export const AUTO_DECODE_BYTES = 256 * 1024
+import { KILOBYTE, MEGABYTE } from '../byteUnits'
+
+export const MAX_DECODE_BYTES = 16 * MEGABYTE
+export const AUTO_DECODE_BYTES = 256 * KILOBYTE
 export const DECODE_TIMEOUT_MS = 5_000

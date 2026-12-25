@@ -2,15 +2,14 @@ import english from '../../../../../locales/en/flows.json'
 import { messages } from '../i18n/core'
 import { formatList } from '../i18n/format'
 import { shellWord } from '../codegen/shellWords'
-
-const MS_PER_SECOND = 1000
+import { SECOND_MS } from '../time'
 
 const braced = (name) => `{{${name}}}`
 
 const text = messages('flows', english, (t) => {
   const duration = (milliseconds) => (
-    milliseconds >= MS_PER_SECOND && milliseconds % MS_PER_SECOND === 0
-      ? t('flowCanvas.seconds', { value: milliseconds / MS_PER_SECOND })
+    milliseconds >= SECOND_MS && milliseconds % SECOND_MS === 0
+      ? t('flowCanvas.seconds', { value: milliseconds / SECOND_MS })
       : t('flowCanvas.milliseconds', { value: milliseconds })
   )
   const moreKey = (key, match) => (match === 'any' ? `${key}Or` : `${key}And`)

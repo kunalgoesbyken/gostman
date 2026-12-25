@@ -1,7 +1,6 @@
 import { Heart } from "lucide-react"
 import { BrandIcon } from "../ui/brandIcon"
-import { WEB_APP_URL } from "../../lib/constants"
-import { ALTERNATIVETO_BADGE_URL, ALTERNATIVETO_URL, CAPYLAUNCH_BADGE_DARK_URL, CAPYLAUNCH_URL, EASYLAUNCH_BADGE_DARK_URL, EASYLAUNCH_URL, FAZIER_BADGE_DARK_URL, FAZIER_URL, NICKLAUNCHES_BADGE_DARK_URL, NICKLAUNCHES_URL, SPONSOR_URL, USEFULSHELF_BADGE_URL, USEFULSHELF_URL } from "../../lib/siteLinks"
+import { ALTERNATIVETO_BADGE_URL, ALTERNATIVETO_URL, CAPYLAUNCH_BADGE_DARK_URL, CAPYLAUNCH_URL, EASYLAUNCH_BADGE_DARK_URL, EASYLAUNCH_URL, FAZIER_BADGE_DARK_URL, FAZIER_URL, NICKLAUNCHES_BADGE_DARK_URL, NICKLAUNCHES_URL, SITE_URL, SPONSOR_URL, USEFULSHELF_BADGE_URL, USEFULSHELF_URL } from "../../lib/siteLinks"
 import { Brand } from "./Brand"
 import { FOOTER_COLUMNS } from "./footerLinks"
 import { HOVER_TEXT, MUTED_LINK } from "../ui/interactive"
@@ -18,7 +17,7 @@ function FooterLink({ link }) {
   )
 }
 
-const AI_QUESTION = encodeURIComponent(`What is Gostman (${WEB_APP_URL})? Summarise what it does and how it compares with Postman, Insomnia and Bruno.`)
+const AI_QUESTION = encodeURIComponent(`What is Gostman (${SITE_URL})? Summarise what it does and how it compares with Postman, Insomnia and Bruno.`)
 
 const ASSISTANTS = [
   { name: "ChatGPT", brand: "openai", href: `https://chatgpt.com/?q=${AI_QUESTION}` },

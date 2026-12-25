@@ -1,8 +1,6 @@
 import { withoutBom } from './json/bom'
 import { isExactNumber } from './json/exactJson'
-
-const KILOBYTE = 1024
-const MEGABYTE = KILOBYTE * KILOBYTE
+import { SCHEME_SEPARATOR } from './webAddress'
 
 export function parseJSON(jsonString, defaultValue = {}) {
   if (!jsonString || jsonString.trim() === '') return defaultValue
@@ -43,12 +41,6 @@ export const lookup = (table, key) => (Object.hasOwn(table, key) ? table[key] : 
 
 export const pluralize = (count, noun) => `${count} ${noun}${count === 1 ? '' : 's'}`
 
-const startsWithAddress = (text) => text.split(' ', 1)[0].includes('://')
+const startsWithAddress = (text) => text.split(' ', 1)[0].includes(SCHEME_SEPARATOR)
 
 export const asSentence = (text) => (startsWithAddress(text) ? text : text.charAt(0).toUpperCase() + text.slice(1))
-
-export function formatSize(bytes) {
-  if (bytes < KILOBYTE) return `${bytes} B`
-  if (bytes < MEGABYTE) return `${(bytes / KILOBYTE).toFixed(1)} KB`
-  return `${(bytes / MEGABYTE).toFixed(2)} MB`
-}

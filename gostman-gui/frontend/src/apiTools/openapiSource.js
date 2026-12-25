@@ -1,11 +1,12 @@
 import { toOpenCandidate } from "../lib/data/openSource"
 import { askEngine } from "./engine"
 import { MAX_SPEC_BYTES, specTooLarge } from "./openapiModel"
+import { MEGABYTE, utf8ByteLength } from "../lib/byteUnits"
+import { WEB_FUNCTION_BODY_BYTES } from "../lib/webLimits"
 
-const WEB_FUNCTION_BODY_BYTES = 4.5 * 1024 * 1024
 const READ_ERROR = "That file could not be read as text."
 
-export const convertTooLarge = "This spec is too large to convert here (4.5 MB is the most the web function takes). Open it in the Gostman desktop app instead."
+export const convertTooLarge = `This spec is too large to convert here (${WEB_FUNCTION_BODY_BYTES / MEGABYTE} MB is the most the web function takes). Open it in the Gostman desktop app instead.`
 
 export async function readSpecFile(file) {
   if (file.size > MAX_SPEC_BYTES) return { error: specTooLarge }
@@ -66,7 +67,7 @@ export async function loadSpecFromUrl(address) {
 
 export async function convertSpec(text, name) {
   const payload = { action: "import", format: "openapi", files: [{ name, text }], options: { skipStatic: false } }
-  if (new TextEncoder().encode(JSON.stringify(payload)).length > WEB_FUNCTION_BODY_BYTES) throw new Error(convertTooLarge)
+  if (utf8ByteLength(JSON.stringify(payload)) > WEB_FUNCTION_BODY_BYTES) throw new Error(convertTooLarge)
   const reply = await askEngine("import=1", payload)
   return { requests: reply.requests ?? [], folders: reply.folders ?? [] }
 }

@@ -29,6 +29,7 @@ import {
   hiddenValues,
   noticeFor,
 } from './monitorRecord'
+import { MINUTE_MS } from '../time'
 
 export const MIN_INTERVAL_MINUTES = 1
 export const MAX_INTERVAL_MINUTES = 1440
@@ -45,7 +46,6 @@ export const INTERVALS = [
 ]
 const RETENTION = 200
 
-const MS_PER_MINUTE = 60000
 const STORAGE_PREFIX = 'gostman.monitors:'
 const NO_TAGS = { include: [], exclude: [] }
 const QUIET = { start() {}, finish() {} }
@@ -252,7 +252,7 @@ export function createMonitorActions(backend, { execute }) {
   function schedule(monitor) {
     unschedule(monitor.id)
     if (monitor.paused) return
-    const delay = monitor.intervalMinutes * MS_PER_MINUTE
+    const delay = monitor.intervalMinutes * MINUTE_MS
     const mine = life
     patch({ nextRuns: withKey(state().nextRuns, monitor.id, Date.now() + delay) })
     timers.set(monitor.id, setTimeout(async () => {

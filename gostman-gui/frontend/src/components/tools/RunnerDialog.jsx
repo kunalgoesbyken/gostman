@@ -41,12 +41,11 @@ import { cn } from "../../lib/utils"
 import { useAppStore } from "../../store/appStore"
 import { useStateFor } from "../../hooks/useStateFor"
 import { HOVER_FILL, HOVER_FILL_ENABLED } from "../ui/interactive"
+import { wholeNumber } from "../../lib/wholeNumber"
 
 const PATH_SEPARATOR = " / "
 const CHOICE_HEIGHT_PX = 36
 const RESULT_PAGE = 200
-
-const toCount = (text) => Math.max(0, Math.trunc(Number(text)) || 0)
 
 function NumberField({ label, className, ...props }) {
   return (
@@ -442,7 +441,7 @@ export function RunnerDialog({ folders, requests, actions }) {
           value={delayMs || ""}
           placeholder="0"
           disabled={isRunning}
-          onChange={(event) => setDelayMs(toCount(event.target.value))}
+          onChange={(event) => setDelayMs(wholeNumber(event.target.value))}
         />
         <Checkbox checked={stopOnFailure} disabled={isRunning} onChange={(event) => setStopOnFailure(event.target.checked)}>
           {RUNNER_TEXT.stopOnFailure}
@@ -481,7 +480,7 @@ export function RunnerDialog({ folders, requests, actions }) {
             value={iterationLimit || ""}
             placeholder={String(iterationCount(rows, 0))}
             disabled={isRunning}
-            onChange={(event) => setIterationLimit(Math.min(MAX_ITERATIONS, toCount(event.target.value)))}
+            onChange={(event) => setIterationLimit(wholeNumber(event.target.value, 0, MAX_ITERATIONS))}
           />
           <NumberField
             label={RUNNER_TEXT.parallel}
@@ -489,7 +488,7 @@ export function RunnerDialog({ folders, requests, actions }) {
             value={parallel > 1 ? parallel : ""}
             placeholder="1"
             disabled={isRunning}
-            onChange={(event) => setParallel(Math.max(1, toCount(event.target.value)))}
+            onChange={(event) => setParallel(wholeNumber(event.target.value, 1))}
           />
         </div>
         <ConditionsBar value={conditions} unsetLabel={CONDITIONS_TEXT.saved} label={CONDITIONS_TEXT.runLabel} disabled={isRunning} onChange={setConditions} />

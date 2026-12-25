@@ -1,4 +1,5 @@
 import { isPlainObject, parseJSON } from '../dataUtils'
+import { DAY_MS } from '../time'
 
 export const KIND_REQUEST = 'request'
 export const KIND_FOLDER = 'folder'
@@ -10,7 +11,6 @@ export const TRASH_DAYS = 30
 export const TRASH_LIMIT = 500
 
 const KINDS = [KIND_REQUEST, KIND_FOLDER, KIND_ENVIRONMENT, KIND_FLOW, KIND_SPEC]
-const DAY_MS = 24 * 60 * 60 * 1000
 
 const isEntry = (value) => (
   isPlainObject(value)

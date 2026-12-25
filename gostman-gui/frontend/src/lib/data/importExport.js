@@ -1,13 +1,13 @@
 import { BODY_TYPES, RAW_SOCKET_BODY_TYPES } from '../request/body'
 import { folderDepth, MAX_FOLDER_DEPTH, ROOT_ID } from '../tree/collectionTree'
-import { SCRIPT_FIELDS, activeKinds, filePathsIn, hasActiveContent, withoutActiveContent } from '../secrets/activeContent'
+import { NO_AUTH, SCRIPT_FIELDS, activeKinds, filePathsIn, hasActiveContent, withoutActiveContent } from '../secrets/activeContent'
 import { asArray, isPlainObject, parseJSON, stringOr } from '../dataUtils'
 import { sanitizeExamples } from '../request/examples'
 import { cleanTimeoutMs } from '../request/timeout'
 import { SCHEMES } from '../auth/authSchemes'
 import { AUTH_INHERIT, AUTH_NONE, activeSettingsKinds, hasActiveSettings, normalizeScopeSettings, withoutActiveSettings } from '../request/inheritance'
-import { clearToken } from '../auth/oauth'
-import { AUTH_API_KEY, AUTH_BASIC, AUTH_BEARER, AUTH_OAUTH2, normalizeRequest } from '../request/request'
+import { TOKEN_FIELDS, clearToken } from '../auth/oauth'
+import { AUTH_API_KEY, AUTH_BASIC, AUTH_BEARER, AUTH_OAUTH2, DEFAULT_OAUTH2, normalizeRequest } from '../request/request'
 import { isLink } from '../request/links'
 import { cleanOrder } from '../tree/sortOrder'
 import { rootNumbering, sharedNumbering } from '../tree/treeMoves'
@@ -34,8 +34,6 @@ const { maxNameChars: MAX_NAME_LENGTH, maxMethodLength: MAX_METHOD_LENGTH } = IM
 const GOSTMAN_FORMAT_VERSION = '2.0.0'
 const DEFAULT_METHOD = 'GET'
 const METHOD_TOKEN = /^[A-Z]+$/
-
-const NO_AUTH = { type: '' }
 
 const generateId = () => crypto.randomUUID()
 
@@ -171,7 +169,7 @@ export async function parseImport(text) {
 }
 
 const AUTH_TYPES = [AUTH_INHERIT, AUTH_BASIC, AUTH_BEARER, AUTH_API_KEY, AUTH_OAUTH2, ...Object.keys(SCHEMES)]
-const OAUTH_TEXT_FIELDS = ['grant', 'authUrl', 'tokenUrl', 'clientId', 'clientSecret', 'scope', 'username', 'password', 'callbackUrl', 'credentialsIn', 'headerPrefix', 'resource', 'params', 'issuer', 'deviceUrl']
+const OAUTH_TEXT_FIELDS = Object.entries(DEFAULT_OAUTH2).filter(([field, value]) => typeof value === 'string' && !TOKEN_FIELDS.includes(field)).map(([field]) => field)
 const AUTH_TEXT_FIELDS = ['username', 'password', 'token', 'key', 'value', 'domain']
 const SCHEME_SECTIONS = Object.values(SCHEMES).filter((scheme) => scheme.section)
 const REQUEST_TEXT_FIELDS = ['id', 'description', 'url', 'headers', 'body', 'queryParams', 'folderId', 'graphqlQuery', 'graphqlVariables', 'extractors', 'assertions', ...SCRIPT_FIELDS, 'grpcMethod', 'grpcMessage', 'grpcProtos', 'grpcImportRoots', 'mcpMethod', 'mcpTool', 'mcpArguments', 'socketProtocol', 'socketMessages', 'vars', 'notes', 'jsonDepth', 'defaultView']

@@ -3,7 +3,7 @@ import { createPortal } from "react-dom"
 import { Check, ExternalLink, ListChecks } from "lucide-react"
 import { Button, ICON_ONLY_BELOW_MD } from "../ui/button"
 import { openExternal } from "../../lib/about"
-import { WEB_APP_URL } from "../../lib/constants"
+import { SITE_URL } from "../../lib/siteLinks"
 import { rememberWelcomeDismissed } from "../../lib/features/welcome"
 import { onboardingProgress } from "../../lib/features/onboarding"
 import { APP_TEXT } from "../../lib/appText"
@@ -19,7 +19,7 @@ import { wrapTab } from "../../hooks/useFocusTrap"
 import "../variables/variables.css"
 import { TEXT_LINK } from "../ui/interactive"
 
-const TUTORIAL_URL = `${WEB_APP_URL}${docPath(docSlug("tutorial-first-collection.md"))}`
+const TUTORIAL_URL = `${SITE_URL}${docPath(docSlug("tutorial-first-collection.md"))}`
 const POPOVER_WIDTH = 320
 const VARIABLE_LOOKS = {
   defined: { className: "gm-var-ok", "data-scope": SCOPE_ENVIRONMENT },

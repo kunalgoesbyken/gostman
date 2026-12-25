@@ -1,11 +1,12 @@
+import { DAY_MS, HOUR_MS, MINUTE_MS, SECOND_MS, WEEK_MS } from '../../time'
+import { pad } from '../dates'
+
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 
-const FIXED_UNITS = { millisecond: 1, second: 1000, minute: 60_000, hour: 3_600_000, day: 86_400_000, week: 604_800_000 }
+const FIXED_UNITS = { millisecond: 1, second: SECOND_MS, minute: MINUTE_MS, hour: HOUR_MS, day: DAY_MS, week: WEEK_MS }
 
 const UNIT_ALIASES = { ms: 'millisecond', s: 'second', m: 'minute', h: 'hour', d: 'day', w: 'week', M: 'month', y: 'year' }
-
-const pad = (value, width = 2) => String(value).padStart(width, '0')
 
 const hour12 = (date) => date.getUTCHours() % 12 || 12
 
@@ -33,7 +34,7 @@ const TOKENS = [
   ['s', (date) => String(date.getUTCSeconds())],
   ['A', (date) => (date.getUTCHours() < 12 ? 'AM' : 'PM')],
   ['a', (date) => (date.getUTCHours() < 12 ? 'am' : 'pm')],
-  ['X', (date) => String(Math.floor(date.getTime() / 1000))],
+  ['X', (date) => String(Math.floor(date.getTime() / SECOND_MS))],
   ['x', (date) => String(date.getTime())],
 ]
 
@@ -111,7 +112,7 @@ export function createTimeLibrary({ mutable }) {
     const self = {
       format: (pattern = DEFAULT_PATTERN) => format(new Date(time), pattern),
       valueOf: () => time,
-      unix: () => Math.floor(time / 1000),
+      unix: () => Math.floor(time / SECOND_MS),
       toDate: () => new Date(time),
       toISOString: () => new Date(time).toISOString(),
       toJSON: () => new Date(time).toISOString(),
@@ -131,7 +132,7 @@ export function createTimeLibrary({ mutable }) {
     return self
   }
   create.utc = create
-  create.unix = (seconds) => instance(seconds * 1000)
+  create.unix = (seconds) => instance(seconds * SECOND_MS)
   create.isMoment = (value) => value !== null && typeof value === 'object' && typeof value.unix === 'function' && typeof value.diff === 'function'
   return create
 }

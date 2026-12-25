@@ -9,7 +9,7 @@ import { useLatest } from "../../hooks/useLatest"
 import { useStateFor } from "../../hooks/useStateFor"
 import { SPEC_PANE } from "../../lib/shell/layout"
 import { Tabs, TabsList, TabsTrigger } from "../ui/tabs"
-import { VirtualList } from "../ui/VirtualList"
+import { LIST_ROW_HEIGHT_PX, VirtualList } from "../ui/VirtualList"
 import { SkeletonLines } from "../ui/skeleton"
 import { MethodTag } from "../request/MethodTag"
 import { SchemaTree } from "../response/SchemaTree"
@@ -19,7 +19,6 @@ import { SPEC_TEXT } from "../../lib/specs/specText"
 import { cn } from "../../lib/utils"
 import { RowButton } from "../ui/interactive"
 
-const ROW_HEIGHT_PX = 28
 const TAB_OPERATIONS = "operations"
 const TAB_MODELS = "models"
 const TAB_LINT = "lint"
@@ -45,7 +44,7 @@ function groupRows(summary, query) {
 function OperationRow({ row, isActive, onSelect }) {
   if (row.kind === "tag") {
     return (
-      <div style={{ height: ROW_HEIGHT_PX }} className={cn("flex items-center text-xs font-semibold text-foreground", ROW_INSET)}>
+      <div style={{ height: LIST_ROW_HEIGHT_PX }} className={cn("flex items-center text-xs font-semibold text-foreground", ROW_INSET)}>
         <span className="truncate">{row.tag || SPEC_TEXT.untagged}</span>
       </div>
     )
@@ -54,7 +53,7 @@ function OperationRow({ row, isActive, onSelect }) {
   return (
     <RowButton
       selected={isActive}
-      style={{ height: ROW_HEIGHT_PX }}
+      style={{ height: LIST_ROW_HEIGHT_PX }}
       onClick={() => onSelect(operation)}
       title={operation.summary || operation.key}
       className={cn("gap-2 text-xs", ROW_INSET)}
@@ -172,14 +171,14 @@ function ModelList({ names, query, selected, onSelect }) {
     <RowButton
       key={name}
       selected={name === selected}
-      style={{ height: ROW_HEIGHT_PX }}
+      style={{ height: LIST_ROW_HEIGHT_PX }}
       onClick={() => onSelect(name)}
       className={cn("font-mono text-xs", ROW_INSET)}
     >
       <span dir="ltr" className="truncate">{name}</span>
     </RowButton>
   )
-  return <VirtualList items={shown} rowHeight={ROW_HEIGHT_PX} renderRow={renderRow} className="h-full py-1" />
+  return <VirtualList items={shown} rowHeight={LIST_ROW_HEIGHT_PX} renderRow={renderRow} className="h-full py-1" />
 }
 
 const BROWSER_TABS = [TAB_OPERATIONS, TAB_MODELS, TAB_LINT]
@@ -259,7 +258,7 @@ export function SpecBrowserBody({ browser }) {
               {isOperations ? (
                 rows.length === 0
                   ? <EmptyState icon={Search} title={SPEC_TEXT.noOperations} />
-                  : <VirtualList items={rows} rowHeight={ROW_HEIGHT_PX} renderRow={renderRow} className="h-full py-1" />
+                  : <VirtualList items={rows} rowHeight={LIST_ROW_HEIGHT_PX} renderRow={renderRow} className="h-full py-1" />
               ) : (
                 <ModelList names={summary.value.schemas} query={query} selected={modelName} onSelect={browser.selectModel} />
               )}

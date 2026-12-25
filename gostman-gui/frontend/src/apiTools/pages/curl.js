@@ -1,3 +1,5 @@
+import { SITE_HOST } from "../../lib/siteLinks.js"
+
 const CHECKED = "December 2026"
 
 const LANGUAGES = [
@@ -205,7 +207,7 @@ const howToUse = (name) => ({
 const privacySection = {
   heading: "Where your command goes",
   paragraphs: [
-    "The command is parsed by Gostman's Go engine, the same code the desktop app, the web app and the command line use, so the result matches what Gostman would send. On this page the engine runs as a stateless function on gostman.com: it parses the text and returns the request, and nothing is stored.",
+    `The command is parsed by Gostman's Go engine, the same code the desktop app, the web app and the command line use, so the result matches what Gostman would send. On this page the engine runs as a stateless function on ${SITE_HOST}: it parses the text and returns the request, and nothing is stored.`,
     "Open in Gostman puts the request in an encrypted link. The key is in the part of the link after #, which browsers never send to a server.",
   ],
 }
@@ -241,7 +243,7 @@ const languagePage = (language, index) => ({
     heading: "Questions",
     entries: [
       { question: language.question, answer: language.answer },
-      { question: "Is my curl command stored?", answer: "No. The command is sent to a stateless function on gostman.com that parses it and returns the request. It is not saved or logged. Open in Gostman uses an encrypted link whose key never reaches a server." },
+      { question: "Is my curl command stored?", answer: `No. The command is sent to a stateless function on ${SITE_HOST} that parses it and returns the request. It is not saved or logged. Open in Gostman uses an encrypted link whose key never reaches a server.` },
       { question: `Can I convert ${language.name} code back to curl?`, answer: "Open the request in Gostman and use Copy as cURL. Gostman generates curl and 20 other languages from any saved request." },
     ],
   },
@@ -275,7 +277,7 @@ const converterPage = {
   faq: {
     heading: "Questions",
     entries: [
-      { question: "Is my curl command stored?", answer: "No. The command is sent to a stateless function on gostman.com that parses it and returns the request. It is not saved or logged. Open in Gostman uses an encrypted link whose key never reaches a server." },
+      { question: "Is my curl command stored?", answer: `No. The command is sent to a stateless function on ${SITE_HOST} that parses it and returns the request. It is not saved or logged. Open in Gostman uses an encrypted link whose key never reaches a server.` },
       { question: "Can I paste a command copied from Chrome or Firefox?", answer: "Yes. Copy as cURL (bash) and Copy as cURL (cmd) both work, including the ^ escapes and line breaks that the Windows version uses." },
       { question: "What happens to options the converter does not use?", answer: "They are skipped together with their values. Options such as -o file or -w format never end up as the URL or the body." },
     ],

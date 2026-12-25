@@ -1,10 +1,11 @@
 import { isBlankRow, isSentRow, parseRows, serializeRows } from './rows'
+import { PLACEHOLDER_PATTERN } from '../variables/placeholders'
 
 const QUERY_MARK = '?'
 const FRAGMENT_MARK = '#'
 const PAIR_SEPARATOR = '&'
 const VALUE_SEPARATOR = '='
-const PLACEHOLDER = /(\{\{[^}]+\}\})/
+const PLACEHOLDER = new RegExp(`(${PLACEHOLDER_PATTERN})`)
 
 const mapOutsidePlaceholders = (text, transform) => text
   .split(PLACEHOLDER)
@@ -25,7 +26,7 @@ const encodePart = attempt(encodeURIComponent)
 const decode = (text) => mapOutsidePlaceholders(text, decodePart)
 const encode = (text) => mapOutsidePlaceholders(text, encodePart)
 
-const MASKED_PLACEHOLDER = /\{\{[^}]+\}\}/g
+const MASKED_PLACEHOLDER = new RegExp(PLACEHOLDER_PATTERN, 'g')
 
 const indexOutsidePlaceholders = (text, mark) => (
   text.replace(MASKED_PLACEHOLDER, (placeholder) => ' '.repeat(placeholder.length)).indexOf(mark)

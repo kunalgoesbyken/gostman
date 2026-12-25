@@ -3,6 +3,7 @@ import { messages } from '../i18n/core'
 import { formatList } from '../i18n/format'
 
 const SHOWN_COLUMNS = 4
+const FLOW_MESSAGES = ['endless', 'notParallel', 'unknown', 'skippedJump', 'skippedStop', 'skippedEnd']
 
 const text = messages('runner', english, (t) => {
   const plannedMessage = (isRunning, isOver) => `runner.${isRunning ? 'progressRunning' : 'progressRan'}${isOver ? 'More' : ''}`
@@ -33,6 +34,7 @@ const text = messages('runner', english, (t) => {
       extractNote: ({ name, reason, isCleared }) => t(isCleared ? 'runner.extractCleared' : 'runner.extractKept', { name, reason }),
       changesData: (changing, total, hosts) => t('runner.changesDataMessage', { changing, total, hosts: formatList(hosts) }),
       changing: (count) => t('runner.changesData', { count }),
+      flow: Object.fromEntries(FLOW_MESSAGES.map((key) => [key, (values) => t(`runner.flow.${key}`, values)])),
     },
   }
 })

@@ -2,6 +2,8 @@ import { isPlainObject, parseJSON } from '../dataUtils'
 import { withoutBom } from '../json/bom'
 import { parseExact } from '../json/exactJson'
 
+export const EMPTY_VARIABLES = '{}'
+
 export const parseVariables = (text) => (text.trim() === '' ? {} : parseJSON(text, null))
 
 export function parseExactVariables(text) {

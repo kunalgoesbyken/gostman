@@ -98,7 +98,7 @@ import {
   SetUnsavedWork,
 } from '../../../wailsjs/go/window/Controls'
 import { EventsOn } from '../../../wailsjs/runtime/runtime'
-import { WEB_APP_URL } from '../constants'
+import { SITE_URL } from '../siteLinks'
 import { desktopAgents } from './desktopAgents'
 import { desktopAi } from './desktopAi'
 import { createDesktopBackups, desktopUpdates } from './desktopBackups'
@@ -268,7 +268,7 @@ export const desktopBackend = {
   saveFile: (name, base64) => SaveFile(name, base64),
   listInstalledFonts: () => InstalledFonts(),
   windowFrame: desktopWindowFrame,
-  webAppUrl: WEB_APP_URL,
+  webAppUrl: SITE_URL,
   openSocket: openDesktopSocket,
   proxiesSockets: true,
   openGrpcStream: openDesktopGrpcStream,

@@ -1,8 +1,9 @@
 import { bytesToBase64 } from '../base64'
 import { parseJSON, stringOr } from '../dataUtils'
+import { MEGABYTE } from '../byteUnits'
 
-const RELAYED_ATTACHMENT_BYTES = 3 * 1024 * 1024
-const LOCAL_ATTACHMENT_BYTES = 5 * 1024 * 1024
+const RELAYED_ATTACHMENT_BYTES = 3 * MEGABYTE
+const LOCAL_ATTACHMENT_BYTES = 5 * MEGABYTE
 
 export const EMPTY_ATTACHMENT = { fileName: '', contentType: '', data: '', empty: false }
 

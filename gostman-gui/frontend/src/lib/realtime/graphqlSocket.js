@@ -1,16 +1,16 @@
 import { lookup } from '../dataUtils'
 import { REALTIME_TEXT as TEXT } from './realtimeText'
 import { parseJSON, pretty } from './format'
+import { isContentType } from '../request/uploadParts'
 
 const SUBPROTOCOL = 'graphql-transport-ws'
 const SUBSCRIPTION_ID = '1'
-const CONTENT_TYPE = 'content-type'
 
 const NEXT_LABEL = 'next'
 
 const connectionPayload = (headers) => Object.fromEntries(
   headers
-    .filter(({ key }) => key.toLowerCase() !== CONTENT_TYPE)
+    .filter((header) => !isContentType(header))
     .map(({ key, value }) => [key, value]),
 )
 

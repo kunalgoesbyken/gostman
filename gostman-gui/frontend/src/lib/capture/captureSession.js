@@ -7,20 +7,18 @@ import { ROOT_ID } from '../tree/collectionTree'
 import { CAPTURE_ACTION_TEXT } from './captureText'
 import { DIALOG_TEXT } from '../shell/dialogText'
 import { isAsking } from '../request/exampleActions'
-import { toPort } from '../mock/mockServer'
+import { LOG_LIMIT, SAVE_DELAY_MS, toPort } from '../mock/mockServer'
 import { useAppStore } from '../../store/appStore'
 import { MODELESS_WINDOWS } from '../shell/dialogWindows'
 import { showWindow } from '../shell/windowLayers'
 import { isAnotherWorkspace } from '../storage/workspacePath'
 import { messageOf } from '../response/responseError'
+import { JSON_TYPE } from '../request/bodyMime'
 
 export const NEW_FOLDER = 'capture:new-folder'
 
 const DEFAULT_PORT = CAPTURE_DEFAULTS.port
-const LOG_LIMIT = 500
-const SAVE_DELAY_MS = 400
 const YAML_TYPE = 'application/yaml'
-const HAR_TYPE = 'application/json'
 
 export const VIEW_CALLS = 'calls'
 export const VIEW_RULES = 'rules'
@@ -269,7 +267,7 @@ export function createCaptureActions(backend, mockActions) {
   })
 
   const exportHar = report(async (ids) => {
-    await backend.saveFile(CAPTURE_ACTION_TEXT.harName, textToBase64(await server.har(ids)), HAR_TYPE)
+    await backend.saveFile(CAPTURE_ACTION_TEXT.harName, textToBase64(await server.har(ids)), JSON_TYPE)
   })
 
   const makeMockRule = report(async (exchange) => {

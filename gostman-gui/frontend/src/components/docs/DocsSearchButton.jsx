@@ -1,16 +1,11 @@
-import { useBrowserOs } from "../../hooks/useBrowserOs"
+import { useHydrated } from "../../hooks/useHydrated"
 import { Search } from "../landing/icons"
 import { DOCS_TEXT } from "../../lib/docsText"
+import { shortcutLabel } from "../../lib/shell/platform"
 import { HOVER } from "../ui/interactive"
 
-function useShortcutLabel() {
-  const os = useBrowserOs()
-  if (!os) return ""
-  return os === "macos" ? DOCS_TEXT.search.shortcut.macos : DOCS_TEXT.search.shortcut.other
-}
-
 export function DocsSearchButton({ onOpen }) {
-  const shortcut = useShortcutLabel()
+  const shortcut = useHydrated() ? shortcutLabel("K") : ""
 
   return (
     <button

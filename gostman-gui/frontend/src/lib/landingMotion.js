@@ -1,13 +1,13 @@
 import { useEffect } from "react"
+import { prefersReducedMotion } from "./motion"
 
-const MOTION_OK = "(prefers-reduced-motion: no-preference)"
 const FINE_POINTER = "(hover: hover) and (pointer: fine)"
 const IN_PAGE_LINK = 'a[href^="#"]'
 const FIRST_INPUTS = ["wheel", "keydown", "pointermove", "pointerdown"]
 
 const anchorOffset = () => -parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0
 
-const wantsSmoothScroll = () => window.matchMedia(MOTION_OK).matches && window.matchMedia(FINE_POINTER).matches
+const wantsSmoothScroll = () => !prefersReducedMotion() && window.matchMedia(FINE_POINTER).matches
 
 function onFirstInput(task) {
   const start = () => {

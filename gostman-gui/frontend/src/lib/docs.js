@@ -2,7 +2,7 @@ import DOCS_LIMITS from '../../../../cmd/gostman/docs_limits.json'
 import { base64ByteLength } from './base64'
 import { BODY_BINARY, BODY_FORM, BODY_JSON, BODY_MULTIPART, BODY_NONE } from './request/body'
 import { buildCollectionTree, foldersIn, requestsIn, ROOT_ID } from './tree/collectionTree'
-import { asArray, formatSize, isPlainObject, lookup, pluralize, stringOr } from './dataUtils'
+import { asArray, isPlainObject, lookup, pluralize, stringOr } from './dataUtils'
 import { isBinaryExample, parseExamples } from './request/examples'
 import { parseProtoFiles } from './grpc/grpc'
 import { AUTH_API_KEY, AUTH_BASIC, AUTH_BEARER, AUTH_OAUTH2 } from './request/request'
@@ -20,6 +20,8 @@ import { PLAYGROUND_POLICY, PLAYGROUND_SCRIPT, PLAYGROUND_STYLE } from './docs/p
 import { REDACTED, maskJsonText, maskUrl } from './docs/redaction'
 import { markdownToHtml } from './markdown'
 import { stripJsonComments } from './json/jsonc'
+import { FAMILY_CLIENT_ERROR, FAMILY_REDIRECT, FAMILY_SERVER_ERROR, FAMILY_SUCCESS, statusFamily } from './request/httpStatus'
+import { plainBytes } from './byteUnits'
 
 const DEFAULT_TITLE = 'API documentation'
 const ROOT_HEADING = 'General'
@@ -219,14 +221,17 @@ const PROTOCOL_SECTIONS = {
   [PROTOCOL_SOCKET]: [paramsSection, headersSection],
 }
 
-function statusClass(status) {
-  if (status >= 400) return FAILURE_CLASS
-  if (status >= 300) return REDIRECT_CLASS
-  return status >= 200 ? SUCCESS_CLASS : PLAIN_CLASS
+const STATUS_CLASSES = {
+  [FAMILY_SUCCESS]: SUCCESS_CLASS,
+  [FAMILY_REDIRECT]: REDIRECT_CLASS,
+  [FAMILY_CLIENT_ERROR]: FAILURE_CLASS,
+  [FAMILY_SERVER_ERROR]: FAILURE_CLASS,
 }
 
+const statusClass = (status) => STATUS_CLASSES[statusFamily(status)] ?? PLAIN_CLASS
+
 function exampleBody(example) {
-  if (isBinaryExample(example)) return html`<p class="note">Binary body, ${formatSize(base64ByteLength(example.body))}.</p>`
+  if (isBinaryExample(example)) return html`<p class="note">Binary body, ${plainBytes(base64ByteLength(example.body))}.</p>`
   if (example.body.trim() === '') return html`<p class="note">No body.</p>`
   return codeBlock(formatted(example.body))
 }

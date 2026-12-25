@@ -1,9 +1,11 @@
+import { webUrl } from '../webAddress'
+import { escapeMarkup } from '../docs/markup'
+
 const WEB_SOURCES = 'http: https:'
 const LOCAL_SOURCES = 'data:'
 const LOCKED = "default-src 'none'; form-action 'none'; base-uri 'none'"
 const STRICT_POLICY = `${LOCKED}; style-src 'unsafe-inline'; img-src ${LOCAL_SOURCES}; font-src ${LOCAL_SOURCES}; media-src ${LOCAL_SOURCES}`
 const REMOTE_POLICY = `${LOCKED}; style-src 'unsafe-inline' ${WEB_SOURCES}; img-src ${LOCAL_SOURCES} ${WEB_SOURCES}; font-src ${LOCAL_SOURCES} ${WEB_SOURCES}; media-src ${LOCAL_SOURCES} ${WEB_SOURCES}`
-const WEB_SCHEMES = ['http:', 'https:']
 const DOCTYPE = '<!doctype'
 const DOCTYPE_END = '>'
 const REFRESH_DIRECTIVE = 'refresh'
@@ -19,18 +21,7 @@ const BASE_STYLE = [
 
 const policyTag = (policy) => `<meta http-equiv="Content-Security-Policy" content="${policy}">`
 
-const escapeAttribute = (text) => text.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
-
-function webAddress(url) {
-  try {
-    const parsed = new URL(url)
-    return WEB_SCHEMES.includes(parsed.protocol) ? parsed.href : ''
-  } catch {
-    return ''
-  }
-}
-
-const baseTag = (address) => `<base target="_blank"${address ? ` href="${escapeAttribute(address)}"` : ''}>`
+const baseTag = (address) => `<base target="_blank"${address ? ` href="${escapeMarkup(address)}"` : ''}>`
 
 const isRefresh = (meta) => meta.getAttribute('http-equiv').trim().toLowerCase() === REFRESH_DIRECTIVE
 
@@ -61,7 +52,7 @@ function withHead(html, head) {
 
 export const previewDocument = (html, { remote, url }) => withoutMetaRefresh(withHead(
   html,
-  baseTag(remote ? webAddress(url) : '') + policyTag(remote ? REMOTE_POLICY : STRICT_POLICY) + PRIVATE_HEAD,
+  baseTag(remote ? (webUrl(url)?.href ?? '') : '') + policyTag(remote ? REMOTE_POLICY : STRICT_POLICY) + PRIVATE_HEAD,
 ))
 
 export const frameDocument = (html) => withoutMetaRefresh(

@@ -39,7 +39,6 @@ export const DOCS_TEXT = {
     open: "Search docs",
     label: "Search the documentation",
     placeholder: "Search the documentation…",
-    shortcut: { macos: "⌘K", other: "Ctrl K" },
     loading: "Loading…",
     failed: "The search index could not be loaded. Check your connection and try again.",
     suggestions: "Start here",

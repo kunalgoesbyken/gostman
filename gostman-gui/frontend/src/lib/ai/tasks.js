@@ -2,13 +2,16 @@ import { OPERATORS, operatorOf, parseAssertions, serializeAssertions } from '../
 import { formatBytes } from '../byteSize'
 import { mayBeSpec } from '../specs/openapiSpec'
 import { normalizeRequest } from '../request/request'
-import { ENCODING_UTF8, MAX_EXAMPLES, parseExamples, serializeExamples } from '../request/examples'
+import { MAX_EXAMPLES, parseExamples, serializeExamples } from '../request/examples'
 import { serializeRows } from '../request/rows'
 import { AI_TEXT } from './aiText'
 import { describeRequest, describeResponse, maskedUrl } from './context'
 import { SCRIPT_API, SHAPES, fence, prompt, replyLanguageRule } from './prompts'
 import { ReplyError, objectsIn, parseModelObject, requireContent, stringsIn, textField } from './reply'
 import { BODY_TYPES, METHODS, SCHEMAS } from './schemas'
+import { isStatusCode } from '../request/httpStatus'
+import { PLACEHOLDER_OPEN } from '../variables/placeholders'
+import { ENCODING_UTF8 } from '../base64'
 
 export const TASK_REQUEST = 'request'
 export const TASK_TESTS = 'tests'
@@ -43,14 +46,13 @@ const SPEC_LIMIT = 64000
 const LISTED_LINES = 200
 const CURRENT_SCRIPT_LIMIT = 4096
 const WEB_SCHEMES = ['http://', 'https://']
-const TEMPLATE_START = '{{'
 const OPERATOR_NAMES = OPERATORS.map((operator) => operator.value).join(', ')
 const STATUS_FAILURE = 400
 
 const hasControlCharacters = (text) => [...text].some((character) => character.charCodeAt(0) < 32)
 
 const isUsableUrl = (url) => (
-  url.length > 0 && !/\s/.test(url) && (url.startsWith(TEMPLATE_START) || WEB_SCHEMES.some((scheme) => url.toLowerCase().startsWith(scheme)))
+  url.length > 0 && !/\s/.test(url) && (url.startsWith(PLACEHOLDER_OPEN) || WEB_SCHEMES.some((scheme) => url.toLowerCase().startsWith(scheme)))
 )
 
 const methodOf = (value) => (typeof value === 'string' && METHODS.includes(value.toUpperCase()) ? value.toUpperCase() : '')
@@ -354,8 +356,6 @@ const MOCK_EXAMPLE_LIMIT = 5
 const MOCK_SOURCE_LIMIT = 64000
 const MOCK_NAME_LIMIT = 80
 const MOCK_BODY_LIMIT = 20000
-const STATUS_MIN = 100
-const STATUS_MAX = 599
 
 const commitTask = {
   id: TASK_COMMIT,
@@ -380,7 +380,7 @@ const commitTask = {
   },
 }
 
-const statusOf = (value) => (Number.isInteger(value) && value >= STATUS_MIN && value <= STATUS_MAX ? value : 0)
+const statusOf = (value) => (isStatusCode(value) ? value : 0)
 
 function mockExample(raw) {
   const status = statusOf(raw.status)

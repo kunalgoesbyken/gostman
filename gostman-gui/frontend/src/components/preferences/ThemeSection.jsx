@@ -3,7 +3,8 @@ import { PalettePicker } from "./PalettePicker"
 import { AccentRow, ChoiceRow, optionsOf } from "./PreferenceRows"
 import { SurfaceColors } from "./SurfaceColors"
 import { ThemeTransfer } from "./ThemeTransfer"
-import { CONTRASTS, THEMES } from "../../lib/appearance/preferences"
+import { CONTRASTS } from "../../lib/appearance/preferences"
+import { THEMES } from "../../lib/appearance/themeKeys"
 import { PREFERENCES_TEXT } from "../../lib/appearance/preferencesText"
 
 const { fields } = PREFERENCES_TEXT

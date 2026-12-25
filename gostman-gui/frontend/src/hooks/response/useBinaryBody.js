@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { bodyBytes } from '../../lib/response/response'
 import { DECODE_TIMEOUT_MS, MAX_DECODE_BYTES } from '../../lib/binary/limits'
 import { isFormat } from '../../lib/binary/formats'
+import { SECOND_MS } from '../../lib/time'
 
 const BINARY_IDLE = 'idle'
 const BINARY_WORKING = 'working'
@@ -23,7 +24,7 @@ async function read(response, view) {
   try {
     return { status: BINARY_DONE, bytes, text: await decodeInWorker(view, bytes) }
   } catch (error) {
-    if (error.message === TIMED_OUT) return { status: BINARY_TIMED_OUT, seconds: DECODE_TIMEOUT_MS / 1000 }
+    if (error.message === TIMED_OUT) return { status: BINARY_TIMED_OUT, seconds: DECODE_TIMEOUT_MS / SECOND_MS }
     throw error
   }
 }

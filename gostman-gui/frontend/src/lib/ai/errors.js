@@ -1,6 +1,7 @@
 import { AI_TEXT } from './aiText'
 import { AI_RULES, PROVIDER_ANTHROPIC, PROVIDER_CUSTOM, PROVIDER_LM_STUDIO, PROVIDER_OLLAMA } from './providers'
 import { cutAtBytes } from './utf8'
+import { STATUS_UNAUTHORIZED } from '../request/httpStatus'
 
 const KIND_AUTH = 'auth'
 const KIND_RATE_LIMIT = 'rate_limit'
@@ -16,7 +17,6 @@ export const KIND_CUT_OFF = 'cut_off'
 
 const { detailBytes: DETAIL_BYTES, maxRetrySeconds: MAX_RETRY_SECONDS } = AI_RULES.limits
 const STATUS_BAD_REQUEST = 400
-const STATUS_UNAUTHORIZED = 401
 const STATUS_FORBIDDEN = 403
 const STATUS_TIMEOUT = 408
 const STATUS_UNPROCESSABLE = 422

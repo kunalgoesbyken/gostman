@@ -1,8 +1,9 @@
 import { base64ToBytes, bytesToBase64 } from '../base64'
 import { SHARE_ERRORS_TEXT as ERRORS } from './shareText'
+import { KILOBYTE, MEGABYTE } from '../byteUnits'
 
-export const MAX_LINK_FRAGMENT_LENGTH = 32 * 1024
-const MAX_SHARED_BYTES = 10 * 1024 * 1024
+export const MAX_LINK_FRAGMENT_LENGTH = 32 * KILOBYTE
+const MAX_SHARED_BYTES = 10 * MEGABYTE
 export const MIN_PASSPHRASE_LENGTH = 8
 export const SHARE_FILE_EXTENSION = 'gostman-share'
 const CREDENTIAL_KEY = 'key'

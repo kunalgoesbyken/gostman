@@ -13,6 +13,8 @@ import { MODELESS_WINDOWS } from '../shell/dialogWindows'
 import { showWindow } from '../shell/windowLayers'
 import { isAnotherWorkspace } from '../storage/workspacePath'
 import { messageOf } from '../response/responseError'
+import { STATUS_MAX } from '../request/httpStatus'
+import { wholeNumber } from '../wholeNumber'
 
 export const ROUTE_SERVED = 'served'
 export const ROUTE_NO_EXAMPLE = 'no-example'
@@ -25,6 +27,7 @@ export const TAB_BEHAVIOR = 'behavior'
 export const TAB_LOG = 'log'
 
 export const FAULT_STATUS = 'status'
+export const EXAMPLE_FAULT_STATUS = '500'
 export const FAULT_RESET = 'reset'
 export const FAULT_EMPTY = 'empty'
 
@@ -41,10 +44,9 @@ const DEFAULT_PORT = MOCK_DEFAULTS.port
 const HIGHEST_PORT = 65535
 const HIGHEST_DELAY_MS = 60_000
 const HIGHEST_PERCENT = 100
-const HIGHEST_STATUS = 599
-const LOG_LIMIT = 500
+export const LOG_LIMIT = 500
 const REFRESH_DELAY_MS = 250
-const SAVE_DELAY_MS = 400
+export const SAVE_DELAY_MS = 400
 const HEADER_SEPARATOR = ':'
 const STOPPED = { running: false, address: '', log: [] }
 
@@ -123,17 +125,13 @@ const mock = () => useMockStore.getState()
 const patch = (changes) => useMockStore.setState(changes)
 const app = () => useAppStore.getState()
 
-const wholeNumber = (text, highest) => Math.min(highest, Math.max(0, Math.trunc(Number(text)) || 0))
+export const toPort = (text) => wholeNumber(text, 0, HIGHEST_PORT)
 
-export const toPort = (text) => wholeNumber(text, HIGHEST_PORT)
+export const toDelayMs = (text) => wholeNumber(text, 0, HIGHEST_DELAY_MS)
 
-export const toDelayMs = (text) => wholeNumber(text, HIGHEST_DELAY_MS)
+export const toPercent = (text) => wholeNumber(text, 0, HIGHEST_PERCENT)
 
-export const toPercent = (text) => wholeNumber(text, HIGHEST_PERCENT)
-
-export const toStatus = (text) => wholeNumber(text, HIGHEST_STATUS)
-
-export const toCount = (text) => wholeNumber(text, Number.MAX_SAFE_INTEGER)
+export const toStatus = (text) => wholeNumber(text, 0, STATUS_MAX)
 
 export const headersToText = (headers) => headers.map(({ key, value }) => `${key}${HEADER_SEPARATOR} ${value}`).join('\n')
 

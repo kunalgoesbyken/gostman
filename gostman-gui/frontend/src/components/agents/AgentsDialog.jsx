@@ -19,9 +19,9 @@ import { formatList } from "../../lib/i18n/format"
 import { shownUrl } from "../../lib/shownUrl"
 import { useAppStore } from "../../store/appStore"
 import { HOVER_FILL, LINK_BUTTON, RowButton } from "../ui/interactive"
+import { NO_VARIABLES } from "../../lib/variables/placeholders"
 
 const WINDOW = MODELESS_WINDOWS.agents
-const NO_VARIABLES = new Map()
 const NAMES_SHOWN = 5
 const REQUESTS_SHOWN = 20
 

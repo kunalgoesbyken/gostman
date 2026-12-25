@@ -1,9 +1,8 @@
-import { BinaryValue, ExtensionValue, MAX_DEPTH, checkCount, readBigInt } from './values'
+import { BinaryValue, ExtensionValue, MAX_DEPTH, UINT32_RANGE, checkCount, readBigInt } from './values'
+import { SECOND_MS } from '../time'
 
 const TIMESTAMP_EXTENSION = -1
-const MS_PER_SECOND = 1000
 const NANOS_PER_MS = 1000000
-const UINT32_RANGE = 4294967296
 
 class Reader {
   constructor(bytes) {
@@ -42,16 +41,16 @@ function readExtension(reader, size) {
 
 function timestamp(data) {
   const view = new DataView(data.buffer, data.byteOffset, data.byteLength)
-  if (data.length === 4) return new Date(view.getUint32(0) * MS_PER_SECOND).toISOString()
+  if (data.length === 4) return new Date(view.getUint32(0) * SECOND_MS).toISOString()
   if (data.length === 8) {
     const packed = view.getBigUint64(0)
     const nanos = Number(packed >> 34n)
     const seconds = Number(packed & 0x3ffffffffn)
-    return new Date(seconds * MS_PER_SECOND + Math.floor(nanos / NANOS_PER_MS)).toISOString()
+    return new Date(seconds * SECOND_MS + Math.floor(nanos / NANOS_PER_MS)).toISOString()
   }
   if (data.length === 12) {
     const seconds = Number(view.getBigInt64(4))
-    return new Date(seconds * MS_PER_SECOND + Math.floor(view.getUint32(0) / NANOS_PER_MS)).toISOString()
+    return new Date(seconds * SECOND_MS + Math.floor(view.getUint32(0) / NANOS_PER_MS)).toISOString()
   }
   return new ExtensionValue(TIMESTAMP_EXTENSION, data)
 }
