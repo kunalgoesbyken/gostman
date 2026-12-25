@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { omit } from '../dataUtils'
 
 export const useSaveHealth = create(() => ({ failures: {} }))
 
@@ -27,8 +28,7 @@ export function reportSaveFailure(key, reason) {
 export function clearSaveFailure(key) {
   if (!hasSaveFailure(key)) return
   const { failures } = useSaveHealth.getState()
-  const { [key]: cleared, ...rest } = failures
-  useSaveHealth.setState({ failures: rest })
+  useSaveHealth.setState({ failures: omit(failures, key) })
 }
 
 export function registerRetry(key, retry) {

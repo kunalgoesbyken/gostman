@@ -8,7 +8,7 @@ import { AUTH_API_KEY, AUTH_BASIC, AUTH_BEARER, AUTH_OAUTH2 } from './request/re
 import { usableLinks } from './request/links'
 import {
   PROTOCOL_GRAPHQL, PROTOCOL_GRPC, PROTOCOL_HTTP, PROTOCOL_SOCKET,
-  curlExample, fieldValue, fileNameOf, graphqlPayload, protocolOf, readRequest, sentFields, sentHeaders, sentParams,
+  curlExample, fieldValue, fileNameOf, protocolOf, readRequest, sentFields, sentHeaders, sentParams,
   variablesUsed,
 } from './docs/describe'
 import { formatJSON } from './docs/json'

@@ -1,6 +1,6 @@
 const ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
 const RESERVED = /[&<>"']/g
-const UNPRINTABLE = /[\x00-\x08\x0B\x0C\x0E-\x1F\x7F-\x9F]/g
+const UNPRINTABLE = /(?![\t\n\r])\p{Cc}/gu
 const NOT_SLUG = /[^a-z0-9]+/g
 const MAX_SLUG_LENGTH = 60
 const HIGH_SURROGATE_START = 0xd800

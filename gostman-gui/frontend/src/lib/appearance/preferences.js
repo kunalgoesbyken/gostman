@@ -3,7 +3,7 @@ import { ACCENT_PROPERTIES, CUSTOM_ACCENT, accentProperties } from './accent.js'
 import { sanitizeOverrides } from '../shell/chords.js'
 import { isHexColor } from './color.js'
 import { INTERFACE_BASIC, INTERFACE_FULL, INTERFACE_MODES } from './interfaceModes.js'
-import { isPlainObject, parseJSON } from '../dataUtils.js'
+import { isPlainObject, omit, parseJSON } from '../dataUtils.js'
 import { FONT_SLOTS, applyFont } from './fonts.js'
 import { LANGUAGE_VALUES, SYSTEM_LANGUAGE } from '../i18n/languages.js'
 import { AUTHOR_LIMIT } from '../request/notes.js'
@@ -169,8 +169,7 @@ const readPreferences = () => parseJSON(readStored(STORAGE_KEY) ?? '', null)
 
 function withCurrentDefaults(stored) {
   if (!isPlainObject(stored) || stored.version === SCHEMA_VERSION || stored.historyEntries !== FIRST_HISTORY_DEFAULT) return stored
-  const { historyEntries, ...rest } = stored
-  return rest
+  return omit(stored, 'historyEntries')
 }
 
 const writePreferences = (preferences) => writeStored(STORAGE_KEY, JSON.stringify({ version: SCHEMA_VERSION, ...preferences }))

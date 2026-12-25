@@ -45,6 +45,7 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - AWS Signature V4, OAuth 1.0, Akamai EdgeGrid and Hawk stop with a message that names the empty fields when only some of them are filled in, or when OAuth 1.0 cannot sign with its private key. Before, the request went out unsigned and the server just answered 401 or 403.
 - Importing `curl --digest -u user:pass` or `--ntlm -u user:pass` gives Digest or NTLM auth instead of Basic, in any order of the flags.
 - Exporting to Bruno no longer overwrites a file when a request or folder is called `folder`, `collection`, `environments` or `node_modules`. A number is added to its name.
+- Switching the export format while a file was still being built no longer leaves Save disabled.
 
 ### Changed
 

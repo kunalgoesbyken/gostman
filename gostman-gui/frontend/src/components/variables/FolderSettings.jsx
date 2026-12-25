@@ -11,7 +11,7 @@ import { FORM_COLUMN, Notice, Panel, PanelBody, Toolbar } from "../ui/panel"
 import { NotesPanel } from "../request/NotesPanel"
 import { CommentsPanel } from "../comments/CommentsPanel"
 import { LastChangeLine } from "../git/LastChangeLine"
-import { TARGET_FOLDER, useCommentsStore, useOpenThreadCount } from "../../lib/comments/commentsSession"
+import { TARGET_FOLDER, useCommentsStore } from "../../lib/comments/commentsSession"
 import { SegmentedControl } from "../ui/segmented"
 import { OverflowTabsList, Tabs, TabsContent } from "../ui/tabs"
 import { AuthPanel } from "../auth/AuthPanel"
@@ -313,7 +313,6 @@ export function FolderSettings({ backend, onTestProxy, git, comments, scope, Edi
   const note = tabNote(tab)
   const isSupported = useCommentsStore((state) => state.supported)
   const hasComments = isSupported && Boolean(comments) && Boolean(scope.folderId)
-  const openThreads = useOpenThreadCount(TARGET_FOLDER, scope.folderId)
 
   useEffect(() => {
     if (!source) onClose()

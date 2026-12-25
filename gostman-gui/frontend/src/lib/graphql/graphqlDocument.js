@@ -5,7 +5,6 @@ import {
 } from './graphqlModel'
 
 const FRAGMENT_PREFIX = '...'
-const NO_VARIABLES = '{}'
 const JSON_INDENT = 2
 
 export const fragmentSegment = (typeName) => `${FRAGMENT_PREFIX}${typeName}`

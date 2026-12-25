@@ -157,11 +157,6 @@ export function createMonitorActions(backend, { execute }) {
     return { results, planned: results.length, outcome: run?.status === 'passed' ? 'passed' : 'failed' }
   }
 
-  async function loadHistory(monitorId) {
-    const records = await history.runs(scopeOf())
-    return records.filter((record) => record.monitor === monitorId).sort((first, second) => (first.id < second.id ? -1 : 1))
-  }
-
   async function announce(monitor, record, previous) {
     const event = eventFor(record.passed, previous?.passed === false)
     const repeatedFailure = event === EVENT_FAILED && previous?.passed === false

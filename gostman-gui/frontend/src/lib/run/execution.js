@@ -362,110 +362,105 @@ function createScriptSender(backend, state, trace, givenEnvironmentId) {
   return send
 }
 
+const stopWith = (runs, request, message, kind = CONFIG_ERROR) => ({
+  auth: request.auth,
+  response: failureResponse(kind, message),
+  tests: report(runs),
+  extraction: null,
+})
+
+const cancelledWith = (runs, request) => stopWith(runs, request, EXECUTION_TEXT.cancelled, CANCELLED_ERROR)
+
 export function createExecutor(backend, { state, boundWaits = false }) {
   const checkContract = createContractChecker(backend)
   const sentAs = boundWaits ? withBoundedWait : (request) => request
 
-  const perform = async (original, sendId, runs, trace, prompts, signal, onProgress) => {
-    const stop = (request, message, kind = CONFIG_ERROR) => ({
-      auth: request.auth,
-      response: failureResponse(kind, message),
-      tests: report(runs),
-      extraction: null,
-    })
-    const cancelled = (request) => stop(request, EXECUTION_TEXT.cancelled, CANCELLED_ERROR)
-
-    const lineage = lineageOf(state(), original.folderId)
-    const resolved = await resolveRequest(backend, state, original, lineage, trace, prompts)
-    if (resolved.failure) return stop(resolved.failure.request, resolved.failure.message, resolved.failure.kind)
-    let request = resolved.request
-    if (signal.aborted) return cancelled(request)
-    const { referenced } = resolved
-    const context = { backend, state, send: createScriptSender(backend, state, trace, original.givenEnvironmentId), trace, referenced, timeoutMs: lineage[0]?.settings.scriptTimeoutMs, signal }
-
-    const inherited = layersOf(lineage)
-    const preRequestSteps = preSteps(lineage, request)
-    const modules = await loadModules(backend, [...preRequestSteps, ...postSteps(lineage, request)])
-
-    for (const step of preRequestSteps) {
-      const pre = await runStage(step.label, { script: step.script, request: requestSubject(request, inherited), modules }, request, context)
+  const runPreSteps = async (job, steps, request) => {
+    const { original, runs, signal, context, inherited, modules } = job
+    let current = request
+    for (const step of steps) {
+      const pre = await runStage(step.label, { script: step.script, request: requestSubject(current, inherited), modules }, current, context)
       runs.push(pre)
-      if (signal.aborted) return cancelled(request)
-      request = withoutGiven(request, writtenNames(pre.writes))
-      if (pre.error) return stop(request, pre.error, SCRIPT_ERROR)
-      if (holdsBack(pre.flow)) return { ...stop(request, reasonFor(pre.flow)), skipped: reasonFor(pre.flow) }
-      request = applyRequestEdits(request, pre.request, inherited)
-      if (addsFileReads(original, request)) return stop(request, EXECUTION_TEXT.scriptFileReads, SCRIPT_ERROR)
+      if (signal.aborted) return { outcome: cancelledWith(runs, current) }
+      current = withoutGiven(current, writtenNames(pre.writes))
+      if (pre.error) return { outcome: stopWith(runs, current, pre.error, SCRIPT_ERROR) }
+      if (holdsBack(pre.flow)) return { outcome: { ...stopWith(runs, current, reasonFor(pre.flow)), skipped: reasonFor(pre.flow) } }
+      current = applyRequestEdits(current, pre.request, inherited)
+      if (addsFileReads(original, current)) return { outcome: stopWith(runs, current, EXECUTION_TEXT.scriptFileReads, SCRIPT_ERROR) }
     }
+    return { request: current }
+  }
 
-    const late = await withAskedValues(state, request, referenced, prompts)
-    if (late === null) return stop(request, EXECUTION_TEXT.promptDeclined, CANCELLED_ERROR)
-    if (signal.aborted) return cancelled(request)
-    request = late
-    const scriptedProblems = preRequestSteps.length > 0 ? requestVariableProblems(state, request, referenced) : []
-    if (scriptedProblems.length > 0) return stop(request, blockedMessage(scriptedProblems))
-
+  const sendWithAuth = async (job, request) => {
+    const { original, sendId, runs, signal, onProgress, lineage, referenced } = job
     let renewal
     try {
       renewal = await renewAuth(backend, state, request, lineage, variablesText(state, request, referenced))
     } catch (error) {
-      return stop(request, error.message, authFailureKind(error))
+      return { outcome: stopWith(runs, request, error.message, authFailureKind(error)) }
     }
-    if (signal.aborted) return cancelled(request)
-    request = renewal.request
+    if (signal.aborted) return { outcome: cancelledWith(runs, request) }
+    let current = renewal.request
     let { outgoing } = renewal
 
-    if (isLocalCommand(outgoing) && needsApproval(backend, outgoing, variablesText(state, outgoing))) return stop(request, LOCAL_COMMAND_TEXT.notApproved)
+    if (isLocalCommand(outgoing) && needsApproval(backend, outgoing, variablesText(state, outgoing))) return { outcome: stopWith(runs, current, LOCAL_COMMAND_TEXT.notApproved) }
 
-    const server = serverOf(outgoing.url, variablesText(state, request, referenced))
+    const server = serverOf(outgoing.url, variablesText(state, current, referenced))
     const isUnverified = Boolean(original.unverifiedServer) && server === original.unverifiedServer
     const exchange = async (target) => {
       const transmitted = isUnverified ? withoutVerification(target, server) : target
-      const transmit = () => transportFor(backend, target, onProgress)(sendId, sentAs(withInheritance(state(), transmitted)), variablesText(state, request, referenced), state().cookies)
-      const received = await trace.timed(exchangeEntry(ENTRY_KINDS.REQUEST, target), transmit)
+      const transmit = () => transportFor(backend, target, onProgress)(sendId, sentAs(withInheritance(state(), transmitted)), variablesText(state, current, referenced), state().cookies)
+      const received = await job.trace.timed(exchangeEntry(ENTRY_KINDS.REQUEST, target), transmit)
       if (!target.options?.discardCookies) state().storeCookies(received.cookies || [])
       return received
     }
     let response = await exchange(outgoing)
     let isTokenNew = renewal.isRenewed
-    const isSameEnvironment = () => (environmentFor(state(), request)?.id || '') === renewal.environmentId
+    const isSameEnvironment = () => (environmentFor(state(), current)?.id || '') === renewal.environmentId
     if (!isTokenNew && isSameEnvironment() && isPlainSend(outgoing) && isRefusedToken(outgoing, response)) {
       try {
         const refused = sentToken(outgoing.auth.oauth2)
         const renewWithoutRepeating = (api, unsent, variables, environmentId) => withRenewedToken(api, unsent, variables, environmentId, refused)
-        renewal = await renewAuth(backend, state, request, lineageOf(state(), original.folderId), variablesText(state, request, referenced), renewWithoutRepeating)
+        renewal = await renewAuth(backend, state, current, lineageOf(state(), original.folderId), variablesText(state, current, referenced), renewWithoutRepeating)
       } catch (error) {
-        return stop(request, error.message, authFailureKind(error))
+        return { outcome: stopWith(runs, current, error.message, authFailureKind(error)) }
       }
-      if (signal.aborted) return cancelled(request)
+      if (signal.aborted) return { outcome: cancelledWith(runs, current) }
       if (isSameEnvironment()) {
-        request = renewal.request
+        current = renewal.request
         outgoing = renewal.outgoing
         isTokenNew = true
         response = await exchange(outgoing)
       }
     }
-    let contractRun = null
-    const extraction = response.incomplete ? null : await applyExtractors(state, request, response)
-    if (extraction?.error) runs.push(extractionRun(extraction))
-    request = withoutGiven(request, writtenNames(extraction?.written))
+    return { request: current, outgoing, response, isTokenNew, server, isUnverified }
+  }
 
+  const runPostSteps = async (job, request, response) => {
+    const { runs, signal, lineage, context, inherited, modules } = job
+    let current = request
+    let contractRun = null
     if (isUsableResponse(response) && !(signal.aborted && response.incomplete)) {
-      for (const step of postSteps(lineage, request)) {
+      for (const step of postSteps(lineage, current)) {
         const post = await runStage(step.label, {
           script: response.incomplete ? '' : step.script,
           assertions: step.assertions,
-          request: requestSubject(request, inherited),
+          request: requestSubject(current, inherited),
           response: responseSubject(response),
           modules,
-        }, request, context)
+        }, current, context)
         runs.push(post)
-        request = withoutGiven(request, writtenNames(post.writes))
+        current = withoutGiven(current, writtenNames(post.writes))
       }
-      contractRun = await checkContract(linkFor(state().specLinks, lineage), request, response)
+      contractRun = await checkContract(linkFor(state().specLinks, lineage), current, response)
       runs.push(contractRun)
       runs.push(outputRun(response))
     }
+    return { request: current, contractRun }
+  }
+
+  const outcomeOf = (job, { request, outgoing, response, extraction, contractRun, isTokenNew, server, isUnverified }) => {
+    const { runs, lineage, referenced } = job
     const layers = resolveLayers(scopeLayers(state(), request, referenced))
     const used = usedVariableNames([withoutBodyComments(request), lineage.map(({ settings }) => settings)])
     const requiredEmpty = emptyRequiredNames(layers, used)
@@ -473,6 +468,43 @@ export function createExecutor(backend, { state, boundWaits = false }) {
     const resolvedUrl = shownUrl(response.url, layers, outgoing.auth)
     const environment = environmentFor(state(), request)?.name ?? ''
     return { auth: request.auth, response: { ...withSentRequest(response, { resolved: layers, auth: outgoing.auth, environment }), ...(requiredEmpty.length > 0 && { requiredEmpty }), ...(emptySecrets.length > 0 && { emptySecrets }), ...(isTokenNew && { tokenRenewed: true }) }, tests: report(runs), extraction, resolvedUrl, operation: contractRun?.operation || '', spec: contractRun?.spec || '', sent: { request: outgoing, variables: variablesText(state, request, referenced), server, isUnverified } }
+  }
+
+  const perform = async (original, sendId, runs, trace, prompts, signal, onProgress) => {
+    const lineage = lineageOf(state(), original.folderId)
+    const resolved = await resolveRequest(backend, state, original, lineage, trace, prompts)
+    if (resolved.failure) return stopWith(runs, resolved.failure.request, resolved.failure.message, resolved.failure.kind)
+    let request = resolved.request
+    if (signal.aborted) return cancelledWith(runs, request)
+    const { referenced } = resolved
+    const context = { backend, state, send: createScriptSender(backend, state, trace, original.givenEnvironmentId), trace, referenced, timeoutMs: lineage[0]?.settings.scriptTimeoutMs, signal }
+
+    const inherited = layersOf(lineage)
+    const preRequestSteps = preSteps(lineage, request)
+    const modules = await loadModules(backend, [...preRequestSteps, ...postSteps(lineage, request)])
+    const job = { original, sendId, runs, trace, signal, onProgress, lineage, referenced, context, inherited, modules }
+
+    const scripted = await runPreSteps(job, preRequestSteps, request)
+    if (scripted.outcome) return scripted.outcome
+    request = scripted.request
+
+    const late = await withAskedValues(state, request, referenced, prompts)
+    if (late === null) return stopWith(runs, request, EXECUTION_TEXT.promptDeclined, CANCELLED_ERROR)
+    if (signal.aborted) return cancelledWith(runs, request)
+    request = late
+    const scriptedProblems = preRequestSteps.length > 0 ? requestVariableProblems(state, request, referenced) : []
+    if (scriptedProblems.length > 0) return stopWith(runs, request, blockedMessage(scriptedProblems))
+
+    const sent = await sendWithAuth(job, request)
+    if (sent.outcome) return sent.outcome
+    const { response } = sent
+    request = sent.request
+    const extraction = response.incomplete ? null : await applyExtractors(state, request, response)
+    if (extraction?.error) runs.push(extractionRun(extraction))
+    request = withoutGiven(request, writtenNames(extraction?.written))
+
+    const posted = await runPostSteps(job, request, response)
+    return outcomeOf(job, { ...sent, request: posted.request, extraction, contractRun: posted.contractRun })
   }
 
   return async function execute(original, sendId, prompts = askEveryTime, onProgress = null) {

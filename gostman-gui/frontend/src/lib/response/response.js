@@ -8,7 +8,7 @@ import { ERROR_TITLES_TEXT } from './responseText'
 const ENCODING_BASE64 = 'base64'
 const FALLBACK_MIME = 'application/octet-stream'
 const FALLBACK_FILE_NAME = 'response'
-const UNSAFE_FILE_NAME_CHARACTERS = /[\/:*?"<>|]/g
+const UNSAFE_FILE_NAME_CHARACTERS = /[/:*?"<>|]/g
 const JSON_START = /^\s*[[{]/
 const JSON_TYPE = 'application/json'
 const JSON_LABEL = 'json'

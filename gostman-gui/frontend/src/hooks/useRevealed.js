@@ -1,10 +1,8 @@
-import { useEffect, useState } from "react"
+import { useState } from "react"
 
 export function useRevealed(current) {
   const [revealed, setRevealed] = useState([])
   const shown = revealed.includes(current) ? revealed : [...revealed, current]
-  useEffect(() => {
-    setRevealed((list) => (list.includes(current) ? list : [...list, current]))
-  }, [current])
+  if (shown !== revealed) setRevealed(shown)
   return shown
 }

@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { textToBase64 } from '../base64'
+import { omit } from '../dataUtils'
 import { DIALOG_TEXT } from '../shell/dialogText'
 import { MOCK_TEXT } from './mockText'
 import { usableLinks } from '../request/links'
@@ -150,7 +151,7 @@ const toSource = ({ id, name, method, url, examples }) => ({ id, name, method, u
 
 const sourcesInScope = () => requestsInScope().map(toSource)
 
-const signatureWithoutOpenState = ({ isOpen, ...folder }) => JSON.stringify(folder)
+const signatureWithoutOpenState = (folder) => JSON.stringify(omit(folder, 'isOpen'))
 
 const sameFolder = (folder, other) => folder === other || signatureWithoutOpenState(folder) === signatureWithoutOpenState(other)
 

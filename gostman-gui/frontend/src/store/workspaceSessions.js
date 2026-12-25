@@ -1,3 +1,4 @@
+import { omit } from '../lib/dataUtils'
 import { requestAfterPast } from '../lib/response/pastRequest'
 
 const MAX_SESSIONS = 12
@@ -27,8 +28,7 @@ export function enterWorkspace(state, status, freshSession) {
 }
 
 export function leaveWorkspace(state, path) {
-  const { [path]: dropped, ...kept } = state.workspaceSessions
-  return { workspaceSessions: kept }
+  return { workspaceSessions: omit(state.workspaceSessions, path) }
 }
 
 export function persistableSessions(sessions, persistableTab) {

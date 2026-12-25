@@ -1,4 +1,4 @@
-import { isPlainObject, parseJSON } from '../dataUtils'
+import { isPlainObject } from '../dataUtils'
 import { FLOW_ENGINE_TEXT as TEXT } from './flowsText'
 import { queryJson } from '../json/jsonPath'
 import { substitutePlaceholders, variableMap } from '../variables/placeholders'

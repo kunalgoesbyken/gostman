@@ -238,6 +238,50 @@ const selectSignIn = (tabId) => (state) => state.tabs.find((tab) => tab.id === t
 
 const isUntouched = (argumentsText, item) => isBlankMessage(argumentsText) || argumentsText === item?.skeleton
 
+const isLoadedCatalog = (catalog) => Boolean(catalog?.tools)
+
+function CatalogToolbar({ catalog, isLocal, signIn, findings, showsChecks, showsInstructions, onToggleChecks, onToggleInstructions, onSignIn, onLoadCatalog }) {
+  const isLoaded = isLoadedCatalog(catalog)
+  const serverSummary = isLoaded ? MCP_TEXT.serverLabel(catalog) : MCP_TEXT.notLoaded
+  return (
+    <Toolbar className={STACKED_TOOLBAR}>
+      <ToolbarSummary label={MCP_TEXT.server} title={serverSummary}>{serverSummary}</ToolbarSummary>
+      {isLoaded && catalog.instructions && (
+        <Button variant="outline" size="sm" aria-pressed={showsInstructions} title={MCP_TEXT.instructionsHint} onClick={onToggleInstructions}>
+          {MCP_TEXT.instructions}
+        </Button>
+      )}
+      {isLoaded && (
+        <Button variant="outline" size="sm" aria-pressed={showsChecks} title={MCP_TEXT.checksHint} onClick={onToggleChecks}>
+          {MCP_TEXT.checks}
+          <span className={cn("ms-1 font-mono", findings.length > 0 ? "text-warning" : "text-muted-foreground")}>{findings.length}</span>
+        </Button>
+      )}
+      {!isLocal && (
+        <Button variant="outline" size="sm" disabled={Boolean(signIn?.running)} title={MCP_TEXT.signInHint} onClick={onSignIn}>
+          {signIn?.running ? MCP_TEXT.signingIn : MCP_TEXT.signIn}
+        </Button>
+      )}
+      <Button variant="outline" size="sm" disabled={Boolean(catalog?.loading)} onClick={onLoadCatalog}>
+        {isLoaded ? MCP_TEXT.reload : MCP_TEXT.load}
+      </Button>
+    </Toolbar>
+  )
+}
+
+function CatalogNotices({ catalog, isLocal, signIn, findings, showsChecks, showsInstructions, onSignIn, onCloseSignIn, onAcceptTools }) {
+  const isLoaded = isLoadedCatalog(catalog)
+  return (
+    <div className="max-h-[60%] min-h-0 overflow-y-auto">
+      <CatalogNotice catalog={catalog} isLocal={isLocal} />
+      {signIn && <SignInTimeline auth={signIn} onClose={onCloseSignIn} onRetry={onSignIn} />}
+      {catalog?.changes && <ToolChanges changes={catalog.changes} onAccept={onAcceptTools} />}
+      {isLoaded && showsChecks && <Findings catalog={catalog} findings={findings} />}
+      {isLoaded && showsInstructions && catalog.instructions && <Instructions text={catalog.instructions} />}
+    </div>
+  )
+}
+
 export function McpPanel({ tabId, request, catalog, editorPath, onUpdateRequest, onLoadCatalog, onAcceptTools, onSignIn, onCloseSignIn, EditorComponent }) {
   const { mcpTool, mcpArguments } = request
   const operation = mcpOperation(request)
@@ -247,12 +291,11 @@ export function McpPanel({ tabId, request, catalog, editorPath, onUpdateRequest,
   const signIn = useAppStore(selectSignIn(tabId))
   const isLocal = isLocalCommand(request)
 
-  const isLoaded = Boolean(catalog?.tools)
+  const isLoaded = isLoadedCatalog(catalog)
   const items = itemsFor(catalog, operation)
-  const selected = useMemo(() => (items ? findTool(items, mcpTool) : undefined), [items, mcpTool])
+  const selected = items ? findTool(items, mcpTool) : undefined
   const findings = useMemo(() => (isLoaded ? checkCatalog(catalog) : []), [isLoaded, catalog])
   const operationHint = operation === MCP_READ_RESOURCE ? MCP_TEXT.readHint : !namesItem(operation) && MCP_TEXT.noInput
-  const serverSummary = isLoaded ? MCP_TEXT.serverLabel(catalog) : MCP_TEXT.notLoaded
 
   const chooseOperation = (next) => {
     if (next === operation) return
@@ -269,35 +312,29 @@ export function McpPanel({ tabId, request, catalog, editorPath, onUpdateRequest,
 
   return (
     <Panel className="relative">
-      <Toolbar className={STACKED_TOOLBAR}>
-        <ToolbarSummary label={MCP_TEXT.server} title={serverSummary}>{serverSummary}</ToolbarSummary>
-        {isLoaded && catalog.instructions && (
-          <Button variant="outline" size="sm" aria-pressed={showsInstructions} title={MCP_TEXT.instructionsHint} onClick={() => setShowsInstructions(!showsInstructions)}>
-            {MCP_TEXT.instructions}
-          </Button>
-        )}
-        {isLoaded && (
-          <Button variant="outline" size="sm" aria-pressed={showsChecks} title={MCP_TEXT.checksHint} onClick={() => setShowsChecks(!showsChecks)}>
-            {MCP_TEXT.checks}
-            <span className={cn("ms-1 font-mono", findings.length > 0 ? "text-warning" : "text-muted-foreground")}>{findings.length}</span>
-          </Button>
-        )}
-        {!isLocal && (
-          <Button variant="outline" size="sm" disabled={Boolean(signIn?.running)} title={MCP_TEXT.signInHint} onClick={onSignIn}>
-            {signIn?.running ? MCP_TEXT.signingIn : MCP_TEXT.signIn}
-          </Button>
-        )}
-        <Button variant="outline" size="sm" disabled={Boolean(catalog?.loading)} onClick={onLoadCatalog}>
-          {isLoaded ? MCP_TEXT.reload : MCP_TEXT.load}
-        </Button>
-      </Toolbar>
-      <div className="max-h-[60%] min-h-0 overflow-y-auto">
-        <CatalogNotice catalog={catalog} isLocal={isLocal} />
-        {signIn && <SignInTimeline auth={signIn} onClose={onCloseSignIn} onRetry={onSignIn} />}
-        {catalog?.changes && <ToolChanges changes={catalog.changes} onAccept={onAcceptTools} />}
-        {isLoaded && showsChecks && <Findings catalog={catalog} findings={findings} />}
-        {isLoaded && showsInstructions && catalog.instructions && <Instructions text={catalog.instructions} />}
-      </div>
+      <CatalogToolbar
+        catalog={catalog}
+        isLocal={isLocal}
+        signIn={signIn}
+        findings={findings}
+        showsChecks={showsChecks}
+        showsInstructions={showsInstructions}
+        onToggleChecks={() => setShowsChecks(!showsChecks)}
+        onToggleInstructions={() => setShowsInstructions(!showsInstructions)}
+        onSignIn={onSignIn}
+        onLoadCatalog={onLoadCatalog}
+      />
+      <CatalogNotices
+        catalog={catalog}
+        isLocal={isLocal}
+        signIn={signIn}
+        findings={findings}
+        showsChecks={showsChecks}
+        showsInstructions={showsInstructions}
+        onSignIn={onSignIn}
+        onCloseSignIn={onCloseSignIn}
+        onAcceptTools={onAcceptTools}
+      />
       <Toolbar>
         <Select value={operation} onChange={(event) => chooseOperation(event.target.value)} aria-label={MCP_TEXT.operation} className="w-auto shrink-0">
           {MCP_OPERATIONS.map((candidate) => <option key={candidate} value={candidate}>{MCP_TEXT.operations[candidate]}</option>)}

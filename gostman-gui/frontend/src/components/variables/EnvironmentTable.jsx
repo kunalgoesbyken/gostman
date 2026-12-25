@@ -54,10 +54,10 @@ const namedIndex = (rows, name) => (name ? rows.findIndex((row) => row.name === 
 
 const draftFor = (rows, name) => (name && namedIndex(rows, name) < 0 ? { ...BLANK_ROW, name } : BLANK_ROW)
 
-function focusFor(rows, name) {
+function focusFor(rows, name, needle) {
   if (!name) return null
   const index = namedIndex(rows, name)
-  return { index: index < 0 ? rows.length : index, field: "value" }
+  return { index: index < 0 ? rows.length : index, field: "value", needle }
 }
 
 const lacksValue = (row, missing) => row.secret && !row.ref && asText(row.value) === "" && missing.includes(row.name)
@@ -99,8 +99,9 @@ function MultilineValue({ text, autoFocus, onBlur, onChange }) {
   const field = useRef(null)
   useEffect(() => {
     if (!autoFocus) return
+    const { value } = field.current
     field.current.focus()
-    field.current.setSelectionRange(text.length, text.length)
+    field.current.setSelectionRange(value.length, value.length)
   }, [autoFocus])
   return (
     <Textarea
@@ -117,20 +118,18 @@ function MultilineValue({ text, autoFocus, onBlur, onChange }) {
 }
 
 function ValueInput({ row, isRevealed, readOnly, autoFocus, onBlur, onChange }) {
-  const addedLine = useRef(false)
+  const [addedLine, setAddedLine] = useState(false)
   const [isGrown, setIsGrown] = useState(false)
   const isHidden = row.secret && !isRevealed
   const text = asText(row.value)
   const hasLines = text.includes(NEWLINE)
-  useEffect(() => {
-    if (hasLines) setIsGrown(true)
-  }, [hasLines])
+  if (hasLines && !isGrown) setIsGrown(true)
   if (readOnly || (isHidden && hasLines)) return <ReadOnlyText text={isHidden ? TEXT.hiddenValue : text} label={TEXT.value} />
-  if (!isHidden && (hasLines || isGrown)) return <MultilineValue text={text} autoFocus={addedLine.current} onBlur={onBlur} onChange={onChange} />
+  if (!isHidden && (hasLines || isGrown)) return <MultilineValue text={text} autoFocus={addedLine} onBlur={onBlur} onChange={onChange} />
   const addLine = (event) => {
     if (event.key !== "Enter" || !event.shiftKey || isHidden || row.name.trim() === "") return
     event.preventDefault()
-    addedLine.current = true
+    setAddedLine(true)
     setIsGrown(true)
     onChange({ value: text + NEWLINE })
   }
@@ -184,9 +183,51 @@ function TypeSelect({ row, onChange }) {
   )
 }
 
+function SecretToggleCell({ row, isDraft, features, onChange }) {
+  if (!features.secret || isDraft || row.ref) return <span />
+  return (
+    <IconButton
+      label={row.secret ? TEXT.notSecret : TEXT.secret}
+      icon={row.secret ? Lock : LockOpen}
+      size="icon-xs"
+      aria-pressed={row.secret}
+      onClick={() => onChange({ secret: !row.secret })}
+      className={row.secret ? "text-primary" : undefined}
+    />
+  )
+}
+
+function ReferenceToggleCell({ row, isDraft, references, onChange }) {
+  if (isDraft) return <span />
+  const toggleReference = () => onChange(row.ref ? { ref: undefined } : { ref: { ...BLANK_REFERENCE, provider: references.connections[0]?.alias ?? "" }, value: "", secret: false })
+  return (
+    <IconButton
+      label={row.ref ? REFERENCE_TEXT.usePlain : REFERENCE_TEXT.useManager}
+      icon={KeyRound}
+      size="icon-xs"
+      aria-pressed={Boolean(row.ref)}
+      onClick={toggleReference}
+      className={row.ref ? "text-primary" : undefined}
+    />
+  )
+}
+
+function OptionsCell({ row, isDraft, isOpen, onToggleOptions }) {
+  if (isDraft || row.ref) return <span />
+  return (
+    <IconButton
+      label={VARIABLES_PANEL_TEXT.fieldOptions}
+      icon={SlidersHorizontal}
+      size="icon-xs"
+      aria-pressed={isOpen}
+      onClick={onToggleOptions}
+      className={hasDetails(row) && !isOpen ? "text-primary" : undefined}
+    />
+  )
+}
+
 function RowCells({ row, isDraft, isRevealed, isOpen, focusField, features, references, onChange, onRemove, onToggleReveal, onToggleOptions, onOpenEditor }) {
   const canReveal = row.secret
-  const toggleReference = () => onChange(row.ref ? { ref: undefined } : { ref: { ...BLANK_REFERENCE, provider: references.connections[0]?.alias ?? "" }, value: "", secret: false })
   const rowRef = useRef(null)
   const isTall = !row.ref && showsLines(row, isRevealed)
   const nameRef = useRef(null)
@@ -218,36 +259,9 @@ function RowCells({ row, isDraft, isRevealed, isOpen, focusField, features, refe
           onClick={onToggleReveal}
         />
       ) : <span />}
-      {features.secret && !isDraft && !row.ref ? (
-        <IconButton
-          label={row.secret ? TEXT.notSecret : TEXT.secret}
-          icon={row.secret ? Lock : LockOpen}
-          size="icon-xs"
-          aria-pressed={row.secret}
-          onClick={() => onChange({ secret: !row.secret })}
-          className={row.secret ? "text-primary" : undefined}
-        />
-      ) : <span />}
-      {references && (!isDraft ? (
-        <IconButton
-          label={row.ref ? REFERENCE_TEXT.usePlain : REFERENCE_TEXT.useManager}
-          icon={KeyRound}
-          size="icon-xs"
-          aria-pressed={Boolean(row.ref)}
-          onClick={toggleReference}
-          className={row.ref ? "text-primary" : undefined}
-        />
-      ) : <span />)}
-      {features.details && (!isDraft && !row.ref ? (
-        <IconButton
-          label={VARIABLES_PANEL_TEXT.fieldOptions}
-          icon={SlidersHorizontal}
-          size="icon-xs"
-          aria-pressed={isOpen}
-          onClick={onToggleOptions}
-          className={hasDetails(row) && !isOpen ? "text-primary" : undefined}
-        />
-      ) : <span />)}
+      <SecretToggleCell row={row} isDraft={isDraft} features={features} onChange={onChange} />
+      {references && <ReferenceToggleCell row={row} isDraft={isDraft} references={references} onChange={onChange} />}
+      {features.details && <OptionsCell row={row} isDraft={isDraft} isOpen={isOpen} onToggleOptions={onToggleOptions} />}
       {!features.readOnly && !isDraft ? <IconButton label={TEXT.removeRow} icon={X} size="icon-xs" onClick={onRemove} /> : <span />}
     </div>
   )
@@ -346,21 +360,23 @@ export function EnvironmentTable({ rows, query, features, secrets, draftName = "
   const references = secrets && features.references ? { secrets, connections, kinds, isLoaded } : null
   const [revealed, setRevealed] = useState(() => new Set())
   const [draft, setDraft] = useState(() => draftFor(rows, draftName))
-  const [focus, setFocus] = useState(() => focusFor(rows, draftName))
   const [editing, setEditing] = useState(null)
   const [openAt, setOpenAt] = useState(NONE_OPEN)
   const needle = query.trim().toLowerCase()
+  const [focus, setFocus] = useState(() => focusFor(rows, draftName, needle))
   const visible = useMemo(
     () => rows.map((row, index) => ({ row: lacksValue(row, missing) ? { ...row, noValue: true } : row, index })).filter(({ row }) => !needle || matches(row, needle)),
     [rows, needle, missing]
   )
 
-  useEffect(() => {
+  const consumeFocus = () => {
     if (focus) setFocus(null)
-  }, [focus])
+  }
+
+  const focusFieldAt = (index) => (focus?.index === index && focus.needle === needle ? focus.field : null)
 
   const addRow = (patch) => {
-    setFocus({ index: rows.length, field: Object.keys(patch)[0] })
+    setFocus({ index: rows.length, field: Object.keys(patch)[0], needle })
     setDraft(BLANK_ROW)
     onChange([...rows, { ...draft, ...patch }])
   }
@@ -372,7 +388,7 @@ export function EnvironmentTable({ rows, query, features, secrets, draftName = "
 
   const override = (entry) => {
     const { name, value, secret, ref } = entry
-    setFocus({ index: rows.length, field: "value" })
+    setFocus({ index: rows.length, field: "value", needle })
     onChange([...rows, { name, value, secret, enabled: true, ...(ref && { ref }), ...detailsOf(entry) }])
   }
 
@@ -384,7 +400,7 @@ export function EnvironmentTable({ rows, query, features, secrets, draftName = "
   })
 
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto">
+    <div onFocus={consumeFocus} className="min-h-0 flex-1 overflow-y-auto">
       {!features.readOnly && rows.some(isUnnamed) && <Notice tone="warning" role="status">{TEXT.unnamedRows}</Notice>}
       <div className={cn(columnsOf(references, features), "h-7 border-b border-border")}>
         <span />
@@ -411,7 +427,7 @@ export function EnvironmentTable({ rows, query, features, secrets, draftName = "
           row={row}
           isRevealed={revealed.has(index)}
           isOpen={openAt === index}
-          focusField={focus?.index === index ? focus.field : null}
+          focusField={focusFieldAt(index)}
           features={features}
           references={references}
           onChange={(patch) => edit(index, patch)}
@@ -428,7 +444,7 @@ export function EnvironmentTable({ rows, query, features, secrets, draftName = "
         <Row
           isDraft
           row={draft}
-          focusField={focus?.index === rows.length ? focus.field : null}
+          focusField={focusFieldAt(rows.length)}
           features={features}
           references={references}
           onChange={addRow}

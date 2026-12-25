@@ -111,7 +111,7 @@ function curlBody(request) {
   return build ? build(request) : rawBody(request)
 }
 
-export function graphqlPayload(request) {
+function graphqlPayload(request) {
   const variables = parseJSON(request.graphqlVariables, {})
   return JSON.stringify({ query: request.graphqlQuery, variables: isPlainObject(variables) ? maskJsonNode(variables) : {} }, null, 2)
 }

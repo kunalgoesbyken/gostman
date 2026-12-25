@@ -109,31 +109,31 @@ const toCollection = ({ requests, folders, environments, variables, settings, sh
 )
 
 const NOT_ADAPTED = { adapted: null, notes: [], warnings: [], isAdapting: false }
+const NOT_SETTLED = { ...NOT_ADAPTED, format: null, data: null, importer: null }
 
 function useAdaptedScripts(format, data, importer) {
-  const [state, setState] = useState(NOT_ADAPTED)
+  const [settled, setSettled] = useState(NOT_SETTLED)
+  if (!format.adapt && settled !== NOT_SETTLED) setSettled(NOT_SETTLED)
 
   useEffect(() => {
-    if (!format.adapt) {
-      setState(NOT_ADAPTED)
-      return undefined
-    }
+    if (!format.adapt) return undefined
     let isCurrent = true
-    setState((current) => ({ ...current, isAdapting: true }))
+    const settle = (next) => isCurrent && setSettled({ format, data, importer, isAdapting: false, ...next })
     importer.adapt(format.adapt, toCollection(data))
-      .then(({ collection, notes, warnings }) => isCurrent && setState({
+      .then(({ collection, notes, warnings }) => settle({
         adapted: { ...data, requests: collection.requests, folders: collection.folders, settings: collection.settings },
         notes: notes || [],
         warnings: warnings || [],
-        isAdapting: false,
       }))
-      .catch((error) => isCurrent && setState({ adapted: data, notes: [], warnings: [EXPORT_TEXT.adaptFailed(error.message)], isAdapting: false }))
+      .catch((error) => settle({ adapted: data, notes: [], warnings: [EXPORT_TEXT.adaptFailed(error.message)] }))
     return () => {
       isCurrent = false
     }
   }, [format, data, importer])
 
-  return state
+  if (!format.adapt) return NOT_ADAPTED
+  const isSettled = settled.format === format && settled.data === data && settled.importer === importer
+  return isSettled ? settled : { ...settled, isAdapting: true }
 }
 
 function ExportReport({ notes, warnings, tool }) {
@@ -168,22 +168,25 @@ function ExportReport({ notes, warnings, tool }) {
   )
 }
 
+const NOT_BUILT = { format: null, data: null, importer: null, includeSecrets: null, reply: null, error: "" }
+
 function useBackendExport(format, data, importer, includeSecrets) {
-  const [state, setState] = useState({ reply: null, error: "", isBuilding: false })
+  const [settled, setSettled] = useState(NOT_BUILT)
 
   useEffect(() => {
     if (!format.backend) return undefined
     let isCurrent = true
-    setState((current) => ({ ...current, isBuilding: true }))
+    const settle = (next) => isCurrent && setSettled({ format, data, importer, includeSecrets, ...next })
     importer.build(format.backend, toCollection(data), { includeSecrets })
-      .then((reply) => isCurrent && setState({ reply, error: "", isBuilding: false }))
-      .catch((error) => isCurrent && setState({ reply: null, error: error.message, isBuilding: false }))
+      .then((reply) => settle({ reply, error: "" }))
+      .catch((error) => settle({ reply: null, error: error.message }))
     return () => {
       isCurrent = false
     }
   }, [format, data, importer, includeSecrets])
 
-  return state
+  const isSettled = settled.format === format && settled.data === data && settled.importer === importer && settled.includeSecrets === includeSecrets
+  return { reply: settled.reply, error: settled.error, isBuilding: Boolean(format.backend) && !isSettled }
 }
 
 const FORMAT_BRANDS = { postman: "postman", "openapi-json": "openapi", "openapi-yaml": "openapi", bruno: "bruno", curl: "curl" }
@@ -211,7 +214,7 @@ function CollectionPicker({ collections, value, onChange }) {
 }
 
 export function ExportTab({ requests, folders, environments, globals, collectionVariables, variables, variablesFor, settings, sharedOrder, flows = [], importer, scan, onGoToRequest, onSaveFile, onSaveBase64 }) {
-  const formats = useMemo(allFormats, [])
+  const formats = useMemo(() => allFormats(), [])
   const [formatId, setFormatId] = useState(BACKUP_FORMAT)
   const [collectionId, setCollectionId] = useState(ALL_COLLECTIONS)
   const collections = useMemo(() => collectionFolders(folders), [folders])

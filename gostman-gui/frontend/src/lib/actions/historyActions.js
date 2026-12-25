@@ -1,3 +1,4 @@
+import { omit } from '../dataUtils'
 import { normalizeRequest } from '../request/request'
 import { callsOf, compactCall, keptResponseIds, totalCallsOf } from '../response/callHistory'
 import { createKeptResponses } from '../response/keptResponses'
@@ -21,7 +22,8 @@ export function createHistoryActions({ backend, store, tabById }) {
     return saved && historyIdentityOf(normalizeRequest(saved)) === historyIdentityOf(entry) ? saved : null
   }
 
-  const openHistoryEntry = ({ statusCode, noResponse, calls, requestId, ...entry }, call = null) => {
+  const openHistoryEntry = ({ requestId, ...rest }, call = null) => {
+    const entry = omit(rest, 'statusCode', 'noResponse', 'calls')
     const saved = savedRequestOf({ ...entry, requestId })
     if (saved) store().openRequestTab(saved)
     else store().openRequestTab({ ...entry, id: '', timestamp: '' }, { historyId: entry.id })

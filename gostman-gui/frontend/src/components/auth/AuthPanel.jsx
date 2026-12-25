@@ -90,11 +90,14 @@ function SchemeFields({ scheme, auth, onFieldChange }) {
   ))
 }
 
-const FIELDS_BY_TYPE = {
-  [AUTH_BASIC]: BasicFields,
-  [AUTH_BEARER]: BearerFields,
-  [AUTH_API_KEY]: ApiKeyFields,
-  [AUTH_OAUTH2]: OAuthFields,
+function typeFields(type, props) {
+  switch (type) {
+    case AUTH_BASIC: return <BasicFields {...props} />
+    case AUTH_BEARER: return <BearerFields {...props} />
+    case AUTH_API_KEY: return <ApiKeyFields {...props} />
+    case AUTH_OAUTH2: return <OAuthFields {...props} />
+    default: return null
+  }
 }
 
 function typeOptions(inheritance) {
@@ -129,7 +132,7 @@ const isUnusedInheritance = (auth, inheritance) => Boolean(inheritance?.warnsUnu
 export function AuthPanel({ auth, tokenRequest, actions, inheritance, hasLostSecret = false, onChange }) {
   const onFieldChange = (field) => (value) => onChange({ ...auth, [field]: value })
   const scheme = lookup(SCHEMES, auth.type)
-  const TypeFields = lookup(FIELDS_BY_TYPE, auth.type)
+  const fields = typeFields(auth.type, { auth, onFieldChange, tokenRequest, actions })
 
   return (
     <PanelBody className="h-full">
@@ -142,10 +145,10 @@ export function AuthPanel({ auth, tokenRequest, actions, inheritance, hasLostSec
             ))}
           </Select>
         </Field>
-        {TypeFields && <TypeFields auth={auth} onFieldChange={onFieldChange} tokenRequest={tokenRequest} actions={actions} />}
+        {fields}
         {scheme && <SchemeFields scheme={scheme} auth={auth} onFieldChange={onFieldChange} />}
         <p className="pt-1 text-xs text-muted-foreground">
-          {authNote(auth, inheritance, Boolean(TypeFields || scheme))}
+          {authNote(auth, inheritance, Boolean(fields || scheme))}
         </p>
         {isUnusedInheritance(auth, inheritance) && <UnusedInheritance source={inheritance.source} onUse={() => onFieldChange("type")(AUTH_INHERIT)} />}
         {scheme?.note && <p className="text-xs text-muted-foreground">{scheme.note}</p>}

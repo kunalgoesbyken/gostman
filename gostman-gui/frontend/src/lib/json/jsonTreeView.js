@@ -17,6 +17,11 @@ function changed(view) {
   listeners.forEach((listener) => listener())
 }
 
+function adoptState(view, state) {
+  view.state = state
+  changed(view)
+}
+
 const freshTree = (lastLevel) => ({ choice: null, lastLevel, generation: 0, opened: new Map() })
 
 const startState = (era, base, lastLevel) => ({ era, base, lastLevel, trees: new Map() })
@@ -60,8 +65,7 @@ export function useTreeView(owner, scope, setting, base) {
   }, [scope, era])
   useEffect(() => {
     if (!treeView || treeView.state === treeView.view.state) return
-    treeView.view.state = treeView.state
-    changed(treeView.view)
+    adoptState(treeView.view, treeView.state)
   }, [treeView])
   return treeView
 }
@@ -77,7 +81,7 @@ export function useTreeEpoch(treeView, source, isShown, nesting) {
 
 export function chooseDepth({ depth: current, source, treeView: { view, state, base } }, depth) {
   const tree = treeOf(state, source)
-  view.state = {
+  adoptState(view, {
     ...state,
     base,
     trees: withTree(state, source, {
@@ -86,8 +90,7 @@ export function chooseDepth({ depth: current, source, treeView: { view, state, b
       generation: tree.generation + 1,
       opened: new Map(),
     }),
-  }
-  changed(view)
+  })
 }
 
 const releasedFromOldBase = (tree) => (tree.choice === null ? { ...tree, opened: new Map() } : tree)
@@ -96,8 +99,7 @@ export function adoptSetting({ source, treeView: { view, scope, era, state } }, 
   eras.set(scope, { setting, count: era.count })
   const trees = new Map([...state.trees].map(([key, tree]) => [key, releasedFromOldBase(tree)]))
   trees.set(source, { ...treeOf(state, source), choice: null })
-  view.state = { ...state, base: depthOfSetting(setting), trees }
-  changed(view)
+  adoptState(view, { ...state, base: depthOfSetting(setting), trees })
 }
 
 export function setFilterPath({ view }, path) {

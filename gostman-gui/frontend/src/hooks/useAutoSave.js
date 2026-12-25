@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef } from "react"
+import { useLatest } from "./useLatest"
 import { RETRY_AFTER_CHANGE_MS, clearSaveFailure, hasSaveFailure, registerRetry, reportSaveFailure, retryDelay } from "../lib/storage/saveHealth"
 import { messageOf } from "../lib/response/responseError"
 
@@ -7,25 +8,24 @@ const NOT_SAVED = Symbol("not-saved")
 
 export function useAutoSave(name, value, save, delayMs = 0) {
   const saved = useRef(NOT_TRACKED)
-  const latest = useRef(value)
+  const latest = useLatest(value)
   const failures = useRef(0)
   const timer = useRef(0)
   const queue = useRef(Promise.resolve())
   const isLive = useRef(true)
-  const attemptRef = useRef(null)
-  latest.current = value
+  const attemptRef = useLatest(attempt)
 
   const flush = useCallback(() => {
     queue.current = queue.current.then(() => attemptRef.current())
     return queue.current
-  }, [])
+  }, [attemptRef])
 
   const schedule = useCallback((ms) => {
     clearTimeout(timer.current)
     if (isLive.current) timer.current = setTimeout(flush, ms)
   }, [flush])
 
-  attemptRef.current = async () => {
+  async function attempt() {
     const attempted = latest.current
     if (saved.current === attempted) return
     let result
