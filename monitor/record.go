@@ -12,6 +12,7 @@ const (
 	RecordVersion = 1
 	KindRun       = "run"
 	KindFlow      = "flow"
+	passedCode    = 0
 	maxText       = 300
 	edgeSymbols   = "\"'()<>,;"
 )
@@ -49,6 +50,7 @@ type Record struct {
 	Passed      bool           `json:"passed"`
 	ExitCode    int            `json:"exitCode"`
 	Outcome     string         `json:"outcome,omitempty"`
+	Error       string         `json:"error,omitempty"`
 	Summary     runner.Summary `json:"summary"`
 	Requests    []Entry        `json:"requests"`
 }
@@ -137,6 +139,25 @@ func (s Source) entry(result runner.Result) Entry {
 	return entry
 }
 
+func (s Source) passed() bool {
+	return s.ExitCode == passedCode
+}
+
+func (s Source) Failed(startedAt time.Time, err error) Record {
+	return Record{
+		Version:    RecordVersion,
+		ID:         IDFor(startedAt),
+		StartedAt:  startedAt.UTC(),
+		Kind:       s.Kind,
+		Target:     s.Target,
+		DurationMs: time.Since(startedAt).Milliseconds(),
+		Passed:     s.passed(),
+		ExitCode:   s.ExitCode,
+		Error:      s.clean(strings.Join(strings.Fields(err.Error()), " ")),
+		Requests:   []Entry{},
+	}
+}
+
 func (s Source) Record(report runner.Report) Record {
 	record := Record{
 		Version:     RecordVersion,
@@ -146,7 +167,7 @@ func (s Source) Record(report runner.Report) Record {
 		Target:      s.Target,
 		Environment: report.Environment,
 		DurationMs:  report.DurationMs,
-		Passed:      !report.HasFailed(),
+		Passed:      s.passed(),
 		ExitCode:    s.ExitCode,
 		Summary:     report.Summary,
 		Requests:    make([]Entry, 0, len(report.Results)),

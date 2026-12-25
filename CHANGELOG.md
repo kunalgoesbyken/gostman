@@ -35,6 +35,16 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - The Pretty, Raw and Hex switch no longer shrinks to a bare arrow on narrow screens.
 - "Add a variable" in the welcome checklist is ticked when an imported collection brings its own variables.
 - The home page no longer logs React errors while loading.
+- Review comments can be added again. Since 1.34.0 a new comment, a reply, resolve and reopen all failed with "the id and thread must be plain names". Comments saved before still open and keep their order.
+- `gostman fuzz` and `gostman negative` no longer pass when nothing got an answer. They now exit 3 when a request could not be sent (a host that is not allowed, a server that is down), as `run` does, and the JSON says `"passed": false`; before they exited 0. They exit 2 when no request was selected, for example a mistyped `--only`.
+- `gostman negative` reports a request that got no answer in time as a `timeout` finding, as `fuzz` does, instead of counting it as not sent. Requests that were not sent now wait for the `--rate` pause and count toward `--max-requests` too.
+- `gostman run --every` says FAIL, saves the run as failed and posts `run.failed` when `--strict` or `--min-coverage` fails it, as its exit code already did. Before, it said PASS and `--notify-on fail` stayed silent.
+- A monitor run after the first one that cannot start, for example because the flow was removed, is saved and posted as failed with the reason. Before, it only printed a line and the monitor went quiet.
+- A Params row or an API key in the query no longer rewrites the rest of the query. The order, `%20` and parts such as `a=1;b=2` stay as you typed them, and OAuth 1.0 and AWS signatures cover exactly what is sent.
+- AWS Signature V4 sorted query parameters wrongly when one name starts with another, such as `a` and `a-b`, so the server refused the signature.
+- AWS Signature V4, OAuth 1.0, Akamai EdgeGrid and Hawk stop with a message that names the empty fields when only some of them are filled in, or when OAuth 1.0 cannot sign with its private key. Before, the request went out unsigned and the server just answered 401 or 403.
+- Importing `curl --digest -u user:pass` or `--ntlm -u user:pass` gives Digest or NTLM auth instead of Basic, in any order of the flags.
+- Exporting to Bruno no longer overwrites a file when a request or folder is called `folder`, `collection`, `environments` or `node_modules`. A number is added to its name.
 
 ### Changed
 

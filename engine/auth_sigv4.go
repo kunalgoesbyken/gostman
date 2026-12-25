@@ -9,10 +9,18 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/kunalgoesbyken/gostman/locales"
 )
 
 const (
 	AuthAWSV4 = "awsv4"
+
+	sigV4Scheme         = "AWS Signature V4"
+	sigV4LabelAccessKey = "Access key ID"
+	sigV4LabelSecretKey = "Secret access key"
+	sigV4LabelRegion    = "Region"
+	sigV4LabelService   = "Service"
 
 	sigV4Algorithm = "AWS4-HMAC-SHA256"
 	sigV4Date      = "20060102T150405Z"
@@ -39,7 +47,7 @@ type AWSAuth struct {
 	Profile      string `json:"profile"`
 }
 
-func SignAWS(config AWSAuth, request *http.Request, body []byte) {
+func SignAWS(config AWSAuth, request *http.Request, body []byte) error {
 	var headers []pair
 	for name, values := range request.Header {
 		for _, value := range values {
@@ -47,23 +55,27 @@ func SignAWS(config AWSAuth, request *http.Request, body []byte) {
 		}
 	}
 	keep := func(value string) string { return value }
-	for _, header := range signSigV4(config, keep, request.Method, request.URL, headers, body) {
+	signed, err := signSigV4(config, keep, request.Method, request.URL, headers, body)
+	for _, header := range signed {
 		request.Header.Set(header.key, header.value)
 	}
+	return err
 }
 
-func signSigV4(config AWSAuth, substitute func(string) string, method string, target *url.URL, headers []pair, body []byte) []pair {
+func signSigV4(config AWSAuth, substitute func(string) string, method string, target *url.URL, headers []pair, body []byte) ([]pair, error) {
 	accessKey := strings.TrimSpace(substitute(config.AccessKey))
 	secretKey := substitute(config.SecretKey)
-	if accessKey == "" || secretKey == "" {
-		return headers
-	}
 	region := strings.TrimSpace(substitute(config.Region))
 	service := strings.TrimSpace(substitute(config.Service))
-	if region == "" || service == "" {
-		return headers
-	}
 	sessionToken := strings.TrimSpace(substitute(config.SessionToken))
+	profile := strings.TrimSpace(substitute(config.Profile))
+	if region == "" && profile != "" && accessKey != "" && strings.TrimSpace(secretKey) != "" {
+		return headers, locales.Errorf(locales.EngineSigningAwsRegionProfile, locales.Params{"profile": profile})
+	}
+	required := []pair{{sigV4LabelAccessKey, accessKey}, {sigV4LabelSecretKey, secretKey}, {sigV4LabelRegion, region}, {sigV4LabelService, service}}
+	if proceed, err := checkSigning(sigV4Scheme, required, sessionToken, profile); !proceed {
+		return headers, err
+	}
 
 	stamp := clock().UTC().Format(sigV4Date)
 	payloadHash := hexSHA256(body)
@@ -80,7 +92,7 @@ func signSigV4(config AWSAuth, substitute func(string) string, method string, ta
 	canonical := strings.Join([]string{
 		method,
 		canonicalSigV4Path(target, service),
-		canonicalSigV4Query(target),
+		canonicalQuery(queryPairsOf(target.RawQuery)),
 		canonicalHeaders,
 		signedHeaders,
 		payloadHash,
@@ -92,7 +104,7 @@ func signSigV4(config AWSAuth, substitute func(string) string, method string, ta
 	signature := hex.EncodeToString(hmacSHA256(sigV4SigningKey(secretKey, stamp[:sigV4DayLength], region, service), toSign))
 
 	value := sigV4Algorithm + " Credential=" + accessKey + "/" + scope + ", SignedHeaders=" + signedHeaders + ", Signature=" + signature
-	return setHeader(headers, headerAuthorization, value)
+	return setHeader(headers, headerAuthorization, value), nil
 }
 
 func sigV4SigningKey(secretKey, day, region, service string) []byte {
@@ -140,17 +152,6 @@ func canonicalSigV4Path(target *url.URL, service string) string {
 		}
 	}
 	return strings.Join(segments, "/")
-}
-
-func canonicalSigV4Query(target *url.URL) string {
-	var entries []string
-	for key, values := range target.Query() {
-		for _, value := range values {
-			entries = append(entries, percentEncode(key)+"="+percentEncode(value))
-		}
-	}
-	sort.Strings(entries)
-	return strings.Join(entries, "&")
 }
 
 func percentEncode(value string) string {

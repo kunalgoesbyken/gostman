@@ -108,11 +108,11 @@ func (f fuzzing) reaches(outcome fuzz.Report) bool {
 	})
 }
 
-func (f fuzzing) write(out io.Writer, outcome fuzz.Report) error {
+func (f fuzzing) write(out io.Writer, outcome fuzz.Report, passed bool) error {
 	if f.reporter == report.FormatJSON {
 		encoder := json.NewEncoder(out)
 		encoder.SetIndent("", "  ")
-		return encoder.Encode(fuzzDocument{Report: outcome, Seed: f.seed, FailOn: f.failOn, Passed: !f.reaches(outcome)})
+		return encoder.Encode(fuzzDocument{Report: outcome, Seed: f.seed, FailOn: f.failOn, Passed: passed})
 	}
 	for _, found := range outcome.Findings {
 		if _, err := fmt.Fprintf(out, "%-6s %s  %s [%s] %s (status %d)\n", found.Severity, report.Printable(found.Operation), report.Printable(found.Input), found.Rule, report.Printable(found.Message), found.Status); err != nil {
@@ -160,7 +160,11 @@ func fuzzCommand(arguments []string, stdout, stderr *os.File) int {
 	session.Remember(map[string]string{openapi.BaseURLVariable: parsed.baseURL})
 	contract := document.Contract()
 	session.UseContract(&contract)
-	cases := fuzz.Cases(parsed.selected(document.Targets()), parsed.seed, parsed.perOperation)
+	targets := parsed.selected(document.Targets())
+	if len(targets.Operations) == 0 {
+		return complain(stderr, errors.New("no operation to fuzz: the document has none, or --only matched none"))
+	}
+	cases := fuzz.Cases(targets, parsed.seed, parsed.perOperation)
 	ctx, release := interruptContext()
 	defer release()
 	outcome, err := fuzz.Run(ctx, session, cases, fuzz.Options{Rate: parsed.rate, MaxRequests: parsed.maxRequests, Timeout: parsed.timeout}, nil)
@@ -171,11 +175,8 @@ func fuzzCommand(arguments []string, stdout, stderr *os.File) int {
 	for index := range outcome.Findings {
 		outcome.Findings[index].Message = guard.Text(outcome.Findings[index].Message)
 	}
-	code := exitPassed
-	if ctx.Err() != nil || parsed.reaches(outcome) {
-		code = exitFailed
-	}
-	if err := parsed.write(stdout, outcome); err != nil {
+	code := probeCode(ctx.Err() != nil, parsed.reaches(outcome), outcome.Unsent)
+	if err := parsed.write(stdout, outcome, code == exitPassed); err != nil {
 		return outputFailed(stderr, err, code)
 	}
 	return code

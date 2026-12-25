@@ -73,7 +73,9 @@ func (a *amazon) Resolve(ctx context.Context, ref Ref) (string, error) {
 	}
 	request.Header.Set("Content-Type", awsContentType)
 	request.Header.Set("X-Amz-Target", awsTarget)
-	engine.SignAWS(a.auth, request, body)
+	if err := engine.SignAWS(a.auth, request, body); err != nil {
+		return "", err
+	}
 	answer, err := a.gateway.exchange(ctx, request)
 	if err != nil {
 		return "", err

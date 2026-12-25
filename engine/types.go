@@ -149,6 +149,10 @@ const (
 	ErrorInternal    = "internal"
 )
 
+func (r Response) TimedOut() bool {
+	return r.Error == ErrorTimeout
+}
+
 type Response struct {
 	Status       string         `json:"status"`
 	StatusCode   int            `json:"statusCode"`

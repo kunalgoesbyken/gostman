@@ -65,6 +65,10 @@ var curlSwitches = map[string]string{
 	"-g": "globoff", "--globoff": "globoff",
 	"--http1.1": "http1", "--http2": "http2", "--http2-prior-knowledge": "http2",
 	"--negotiate":       "negotiate",
+	"--digest":          "digest",
+	"--ntlm":            "ntlm",
+	"--basic":           "basic",
+	"--anyauth":         "basic",
 	"--proxy-negotiate": "proxy-negotiate", "--proxy-ntlm": "proxy-ntlm",
 }
 
@@ -93,15 +97,15 @@ var curlOtherValueFlags = wordSet(`
 
 var curlOtherSwitches = wordSet(`
 	-a -q -f -0 -4 -6 -j -l -L -M -n -: -N -Z -# -p -J -O -R -S -i -s -2 -3 -1 -B -v -V -k -h
-	--anyauth --append --basic --ca-native --cert-status --compressed --compressed-ssh --create-dirs
-	--crlf --digest --disable --disable-eprt --disable-epsv --disallow-username-in-url
+	--append --ca-native --cert-status --compressed --compressed-ssh --create-dirs
+	--crlf --disable --disable-eprt --disable-epsv --disallow-username-in-url
 	--doh-cert-status --doh-insecure --dump-ca-embed --fail --fail-early --fail-with-body
 	--false-start --follow --form-escape --ftp-create-dirs --ftp-pasv --ftp-pret --ftp-skip-pasv-ip
 	--ftp-ssl --ftp-ssl-ccc --ftp-ssl-control --haproxy-protocol --help --http0.9 --http1.0
 	--http3 --http3-only --ignore-content-length --include --insecure --ipv4 --ipv6
 	--junk-session-cookies --list-only --location --location-trusted --mail-rcpt-allowfails --manual
 	--metalink --mptcp --netrc --netrc-optional --next --alpn --npn --buffer --clobber
-	--keepalive --progress-meter --sessionid --ntlm --ntlm-wb --out-null --parallel
+	--keepalive --progress-meter --sessionid --ntlm-wb --out-null --parallel
 	--parallel-immediate --path-as-is --post301 --post302 --post303 --progress-bar --proxy-anyauth
 	--proxy-basic --proxy-ca-native --proxy-digest --proxy-http2 --proxy-insecure
 	--proxy-ssl-allow-beast --proxy-ssl-auto-client-cert --proxy-tlsv1 --proxytunnel
@@ -128,7 +132,7 @@ type curlCommand struct {
 	asQuery   bool
 	uploads   bool
 	globoff   bool
-	negotiate bool
+	scheme    string
 	proxy     curlProxy
 }
 
@@ -350,8 +354,8 @@ func (c *curlCommand) applySwitch(kind string) {
 		c.request.Method = http.MethodHead
 	case "globoff":
 		c.globoff = true
-	case "negotiate":
-		c.negotiate = true
+	case "negotiate", "digest", "ntlm", "basic":
+		c.scheme = kind
 	case "proxy-negotiate", "proxy-ntlm":
 		c.proxy.apply(kind, "")
 	case "http1":
@@ -398,12 +402,24 @@ func (c *curlCommand) build() (Request, error) {
 	if request.Method == "" {
 		request.Method = c.impliedMethod()
 	}
-	if c.negotiate && (request.Auth.Type == "" || request.Auth.Type == AuthBasic) {
-		request.Auth = NegotiateAuth(request.Auth)
-	}
+	request.Auth = c.userAuth(request.Auth)
 	request.Options.Proxy = c.proxy.setting()
 	request.Headers = encodeRows(c.headers)
 	return request, nil
+}
+
+func (c *curlCommand) userAuth(auth Auth) Auth {
+	switch {
+	case c.scheme == "negotiate" && (auth.Type == "" || auth.Type == AuthBasic):
+		return NegotiateAuth(auth)
+	case auth.Type != AuthBasic:
+		return auth
+	case c.scheme == "digest":
+		auth.Type = AuthDigest
+	case c.scheme == "ntlm":
+		auth.Type = AuthNTLM
+	}
+	return auth
 }
 
 func (c *curlCommand) impliedMethod() string {

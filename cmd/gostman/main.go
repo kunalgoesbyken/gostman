@@ -568,9 +568,11 @@ negative
   body that is truncated, has a field removed, has a field of the wrong type,
   has boundary numbers and long or empty text, or is 1 MB; and SQL, XSS, path
   traversal, header and expression strings in text fields and query
-  parameters. Findings: a 2xx where a rejection was expected, a 5xx, a stack
-  trace or database error in the body, and a payload returned unchanged.
-  Only localhost and the hosts named with --allow-host are contacted.
+  parameters. Findings: a 2xx where a rejection was expected, a 5xx, a
+  timeout, a stack trace or database error in the body, and a payload
+  returned unchanged. Only localhost and the hosts named with --allow-host
+  are contacted. Exit status: 1 for findings, 2 for wrong input or nothing to
+  send, 3 when a request got no response.
   --allow-host <host>   also send to this host (repeatable; a host name, an IP
                         address, a CIDR range or a *.domain pattern)
   --rate <n>            requests per second (default 5)
@@ -591,7 +593,8 @@ fuzz
   and reports 5xx answers, timeouts and responses that break the document's
   response schemas. The same --seed gives the same requests. JSON bodies,
   path, query and header parameters are fuzzed. Only localhost and the hosts
-  named with --allow-host are contacted.
+  named with --allow-host are contacted. Exit status: 1 for findings, 2 for
+  wrong input or no operation selected, 3 when a request got no response.
   --base-url <url>      server to send to (default: the document's first server)
   --seed <n>            random seed (default 1)
   --max <n>             stop after n requests (default 200)

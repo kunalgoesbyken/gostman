@@ -5,12 +5,18 @@ import (
 	"encoding/json"
 	"time"
 
+	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/runner/sandbox"
+	"github.com/kunalgoesbyken/gostman/wait"
 )
 
 const (
 	DefaultNegativeRate     = 5
 	DefaultNegativeRequests = 300
+
+	TimeoutRule     = "timeout"
+	TimeoutSeverity = "medium"
+	TimeoutMessage  = "No answer before the timeout"
 )
 
 type NegativeOptions struct {
@@ -87,7 +93,7 @@ func (s *Session) Negative(ctx context.Context, stored Collection, options Negat
 			if ctx.Err() != nil {
 				return report, ctx.Err()
 			}
-			if report.Sent >= limit {
+			if report.Sent+report.Unsent >= limit {
 				report.Capped = true
 				return report, nil
 			}
@@ -96,29 +102,29 @@ func (s *Session) Negative(ctx context.Context, stored Collection, options Negat
 				continue
 			}
 			sent := s.Send(ctx, changed, target.Folder, nil)
-			if sent.Response.Error != "" {
+			if ctx.Err() != nil {
+				return report, ctx.Err()
+			}
+			if sent.Response.Error != "" && !sent.Response.TimedOut() {
 				report.Unsent++
-				continue
-			}
-			report.Sent++
-			verdicts, err := s.judgeNegative(variant, sent.Response.StatusCode, sent.Response.Body)
-			if err != nil {
-				return report, err
-			}
-			for _, verdict := range verdicts {
-				found := NegativeFinding{
-					Request: target.QualifiedName(), Method: target.Request.Method, URL: target.Request.URL, Variant: variant.Label,
-					Rule: verdict.Rule, Severity: verdict.Severity, Message: verdict.Message, Status: sent.Response.StatusCode,
+			} else {
+				report.Sent++
+				verdicts, err := s.negativeVerdicts(variant, sent.Response)
+				if err != nil {
+					return report, err
 				}
-				report.Findings = append(report.Findings, found)
-				if observe != nil {
-					observe(found)
+				for _, verdict := range verdicts {
+					found := NegativeFinding{
+						Request: target.QualifiedName(), Method: target.Request.Method, URL: target.Request.URL, Variant: variant.Label,
+						Rule: verdict.Rule, Severity: verdict.Severity, Message: verdict.Message, Status: sent.Response.StatusCode,
+					}
+					report.Findings = append(report.Findings, found)
+					if observe != nil {
+						observe(found)
+					}
 				}
 			}
-			select {
-			case <-ctx.Done():
-			case <-time.After(pause):
-			}
+			wait.For(ctx, pause)
 		}
 	}
 	return report, nil
@@ -128,6 +134,13 @@ func (s *Session) negativeVariantsOf(stored Collection, request Request) ([]nega
 	var variants []negativeVariant
 	err := s.state.scripts.Call(sandbox.NegativeVariants, &variants, request, inheritsAuth(stored, request))
 	return variants, err
+}
+
+func (s *Session) negativeVerdicts(variant negativeVariant, response engine.Response) ([]negativeVerdict, error) {
+	if response.TimedOut() {
+		return []negativeVerdict{{Rule: TimeoutRule, Severity: TimeoutSeverity, Message: TimeoutMessage}}, nil
+	}
+	return s.judgeNegative(variant, response.StatusCode, response.Body)
 }
 
 func (s *Session) judgeNegative(variant negativeVariant, status int, body string) ([]negativeVerdict, error) {

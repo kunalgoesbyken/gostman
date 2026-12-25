@@ -14,6 +14,8 @@ import (
 
 const brunoVersion = "1"
 
+var brunoIgnored = []string{"node_modules", ".git"}
+
 func rowsToEntries(rows []row) []bruEntry {
 	entries := make([]bruEntry, len(rows))
 	for index, candidate := range rows {
@@ -33,7 +35,7 @@ func exportBruno(collection workspace.Collection, tests map[string]string) []Fil
 	tree := buildTree(collection)
 	tree.tests = tests
 	root := brunoRootOf(collection, tree)
-	config, _ := json.MarshalIndent(map[string]any{"version": brunoVersion, "name": root.name, "type": "collection", "ignore": []string{"node_modules", ".git"}}, "", "  ")
+	config, _ := json.MarshalIndent(map[string]any{"version": brunoVersion, "name": root.name, "type": "collection", "ignore": brunoIgnored}, "", "  ")
 	files := []File{{Name: "bruno.json", Text: string(config) + "\n"}}
 	if text := brunoScopeText(nil, root.settings, authNone, root.variables, tests[root.id]); text != "" {
 		files = append(files, File{Name: brunoCollectionFile, Text: text})
@@ -108,9 +110,21 @@ type brunoItem struct {
 	sequence int
 }
 
+func brunoReserved(directory string) map[string]bool {
+	reserved := append([]string{brunoFolderFile, brunoCollectionFile}, brunoIgnored...)
+	if directory == "" {
+		reserved = append(reserved, brunoEnvironmentsFolder)
+	}
+	used := map[string]bool{}
+	for _, name := range reserved {
+		used[strings.ToLower(name)] = true
+	}
+	return used
+}
+
 func brunoItems(tree exportTree, id, directory string, depth int) []brunoItem {
 	var items []brunoItem
-	used := map[string]bool{}
+	used := brunoReserved(directory)
 	if depth < maxFolderDepth {
 		for index, folder := range tree.folders[id] {
 			child := path.Join(directory, uniqueName(used, safeStem(folder.Name, folderFallback), ""))

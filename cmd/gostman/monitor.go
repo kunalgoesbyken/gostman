@@ -114,6 +114,9 @@ func (i invocation) targetOf(outcome runner.Report) (string, string) {
 	if outcome.Flow != nil {
 		return monitor.KindFlow, outcome.Flow.Name
 	}
+	if i.flow != "" {
+		return monitor.KindFlow, i.flow
+	}
 	if i.options.Folder != "" {
 		return monitor.KindRun, i.options.Folder
 	}
@@ -131,7 +134,15 @@ func collectionName(path string) string {
 
 func (i invocation) record(outcome runner.Report, code int, scrub func(string) string, stderr *os.File) monitor.Record {
 	kind, target := i.targetOf(outcome)
-	record := monitor.Source{Kind: kind, Target: target, ExitCode: code, Scrub: scrub}.Record(outcome)
+	return i.saved(monitor.Source{Kind: kind, Target: target, ExitCode: code, Scrub: scrub}.Record(outcome), stderr)
+}
+
+func (i invocation) erroredRecord(started time.Time, err error, scrub func(string) string, stderr *os.File) monitor.Record {
+	kind, target := i.targetOf(runner.Report{})
+	return i.saved(monitor.Source{Kind: kind, Target: target, ExitCode: exitUnsent, Scrub: scrub}.Failed(started, err), stderr)
+}
+
+func (i invocation) saved(record monitor.Record, stderr *os.File) monitor.Record {
 	if !i.monitor.recording() {
 		return record
 	}
@@ -191,18 +202,20 @@ func (i invocation) monitored(ctx context.Context, stored runner.Collection, war
 			break
 		}
 		code := exitUnsent
+		var record monitor.Record
 		if err != nil {
 			if number == 1 {
 				return i.failed(stderr, outcome, err)
 			}
 			fmt.Fprintf(stderr, "%s: %s\n", programName, err)
+			record = i.erroredRecord(started, err, scrub, stderr)
 		} else {
 			code = i.codeOf(outcome, stderr)
-			record := i.record(outcome, code, scrub, stderr)
+			record = i.record(outcome, code, scrub, stderr)
 			fmt.Fprintln(stdout, i.summaryLine(number, record))
-			i.announce(ctx, record, previousFailed, stderr)
-			previousFailed = !record.Passed
 		}
+		i.announce(ctx, record, previousFailed, stderr)
+		previousFailed = !record.Passed
 		worst = worse(worst, code)
 		if (i.monitor.untilFail && code != exitPassed) || (i.monitor.times > 0 && number >= i.monitor.times) {
 			break
