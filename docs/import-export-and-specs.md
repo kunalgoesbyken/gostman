@@ -198,6 +198,8 @@ Postman, curl script and HAR exports keep the order the sidebar shows, with requ
 
 A placeholder with a [default value](variables.md#default-values), such as `{{port:-3000}}`, is exported as something that works in the target: the curl script writes a shell default (`${port-3000}`), and the other formats write the default itself when the collection defines no variable called `port`, or `{{port}}` with a warning that the default was left out when it does. The summary counts both.
 
+An export leaves out requests that sit in folders nested deeper than 32 levels, and a warning says how many.
+
 For Bruno, curl script, HAR and .http exports, an **Include credentials** checkbox is off by default. Off, passwords, tokens and secret-named headers or variables are replaced with `{{NAME}}` placeholders. On, credentials are written into the file in plain text.
 
 ### Scripts and checks in Postman, Bruno and Insomnia

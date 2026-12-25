@@ -81,7 +81,7 @@ func Export(format string, collection workspace.Collection, options Options) ([]
 	case ExportHurl:
 		files = exportHurl(collection)
 	default:
-		return nil, "", report, fmt.Errorf("unknown export format %q; choose postman, bruno, openapi, openapi-yaml, curl, har, http or hurl", format)
+		return nil, "", report, fmt.Errorf("unknown export format %q; choose bruno, openapi, openapi-yaml, curl, har, http or hurl", format)
 	}
 	if err != nil {
 		return nil, "", report, err
@@ -90,11 +90,30 @@ func Export(format string, collection workspace.Collection, options Options) ([]
 	report.Warnings = append(report.Warnings, fallbacks.Warnings...)
 	report.Warnings = append(report.Warnings, withheld...)
 	report.Warnings = append(report.Warnings, SkippedLinks(problems)...)
+	report.Warnings = appendCounted(report.Warnings, messageExportDepth, requestsPastDepth(collection), maxFolderDepth)
 	if len(files) <= 1 {
 		return files, "", report, nil
 	}
 	archive, err := zipFiles(files)
 	return files, archive, report, err
+}
+
+func requestsPastDepth(collection workspace.Collection) int {
+	parents := make(map[string]string, len(collection.Folders))
+	for _, folder := range collection.Folders {
+		parents[folder.Id] = folder.ParentId
+	}
+	var count int
+	for _, request := range collection.Requests {
+		depth := 0
+		for id := request.FolderId; id != "" && depth <= maxFolderDepth; id = parents[id] {
+			depth++
+		}
+		if depth > maxFolderDepth {
+			count++
+		}
+	}
+	return count
 }
 
 func exportedTimeoutMs(options engine.Options) (int, bool) {

@@ -1,8 +1,6 @@
 package workspace
 
 import (
-	"bytes"
-
 	"github.com/kunalgoesbyken/gostman/engine"
 	"gopkg.in/yaml.v3"
 )
@@ -86,23 +84,8 @@ func (w *Workspace) manifestSettings() Settings {
 func (w *Workspace) SaveSettings(settings Settings) error {
 	w.mu.Lock()
 	defer w.mu.Unlock()
-	content, err := w.disk.read(ManifestName)
-	if err != nil {
-		return err
-	}
-	if _, err := parseDocument(content); err != nil {
-		return err
-	}
-	build := func(builder nodeBuilder) *yaml.Node {
-		manifest, _ := parseDocument(content)
-		return builder.withSettings(manifest, settings)
-	}
-	encoded, err := encodeVerified(build, readManifestSettings)
-	if err != nil {
-		return err
-	}
-	if bytes.Equal(encoded, content) {
+	return w.updateManifest(func(builder nodeBuilder, root *yaml.Node) error {
+		builder.withSettings(root, settings)
 		return nil
-	}
-	return w.disk.write(ManifestName, encoded)
+	})
 }

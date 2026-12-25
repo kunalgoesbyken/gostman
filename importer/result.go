@@ -132,21 +132,29 @@ const (
 	pairAssign   = "="
 )
 
-func withoutUserinfo(address string) string {
+func splitUserinfo(address string) (head, userinfo, tail string, found bool) {
 	scheme := strings.Index(address, schemeMark)
 	if scheme < 0 {
-		return address
+		return "", "", "", false
 	}
 	start := scheme + len(schemeMark)
 	end := len(address)
-	if slash := strings.Index(address[start:], pathMark); slash >= 0 {
-		end = start + slash
+	if cut := strings.IndexAny(address[start:], pathMark+queryMark+fragmentMark); cut >= 0 {
+		end = start + cut
 	}
-	authority := address[start:end]
-	if at := strings.LastIndex(authority, userinfoMark); at >= 0 {
-		authority = authority[at+len(userinfoMark):]
+	at := strings.LastIndex(address[start:end], userinfoMark)
+	if at < 0 {
+		return "", "", "", false
 	}
-	return address[:start] + authority + address[end:]
+	return address[:start], address[start : start+at], address[start+at+len(userinfoMark):], true
+}
+
+func withoutUserinfo(address string) string {
+	head, _, tail, found := splitUserinfo(address)
+	if !found {
+		return address
+	}
+	return head + tail
 }
 
 func visibleQuery(query string) string {

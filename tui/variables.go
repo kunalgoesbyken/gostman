@@ -6,6 +6,8 @@ import (
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
+
+	"github.com/kunalgoesbyken/gostman/redact"
 )
 
 const (
@@ -15,13 +17,6 @@ const (
 	nameShare   = 2
 	valueMargin = 2
 )
-
-var secretMarkers = []string{"token", "secret", "password", "key", "auth"}
-
-func secretName(name string) bool {
-	lower := strings.ToLower(name)
-	return slices.ContainsFunc(secretMarkers, func(marker string) bool { return strings.Contains(lower, marker) })
-}
 
 type variableRow struct {
 	name   string
@@ -45,7 +40,7 @@ func variableRows(values, referenced map[string]string) []variableRow {
 	rows := make([]variableRow, 0, len(merged))
 	for _, name := range slices.Sorted(maps.Keys(merged)) {
 		_, fromReference := referenced[name]
-		rows = append(rows, variableRow{name: name, value: merged[name], secret: fromReference || secretName(name)})
+		rows = append(rows, variableRow{name: name, value: merged[name], secret: fromReference || redact.IsSensitiveName(name)})
 	}
 	return rows
 }

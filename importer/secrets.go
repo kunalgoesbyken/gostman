@@ -2,6 +2,7 @@ package importer
 
 import (
 	"encoding/json"
+	"encoding/xml"
 	"fmt"
 	"strconv"
 	"strings"
@@ -15,6 +16,8 @@ import (
 )
 
 const (
+	userinfoField      = "password"
+	userinfoSeparator  = ":"
 	secretsEnvironment = "Secrets"
 	collectionOwner    = "Collection"
 )
@@ -173,14 +176,17 @@ func (r *redactor) request(request workspace.Request) workspace.Request {
 	request.Headers = r.rows(request.Headers)
 	request.QueryParams = r.rows(request.QueryParams)
 	request.Vars = r.rows(request.Vars)
-	request.URL = r.query(request.URL)
+	request.URL = r.query(r.userinfo(request.URL))
 	switch request.BodyType {
 	case engine.BodyForm, engine.BodyMultipart:
 		request.Body = r.rows(request.Body)
 	case engine.BodyJSON:
 		request.Body = r.json(request.Body)
+	case engine.BodyXML, engine.BodySOAP:
+		request.Body = r.xml(request.Body)
 	}
 	request.GraphqlVariables = r.json(request.GraphqlVariables)
+	request.Examples = r.examples(request.Examples)
 	return request
 }
 
@@ -247,6 +253,97 @@ func (r *redactor) json(source string) string {
 		return source
 	}
 	return placeholders.Replace(string(encoded))
+}
+
+func (r *redactor) xml(source string) string {
+	decoder := xml.NewDecoder(strings.NewReader(source))
+	decoder.Strict = false
+	var rewritten strings.Builder
+	var open []string
+	copied := 0
+	for {
+		start := int(decoder.InputOffset())
+		token, err := decoder.RawToken()
+		if err != nil {
+			break
+		}
+		end := int(decoder.InputOffset())
+		switch token := token.(type) {
+		case xml.StartElement:
+			open = append(open, token.Name.Local)
+		case xml.EndElement:
+			if len(open) > 0 {
+				open = open[:len(open)-1]
+			}
+		case xml.CharData:
+			text := strings.TrimSpace(string(token))
+			if len(open) == 0 || text == "" {
+				continue
+			}
+			name := open[len(open)-1]
+			member := map[string]any{name: text}
+			if !redact.MapSensitive(member, r.value) || member[name] == text {
+				continue
+			}
+			rewritten.WriteString(source[copied:start])
+			rewritten.WriteString(member[name].(string))
+			copied = end
+		}
+	}
+	if copied == 0 {
+		return source
+	}
+	return rewritten.String() + source[copied:]
+}
+
+func (r *redactor) examples(source string) string {
+	document, err := decodeJSON(source)
+	list, isList := document.([]any)
+	if err != nil || !isList {
+		return source
+	}
+	changed := false
+	for _, entry := range list {
+		example, isExample := entry.(map[string]any)
+		if !isExample {
+			continue
+		}
+		for _, header := range jsonvalue.AsList(example["headers"]) {
+			fields := jsonvalue.AsMap(header)
+			name, value := jsonvalue.AsString(fields["key"]), jsonvalue.AsString(fields["value"])
+			if !redact.IsSensitiveName(name) {
+				continue
+			}
+			if redacted := r.value(name, value); redacted != value {
+				fields["value"], changed = redacted, true
+			}
+		}
+		if body := jsonvalue.AsString(example["body"]); body != "" {
+			if redacted := r.json(body); redacted != body {
+				example["body"], changed = redacted, true
+			}
+		}
+	}
+	if !changed {
+		return source
+	}
+	encoded, err := json.Marshal(list)
+	if err != nil {
+		return source
+	}
+	return string(encoded)
+}
+
+func (r *redactor) userinfo(address string) string {
+	head, userinfo, tail, found := splitUserinfo(address)
+	if !found {
+		return address
+	}
+	user, password, hasPassword := strings.Cut(userinfo, userinfoSeparator)
+	if !hasPassword {
+		return head + r.value(userinfoField, user) + userinfoMark + tail
+	}
+	return head + user + userinfoSeparator + r.value(userinfoField, password) + userinfoMark + tail
 }
 
 func (r *redactor) auth(auth engine.Auth) engine.Auth {

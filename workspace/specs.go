@@ -122,8 +122,10 @@ func (w *Workspace) storeSpec(spec Spec) (Spec, error) {
 		delete(w.specs, current.Id)
 		w.forgetShown(shownSpec, current.Id)
 	}
-	if err := w.disk.write(target, []byte(spec.Text)); err != nil {
-		return Spec{}, err
+	if !known || current.Text != spec.Text || !w.disk.exists(target) {
+		if err := w.disk.write(target, []byte(spec.Text)); err != nil {
+			return Spec{}, err
+		}
 	}
 	stored := Spec{Id: target, Name: stemOf(target), Format: spec.Format, Text: spec.Text}
 	w.specs[target] = stored

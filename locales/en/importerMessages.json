@@ -1,5 +1,6 @@
 {
   "openapiResponseKeys": "These response keys are not a status code (three digits, 1XX to 5XX or default) and were left out: {{names}}.",
+  "contractCut": "The contract is too large or nested too deeply to read in full, so some response schemas are treated as accepting anything.",
   "scripts": "Scripts were kept in {{names}}. Read them before you run them.",
   "foreignCalls": "Scripts in {{names}} still call pm.*, bru.*, pw.* or insomnia.* functions that Gostman cannot translate. Rewrite them before running.",
   "literalCredentials_one": "The credential {{names}} was imported as plain text. Workspace files usually go into git, so move it into a secret variable before you commit.",

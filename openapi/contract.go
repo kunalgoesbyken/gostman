@@ -28,6 +28,7 @@ type Contract struct {
 	BasePaths  []string            `json:"basePaths"`
 	Operations []ContractOperation `json:"operations"`
 	Root       map[string]any      `json:"root"`
+	Cut        bool                `json:"cut,omitempty"`
 }
 
 type ContractOperation struct {
@@ -47,6 +48,7 @@ type bundler struct {
 	kept   map[string]bool
 	queue  []string
 	budget int
+	cut    bool
 }
 
 func (d *Document) Contract() Contract {
@@ -56,7 +58,7 @@ func (d *Document) Contract() Contract {
 		operations = append(operations, ContractOperation{Key: op.Key, Method: op.Method, Path: op.Path, Responses: d.contractResponses(op, b)})
 	}
 	b.finish()
-	return Contract{BasePaths: d.basePaths(), Operations: operations, Root: b.root}
+	return Contract{BasePaths: d.basePaths(), Operations: operations, Root: b.root, Cut: b.cut}
 }
 
 func (d *Document) basePaths() []string {
@@ -155,6 +157,7 @@ func (b *bundler) schema(n node, depth int) any {
 	}
 	b.budget--
 	if depth > maxContractDepth || b.budget < 0 {
+		b.cut = true
 		return map[string]any{}
 	}
 	if ref, isRef := refOf(m); isRef && (n.d != b.l.main || !strings.HasPrefix(ref, "#")) {

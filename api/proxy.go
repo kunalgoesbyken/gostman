@@ -559,8 +559,14 @@ func (l *limiter) allow(key string) (time.Duration, bool) {
 	}
 	wait := l.windowEnd.Sub(now)
 	count, tracked := l.counts[key]
-	if count >= l.limit || (!tracked && len(l.counts) >= maxTrackedClients) {
+	if count >= l.limit {
 		return wait, false
+	}
+	if !tracked && len(l.counts) >= maxTrackedClients {
+		for evicted := range l.counts {
+			delete(l.counts, evicted)
+			break
+		}
 	}
 	l.counts[key] = count + 1
 	return wait, true

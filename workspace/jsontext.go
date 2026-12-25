@@ -14,9 +14,13 @@ const (
 	rowEnabledKey = "enabled"
 	rowValueKey   = "value"
 	jsonIndent    = "  "
+	maxJSONDepth  = 10000
 )
 
-var errDuplicateKey = errors.New("duplicate key")
+var (
+	errDuplicateKey = errors.New("duplicate key")
+	errJSONTooDeep  = errors.New("the JSON is nested too deeply")
+)
 
 func numberNode(number json.Number) *yaml.Node {
 	tag := tagInteger
@@ -26,7 +30,10 @@ func numberNode(number json.Number) *yaml.Node {
 	return &yaml.Node{Kind: yaml.ScalarNode, Tag: tag, Value: number.String()}
 }
 
-func (b nodeBuilder) jsonValue(decoder *json.Decoder) (*yaml.Node, error) {
+func (b nodeBuilder) jsonValue(decoder *json.Decoder, depth int) (*yaml.Node, error) {
+	if depth > maxJSONDepth {
+		return nil, errJSONTooDeep
+	}
 	token, err := decoder.Token()
 	if err != nil {
 		return nil, err
@@ -34,9 +41,9 @@ func (b nodeBuilder) jsonValue(decoder *json.Decoder) (*yaml.Node, error) {
 	switch typed := token.(type) {
 	case json.Delim:
 		if typed == '{' {
-			return b.jsonObject(decoder)
+			return b.jsonObject(decoder, depth)
 		}
-		return b.jsonArray(decoder)
+		return b.jsonArray(decoder, depth)
 	case string:
 		return b.explicitText(typed), nil
 	case json.Number:
@@ -47,7 +54,7 @@ func (b nodeBuilder) jsonValue(decoder *json.Decoder) (*yaml.Node, error) {
 	return &yaml.Node{Kind: yaml.ScalarNode, Tag: tagNull, Value: "null"}, nil
 }
 
-func (b nodeBuilder) jsonObject(decoder *json.Decoder) (*yaml.Node, error) {
+func (b nodeBuilder) jsonObject(decoder *json.Decoder, depth int) (*yaml.Node, error) {
 	object := mappingNode()
 	seen := map[string]bool{}
 	for decoder.More() {
@@ -60,7 +67,7 @@ func (b nodeBuilder) jsonObject(decoder *json.Decoder) (*yaml.Node, error) {
 			return nil, errDuplicateKey
 		}
 		seen[key] = true
-		value, err := b.jsonValue(decoder)
+		value, err := b.jsonValue(decoder, depth+1)
 		if err != nil {
 			return nil, err
 		}
@@ -70,10 +77,10 @@ func (b nodeBuilder) jsonObject(decoder *json.Decoder) (*yaml.Node, error) {
 	return object, err
 }
 
-func (b nodeBuilder) jsonArray(decoder *json.Decoder) (*yaml.Node, error) {
+func (b nodeBuilder) jsonArray(decoder *json.Decoder, depth int) (*yaml.Node, error) {
 	array := listNode()
 	for decoder.More() {
-		item, err := b.jsonValue(decoder)
+		item, err := b.jsonValue(decoder, depth+1)
 		if err != nil {
 			return nil, err
 		}
@@ -90,7 +97,7 @@ func isContainer(node *yaml.Node) bool {
 func (b nodeBuilder) container(text string) *yaml.Node {
 	decoder := json.NewDecoder(strings.NewReader(text))
 	decoder.UseNumber()
-	node, err := b.jsonValue(decoder)
+	node, err := b.jsonValue(decoder, 0)
 	if err != nil || !isContainer(node) {
 		return nil
 	}

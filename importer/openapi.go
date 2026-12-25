@@ -25,6 +25,10 @@ func IgnoredResponseKeysRemark(keys []string) locales.Message {
 	return flagged(locales.ImporterOpenapiResponseKeys, keys)
 }
 
+func ContractCutRemark() locales.Message {
+	return locales.New(locales.ImporterContractCut, nil)
+}
+
 func (c *collector) addGenerated(generated openapi.Collection) {
 	folderIDs := map[string]string{}
 	for _, folder := range generated.Folders {
