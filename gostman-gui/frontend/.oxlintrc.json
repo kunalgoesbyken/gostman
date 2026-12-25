@@ -1,15 +1,21 @@
 {
-  "plugins": ["react"],
-  "categories": { "correctness": "off" },
+  "plugins": ["react", "import", "oxc"],
+  "categories": { "correctness": "error" },
+  "rules": {
+    "react/exhaustive-deps": "error",
+    "import/no-cycle": "error",
+    "complexity": ["error", { "max": 25 }],
+    "react/set-state-in-effect": "error",
+    "react/set-state-in-render": "error",
+    "no-undef": "error",
+    "react/jsx-no-undef": "error",
+    "import/default": "off"
+  },
   "env": { "browser": true, "worker": true, "es2024": true },
   "globals": {
     "__APP_VERSION__": "readonly",
     "__SITE_URL__": "readonly",
     "__GITHUB_STARS__": "readonly",
     "process": "readonly"
-  },
-  "rules": {
-    "no-undef": "error",
-    "react/jsx-no-undef": "error"
   }
 }
