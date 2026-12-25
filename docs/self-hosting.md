@@ -71,7 +71,7 @@ docker build -f Dockerfile.web --build-arg SITE_URL=https://api-client.example.c
 ```yaml
 services:
   gostman-web:
-    image: ghcr.io/kunalgoesbyken/gostman-web:1.35.0
+    image: ghcr.io/kunalgoesbyken/gostman-web:1.36.0
     restart: unless-stopped
     ports:
       - "127.0.0.1:8080:8080"

@@ -135,11 +135,11 @@ A checksum shows that a file arrived whole. It does not show who published `SHA2
 
 The install scripts and the GitHub Action check the signature too when they find `openssl` 3 or later (also Homebrew's `openssl@3`). They stop when the signature does not match or `SHA256SUMS.sig` cannot be downloaded. Every release since 1.15.1 has one. Without an `openssl` that can check it, they say so and go on with the checksum alone. Windows PowerShell has no built-in Ed25519 check, so `install.ps1` needs an `openssl.exe` on the PATH, such as the one that comes with Git for Windows.
 
-To check by hand, download `SHA256SUMS` and `SHA256SUMS.sig` of the release (here 1.35.0), and save the key as a PEM file. `openssl` cannot read `release-key.pub` as it is: the PEM is the same key with a fixed 12-byte header in front.
+To check by hand, download `SHA256SUMS` and `SHA256SUMS.sig` of the release (here 1.36.0), and save the key as a PEM file. `openssl` cannot read `release-key.pub` as it is: the PEM is the same key with a fixed 12-byte header in front.
 
 ```bash
-curl -fsSLO https://github.com/kunalgoesbyken/gostman/releases/download/v1.35.0/SHA256SUMS
-curl -fsSLO https://github.com/kunalgoesbyken/gostman/releases/download/v1.35.0/SHA256SUMS.sig
+curl -fsSLO https://github.com/kunalgoesbyken/gostman/releases/download/v1.36.0/SHA256SUMS
+curl -fsSLO https://github.com/kunalgoesbyken/gostman/releases/download/v1.36.0/SHA256SUMS.sig
 cat > release-key.pem <<'PEM'
 -----BEGIN PUBLIC KEY-----
 MCowBQYDK2VwAyEA5e0+9VQInC8EZ0N7vi1bvTtIm67KEGYXuz8U0C4syy8=
