@@ -42,6 +42,7 @@ const METHOD_CLASSES = {
   GET: 'is-get',
   HEAD: 'is-get',
   OPTIONS: 'is-get',
+  QUERY: 'is-get',
   POST: 'is-post',
   PUT: 'is-put',
   PATCH: 'is-patch',

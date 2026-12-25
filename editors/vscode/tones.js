@@ -2,6 +2,7 @@ const METHOD_TONES = {
   GET: "success",
   HEAD: "success",
   OPTIONS: "success",
+  QUERY: "success",
   POST: "warning",
   PUT: "warning",
   PATCH: "warning",

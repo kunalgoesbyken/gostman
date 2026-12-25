@@ -1,6 +1,7 @@
 package lint
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/kunalgoesbyken/gostman/jsonvalue"
@@ -53,19 +54,10 @@ func eachOperation(check func(*Spec, Operation) []Issue) func(*Spec) []Issue {
 	}
 }
 
-func operationAt(path string) string {
+func (s *Spec) operationAt(path string) string {
 	tokens := strings.Split(strings.TrimPrefix(path, "/"), "/")
-	if len(tokens) < 3 || tokens[0] != "paths" || !isMethod(tokens[2]) {
+	if len(tokens) < 3 || tokens[0] != "paths" || !slices.Contains(s.methods, tokens[2]) {
 		return ""
 	}
 	return strings.ToUpper(tokens[2]) + " " + jsonvalue.Unescape(tokens[1])
-}
-
-func isMethod(name string) bool {
-	for _, method := range methods {
-		if method == name {
-			return true
-		}
-	}
-	return false
 }

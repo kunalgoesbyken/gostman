@@ -3,6 +3,7 @@ package agent
 import (
 	"net/http"
 
+	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/importer"
 	"github.com/kunalgoesbyken/gostman/mcp"
 )
@@ -26,7 +27,7 @@ const Instructions = "Gostman sends HTTP, GraphQL and gRPC requests from the API
 	"Start with list_requests; import_requests adds requests from a spec or curl command. list_flows and run_flow run saved flows, and history lists the calls sent in this session."
 
 var adHocMethods = []string{
-	http.MethodGet, http.MethodPost, http.MethodPut, http.MethodPatch, http.MethodDelete, http.MethodHead, http.MethodOptions,
+	http.MethodGet, http.MethodPost, http.MethodPut, http.MethodPatch, http.MethodDelete, http.MethodHead, http.MethodOptions, engine.MethodQuery,
 }
 
 var importFormats = []string{

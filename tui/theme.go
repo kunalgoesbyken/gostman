@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/charmbracelet/lipgloss"
+	"github.com/kunalgoesbyken/gostman/engine"
 )
 
 const (
@@ -75,7 +76,7 @@ func fromColors(c colors) scheme {
 		jsonPunct:   ink(c.punct),
 		methods: map[string]look{
 			"GET": strong(c.get), "POST": strong(c.post), "PUT": strong(c.put), "PATCH": strong(c.patch),
-			"DELETE": strong(c.del), "HEAD": strong(c.quiet), "OPTIONS": strong(c.quiet),
+			"DELETE": strong(c.del), "HEAD": strong(c.quiet), "OPTIONS": strong(c.quiet), engine.MethodQuery: strong(c.get),
 		},
 		methodOther: strong(c.cursorFg),
 	}

@@ -1,6 +1,7 @@
 import { OPERATORS } from '../scripting/assertions'
+import { HTTP_VERBS } from '../request/httpMethods'
 
-export const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS']
+export const METHODS = HTTP_VERBS
 export const BODY_TYPES = ['none', 'json', 'text', 'xml']
 
 const text = { type: 'string' }

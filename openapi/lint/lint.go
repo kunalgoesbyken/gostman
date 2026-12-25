@@ -85,7 +85,7 @@ func findingsOf(rule Rule, severity Severity, spec *Spec) []Finding {
 	for _, issue := range rule.Check(spec) {
 		operation := issue.Operation
 		if operation == "" {
-			operation = operationAt(issue.Path)
+			operation = spec.operationAt(issue.Path)
 		}
 		findings = append(findings, Finding{Rule: rule.ID, Severity: severity, Message: issue.Message, Path: issue.Path, Operation: operation, Localized: issue.Localized})
 	}

@@ -5,15 +5,15 @@ import { collectionHostsBy } from '../scripting/destinations'
 import { isSocketAddress } from '../realtime/socketSessions'
 import { variableTextFor } from '../../store/appStore'
 import { pause } from '../dataUtils'
+import { HTTP_VERBS } from '../request/httpMethods'
 
 export const DEFAULT_RATE = 5
 export const DEFAULT_LIMIT = 300
-const HTTP_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS']
 const NO_TAG_FILTER = { include: [], exclude: [] }
 const SEND_ID_PREFIX = 'negative'
 const MILLISECONDS = 1000
 
-const isTestable = (state, request) => HTTP_METHODS.includes(request.method) && !isSocketAddress(request.url, variableTextFor(state, request))
+const isTestable = (state, request) => HTTP_VERBS.includes(request.method) && !isSocketAddress(request.url, variableTextFor(state, request))
 
 export function planNegative(state, folderId) {
   const scoped = requestsInScope(state, folderId, NO_TAG_FILTER).filter((request) => isTestable(state, request))

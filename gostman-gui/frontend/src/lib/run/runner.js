@@ -15,6 +15,7 @@ import { incompleteTextOf } from '../response/responseError'
 import { environmentFor, variableTextFor } from '../../store/selectors'
 import { pause } from '../dataUtils'
 import { keepingToken } from './keepToken'
+import { SAFE_METHODS } from '../request/httpMethods'
 
 const BODY_LIMIT = 64 * 1024
 const BASE64 = 'base64'
@@ -86,9 +87,7 @@ export function runResult(request, { response, tests, resolvedUrl, operation = '
   }
 }
 
-const READING_METHODS = ['GET', 'HEAD', 'OPTIONS']
-
-export const changesData = (request) => !READING_METHODS.includes(String(request.method).toUpperCase())
+export const changesData = (request) => !SAFE_METHODS.includes(String(request.method).toUpperCase())
 
 export const isGet = (request) => String(request.method).toUpperCase() === 'GET'
 

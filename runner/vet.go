@@ -12,7 +12,7 @@ import (
 const authNone = "none"
 
 var knownMethods = []string{
-	"GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "TRACE", "CONNECT",
+	"GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "TRACE", "CONNECT", engine.MethodQuery,
 	"PROPFIND", "PROPPATCH", "MKCOL", "COPY", "MOVE", "LOCK", "UNLOCK", "REPORT", "SEARCH",
 	"GRAPHQL", grpcMethod, mcpMethod, "TCP", "UDP", "NATS",
 }

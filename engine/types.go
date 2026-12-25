@@ -2,6 +2,8 @@ package engine
 
 import "github.com/kunalgoesbyken/gostman/locales"
 
+const MethodQuery = "QUERY"
+
 type Auth struct {
 	Type     string `json:"type"`
 	Username string `json:"username"`

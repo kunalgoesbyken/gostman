@@ -1,4 +1,5 @@
 import { lookup } from '../dataUtils'
+import { HTTP_VERBS } from '../request/httpMethods'
 import { splitFallback } from '../variables/callNames'
 import { placeholderSources } from '../variables/placeholders'
 import { CURL_FORM, CURL_RAW } from './curl'
@@ -23,7 +24,6 @@ const PLAYGROUND_TEXT = {
   responseHeaders: 'Response headers',
 }
 
-const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS']
 const AUTHORIZATION = 'Authorization'
 const BASIC_PREFIX = 'Basic '
 const CONTENT_TYPE = 'Content-Type'
@@ -105,7 +105,7 @@ const bodyBlock = (model) => (
     : html`<h5>${PLAYGROUND_TEXT.body}</h5><textarea data-body rows="6" spellcheck="false" dir="ltr" aria-label="${PLAYGROUND_TEXT.body}">${model.body}</textarea>`
 )
 
-const methodChoices = (method) => (METHODS.includes(method) ? METHODS : [method, ...METHODS])
+const methodChoices = (method) => (HTTP_VERBS.includes(method) ? HTTP_VERBS : [method, ...HTTP_VERBS])
 
 export function playgroundPanel(request) {
   const model = playgroundOf(request)

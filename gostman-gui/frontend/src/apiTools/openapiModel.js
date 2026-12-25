@@ -2,6 +2,7 @@ import { parse as parseYaml } from "yaml"
 import { isPlainObject, lookup } from "../lib/dataUtils"
 import { followRef, has, own, parsePointer, resolvePointer, textOf } from "./openapiRefs"
 import { schemaSummary, schemaTree } from "./openapiSchema"
+import { OPENAPI_3_LIST, hasQueryMethod, isSupportedOpenApi3 } from "./openapiVersions"
 
 export const MAX_SPEC_BYTES = 10 * 1024 * 1024
 export const MAX_OPERATIONS = 10000
@@ -13,7 +14,7 @@ const MAX_RESPONSES = 60
 const MAX_WALK_VALUES = 2000000
 const MAX_LISTED_ISSUES = 10
 const METHODS = ["get", "put", "post", "delete", "options", "head", "patch", "trace"]
-const OPENAPI_3_SUPPORTED = /^3\.[01](\.|$)/
+const QUERY_METHOD = "query"
 const SWAGGER_2 = /^2(\.0)?$/
 const SERVER_VARIABLE = /\{([^{}]*)\}/g
 const MEDIA_TYPE = /^[\w!#$&^.+*-]+\/[\w!#$&^.+*-]+$/
@@ -71,7 +72,7 @@ function detectKind(doc) {
   const swagger = own(doc, "swagger")
   if (openapi !== undefined && openapi !== null) {
     const version = textOf(openapi)
-    const issues = OPENAPI_3_SUPPORTED.test(version) ? [] : [issue("warning", `OpenAPI version "${version}" is not one this viewer lists (3.0, 3.1 and Swagger 2.0). It is shown as OpenAPI 3 and may be incomplete.`)]
+    const issues = isSupportedOpenApi3(version) ? [] : [issue("warning", `OpenAPI version "${version}" is not one this viewer lists (OpenAPI ${OPENAPI_3_LIST}, and Swagger 2.0). It is shown as OpenAPI 3 and may be incomplete.`)]
     return { kind: "openapi3", version, issues }
   }
   if (swagger !== undefined && swagger !== null) {
@@ -143,15 +144,20 @@ function operationEntry(id, method, path, pathItem, operation) {
   }
 }
 
+function methodsOf(doc) {
+  return hasQueryMethod(textOf(own(doc, "openapi"))) ? [...METHODS, QUERY_METHOD] : METHODS
+}
+
 function listOperations(doc) {
   const paths = own(doc, "paths")
   const operations = []
+  const methods = methodsOf(doc)
   let truncated = false
   for (const [path, raw] of isPlainObject(paths) ? Object.entries(paths) : []) {
     if (!path.startsWith("/")) continue
     const followed = followRef(doc, raw)
     if (followed.status !== "ok" || !isPlainObject(followed.node)) continue
-    for (const method of METHODS) {
+    for (const method of methods) {
       const operation = own(followed.node, method)
       if (!isPlainObject(operation)) continue
       if (operations.length >= MAX_OPERATIONS) {
