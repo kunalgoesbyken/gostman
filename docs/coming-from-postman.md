@@ -118,7 +118,7 @@ gostman run shop --env Local
 | `pm.response.to.have.jsonSchema(schema)` | `expect(res.body).to.have.jsonSchema(schema)` |
 | `pm.response.to.be.json` | An expectation that the `Content-Type` contains `json` |
 | `pm.cookies.get`, `has`, `toObject` and the other list methods | The same methods on `bru.cookies` |
-| `pm.sendRequest(request, callback)` | `await sendRequest(request)`, with the callback called as before. A URL string, Postman's `header` list and `body.raw` are converted, also when the request is built while the script runs, such as `pm.environment.get("baseUrl") + "/health"` |
+| `pm.sendRequest(request, callback)` | `await sendRequest(request)`, with the callback called as before. A URL string, Postman's `header` list and `body.raw` are converted (a `formdata` body is left out with a warning, see below), also when the request is built while the script runs, such as `pm.environment.get("baseUrl") + "/health"` |
 | `pm.setNextRequest`, `pm.execution.setNextRequest`, `pm.execution.skipRequest` | `setNextRequest`, `skipRequest` |
 | `pm.visualizer.set(template, data)` | `visualize(template, data)`. Templates support `{{name}}`, `{{{name}}}`, `{{#each}}`, `{{#if}}`, `{{#unless}}` and `{{else}}`; any other tag stops the script with an error that names it |
 | `postman.setEnvironmentVariable`, `getEnvironmentVariable`, `clearEnvironmentVariable` and the `Global` versions | `env.set`, `env.get`, `env.unset`, and the same calls on `env.globals` |
@@ -150,8 +150,10 @@ Kept as written and listed in the summary with their line, so you can rewrite th
 - `pm.require('npm:...')` and `pm.require('jsr:...')`, which Gostman cannot download.
 - `pm.execution.runRequest`, `pm.execution.location`, `pm.test.index()`, `pm.iterationData.set`, `unset` and `replaceIn`, `pm.visualizer.clear`, and `pm.response.to.have.statusCode()` and `statusReason()`.
 - Calls that exist but answer differently: `toJSON()` on a variable scope returns the plain object, where Postman returns a list of variables under `values`; `pm.info.requestId` is empty; `pm.response.reason()` returns the status code with its text, such as `200 OK`; `pm.request.url.query.get` returns the first of a repeated key, where Postman returns the last; `pm.request.body.mode` is `raw` for a request without a body.
-- The parts of `pm.request.url` such as `path` and `host`, `pm.request.auth`, `pm.request.body.urlencoded` and `formdata`, `pm.request.url.update` and `pm.request.body.update` with an object. `pm.request.url.getRaw()` and `pm.request.name` run, but Postman's reference does not describe them, so the import lists them too.
+- `pm.request.auth`, `pm.request.body.urlencoded` and `formdata`, `pm.request.url.update` and `pm.request.body.update` with an object. `pm.request.url.getRaw()` and `pm.request.name` run, but Postman's reference does not describe them, so the import lists them too.
 - `xml2Json`, `cheerio`, `require` of other modules, and `postman.getResponseCookie`, `clearEnvironmentVariables` and `clearGlobalVariables`.
+
+The parts of `pm.request.url` (`protocol`, `host`, `port`, `path`, `hash`, `getPathWithQuery()`, `getRemote()`) and a `formdata` body in `pm.sendRequest` run, with these differences from Postman: `protocol` and `host` are lower case, a missing `protocol`, `port` or `hash` is an empty string, and a URL with no path has `path` of `[""]`. A row of type `file` or a `file` body fails with an error. The import keeps these parts when they are read from `pm.request.url` directly. On its own, `pm.request.url` becomes `req.url`, which is text, and a `formdata` body is left out of `pm.sendRequest` with a warning, so rewrite those two by hand.
 
 `pm.variables.set` writes a session value, which is kept in memory and never saved, like Postman's local variables. Scripts run in an isolated worker with no network access of their own and stop after the time limit set on the Script tab of [Settings for all collections](folder-settings.md) (**Collection settings** in a folder workspace): 10 seconds unless you change it, up to 120. The script API is in [Scripts and checks](scripting-and-settings.md#script-api).
 

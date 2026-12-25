@@ -83,6 +83,9 @@ var (
 		"globals":             globalAccess,
 	}
 	queryMethods   = []string{"has", "all", "count", "idx", "indexOf", "each", "find", "filter", "map", "reduce", "toObject", "toString", "add", "upsert", "remove", "clear"}
+	urlMembers     = []string{"protocol", "host", "port", "path", "hash", "getPathWithQuery", "getRemote"}
+	urlListMembers = []string{"host", "path"}
+	arrayMethods   = []string{"at", "concat", "every", "filter", "find", "forEach", "includes", "indexOf", "join", "map", "pop", "reduce", "reverse", "shift", "slice", "some"}
 	listMethods    = []string{"get", "has", "one", "all", "count", "idx", "indexOf", "each", "find", "filter", "map", "reduce", "toObject", "toString"}
 	editingMethods = []string{"add", "upsert", "remove", "clear"}
 	statusClasses  = map[string][2]int{
@@ -171,6 +174,14 @@ func buildKeptRules() map[string]keepRule {
 	}
 	for _, name := range queryMethods {
 		kept["pm.request.url.query."+name] = always
+	}
+	for _, name := range urlMembers {
+		kept["pm.request.url."+name] = always
+	}
+	for _, list := range urlListMembers {
+		for _, method := range arrayMethods {
+			kept["pm.request.url."+list+"."+method] = always
+		}
 	}
 	return kept
 }
