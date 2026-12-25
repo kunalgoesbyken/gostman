@@ -132,21 +132,29 @@ const (
 	pairAssign   = "="
 )
 
-func splitUserinfo(address string) (head, userinfo, tail string, found bool) {
+func authorityStarts(address string) []int {
 	scheme := strings.Index(address, schemeMark)
 	if scheme < 0 {
-		return "", "", "", false
+		return []int{0}
 	}
 	start := scheme + len(schemeMark)
-	end := len(address)
-	if cut := strings.IndexAny(address[start:], pathMark+queryMark+fragmentMark); cut >= 0 {
-		end = start + cut
+	if strings.ContainsAny(address[:scheme], pathMark+queryMark+fragmentMark) {
+		return []int{0, start}
 	}
-	at := strings.LastIndex(address[start:end], userinfoMark)
-	if at < 0 {
-		return "", "", "", false
+	return []int{start}
+}
+
+func splitUserinfo(address string) (head, userinfo, tail string, found bool) {
+	for _, start := range authorityStarts(address) {
+		end := len(address)
+		if cut := strings.IndexAny(address[start:], pathMark+queryMark+fragmentMark); cut >= 0 {
+			end = start + cut
+		}
+		if at := strings.LastIndex(address[start:end], userinfoMark); at >= 0 {
+			return address[:start], address[start : start+at], address[start+at+len(userinfoMark):], true
+		}
 	}
-	return address[:start], address[start : start+at], address[start+at+len(userinfoMark):], true
+	return "", "", "", false
 }
 
 func withoutUserinfo(address string) string {

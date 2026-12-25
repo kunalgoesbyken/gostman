@@ -13,6 +13,10 @@ export const CREDENTIAL_NOUNS = SENSITIVE_NAMES.credentialNouns
 
 export const CREDENTIAL_SCHEMES = SENSITIVE_NAMES.schemes
 
+export const CREDENTIAL_DESCRIPTORS = SENSITIVE_NAMES.descriptors
+
+export const isCredentialScheme = (word) => CREDENTIAL_SCHEMES.includes(word.toLowerCase())
+
 const WORD_PATTERN = /\p{Lu}+(?!\p{Ll})|\p{Lu}?\p{Ll}+|\p{Nd}+|\p{L}+/gu
 
 export const nameWords = (name) => (String(name).match(WORD_PATTERN) ?? []).map((word) => word.toLowerCase())

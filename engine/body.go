@@ -127,6 +127,16 @@ func isJSONBody(r Request) bool {
 	return json.Valid([]byte(StripJSONComments(r.Body)))
 }
 
+func ResolvedBodyType(r Request) string {
+	switch {
+	case r.BodyType != "":
+		return r.BodyType
+	case isJSONBody(r):
+		return BodyJSON
+	}
+	return BodyText
+}
+
 func rawBody(r Request, substitute func(string) string) ([]byte, string, error) {
 	raw := r.Body
 	isJSON := isJSONBody(r)

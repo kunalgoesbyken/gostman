@@ -27,7 +27,7 @@ type curlScript struct {
 	listed         map[string]bool
 }
 
-func exportCurl(collection workspace.Collection, options Options) []File {
+func exportCurl(collection workspace.Collection, options Options) ([]File, []string) {
 	script := &curlScript{redactor: newRedactor(collection), includeSecrets: options.IncludeSecrets, listed: map[string]bool{}}
 	var commands strings.Builder
 	for _, request := range inheritedRequests(collection) {
@@ -38,7 +38,7 @@ func exportCurl(collection workspace.Collection, options Options) []File {
 	if len(script.variables) > 0 {
 		header += "# Set these environment variables before running:\n# " + strings.Join(script.variables, "\n# ") + "\n"
 	}
-	return []File{{Name: "requests.sh", Text: header + "\n" + commands.String()}}
+	return []File{{Name: "requests.sh", Text: header + "\n" + commands.String()}}, script.redactor.unchecked
 }
 
 func orderedRequests(collection workspace.Collection) []workspace.Request {
@@ -181,13 +181,6 @@ func (s *curlScript) secret(field, value string) string {
 	return s.redactor.value(field, value)
 }
 
-func (s *curlScript) json(source string) string {
-	if s.includeSecrets {
-		return source
-	}
-	return s.redactor.json(source)
-}
-
 func (s *curlScript) command(request workspace.Request) string {
 	body := s.body(request)
 	method := request.Method
@@ -233,7 +226,7 @@ func (s *curlScript) authorization(request workspace.Request) (string, []string,
 	auth := request.Auth
 	address := request.URL
 	if !s.includeSecrets {
-		address = s.redactor.query(address)
+		address = s.redactor.query(s.redactor.userinfo(address))
 	}
 	switch auth.Type {
 	case engine.AuthBasic, engine.AuthDigest, engine.AuthNTLM:
@@ -296,10 +289,14 @@ type curlBody struct {
 }
 
 func (s *curlScript) body(request workspace.Request) curlBody {
+	if !s.includeSecrets {
+		request = s.redactor.body(request)
+		request.GraphqlVariables = s.redactor.text(request.GraphqlVariables, shapeJSON)
+	}
 	if request.Method == methodGraphQL {
 		payload := `{"query":` + quoteJSON(request.GraphqlQuery)
 		if strings.TrimSpace(request.GraphqlVariables) != "" {
-			payload += `,"variables":` + s.json(request.GraphqlVariables)
+			payload += `,"variables":` + request.GraphqlVariables
 		}
 		return curlBody{raw: payload + "}", contentType: engine.DefaultContentTypes[engine.BodyJSON]}
 	}
@@ -314,7 +311,6 @@ func (s *curlScript) body(request workspace.Request) curlBody {
 			if strings.TrimSpace(text) == "" {
 				return curlBody{}
 			}
-			text = s.json(text)
 		}
 		return curlBody{raw: text, contentType: engine.DefaultContentTypes[request.BodyType]}
 	case engine.BodyForm:

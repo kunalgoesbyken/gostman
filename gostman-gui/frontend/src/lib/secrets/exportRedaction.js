@@ -2,17 +2,31 @@ import { mapAuthSecrets } from '../auth/authSecrets'
 import { clearToken } from '../auth/oauth'
 import { JSON_INDENT, exactEntries, parseExact, stringifyExact } from '../json/exactJson'
 import { stripJsonComments } from '../json/jsonc'
-import { BODY_FORM, BODY_JSON, BODY_MULTIPART, BODY_SOAP, BODY_XML } from '../request/body'
+import { BODY_BINARY, BODY_FORM, BODY_HEX, BODY_JSON, BODY_MULTIPART, BODY_NONE, BODY_SOAP, BODY_XML, resolveBodyType } from '../request/body'
+import { isBinaryExample } from '../request/examples'
+import { GRAPHQL_METHOD } from '../request/request'
 import { isFileRow, parseRows, serializeRows } from '../request/rows'
 import { USERINFO_END, splitUserinfo } from '../request/urlUserinfo'
 import { isPlainObject } from '../dataUtils'
 import { fallbackText } from '../variables/callNames'
 import { PLACEHOLDER_CLOSE, PLACEHOLDER_OPEN, fillPlaceholders, placeholderNames } from '../variables/placeholders'
 import { looksLikeCredential, withoutSecretValues } from './exportBlanking'
+import { redactGraphqlText } from './exportGraphql'
 import { redactXmlText } from './exportXml'
-import { isSensitiveName, nameWords } from './sensitiveNames'
+import { ROOT_TRAIL, intoMember, isSecretName, memberLabel } from './secretTrail'
+import { isCredentialScheme, isSensitiveName, nameWords } from './sensitiveNames'
 
-const AMBIGUOUS_MEMBER = 'key'
+const SHAPE_JSON = 'json'
+const SHAPE_XML = 'xml'
+const SHAPE_PAIRS = 'pairs'
+const SHAPE_ORDER = [SHAPE_JSON, SHAPE_XML, SHAPE_PAIRS]
+const MEDIA_JSON = 'json'
+const MEDIA_XML = 'xml'
+const MEDIA_PAIRS = 'x-www-form-urlencoded'
+const PAIR_JOIN = '&'
+const PAIR_ASSIGN = '='
+const PAIR_NAME_BREAKS = '"{}()<>'
+const WORD = /[\p{L}\p{Nd}_-]+/gu
 const COLLECTION_OWNER = 'Collection'
 const USERINFO_FIELD = 'password'
 const USERINFO_SEPARATOR = ':'
@@ -20,7 +34,6 @@ const HELD_MARK = '\ue000'
 const NAME_SEPARATOR = '_'
 const NAME_CHARACTER = /[\p{L}\p{Nd}]+/gu
 const LEADING_DIGIT = /^\p{Nd}/u
-const LETTERS_ONLY = /^\p{L}*$/u
 
 function constantName(...parts) {
   const name = (parts.join(NAME_SEPARATOR).toUpperCase().match(NAME_CHARACTER) ?? []).join(NAME_SEPARATOR)
@@ -30,13 +43,22 @@ function constantName(...parts) {
 function isPlaceholder(value) {
   const trimmed = value.trim()
   const names = placeholderNames(trimmed)
-  return names.length > 0 && LETTERS_ONLY.test(fillPlaceholders(trimmed, () => '').trim()) && names.every((name) => fallbackText(name) === '')
+  if (names.length === 0 || !names.every((name) => fallbackText(name) === '')) return false
+  const lead = trimmed.slice(0, trimmed.indexOf(PLACEHOLDER_OPEN))
+  const scheme = lead.trimEnd()
+  return fillPlaceholders(trimmed, () => '').slice(lead.length).trim() === '' && (lead === '' || (scheme !== lead && isCredentialScheme(scheme)))
+}
+
+function mentionsCredential(text) {
+  const written = fillPlaceholders(text, () => ' ')
+  return looksLikeCredential(written) || (written.match(WORD) ?? []).some(isSensitiveName)
 }
 
 function createRedactor(usedNames) {
   const used = new Set(usedNames.map((name) => name.toUpperCase()))
   const byValue = new Map()
   const names = []
+  const unchecked = []
   let owner = ''
 
   function freeName(field) {
@@ -61,8 +83,12 @@ function createRedactor(usedNames) {
 
   return {
     names,
+    unchecked,
     ownedBy: (name) => {
       owner = name
+    },
+    flag: (source) => {
+      if (mentionsCredential(source) && !unchecked.includes(owner)) unchecked.push(owner)
     },
     value: (field, value) => (typeof value !== 'string' || value === '' || isPlaceholder(value) ? value : placeholder(field, value)),
   }
@@ -80,6 +106,15 @@ function redactRows(source, redactor) {
   return changed ? serializeRows(rows) : source
 }
 
+function redactPairs(query, redactor) {
+  return query.split(PAIR_JOIN).map((pair) => {
+    const equalsAt = pair.indexOf(PAIR_ASSIGN)
+    if (equalsAt < 0) return pair
+    const name = pair.slice(0, equalsAt)
+    return isSensitiveName(name) ? `${name}${PAIR_ASSIGN}${redactor.value(name, pair.slice(equalsAt + PAIR_ASSIGN.length))}` : pair
+  }).join(PAIR_JOIN)
+}
+
 function redactQuery(address, redactor) {
   if (typeof address !== 'string') return address
   const queryAt = address.indexOf('?')
@@ -88,13 +123,7 @@ function redactQuery(address, redactor) {
   const fragmentAt = afterQuery.indexOf('#')
   const query = fragmentAt < 0 ? afterQuery : afterQuery.slice(0, fragmentAt)
   const fragment = fragmentAt < 0 ? '' : afterQuery.slice(fragmentAt)
-  const pairs = query.split('&').map((pair) => {
-    const equalsAt = pair.indexOf('=')
-    if (equalsAt < 0) return pair
-    const name = pair.slice(0, equalsAt)
-    return isSensitiveName(name) ? `${name}=${redactor.value(name, pair.slice(equalsAt + 1))}` : pair
-  })
-  return `${address.slice(0, queryAt)}?${pairs.join('&')}${fragment}`
+  return `${address.slice(0, queryAt)}?${redactPairs(query, redactor)}${fragment}`
 }
 
 function redactUserinfo(address, redactor) {
@@ -147,40 +176,102 @@ function readJson(source) {
   return { document: tryParse(quoted), restore }
 }
 
-const isSecretName = (name) => isSensitiveName(name) && name.toLowerCase() !== AMBIGUOUS_MEMBER
+const byName = ([first], [second]) => (first < second ? -1 : Number(first > second))
 
-const isSecretMember = (name, value, hinted) => (
-  isSensitiveName(name) && (hinted || name.toLowerCase() !== AMBIGUOUS_MEMBER || looksLikeCredential(value))
-)
-
-function redactTree(node, hinted, replace) {
-  if (Array.isArray(node)) return node.map((member) => redactTree(member, hinted, replace)).includes(true)
+function redactTree(node, trail, replace) {
+  if (Array.isArray(node)) {
+    return node.map((member, index) => {
+      const label = typeof member === 'string' && member !== '' ? memberLabel(trail, '', member, false) : null
+      if (label === null) return redactTree(member, trail, replace)
+      node[index] = replace(label, member)
+      return true
+    }).includes(true)
+  }
   if (!isPlainObject(node)) return false
-  const near = hinted || exactEntries(node).some(([name]) => isSecretName(name))
+  const near = exactEntries(node).some(([name]) => isSecretName(name))
   let changed = false
-  for (const [name, member] of exactEntries(node)) {
-    if (typeof member === 'string' && member !== '' && isSecretMember(name, member, near)) {
-      node[name] = replace(name, member)
+  for (const [name, member] of exactEntries(node).sort(byName)) {
+    const label = typeof member === 'string' && member !== '' ? memberLabel(trail, name, member, near) : null
+    if (label !== null) {
+      node[name] = replace(label, member)
       changed = true
-    } else if (redactTree(member, hinted || isSecretName(name), replace)) changed = true
+    } else if (redactTree(member, intoMember(trail, name), replace)) changed = true
   }
   return changed
 }
 
 function redactJson(source, redactor) {
-  if (typeof source !== 'string' || source.trim() === '') return source
+  if (typeof source !== 'string' || source.trim() === '') return { text: source, ok: true }
   const { document, restore } = readJson(source)
+  if (document === null) return { text: source, ok: false }
   const unlessHeld = (name, value) => (value.startsWith(HELD_MARK) ? value : redactor.value(name, value))
-  return document !== null && redactTree(document, false, unlessHeld) ? restore(stringifyExact(document, JSON_INDENT)) : source
+  return { text: redactTree(document, ROOT_TRAIL, unlessHeld) ? restore(stringifyExact(document, JSON_INDENT)) : source, ok: true }
 }
 
 function redactXml(source, redactor) {
-  if (typeof source !== 'string') return source
   return redactXmlText(source, (name, text) => {
     const member = { [name]: text }
-    redactTree(member, false, redactor.value)
+    redactTree(member, ROOT_TRAIL, redactor.value)
     return member[name]
   })
+}
+
+function isPair(pair) {
+  const assignAt = pair.indexOf(PAIR_ASSIGN)
+  return assignAt > 0 && ![...pair.slice(0, assignAt)].some((char) => PAIR_NAME_BREAKS.includes(char))
+}
+
+function redactEncoded(source, redactor) {
+  const core = source.trim()
+  const isPairs = core !== '' && !/\s/u.test(core) && core.split(PAIR_JOIN).every(isPair)
+  return isPairs ? { text: source.replace(core, () => redactPairs(core, redactor)), ok: true } : { text: source, ok: false }
+}
+
+const SHAPES = { [SHAPE_JSON]: redactJson, [SHAPE_XML]: redactXml, [SHAPE_PAIRS]: redactEncoded }
+
+function shapeOfMedia(mediaType) {
+  const lowered = String(mediaType ?? '').toLowerCase()
+  if (lowered.includes(MEDIA_JSON)) return SHAPE_JSON
+  if (lowered.includes(MEDIA_XML)) return SHAPE_XML
+  return lowered.includes(MEDIA_PAIRS) ? SHAPE_PAIRS : null
+}
+
+function shapeOfBodyType(bodyType) {
+  if (bodyType === BODY_JSON) return SHAPE_JSON
+  return bodyType === BODY_XML || bodyType === BODY_SOAP ? SHAPE_XML : null
+}
+
+function redactDocument(source, preferred, redactor) {
+  let partial = source
+  for (const shape of [preferred, ...SHAPE_ORDER.filter((candidate) => candidate !== preferred)]) {
+    const result = shape === null ? { text: source, ok: false } : SHAPES[shape](source, redactor)
+    if (result.ok) return result
+    if (partial === source) partial = result.text
+  }
+  return { text: partial, ok: false }
+}
+
+function redactText(source, preferred, redactor) {
+  if (typeof source !== 'string' || source.trim() === '') return source
+  const { text, ok } = redactDocument(source, preferred, redactor)
+  if (!ok) redactor.flag(text)
+  return text
+}
+
+function redactGraphql(source, redactor) {
+  if (typeof source !== 'string' || source.trim() === '') return source
+  const { text, ok } = redactGraphqlText(source, redactor.value)
+  if (!ok) redactor.flag(text)
+  return text
+}
+
+function redactGraphqlBody(source, redactor) {
+  if (typeof source !== 'string' || source.trim() === '') return source
+  for (const shape of [SHAPE_JSON, SHAPE_XML]) {
+    const result = SHAPES[shape](source, redactor)
+    if (result.ok) return result.text
+  }
+  return redactGraphql(source, redactor)
 }
 
 function redactExamples(source, redactor) {
@@ -194,8 +285,8 @@ function redactExamples(source, redactor) {
       changed = changed || value !== header.value
       header.value = value
     }
-    if (typeof example.body === 'string' && example.body !== '') {
-      const body = redactJson(example.body, redactor)
+    if (typeof example.body === 'string' && example.body !== '' && !isBinaryExample(example)) {
+      const body = redactText(example.body, shapeOfMedia(example.contentType), redactor)
       changed = changed || body !== example.body
       example.body = body
     }
@@ -215,10 +306,10 @@ function redactSettings(settings, redactor) {
 }
 
 function redactBody(request, redactor) {
-  if (request.bodyType === BODY_FORM || request.bodyType === BODY_MULTIPART) return redactRows(request.body, redactor)
-  if (request.bodyType === BODY_JSON) return redactJson(request.body, redactor)
-  if (request.bodyType === BODY_XML || request.bodyType === BODY_SOAP) return redactXml(request.body, redactor)
-  return request.body
+  const bodyType = resolveBodyType(request.bodyType, request.body ?? '')
+  if (bodyType === BODY_FORM || bodyType === BODY_MULTIPART) return redactRows(request.body, redactor)
+  if ([BODY_NONE, BODY_BINARY, BODY_HEX].includes(bodyType)) return request.body
+  return redactText(request.body, shapeOfBodyType(bodyType), redactor)
 }
 
 function redactRequest(request, redactor) {
@@ -230,8 +321,8 @@ function redactRequest(request, redactor) {
     queryParams: redactRows(request.queryParams, redactor),
     vars: redactRows(request.vars, redactor),
     url: redactQuery(redactUserinfo(request.url, redactor), redactor),
-    body: redactBody(request, redactor),
-    graphqlVariables: redactJson(request.graphqlVariables, redactor),
+    ...(request.method === GRAPHQL_METHOD ? { body: redactGraphqlBody(request.body, redactor), graphqlQuery: redactGraphql(request.graphqlQuery, redactor) } : { body: redactBody(request, redactor) }),
+    graphqlVariables: redactText(request.graphqlVariables, SHAPE_JSON, redactor),
     examples: redactExamples(request.examples, redactor),
   }
 }
@@ -262,5 +353,6 @@ export function withoutExportSecrets({ requests, folders, settings, variables })
     },
     placeholders: redactor.names,
     blanked: [...blanked],
+    unchecked: redactor.unchecked,
   }
 }

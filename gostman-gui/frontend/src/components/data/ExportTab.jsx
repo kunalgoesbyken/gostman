@@ -250,7 +250,8 @@ export function ExportTab({ requests, folders, environments, globals, collection
   const report = format.backend ? { notes: remote.reply?.notes || [], warnings: remote.reply?.warnings || [] } : scripts
   const blanked = redaction?.blanked ?? []
   const placeholders = redaction?.placeholders ?? []
-  const warnings = [...report.warnings, ...(blanked.length > 0 ? [EXPORT_TEXT.blankedVariables(blanked)] : []), ...(placeholders.length > 0 ? [EXPORT_TEXT.placeholderVariables(placeholders)] : []), ...skippedLinks.map((link) => LINK_TEXT.exportSkipped(link.linkProblem))]
+  const unchecked = redaction?.unchecked ?? []
+  const warnings = [...report.warnings, ...(blanked.length > 0 ? [EXPORT_TEXT.blankedVariables(blanked)] : []), ...(placeholders.length > 0 ? [EXPORT_TEXT.placeholderVariables(placeholders)] : []), ...(unchecked.length > 0 ? [EXPORT_TEXT.uncheckedBodies(unchecked)] : []), ...skippedLinks.map((link) => LINK_TEXT.exportSkipped(link.linkProblem))]
   const save = () => {
     if (format.backend && remote.reply?.archive) onSaveBase64(`${fileStem(collection)}.zip`, remote.reply.archive, ZIP_MIME)
     else if (format.backend) onSaveFile(format.fileName || `${fileStem(collection)}.${format.extension}`, remote.reply.files[0].text, format.mime)

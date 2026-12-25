@@ -65,7 +65,7 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - Switching the export format while a file was still being built no longer leaves Save disabled.
 - On Windows the desktop app no longer quits when a file dialog opens or is cancelled, for example when picking a data file.
 - An export says how many requests it left out because they sit in folders nested deeper than 32 levels. It used to drop them without a word.
-- Exports without credentials also hide the password in an address (`https://user:password@host`), secret-named elements in XML and SOAP bodies, and secrets in saved example responses.
+- Exports without credentials also hide the password in an address (`https://user:password@host` or `user:password@host`), secret-named elements and attributes in XML and SOAP bodies, string values of secret-named arguments in GraphQL, every text under a secret name in JSON (lists and nested objects too), and secrets in saved example responses of any body type. A body that cannot be read, such as broken JSON or plain text that mentions a credential, is named in the export's warnings. A value counts as a placeholder only when it stands alone or follows `Bearer`, `Basic` or `Digest`, so `hunter{{x}}` is hidden.
 - Saving another API spec no longer writes the app's older copy over a spec you changed in another editor.
 - Saving variables or settings keeps the line endings, comments and blank lines of `gostman.yaml`.
 - Saving a file no longer widens its permissions: a request file you keep private stays private.

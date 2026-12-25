@@ -3,7 +3,9 @@ package importer
 import (
 	"encoding/json"
 	"encoding/xml"
+	"errors"
 	"fmt"
+	"io"
 	"strconv"
 	"strings"
 	"unicode"
@@ -24,25 +26,22 @@ const (
 
 func isPlaceholder(value string) bool {
 	trimmed := strings.TrimSpace(value)
-	literal := strings.TrimSpace(mapPlaceholders(trimmed, func(string) string { return "" }))
-	return literal != trimmed && isSchemeWord(literal) && len(engine.FallbackTexts(trimmed)) == 0
-}
-
-func isSchemeWord(text string) bool {
-	for _, r := range text {
-		if !unicode.IsLetter(r) {
-			return false
-		}
+	literal := mapPlaceholders(trimmed, func(string) string { return "" })
+	lead, _, found := strings.Cut(trimmed, variableOpen)
+	if !found || literal == trimmed || len(engine.FallbackTexts(trimmed)) > 0 || strings.TrimSpace(literal[len(lead):]) != "" {
+		return false
 	}
-	return true
+	scheme := strings.TrimRightFunc(lead, unicode.IsSpace)
+	return lead == "" || (scheme != lead && redact.IsCredentialScheme(scheme))
 }
 
 type redactor struct {
-	used    map[string]bool
-	byValue map[[2]string]string
-	names   []string
-	blanked []string
-	owner   string
+	used      map[string]bool
+	byValue   map[[2]string]string
+	names     []string
+	blanked   []string
+	unchecked []string
+	owner     string
 }
 
 func newRedactor(collection workspace.Collection) *redactor {
@@ -116,7 +115,7 @@ func (r *redactor) value(field, value string) string {
 	return r.placeholder(field, value)
 }
 
-func RedactSecrets(collection workspace.Collection) (workspace.Collection, []string, []string) {
+func RedactSecrets(collection workspace.Collection) (workspace.Collection, []string, []string, []string) {
 	r := newRedactor(collection)
 	redacted := collection
 	redacted.Requests = make([]workspace.Request, len(collection.Requests))
@@ -136,11 +135,11 @@ func RedactSecrets(collection workspace.Collection) (workspace.Collection, []str
 	redacted.Settings = r.settings(collection.Settings)
 	redacted.Environments = r.environments(collection.Environments)
 	redacted.Variables = r.clear(collection.Variables)
-	return redacted, r.names, r.blanked
+	return redacted, r.names, r.blanked, r.unchecked
 }
 
 func literalCredentialNames(collection workspace.Collection) []string {
-	_, names, _ := RedactSecrets(collection)
+	_, names, _, _ := RedactSecrets(collection)
 	for _, source := range collectionVariableSources(collection) {
 		var values map[string]any
 		if json.Unmarshal([]byte(source), &values) != nil {
@@ -177,15 +176,8 @@ func (r *redactor) request(request workspace.Request) workspace.Request {
 	request.QueryParams = r.rows(request.QueryParams)
 	request.Vars = r.rows(request.Vars)
 	request.URL = r.query(r.userinfo(request.URL))
-	switch request.BodyType {
-	case engine.BodyForm, engine.BodyMultipart:
-		request.Body = r.rows(request.Body)
-	case engine.BodyJSON:
-		request.Body = r.json(request.Body)
-	case engine.BodyXML, engine.BodySOAP:
-		request.Body = r.xml(request.Body)
-	}
-	request.GraphqlVariables = r.json(request.GraphqlVariables)
+	request = r.body(request)
+	request.GraphqlVariables = r.text(request.GraphqlVariables, shapeJSON)
 	request.Examples = r.examples(request.Examples)
 	return request
 }
@@ -197,6 +189,9 @@ func decodeJSON(source string) (any, error) {
 	decoder := json.NewDecoder(strings.NewReader(source))
 	decoder.UseNumber()
 	err := decoder.Decode(&document)
+	if _, more := decoder.Token(); err == nil && !errors.Is(more, io.EOF) {
+		err = errors.New("unexpected text after the JSON value")
+	}
 	return document, err
 }
 
@@ -234,7 +229,10 @@ func (r *redactor) unlessHeld(field, value string) string {
 	return r.value(field, value)
 }
 
-func (r *redactor) json(source string) string {
+func (r *redactor) json(source string) (string, bool) {
+	if strings.TrimSpace(source) == "" {
+		return source, true
+	}
 	placeholders := strings.NewReplacer()
 	document, err := decodeJSON(source)
 	if err != nil {
@@ -243,57 +241,78 @@ func (r *redactor) json(source string) string {
 		document, err = decodeJSON(quoted)
 	}
 	if err != nil {
-		return source
+		return source, false
 	}
 	if !redact.MapSensitive(document, r.unlessHeld) {
-		return source
+		return source, true
 	}
 	encoded, err := json.Marshal(document)
 	if err != nil {
-		return source
+		return source, false
 	}
-	return placeholders.Replace(string(encoded))
+	return placeholders.Replace(string(encoded)), true
 }
 
-func (r *redactor) xml(source string) string {
+func (r *redactor) hidden(name, text string) (string, bool) {
+	member := map[string]any{name: text}
+	if !redact.MapSensitive(member, r.value) || member[name] == text {
+		return text, false
+	}
+	return member[name].(string), true
+}
+
+func (r *redactor) xml(source string) (string, bool) {
+	if !strings.HasPrefix(strings.TrimSpace(source), xmlTagOpen) {
+		return source, false
+	}
 	decoder := xml.NewDecoder(strings.NewReader(source))
 	decoder.Strict = false
 	var rewritten strings.Builder
 	var open []string
 	copied := 0
+	complete := false
+	replace := func(start, end int, text string) {
+		rewritten.WriteString(source[copied:start])
+		rewritten.WriteString(text)
+		copied = end
+	}
 	for {
 		start := int(decoder.InputOffset())
 		token, err := decoder.RawToken()
 		if err != nil {
+			complete = errors.Is(err, io.EOF)
 			break
 		}
 		end := int(decoder.InputOffset())
 		switch token := token.(type) {
 		case xml.StartElement:
 			open = append(open, token.Name.Local)
+			tag := source[start:end]
+			if edited := r.attributes(tag); edited != tag {
+				replace(start, end, edited)
+			}
 		case xml.EndElement:
 			if len(open) > 0 {
 				open = open[:len(open)-1]
+			}
+		case xml.Comment:
+			if inner, _ := r.xml(string(token)); inner != string(token) {
+				replace(start, end, xmlCommentOpen+inner+xmlCommentClose)
 			}
 		case xml.CharData:
 			text := strings.TrimSpace(string(token))
 			if len(open) == 0 || text == "" {
 				continue
 			}
-			name := open[len(open)-1]
-			member := map[string]any{name: text}
-			if !redact.MapSensitive(member, r.value) || member[name] == text {
-				continue
+			if hidden, isHidden := r.hidden(open[len(open)-1], text); isHidden {
+				replace(start, end, hidden)
 			}
-			rewritten.WriteString(source[copied:start])
-			rewritten.WriteString(member[name].(string))
-			copied = end
 		}
 	}
 	if copied == 0 {
-		return source
+		return source, complete
 	}
-	return rewritten.String() + source[copied:]
+	return rewritten.String() + source[copied:], complete
 }
 
 func (r *redactor) examples(source string) string {
@@ -318,8 +337,8 @@ func (r *redactor) examples(source string) string {
 				fields["value"], changed = redacted, true
 			}
 		}
-		if body := jsonvalue.AsString(example["body"]); body != "" {
-			if redacted := r.json(body); redacted != body {
+		if body := jsonvalue.AsString(example["body"]); body != "" && jsonvalue.AsString(example["bodyEncoding"]) != engine.EncodingBase64 {
+			if redacted := r.text(body, shapeOfMedia(jsonvalue.AsString(example["contentType"]))); redacted != body {
 				example["body"], changed = redacted, true
 			}
 		}
@@ -368,20 +387,24 @@ func (r *redactor) rows(source string) string {
 	return jsonList(rows)
 }
 
+func (r *redactor) pairs(query string) string {
+	pairs := strings.Split(query, pairJoin)
+	for index, pair := range pairs {
+		name, value, hasValue := strings.Cut(pair, pairAssign)
+		if hasValue && redact.IsSensitiveName(name) {
+			pairs[index] = name + pairAssign + r.value(name, value)
+		}
+	}
+	return strings.Join(pairs, pairJoin)
+}
+
 func (r *redactor) query(address string) string {
 	base, query, found := strings.Cut(address, "?")
 	if !found {
 		return address
 	}
 	query, fragment, hasFragment := strings.Cut(query, "#")
-	pairs := strings.Split(query, "&")
-	for index, pair := range pairs {
-		name, value, hasValue := strings.Cut(pair, "=")
-		if hasValue && redact.IsSensitiveName(name) {
-			pairs[index] = name + "=" + r.value(name, value)
-		}
-	}
-	result := base + "?" + strings.Join(pairs, "&")
+	result := base + "?" + r.pairs(query)
 	if hasFragment {
 		result += "#" + fragment
 	}

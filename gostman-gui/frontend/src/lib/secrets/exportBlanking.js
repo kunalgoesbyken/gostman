@@ -3,10 +3,10 @@ import { fallbackText } from '../variables/callNames'
 import {
   AMBIGUOUS_WORDS,
   CREDENTIAL_NOUNS,
-  CREDENTIAL_SCHEMES,
   SENSITIVE_EXACT_NAMES,
   SENSITIVE_WHOLE_WORDS,
   SENSITIVE_WORDS,
+  isCredentialScheme,
   isSensitiveName,
   nameWords,
 } from './sensitiveNames'
@@ -34,7 +34,7 @@ const isCredentialWord = (word) => {
 
 export const looksLikeCredential = (value) => wordsOf(value).some(isCredentialWord)
 
-const isFirmName = (name) => {
+export const isFirmName = (name) => {
   const lowered = String(name).toLowerCase()
   return SENSITIVE_EXACT_NAMES.includes(lowered.trim())
     || nameWords(name).some((word) => SENSITIVE_WHOLE_WORDS.includes(word))
@@ -91,7 +91,7 @@ const endsLikeCredential = (name) => {
 
 const hasScheme = (value) => {
   const fields = wordsOf(value)
-  return fields.length > 1 && CREDENTIAL_SCHEMES.includes(fields[0].toLowerCase())
+  return fields.length > 1 && isCredentialScheme(fields[0])
 }
 
 const isCredentialValue = (value) => hasScheme(value)

@@ -89,6 +89,7 @@ const text = messages('import', english, (t) => {
       },
       summary: (description, collection, name) => t(name ? 'export.summaryNamed' : 'export.summaryAll', { description, name, counts: collectionSummary(collection) }),
       blankedVariables: forNames('export.blankedVariables'),
+      uncheckedBodies: forNames('export.uncheckedBodies'),
       placeholderVariables: (names) => localizedText({ code: PLACEHOLDERS_CODE, params: { names: quoted(names), count: names.length } }),
       checkHeading: (count, tool) => t('export.checkHeading', { count, tool }),
       formats: {
