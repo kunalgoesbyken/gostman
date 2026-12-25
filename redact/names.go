@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"slices"
 	"strings"
+
+	"github.com/kunalgoesbyken/gostman/jsonvalue"
 )
 
 const Masked = "***"
@@ -63,6 +65,15 @@ func IsCredentialScheme(word string) bool {
 
 func isDescriptor(name string) bool {
 	return slices.Contains(sensitiveWords.Descriptors, strings.ToLower(name))
+}
+
+//go:embed private_response_headers.json
+var privateResponseHeadersJSON []byte
+
+var PrivateResponseHeaders = jsonvalue.Embedded[[]string](privateResponseHeadersJSON)
+
+func IsPrivateResponseHeader(name string) bool {
+	return slices.Contains(PrivateResponseHeaders, strings.ToLower(strings.TrimSpace(name)))
 }
 
 func IsCredentialHeader(name string) bool {

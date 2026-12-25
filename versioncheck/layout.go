@@ -8,6 +8,11 @@ import (
 )
 
 const (
+	Repository       = "kunalgoesbyken/gostman"
+	ReleasesPage     = "https://github.com/" + Repository + "/releases"
+	LatestReleaseAPI = "https://api.github.com/repos/" + Repository + "/releases/latest"
+	LatestDownload   = ReleasesPage + "/latest/download/"
+
 	CliFolder  = "cli"
 	WindowsApp = "Gostman.exe"
 	WindowsCli = "gostman.exe"

@@ -1,6 +1,6 @@
 package main
 
-const usage = `Usage:
+const usageTemplate = `Usage:
   gostman run <export.json | workspace folder | Bruno folder | Postman, Insomnia, .http or .hurl file> [flags]
   gostman flow run <name | flow.yaml> [--workspace <folder | export.json>] [flags]
   gostman flow list [--workspace <folder | export.json>] [--json]
@@ -112,7 +112,7 @@ run
                         environment, folder and request variables, and the
                         variables iteration and iterationCount are set
   --iterations <n>      repeat the run n times, or use only the first n data rows
-                        (at most 10000 iterations; more exits with status 2)
+                        (at most [[maxIterations]] iterations; more exits with status 2)
   --row <n,m>           run only these data rows (from 1, comma list,
                         repeatable), in file order and numbered as in a full
                         run, to rerun the rows that failed
@@ -215,7 +215,7 @@ run
                         is .gostman/runs/ (kept out of Git),
                         otherwise a folder in the user configuration directory
   --no-record           with --every, do not save a history
-  --keep <n>            keep the last n recorded runs (default 200)
+  --keep <n>            keep the last n recorded runs (default [[defaultKeep]])
   --compare <last|file> print what changed since the previous run: each
                         request's status, duration (50% and 100 ms or more),
                         failed checks, and requests added or removed,
@@ -232,7 +232,7 @@ run
                         response panel of the request with this command as
                         its source. They go to the app's data folder, never
                         the workspace, and follow the app's limits (by
-                        default the last 10 per request, bodies up to 2 MB)
+                        default the last [[keptPerRequest]] per request, bodies up to [[keptMegabytes]] MB)
   --notify <url>        post a JSON summary to this address when a run fails.
                         Slack, Microsoft Teams (webhook and Workflows),
                         and Discord webhook addresses get the message shape
@@ -305,7 +305,7 @@ send
   -H, --header <name: value>  add a header to an unsaved request (repeatable)
   -d, --data <body>     body of an unsaved request
   --select <jsonpath>   print only this part of a JSON response body
-  --max-body <bytes>    print at most this much of the body (default 8192)
+  --max-body <bytes>    print at most this much of the body (default [[maxBody]])
   --include-headers     include the response headers in the summary
   --keep-responses      keep the response for the desktop app, as for run
   --no-prompt           as for run: do not ask for {{?name}} values
@@ -331,13 +331,13 @@ load
                         or export file given first or with --workspace
   <METHOD> <url>        a request that is not saved; -H, --header and -d, --data
                         describe it as for send
-  --concurrency <n>     simultaneous requests (default 10, at most 500)
-  --duration <time>     how long to keep sending, for example 30s (default 10s
-                        unless --requests is set; at most 10m)
-  --requests <n>        stop after n requests (at most 1000000)
+  --concurrency <n>     simultaneous requests (default [[loadConcurrency]], at most [[loadMaxConcurrency]])
+  --duration <time>     how long to keep sending, for example 30s (default [[loadDuration]]
+                        unless --requests is set; at most [[loadMaxDuration]])
+  --requests <n>        stop after n requests (at most [[loadMaxRequests]])
   --rps <n>             cap the total requests per second
   --ramp <time>         start the workers one after another over this time
-  --fail-status <code>  count this status and above as failed (default 500)
+  --fail-status <code>  count this status and above as failed (default [[loadFailStatus]])
   --env, --var, --var-from-env, --env-file, --timeout, --insecure,
   --allow-files, --allow-aws-profiles
                         as for send
@@ -433,7 +433,7 @@ mock
   --openapi <file|url>  also serve the operations of an OpenAPI or Swagger
                         spec: paths, status codes, headers and example bodies
                         (alone, it serves only the spec)
-  --port <number>       port to listen on (default 4010)
+  --port <number>       port to listen on (default [[mockPort]])
   --delay <ms>          wait before every answer
   --delay-max <ms>      with --delay, wait a random time between the two
   --error-rate <pct>    answer this percentage of requests with an error
@@ -458,7 +458,7 @@ docs
   --no-examples         leave out the saved example responses
   --playground          add a "Try it" panel to each request that sends it from the
                         reader's browser; secrets are left empty for the reader
-  --logo <file>         show a png, jpg, gif, webp or svg logo (up to 300 KB) above the title
+  --logo <file>         show a png, jpg, gif, webp or svg logo (up to [[logoKilobytes]] KB) above the title
   --accent <#hex>       colour of links and focus rings
   --versions v1,v2      build one page per Git tag, branch or commit of the workspace
                         repository, read with git archive so the working tree is not
@@ -473,7 +473,7 @@ capture
   intercepted, so an app whose base URL cannot be changed is not captured.
 
   --upstream <url>      API to forward to, for example https://api.example.com
-  --port <number>       port to listen on (default 4020)
+  --port <number>       port to listen on (default [[capturePort]])
   --workspace <folder>  save each new method and path as a request, with its
                         response as an example, in this workspace
   --folder <name>       top-level workspace folder to save into

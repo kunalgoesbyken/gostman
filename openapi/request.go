@@ -572,7 +572,7 @@ func (d *Document) responseExamples(o *Operation) string {
 	}
 	chosen := 0
 	for index, example := range examples {
-		if example.Status >= 200 && example.Status < 300 {
+		if engine.IsSuccessStatus(example.Status) {
 			chosen = index
 			break
 		}
@@ -591,7 +591,7 @@ func exampleSalt(o *Operation) string {
 }
 
 func statusOf(code string) (int, bool) {
-	if number, err := strconv.Atoi(code); err == nil && number >= 100 && number <= 599 {
+	if number, err := strconv.Atoi(code); err == nil && engine.IsValidStatus(number) {
 		return number, true
 	}
 	if len(code) == 3 && strings.HasSuffix(strings.ToUpper(code), "XX") {

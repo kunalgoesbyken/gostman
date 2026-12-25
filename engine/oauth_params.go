@@ -109,7 +109,7 @@ func bodyPlacement(kind requestKind) string {
 }
 
 func clientAuthHeaders(isBasic bool) []string {
-	owned := []string{headerAccept, headerContentType}
+	owned := []string{headerAccept, HeaderContentType}
 	if isBasic {
 		owned = append(owned, headerAuthorization)
 	}

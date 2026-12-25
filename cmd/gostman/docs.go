@@ -1,6 +1,7 @@
 package main
 
 import (
+	_ "embed"
 	"encoding/base64"
 	"errors"
 	"flag"
@@ -14,15 +15,22 @@ import (
 	"unicode"
 
 	"github.com/kunalgoesbyken/gostman/gitutil"
+	"github.com/kunalgoesbyken/gostman/jsonvalue"
 	"github.com/kunalgoesbyken/gostman/loader"
 	"github.com/kunalgoesbyken/gostman/runner/sandbox"
 )
 
 const (
 	docsPermissions = 0o644
-	docsLogoLimit   = 300 << 10
 	docsPage        = "index.html"
 )
+
+//go:embed docs_limits.json
+var docsLimitsJSON []byte
+
+var docsLimits = jsonvalue.Embedded[struct {
+	LogoBytes int `json:"logoBytes"`
+}](docsLimitsJSON)
 
 var (
 	docsAccent = regexp.MustCompile(`^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$`)
@@ -72,8 +80,8 @@ func logoData(path string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if len(content) > docsLogoLimit {
-		return "", fmt.Errorf("the logo is larger than %d KB", docsLogoLimit>>10)
+	if len(content) > docsLimits.LogoBytes {
+		return "", fmt.Errorf("the logo is larger than %d KB", docsLimits.LogoBytes>>10)
 	}
 	return "data:" + kind + ";base64," + base64.StdEncoding.EncodeToString(content), nil
 }

@@ -10,22 +10,21 @@ import (
 
 	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/mock"
+	"github.com/kunalgoesbyken/gostman/redact"
 )
 
 const (
-	exampleName   = "Captured"
-	queryMark     = "?"
-	fieldDivider  = "&"
-	valueDivider  = "="
-	formMediaType = "application/x-www-form-urlencoded"
-	jsonMarker    = "json"
-	xmlMarker     = "xml"
+	exampleName  = "Captured"
+	queryMark    = "?"
+	fieldDivider = "&"
+	valueDivider = "="
+	jsonMarker   = "json"
+	xmlMarker    = "xml"
 )
 
 var (
 	credentialHeaders = []string{"authorization", "cookie", "proxy-authorization"}
 	derivedHeaders    = []string{"accept-encoding", "connection", "content-length"}
-	privateHeaders    = []string{"authorization", "proxy-authenticate", "set-cookie", "www-authenticate"}
 )
 
 type Draft struct {
@@ -127,7 +126,7 @@ func (m Message) draftBody() (string, string, error) {
 	case m.BodyEncoding == engine.EncodingBase64:
 		body, err := encoded(attachment{ContentType: m.ContentType, Data: m.Body})
 		return body, engine.BodyBinary, err
-	case m.ContentType == formMediaType:
+	case m.ContentType == engine.ContentTypeForm:
 		body, err := encoded(formRows(m.Body))
 		return body, engine.BodyForm, err
 	case strings.Contains(m.ContentType, jsonMarker):
@@ -144,7 +143,7 @@ func (e Exchange) examples() (string, error) {
 		return "", nil
 	}
 	headers := []mock.Header{}
-	for _, header := range e.Response.keptHeaders(privateHeaders) {
+	for _, header := range e.Response.keptHeaders(redact.PrivateResponseHeaders) {
 		headers = append(headers, mock.Header(header))
 	}
 	return encoded([]mock.Example{{
@@ -190,7 +189,7 @@ func (e Exchange) MockRule() (mock.Rule, bool) {
 		return mock.Rule{}, false
 	}
 	headers := []mock.Header{}
-	for _, header := range e.Response.keptHeaders(slices.Concat(privateHeaders, derivedHeaders, []string{"content-length", "date", "server", "transfer-encoding"})) {
+	for _, header := range e.Response.keptHeaders(slices.Concat(redact.PrivateResponseHeaders, derivedHeaders, []string{"content-length", "date", "server", "transfer-encoding"})) {
 		headers = append(headers, mock.Header(header))
 	}
 	path := withoutQuery(e.Path)

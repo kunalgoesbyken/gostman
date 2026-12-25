@@ -2,32 +2,46 @@ package importer
 
 import (
 	"bytes"
+	_ "embed"
 	"errors"
 	"fmt"
 	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"unicode/utf8"
 
 	"github.com/kunalgoesbyken/gostman/datafile"
+	"github.com/kunalgoesbyken/gostman/jsonvalue"
 )
 
-const (
-	DefaultMaxBytes = 128 << 20
-	bytesPerItem    = 1 << 10
-	maxFiles        = 5000
-	maxFolderDepth  = 32
-	maxNameRunes    = 200
-	maxMethodLength = 16
-)
+const bytesPerItem = 1 << 10
+
+//go:embed limits.json
+var limitsJSON []byte
+
+type inputLimits struct {
+	MaxBytes             int64    `json:"maxBytes"`
+	MaxFiles             int      `json:"maxFiles"`
+	MaxFolderDepth       int      `json:"maxFolderDepth"`
+	MaxNameChars         int      `json:"maxNameChars"`
+	MaxMethodLength      int      `json:"maxMethodLength"`
+	FolderExtensions     []string `json:"folderExtensions"`
+	SingleFileExtensions []string `json:"singleFileExtensions"`
+}
 
 var (
+	limits = jsonvalue.Embedded[inputLimits](limitsJSON)
+
+	DefaultMaxBytes = limits.MaxBytes
+
 	errBinary = errors.New("the content is binary, not text")
 	errEmpty  = errors.New("the content is empty")
 
-	folderExtensions = map[string]bool{".bru": true, ".json": true, ".yml": true, ".yaml": true, ".xml": true, ".wsdl": true, ".xsd": true, ".har": true, httpExtension: true, restExtension: true, protoExtension: true, hurlExtension: true, ".raml": true, ".apib": true, shellExtension: true, curlExtension: true}
+	folderExtensions     = setOf(limits.FolderExtensions...)
+	importableExtensions = setOf(append(slices.Clone(limits.FolderExtensions), limits.SingleFileExtensions...)...)
 )
 
 type File struct {
@@ -99,8 +113,8 @@ func readFolder(root string, limit int64) ([]File, error) {
 		if !entry.Type().IsRegular() || !folderExtensions[strings.ToLower(filepath.Ext(path))] {
 			return nil
 		}
-		if len(files) >= maxFiles {
-			return fmt.Errorf("the folder has more than %d files", maxFiles)
+		if len(files) >= limits.MaxFiles {
+			return fmt.Errorf("the folder has more than %d files", limits.MaxFiles)
 		}
 		file, err := readFile(path, remaining)
 		if err != nil {
@@ -122,8 +136,8 @@ func checkSize(files []File, limit int64) error {
 	if len(files) == 0 {
 		return errEmpty
 	}
-	if len(files) > maxFiles {
-		return fmt.Errorf("there are more than %d files", maxFiles)
+	if len(files) > limits.MaxFiles {
+		return fmt.Errorf("there are more than %d files", limits.MaxFiles)
 	}
 	var total int64
 	for _, file := range files {

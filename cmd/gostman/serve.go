@@ -13,6 +13,8 @@ import (
 
 	handler "github.com/kunalgoesbyken/gostman/api"
 	"github.com/kunalgoesbyken/gostman/engine"
+	"github.com/kunalgoesbyken/gostman/loopback"
+	"github.com/kunalgoesbyken/gostman/siteheaders"
 )
 
 const (
@@ -23,7 +25,6 @@ const (
 	siteEntry          = "index.html"
 	siteNotFound       = "404.html"
 	apiPrefix          = "/api/"
-	immutableCache     = "public, max-age=31536000, immutable"
 	allowPrivateNotice = "Warning: --allow-private lets anyone who can reach this server send requests to this computer and its network through it."
 	refusedServeHost   = "this server does not answer to %s; start gostman serve with --host %s to allow that name"
 )
@@ -65,7 +66,7 @@ func hostName(hostport string) string {
 
 func (g hostGuard) allows(hostport string) bool {
 	name := hostName(hostport)
-	return name == "localhost" || net.ParseIP(name) != nil || g.names[name]
+	return loopback.IsName(name) || net.ParseIP(name) != nil || g.names[name]
 }
 
 func (g hostGuard) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -79,28 +80,7 @@ func (g hostGuard) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	g.next.ServeHTTP(w, r)
 }
 
-type headerRule struct {
-	exact   string
-	prefix  string
-	headers map[string]string
-}
-
-func (r headerRule) applies(urlPath string) bool {
-	if r.exact != "" {
-		return urlPath == r.exact
-	}
-	return strings.HasPrefix(urlPath, r.prefix)
-}
-
-var siteHeaderRules = []headerRule{
-	{exact: "/sw.js", headers: map[string]string{"Cache-Control": "no-cache", "Service-Worker-Allowed": "/"}},
-	{exact: "/manifest.webmanifest", headers: map[string]string{"Content-Type": "application/manifest+json"}},
-	{exact: "/install.sh", headers: map[string]string{"Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-cache"}},
-	{exact: "/install.ps1", headers: map[string]string{"Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-cache"}},
-	{prefix: "/assets/", headers: map[string]string{"Cache-Control": immutableCache}},
-	{prefix: "/docs-images/", headers: map[string]string{"Cache-Control": immutableCache}},
-	{prefix: handler.SandboxWorkerPrefix, headers: map[string]string{"Content-Security-Policy": handler.SandboxPolicy}},
-}
+var siteHeaderRules = siteheaders.Rules()
 
 var siteRewrites = map[string]string{"/oauth-callback": "/" + siteEntry}
 
@@ -149,10 +129,10 @@ func (s site) lookup(urlPath string) (*os.File, os.FileInfo) {
 func applyHeaderRules(header http.Header, urlPath string) {
 	lowered := strings.ToLower(urlPath)
 	for _, rule := range siteHeaderRules {
-		if !rule.applies(lowered) {
+		if !rule.Applies(lowered) {
 			continue
 		}
-		for name, value := range rule.headers {
+		for name, value := range rule.Headers {
 			header.Set(name, value)
 		}
 	}
@@ -192,7 +172,7 @@ func (s site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 func newServeHandler(files site, policy engine.Policy) http.Handler {
 	mux := http.NewServeMux()
-	mux.Handle(relayPath, handler.NewHandler(policy))
+	mux.Handle(handler.ProxyPath, handler.NewHandler(policy))
 	mux.Handle(apiPrefix, http.NotFoundHandler())
 	mux.Handle("/", files)
 	return mux
@@ -211,7 +191,7 @@ func serveWebApp(root *os.Root, addr string, hosts []string, allowPrivate bool, 
 	}
 	server := &http.Server{
 		Handler:           newHostGuard(hosts, newServeHandler(site{root: root}, proxyPolicy(allowPrivate))),
-		ReadHeaderTimeout: headerTimeout,
+		ReadHeaderTimeout: loopback.ReadHeaderTimeout,
 		ReadTimeout:       serveReadTimeout,
 		WriteTimeout:      serveWriteTimeout,
 		IdleTimeout:       serveIdleTimeout,

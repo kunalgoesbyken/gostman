@@ -3,30 +3,24 @@ import {
   KIND_CANCELED, KIND_CONFIG, KIND_CUT_OFF, KIND_NETWORK, KIND_REPLY, KIND_TIMEOUT, KIND_TOO_LARGE,
   aiError, cleanDetail, rejectsSchema, statusError, unreachableMessage,
 } from './errors'
-import {
-  PROVIDER_ANTHROPIC, PROVIDER_GEMINI, PROVIDER_OPENAI, providerById,
-} from './providers'
+import { AI_RULES, providerById } from './providers'
+import { cutAtBytes, utf8Length } from './utf8'
+import { hostOf as hostOfAddress, isLoopbackHost } from '../scripting/destinations'
 import { scrubPrompt, scrubText } from '../secrets/redact'
 
 const KEY_PREFIX = 'gostman-ai-key:'
 const BASE_SUFFIX = ':base'
-const REQUEST_TIMEOUT_MS = 120000
-const MAX_PROMPT_BYTES = 96 * 1024
-const MAX_OUTPUT_BYTES = 64 * 1024
-const DEFAULT_TOKENS = 4096
-const MAX_TOKENS = 8192
-const CHECK_TOKENS = 32
-const MAX_MODELS = 1000
-const ANTHROPIC_VERSION = '2023-06-01'
-const ANTHROPIC_CUT_OFF = ['max_tokens', 'model_context_window_exceeded']
-const CHAT_CUT_OFF = 'length'
-const GEMINI_CUT_OFF = 'MAX_TOKENS'
+const MILLISECONDS = 1000
+const {
+  requestTimeoutSeconds, maxPromptBytes: MAX_PROMPT_BYTES, maxOutputBytes: MAX_OUTPUT_BYTES, defaultTokens: DEFAULT_TOKENS,
+  maxTokens: MAX_TOKENS, checkTokens: CHECK_TOKENS, maxModels: MAX_MODELS,
+} = AI_RULES.limits
+const REQUEST_TIMEOUT_MS = requestTimeoutSeconds * MILLISECONDS
+const { anthropicVersion: ANTHROPIC_VERSION, cutOff: CUT_OFF, check: CHECK_PROMPT } = AI_RULES
 const GEMINI_GENERATE = 'generateContent'
 const GEMINI_MODEL_PREFIX = 'models/'
 const JSON_TYPE = 'application/json'
 const SCHEMA_NAME = 'reply'
-const LOOPBACK_HOSTS = ['localhost', '127.0.0.1', '[::1]']
-const CHECK_PROMPT = { system: 'You are a connection test.', user: 'Reply with the single word ok.' }
 const TEXT = AI_TEXT.errors
 
 const pending = new Map()
@@ -52,7 +46,7 @@ const anthropicWire = {
       messages: [{ role: 'user', content: prompt.user }],
       ...(prompt.schema && { output_config: { format: { type: 'json_schema', schema: prompt.schema } } }),
     },
-    read: (json) => ({ text: textOf(json.content || []), cutOff: ANTHROPIC_CUT_OFF.includes(json.stop_reason) }),
+    read: (json) => ({ text: textOf(json.content || []), cutOff: CUT_OFF.anthropic.includes(json.stop_reason) }),
   }),
   models: ({ base, key }) => ({ url: `${base}/v1/models?limit=${MAX_MODELS}`, headers: anthropicHeaders(key), read: (json) => idsOf(json.data) }),
 }
@@ -73,7 +67,7 @@ const geminiWire = {
       const candidate = json.candidates?.[0]
       return {
         text: (candidate?.content?.parts || []).map((part) => part.text || '').join(''),
-        cutOff: candidate?.finishReason === GEMINI_CUT_OFF,
+        cutOff: candidate?.finishReason === CUT_OFF.gemini,
       }
     },
   }),
@@ -100,16 +94,17 @@ const chatWire = (tokenField) => ({
     },
     read: (json) => {
       const choice = json.choices?.[0]
-      return { text: choice?.message?.content || '', cutOff: choice?.finish_reason === CHAT_CUT_OFF }
+      return { text: choice?.message?.content || '', cutOff: choice?.finish_reason === CUT_OFF.chat }
     },
   }),
   models: ({ base, key }) => ({ url: `${base}/models`, headers: bearer(key), read: (json) => idsOf(json.data) }),
 })
 
+const WIRES = { anthropic: anthropicWire, gemini: geminiWire }
+
 const wireFor = (provider) => {
-  if (provider === PROVIDER_ANTHROPIC) return anthropicWire
-  if (provider === PROVIDER_GEMINI) return geminiWire
-  return chatWire(provider === PROVIDER_OPENAI ? 'max_completion_tokens' : 'max_tokens')
+  const { wire, tokenField } = providerById(provider)
+  return WIRES[wire] || chatWire(tokenField)
 }
 
 function resolveBase(config) {
@@ -121,8 +116,7 @@ function resolveBase(config) {
     return { problem: aiError(KIND_CONFIG, TEXT.invalidBase) }
   }
   if (parsed.username || parsed.password) return { problem: aiError(KIND_CONFIG, TEXT.invalidBase) }
-  const isLoopback = LOOPBACK_HOSTS.includes(parsed.hostname)
-  if (parsed.protocol === 'https:' || (parsed.protocol === 'http:' && (isLoopback || config.allowInsecure))) {
+  if (parsed.protocol === 'https:' || (parsed.protocol === 'http:' && (isLoopbackHost(hostOfAddress(base)) || config.allowInsecure))) {
     return { base: base.replace(/\/+$/, '') }
   }
   return { problem: aiError(KIND_CONFIG, TEXT.insecureBase) }
@@ -228,7 +222,7 @@ async function exchange(id, config, prompt, maxTokens) {
   if (!config.model.trim()) return { error: aiError(KIND_CONFIG, TEXT.enterModel) }
   const connection = connect(config)
   if (connection.problem) return { error: connection.problem }
-  if (prompt.system.length + prompt.user.length > MAX_PROMPT_BYTES) return { error: aiError(KIND_TOO_LARGE, TEXT.tooLarge) }
+  if (utf8Length(prompt.system) + utf8Length(prompt.user) > MAX_PROMPT_BYTES) return { error: aiError(KIND_TOO_LARGE, TEXT.tooLarge) }
   const wire = wireFor(config.provider)
   const context = { ...connection, config }
   const ask = (asked) => send(id, wire.complete({ ...connection, model: config.model.trim(), prompt: asked, maxTokens }), context)
@@ -243,7 +237,7 @@ async function complete(id, config, prompt, maxTokens) {
   if (value.cutOff) return { error: aiError(KIND_CUT_OFF, AI_TEXT.cutOff) }
   const text = value.text.trim()
   if (!text) return { error: aiError(KIND_REPLY, TEXT.noAnswer) }
-  return { text: text.slice(0, MAX_OUTPUT_BYTES) }
+  return { text: cutAtBytes(text, MAX_OUTPUT_BYTES) }
 }
 
 async function check(id, config) {

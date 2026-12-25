@@ -8,6 +8,7 @@ import (
 
 	"github.com/kunalgoesbyken/gostman/engine/shell"
 	"github.com/kunalgoesbyken/gostman/locales"
+	"github.com/kunalgoesbyken/gostman/loopback"
 )
 
 type row struct {
@@ -292,7 +293,7 @@ func chooseCurlURL(words []curlWord) (string, error) {
 }
 
 func looksLikeURL(text string) bool {
-	return strings.Contains(text, "://") || strings.HasPrefix(text, "{{") || strings.ContainsAny(text, "./:") || strings.EqualFold(text, "localhost")
+	return strings.Contains(text, "://") || strings.HasPrefix(text, "{{") || strings.ContainsAny(text, "./:") || strings.EqualFold(text, loopback.LocalName)
 }
 
 func (c *curlCommand) applyValue(kind, value string) {
@@ -313,7 +314,7 @@ func (c *curlCommand) applyValue(kind, value string) {
 		c.data = append(c.data, urlEncodeData(value))
 	case "json":
 		c.data = append(c.data, fileData(value))
-		c.addHeader(headerContentType, contentTypeJSON)
+		c.addHeader(HeaderContentType, ContentTypeJSON)
 	case "form":
 		c.formParts = append(c.formParts, formRow(value))
 	case "form-string":
@@ -396,7 +397,7 @@ func (c *curlCommand) build() (Request, error) {
 	case c.asQuery && data != "":
 		request.URL = withQuery(request.URL, data)
 	case data != "":
-		request.BodyType, request.Body = classifyData(data, c.header(headerContentType))
+		request.BodyType, request.Body = classifyData(data, c.header(HeaderContentType))
 	}
 
 	if request.Method == "" {

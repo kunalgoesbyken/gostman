@@ -16,7 +16,7 @@ import (
 )
 
 const (
-	CommentsDirectory = agentDirectory + "/comments"
+	CommentsDirectory = AgentDirectory + "/comments"
 
 	TargetRequest     = "request"
 	TargetFolder      = "folder"

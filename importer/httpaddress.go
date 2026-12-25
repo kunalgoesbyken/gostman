@@ -13,7 +13,6 @@ const (
 	plainScheme    = "http"
 	plainPort      = "80"
 	securePort     = "443"
-	localSuffix    = ".localhost"
 	originFormMark = "/"
 )
 
@@ -41,15 +40,11 @@ func addressFromHost(host, target string) string {
 		host = "[" + name + "]:" + port
 	}
 	scheme := secureScheme
-	if port == plainPort || isLoopbackName(name) {
+	if port == plainPort || loopback.IsDevName(name) {
 		scheme = plainScheme
 	}
 	if port == plainPort || port == securePort {
 		host = strings.TrimSuffix(host, ":"+port)
 	}
 	return scheme + "://" + host + target
-}
-
-func isLoopbackName(name string) bool {
-	return loopback.IsName(name) || strings.HasSuffix(strings.ToLower(name), localSuffix)
 }

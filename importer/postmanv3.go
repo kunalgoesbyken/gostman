@@ -28,15 +28,15 @@ const (
 	v3Fallback        = "Postman collection"
 	v3Urlencoded      = "urlencoded"
 	rootFolder        = "."
-	v3MaxPathDepth    = maxFolderDepth + 8
 )
 
 var (
-	v3Protocols   = setOf("http", "graphql", "grpc", "websocket", "socket.io", "mqtt", "kafka", "mcp", "llm", "data")
-	v3EntryKeys   = setOf("headers", "queryParams", "pathVariables", "variables", "credentials")
-	v3Readable    = setOf("http", "graphql")
-	v3Extensions  = setOf(".yaml", ".yml", ".json")
-	v3ResourceEnd = []string{v3ExampleSuffix, v3MessageSuffix}
+	v3MaxPathDepth = limits.MaxFolderDepth + 8
+	v3Protocols    = setOf("http", "graphql", "grpc", "websocket", "socket.io", "mqtt", "kafka", "mcp", "llm", "data")
+	v3EntryKeys    = setOf("headers", "queryParams", "pathVariables", "variables", "credentials")
+	v3Readable     = setOf("http", "graphql")
+	v3Extensions   = setOf(".yaml", ".yml", ".json")
+	v3ResourceEnd  = []string{v3ExampleSuffix, v3MessageSuffix}
 )
 
 func postmanV3Kind(name string, data any) string {
@@ -226,7 +226,7 @@ func baseOfRoot(root string) string {
 }
 
 func (t *v3Tree) items(dir string, depth int) []any {
-	if depth >= maxFolderDepth {
+	if depth >= limits.MaxFolderDepth {
 		t.c.warnDepth()
 		return []any{}
 	}

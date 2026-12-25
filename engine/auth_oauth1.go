@@ -30,7 +30,7 @@ const (
 	oauth1Plaintext  = "PLAINTEXT"
 	oauth1InQuery    = "query"
 	oauth1InBody     = "body"
-	contentTypeForm  = "application/x-www-form-urlencoded"
+	ContentTypeForm  = "application/x-www-form-urlencoded"
 	oauth1Version    = "1.0"
 )
 
@@ -123,8 +123,8 @@ func placeOAuth1InBody(oauth []pair, headers []pair, body []byte, formBody bool)
 	encoded := encodeOAuth1Pairs(oauth, "&", false)
 	switch {
 	case len(body) == 0:
-		if !hasHeader(headers, headerContentType) {
-			headers = append(headers, pair{headerContentType, contentTypeForm})
+		if !hasHeader(headers, HeaderContentType) {
+			headers = append(headers, pair{HeaderContentType, ContentTypeForm})
 		}
 		return headers, []byte(encoded)
 	case formBody:
@@ -135,8 +135,8 @@ func placeOAuth1InBody(oauth []pair, headers []pair, body []byte, formBody bool)
 
 func isFormContent(headers []pair) bool {
 	for _, header := range headers {
-		if strings.EqualFold(header.key, headerContentType) {
-			return strings.HasPrefix(strings.ToLower(strings.TrimSpace(header.value)), contentTypeForm)
+		if strings.EqualFold(header.key, HeaderContentType) {
+			return strings.HasPrefix(strings.ToLower(strings.TrimSpace(header.value)), ContentTypeForm)
 		}
 	}
 	return false

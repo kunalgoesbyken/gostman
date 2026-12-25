@@ -1,10 +1,12 @@
 package monitor
 
 import (
+	"cmp"
 	"net/url"
 	"strings"
 	"time"
 
+	"github.com/kunalgoesbyken/gostman/redact"
 	"github.com/kunalgoesbyken/gostman/runner"
 )
 
@@ -70,11 +72,7 @@ func clip(text string) string {
 	if len(text) <= maxText {
 		return text
 	}
-	cut := maxText
-	for cut > 0 && text[cut]&0xC0 == 0x80 {
-		cut--
-	}
-	return text[:cut] + "..."
+	return redact.CutAtRune(text, maxText) + "..."
 }
 
 func plainAddress(piece string) (string, string, bool) {
@@ -105,15 +103,6 @@ func (s Source) clean(text string) string {
 	return clip(text)
 }
 
-func firstNonEmpty(values ...string) string {
-	for _, value := range values {
-		if value != "" {
-			return value
-		}
-	}
-	return ""
-}
-
 func (s Source) entry(result runner.Result) Entry {
 	entry := Entry{
 		ID:         result.ID,
@@ -129,7 +118,7 @@ func (s Source) entry(result runner.Result) Entry {
 		Checks:     len(result.Tests),
 	}
 	if result.Failed {
-		entry.Error = s.clean(firstNonEmpty(result.Failure, result.Error))
+		entry.Error = s.clean(cmp.Or(result.Failure, result.Error))
 	}
 	for _, check := range result.Tests {
 		if !check.Passed {

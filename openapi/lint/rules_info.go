@@ -1,13 +1,12 @@
 package lint
 
 import (
-	"net"
 	"net/url"
 	"strconv"
-	"strings"
 
 	"github.com/kunalgoesbyken/gostman/jsonvalue"
 	"github.com/kunalgoesbyken/gostman/locales"
+	"github.com/kunalgoesbyken/gostman/loopback"
 )
 
 func infoRules() []Rule {
@@ -65,7 +64,7 @@ func schemesHTTPS(s *Spec) []Issue {
 	for _, scheme := range jsonvalue.AsList(s.Root["schemes"]) {
 		offers[jsonvalue.AsString(scheme)] = true
 	}
-	if !offers["http"] || offers["https"] || loopbackHost(hostOf(jsonvalue.AsString(s.Root["host"]))) {
+	if !offers["http"] || offers["https"] || loopback.IsDevName(hostOf(jsonvalue.AsString(s.Root["host"]))) {
 		return nil
 	}
 	return []Issue{issueAt("/schemes", locales.LintInfoHttpOnly, nil)}
@@ -84,13 +83,5 @@ func insecureAddress(address string) bool {
 	if err != nil || parsed.Scheme != "http" {
 		return false
 	}
-	return !loopbackHost(parsed.Hostname())
-}
-
-func loopbackHost(host string) bool {
-	if host == "localhost" || strings.HasSuffix(host, ".localhost") {
-		return true
-	}
-	ip := net.ParseIP(host)
-	return ip != nil && ip.IsLoopback()
+	return !loopback.IsDevName(parsed.Hostname())
 }

@@ -31,6 +31,13 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 
 ### Fixed
 
+- `gostman serve` sends the same page security header as the hosted site, so the self-hosted web app cannot be shown inside another site's frame.
+- `gostman docs --logo` and the export dialog agree on the size limit: a logo just under 300 KB is shown instead of being dropped.
+- Provider error text and answers from the AI helper are cut at the same size on the desktop and the web app, and never in the middle of a character. The web app allows plain http for every loopback address, such as `127.0.0.2`, like the desktop.
+- Dropping a folder or zip into the web app skips `.txt` files, like opening a folder on the desktop.
+- Capture rules files up to 64 MB load, like mock files.
+- Responses kept only by the command line or the MCP server are pruned at the same default as the app (10 per request, 10,000 in total).
+- `gostman lint` and imports treat `http://LOCALHOST` like `http://localhost`, and `gostman diff` refuses a Swagger or OpenAPI version that lint and import refuse.
 - A value taken from a JSON response keeps its digits: a 64-bit id, `1.50`, `1.0` and `-0` reach the next request as the server wrote them, in the app, the command line and the MCP server, and so do objects and lists. Scripts and checks still see response numbers as plain JavaScript numbers.
 - Numbers typed into an environment or collection variable keep their digits, their order and a trailing `.0` when Gostman rewrites the variable text.
 - Leaving a workspace and coming back no longer runs every monitor once more each time. A paused or deleted monitor stops firing, and a run that was still going when you left does not write its result.

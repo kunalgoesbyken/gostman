@@ -77,10 +77,10 @@ func Run(ctx context.Context, oldSource, newSource openapi.Source, opt openapi.O
 	if err != nil {
 		return Report{}, fmt.Errorf("new spec: %w", err)
 	}
-	if err := checkSpec(oldRoot); err != nil {
+	if _, _, err := openapi.ReadVersion(oldRoot); err != nil {
 		return Report{}, fmt.Errorf("old spec: %w", err)
 	}
-	if err := checkSpec(newRoot); err != nil {
+	if _, _, err := openapi.ReadVersion(newRoot); err != nil {
 		return Report{}, fmt.Errorf("new spec: %w", err)
 	}
 	report := Compare(ctx, oldRoot, newRoot)
@@ -103,13 +103,6 @@ func Handle(ctx context.Context, query Query, opt openapi.Options) Reply {
 		return Reply{Error: err.Error()}
 	}
 	return Reply{Report: &report}
-}
-
-func checkSpec(root map[string]any) error {
-	if root["openapi"] == nil && root["swagger"] == nil {
-		return errors.New("the document is not an OpenAPI or Swagger spec")
-	}
-	return nil
 }
 
 type comparison struct {

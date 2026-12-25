@@ -1,3 +1,4 @@
+import DOCS_LIMITS from '../../../../cmd/gostman/docs_limits.json'
 import { base64ByteLength } from './base64'
 import { BODY_BINARY, BODY_FORM, BODY_JSON, BODY_MULTIPART, BODY_NONE } from './request/body'
 import { buildCollectionTree, foldersIn, requestsIn, ROOT_ID } from './tree/collectionTree'
@@ -298,7 +299,6 @@ function summaryOf(requestCount, folderCount) {
 const ACCENT_PATTERN = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/
 const LOGO_PATTERN = /^data:image\/(?:png|jpeg|gif|webp|svg\+xml);base64,[A-Za-z0-9+/]+={0,2}$/
 const VERSION_HREF_PATTERN = /^[A-Za-z0-9._%/-]+$/
-const LOGO_LIMIT = 400000
 const VERSION_LIMIT = 200
 
 function readAccent(value) {
@@ -308,7 +308,7 @@ function readAccent(value) {
 
 function readLogo(value) {
   const logo = stringOr(value).trim()
-  return logo.length <= LOGO_LIMIT && LOGO_PATTERN.test(logo) ? logo : ''
+  return base64ByteLength(logo.slice(logo.indexOf(',') + 1)) <= DOCS_LIMITS.logoBytes && LOGO_PATTERN.test(logo) ? logo : ''
 }
 
 function readVersions(value) {

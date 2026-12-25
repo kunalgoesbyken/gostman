@@ -20,9 +20,10 @@ import (
 const (
 	DefaultMaxBytes = 10 << 20
 	defaultMaxRefs  = 50
-	fetchTimeout    = 25 * time.Second
+	FetchTimeout    = 25 * time.Second
 	totalFetchTime  = 60 * time.Second
 	maxRedirects    = 5
+	AcceptDocument  = "application/json, application/yaml, text/yaml, text/plain, */*;q=0.5"
 
 	maxRefHops       = 32
 	maxWarningsShown = 20
@@ -86,14 +87,18 @@ func (o Options) refLimit() int {
 
 func (o Options) client() *http.Client {
 	return &http.Client{
-		Timeout:   fetchTimeout,
-		Transport: o.Policy.Transport(false),
-		CheckRedirect: func(next *http.Request, via []*http.Request) error {
-			if len(via) >= maxRedirects {
-				return fmt.Errorf("stopped after %d redirects", maxRedirects)
-			}
-			return checkScheme(next.URL)
-		},
+		Timeout:       FetchTimeout,
+		Transport:     o.Policy.Transport(false),
+		CheckRedirect: RedirectPolicy(checkScheme),
+	}
+}
+
+func RedirectPolicy(check func(*url.URL) error) func(*http.Request, []*http.Request) error {
+	return func(next *http.Request, via []*http.Request) error {
+		if len(via) >= maxRedirects {
+			return fmt.Errorf("stopped after %d redirects", maxRedirects)
+		}
+		return check(next.URL)
 	}
 }
 
@@ -124,13 +129,13 @@ func (o Options) fetch(ctx context.Context, address string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	request.Header.Set("Accept", "application/json, application/yaml, text/yaml, */*;q=0.5")
+	request.Header.Set("Accept", AcceptDocument)
 	response, err := o.client().Do(request)
 	if err != nil {
 		return nil, err
 	}
 	defer response.Body.Close()
-	if response.StatusCode < 200 || response.StatusCode > 299 {
+	if !engine.IsSuccessStatus(response.StatusCode) {
 		return nil, fmt.Errorf("%s answered %s", parsed.Host, response.Status)
 	}
 	data, err := readLimited(response.Body, o.allowed())

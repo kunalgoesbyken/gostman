@@ -1,0 +1,32 @@
+{
+  "limits": {
+    "maxPromptBytes": 98304,
+    "maxOutputBytes": 65536,
+    "defaultTokens": 4096,
+    "maxTokens": 8192,
+    "checkTokens": 32,
+    "maxModels": 1000,
+    "requestTimeoutSeconds": 120,
+    "detailBytes": 300,
+    "maxRetrySeconds": 3600
+  },
+  "check": {
+    "system": "You are a connection test.",
+    "user": "Reply with the single word ok."
+  },
+  "anthropicVersion": "2023-06-01",
+  "cutOff": {
+    "anthropic": ["max_tokens", "model_context_window_exceeded"],
+    "chat": "length",
+    "gemini": "MAX_TOKENS"
+  },
+  "providers": [
+    { "id": "anthropic", "wire": "anthropic", "baseUrl": "https://api.anthropic.com", "keyRequired": true },
+    { "id": "openai", "wire": "chat", "tokenField": "max_completion_tokens", "baseUrl": "https://api.openai.com/v1", "keyRequired": true },
+    { "id": "gemini", "wire": "gemini", "baseUrl": "https://generativelanguage.googleapis.com", "keyRequired": true },
+    { "id": "openrouter", "wire": "chat", "tokenField": "max_tokens", "baseUrl": "https://openrouter.ai/api/v1", "keyRequired": true },
+    { "id": "ollama", "wire": "chat", "tokenField": "max_tokens", "baseUrl": "http://localhost:11434/v1", "keyRequired": false, "local": true },
+    { "id": "lmstudio", "wire": "chat", "tokenField": "max_tokens", "baseUrl": "http://localhost:1234/v1", "keyRequired": false, "local": true },
+    { "id": "custom", "wire": "chat", "tokenField": "max_tokens", "baseUrl": "", "keyRequired": false }
+  ]
+}

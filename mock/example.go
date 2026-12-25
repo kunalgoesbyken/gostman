@@ -6,31 +6,28 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/locales"
+	"github.com/kunalgoesbyken/gostman/redact"
 )
 
 const (
-	encodingBase64    = "base64"
-	headerContentType = "Content-Type"
-	lowestStatus      = 200
-	highestStatus     = 599
+	encodingBase64 = "base64"
+	lowestStatus   = 200
+	highestStatus  = 599
 )
 
-var unservedHeaders = map[string]bool{
-	"Connection":          true,
-	"Content-Length":      true,
-	"Date":                true,
-	"Keep-Alive":          true,
-	"Authorization":       true,
-	"Proxy-Authenticate":  true,
-	"Set-Cookie":          true,
-	"Proxy-Authorization": true,
-	"Proxy-Connection":    true,
-	"Te":                  true,
-	"Trailer":             true,
-	"Transfer-Encoding":   true,
-	"Upgrade":             true,
-	"Www-Authenticate":    true,
+var unservedHeaders = unservedHeaderSet()
+
+func unservedHeaderSet() map[string]bool {
+	unserved := map[string]bool{}
+	for _, name := range []string{"Connection", "Content-Length", "Date", "Keep-Alive", "Proxy-Authorization", "Proxy-Connection", "Te", "Trailer", "Transfer-Encoding", "Upgrade"} {
+		unserved[name] = true
+	}
+	for _, name := range redact.PrivateResponseHeaders {
+		unserved[http.CanonicalHeaderKey(name)] = true
+	}
+	return unserved
 }
 
 type answer struct {
@@ -76,8 +73,8 @@ func answerFrom(example Example) (answer, error) {
 		return answer{}, err
 	}
 	headers := servedHeaders(example.Headers)
-	if example.ContentType != "" && !hasHeader(headers, headerContentType) {
-		headers = append(headers, Header{Key: headerContentType, Value: example.ContentType})
+	if example.ContentType != "" && !hasHeader(headers, engine.HeaderContentType) {
+		headers = append(headers, Header{Key: engine.HeaderContentType, Value: example.ContentType})
 	}
 	return answer{status: servedStatus(example.Status), headers: headers, body: body, binary: example.BodyEncoding == encodingBase64}, nil
 }
@@ -125,7 +122,7 @@ func problem(status int, message string) answer {
 	body, _ := json.Marshal(map[string]string{"error": message})
 	return answer{
 		status:  status,
-		headers: []Header{{Key: headerContentType, Value: contentTypeJSON}},
+		headers: []Header{{Key: engine.HeaderContentType, Value: engine.ContentTypeJSON}},
 		body:    body,
 	}
 }

@@ -18,7 +18,7 @@ const (
 
 	DefaultChangeWindow = time.Hour
 
-	changeJournal    = agentDirectory + "/changes.jsonl"
+	changeJournal    = AgentDirectory + "/changes.jsonl"
 	changeTimeLayout = "2006-01-02T15:04:05.000Z"
 	journalLimit     = 2000
 	journalKept      = 1000
@@ -136,7 +136,7 @@ func (w *Workspace) Changes() ([]Change, error) {
 }
 
 func (w *Workspace) appendToJournal(lines []byte) error {
-	if err := w.disk.makeDirectory(agentDirectory); err != nil {
+	if err := w.disk.makeDirectory(AgentDirectory); err != nil {
 		return err
 	}
 	target, err := w.disk.resolve(changeJournal)

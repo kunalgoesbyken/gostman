@@ -59,7 +59,7 @@ func folderLayers(collection workspace.Collection) func(folderID string) []engin
 	return func(folderID string) []engine.Layer {
 		var chain []engine.Layer
 		visited := map[string]bool{}
-		for id := folderID; id != "" && !visited[id] && len(chain) < maxFolderDepth; {
+		for id := folderID; id != "" && !visited[id] && len(chain) < limits.MaxFolderDepth; {
 			folder, found := byID[id]
 			if !found {
 				break
@@ -89,7 +89,7 @@ func collectRequests(tree exportTree, id string, depth int) []workspace.Request 
 		switch {
 		case sibling.Request != nil:
 			requests = append(requests, *sibling.Request)
-		case depth < maxFolderDepth:
+		case depth < limits.MaxFolderDepth:
 			requests = append(requests, collectRequests(tree, sibling.Folder.Id, depth+1)...)
 		}
 	}
@@ -199,8 +199,8 @@ func (s *curlScript) command(request workspace.Request) string {
 	for _, header := range authHeaders {
 		sent = append(sent, s.headerEntry(header.Key, header.Value))
 	}
-	if body.contentType != "" && !namesHeader(append(headers, authHeaders...), contentTypeHeader) {
-		sent = append(sent, s.headerEntry(contentTypeHeader, body.contentType))
+	if body.contentType != "" && !namesHeader(append(headers, authHeaders...), engine.HeaderContentType) {
+		sent = append(sent, s.headerEntry(engine.HeaderContentType, body.contentType))
 	}
 	spec := engine.CurlSpec{
 		Method:            method,

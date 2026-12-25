@@ -189,7 +189,7 @@ func (c *collector) reportSkippedKinds(skipped map[string]int) {
 }
 
 func v4Nodes(byParent map[string][]map[string]any, parentID string, depth int) []*insomniaNode {
-	if depth > maxFolderDepth {
+	if depth > limits.MaxFolderDepth {
 		return nil
 	}
 	var nodes []*insomniaNode
@@ -220,7 +220,7 @@ func v4Protos(byID map[string]map[string]any, byParent map[string][]map[string]a
 			continue
 		}
 		top := ""
-		for current, depth := resource, 0; depth < maxFolderDepth; depth++ {
+		for current, depth := resource, 0; depth < limits.MaxFolderDepth; depth++ {
 			parent := byID[text(current["parentId"])]
 			if parent == nil || text(parent["_type"]) != insomniaProtoDirectory {
 				break
@@ -237,7 +237,7 @@ func v4Protos(byID map[string]map[string]any, byParent map[string][]map[string]a
 }
 
 func protoTree(byParent map[string][]map[string]any, directoryID, prefix string, depth int) []protoFile {
-	if depth > maxFolderDepth {
+	if depth > limits.MaxFolderDepth {
 		return nil
 	}
 	var files []protoFile
@@ -338,7 +338,7 @@ func mappingChild(node *yaml.Node, key string) *yaml.Node {
 }
 
 func v5Nodes(items []any, depth int) []*insomniaNode {
-	if depth > maxFolderDepth {
+	if depth > limits.MaxFolderDepth {
 		return nil
 	}
 	var nodes []*insomniaNode
@@ -414,7 +414,7 @@ func (c *collector) importInsomnia(ctx context.Context, config Config, name stri
 }
 
 func collectInsomniaNames(nodes []*insomniaNode, names map[string]string, paths *[]requestPath, depth int) {
-	if depth > maxFolderDepth {
+	if depth > limits.MaxFolderDepth {
 		return
 	}
 	for _, node := range nodes {
@@ -454,7 +454,7 @@ func (s *insomniaImport) generate(ctx context.Context, config Config) {
 
 func (s *insomniaImport) nodes(nodes []*insomniaNode, folderID string, depth int) {
 	c := s.c
-	if depth >= maxFolderDepth {
+	if depth >= limits.MaxFolderDepth {
 		c.warnDepth()
 		return
 	}

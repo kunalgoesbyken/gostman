@@ -97,7 +97,7 @@ func (a *amazon) Resolve(ctx context.Context, ref Ref) (string, error) {
 }
 
 func (a *amazon) problem(answer reply) error {
-	if answer.status >= 200 && answer.status < 300 {
+	if engine.IsSuccessStatus(answer.status) {
 		return nil
 	}
 	var failure struct {

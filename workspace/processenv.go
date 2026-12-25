@@ -8,6 +8,8 @@ import (
 )
 
 const (
+	ProcessEnvironmentPrefix = "process.env."
+
 	MaxProcessNames      = 256
 	MaxProcessValueBytes = 64 << 10
 	maxProcessNameLength = 256

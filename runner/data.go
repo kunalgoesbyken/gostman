@@ -2,6 +2,7 @@ package runner
 
 import (
 	"bytes"
+	_ "embed"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -10,6 +11,7 @@ import (
 	"unicode"
 
 	"github.com/kunalgoesbyken/gostman/datafile"
+	"github.com/kunalgoesbyken/gostman/jsonvalue"
 )
 
 const (
@@ -27,7 +29,12 @@ func (o Options) DataValues() map[string]string {
 	return values
 }
 
-const MaxIterations = 10000
+//go:embed limits.json
+var limitsJSON []byte
+
+var MaxIterations = jsonvalue.Embedded[struct {
+	MaxIterations int `json:"maxIterations"`
+}](limitsJSON).MaxIterations
 
 func (o Options) CheckIterations() error {
 	if o.Retry < 0 || o.Retry > MaxRetries {

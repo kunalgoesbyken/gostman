@@ -110,7 +110,7 @@ func (c *collector) hurlAuthorization(request *parts) *engine.Auth {
 func (c *collector) hurlBody(request *parts, entry hurlEntry) {
 	contentType := ""
 	for _, header := range request.headers {
-		if strings.EqualFold(header.Key, contentTypeHeader) {
+		if strings.EqualFold(header.Key, engine.HeaderContentType) {
 			contentType = header.Value
 		}
 	}

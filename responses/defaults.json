@@ -1,0 +1,5 @@
+{
+  "perRequest": 10,
+  "bodyMegabytes": 2,
+  "historyEntries": 1000
+}

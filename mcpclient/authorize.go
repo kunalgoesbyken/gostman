@@ -257,7 +257,7 @@ func (d *discovery) get(address string) (fetched, error) {
 	if err != nil {
 		return fetched{attempt: AuthAttempt{URL: address, Error: err.Error()}}, err
 	}
-	request.Header.Set(headerAccept, typeJSON)
+	request.Header.Set(headerAccept, engine.ContentTypeJSON)
 	return d.exchange(request)
 }
 
@@ -444,8 +444,8 @@ func (d *discovery) registerClient() (engine.OAuth2, AuthAttempt, string) {
 	if err != nil {
 		return engine.OAuth2{}, AuthAttempt{URL: d.metadata.RegistrationEndpoint}, err.Error()
 	}
-	request.Header.Set(headerContentType, typeJSON)
-	request.Header.Set(headerAccept, typeJSON)
+	request.Header.Set(engine.HeaderContentType, engine.ContentTypeJSON)
+	request.Header.Set(headerAccept, engine.ContentTypeJSON)
 	answered, err := d.exchange(request)
 	if err != nil {
 		return engine.OAuth2{}, answered.attempt, err.Error()

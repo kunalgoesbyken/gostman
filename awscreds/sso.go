@@ -17,6 +17,7 @@ import (
 
 	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/locales"
+	"github.com/kunalgoesbyken/gostman/redact"
 )
 
 const (
@@ -201,14 +202,7 @@ func messageOf(body []byte) string {
 	if json.Unmarshal(body, &failure) != nil || failure.Message == "" {
 		return ""
 	}
-	return ": " + clip(failure.Message)
-}
-
-func clip(text string) string {
-	if len(text) > detailLimit {
-		return text[:detailLimit]
-	}
-	return text
+	return ": " + redact.CutAtRune(failure.Message, detailLimit)
 }
 
 func portalFailure(name, detail string) error {

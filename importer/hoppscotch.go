@@ -53,7 +53,7 @@ func (c *collector) readHoppscotch(doc document) {
 }
 
 func (c *collector) hoppscotchFolder(entry map[string]any, parentID string, depth int) {
-	if depth >= maxFolderDepth {
+	if depth >= limits.MaxFolderDepth {
 		c.warnDepth()
 		return
 	}

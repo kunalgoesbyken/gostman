@@ -36,7 +36,7 @@ type history struct {
 
 func newHistory(limit int) history {
 	if limit <= 0 {
-		limit = responses.DefaultHistoryEntries
+		limit = responses.Defaults.HistoryEntries
 	}
 	return history{limit: limit}
 }

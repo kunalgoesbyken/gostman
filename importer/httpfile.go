@@ -222,7 +222,7 @@ func requestLine(line string) (string, string) {
 }
 
 func isMethodToken(token string) bool {
-	if token == "" || len(token) > maxMethodLength {
+	if token == "" || len(token) > limits.MaxMethodLength {
 		return false
 	}
 	for _, r := range token {

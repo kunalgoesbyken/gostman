@@ -33,7 +33,7 @@ func (r Response) ShownType() string {
 		return r.ContentType
 	}
 	if isJSONDocument(r.Body) {
-		return contentTypeJSON
+		return ContentTypeJSON
 	}
 	return r.ContentType
 }

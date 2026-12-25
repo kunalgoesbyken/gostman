@@ -68,8 +68,6 @@ const (
 	brunoExtension            = ".bru"
 )
 
-var importableExtensions = map[string]bool{hurlExtension: true, ".raml": true, ".apib": true, ".md": true, ".json": true, ".yml": true, ".yaml": true, ".xml": true, ".wsdl": true, ".xsd": true, ".har": true, ".txt": true, shellExtension: true, curlExtension: true, httpExtension: true, restExtension: true}
-
 var kindFormats = map[string]string{
 	kindInsomnia:              FormatInsomnia,
 	kindHAR:                   FormatHAR,
@@ -171,7 +169,7 @@ func Recognize(name, text string) string {
 
 func importableName(name string) bool {
 	extension := path.Ext(strings.ToLower(name))
-	return extension == "" || extension == brunoExtension || importableExtensions[extension]
+	return extension == "" || importableExtensions[extension]
 }
 
 func unsupportedType(name string) error {

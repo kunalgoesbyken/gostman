@@ -244,7 +244,7 @@ func (c *collector) importBrunoSet(set *brunoSet) {
 		if id, found := folders[dir]; found {
 			return id, true
 		}
-		if strings.Count(dir, "/")+1 > maxFolderDepth {
+		if strings.Count(dir, "/")+1 > limits.MaxFolderDepth {
 			return "", false
 		}
 		parentID, ok := ensure(path.Dir(dir))

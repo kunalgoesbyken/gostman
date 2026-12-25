@@ -20,10 +20,7 @@ import (
 )
 
 const (
-	readHeaderTimeout = 10 * time.Second
-	stallTimeout      = 30 * time.Second
-	idleTimeout       = 60 * time.Second
-	stopGrace         = 2 * time.Second
+	stallTimeout = 30 * time.Second
 
 	refusedHost     = "Gostman capture only answers requests addressed to localhost."
 	cancelledReason = "the exchange was cancelled before the upstream answered"
@@ -125,8 +122,8 @@ func Start(settings Settings, transport http.RoundTripper, hooks Hooks) (*Server
 	}
 	started.server = &http.Server{
 		Handler:           started,
-		ReadHeaderTimeout: readHeaderTimeout,
-		IdleTimeout:       idleTimeout,
+		ReadHeaderTimeout: loopback.ReadHeaderTimeout,
+		IdleTimeout:       loopback.IdleTimeout,
 		ErrorLog:          silent,
 		BaseContext:       func(net.Listener) context.Context { return lifetime },
 	}
@@ -154,12 +151,7 @@ func (s *Server) Upstream() string {
 
 func (s *Server) Stop() error {
 	s.cancel()
-	deadline, release := context.WithTimeout(context.Background(), stopGrace)
-	defer release()
-	if err := s.server.Shutdown(deadline); err != nil {
-		return s.server.Close()
-	}
-	return nil
+	return loopback.Stop(s.server, loopback.StopGrace)
 }
 
 const crossSite = "cross-site"

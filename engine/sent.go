@@ -39,7 +39,7 @@ func sentRequestOf(prepared Prepared, outgoing *http.Request, r Request) *SentRe
 		}
 	}
 	sent.Omitted = budget.omitted
-	contentType := outgoing.Header.Get(headerContentType)
+	contentType := outgoing.Header.Get(HeaderContentType)
 	switch {
 	case len(prepared.Parts) > 0:
 	case prepared.File != "":

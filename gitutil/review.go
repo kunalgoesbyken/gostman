@@ -1,6 +1,7 @@
 package gitutil
 
 import (
+	"cmp"
 	"encoding/json"
 	"path"
 	"reflect"
@@ -87,7 +88,7 @@ func kindOf(file string) string {
 		return KindComment
 	case !isYAML:
 		return KindOther
-	case clean == "gostman.yaml":
+	case clean == workspace.ManifestName:
 		return KindWorkspace
 	case base == "folder.yaml":
 		return KindFolder
@@ -333,7 +334,7 @@ func (r Repo) Summaries(changes []Change) {
 		}
 		var before []byte
 		if !change.Untracked && change.Index != "A" {
-			before = r.headContent(firstNonEmpty(change.OrigPath, change.Path))
+			before = r.headContent(cmp.Or(change.OrigPath, change.Path))
 		}
 		var after []byte
 		if change.Worktree != "D" && change.Index != "D" {
@@ -346,13 +347,4 @@ func (r Repo) Summaries(changes []Change) {
 			change.Review = found.review
 		}
 	}
-}
-
-func firstNonEmpty(values ...string) string {
-	for _, value := range values {
-		if value != "" {
-			return value
-		}
-	}
-	return ""
 }

@@ -1,3 +1,4 @@
+import RUN_LIMITS from '../../../../../runner/limits.json'
 import { isPlainObject } from '../dataUtils.js'
 import { RUN_DATA_TEXT } from './runDataText'
 import { readWorkbookRows, WorkbookError } from '../data/xlsx.js'
@@ -7,7 +8,7 @@ const QUOTE = '"'
 const JSON_EXTENSION = /\.json$/i
 const WORKBOOK_EXTENSION = /\.xlsx$/i
 
-export const MAX_ITERATIONS = 10000
+export const MAX_ITERATIONS = RUN_LIMITS.maxIterations
 
 export const DATA_ACCEPT = '.csv,.json,.xlsx,text/csv,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 

@@ -40,6 +40,8 @@ const (
 	maxOpenAPIRefs       = 10
 )
 
+const ProxyPath = "/api/proxy"
+
 const (
 	maxSendTimeout    = 30 * time.Second
 	maxStreamDuration = 50 * time.Second
@@ -55,12 +57,6 @@ const (
 	actionToken    = "token"
 	actionDevice   = "device"
 	actionDiscover = "discover"
-	jsonMediaType  = "application/json"
-)
-
-const (
-	SandboxWorkerPrefix = "/assets/sandbox.worker."
-	SandboxPolicy       = "default-src 'none'; script-src 'unsafe-eval'"
 )
 
 func relayNetwork() *engine.Network {
@@ -191,7 +187,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 func isSameOriginJSON(r *http.Request) bool {
 	mediaType, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
-	if err != nil || mediaType != jsonMediaType {
+	if err != nil || mediaType != engine.ContentTypeJSON {
 		return false
 	}
 	if site := r.Header.Get("Sec-Fetch-Site"); site != "" && site != "same-origin" && site != "none" {
@@ -323,7 +319,7 @@ func (s *server) writeImport(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
 	}
-	w.Header().Set("Content-Type", jsonMediaType)
+	w.Header().Set("Content-Type", engine.ContentTypeJSON)
 	if len(encoded) > gzipReplyFloor && acceptsGzip(r) {
 		w.Header().Set("Content-Encoding", "gzip")
 		w.Header().Add("Vary", "Accept-Encoding")
@@ -448,7 +444,7 @@ func (s *server) discoverMcpAuthorization(ctx context.Context, query mcpclient.A
 }
 
 func writeJSON(w http.ResponseWriter, payload any) {
-	w.Header().Set("Content-Type", jsonMediaType)
+	w.Header().Set("Content-Type", engine.ContentTypeJSON)
 	if err := json.NewEncoder(w).Encode(payload); err != nil {
 		log.Printf("proxy: failed to write response: %v", err)
 	}

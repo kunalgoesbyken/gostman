@@ -110,7 +110,7 @@ func (c *collector) postmanScope(node map[string]any, kind, name string) scope {
 }
 
 func (c *collector) postmanItems(items []any, folderID string, behavior map[string]any, depth int) {
-	if depth >= maxFolderDepth {
+	if depth >= limits.MaxFolderDepth {
 		c.warnDepth()
 		return
 	}

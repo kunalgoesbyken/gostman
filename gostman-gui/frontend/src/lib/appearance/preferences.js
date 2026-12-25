@@ -1,4 +1,6 @@
 import { create } from 'zustand'
+import KEPT_DEFAULTS from '../../../../../responses/defaults.json'
+import ENGINE_DEFAULTS from '../../../../../engine/defaults.json'
 import { ACCENT_PROPERTIES, CUSTOM_ACCENT, accentProperties } from './accent.js'
 import { sanitizeOverrides } from '../shell/chords.js'
 import { isHexColor } from './color.js'
@@ -42,7 +44,7 @@ export const EDITOR_KEYS = ['default', 'vim']
 export const EDITOR_KEYS_VIM = 'vim'
 export const EDITOR_FONT_SIZES = { min: 10, max: 24 }
 export const REQUEST_TIMEOUT_SECONDS = { min: 0, max: 3600 }
-export const BUILT_IN_TIMEOUT_SECONDS = 30
+export const BUILT_IN_TIMEOUT_SECONDS = ENGINE_DEFAULTS.timeoutSeconds
 export const HISTORY_ENTRIES = { min: 10, max: 10000 }
 export const HISTORY_CALLS = { min: 1, max: 10000 }
 export const KEPT_RESPONSES = { min: 1, max: 100 }
@@ -69,12 +71,12 @@ const DEFAULT_PREFERENCES = {
   editorKeys: 'default',
   requestTimeoutSeconds: 0,
   noRequestTimeout: false,
-  historyEntries: 1000,
+  historyEntries: KEPT_DEFAULTS.historyEntries,
   historyCalls: 500,
   historyView: HISTORY_VIEW_JOURNAL,
   keepResponses: true,
-  keptResponses: 10,
-  keptResponseMegabytes: 2,
+  keptResponses: KEPT_DEFAULTS.perRequest,
+  keptResponseMegabytes: KEPT_DEFAULTS.bodyMegabytes,
   confirmCloseTab: true,
   autoSave: false,
   showInheritedVariables: false,

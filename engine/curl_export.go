@@ -14,7 +14,7 @@ const (
 	curlFallbackFile   = "file.bin"
 	curlGlobCharacters = "[]{}"
 	curlFileSyntax     = `";,\`
-	curlSuppressedType = headerContentType + ":"
+	curlSuppressedType = HeaderContentType + ":"
 )
 
 var (
@@ -178,7 +178,7 @@ func (s CurlSpec) headerTexts() []string {
 		if s.replacesHeader(header) {
 			continue
 		}
-		named = named || strings.EqualFold(header.Key, headerContentType)
+		named = named || strings.EqualFold(header.Key, HeaderContentType)
 		texts = append(texts, curlHeaderText(header))
 	}
 	if s.sendsRaw() && !named {
@@ -188,7 +188,7 @@ func (s CurlSpec) headerTexts() []string {
 }
 
 func (s CurlSpec) replacesHeader(header HeaderEntry) bool {
-	return len(s.Parts) > 0 && strings.EqualFold(header.Key, headerContentType) && strings.HasPrefix(strings.ToLower(header.Value), curlMultipartType)
+	return len(s.Parts) > 0 && strings.EqualFold(header.Key, HeaderContentType) && strings.HasPrefix(strings.ToLower(header.Value), curlMultipartType)
 }
 
 func (s CurlSpec) bodyLines(quote func(string) string) []string {
