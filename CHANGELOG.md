@@ -4,6 +4,10 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 
 ## [Unreleased]
 
+### Fixed
+
+- The GitHub Action works on Windows runners. It stopped with "does not match SHA256SUMS" although the download was fine.
+
 ### Changed
 
 - The install scripts and the GitHub Action stop when the signed list of checksums is for another version than the one they install. Releases before 1.36.0 do not name their version and still install when you ask for one by number.

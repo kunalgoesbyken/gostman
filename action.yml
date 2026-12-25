@@ -154,9 +154,9 @@ runs:
           fi
           [ -z "$signed_version" ] || echo "SHA256SUMS is for version $signed_version."
           if command -v sha256sum > /dev/null; then
-            actual=$(sha256sum "$dest/$asset" | cut -d' ' -f1)
+            actual=$(sha256sum < "$dest/$asset" | cut -d' ' -f1)
           else
-            actual=$(shasum -a 256 "$dest/$asset" | cut -d' ' -f1)
+            actual=$(shasum -a 256 < "$dest/$asset" | cut -d' ' -f1)
           fi
           expected=$(awk -v name="$asset" '{ file = $2; sub(/^\*/, "", file) } file == name { print $1; exit }' "$dest/SHA256SUMS")
           if [ -z "$expected" ]; then
