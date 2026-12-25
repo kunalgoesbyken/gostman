@@ -33,12 +33,14 @@ func copyInto(source, target string) error {
 	if err != nil {
 		return err
 	}
-	if _, err := io.Copy(to, from); err != nil {
-		to.Close()
-		os.Remove(target)
-		return err
+	_, err = io.Copy(to, from)
+	if err == nil {
+		err = to.Sync()
 	}
-	if err := to.Close(); err != nil {
+	if closeErr := to.Close(); err == nil {
+		err = closeErr
+	}
+	if err != nil {
 		os.Remove(target)
 		return err
 	}

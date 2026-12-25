@@ -36,9 +36,10 @@ type Store struct {
 }
 
 type File struct {
-	values map[string]string
-	loaded bool
-	dirty  bool
+	values   map[string]string
+	loaded   bool
+	dirty    bool
+	shadowed []string
 }
 
 func New(directory string, announce func(string)) *Store {
@@ -67,7 +68,11 @@ func (v *Store) Lookup(key string, file *File) (string, error) {
 }
 
 func (v *Store) read(key string, file *File) (string, error) {
-	var keychainErr error
+	values, fileErr := v.load(file)
+	if value, found := values[key]; found {
+		delete(v.stored, key)
+		return value, nil
+	}
 	if v.useKeyring {
 		value, err := keyring.Get(keychainService, key)
 		if err == nil {
@@ -75,19 +80,12 @@ func (v *Store) read(key string, file *File) (string, error) {
 			return value, nil
 		}
 		delete(v.stored, key)
-		if !errors.Is(err, keyring.ErrNotFound) {
-			keychainErr = err
+		if fileErr == nil && !errors.Is(err, keyring.ErrNotFound) {
+			return "", err
 		}
 	}
-	values, err := v.load(file)
-	if err != nil {
-		return "", err
-	}
-	if value, found := values[key]; found {
-		return value, nil
-	}
-	if keychainErr != nil {
-		return "", keychainErr
+	if fileErr != nil {
+		return "", fileErr
 	}
 	return "", errSecretNotFound
 }
@@ -109,13 +107,16 @@ func (v *Store) Set(key, value string) error {
 
 func (v *Store) store(key, value string, file *File) error {
 	delete(v.unreadable, key)
+	delete(v.stored, key)
 	if v.useKeyring {
 		err := keyring.Set(keychainService, key, value)
 		if err == nil {
+			if err := v.dropFromFile(key, file); err != nil {
+				return err
+			}
 			v.stored[key] = value
-			return v.dropFromFile(key, file)
+			return nil
 		}
-		delete(v.stored, key)
 		v.announceFallback(err)
 	}
 	values, err := v.load(file)
@@ -124,6 +125,7 @@ func (v *Store) store(key, value string, file *File) error {
 	}
 	values[key] = value
 	file.dirty = true
+	file.shadowed = append(file.shadowed, key)
 	return nil
 }
 
@@ -143,10 +145,27 @@ func (v *Store) flush(file *File) error {
 		return nil
 	}
 	if err := v.writeFile(file.values); err != nil {
+		clear(v.stored)
 		return err
 	}
 	file.dirty = false
+	v.evictShadowed(file)
 	return nil
+}
+
+func (v *Store) evictShadowed(file *File) {
+	if !v.useKeyring {
+		return
+	}
+	for _, key := range file.shadowed {
+		if _, kept := file.values[key]; !kept {
+			continue
+		}
+		if err := keyring.Delete(keychainService, key); err != nil && !errors.Is(err, keyring.ErrNotFound) {
+			log.Printf("the old copy of a secret could not be removed from the keychain: %v", err)
+		}
+	}
+	file.shadowed = nil
 }
 
 func (v *Store) announceFallback(cause error) {

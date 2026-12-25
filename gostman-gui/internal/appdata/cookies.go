@@ -10,6 +10,7 @@ const cookiesFileName = "cookies.json"
 var cookiesSection = section{
 	key:     "cookies",
 	path:    filepath.Join(Dir, cookiesFileName),
+	durable: true,
 	carried: func(carried carriedSections) json.RawMessage { return carried.Cookies },
 }
 

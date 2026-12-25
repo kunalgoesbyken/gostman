@@ -19,6 +19,7 @@ type Network struct {
 
 	mu       sync.Mutex
 	global   engine.NetworkConfig
+	failure  string
 	layerKey string
 	layer    CollectionNetwork
 	built    *engine.Network
@@ -70,15 +71,20 @@ func kerberosFor(trusted bool) engine.KerberosProvider {
 	}
 }
 
-func (n *Network) Load() {
+func (n *Network) savedConfig() (engine.NetworkConfig, error) {
 	settings, err := appdata.ReadSettings()
 	if err != nil {
-		return
+		return engine.NetworkConfig{}, err
 	}
 	settings.Certificates = n.withPassphrases(passphraseScope, settings.Certificates)
-	config, err := globalConfig(settings)
+	return globalConfig(settings)
+}
+
+func (n *Network) Load() {
+	config, err := n.savedConfig()
 	if err != nil {
 		log.Printf("network settings were not applied: %v", err)
+		n.reportFailure(err)
 		return
 	}
 	n.useGlobal(config)

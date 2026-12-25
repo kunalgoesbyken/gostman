@@ -52,6 +52,8 @@
     "collection": "Esta coleção (gostman.yaml)",
     "collectionActive": "Aplicadas sobre as configurações acima. Os certificados dela são tentados primeiro.",
     "collectionRestricted": "Não aplicadas até você confiar nesta pasta: uma pasta que você não criou não pode escolher um proxy nem fazer o Gostman ler arquivos.",
+    "globalFailed": "Não foi possível aplicar as configurações de rede salvas, então as solicitações são enviadas sem o seu proxy, seus certificados e as substituições de host até que você as corrija e salve. {{detail}}",
+    "globalFailedNotice": "Não foi possível aplicar as configurações de rede, então as solicitações são enviadas sem o seu proxy e seus certificados. Abra as configurações de rede para ver o motivo.",
     "collectionProxy": "Proxy",
     "collectionBypass": "Ignorar",
     "collectionCA": "Certificado CA",

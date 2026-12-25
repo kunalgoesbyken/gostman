@@ -20,8 +20,6 @@ export function SaveFlows(arg1:Array<workspace.Flow>):Promise<void>;
 
 export function SaveFolders(arg1:Array<appdata.Folder>):Promise<void>;
 
-export function SaveRequest(arg1:workspace.Request):Promise<workspace.Request>;
-
 export function SaveRequests(arg1:Array<workspace.Request>):Promise<Array<workspace.Request>>;
 
 export function SaveScopes(arg1:Array<workspace.Environment>,arg2:string,arg3:string,arg4:string):Promise<void>;

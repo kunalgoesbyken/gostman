@@ -6,7 +6,7 @@ const { MANIFEST } = require("./constants");
 const FOLDER_FILE = "folder.yaml";
 const ENVIRONMENTS = "environments";
 const REFERENCE_SEPARATOR = "/";
-const REQUEST_MARKERS = ["method", "url"];
+const REQUEST_MARKERS = ["method", "url", "link"];
 const REQUEST_KEYS = ["id", "name", "order", ...REQUEST_MARKERS];
 const DEFAULT_METHOD = "GET";
 

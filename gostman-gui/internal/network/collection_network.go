@@ -20,6 +20,7 @@ type CollectionNetwork struct {
 	Active       bool                       `json:"active"`
 	Restricted   bool                       `json:"restricted"`
 	Error        string                     `json:"error"`
+	GlobalError  string                     `json:"globalError"`
 }
 
 func describeCollection(folder *workspace.Workspace) (string, CollectionNetwork, workspace.Network) {

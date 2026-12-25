@@ -34,10 +34,6 @@ export function SaveFolders(arg1) {
   return window['go']['collection']['Data']['SaveFolders'](arg1);
 }
 
-export function SaveRequest(arg1) {
-  return window['go']['collection']['Data']['SaveRequest'](arg1);
-}
-
 export function SaveRequests(arg1) {
   return window['go']['collection']['Data']['SaveRequests'](arg1);
 }

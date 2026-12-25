@@ -110,7 +110,7 @@ func (w *diskWatcher) settled(root string, current folderSnapshot) bool {
 	defer w.mu.Unlock()
 	switch {
 	case root != w.root:
-		w.root, w.baseline, w.candidate = root, current, nil
+		w.root, w.baseline, w.candidate = root, maps.Clone(current), nil
 		return false
 	case maps.Equal(current, w.baseline):
 		w.candidate = nil
@@ -119,7 +119,7 @@ func (w *diskWatcher) settled(root string, current folderSnapshot) bool {
 		w.candidate = current
 		return false
 	}
-	w.baseline, w.candidate = current, nil
+	w.baseline, w.candidate = maps.Clone(current), nil
 	return true
 }
 
