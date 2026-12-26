@@ -1,4 +1,4 @@
-FROM --platform=$BUILDPLATFORM node:22-bookworm-slim AS web
+FROM --platform=$BUILDPLATFORM node:26-bookworm-slim AS web
 ARG SITE_URL
 ENV SITE_URL=$SITE_URL
 WORKDIR /src/gostman-gui/frontend
@@ -7,7 +7,7 @@ RUN npm ci
 COPY . /src
 RUN npm run build:web
 
-FROM --platform=$BUILDPLATFORM golang:1.26.12-alpine AS cli
+FROM --platform=$BUILDPLATFORM golang:1.27.5-alpine AS cli
 ARG VERSION=dev
 ARG TARGETOS
 ARG TARGETARCH
