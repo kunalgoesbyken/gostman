@@ -11,6 +11,7 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 ### Fixed
 
 - The GitHub Action works on Windows runners. It stopped with "does not match SHA256SUMS" although the download was fine, and it needed `unzip`, which they do not have.
+- A small, specially crafted JSON answer from a server could make Gostman use gigabytes of memory while reading it. Releases are now built with a Go version that does not have this problem ([CVE-2026-97050](https://pkg.go.dev/vuln/GO-2026-7038)).
 
 ### Changed
 

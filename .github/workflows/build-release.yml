@@ -11,10 +11,13 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# Go 1.27 needs macOS 13, and installed apps update without checking the system, so
+# the Mac builds stay on Go 1.26. They must not set GOEXPERIMENT=jsonv2: Go 1.26
+# has no fix for CVE-2026-97050 in that JSON engine, which 1.27 has by default.
 env:
   WAILS_VERSION: 'v2.17.1'
-  GO_VERSION: '1.26.12'
-  GOEXPERIMENT: jsonv2
+  GO_VERSION: '1.27.5'
+  GO_VERSION_MACOS: '1.26.12'
   NODE_VERSION: '22'
 
 permissions:
@@ -96,7 +99,7 @@ jobs:
       - name: Setup Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version: ${{ env.GO_VERSION }}
+          go-version: ${{ matrix.name == 'macos' && env.GO_VERSION_MACOS || env.GO_VERSION }}
           cache-dependency-path: gostman-gui/go.sum
 
       - name: Setup Node
