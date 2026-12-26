@@ -7,10 +7,11 @@ on:
     branches: [main]
   workflow_dispatch:
 
-# Both Go modules (repo root and `gostman-gui/`) declare `go 1.26.0`.
+# Both Go modules (repo root and `gostman-gui/`) declare `go 1.26.0`. The Mac
+# releases are still built with Go 1.26 (see build-release.yml), and `go vet` reports
+# any use of a newer standard library.
 env:
-  GO_VERSION: '1.26.12'
-  GOEXPERIMENT: jsonv2
+  GO_VERSION: '1.27.5'
   NODE_VERSION: '22'
 
 permissions:
