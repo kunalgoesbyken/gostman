@@ -4,6 +4,10 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 
 ## [Unreleased]
 
+### Added
+
+- The text report of `gostman run` now honours `FORCE_COLOR=1`, so it stays coloured in CI logs where the output is a pipe; `NO_COLOR` still turns colour off. ([#181](https://github.com/kunalgoesbyken/gostman/issues/181))
+
 ### Fixed
 
 - The GitHub Action works on Windows runners. It stopped with "does not match SHA256SUMS" although the download was fine, and it needed `unzip`, which they do not have.
