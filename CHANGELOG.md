@@ -7,6 +7,7 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 ### Added
 
 - The text report of `gostman run` now honours `FORCE_COLOR=1`, so it stays coloured in CI logs where the output is a pipe; `NO_COLOR` still turns colour off. ([#181](https://github.com/kunalgoesbyken/gostman/issues/181))
+- `gostman-mcp.mcpb`, one file that adds the Gostman MCP server to apps that install MCP bundles. It asks for your workspace folder and works on macOS, Windows and Linux (Intel and AMD).
 
 ### Fixed
 

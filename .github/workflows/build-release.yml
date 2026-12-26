@@ -266,8 +266,38 @@ jobs:
             gostman-gui/build/bin/gostman-cli-*
           if-no-files-found: error
 
-  release:
+  # One file with the command line for every desktop system, which MCP clients
+  # install in one step. It is built on macOS because lipo joins the two Mac
+  # builds there.
+  mcp-bundle:
     needs: [plan, build]
+    runs-on: macos-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download all artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Build the MCP bundle
+        env:
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: bash scripts/build-mcp-bundle.sh "$VERSION" artifacts
+
+      - name: Upload the MCP bundle
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gostman-mcp
+          path: artifacts/gostman-mcp.mcpb
+          if-no-files-found: error
+
+  release:
+    needs: [plan, build, mcp-bundle]
     if: needs.plan.outputs.publish == 'true'
     runs-on: ubuntu-latest
     permissions:
@@ -307,7 +337,7 @@ jobs:
         run: |
           {
             printf '# version %s\n' "$VERSION"
-            sha256sum Gostman-* gostman-cli-*
+            sha256sum Gostman-* gostman-cli-* gostman-mcp.mcpb
           } > SHA256SUMS
 
       - name: Sign the checksums with the release key
@@ -338,6 +368,7 @@ jobs:
           files: |
             artifacts/Gostman-*
             artifacts/gostman-cli-*
+            artifacts/gostman-mcp.mcpb
             artifacts/SHA256SUMS
             artifacts/SHA256SUMS.sig
 
@@ -363,6 +394,7 @@ jobs:
           subject-path: |
             artifacts/Gostman-*
             artifacts/gostman-cli-*
+            artifacts/gostman-mcp.mcpb
 
   image:
     needs: [plan, release]
@@ -413,6 +445,37 @@ jobs:
           tags: |
             ghcr.io/kunalgoesbyken/gostman-web:${{ needs.plan.outputs.version }}
             ghcr.io/kunalgoesbyken/gostman-web:latest
+
+  mcp-registry:
+    needs: [plan, release]
+    if: needs.plan.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PUBLISHER_VERSION: 1.8.42
+      PUBLISHER_SHA256: f4d61a0bff64fb829bb9be5baaa09e9d1fa3f63ada3f25d2017ce3a4109ba694
+      VERSION: ${{ needs.plan.outputs.version }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Publish this version to the MCP Registry
+        run: |
+          gh release download "v$VERSION" --repo "$GITHUB_REPOSITORY" --pattern SHA256SUMS --dir "$RUNNER_TEMP"
+          bash scripts/mcp-listing.sh "$VERSION" "$RUNNER_TEMP/SHA256SUMS" > "$RUNNER_TEMP/server.json"
+          cd "$RUNNER_TEMP"
+          archive=mcp-publisher_linux_amd64.tar.gz
+          curl -fsSLO "https://github.com/modelcontextprotocol/registry/releases/download/v$PUBLISHER_VERSION/$archive"
+          echo "$PUBLISHER_SHA256  $archive" | sha256sum -c
+          tar -xzf "$archive" mcp-publisher
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish server.json
 
   packages:
     needs: [plan, release]

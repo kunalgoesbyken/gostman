@@ -1,0 +1,55 @@
+{
+  "manifest_version": "0.3",
+  "name": "gostman",
+  "author": {
+    "name": "Gostman contributors",
+    "url": "https://gostman.com"
+  },
+  "documentation": "https://gostman.com/docs/agents",
+  "support": "https://github.com/kunalgoesbyken/gostman/issues",
+  "icon": "icon.png",
+  "license": "MIT",
+  "keywords": [
+    "api",
+    "http",
+    "testing",
+    "openapi",
+    "postman"
+  ],
+  "server": {
+    "type": "binary",
+    "entry_point": "server/gostman",
+    "mcp_config": {
+      "command": "${__dirname}/server/gostman",
+      "args": [
+        "mcp",
+        "--workspace",
+        "${user_config.workspace}"
+      ],
+      "platform_overrides": {
+        "darwin": {
+          "command": "${__dirname}/server/gostman-macos"
+        },
+        "win32": {
+          "command": "${__dirname}/server/gostman.exe"
+        }
+      }
+    }
+  },
+  "tools_generated": true,
+  "user_config": {
+    "workspace": {
+      "type": "directory",
+      "title": "Gostman workspace",
+      "description": "The folder that holds gostman.yaml. The command gostman init creates one.",
+      "required": true
+    }
+  },
+  "compatibility": {
+    "platforms": [
+      "darwin",
+      "win32",
+      "linux"
+    ]
+  }
+}
