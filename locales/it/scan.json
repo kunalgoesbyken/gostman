@@ -17,6 +17,7 @@
     "found_other": "{{count}} possibili segreti trovati",
     "foundShare": "Questi restano nel link o nel file che crei. Sostituiscili prima con {{example}}, oppure condividi comunque.",
     "foundExport": "Questi vengono scritti nell'export. Sostituiscili prima con {{example}} se il file verrà condiviso o ne verrà fatto il commit.",
+    "foundExportPlaceholders": "Molti di questi vengono sostituiti con segnaposto nell'export, ma i token nel testo libero, negli script o nei messaggi salvati no, quindi possono restare nel file. Sostituiscili prima con {{example}} se il file verrà condiviso o ne verrà fatto il commit.",
     "severity": {
       "high": "Alta",
       "medium": "Media"

@@ -17,6 +17,7 @@
     "found_other": "{{count}} de posibile secrete găsite",
     "foundShare": "Acestea rămân în linkul sau fișierul pe care îl creați. Înlocuiți-le mai întâi cu {{example}} sau partajați oricum.",
     "foundExport": "Acestea sunt scrise în export. Înlocuiți-le mai întâi cu {{example}} dacă fișierul va fi partajat sau va primi commit.",
+    "foundExportPlaceholders": "Multe dintre acestea sunt înlocuite cu substituenți în export, dar tokenurile din text liber, din scripturi sau din mesajele salvate nu sunt, deci pot rămâne în fișier. Înlocuiți-le mai întâi cu {{example}} dacă fișierul va fi partajat sau va primi commit.",
     "severity": {
       "high": "Ridicată",
       "medium": "Medie"

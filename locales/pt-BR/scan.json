@@ -17,6 +17,7 @@
     "found_other": "{{count}} possíveis segredos encontrados",
     "foundShare": "Eles permanecem no link ou arquivo que você criar. Substitua-os por {{example}} primeiro, ou compartilhe mesmo assim.",
     "foundExport": "Eles são gravados na exportação. Substitua-os por {{example}} primeiro se o arquivo for compartilhado ou for receber commit.",
+    "foundExportPlaceholders": "Muitos destes são substituídos por placeholders na exportação, mas tokens em texto livre, scripts ou mensagens salvas não são, então podem continuar no arquivo. Substitua-os por {{example}} primeiro se o arquivo for compartilhado ou for receber commit.",
     "severity": {
       "high": "Alta",
       "medium": "Média"

@@ -16,6 +16,7 @@
     "found_other": "{{count}} possible secrets found",
     "foundShare": "These stay in the link or file you create. Replace them with {{example}} first, or share anyway.",
     "foundExport": "These are written into the export. Replace them with {{example}} first if the file will be shared or committed.",
+    "foundExportPlaceholders": "Many of these are replaced with placeholders in the export, but tokens inside free text, scripts or saved messages are not, so they may still be in the file. Replace them with {{example}} first if the file will be shared or committed.",
     "severity": {
       "high": "High",
       "medium": "Medium"
