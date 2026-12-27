@@ -131,7 +131,7 @@ func decodeStructured(source string) (any, error) {
 func classify(file File, format string) document {
 	doc := document{file: file}
 	trimmed := strings.TrimSpace(file.Text)
-	foreignTextKind := classifyForeignText(file.Name, trimmed)
+	foreignTextKind := classifyForeignText(file.Name, trimmed, format)
 	switch {
 	case !importableName(file.Name):
 		doc.err = unsupportedType(file.Name)

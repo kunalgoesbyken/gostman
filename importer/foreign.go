@@ -45,9 +45,9 @@ func classifyForeign(data any) string {
 	return thunderKind(root)
 }
 
-func classifyForeignText(name, source string) string {
+func classifyForeignText(name, source, format string) string {
 	switch {
-	case path.Ext(strings.ToLower(name)) == hurlExtension:
+	case path.Ext(strings.ToLower(name)) == hurlExtension || format == FormatHurl:
 		return kindHurl
 	case looksLikeRAML(source):
 		return kindRAML

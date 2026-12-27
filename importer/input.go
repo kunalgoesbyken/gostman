@@ -88,6 +88,21 @@ func readFile(path string, limit int64) (File, error) {
 	return File{Name: filepath.Base(path), Text: text}, nil
 }
 
+func ReadStdin(reader io.Reader, limit int64) ([]File, error) {
+	data, err := readLimited(reader, limit)
+	if err != nil {
+		return nil, fmt.Errorf("standard input: %w", err)
+	}
+	text, err := DecodeText(data)
+	if err != nil {
+		return nil, fmt.Errorf("standard input: %w", err)
+	}
+	if text == "" {
+		return nil, errEmpty
+	}
+	return []File{{Name: "stdin", Text: text}}, nil
+}
+
 func ReadPath(path string, limit int64) ([]File, error) {
 	info, err := os.Stat(path)
 	if err != nil {
