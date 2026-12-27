@@ -6,7 +6,7 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 
 ### Added
 
-- `gostman import -` reads the collection, spec or curl command from standard input, so a download or a paste can go straight into a workspace: `curl -s https://example.com/openapi.json | gostman import - --out api`. In a terminal it stops and asks for piped input. ([#166](https://github.com/kunalgoesbyken/gostman/issues/166))
+- `gostman import -` reads the collection, spec or curl command from standard input, so a download or a paste can go straight into a workspace: `curl -s https://example.com/openapi.json | gostman import - --out api`. In a terminal it stops and asks for piped input, and Hurl piped without `--format hurl` warns that it looks like Hurl. ([#166](https://github.com/kunalgoesbyken/gostman/issues/166))
 - The text report of `gostman run` now honours `FORCE_COLOR=1`, so it stays coloured in CI logs where the output is a pipe; `NO_COLOR` still turns colour off. ([#181](https://github.com/kunalgoesbyken/gostman/issues/181))
 - `gostman-mcp.mcpb`, one file that adds the Gostman MCP server to apps that install MCP bundles. It asks for your workspace folder and works on macOS, Windows and Linux (Intel and AMD).
 

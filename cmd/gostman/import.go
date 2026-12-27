@@ -16,6 +16,7 @@ import (
 
 	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/importer"
+	"github.com/kunalgoesbyken/gostman/locales"
 	"github.com/kunalgoesbyken/gostman/openapi"
 	"github.com/kunalgoesbyken/gostman/workspace"
 )
@@ -102,9 +103,14 @@ func importCommand(arguments []string, stdout, stderr *os.File) int {
 	result, err := importer.Import(context.Background(), files, parsed.format, importer.Options{SkipStatic: parsed.skip}, config)
 	if err != nil {
 		if parsed.source == stdinSource && parsed.format == importer.FormatAuto {
-			err = fmt.Errorf("%w; standard input has no file name, so add --format <name> when auto detection misses the format (Hurl needs --format hurl)", err)
+			if message := locales.Find(err); message != nil && message.Code == locales.ImporterNotRecognized {
+				err = fmt.Errorf("%w; standard input has no file name, so add --format <name> when auto detection misses the format (Hurl needs --format hurl)", err)
+			}
 		}
 		return complain(stderr, err)
+	}
+	if parsed.source == stdinSource && parsed.format == importer.FormatAuto && importer.LooksLikeHurl(files[0].Text) {
+		result.Warnings = append(result.Warnings, "this looks like a Hurl file; pass --format hurl to import it as Hurl")
 	}
 	collection, err := result.GlobalsAsVariables().Collection()
 	if err != nil {

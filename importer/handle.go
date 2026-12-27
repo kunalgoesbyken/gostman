@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"path"
 
 	"github.com/kunalgoesbyken/gostman/locales"
 	"github.com/kunalgoesbyken/gostman/openapi"
@@ -114,6 +115,9 @@ func Import(ctx context.Context, files []File, format string, options Options, c
 
 func emptyError(files []File, result Result) error {
 	if len(files) == 1 && len(result.Skipped) == 1 {
+		if len(result.SkippedSaid) == 1 {
+			return &locales.Error{Message: result.SkippedSaid[0]}
+		}
 		return errors.New(result.Skipped[0])
 	}
 	return locales.Errorf(locales.ImporterEmpty, nil)
@@ -127,6 +131,8 @@ func (c *collector) accept(files []File, format string) []document {
 		case len(files) > 1 && doc.kind != kindCurl && isShellScript(file.Name):
 		case doc.err != nil:
 			c.skip(locales.ImporterSkipFileError, locales.Params{"file": file.Name, "detail": doc.err.Error()})
+		case doc.kind == kindUnknown && format == FormatHurl && path.Ext(file.Name) == "":
+			c.skip(locales.ImporterNotFormat, locales.Params{"file": file.Name, "format": format})
 		case doc.kind == kindUnknown:
 			c.skip(locales.ImporterNotRecognized, locales.Params{"file": file.Name})
 		case format != "" && format != FormatAuto && kindFormats[doc.kind] != format:

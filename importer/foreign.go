@@ -47,7 +47,9 @@ func classifyForeign(data any) string {
 
 func classifyForeignText(name, source, format string) string {
 	switch {
-	case path.Ext(strings.ToLower(name)) == hurlExtension || format == FormatHurl:
+	case path.Ext(strings.ToLower(name)) == hurlExtension:
+		return kindHurl
+	case format == FormatHurl && path.Ext(name) == "" && len(parseHurl(source)) > 0:
 		return kindHurl
 	case looksLikeRAML(source):
 		return kindRAML
