@@ -94,6 +94,7 @@ export function ExportTab({ requests, folders, environments, globals, collection
   const { content, error, notes, warnings, isPending, reply } = useExportContent({ format, data, importer, includeSecrets, docsOptions })
   const allWarnings = [...warnings, ...skippedLinks.map((link) => LINK_TEXT.exportSkipped(link.linkProblem))]
   const isBackup = format.value === BACKUP_FORMAT
+  const hasSecretsOption = format.backend || format.redactsSecrets
   const save = () => {
     if (reply?.archive) onSaveBase64(`${fileStem(collection)}.zip`, reply.archive, ZIP_MIME)
     else onSaveFile(exportFileName(format, collection), reply ? reply.files[0].text : content, format.mime)
@@ -116,7 +117,7 @@ export function ExportTab({ requests, folders, environments, globals, collection
         </Button>
       </div>
 
-      {(format.backend || format.redactsSecrets) && (
+      {hasSecretsOption && (
         <label className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
           <input type="checkbox" checked={includeSecrets} onChange={(event) => setIncludeSecrets(event.target.checked)} />
           {EXPORT_TEXT.includeSecrets}
@@ -132,7 +133,7 @@ export function ExportTab({ requests, folders, environments, globals, collection
 
       <ExportReport notes={notes} warnings={allWarnings} tool={format.label} />
 
-      <ScanNotice state={scanState} advice={SCAN_TEXT.foundExport} onGoToRequest={onGoToRequest} />
+      <ScanNotice state={scanState} advice={hasSecretsOption && !includeSecrets ? SCAN_TEXT.foundExportPlaceholders : SCAN_TEXT.foundExport} onGoToRequest={onGoToRequest} />
 
       {error ? (
         <p role="alert" className="text-xs text-destructive [overflow-wrap:anywhere]">{EXPORT_TEXT.failed(error)}</p>
