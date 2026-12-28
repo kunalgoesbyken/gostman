@@ -50,6 +50,17 @@
       "homebrew": "Instalado con Homebrew. Actualízalo con {{command}}.",
       "system": "Instalado como paquete del sistema, así que descarga el paquete nuevo desde la página de versiones e instálalo.",
       "other": "Esta copia de Gostman no puede actualizarse sola, así que descarga las versiones nuevas desde la página de versiones."
-    }
+    },
+    "commandLineLabel": "Línea de comandos",
+    "commandLineVersionUnknown": "Gostman no pudo leer la versión del comando gostman que está junto a la app.",
+    "commandLineCurrent": "El comando gostman instalado junto a la app.",
+    "commandLineOlder": "El comando gostman ({{cli}}) es anterior a la app ({{app}}), así que los agentes y scripts no tienen las correcciones más recientes. {{how}}",
+    "commandLineHow": {
+      "installer": "Ejecuta el instalador para actualizarlo.",
+      "portable": "Vuelve a actualizar Gostman o descarga el zip portátil desde la página de versiones.",
+      "other": "Actualízalo de la misma forma en que instalaste Gostman."
+    },
+    "commandLineNotice": "Línea de comandos antigua",
+    "commandLineNoticeDismiss": "Ocultar hasta la próxima versión"
   }
 }

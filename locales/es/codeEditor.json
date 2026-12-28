@@ -34,6 +34,15 @@
       "accept": "Aceptar",
       "reject": "Rechazar",
       "revertChunk": "Revertir este bloque"
+    },
+    "vim": {
+      "label": "Modo Vim",
+      "normal": "NORMAL",
+      "insert": "INSERT",
+      "replace": "REPLACE",
+      "visual": "VISUAL",
+      "visualLine": "VISUAL LINE",
+      "visualBlock": "VISUAL BLOCK"
     }
   }
 }
