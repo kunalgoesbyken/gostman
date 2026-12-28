@@ -25,7 +25,7 @@ const usageTemplate = `Usage:
   gostman lint <spec file | address> [flags]
   gostman diff <old spec> <new spec> [flags]
   gostman init [folder] [--skill]
-  gostman import <file | folder> --out <workspace folder> [flags]
+  gostman import <file | folder | -> --out <workspace folder> [flags]
   gostman export <workspace folder> --format <format> --out <path>
   gostman version
 
@@ -620,7 +620,11 @@ import
   Hoppscotch, Thunder Client, Firecamp, HTTPie, Hurl, RAML, API Blueprint
   or Gostman export, a .http file, curl commands or a folder. Imports add
   data only; scripts and OAuth settings are kept and reported, tokens and
-  cookie values are never carried over.
+  cookie values are never carried over. A source of - reads standard input:
+    curl -s https://example.com/openapi.json | gostman import - --out api
+    pbpaste | gostman import - --format curl --out api
+  With - and --format auto, a format that is recognised by its file
+  extension, such as Hurl, needs --format <name>.
 
   --format <name>       auto, insomnia, har, wsdl, bruno, postman, openapi,
                         gostman, http, hoppscotch, thunder, firecamp, httpie,

@@ -80,6 +80,17 @@ type hurlReader struct {
 	at    int
 }
 
+// LooksLikeHurl reports whether source uses Hurl syntax such as a response
+// status line or request sections, which the .http parser would misread.
+func LooksLikeHurl(source string) bool {
+	for _, entry := range parseHurl(source) {
+		if entry.status != "" || len(entry.asserts) > 0 || len(entry.captures) > 0 || len(entry.sections) > 0 {
+			return true
+		}
+	}
+	return false
+}
+
 func parseHurl(source string) []hurlEntry {
 	reader := &hurlReader{lines: strings.Split(strings.ReplaceAll(source, "\r\n", "\n"), "\n")}
 	var entries []hurlEntry

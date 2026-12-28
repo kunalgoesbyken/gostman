@@ -16,6 +16,7 @@ import (
 
 	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/importer"
+	"github.com/kunalgoesbyken/gostman/locales"
 	"github.com/kunalgoesbyken/gostman/openapi"
 	"github.com/kunalgoesbyken/gostman/workspace"
 )
@@ -23,6 +24,7 @@ import (
 const (
 	exportFilePerm   = 0o600
 	exportFolderPerm = 0o700
+	stdinSource      = "-"
 )
 
 type transfer struct {
@@ -85,14 +87,30 @@ func importCommand(arguments []string, stdout, stderr *os.File) int {
 	if err != nil {
 		return misuse(stderr, err.Error())
 	}
-	files, err := importer.ReadPath(parsed.source, importer.DefaultMaxBytes)
+	var files []importer.File
+	if parsed.source == stdinSource {
+		if isTerminal(os.Stdin) {
+			return misuse(stderr, "import - reads standard input: pipe a file into it")
+		}
+		files, err = importer.ReadStdin(os.Stdin, importer.DefaultMaxBytes)
+	} else {
+		files, err = importer.ReadPath(parsed.source, importer.DefaultMaxBytes)
+	}
 	if err != nil {
 		return complain(stderr, err)
 	}
 	config := importer.Config{OpenAPI: openapi.Options{Policy: engine.Policy{BlockPrivate: true}}, MaxBytes: importer.DefaultMaxBytes}
 	result, err := importer.Import(context.Background(), files, parsed.format, importer.Options{SkipStatic: parsed.skip}, config)
 	if err != nil {
+		if parsed.source == stdinSource && parsed.format == importer.FormatAuto {
+			if message := locales.Find(err); message != nil && message.Code == locales.ImporterNotRecognized {
+				err = fmt.Errorf("%w; standard input has no file name, so add --format <name> when auto detection misses the format (Hurl needs --format hurl)", err)
+			}
+		}
 		return complain(stderr, err)
+	}
+	if parsed.source == stdinSource && parsed.format == importer.FormatAuto && importer.LooksLikeHurl(files[0].Text) {
+		result.Warnings = append(result.Warnings, "this looks like a Hurl file; pass --format hurl to import it as Hurl")
 	}
 	collection, err := result.GlobalsAsVariables().Collection()
 	if err != nil {
