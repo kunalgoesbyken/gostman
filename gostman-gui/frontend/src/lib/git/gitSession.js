@@ -7,6 +7,7 @@ import { copyToClipboard } from '../../hooks/useClipboardCopy'
 import { unifiedLines } from '../response/lineDiff'
 import { summaryText } from './changeSummary'
 import { saveEdits } from '../storage/saveEdits'
+import { createNewestRequest } from '../newestRequest'
 
 export const TAB_CHANGES = 'changes'
 export const TAB_BRANCHES = 'branches'
@@ -48,19 +49,48 @@ const diffTextOf = (diff) => (diff.review ? unifiedLines(diff.before, diff.after
 export const hasWorktreeChange = (change) => change.untracked || (!change.conflict && change.worktree !== '.')
 
 export function createGitActions(backend) {
+  const beginSelection = createNewestRequest()
+  const beginLog = createNewestRequest()
+  const beginVersion = createNewestRequest()
+  const beginComparison = createNewestRequest()
+
+  async function answerNewest(begin, load, show) {
+    const isNewest = begin()
+    try {
+      const answer = await load()
+      if (isNewest()) patch(show(answer))
+    } catch (error) {
+      if (isNewest()) alertFailure(error)
+    }
+  }
+
+  function beginHistory() {
+    beginVersion()
+    return beginLog()
+  }
+
+  function clearSelection() {
+    beginSelection()
+    patch({ selection: null, diff: null, conflict: null })
+  }
+
   async function refreshState() {
     patch({ state: await backend.state() })
   }
 
-  async function loadTab(tab) {
+  async function loadTab(tab, path = '') {
     if (tab === TAB_BRANCHES) patch({ branches: await backend.branches() })
     if (tab === TAB_STASHES) patch({ stashes: await backend.stashes() })
-    if (tab === TAB_HISTORY) patch({ history: { path: '', commits: await backend.log(''), version: null } })
+    if (tab === TAB_HISTORY) {
+      const isNewest = beginHistory()
+      const commits = await backend.log(path)
+      if (isNewest()) patch({ history: { path, commits, version: null } })
+    }
   }
 
   async function refresh() {
     await refreshState()
-    if (git().state.isRepo) await loadTab(git().tab)
+    if (git().state.isRepo) await loadTab(git().tab, git().history.path)
   }
 
   async function perform(operation, { filesChange = false, done = null } = {}) {
@@ -81,6 +111,7 @@ export function createGitActions(backend) {
       if (succeeded && done && !git().output.trim()) patch({ output: done(git().state) })
       patch({ isBusy: false })
     }
+    return succeeded
   }
 
   async function stagedDiffText() {
@@ -99,31 +130,31 @@ export function createGitActions(backend) {
 
   async function select(change, staged) {
     patch({ selection: { path: change.path, staged, untracked: change.untracked, conflict: change.conflict }, diff: null, conflict: null })
-    try {
-      if (change.conflict) return patch({ conflict: await backend.conflict(change.path) })
-      patch({ diff: await backend.diff(change.path, staged, change.untracked) })
-    } catch (error) {
-      alertFailure(error)
-    }
+    if (change.conflict) return answerNewest(beginSelection, () => backend.conflict(change.path), (conflict) => ({ conflict }))
+    return answerNewest(beginSelection, () => backend.diff(change.path, staged, change.untracked), (diff) => ({ diff }))
   }
 
   const reselect = async () => {
     const { selection, state } = git()
     const change = selection && state.changes.find((candidate) => candidate.path === selection.path)
-    if (!change) return patch({ selection: null, diff: null, conflict: null })
+    if (!change) return clearSelection()
     await select(change, isStaged(change) && (selection.staged || !hasWorktreeChange(change)))
   }
 
   const withReselect = (operation, options) => async (...args) => {
-    await perform(() => operation(...args), options)
+    const succeeded = await perform(() => operation(...args), options)
     await reselect()
+    return succeeded
   }
 
   return {
     stagedDiffText,
     setCommitMessage: (message) => patch({ commitMessage: message }),
     refresh: () => refresh().catch((error) => alertFailure(error)),
-    close: () => patch({ isOpen: false, selection: null, diff: null, conflict: null }),
+    close: () => {
+      patch({ isOpen: false })
+      clearSelection()
+    },
     refreshState,
     lastChange: (kind, id) => backend.lastChange(kind, id),
     setTab: async (tab) => {
@@ -164,30 +195,20 @@ export function createGitActions(backend) {
     ),
     showHistory: async (path) => {
       patch({ tab: TAB_HISTORY, history: { path, commits: [], version: null } })
-      try {
-        patch({ history: { path, commits: await backend.log(path), version: null } })
-      } catch (error) {
-        alertFailure(error)
-      }
+      await answerNewest(beginHistory, () => backend.log(path), (commits) => ({ history: { path, commits, version: null } }))
     },
     showVersion: async (commit) => {
       const { path } = git().history
-      try {
-        const version = await backend.version(commit.hash, path)
-        patch({ history: { ...git().history, version: { ...version, commit } } })
-      } catch (error) {
-        alertFailure(error)
-      }
+      await answerNewest(beginVersion, () => backend.version(commit.hash, path), (version) => ({ history: { ...git().history, version: { ...version, commit } } }))
     },
     compareVersion: async (commit) => {
       const { path, version } = git().history
       if (!version) return
-      try {
-        const compare = commit ? { commit, content: (await backend.version(commit.hash, path)).content } : null
-        patch({ history: { ...git().history, version: { ...git().history.version, compare } } })
-      } catch (error) {
-        alertFailure(error)
-      }
+      const loadCompared = async () => (commit ? { commit, content: (await backend.version(commit.hash, path)).content } : null)
+      await answerNewest(beginComparison, loadCompared, (compare) => {
+        const { history } = git()
+        return history.version?.commit === version.commit ? { history: { ...history, version: { ...history.version, compare } } } : {}
+      })
     },
     restoreVersion: (commit) => {
       const { path } = git().history

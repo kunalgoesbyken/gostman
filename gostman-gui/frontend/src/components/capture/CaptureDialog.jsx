@@ -12,6 +12,7 @@ import { EmptyState } from "../ui/emptyState"
 import { FeatureEmpty } from "../features/FeatureEmpty"
 import { InfoTip } from "../ui/infoTip"
 import { Input } from "../ui/input"
+import { NumberField } from "../ui/numberField"
 import { Notice, STACKED_TOOLBAR, SectionLabel, Toolbar } from "../ui/panel"
 import { SegmentedControl } from "../ui/segmented"
 import { Select } from "../ui/select"
@@ -79,16 +80,15 @@ function CaptureControls({ capture, actions }) {
         dir="ltr"
         className="font-mono"
       />
-      <Input
-        type="number"
+      <NumberField
         min={1}
-        value={port || ""}
+        value={port}
         placeholder={CAPTURE_TEXT.port}
         aria-label={CAPTURE_TEXT.port}
         title={CAPTURE_TEXT.portTitle}
         disabled={isRunning}
-        onChange={(event) => actions.setPort(event.target.value)}
-        className="w-20 shrink-0 font-mono"
+        onCommit={actions.setPort}
+        className="w-20 shrink-0"
       />
       {isRunning ? (
         <Button variant="destructive" size="sm" onClick={actions.stop}>
@@ -236,7 +236,7 @@ function CallsView({ folders, requests, actions }) {
     const needle = query.trim().toLowerCase()
     return needle ? log.filter(matches(needle)) : log
   }, [log, query])
-  const selected = useMemo(() => log.filter((exchange) => checked.has(exchange.id)), [log, checked])
+  const selected = useMemo(() => shown.filter((exchange) => checked.has(exchange.id)), [shown, checked])
   const isAllChecked = shown.length > 0 && shown.every((exchange) => checked.has(exchange.id))
 
   const toggle = useCallback((id) => setChecked((current) => {

@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react"
 import { ChevronDown, ChevronRight, Network } from "lucide-react"
-import { parse, print } from "graphql"
+import { parse } from "graphql"
 import { Button } from "../ui/button"
 import { EmptyState } from "../ui/emptyState"
 import { Input } from "../ui/input"
@@ -12,6 +12,8 @@ import { Textarea } from "../ui/textarea"
 import { SkeletonLines } from "../ui/skeleton"
 import { GraphQLBuilder } from "./GraphQLBuilder"
 import { isPlainObject } from "../../lib/dataUtils"
+import { hasComments, prettifyQuery } from "../../lib/graphql/graphqlDocument"
+import { useAppStore } from "../../store/appStore"
 import { BUILDER_TEXT } from "../../lib/graphql/graphqlBuilderText"
 import { GRAPHQL_METHOD } from "../../lib/request/request"
 import { GRAPHQL_TEXT as TEXT } from "../../lib/graphql/graphqlText"
@@ -197,6 +199,7 @@ function VariablesSection({ variables, problem, onChange }) {
 export function GraphQLPanel({ query, variables, environment, schema, method, onQueryChange, onVariablesChange, onUseGraphQL, onLoadSchema }) {
   const [pane, setPane] = useState("")
   const [prettifyError, setPrettifyError] = useState("")
+  const showConfirm = useAppStore((state) => state.showConfirm)
 
   const values = useMemo(() => parseVariableMap(environment) || NO_VARIABLES, [environment])
   const syntaxError = useMemo(() => querySyntaxError(substitutePlaceholders(query, values)), [query, values])
@@ -211,14 +214,20 @@ export function GraphQLPanel({ query, variables, environment, schema, method, on
 
   const togglePane = (name) => setPane(pane === name ? "" : name)
 
-  const applyBuilderChange = (result) => {
+  const replaceQuery = (apply, message, confirmText) => {
+    if (hasComments(query)) showConfirm(TEXT.removeCommentsTitle, message, apply, null, "default", confirmText)
+    else apply()
+  }
+
+  const applyBuilderChange = (result) => replaceQuery(() => {
     handleQueryChange(result.query)
     if (result.variables !== variables) onVariablesChange(result.variables)
-  }
+  }, TEXT.builderCommentsMessage, TEXT.builderCommentsConfirm)
 
   const prettify = () => {
     try {
-      handleQueryChange(print(parse(query)))
+      const pretty = prettifyQuery(query)
+      replaceQuery(() => handleQueryChange(pretty), TEXT.prettifyCommentsMessage, TEXT.prettify)
     } catch (error) {
       setPrettifyError(TEXT.cannotPrettify(describeSyntaxError(error)))
     }

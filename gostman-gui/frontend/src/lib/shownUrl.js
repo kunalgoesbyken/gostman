@@ -3,6 +3,7 @@ import { redactText } from './secrets/redact'
 import { isSensitiveName } from './secrets/sensitiveNames'
 import { isSecretEntry } from './variables/variableScopes'
 import { replacePlaceholders } from './variables/placeholders'
+import { maskPlaceholders } from './variables/placeholderMask'
 
 const TOKEN_LABEL = 'oauth.accessToken'
 const REFRESH_LABEL = 'oauth.refreshToken'
@@ -10,8 +11,6 @@ const QUERY_LABEL = 'query.'
 const FRAGMENT_LABEL = 'fragment.'
 const PASSWORD_LABEL = 'userinfo.password'
 const USER_LABEL = 'userinfo.user'
-const PLACEHOLDER_TOKEN = 'gostmanph'
-const MASKED_PLACEHOLDER = new RegExp(String.raw`${PLACEHOLDER_TOKEN}(\d+)x`, 'g')
 const FRAGMENT_MARK = '#'
 const QUERY_MARK = '?'
 const AUTHORITY_MARK = '//'
@@ -33,13 +32,6 @@ const tokenSecrets = (oauth2) => [
   { label: TOKEN_LABEL, value: oauth2?.accessToken || '' },
   { label: REFRESH_LABEL, value: oauth2?.refreshToken || '' },
 ]
-
-function maskPlaceholders(address) {
-  const originals = []
-  const masked = replacePlaceholders(address, (placeholder) => `${PLACEHOLDER_TOKEN}${originals.push(placeholder) - 1}x`)
-  const restore = (text) => text.replace(MASKED_PLACEHOLDER, (token, index) => originals[index] ?? token)
-  return { masked, restore }
-}
 
 const onlyPlaceholders = (value) => replacePlaceholders(value, () => '').trim() === ''
 

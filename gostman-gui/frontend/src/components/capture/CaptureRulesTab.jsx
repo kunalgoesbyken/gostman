@@ -1,5 +1,5 @@
-import { useRef, useState } from "react"
-import { ChevronDown, ChevronRight, ChevronUp, Download, Plus, Trash2, Upload, X } from "lucide-react"
+import { useRef } from "react"
+import { Download, Plus, Upload, X } from "lucide-react"
 import { Button, IconButton } from "../ui/button"
 import { Checkbox } from "../ui/checkbox"
 import { Field } from "../ui/field"
@@ -8,6 +8,10 @@ import { Notice, SectionLabel } from "../ui/panel"
 import { Select } from "../ui/select"
 import { Textarea } from "../ui/textarea"
 import { MethodTag } from "../request/MethodTag"
+import { CommittedTextarea } from "../rules/CommittedTextarea"
+import { ConditionRow } from "../rules/ConditionRow"
+import { RuleRow } from "../rules/RuleRow"
+import { LabeledNumberField } from "../ui/numberField"
 import { NumberInput } from "../mock/MockBehaviorFields"
 import {
   BREAK_BOTH, BREAK_NONE, BREAK_REQUEST, BREAK_RESPONSE,
@@ -17,8 +21,9 @@ import {
 import { CAPTURE_RULES_TEXT as TEXT } from "../../lib/capture/captureText"
 import {
   EXAMPLE_FAULT_STATUS, FAULT_EMPTY, FAULT_RESET, FAULT_STATUS, FIELD_HEADER, FIELD_QUERY, OP_CONTAINS, OP_EQUALS, OP_EXISTS,
-  emptyCondition, headersToText, textToHeaders, toDelayMs, toPercent, toStatus,
+  emptyCondition, headersToText, textToHeaders, HIGHEST_DELAY_MS, HIGHEST_PERCENT,
 } from "../../lib/mock/mockServer"
+import { STATUS_MAX } from "../../lib/request/httpStatus"
 import { ENCODING_BASE64 } from "../../lib/base64"
 
 const CONDITION_FIELDS = [FIELD_QUERY, FIELD_HEADER]
@@ -28,37 +33,6 @@ const HOLD_KINDS = [BREAK_NONE, BREAK_REQUEST, BREAK_RESPONSE, BREAK_BOTH]
 const FASTEST_KBPS = 1_000_000
 
 const toKbps = (text) => Math.min(FASTEST_KBPS, Math.max(0, Math.trunc(Number(text)) || 0))
-
-function TextBlock({ label, rows = 3, value, toText, fromText, onCommit }) {
-  const [text, setText] = useState(toText(value))
-  return (
-    <Textarea
-      rows={rows}
-      value={text}
-      aria-label={label}
-      onChange={(event) => setText(event.target.value)}
-      onBlur={() => onCommit(fromText(text))}
-      className="font-mono"
-    />
-  )
-}
-
-function ConditionRow({ condition, onChange, onRemove }) {
-  const set = (changes) => onChange({ ...condition, ...changes })
-  return (
-    <div className="grid grid-cols-[5.5rem_minmax(0,1fr)_6.5rem_minmax(0,1fr)_1.75rem] items-center gap-2">
-      <Select value={condition.field} onChange={(event) => set({ field: event.target.value })} aria-label={TEXT.conditionField}>
-        {CONDITION_FIELDS.map((field) => <option key={field} value={field}>{TEXT.fields[field]}</option>)}
-      </Select>
-      <Input value={condition.name} onChange={(event) => set({ name: event.target.value })} aria-label={TEXT.conditionName} placeholder={TEXT.conditionName} className="font-mono" />
-      <Select value={condition.op} onChange={(event) => set({ op: event.target.value })} aria-label={TEXT.conditionOp}>
-        {OPS.map((op) => <option key={op} value={op}>{TEXT.ops[op]}</option>)}
-      </Select>
-      <Input value={condition.value} disabled={condition.op === OP_EXISTS} onChange={(event) => set({ value: event.target.value })} aria-label={TEXT.conditionValue} placeholder={TEXT.conditionValue} className="font-mono" />
-      <IconButton label={TEXT.remove} icon={X} size="icon-xs" onClick={onRemove} />
-    </div>
-  )
-}
 
 function MatchFields({ match, onChange }) {
   const set = (changes) => onChange({ ...match, ...changes })
@@ -74,7 +48,7 @@ function MatchFields({ match, onChange }) {
         <Input value={match.pathRegex} onChange={(event) => set({ pathRegex: event.target.value })} placeholder={TEXT.pathRegex} aria-label={TEXT.pathRegex} className="font-mono" />
       </div>
       {conditions.map((condition, index) => (
-        <ConditionRow key={index} condition={condition} onChange={(next) => replace(index, next)} onRemove={() => set({ conditions: conditions.filter((_, at) => at !== index) })} />
+        <ConditionRow key={index} condition={condition} fields={CONDITION_FIELDS} ops={OPS} text={TEXT} onChange={(next) => replace(index, next)} onRemove={() => set({ conditions: conditions.filter((_, at) => at !== index) })} />
       ))}
       <Button variant="outline" size="sm" className="self-start" onClick={() => set({ conditions: [...conditions, emptyCondition()] })}>
         <Plus />
@@ -113,7 +87,7 @@ function EditFields({ title, edit, onChange }) {
   return (
     <div className="flex flex-col gap-2">
       <SectionLabel>{title}</SectionLabel>
-      <TextBlock label={TEXT.setHeaders} value={edit.setHeaders} toText={headersToText} fromText={textToHeaders} onCommit={(setHeaders) => set({ setHeaders })} />
+      <CommittedTextarea rows={3} aria-label={TEXT.setHeaders} value={edit.setHeaders} toText={headersToText} fromText={textToHeaders} onCommit={(setHeaders) => set({ setHeaders })} className="font-mono" />
       <Input
         defaultValue={namesToText(edit.removeHeaders)}
         onBlur={(event) => set({ removeHeaders: textToNames(event.target.value) })}
@@ -151,13 +125,13 @@ function AnswerSection({ rule, onChange }) {
         <>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <Field label={TEXT.answerStatus}>
-              <NumberInput label={TEXT.answerStatus} value={answer.status} convert={toStatus} onChange={(status) => set({ status })} />
+              <NumberInput label={TEXT.answerStatus} value={answer.status} max={STATUS_MAX} onChange={(status) => set({ status })} />
             </Field>
             <Field label={TEXT.answerContentType}>
               <Input value={answer.contentType} onChange={(event) => set({ contentType: event.target.value })} aria-label={TEXT.answerContentType} className="font-mono" />
             </Field>
           </div>
-          <TextBlock label={TEXT.answerHeaders} value={answer.headers} toText={headersToText} fromText={textToHeaders} onCommit={(headers) => set({ headers })} />
+          <CommittedTextarea rows={3} aria-label={TEXT.answerHeaders} value={answer.headers} toText={headersToText} fromText={textToHeaders} onCommit={(headers) => set({ headers })} className="font-mono" />
           {answer.bodyEncoding === ENCODING_BASE64 ? (
             <Notice>{TEXT.binaryAnswer}</Notice>
           ) : (
@@ -180,22 +154,22 @@ function TimingSection({ rule, onChange }) {
     <div className="flex flex-col gap-2">
       <SectionLabel>{TEXT.timing}</SectionLabel>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        <Field label={TEXT.delay}><NumberInput label={TEXT.delay} value={rule.delayMs} convert={toDelayMs} onChange={(delayMs) => onChange({ delayMs })} /></Field>
-        <Field label={TEXT.delayMax}><NumberInput label={TEXT.delayMax} value={rule.delayMaxMs} convert={toDelayMs} onChange={(delayMaxMs) => onChange({ delayMaxMs })} /></Field>
-        <Field label={TEXT.latency}><NumberInput label={TEXT.latency} value={throttle.latencyMs} convert={toDelayMs} onChange={(latencyMs) => setThrottle({ latencyMs })} /></Field>
+        <Field label={TEXT.delay}><NumberInput label={TEXT.delay} value={rule.delayMs} max={HIGHEST_DELAY_MS} onChange={(delayMs) => onChange({ delayMs })} /></Field>
+        <Field label={TEXT.delayMax}><NumberInput label={TEXT.delayMax} value={rule.delayMaxMs} max={HIGHEST_DELAY_MS} onChange={(delayMaxMs) => onChange({ delayMaxMs })} /></Field>
+        <Field label={TEXT.latency}><NumberInput label={TEXT.latency} value={throttle.latencyMs} max={HIGHEST_DELAY_MS} onChange={(latencyMs) => setThrottle({ latencyMs })} /></Field>
         <Field label={TEXT.download}><NumberInput label={TEXT.download} value={throttle.downloadKBps} convert={toKbps} onChange={(downloadKBps) => setThrottle({ downloadKBps })} /></Field>
         <Field label={TEXT.upload}><NumberInput label={TEXT.upload} value={throttle.uploadKBps} convert={toKbps} onChange={(uploadKBps) => setThrottle({ uploadKBps })} /></Field>
       </div>
       <SectionLabel>{TEXT.failure}</SectionLabel>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        <Field label={TEXT.faultRate}><NumberInput label={TEXT.faultRate} value={fault.percent} convert={toPercent} onChange={(percent) => setFault({ percent })} /></Field>
+        <Field label={TEXT.faultRate}><NumberInput label={TEXT.faultRate} value={fault.percent} max={HIGHEST_PERCENT} onChange={(percent) => setFault({ percent })} /></Field>
         <Field label={TEXT.faultKind}>
           <Select value={fault.kind} onChange={(event) => setFault({ kind: event.target.value })} aria-label={TEXT.faultKind}>
             {[FAULT_STATUS, FAULT_RESET, FAULT_EMPTY].map((kind) => <option key={kind} value={kind}>{TEXT.faultKinds[kind]}</option>)}
           </Select>
         </Field>
         {fault.kind === FAULT_STATUS && (
-          <Field label={TEXT.faultStatus}><NumberInput label={TEXT.faultStatus} value={fault.status} convert={toStatus} placeholder={EXAMPLE_FAULT_STATUS} onChange={(status) => setFault({ status })} /></Field>
+          <Field label={TEXT.faultStatus}><NumberInput label={TEXT.faultStatus} value={fault.status} max={STATUS_MAX} placeholder={EXAMPLE_FAULT_STATUS} onChange={(status) => setFault({ status })} /></Field>
         )}
       </div>
     </div>
@@ -222,32 +196,19 @@ function RuleForm({ rule, onChange }) {
   )
 }
 
-function RuleRow({ rule, position, isLast, isLocked, actions }) {
-  const [isOpen, setIsOpen] = useState(false)
+function CaptureRuleRow({ rule, position, isLast, isLocked, actions }) {
   const label = rule.name || TEXT.unnamed
-  const onChange = (changes) => actions.updateRule(rule.id, changes)
+  const summary = (
+    <>
+      {rule.match.method && <MethodTag method={rule.match.method.split(",")[0].trim().toUpperCase()} />}
+      <span className="min-w-0 truncate font-mono text-muted-foreground">{rule.match.path || rule.match.pathRegex}</span>
+      {rule.mapRemote && <span className="min-w-0 truncate font-mono text-muted-foreground">{"-> "}{rule.mapRemote}</span>}
+    </>
+  )
   return (
-    <li className="border-b border-border">
-      <div className="flex h-9 items-center gap-2 px-4">
-        <Checkbox label={TEXT.switch(label)} checked={!rule.disabled} disabled={isLocked} onChange={(event) => onChange({ disabled: !event.target.checked })} />
-        <span className="w-4 shrink-0 text-end font-mono text-3xs text-muted-foreground">{position}</span>
-        <button type="button" aria-expanded={isOpen} onClick={() => setIsOpen(!isOpen)} className="flex min-w-0 flex-1 items-center gap-2 text-start text-xs">
-          {isOpen ? <ChevronDown className="h-3.5 w-3.5 shrink-0" /> : <ChevronRight className="h-3.5 w-3.5 shrink-0 rtl:-scale-x-100" />}
-          <span className="min-w-0 truncate text-foreground">{label}</span>
-          {rule.match.method && <MethodTag method={rule.match.method.split(",")[0].trim().toUpperCase()} />}
-          <span className="min-w-0 truncate font-mono text-muted-foreground">{rule.match.path || rule.match.pathRegex}</span>
-          {rule.mapRemote && <span className="min-w-0 truncate font-mono text-muted-foreground">{"-> "}{rule.mapRemote}</span>}
-        </button>
-        <IconButton label={TEXT.moveUp} icon={ChevronUp} size="icon-xs" disabled={isLocked || position === 1} onClick={() => actions.moveRule(rule.id, -1)} />
-        <IconButton label={TEXT.moveDown} icon={ChevronDown} size="icon-xs" disabled={isLocked || isLast} onClick={() => actions.moveRule(rule.id, 1)} />
-        <IconButton label={TEXT.remove} icon={Trash2} size="icon-xs" disabled={isLocked} onClick={() => actions.removeRule(rule.id)} />
-      </div>
-      {isOpen && (
-        <fieldset disabled={isLocked} className="min-w-0">
-          <RuleForm rule={rule} onChange={onChange} />
-        </fieldset>
-      )}
-    </li>
+    <RuleRow rule={rule} position={position} isLast={isLast} isLocked={isLocked} label={label} switchLabel={TEXT.switch(label)} text={TEXT} summary={summary} actions={actions}>
+      <RuleForm rule={rule} onChange={(changes) => actions.updateRule(rule.id, changes)} />
+    </RuleRow>
   )
 }
 
@@ -259,10 +220,7 @@ export function CaptureRulesTab({ config, onTrust, actions }) {
     <>
       <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border px-4 py-2">
         <p className="min-w-0 flex-1 text-xs text-muted-foreground max-sm:basis-full">{TEXT.hint}</p>
-        <label className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
-          {TEXT.breakTimeout}
-          <Input type="number" min={1} value={config.breakSeconds || ""} placeholder="60" disabled={isLocked} onChange={(event) => actions.setBreakSeconds(Math.max(0, Math.trunc(Number(event.target.value)) || 0))} className="w-16 font-mono" />
-        </label>
+        <LabeledNumberField label={TEXT.breakTimeout} min={1} value={config.breakSeconds} placeholder="60" disabled={isLocked} onCommit={actions.setBreakSeconds} className="w-16" />
         <input ref={fileInput} type="file" accept=".yaml,.yml,.json" className="hidden" onChange={(event) => {
           const [file] = event.target.files
           event.target.value = ""
@@ -292,7 +250,7 @@ export function CaptureRulesTab({ config, onTrust, actions }) {
       ) : (
         <ul className="min-h-0 flex-1 overflow-y-auto" aria-label={TEXT.listLabel}>
           {rules.map((rule, index) => (
-            <RuleRow key={rule.id} rule={rule} position={index + 1} isLast={index === rules.length - 1} isLocked={isLocked} actions={actions} />
+            <CaptureRuleRow key={rule.id} rule={rule} position={index + 1} isLast={index === rules.length - 1} isLocked={isLocked} actions={actions} />
           ))}
         </ul>
       )}

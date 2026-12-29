@@ -7,6 +7,7 @@ import { Dialog, DialogBody } from "../ui/dialog"
 import { ToolDialogHeader } from "./ToolDialogHeader"
 import { FeatureEmpty } from "../features/FeatureEmpty"
 import { Input } from "../ui/input"
+import { NumberField } from "../ui/numberField"
 import { Notice, SectionLabel } from "../ui/panel"
 import { MethodTag } from "../request/MethodTag"
 import { formatBytes } from "../../lib/byteSize"
@@ -34,20 +35,11 @@ const fixed = (number) => formatNumber(number, { minimumFractionDigits: FRACTION
 const percentileRows = (latency) => Object.entries(LOAD_TEST_TEXT.percentiles)
   .map(([key, name]) => ({ name, value: fixed(latency[key]) }))
 
-function NumberField({ label, hint, value, max, disabled, onChange }) {
+function LoadNumberField({ label, hint, value, max, disabled, onCommit }) {
   return (
     <label className="flex min-w-0 flex-1 flex-col gap-1">
       <SectionLabel>{label}</SectionLabel>
-      <Input
-        type="number"
-        min={0}
-        max={max}
-        value={value || ""}
-        placeholder={hint}
-        disabled={disabled}
-        onChange={(event) => onChange(event.target.value)}
-        className="font-mono"
-      />
+      <NumberField max={max} value={value} placeholder={hint} disabled={disabled} onCommit={onCommit} />
     </label>
   )
 }
@@ -57,9 +49,9 @@ function Controls({ load, actions }) {
   const staged = stages.trim() !== ""
   return (
     <div className="flex flex-wrap items-end gap-3">
-      <NumberField label={LOAD_TEST_TEXT.concurrency} max={LOAD_LIMITS.concurrency} value={concurrency} disabled={isRunning || staged} onChange={actions.setConcurrency} />
-      <NumberField label={LOAD_TEST_TEXT.duration} max={LOAD_LIMITS.durationSeconds} value={durationSeconds} disabled={isRunning || staged} onChange={actions.setDuration} />
-      <NumberField label={LOAD_TEST_TEXT.rateLimit} hint={LOAD_TEST_TEXT.rateLimitHint} value={rateLimit} disabled={isRunning} onChange={actions.setRateLimit} />
+      <LoadNumberField label={LOAD_TEST_TEXT.concurrency} max={LOAD_LIMITS.concurrency} value={concurrency} disabled={isRunning || staged} onCommit={actions.setConcurrency} />
+      <LoadNumberField label={LOAD_TEST_TEXT.duration} max={LOAD_LIMITS.durationSeconds} value={durationSeconds} disabled={isRunning || staged} onCommit={actions.setDuration} />
+      <LoadNumberField label={LOAD_TEST_TEXT.rateLimit} hint={LOAD_TEST_TEXT.rateLimitHint} value={rateLimit} disabled={isRunning} onCommit={actions.setRateLimit} />
       {isRunning ? (
         <Button variant="destructive" onClick={actions.stop}>
           <Square />

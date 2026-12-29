@@ -10,6 +10,7 @@ const PARSE_DELAY_MS = 350
 const SOURCE_ID = "curl"
 const DEFAULT_LANGUAGE = "python"
 const TARGETS = SNIPPET_LANGUAGES.filter(({ id }) => id !== SOURCE_ID)
+const NO_RESULT = { request: null, snippets: {} }
 const labelOf = (id) => TARGETS.find((language) => language.id === id)?.label ?? id
 
 async function parseCommand(command) {
@@ -59,7 +60,9 @@ export function CurlTool({ languages = [], example }) {
         setResult(parsed)
         setError("")
       } catch (failure) {
-        if (!isStale) setError(failure.message)
+        if (isStale) return
+        setResult(NO_RESULT)
+        setError(failure.message)
       } finally {
         if (!isStale) setSettled(command)
       }
@@ -75,7 +78,7 @@ export function CurlTool({ languages = [], example }) {
     setCommand(text)
     if (!text.trim()) {
       setError("")
-      setResult({ request: null, snippets: {} })
+      setResult(NO_RESULT)
       setSettled(text)
     }
   }

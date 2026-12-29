@@ -3,6 +3,7 @@ import { ArrowDown, ArrowUp, Copy, ExternalLink, Plus, Trash2, Workflow, X } fro
 import { Button, IconButton } from "../ui/button"
 import { Field } from "../ui/field"
 import { Input } from "../ui/input"
+import { NumberField } from "../ui/numberField"
 import { SectionLabel } from "../ui/panel"
 import { SegmentedControl } from "../ui/segmented"
 import { Select } from "../ui/select"
@@ -30,7 +31,6 @@ import { SCOPE_SESSION } from "../../lib/scripting/scopes"
 import { hasActiveCondition } from "../../lib/flows/conditions"
 import { isImeEvent } from "../../lib/shell/imeEvent"
 import { cn } from "../../lib/utils"
-import { wholeNumber } from "../../lib/wholeNumber"
 
 const DEPTH_INDENT = " "
 
@@ -72,17 +72,7 @@ function TargetSelect({ label, value, emptyLabel, step, index, requests, flows, 
 }
 
 function NumberInput({ value, lowest, highest, label, onChange }) {
-  return (
-    <Input
-      type="number"
-      min={lowest}
-      max={highest}
-      value={value}
-      aria-label={label}
-      onChange={(event) => onChange(wholeNumber(event.target.value, lowest, highest))}
-      className="w-28 font-mono"
-    />
-  )
+  return <NumberField min={lowest} max={highest} blank={null} value={value} aria-label={label} onCommit={onChange} className="w-28" />
 }
 
 const isNamed = ([name]) => name.trim() !== ""

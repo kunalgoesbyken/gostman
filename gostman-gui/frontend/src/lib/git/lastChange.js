@@ -2,11 +2,17 @@ import { useEffect } from 'react'
 import { create } from 'zustand'
 import { useGitStore } from './gitSession'
 import { targetKey } from '../comments/commentsSession'
+import { createNewestRequest } from '../newestRequest'
 
 const useLastChangeStore = create(() => ({ entries: new Map() }))
 
-const latest = new Map()
+const beginners = new Map()
 const inflight = new Map()
+
+function beginFetch(key) {
+  if (!beginners.has(key)) beginners.set(key, createNewestRequest())
+  return beginners.get(key)()
+}
 
 function remember(key, entry) {
   useLastChangeStore.setState((state) => ({ entries: new Map(state.entries).set(key, entry) }))
@@ -16,8 +22,7 @@ async function fetchLastChange(git, kind, id, stamp) {
   const key = targetKey(kind, id)
   if (inflight.get(key) === stamp) return
   inflight.set(key, stamp)
-  const ticket = (latest.get(key) ?? 0) + 1
-  latest.set(key, ticket)
+  const isNewest = beginFetch(key)
   let value = null
   try {
     value = await git.lastChange(kind, id)
@@ -25,7 +30,7 @@ async function fetchLastChange(git, kind, id, stamp) {
     value = null
   }
   if (inflight.get(key) === stamp) inflight.delete(key)
-  if (latest.get(key) === ticket) remember(key, { stamp, value })
+  if (isNewest()) remember(key, { stamp, value })
 }
 
 export function useLastChange(git, kind, id) {

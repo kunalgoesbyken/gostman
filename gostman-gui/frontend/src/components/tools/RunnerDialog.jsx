@@ -13,7 +13,7 @@ import { Dialog } from "../ui/dialog"
 import { ToolDialogHeader } from "./ToolDialogHeader"
 import { RunComparison } from "./RunComparison"
 import { FeatureEmpty } from "../features/FeatureEmpty"
-import { Input } from "../ui/input"
+import { LabeledNumberField } from "../ui/numberField"
 import { GHOST_AT_EDGE, Toolbar } from "../ui/panel"
 import { Select } from "../ui/select"
 import { MethodTag } from "../request/MethodTag"
@@ -41,20 +41,10 @@ import { cn } from "../../lib/utils"
 import { useAppStore } from "../../store/appStore"
 import { useStateFor } from "../../hooks/useStateFor"
 import { HOVER_FILL, HOVER_FILL_ENABLED } from "../ui/interactive"
-import { wholeNumber } from "../../lib/wholeNumber"
 
 const PATH_SEPARATOR = " / "
 const CHOICE_HEIGHT_PX = 36
 const RESULT_PAGE = 200
-
-function NumberField({ label, className, ...props }) {
-  return (
-    <label className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
-      {label}
-      <Input type="number" className={cn("w-20 font-mono", className)} {...props} />
-    </label>
-  )
-}
 
 function TagFilterField({ label, ...props }) {
   return (
@@ -434,14 +424,13 @@ export function RunnerDialog({ folders, requests, actions }) {
             ))}
           </Select>
         </div>
-        <NumberField
+        <LabeledNumberField
           label={RUNNER_TEXT.delay}
-          min={0}
           step={100}
-          value={delayMs || ""}
+          value={delayMs}
           placeholder="0"
           disabled={isRunning}
-          onChange={(event) => setDelayMs(wholeNumber(event.target.value))}
+          onCommit={setDelayMs}
         />
         <Checkbox checked={stopOnFailure} disabled={isRunning} onChange={(event) => setStopOnFailure(event.target.checked)}>
           {RUNNER_TEXT.stopOnFailure}
@@ -473,22 +462,22 @@ export function RunnerDialog({ folders, requests, actions }) {
           </Button>
         )}
         <div className="flex items-center gap-2">
-          <NumberField
+          <LabeledNumberField
             label={RUNNER_TEXT.iterations}
-            min={0}
             max={MAX_ITERATIONS}
-            value={iterationLimit || ""}
+            value={iterationLimit}
             placeholder={String(iterationCount(rows, 0))}
             disabled={isRunning}
-            onChange={(event) => setIterationLimit(wholeNumber(event.target.value, 0, MAX_ITERATIONS))}
+            onCommit={setIterationLimit}
           />
-          <NumberField
+          <LabeledNumberField
             label={RUNNER_TEXT.parallel}
             min={1}
-            value={parallel > 1 ? parallel : ""}
+            blank={1}
+            value={parallel}
             placeholder="1"
             disabled={isRunning}
-            onChange={(event) => setParallel(wholeNumber(event.target.value, 1))}
+            onCommit={setParallel}
           />
         </div>
         <ConditionsBar value={conditions} unsetLabel={CONDITIONS_TEXT.saved} label={CONDITIONS_TEXT.runLabel} disabled={isRunning} onChange={setConditions} />

@@ -28,11 +28,10 @@ const formatDate = (iso) => formatDateTime(new Date(iso), SHORT_DATE)
 
 function AddForm({ placeholder, label, icon: Icon, disabled, onSubmit }) {
   const [text, setText] = useState("")
-  const submit = (event) => {
+  const submit = async (event) => {
     event.preventDefault()
     if (!text.trim()) return
-    onSubmit(text.trim())
-    setText("")
+    if (await onSubmit(text.trim())) setText("")
   }
   return (
     <form onSubmit={submit} className={FORM_CLASS}>
@@ -218,10 +217,9 @@ function CreateRepositoryForm({ root, hasCli, isReadOnly, onCreate }) {
 export function RemotesTab({ remotes, isReadOnly, isRestricted, actions, root, hasCli }) {
   const [name, setName] = useState("origin")
   const [url, setUrl] = useState("")
-  const submit = (event) => {
+  const submit = async (event) => {
     event.preventDefault()
-    actions.addRemote(name.trim(), url.trim())
-    setUrl("")
+    if (await actions.addRemote(name.trim(), url.trim())) setUrl("")
   }
   return (
     <div className="flex min-h-0 flex-1 flex-col">
