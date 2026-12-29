@@ -17,7 +17,7 @@ type barKind struct{ prompt, placeholder string }
 
 var barKinds = map[barMode]barKind{
 	barSearch: {prompt: "/ ", placeholder: "search this tab"},
-	barFilter: {prompt: "filter ", placeholder: ".items[0].name  .items[].id  .[\"a.b\"]"},
+	barFilter: {prompt: "filter ", placeholder: "$.items[0].name  $.items[*].id  $..id"},
 }
 
 type queryBar struct {
@@ -61,7 +61,7 @@ func (p responsePane) openFilter() responsePane {
 	return p.openBar(barFilter)
 }
 
-func (p responsePane) typing(key tea.KeyMsg) responsePane {
+func (p responsePane) typing(key tea.KeyMsg) (responsePane, tea.Cmd) {
 	switch key.String() {
 	case "esc":
 		mode := p.bar.mode
@@ -69,33 +69,35 @@ func (p responsePane) typing(key tea.KeyMsg) responsePane {
 		return p.clear(mode)
 	case "enter":
 		p.bar = queryBar{}
-		return p
+		return p, nil
 	}
 	p.bar.input, _ = p.bar.input.Update(key)
 	return p.query(p.bar.mode, p.bar.input.Value())
 }
 
-func (p responsePane) query(mode barMode, text string) responsePane {
+func (p responsePane) query(mode barMode, text string) (responsePane, tea.Cmd) {
 	switch mode {
 	case barSearch:
 		p.search = searchStage{query: text}
 	case barFilter:
-		p.filter = newPathFilter(text, p.body)
 		p.offsets[tabBody] = 0
+		var cmd tea.Cmd
+		p, cmd = p.filtered(text)
+		return p.retarget(), cmd
 	}
-	return p.retarget()
+	return p.retarget(), nil
 }
 
-func (p responsePane) clear(mode barMode) responsePane {
+func (p responsePane) clear(mode barMode) (responsePane, tea.Cmd) {
 	return p.query(mode, "")
 }
 
-func (p responsePane) escape() responsePane {
+func (p responsePane) escape() (responsePane, tea.Cmd) {
 	if p.search.query != "" {
 		return p.clear(barSearch)
 	}
 	if p.filter.text != "" {
 		return p.clear(barFilter)
 	}
-	return p
+	return p, nil
 }

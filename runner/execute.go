@@ -319,7 +319,7 @@ func (s *session) extract(request Request, response engine.Response) error {
 		return err
 	}
 	s.keepWrites(request, extracted.Writes)
-	cleared, err := s.values.settleExtraction(s.scripts, extracted)
+	cleared, err := s.values.extractions.settle(s.scripts, extracted)
 	if err != nil {
 		return err
 	}

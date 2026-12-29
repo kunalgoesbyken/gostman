@@ -141,7 +141,7 @@ func (s *session) attempt(ctx context.Context, request Request, folder string, c
 	if err != nil {
 		outcome.stop(err.Error())
 	}
-	s.common.keep(request, outcome)
+	s.keep(request, &outcome)
 	result := s.describe(request, folder, outcome)
 	result.ResolvedURL = s.shownURL(request, outcome.response.URL)
 	if captured && !result.IsSkipped() {

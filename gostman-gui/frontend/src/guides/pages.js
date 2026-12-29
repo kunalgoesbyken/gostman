@@ -42,12 +42,12 @@ const TERMINAL_CODE = ["# macOS, Linux", INSTALL_SH_COMMAND, "# Windows, in Powe
 const TUI_DOCS_LINK = { label: "gostman tui in the docs", href: `${docPath("cli")}#gostman-tui` }
 
 const TERMINAL_UI_ITEMS = [
-  "A tree of requests, the selected request, and the response with Body, Headers and Info tabs",
+  "A tree of requests, the selected request, and the response with Body, Headers and Summary tabs",
   "Edit a request and save it back to its YAML file, in a Gostman workspace folder",
   "Send with enter, cancel with esc, and switch environment with one key",
   "A command palette (ctrl+p) and a filter (/) to find any request, environment or action as you type",
   "Run a whole folder with R and watch each request pass or fail its checks as the results arrive",
-  "Search a response, filter JSON with a path such as .items[].id, copy the body, or save it to a file",
+  "Search a response, filter JSON with a JSONPath such as $.items[*].id, copy the body, or save it to a file",
   "Copy any request as a curl command, open a body in $EDITOR, and look back through this session's history",
   "Mouse support and seven colour themes, including a no-colour theme for NO_COLOR",
   "A Git tab to stage, discard, commit, fetch, pull and push; it is read-only until you start with --trust",
@@ -466,7 +466,7 @@ export const guidePages = [
         heading: "Where Posting may suit you better",
         items: [
           "Jump mode and 37 built-in themes; gostman tui has a command palette, mouse support and seven themes",
-          "A collapsible JSON tree and full JSONPath queries; gostman tui searches a response and filters JSON with simpler paths such as .items[].id",
+          "A collapsible JSON tree; gostman tui searches a response and filters JSON with JSONPath, but does not collapse it",
           "Server-sent events with a live log and gRPC streaming in the terminal",
           "More time in the field: gostman tui arrived in version 1.29 and has fewer terminal features",
         ],
@@ -514,7 +514,6 @@ export const guidePages = [
         items: [
           "Templates that build a request from other requests, files and shell commands, written in the collection file; Gostman chains requests with extraction rules and variables, so check that your flow fits",
           "A Python package, so you can run a collection from Python code",
-          "Full JSONPath queries on a response in the terminal; gostman tui filters JSON with simpler paths such as .items[].id, and gostman send --select takes JSONPath on the command line",
           "More time in the field: gostman tui arrived in version 1.29 and has fewer terminal features",
         ],
         links: [{ label: "Slumber on GitHub", href: "https://github.com/LucasPickering/slumber", brand: "github" }],

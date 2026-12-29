@@ -3,8 +3,10 @@ package runner
 import (
 	"maps"
 	"net/url"
+	"slices"
 	"strings"
 
+	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/redact"
 	"github.com/kunalgoesbyken/gostman/workspace"
 )
@@ -99,4 +101,26 @@ func (s *session) shownURL(request Request, address string) string {
 	guard := s.guard(request)
 	learnQuery(guard, address)
 	return guard.Text(address)
+}
+
+func (s *session) shownTimeline(request Request, timeline *engine.Timeline) *engine.Timeline {
+	if timeline == nil {
+		return nil
+	}
+	guard := s.guard(request)
+	for _, hop := range timeline.Hops {
+		learnQuery(guard, hop.URL)
+	}
+	shown := *timeline
+	shown.Hops = slices.Clone(timeline.Hops)
+	for index := range shown.Hops {
+		shown.Hops[index].URL = guard.Text(shown.Hops[index].URL)
+		shown.Hops[index].Location = guard.Text(shown.Hops[index].Location)
+	}
+	return &shown
+}
+
+func (s *session) keep(request Request, outcome *exchange) {
+	outcome.response.Timeline = s.shownTimeline(request, outcome.response.Timeline)
+	s.common.keep(request, *outcome)
 }

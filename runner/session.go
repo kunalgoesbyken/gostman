@@ -12,11 +12,6 @@ import (
 	"github.com/kunalgoesbyken/gostman/runner/sandbox"
 )
 
-const (
-	selectionName = "selected"
-	sourceBody    = "body"
-)
-
 type Session struct {
 	state            *session
 	resolved         map[string]string
@@ -29,12 +24,6 @@ type Outcome struct {
 	Response engine.Response
 }
 
-type selectionRule struct {
-	Name       string `json:"name"`
-	Source     string `json:"source"`
-	Expression string `json:"expression"`
-}
-
 func NewSession(policy engine.Policy) (*Session, error) {
 	scripts, err := sandbox.New()
 	if err != nil {
@@ -44,14 +33,32 @@ func NewSession(policy engine.Policy) (*Session, error) {
 	return &Session{state: state}, nil
 }
 
+type Entry struct {
+	stored   Collection
+	primary  Environment
+	chosen   map[string]string
+	used     []Environment
+	slots    map[string]*environmentSlot
+	resolved map[string]string
+	folderID string
+}
+
 func (s *Session) Enter(stored Collection, folder, name string, overrides map[string]string) error {
-	folderID, err := s.folderID(stored.Folders, folder)
+	entry, err := s.PrepareEntry(context.Background(), stored, folder, name, overrides)
 	if err != nil {
 		return err
 	}
+	return s.Apply(entry)
+}
+
+func (s *Session) PrepareEntry(ctx context.Context, stored Collection, folder, name string, overrides map[string]string) (Entry, error) {
+	folderID, err := s.folderID(stored.Folders, folder)
+	if err != nil {
+		return Entry{}, err
+	}
 	primary, byCollection, err := stored.environmentsFor(folderID, name)
 	if err != nil {
-		return err
+		return Entry{}, err
 	}
 	chosen := map[string]string{}
 	used := []Environment{primary}
@@ -60,31 +67,35 @@ func (s *Session) Enter(stored Collection, folder, name string, overrides map[st
 		used = append(used, byCollection[collection])
 	}
 	if err := s.refuseProtected(stored, used); err != nil {
-		return err
+		return Entry{}, err
 	}
-	if err := s.LoadCollectionVariables(stored); err != nil {
-		return err
-	}
-	slots, resolved, err := startingSlots(stored.Environments, stored.Folders, used, overrides)
+	slots, resolved, err := startingSlots(ctx, stored.Environments, stored.Folders, used, overrides)
 	if err != nil {
+		return Entry{}, err
+	}
+	return Entry{stored: stored, primary: primary, chosen: chosen, used: used, slots: slots, resolved: resolved, folderID: folderID}, nil
+}
+
+func (s *Session) Apply(entry Entry) error {
+	if err := s.LoadCollectionVariables(entry.stored); err != nil {
 		return err
 	}
-	s.state.values.useEnvironments(primary.Id, slots, chosen, stored.lineages()(folderID))
-	s.usedEnvironments = environmentIDs(used)
-	s.resolved = resolved
-	s.state.common.keepSecrets(resolved)
-	s.state.common.keepMarked(markedSecrets(stored))
+	s.state.values.useEnvironments(entry.primary.Id, entry.slots, entry.chosen, entry.stored.lineages()(entry.folderID))
+	s.usedEnvironments = environmentIDs(entry.used)
+	s.resolved = entry.resolved
+	s.state.common.keepSecrets(entry.resolved)
+	s.state.common.keepMarked(markedSecrets(entry.stored))
 	return nil
 }
 
-func startingSlots(environments []Environment, folders []Folder, used []Environment, overrides map[string]string) (map[string]*environmentSlot, map[string]string, error) {
+func startingSlots(ctx context.Context, environments []Environment, folders []Folder, used []Environment, overrides map[string]string) (map[string]*environmentSlot, map[string]string, error) {
 	slots := map[string]*environmentSlot{}
 	resolved := map[string]string{}
 	for _, environment := range used {
 		if slots[environment.Id] != nil {
 			continue
 		}
-		found, err := resolveReferences(context.Background(), environments, folders, environment, overrides)
+		found, err := resolveReferences(ctx, environments, folders, environment, overrides)
 		if err != nil {
 			return nil, nil, err
 		}
@@ -177,7 +188,7 @@ func (s *Session) Send(ctx context.Context, request Request, folder string, argu
 	if err != nil {
 		exchanged.stop(err.Error())
 	}
-	s.state.common.keep(request, exchanged)
+	s.state.keep(request, &exchanged)
 	result := s.state.describe(request, folder, exchanged)
 	result.ResolvedURL = s.state.shownURL(request, exchanged.response.URL)
 	return Outcome{Result: result, Response: exchanged.response}
@@ -254,19 +265,6 @@ func (s *Session) Run(ctx context.Context, stored Collection, options Options, o
 func (s *Session) Normalize(draft any) (Request, error) {
 	var request Request
 	return request, s.state.scripts.Call(sandbox.NormalizeRequest, &request, draft)
-}
-
-func (s *Session) Select(response engine.Response, path string) (string, bool, error) {
-	rules, err := json.Marshal([]selectionRule{{Name: selectionName, Source: sourceBody, Expression: path}})
-	if err != nil {
-		return "", false, err
-	}
-	var found variables
-	if err := s.state.scripts.Call(sandbox.Extract, &found, Request{Extractors: string(rules)}, response); err != nil {
-		return "", false, err
-	}
-	selected, ok := found[selectionName]
-	return plainText(selected), ok, nil
 }
 
 func plainText(raw json.RawMessage) string {

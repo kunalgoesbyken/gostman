@@ -163,7 +163,10 @@ func (t tree) emptyMessage() string {
 	if t.filtering() {
 		return "no matches"
 	}
-	return "no requests in this collection"
+	if t.editable {
+		return editableHint
+	}
+	return readOnlyHint
 }
 
 type filterInput struct {

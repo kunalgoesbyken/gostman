@@ -14,19 +14,20 @@ const (
 	historyTime  = "15:04:05"
 )
 
-func revisitStep(outcome runner.Outcome) appStep {
-	return func(a app) (app, tea.Cmd) { return a.revisit(outcome) }
+func revisitStep(outcome runner.Outcome, environment string) appStep {
+	return func(a app) (app, tea.Cmd) { return a.revisit(outcome, environment) }
 }
 
-func (a app) revisit(outcome runner.Outcome) (app, tea.Cmd) {
+func (a app) revisit(outcome runner.Outcome, environment string) (app, tea.Cmd) {
 	a.tree = a.tree.selectID(outcome.Result.ID)
 	a.focus = focusResponse
-	return a.showSelected().reopen(outcome)
+	return a.showSelected().reopen(outcome, environment)
 }
 
 type historyEntry struct {
-	at      time.Time
-	outcome runner.Outcome
+	at          time.Time
+	environment string
+	outcome     runner.Outcome
 }
 
 type history struct {
@@ -45,9 +46,9 @@ func sizeOf(outcome runner.Outcome) int {
 	return len(outcome.Response.Body)
 }
 
-func (h history) add(outcome runner.Outcome, at time.Time) history {
+func (h history) add(outcome runner.Outcome, at time.Time, environment string) history {
 	entries := make([]historyEntry, 0, min(len(h.entries)+1, h.limit))
-	entries = append(entries, historyEntry{at: at, outcome: outcome})
+	entries = append(entries, historyEntry{at: at, environment: environment, outcome: outcome})
 	bytes := sizeOf(outcome)
 	for _, entry := range h.entries {
 		if len(entries) == h.limit || bytes+sizeOf(entry.outcome) > historyBytes {
@@ -79,7 +80,8 @@ func (o historyOverlay) update(msg tea.KeyMsg) (overlay, appStep) {
 			return o, nil
 		}
 		o.shut = true
-		return o, revisitStep(o.entries[o.list.cursor].outcome)
+		entry := o.entries[o.list.cursor]
+		return o, revisitStep(entry.outcome, entry.environment)
 	default:
 		o.list = o.list.key(name, len(o.entries))
 	}

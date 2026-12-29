@@ -1,6 +1,7 @@
 package sandbox
 
 import (
+	"context"
 	_ "embed"
 	"encoding/json"
 	"errors"
@@ -114,7 +115,7 @@ func boot() (*machine, error) {
 	return booted, nil
 }
 
-func (m *machine) invoke(function string, limit time.Duration, arguments []any) (encoded string, err error) {
+func (m *machine) invoke(ctx context.Context, function string, limit time.Duration, arguments []any) (encoded string, err error) {
 	defer func() {
 		if recovered := recover(); recovered != nil {
 			encoded, err = "", fmt.Errorf("%w: %v", errPanicked, recovered)
@@ -131,7 +132,7 @@ func (m *machine) invoke(function string, limit time.Duration, arguments []any) 
 
 	m.rejected.clear()
 	deadline := time.Now().Add(limit)
-	guard := watch(m.vm, limit)
+	guard := watch(ctx, m.vm, limit)
 	defer guard.release()
 
 	returned, err := callee(goja.Undefined(), values...)
