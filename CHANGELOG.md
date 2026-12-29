@@ -249,6 +249,7 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - A dialog that crashes now has a Close button, and a crashed sidebar keeps its width and goes away when you close the sidebar.
 - A web address with a query such as ?next=/home no longer leaks the query into the tab name.
 - Lists such as the protocol and method list open on the first click when a long address is in the address bar. Before, the first click could do nothing.
+- `gostman init --ci` puts the workspace folder in quotes in the pipeline file it writes, so a folder name with a space works. (#178)
 
 ### Changed
 
