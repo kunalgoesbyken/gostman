@@ -9,6 +9,7 @@ import { isFileRow, parseRows, serializeRows } from '../request/rows'
 import { USERINFO_END, splitUserinfo } from '../request/urlUserinfo'
 import { isPlainObject } from '../dataUtils'
 import { PLACEHOLDER_CLOSE, PLACEHOLDER_OPEN, fillPlaceholders } from '../variables/placeholders'
+import { hasCredentialPrefix } from './credentialLook'
 import { isPlaceholder, looksLikeCredential, withoutSecretValues } from './exportBlanking'
 import { byCodePoint, goJsonText } from './goJson'
 import { redactGraphqlText } from './exportGraphql'
@@ -29,6 +30,8 @@ const PAIR_NAME_BREAKS = '"{}()<>'
 const WORD = /[\p{L}\p{Nd}_-]+/gu
 const COLLECTION_OWNER = 'Collection'
 const USERINFO_FIELD = 'password'
+const USERNAME_FIELD = 'USERNAME'
+const USERNAME_AUTH_TYPES = ['basic', 'digest', 'ntlm']
 const USERINFO_SEPARATOR = ':'
 const HELD_MARK = '\ue000'
 const NAME_SEPARATOR = '_'
@@ -283,10 +286,13 @@ function redactExamples(source, redactor) {
   return changed ? goJsonText(examples) : source
 }
 
+const namesCredential = (auth) => USERNAME_AUTH_TYPES.includes(auth.type) && Boolean(auth.username) && (!auth.password || hasCredentialPrefix(auth.username))
+
 function redactAuth(auth, redactor) {
   if (!isPlainObject(auth)) return auth
   const withoutTokens = isPlainObject(auth.oauth2) ? { ...auth, oauth2: clearToken(auth.oauth2) } : auth
-  const replaced = mapAuthSecrets(withoutTokens, (path, value) => redactor.value(secretPlaceholder(path), value))
+  const named = namesCredential(auth) ? { ...withoutTokens, username: redactor.value(USERNAME_FIELD, auth.username) } : withoutTokens
+  const replaced = mapAuthSecrets(named, (path, value) => redactor.value(secretPlaceholder(path), value))
   return isPlainObject(replaced.oauth2) ? { ...replaced, oauth2: { ...replaced.oauth2, params: redactRows(replaced.oauth2.params, redactor) } } : replaced
 }
 

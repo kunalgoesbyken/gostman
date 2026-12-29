@@ -215,7 +215,7 @@ func requestLine(line string) (string, string) {
 		line = strings.TrimSpace(line[:index])
 	}
 	method, target, found := cutSpace(line)
-	if found && isMethodToken(method) {
+	if found && isMethod(method) {
 		return method, strings.TrimSpace(target)
 	}
 	return defaultMethod, line

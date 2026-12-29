@@ -139,7 +139,6 @@ func (c *collector) translated(d *dialect, source string, peel peelKind) scriptT
 		return held
 	}
 	if c.overBudget() {
-		c.warnOnce(RemarkScripts, locales.New(locales.ImporterScriptBudget, locales.Params{"seconds": int(importBudget / time.Second)}))
 		return scriptTranslation{text: source}
 	}
 	defer c.charge(time.Now())
@@ -153,7 +152,14 @@ func (c *collector) translated(d *dialect, source string, peel peelKind) scriptT
 }
 
 func (c *collector) overBudget() bool {
-	return c.scriptTime >= importBudget
+	if c.scriptTime < importBudget {
+		return false
+	}
+	if !c.budgetSaid {
+		c.budgetSaid = true
+		c.warn(RemarkScripts, locales.New(locales.ImporterScriptBudget, locales.Params{"seconds": int(importBudget / time.Second)}))
+	}
+	return true
 }
 
 func (c *collector) charge(since time.Time) {

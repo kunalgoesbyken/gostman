@@ -102,7 +102,7 @@ func harEntryOf(request workspace.Request, started string, left *flagSet) harEnt
 	if method == methodGraphQL {
 		method = "POST"
 	}
-	signed, address, note := httpAuthorization(request.Auth, enabledRows(readRows(request.Headers)), request.URL)
+	signed, address, note := authorization(request.Auth, enabledRows(readRows(request.Headers)), request.URL, standardCredentials)
 	if note != "" {
 		left.flag(locales.ImporterExportAuthLeft, request.Name)
 	}

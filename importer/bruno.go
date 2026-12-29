@@ -24,9 +24,7 @@ const (
 	brunoCollectionName   = "Bruno collection"
 )
 
-var brunoMethods = map[string]bool{
-	"get": true, "post": true, "put": true, "delete": true, "patch": true, "options": true, "head": true, "trace": true, "connect": true, brunoCustomMethod: true,
-}
+var brunoStandardMethods = setOf("get", "post", "put", "delete", "patch", "options", "head", "trace", "connect")
 
 var brunoAssertOperators = map[string]string{
 	"eq": "eq", "neq": "neq", "gt": "gt", "gte": "gte", "lt": "lt", "lte": "lte", "in": "in", "contains": "contains",
@@ -523,7 +521,7 @@ func brunoExamples(bru bruFile) []exampleDraft {
 }
 
 func brunoMethodBlocks(file bruFile) []string {
-	return slices.DeleteFunc(slices.Clone(file.order), func(block string) bool { return !brunoMethods[block] })
+	return slices.DeleteFunc(slices.Clone(file.order), func(block string) bool { return !brunoStandardMethods[block] && block != brunoCustomMethod })
 }
 
 func (c *collector) brunoBody(file bruFile, method string, request *parts) {

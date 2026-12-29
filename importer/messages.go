@@ -9,6 +9,7 @@ const (
 	messageExportRunRequest    = "sendRequest(%q) names no request in this collection, so bru.runRequest will not find it"
 	messageExportSavedRequest  = "sendRequest(%q) sends a saved request by name, but Postman's sendRequest takes an address, so this call will fail there."
 	messageExportUnread        = "the script could not be read, so it is exported as written"
+	messageExportTooBig        = "the script is larger than %d KB, so it is exported as written and nothing in it is adapted"
 	messageExportCheckOperator = "%q is not a check"
 	messageExportCheckPath     = "%s cannot be written as %s code; use a path such as res.body.items[0].id"
 	messageExportCheckLeft     = "the check %q was left out, because %s"

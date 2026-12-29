@@ -163,6 +163,15 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - gostman init now says how to add requests without the desktop app, and the flow list, scan, serve and history help use the same words as the rest of the product.
 - When no request matches --only or --tags, the error lists the requests that exist, and pointing a command at a missing or ordinary folder says which it is and how to set one up.
 - --secrets=false turns secret managers off again when an earlier flag turned them on.
+- The HAR and Hurl exports now write Basic sign-in in a form other tools accept (Base64 in HAR, a [BasicAuth] section in Hurl), and name Digest sign-in in the summary instead of writing a header that cannot work.
+- Hurl exports no longer break on values with #, a backslash, a line break, a tab or a space at either end, or on user names such as user+tag@example.com or john doe. The values are written with Hurl's escapes and read back the same, and a body that is only {{payload}} is no longer lost on import.
+- Exports write request methods in upper case and carry methods such as PURGE, QUERY and M-SEARCH; a method a format cannot write is named in the summary instead of silently becoming GET. Imports read methods such as M-SEARCH and VERSION-CONTROL, and name a method they could not keep.
+- The Bruno export keeps QUERY, PURGE, PROPFIND and other methods Bruno has no block for, instead of turning them into POST. Bruno 2.11 or later reads them.
+- An export without secrets now also hides the user name of a Basic, Digest or NTLM sign-in when it is the key itself (empty password, or a name that starts like sk_live_ or ghp_), in every format including the Postman export in the app.
+- When a request has its own Authorization header and a sign-in, the HAR, .http, Hurl and curl exports write only the sign-in header, as Gostman sends it.
+- The .http export names a request in the summary when a body line made it read as an instruction, and the Hurl export names left-out bodies, checks and extract rules the same way; empty check rows are skipped instead of being named.
+- gRPC requests that share .proto files no longer lose them to the import size limit after a few requests; the shared files count once.
+- An import that runs out of script time now says so, and an exported script over 64 KB is reported as too large instead of unreadable.
 
 ### Changed
 

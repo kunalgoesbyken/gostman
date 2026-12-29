@@ -191,7 +191,9 @@ func (c *collector) gostmanRequests(raw []json.RawMessage, folders, requests idM
 			c.gostmanLink(request, requests)
 			continue
 		}
-		request.Method = cleanMethod(request.Method)
+		kept := cleanMethod(request.Method)
+		c.flagMethod(request.Name, request.Method, kept)
+		request.Method = kept
 		c.withoutInsecureTLS(&request.Options, request.Name)
 		c.withoutProxy(&request.Options.Proxy, request.Name)
 		request.Auth = withoutTokens(request.Auth)

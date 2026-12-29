@@ -166,9 +166,8 @@ func hurlMultipart(pairs []hurlPair) []row {
 	rows := make([]row, 0, len(pairs))
 	for _, pair := range pairs {
 		entry := row{Key: pair.key, Value: hurlText(pair.value), Enabled: true}
-		if location, isFile := strings.CutPrefix(pair.value, "file,"); isFile {
-			location, _, _ = strings.Cut(location, ";")
-			entry.Type, entry.Value, entry.FileName = rowTypeFile, "", baseName(strings.TrimSpace(location))
+		if strings.HasPrefix(pair.raw, "file,") {
+			entry.Type, entry.Value, entry.FileName = rowTypeFile, "", baseName(hurlFilePath(pair.raw))
 		}
 		rows = append(rows, entry)
 	}

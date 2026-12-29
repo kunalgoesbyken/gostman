@@ -204,19 +204,16 @@ func brunoRequest(request workspace.Request, sequence int, tests string, left *f
 		{Key: "type", Value: kind, Enabled: true},
 		{Key: "seq", Value: fmt.Sprint(sequence), Enabled: true},
 	})+listLines("tags", workspace.NormalizeTags(request.Tags)))
-	method := strings.ToLower(request.Method)
-	if request.Method == methodGraphQL || !brunoMethods[method] {
-		method = "post"
-	}
+	block, fields := brunoMethodBlock(request)
 	mode := brunoAuthMode(request.Auth)
 	flagUnwrittenAuth(left, request.Name, request.Auth, mode)
 	body := brunoBodyMode(request)
-	fields := []bruEntry{{Key: "url", Value: request.URL, Enabled: true}}
+	fields = append(fields, bruEntry{Key: "url", Value: request.URL, Enabled: true})
 	if body != "" {
 		fields = append(fields, bruEntry{Key: "body", Value: body, Enabled: true})
 	}
 	fields = append(fields, bruEntry{Key: "auth", Value: mode, Enabled: true})
-	w.dict(method, fields)
+	w.dict(block, fields)
 	w.dict("params:query", rowsToEntries(disabledOnly(readRows(request.QueryParams))))
 	w.dict("headers", rowsToEntries(readRows(request.Headers)))
 	writeBrunoAuth(w, request.Auth, mode)
@@ -230,6 +227,17 @@ func brunoRequest(request workspace.Request, sequence int, tests string, left *f
 	w.block("tests", tests)
 	w.block("docs", request.Description)
 	return w.String()
+}
+
+func brunoMethodBlock(request workspace.Request) (string, []bruEntry) {
+	method := request.Method
+	if method == methodGraphQL {
+		method = "POST"
+	}
+	if block := strings.ToLower(method); brunoStandardMethods[block] {
+		return block, nil
+	}
+	return brunoCustomMethod, []bruEntry{{Key: "method", Value: method, Enabled: true}}
 }
 
 func brunoSettings(options engine.Options) []bruEntry {

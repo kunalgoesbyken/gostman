@@ -42,6 +42,7 @@ type parts struct {
 
 func (c *collector) build(p parts, folderID string) {
 	request := newRequest(p.name, p.method, "")
+	c.flagMethod(request.Name, p.method, request.Method)
 	request.URL, request.QueryParams = withQuery(p.url, p.params)
 	request.Description = p.description
 	request.Tags = workspace.NormalizeTags(p.tags)
