@@ -86,13 +86,13 @@ func detect(text string) []match {
 
 func tokenMatch(tokens []string, index int) (match, bool) {
 	token := tokens[index]
-	if isPlaceholder(token) {
-		return match{}, false
-	}
 	for _, candidate := range formats {
-		if candidate.accepts(token) {
+		if candidate.accepts(token) && !isRepetition(token) {
 			return match{candidate.rule, token}, true
 		}
+	}
+	if isPlaceholder(token) {
+		return match{}, false
 	}
 	if index == 0 {
 		return match{}, false
