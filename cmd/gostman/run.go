@@ -18,6 +18,7 @@ import (
 	"github.com/kunalgoesbyken/gostman/loader"
 	"github.com/kunalgoesbyken/gostman/responses"
 	"github.com/kunalgoesbyken/gostman/runner"
+	"github.com/kunalgoesbyken/gostman/runner/report"
 	"github.com/kunalgoesbyken/gostman/workspace"
 )
 
@@ -72,7 +73,7 @@ func inCI() bool {
 }
 
 type reachFlags struct {
-	files   fileAccess
+	files   localAccess
 	aws     awsAccess
 	network *networkSettings
 }
@@ -111,7 +112,7 @@ type invocation struct {
 
 type runFlags struct {
 	parsed    invocation
-	delayMs   int
+	delay     time.Duration
 	timeout   timeoutFlag
 	reporters reporterFlags
 	output    string
@@ -179,13 +180,15 @@ func newRunFlags(name string) (*flag.FlagSet, *runFlags) {
 	parsed.secrets = variableFlags(flags, parsed.options.Variables)
 	parsed.options.Secrets = parsed.secrets
 	flags.BoolVar(&parsed.options.Bail, "bail", false, "")
-	flags.IntVar(&state.delayMs, "delay", 0, "")
+	timeValue(flags, "delay", &state.delay, time.Millisecond)
 	flags.Var(&state.timeout, "timeout", "")
 	flags.BoolVar(&parsed.options.Insecure, "insecure", false, "")
 	parsed.files.register(flags)
 	parsed.aws.register(flags)
 	flags.Var(&state.reporters, "reporter", "")
 	flags.StringVar(&state.output, "output", "", "")
+	flags.StringVar(&state.output, "out", "", "")
+	jsonFlag(flags, func(format string) { _ = state.reporters.Set(format) })
 	flags.Var(&state.redacting, "redact", "")
 	flags.BoolVar(&parsed.strict, "strict", false, "")
 	flags.IntVar(&parsed.options.Retry, "retry", 0, "")
@@ -206,15 +209,13 @@ func newRunFlags(name string) (*flag.FlagSet, *runFlags) {
 func (r *runFlags) usesRunOnlyFlags() bool {
 	options := r.parsed.options
 	return options.Folder != "" || r.parsed.extras.dataFile != "" || options.Iterations > 0 || len(options.Rows) > 0 || options.RowLabel != "" || options.Parallel > 0 ||
-		len(options.Only) > 0 || len(options.Tags) > 0 || len(options.ExcludeTags) > 0 || options.Bail || r.delayMs > 0 || options.Retry != 0
+		len(options.Only) > 0 || len(options.Tags) > 0 || len(options.ExcludeTags) > 0 || options.Bail || r.delay > 0 || options.Retry != 0
 }
 
 func (r *runFlags) finish(path string) (invocation, error) {
 	parsed := r.parsed
 	var err error
 	switch {
-	case r.delayMs < 0:
-		return parsed, errors.New("--delay takes a number of milliseconds, zero or more")
 	case parsed.flow != "" && r.usesRunOnlyFlags():
 		return parsed, errors.New("--folder, --data, --iterations, --row, --row-label, --parallel, --only, --tags, --exclude-tags, --bail, --delay and --retry do not apply to a flow")
 	case (parsed.coverage || parsed.minCoverage != 0) && parsed.contract == "":
@@ -274,9 +275,9 @@ func (r *runFlags) finish(path string) (invocation, error) {
 		return parsed, err
 	}
 	parsed.path = path
-	parsed.options.Files = parsed.files.beside(parsed.path)
+	parsed.files.grant(&parsed.options.Access, parsed.path)
 	parsed.options.Kerberos = kerberos.Open
-	parsed.options.Delay = time.Duration(r.delayMs) * time.Millisecond
+	parsed.options.Delay = r.delay
 	parsed.options.Timeout = r.timeout.duration()
 	return parsed, nil
 }
@@ -285,23 +286,29 @@ func parseInvocation(arguments []string) (invocation, error) {
 	flags, state := newRunFlags("run")
 	flags.StringVar(&state.parsed.flow, "flow", "", "")
 	flags.BoolVar(&state.parsed.noPrompt, noPromptFlag, false, "")
+	var named workspaceFlag
+	named.register(flags)
 	positional, err := parseInterspersed(flags, arguments)
+	if err == nil {
+		positional, err = named.join(positional)
+	}
+	positional = inThisFolder(positional)
 	switch {
 	case err != nil:
 		return state.parsed, err
 	case len(positional) != 1:
-		return state.parsed, errors.New("name exactly one export file or workspace folder to run")
+		return state.parsed, errors.New("name exactly one export file or workspace folder to run" + hereHint)
 	}
 	return state.finish(positional[0])
 }
 
 func complain(stderr io.Writer, err error) int {
-	fmt.Fprintf(stderr, "%s: %s\n", programName, err)
+	fmt.Fprintf(stderr, "%s: %s\n", programName, report.Printable(err.Error()))
 	return exitUsage
 }
 
 func outputFailed(stderr io.Writer, err error, code int) int {
-	fmt.Fprintf(stderr, "%s: %s\n", programName, err)
+	fmt.Fprintf(stderr, "%s: %s\n", programName, report.Printable(err.Error()))
 	return max(code, exitFailed)
 }
 
@@ -335,7 +342,7 @@ func (i invocation) launch(stdout, stderr *os.File) int {
 		return complain(stderr, err)
 	}
 	for _, warning := range stored.Warnings {
-		fmt.Fprintf(stderr, "warning: %s\n", warning)
+		fmt.Fprintf(stderr, "warning: %s\n", report.Printable(warning))
 	}
 	for _, doubt := range stored.Doubts {
 		fmt.Fprintf(stderr, "warning: %s\n", oneLine(doubt))
@@ -346,7 +353,7 @@ func (i invocation) launch(stdout, stderr *os.File) int {
 		fmt.Fprintln(stderr, "note: CI was detected, so secret values are replaced with {{name}} in the output; pass --redact=false to show them")
 	}
 	noteDefaultEnvironment(stderr, stored, i.options)
-	if i.options.Conditions.Set() {
+	if i.options.Conditions.Set() && !i.monitor.repeating() {
 		describeConditions(i.options.Conditions, i.netsimSeed, stderr)
 	}
 	if i.options.Network, err = i.network.network(stored); err != nil {

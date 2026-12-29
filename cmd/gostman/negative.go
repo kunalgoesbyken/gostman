@@ -54,10 +54,11 @@ type negating struct {
 	failOn         string
 	reporter       string
 	network        *networkSettings
+	notes          *unsentNotes
 }
 
 func parseNegating(arguments []string) (negating, error) {
-	parsed := negating{variables: map[string]string{}}
+	parsed := negating{variables: map[string]string{}, notes: &unsentNotes{}}
 	flags := flag.NewFlagSet("negative", flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
 	flags.StringVar(&parsed.environment, "env", "", "")
@@ -70,17 +71,24 @@ func parseNegating(arguments []string) (negating, error) {
 	flags.IntVar(&parsed.maxRequests, "max-requests", runner.DefaultNegativeRequests, "")
 	flags.StringVar(&parsed.failOn, "fail-on", "medium", "")
 	flags.StringVar(&parsed.reporter, "reporter", report.FormatText, "")
+	jsonFlag(flags, func(format string) { parsed.reporter = format })
 	parsed.network = networkFlags(flags)
+	var named workspaceFlag
+	named.register(flags)
 	positional, err := parseInterspersed(flags, arguments)
+	if err == nil {
+		positional, err = named.join(positional)
+	}
 	if err != nil {
 		return parsed, err
 	}
+	positional = inThisFolder(positional)
 	if parsed.allowed, err = engine.ParseHostRules(parsed.allowHosts); err != nil {
 		return parsed, fmt.Errorf("--allow-host %w", err)
 	}
 	switch {
 	case len(positional) != 1:
-		return parsed, errors.New("name exactly one workspace folder or export file")
+		return parsed, errors.New("name exactly one workspace folder or export file" + hereHint)
 	case parsed.reporter != report.FormatText && parsed.reporter != report.FormatJSON:
 		return parsed, fmt.Errorf("unknown reporter %q; choose text or json", parsed.reporter)
 	case !validFailOn(parsed.failOn):
@@ -125,7 +133,10 @@ func (n negating) write(out io.Writer, outcome runner.NegativeReport, passed boo
 	}
 	_, err := fmt.Fprintf(out, "Sent %s for %s: %s. Failing on: %s.\n", plural(outcome.Sent, "request"), plural(outcome.Requests, "saved request"), plural(len(outcome.Findings), "finding"), n.failOn)
 	if err == nil && outcome.Unsent > 0 {
-		_, err = fmt.Fprintf(out, "%s got no response; hosts other than localhost need --allow-host.\n", plural(outcome.Unsent, "request"))
+		err = writeLines(out, n.notes.lines(outcome.Unsent))
+	}
+	if err == nil && outcome.Requests > 0 && outcome.Sent+outcome.Unsent == 0 {
+		_, err = fmt.Fprintln(out, "No request had anything to alter, so nothing was sent.")
 	}
 	if err != nil || !outcome.Capped {
 		return err
@@ -152,6 +163,7 @@ func negativeCommand(arguments []string, stdout, stderr *os.File) int {
 		return complain(stderr, err)
 	}
 	session.AllowProtected(parsed.allowProtected)
+	session.Keep(parsed.notes.keep)
 	if err := session.Enter(stored, parsed.folder, parsed.environment, parsed.variables); err != nil {
 		return complain(stderr, err)
 	}

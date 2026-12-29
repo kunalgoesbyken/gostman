@@ -111,8 +111,8 @@ func refusing(reason error) FileReader {
 	}
 }
 
-func FolderFiles(root string) FileReader {
-	return func(path string) ([]byte, error) {
+func FolderOpener(root string) FileOpener {
+	return func(path string) (*os.File, error) {
 		if err := requireDrivePath(path); err != nil {
 			return nil, err
 		}
@@ -127,6 +127,17 @@ func FolderFiles(root string) FileReader {
 		file, err := folder.Open(path)
 		if err != nil {
 			return nil, unreadable(path, filepath.Join(root, path), err)
+		}
+		return file, nil
+	}
+}
+
+func FolderFiles(root string) FileReader {
+	open := FolderOpener(root)
+	return func(path string) ([]byte, error) {
+		file, err := open(path)
+		if err != nil {
+			return nil, err
 		}
 		defer file.Close()
 		return readFile(path, file)

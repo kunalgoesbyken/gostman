@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/kunalgoesbyken/gostman/monitor"
+	"github.com/kunalgoesbyken/gostman/runner/report"
 )
 
 const recentRuns = 10
@@ -26,7 +27,12 @@ func historyCommand(arguments []string, stdout, stderr *os.File) int {
 	target := flags.String("target", "", "")
 	limit := flags.Int("limit", 0, "")
 	asJSON := flags.Bool("json", false, "")
+	var named workspaceFlag
+	named.register(flags)
 	positional, err := parseInterspersed(flags, arguments)
+	if err == nil {
+		positional, err = named.join(positional)
+	}
 	switch {
 	case err != nil:
 		return misuse(stderr, err.Error())
@@ -70,20 +76,20 @@ func milliseconds(value int64) string {
 	return (time.Duration(value) * time.Millisecond).String()
 }
 
-func printHistory(stdout io.Writer, report historyReport) {
-	if len(report.Runs) == 0 {
-		fmt.Fprintf(stdout, "No runs recorded yet. Run with --every or --record to start a history (%s).\n", report.Directory)
+func printHistory(stdout io.Writer, listing historyReport) {
+	if len(listing.Runs) == 0 {
+		fmt.Fprintf(stdout, "No runs recorded yet. Run with --every or --record to start a history (%s).\n", listing.Directory)
 		return
 	}
-	trend := report.Trend
+	trend := listing.Trend
 	fmt.Fprintf(stdout, "%d runs, %d passed, %d failed, pass rate %.1f%%\n", trend.Runs, trend.Passed, trend.Failed, trend.PassRate*100)
-	fmt.Fprintf(stdout, "History in %s\n\nLatest runs, newest first:\n", report.Directory)
+	fmt.Fprintf(stdout, "History in %s\n\nLatest runs, newest first:\n", listing.Directory)
 	table := tabwriter.NewWriter(stdout, 0, 0, 2, ' ', 0)
-	latest := slices.Clone(report.Runs)
+	latest := slices.Clone(listing.Runs)
 	slices.Reverse(latest)
 	for _, record := range latest[:min(len(latest), recentRuns)] {
 		fmt.Fprintf(table, "%s\t%s\t%s\t%d passed, %d failed\t%s\n",
-			record.StartedAt.Local().Format(timeLayout), verdictOf(record), record.Target,
+			record.StartedAt.Local().Format(timeLayout), verdictOf(record), report.Printable(record.Target),
 			record.Summary.Passed, record.Summary.Failed, milliseconds(record.DurationMs))
 	}
 	table.Flush()
@@ -94,7 +100,7 @@ func printHistory(stdout io.Writer, report historyReport) {
 	requests := tabwriter.NewWriter(stdout, 0, 0, 2, ' ', 0)
 	fmt.Fprintln(requests, "NAME\tRUNS\tFAILED\tP50\tP95")
 	for _, request := range trend.Requests {
-		fmt.Fprintf(requests, "%s\t%d\t%d\t%s\t%s\n", request.Name, request.Runs, request.Failed, milliseconds(request.P50Ms), milliseconds(request.P95Ms))
+		fmt.Fprintf(requests, "%s\t%d\t%d\t%s\t%s\n", report.Printable(request.Name), request.Runs, request.Failed, milliseconds(request.P50Ms), milliseconds(request.P95Ms))
 	}
 	requests.Flush()
 }

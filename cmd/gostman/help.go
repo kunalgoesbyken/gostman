@@ -23,6 +23,41 @@ const (
 flags that say "as for run"), or "gostman help" for every command.`
 )
 
+var commandSummaries = []struct{ name, summary string }{
+	{"run", "run every request of a workspace or export, with its checks"},
+	{"send", "send one saved request, or a method and a url"},
+	{"flow", "run or list the flows of a workspace"},
+	{"history", "show the recorded runs and how they trend"},
+	{"load", "load test one request"},
+	{"mcp", "serve a workspace to coding agents over MCP"},
+	{"changes", "list the recent changes made to a workspace"},
+	{"hosts", "list or allow the hosts agents may call"},
+	{"tui", "browse and send requests in the terminal"},
+	{"mock", "serve the saved examples of a workspace"},
+	{"docs", "write an HTML page that documents the API"},
+	{"capture", "forward an API's traffic and save it as requests"},
+	{"relay", "host the relay for the Gostman web app"},
+	{"serve", "host the built Gostman web app"},
+	{"scan", "find secrets typed into requests and environments"},
+	{"fuzz", "send generated inputs to the operations of an OpenAPI spec"},
+	{"negative", "send altered copies of the saved requests and check the answers"},
+	{"lint", "check an OpenAPI spec against style rules"},
+	{"diff", "list what changed between two OpenAPI specs"},
+	{"init", "create a workspace in a folder"},
+	{"import", "turn a file from another tool into a workspace"},
+	{"export", "write a workspace in another tool's format"},
+	{"version", "print the version"},
+}
+
+func commandList() string {
+	var list strings.Builder
+	list.WriteString("Commands:\n")
+	for _, command := range commandSummaries {
+		fmt.Fprintf(&list, "  %-9s %s\n", command.name, command.summary)
+	}
+	return list.String()
+}
+
 var usage = strings.NewReplacer(
 	"[[maxIterations]]", strconv.Itoa(runner.MaxIterations),
 	"[[defaultKeep]]", strconv.Itoa(monitor.DefaultKeep),
@@ -69,12 +104,12 @@ func usageLinesOf(lines []string, command string) []string {
 
 func helpFor(command string) string {
 	if !isHeading(command) {
-		return usage
+		return commandList() + "\n" + usage
 	}
 	lines := strings.Split(usage, "\n")
 	described := section(lines, command)
 	if described == nil {
-		return usage
+		return commandList() + "\n" + usage
 	}
 	parts := []string{
 		strings.Join(usageLinesOf(lines, command), "\n"),

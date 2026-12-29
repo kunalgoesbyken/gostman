@@ -28,7 +28,7 @@ func tuiCommand(arguments []string, stdout, stderr *os.File) int {
 	flags := flag.NewFlagSet("tui", flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
 	environment := flags.String("env", "", "")
-	var files fileAccess
+	var files localAccess
 	var aws awsAccess
 	files.register(flags)
 	aws.register(flags)
@@ -38,7 +38,12 @@ func tuiCommand(arguments []string, stdout, stderr *os.File) int {
 	trust := flags.Bool("trust", false, "")
 	theme := flags.String("theme", "", "")
 	network := networkFlags(flags)
+	var named workspaceFlag
+	named.register(flags)
 	positional, err := parseInterspersed(flags, arguments)
+	if err == nil {
+		positional, err = named.join(positional)
+	}
 	if err == nil && len(positional) > 1 {
 		err = errors.New("name one workspace folder, Bruno folder or export file")
 	}
@@ -66,7 +71,9 @@ func tuiCommand(arguments []string, stdout, stderr *os.File) int {
 	if err != nil {
 		return complain(stderr, err)
 	}
-	policy := runner.Options{Transport: runner.Transport{Network: loaded}, Access: runner.Access{Files: files.beside(path), AWSProfiles: aws.profiles(loaded), Kerberos: kerberos.Open}}.Policy()
+	access := runner.Access{AWSProfiles: aws.profiles(loaded), Kerberos: kerberos.Open}
+	files.grant(&access, path)
+	policy := runner.Options{Transport: runner.Transport{Network: loaded}, Access: access}.Policy()
 	root, editable := path, false
 	if isFolder(path) {
 		editable = workspace.IsWorkspace(path)

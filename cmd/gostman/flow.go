@@ -159,7 +159,7 @@ func printFlows(stdout io.Writer, flows []workspace.Flow) {
 	}
 	table := tabwriter.NewWriter(stdout, 0, 0, 2, ' ', 0)
 	for _, flow := range listedFlows(flows) {
-		fmt.Fprintf(table, "%s\t%d steps\t%s\n", flow.Name, flow.Steps, flow.ID)
+		fmt.Fprintf(table, "%s\t%d steps\t%s\n", report.Printable(flow.Name), flow.Steps, report.Printable(flow.ID))
 	}
 	table.Flush()
 }

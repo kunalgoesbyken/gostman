@@ -26,6 +26,7 @@ func parseLinting(arguments []string) (linting, error) {
 	flags.SetOutput(io.Discard)
 	flags.StringVar(&parsed.config, "config", "", "")
 	flags.StringVar(&parsed.reporter, "reporter", lint.FormatText, "")
+	jsonFlag(flags, func(format string) { parsed.reporter = format })
 	flags.StringVar(&failOn, "fail-on", string(lint.SeverityError), "")
 	positional, err := parseInterspersed(flags, arguments)
 	if err != nil {

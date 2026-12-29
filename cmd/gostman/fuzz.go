@@ -34,10 +34,11 @@ type fuzzing struct {
 	failOn       string
 	reporter     string
 	network      *networkSettings
+	notes        *unsentNotes
 }
 
 func parseFuzzing(arguments []string) (fuzzing, error) {
-	parsed := fuzzing{variables: map[string]string{}}
+	parsed := fuzzing{variables: map[string]string{}, notes: &unsentNotes{}}
 	flags := flag.NewFlagSet("fuzz", flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
 	flags.StringVar(&parsed.baseURL, "base-url", "", "")
@@ -48,9 +49,11 @@ func parseFuzzing(arguments []string) (fuzzing, error) {
 	flags.IntVar(&parsed.perOperation, "per-operation", fuzz.DefaultPerOperation, "")
 	flags.Float64Var(&parsed.rate, "rate", fuzz.DefaultRate, "")
 	flags.IntVar(&parsed.maxRequests, "max", fuzz.DefaultRequests, "")
-	flags.DurationVar(&parsed.timeout, "timeout", fuzz.DefaultTimeout, "")
+	parsed.timeout = fuzz.DefaultTimeout
+	timeValue(flags, "timeout", &parsed.timeout, time.Second)
 	flags.StringVar(&parsed.failOn, "fail-on", "medium", "")
 	flags.StringVar(&parsed.reporter, "reporter", report.FormatText, "")
+	jsonFlag(flags, func(format string) { parsed.reporter = format })
 	parsed.network = networkFlags(flags)
 	positional, err := parseInterspersed(flags, arguments)
 	if err != nil {
@@ -121,7 +124,7 @@ func (f fuzzing) write(out io.Writer, outcome fuzz.Report, passed bool) error {
 	}
 	_, err := fmt.Fprintf(out, "Sent %s for %s with seed %d: %s. Failing on: %s.\n", plural(outcome.Sent, "request"), plural(outcome.Operations, "operation"), f.seed, plural(len(outcome.Findings), "finding"), f.failOn)
 	if err == nil && outcome.Unsent > 0 {
-		_, err = fmt.Fprintf(out, "%s got no response; hosts other than localhost need --allow-host.\n", plural(outcome.Unsent, "request"))
+		err = writeLines(out, f.notes.lines(outcome.Unsent))
 	}
 	if err != nil || !outcome.Capped {
 		return err
@@ -156,6 +159,7 @@ func fuzzCommand(arguments []string, stdout, stderr *os.File) int {
 	if err := session.Enter(runner.Collection{}, "", "", parsed.variables); err != nil {
 		return complain(stderr, err)
 	}
+	session.Keep(parsed.notes.keep)
 	session.Remember(parsed.variables)
 	session.Remember(map[string]string{openapi.BaseURLVariable: parsed.baseURL})
 	contract := document.Contract()
