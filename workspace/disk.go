@@ -119,6 +119,15 @@ func (d disk) exists(relative string) bool {
 	return !errors.Is(err, fs.ErrNotExist)
 }
 
+func (d disk) isFile(relative string) bool {
+	target, err := d.resolve(relative)
+	if err != nil {
+		return false
+	}
+	info, err := os.Lstat(target)
+	return err == nil && info.Mode().IsRegular()
+}
+
 func (d disk) requireWorkspace() error {
 	if hasManifest(d.root) {
 		return nil

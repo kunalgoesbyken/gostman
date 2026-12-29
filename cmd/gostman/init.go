@@ -93,14 +93,14 @@ func createWorkspace(root string, stdout io.Writer) error {
 func addGitignore(root string, stdout io.Writer) error {
 	created, err := workspace.WriteGitignore(root)
 	if created {
-		fmt.Fprintf(stdout, "Added %s so .env files, save leftovers and run history stay out of Git.\n", workspace.GitignoreName)
+		fmt.Fprintf(stdout, "Added rules to %s so .env files, save leftovers and run history stay out of Git.\n", workspace.GitignoreName)
 	}
 	if err != nil {
 		return err
 	}
 	created, err = workspace.WriteGitattributes(root)
 	if created {
-		fmt.Fprintf(stdout, "Added %s so the list of agent-made requests merges without conflicts.\n", workspace.GitattributesName)
+		fmt.Fprintf(stdout, "Added a rule to %s so the list of agent-made requests merges without conflicts.\n", workspace.GitattributesName)
 	}
 	return err
 }

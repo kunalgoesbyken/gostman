@@ -26,14 +26,42 @@ func keepAuthored[T any](original, canonical *yaml.Node, read func(*yaml.Node) (
 	if err != nil {
 		return canonical
 	}
+	return authorship[T]{before: before, read: read}.merge(original, canonical, func(node *yaml.Node) *yaml.Node { return node })
+}
+
+type authorship[T any] struct {
+	before T
+	read   func(*yaml.Node) (T, error)
+}
+
+func (a authorship[T]) agrees(first, second *yaml.Node) bool {
+	left, err := a.read(first)
+	if err != nil {
+		return false
+	}
+	right, err := a.read(second)
+	return err == nil && sameModel(left, right)
+}
+
+func (a authorship[T]) unchanged(document *yaml.Node) bool {
+	after, err := a.read(document)
+	return err == nil && sameModel(a.before, after)
+}
+
+func (a authorship[T]) merge(original, canonical *yaml.Node, place func(*yaml.Node) *yaml.Node) *yaml.Node {
 	wanted := mappingPairs(canonical)
 	kept := make([]*yaml.Node, 0, len(original.Content))
 	present := map[string]bool{}
 	for index := 0; index+1 < len(original.Content); index += 2 {
 		key, value := original.Content[index], original.Content[index+1]
 		replacement, replaced := wanted[key.Value]
-		if sameMeaning(original, index, replacement.value, replaced, before, read) {
+		if a.unchanged(place(swapped(original, index, replacement.value))) {
 			kept = append(kept, key, value)
+			present[key.Value] = true
+			continue
+		}
+		if inner := a.within(original, index, replacement.value, place); inner != nil {
+			kept = append(kept, key, inner)
 			present[key.Value] = true
 			continue
 		}
@@ -47,16 +75,31 @@ func keepAuthored[T any](original, canonical *yaml.Node, read func(*yaml.Node) (
 	return &composed
 }
 
-func sameMeaning[T any](original *yaml.Node, index int, replacement *yaml.Node, replaced bool, before T, read func(*yaml.Node) (T, error)) bool {
-	probe := *original
-	if replaced {
-		probe.Content = append([]*yaml.Node(nil), original.Content...)
-		probe.Content[index+1] = replacement
-	} else {
-		probe.Content = append(append([]*yaml.Node(nil), original.Content[:index]...), original.Content[index+2:]...)
+func (a authorship[T]) within(original *yaml.Node, index int, replacement *yaml.Node, place func(*yaml.Node) *yaml.Node) *yaml.Node {
+	value := original.Content[index+1]
+	target := replacement
+	if target == nil {
+		target = mappingNode()
 	}
-	after, err := read(&probe)
-	return err == nil && sameModel(before, after)
+	if value.Kind != yaml.MappingNode || target.Kind != yaml.MappingNode {
+		return nil
+	}
+	inner := a.merge(value, target, func(node *yaml.Node) *yaml.Node { return place(swapped(original, index, node)) })
+	if len(inner.Content) == 0 || !a.agrees(place(swapped(original, index, inner)), place(swapped(original, index, replacement))) {
+		return nil
+	}
+	return inner
+}
+
+func swapped(original *yaml.Node, index int, replacement *yaml.Node) *yaml.Node {
+	probe := *original
+	if replacement == nil {
+		probe.Content = append(append([]*yaml.Node(nil), original.Content[:index]...), original.Content[index+2:]...)
+		return &probe
+	}
+	probe.Content = append([]*yaml.Node(nil), original.Content...)
+	probe.Content[index+1] = replacement
+	return &probe
 }
 
 func fieldOf(node *yaml.Node, name string) *yaml.Node {
