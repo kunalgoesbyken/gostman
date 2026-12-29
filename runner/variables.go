@@ -24,6 +24,14 @@ func parseVariables(text string) (variables, error) {
 	return parsed, nil
 }
 
+func parseLayer(text string) (variables, error) {
+	parsed, err := parseVariables(text)
+	if err != nil {
+		return nil, err
+	}
+	return parsed.withValues(), nil
+}
+
 func (v variables) text() string {
 	var encoded strings.Builder
 	encoder := json.NewEncoder(&encoded)
@@ -58,7 +66,7 @@ type variableFlags map[string]struct {
 }
 
 func ownVariables(e Environment) (variables, error) {
-	parsed, err := parseVariables(e.Variables)
+	parsed, err := parseLayer(e.Variables)
 	if err != nil {
 		return nil, fmt.Errorf("environment %q cannot be used: %w", e.Name, err)
 	}

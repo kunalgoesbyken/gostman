@@ -86,6 +86,14 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - Messages about a folder or saved data that could not be opened at start are no longer lost before you see them.
 - Delete all data also removes your monitors.
 - A link that imports a file uses the certificate authorities you added in Gostman.
+- A check or error raised in a timer, an interval or an unawaited promise after a script ends now fails the request instead of passing. A script now waits for its timers, so an interval that is never cleared stops at the script time limit.
+- A variable set to null in a folder or environment no longer hides the value from the collection; the CLI now treats it the same as the app.
+- An extracted value from an earlier iteration is cleared when a later iteration does not find it, in the CLI, desktop and web app alike.
+- gostman run --only now fails and names the missing request when one of several names does not match, instead of running the rest and exiting 0.
+- Sign-in token freshness now respects the setting that sends the ID token.
+- gostman run --update-snapshots is refused with several iterations or data rows, where only the last response would have been saved.
+- The JUnit report from the app now has the same layout as the one from the CLI.
+- Reloading a folder or copying as curl in the terminal UI no longer races with a send running in the background.
 
 ### Changed
 

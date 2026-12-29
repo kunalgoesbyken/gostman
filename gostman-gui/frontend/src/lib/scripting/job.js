@@ -12,11 +12,14 @@ import { createRequire } from './modules/require'
 import { schemaAssertions } from './schemaAssertions'
 import { createScopes, SCOPE_COLLECTION, SCOPE_ENVIRONMENT, SCOPE_FOLDER, SCOPE_GLOBAL, SCOPE_REQUEST, SCOPE_SESSION } from './scopes'
 import { createCookies } from './scriptCookies'
+import { createTimers } from './scriptTimers'
 import { createUtils } from './utils'
 import { createVisualizer } from './visualize'
 
 use(schemaAssertions)
 use(postmanAssertions)
+
+const HOST_REJECTIONS = 'hostRejections'
 
 const createEnvironment = (scopes, environmentName) => ({
   ...scopes[SCOPE_ENVIRONMENT],
@@ -60,6 +63,14 @@ function createTracker() {
     settled.then(() => pending.delete(settled))
     return promise
   }
+  const hold = () => {
+    let release
+    const held = new Promise((resolve) => { release = resolve })
+    pending.add(held)
+    held.then(() => pending.delete(held))
+    return release
+  }
+  const fail = (error) => { failures.push(error) }
   const idle = async () => {
     while (pending.size > 0) await Promise.all([...pending])
     if (failures.length > 0) throw failures[0]
@@ -67,7 +78,22 @@ function createTracker() {
   const respond = (promise, callback) => (
     typeof callback === 'function' ? watch(promise.then((value) => callback(null, value), (error) => callback(error))) : promise
   )
-  return { respond, idle }
+  return { respond, idle, hold, fail, watch }
+}
+
+const nextTurn = () => new Promise((resolve) => globalThis.setTimeout(resolve, 0))
+
+const untilHostReportsRejections = async () => {
+  await nextTurn()
+  await nextTurn()
+}
+
+async function throwUnhandledRejection() {
+  const rejections = globalThis[HOST_REJECTIONS]
+  if (typeof rejections !== 'function') return
+  await untilHostReportsRejections()
+  const [first] = rejections()
+  if (first !== undefined) throw new Error(first)
 }
 
 async function sendRequest(target) {
@@ -107,6 +133,7 @@ export async function runJob({ script, assertions, request, response, layers, mo
     visualize,
     utils: createUtils(),
     require: requireModule,
+    ...createTimers(tracker),
     ...flow.api,
   }
 
@@ -116,6 +143,7 @@ export async function runJob({ script, assertions, request, response, layers, mo
     await run(...Object.values(api))
     await tracker.idle()
     await runner.settled()
+    await throwUnhandledRejection()
   } catch (failure) {
     error = await describeFailure(failure)
     logs.push(errorLine(error))

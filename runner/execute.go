@@ -314,11 +314,16 @@ func (s *session) extract(request Request, response engine.Response) error {
 	if err != nil {
 		return err
 	}
-	var extracted scopedWrites
-	if err := s.scripts.Shared(allowance, sandbox.ExtractWrites, &extracted, request, response); err != nil {
+	var extracted extraction
+	if err := s.scripts.Shared(allowance, sandbox.Extraction, &extracted, request, response); err != nil {
 		return err
 	}
-	s.keepWrites(request, extracted)
+	s.keepWrites(request, extracted.Writes)
+	cleared, err := s.values.settleExtraction(s.scripts, extracted)
+	if err != nil {
+		return err
+	}
+	s.keepWrites(request, cleared)
 	return nil
 }
 

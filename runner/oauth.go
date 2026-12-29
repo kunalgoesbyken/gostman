@@ -130,7 +130,7 @@ func (c tokenCache) remember(config engine.OAuth2) {
 }
 
 func isTokenFresh(config engine.OAuth2, now time.Time) bool {
-	if config.AccessToken == "" {
+	if engine.SentToken(config) == "" {
 		return false
 	}
 	return config.ExpiresAt == 0 || config.ExpiresAt-expiryMargin.Milliseconds() > now.UnixMilli()

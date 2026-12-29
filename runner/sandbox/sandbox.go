@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"sync"
 	"time"
 )
 
@@ -42,6 +43,7 @@ func (a Allowance) duration() time.Duration {
 }
 
 type Sandbox struct {
+	mu       sync.Mutex
 	shared   *machine
 	standard Allowance
 	limits   Limits
@@ -94,6 +96,8 @@ func (s *Sandbox) Call(function string, result any, arguments ...any) error {
 }
 
 func (s *Sandbox) Shared(allowance Allowance, function string, result any, arguments ...any) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	if s.shared == nil {
 		shared, err := boot()
 		if err != nil {

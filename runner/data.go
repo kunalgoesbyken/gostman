@@ -49,6 +49,9 @@ func (o Options) CheckIterations() error {
 	if requested := max(o.Iterations, o.iterationCount()); requested > MaxIterations {
 		return fmt.Errorf("a run is limited to %d iterations, this one asks for %d; lower the iteration count or use fewer data rows", MaxIterations, requested)
 	}
+	if o.UpdateSnapshots && o.iterationCount() > 1 {
+		return errors.New("--update-snapshots needs a run that sends each request once; with several iterations or data rows every pass sees a different response and only one snapshot can be saved")
+	}
 	return nil
 }
 

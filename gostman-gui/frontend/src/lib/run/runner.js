@@ -3,6 +3,7 @@ import { cancelExecution, rememberPrompts } from './execution'
 import { STEP_RUN } from '../features/onboarding'
 import { iterationCount, iterationVariables, withdrawnValues } from './runData'
 import { createFlowFollower } from './runFlow'
+import { settleExtraction } from './extractionHistory'
 import { sizeSandboxPool } from '../scripting/sandbox'
 import { applyConditionsOverride, NO_CONDITIONS } from '../conditions/conditions'
 import { withRunStreamBudget } from './runStream'
@@ -25,8 +26,6 @@ const FOLDER_SEPARATOR = '/'
 export const folderPathOf = (state) => (folderId) => folderChain(state().folders, folderId).map((folder) => folder.name).join(FOLDER_SEPARATOR)
 
 const identify = ({ id, name, method, url, folderId, givenEnvironmentId }, folderPath) => ({ id, name, method, url, folder: folderPath(folderId), environmentId: givenEnvironmentId })
-
-const extractKey = (scope, name) => `${scope}\n${name}`
 
 const flagged = (result, problem) => ({ ...result, error: [result.error, problem].filter(Boolean).join('\n'), hasFailed: true })
 
@@ -155,17 +154,11 @@ export function createRunner(backend, execute, state, sink = storeSink(state)) {
   let sequence = 0
   let lastRun = null
 
-  function settleExtraction(run, request, extraction, iteration) {
-    Object.entries(extraction?.written ?? {}).forEach(([scope, names]) => names.forEach((name) => run.extracted.set(extractKey(scope, name), iteration)))
-    return (extraction?.missed ?? []).map(({ name, scope, reason }) => {
-      const key = extractKey(scope, name)
-      const isStale = run.extracted.get(key) < iteration
-      if (isStale) {
-        state().applyVariableWrites({ [scope]: { [name]: null } }, request)
-        run.extracted.delete(key)
-      }
-      return { name, reason, isCleared: isStale }
-    })
+  function keepExtraction(run, request, extraction, iteration) {
+    const settled = settleExtraction(run.extracted, extraction, iteration)
+    run.extracted = settled.history
+    if (Object.keys(settled.clears).length > 0) state().applyVariableWrites(settled.clears, request)
+    return settled.misses
   }
 
   async function runOne(run, request, iteration) {
@@ -174,11 +167,15 @@ export function createRunner(backend, execute, state, sink = storeSink(state)) {
     sequence += 1
     const sendId = `run-${sequence}`
     run.sendIds.add(sendId)
-    const outcome = await executeKeepingToken(withRunStreamBudget(request), sendId, run.prompts)
-    run.sendIds.delete(sendId)
+    let outcome
+    try {
+      outcome = await executeKeepingToken(withRunStreamBudget(request), sendId, run.prompts)
+    } finally {
+      run.sendIds.delete(sendId)
+    }
     if (outcome.skipped) return skipped(request, outcome.skipped, folderPath, outcome.tests.flow)
     const result = runResult(request, outcome, iteration, folderPath)
-    const extractMisses = settleExtraction(run, request, outcome.extraction, iteration)
+    const extractMisses = keepExtraction(run, request, outcome.extraction, iteration)
     return extractMisses.length > 0 ? { ...result, extractMisses } : result
   }
 
@@ -208,7 +205,7 @@ export function createRunner(backend, execute, state, sink = storeSink(state)) {
   }
 
   async function start({ folderId, delayMs, stopOnFailure, parallel = 1, rows = [], iterations = 0, tagFilter = NO_TAG_FILTER, conditions = NO_CONDITIONS }) {
-    const run = { isStopped: false, isHalted: false, extracted: new Map(), sendIds: new Set(), prompts: rememberPrompts(), giveSession: sessionGiver(state, state().sessionVariables) }
+    const run = { isStopped: false, isHalted: false, extracted: {}, sendIds: new Set(), prompts: rememberPrompts(), giveSession: sessionGiver(state, state().sessionVariables) }
     current = run
     const requests = requestsToRun(state(), folderId, tagFilter).map(inStartingEnvironment(state)).map((request) => applyConditionsOverride(request, conditions))
     const count = iterationCount(rows, iterations)
@@ -217,14 +214,18 @@ export function createRunner(backend, execute, state, sink = storeSink(state)) {
     lastRun = { startedAt: new Date(), planned: requests.length * count, iterations: isIterating ? count : 0, parallel, finishedAt: null }
     sink.start(lastRun.planned, folderId)
     state().completeOnboardingStep(STEP_RUN)
-    for (let iteration = 0; iteration < count && !run.isStopped && !run.isHalted; iteration += 1) {
-      if (isIterating) run.giveSession(iterationVariables(rows, iteration, count))
-      await runIteration(run, requests, isIterating ? iteration + 1 : 0, { delayMs, stopOnFailure, parallel })
+    try {
+      for (let iteration = 0; iteration < count && !run.isStopped && !run.isHalted; iteration += 1) {
+        if (isIterating) run.giveSession(iterationVariables(rows, iteration, count))
+        await runIteration(run, requests, isIterating ? iteration + 1 : 0, { delayMs, stopOnFailure, parallel })
+      }
+    } finally {
+      if (isIterating) run.giveSession({})
+      if (current === run) {
+        lastRun.finishedAt = new Date()
+        sink.finish()
+      }
     }
-    if (isIterating) run.giveSession({})
-    if (current !== run) return
-    lastRun.finishedAt = new Date()
-    sink.finish()
   }
 
   function stop() {
