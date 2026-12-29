@@ -3,6 +3,8 @@ package importer
 import (
 	"strings"
 	"unicode"
+
+	"github.com/kunalgoesbyken/gostman/locales"
 )
 
 const (
@@ -13,11 +15,12 @@ const (
 )
 
 type bruWriter struct {
-	out strings.Builder
+	out  strings.Builder
+	left *flagSet
 }
 
 func (w *bruWriter) dict(name string, entries []bruEntry) {
-	w.section(name, dictLines(entries))
+	w.section(name, w.dictLines(entries))
 }
 
 func (w *bruWriter) section(name, lines string) {
@@ -45,11 +48,12 @@ func isBrunoListItem(item string) bool {
 	}) < 0
 }
 
-func dictLines(entries []bruEntry) string {
+func (w *bruWriter) dictLines(entries []bruEntry) string {
 	var lines strings.Builder
 	for _, entry := range entries {
 		key, ok := safeKey(entry.Key)
 		if !ok {
+			w.skippedKey(entry.Key)
 			continue
 		}
 		if !entry.Enabled {
@@ -77,7 +81,9 @@ func (w *bruWriter) names(name string, items []string) {
 	for _, item := range items {
 		if key, ok := safeKey(item); ok && !strings.Contains(key, ",") {
 			kept = append(kept, key)
+			continue
 		}
+		w.skippedKey(item)
 	}
 	if len(kept) > 0 {
 		w.out.WriteString(name + " [\n" + bruIndent + strings.Join(kept, ",\n"+bruIndent) + "\n]\n\n")
@@ -86,6 +92,12 @@ func (w *bruWriter) names(name string, items []string) {
 
 func (w *bruWriter) String() string {
 	return strings.TrimRight(w.out.String(), "\n") + "\n"
+}
+
+func (w *bruWriter) skippedKey(key string) {
+	if cleaned := strings.TrimSpace(singleLine(key)); cleaned != "" {
+		w.left.flagUnique(locales.ImporterExportKeysLeft, cleaned)
+	}
 }
 
 func safeKey(key string) (string, bool) {

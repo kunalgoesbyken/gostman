@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/kunalgoesbyken/gostman/engine"
+	"github.com/kunalgoesbyken/gostman/locales"
 	"github.com/kunalgoesbyken/gostman/workspace"
 	"gopkg.in/yaml.v3"
 )
@@ -27,8 +28,8 @@ var openAPIMethods = map[string]bool{"get": true, "put": true, "post": true, "de
 
 var reservedOpenAPIHeaders = map[string]bool{"accept": true, "content-type": true, "authorization": true}
 
-func exportOpenAPI(collection workspace.Collection) ([]File, error) {
-	document := openAPIDocument(collection)
+func exportOpenAPI(collection workspace.Collection, left *flagSet) ([]File, error) {
+	document := openAPIDocument(collection, left)
 	encoded, err := json.MarshalIndent(document, "", "  ")
 	if err != nil {
 		return nil, err
@@ -36,8 +37,8 @@ func exportOpenAPI(collection workspace.Collection) ([]File, error) {
 	return []File{{Name: "openapi.json", Text: string(encoded) + "\n"}}, nil
 }
 
-func exportOpenAPIYAML(collection workspace.Collection) ([]File, error) {
-	encoded, err := json.Marshal(openAPIDocument(collection))
+func exportOpenAPIYAML(collection workspace.Collection, left *flagSet) ([]File, error) {
+	encoded, err := json.Marshal(openAPIDocument(collection, left))
 	if err != nil {
 		return nil, err
 	}
@@ -81,7 +82,7 @@ type openAPIOperationFile struct {
 	Responses   map[string]any        `json:"responses"`
 }
 
-func openAPIDocument(collection workspace.Collection) openAPIFile {
+func openAPIDocument(collection workspace.Collection, left *flagSet) openAPIFile {
 	paths := map[string]map[string]any{}
 	schemes := map[string]any{}
 	servers := []map[string]any{}
@@ -93,6 +94,7 @@ func openAPIDocument(collection workspace.Collection) openAPIFile {
 			method = "post"
 		}
 		if !openAPIMethods[method] {
+			left.flag(locales.ImporterExportRequestLeft, request.Name)
 			continue
 		}
 		origin, route := splitOrigin(request.URL)
@@ -103,10 +105,13 @@ func openAPIDocument(collection workspace.Collection) openAPIFile {
 		if paths[route] == nil {
 			paths[route] = map[string]any{}
 		}
-		if _, taken := paths[route][method]; taken {
+		if taken, isTaken := paths[route][method].(*openAPIOperationFile); isTaken {
+			if !addBodyExample(taken, request) {
+				left.flag(locales.ImporterExportDuplicateLeft, request.Name)
+			}
 			continue
 		}
-		paths[route][method] = openAPIOperation(request, method, route, schemes, operationIDs)
+		paths[route][method] = openAPIOperation(request, method, route, schemes, operationIDs, left)
 	}
 	document := openAPIFile{OpenAPI: openAPIVersion, Info: map[string]string{"title": exportName + " export", "version": exportVersion}, Servers: servers, Paths: paths}
 	if len(schemes) > 0 {
@@ -180,8 +185,52 @@ func pathParameterNames(route string) []string {
 	}
 }
 
-func openAPIOperation(request workspace.Request, method, route string, schemes map[string]any, operationIDs map[string]bool) openAPIOperationFile {
-	operation := openAPIOperationFile{
+func addBodyExample(operation *openAPIOperationFile, request workspace.Request) bool {
+	body := openAPIBody(request)
+	if body == nil {
+		return false
+	}
+	if operation.RequestBody == nil {
+		operation.RequestBody = body
+		return true
+	}
+	content := operation.RequestBody["content"].(map[string]any)
+	added := false
+	for mime, media := range body["content"].(map[string]any) {
+		held, shared := content[mime].(map[string]any)
+		if !shared {
+			content[mime], added = media, true
+			continue
+		}
+		added = addNamedExample(held, media.(map[string]any), operation.Summary, cmpName(oneLine(request.Name), strings.ToUpper(request.Method)+" "+request.URL)) || added
+	}
+	return added
+}
+
+func addNamedExample(held, media map[string]any, firstName, name string) bool {
+	value, present := media["example"]
+	if !present {
+		return false
+	}
+	examples, named := held["examples"].(map[string]any)
+	if !named {
+		examples = map[string]any{}
+		if first, hasFirst := held["example"]; hasFirst {
+			examples[firstName] = map[string]any{"value": first}
+			delete(held, "example")
+		}
+		held["examples"] = examples
+	}
+	used := map[string]bool{}
+	for key := range examples {
+		used[strings.ToLower(key)] = true
+	}
+	examples[uniqueName(used, name, "")] = map[string]any{"value": value}
+	return true
+}
+
+func openAPIOperation(request workspace.Request, method, route string, schemes map[string]any, operationIDs map[string]bool, left *flagSet) *openAPIOperationFile {
+	operation := &openAPIOperationFile{
 		Summary:     cmpName(oneLine(request.Name), strings.ToUpper(method)+" "+route),
 		Description: request.Description,
 		OperationID: uniqueOperationID(request.Name, operationIDs),
@@ -192,6 +241,8 @@ func openAPIOperation(request workspace.Request, method, route string, schemes m
 	}
 	if scheme := securityScheme(request.Auth); scheme != nil {
 		operation.Security = []map[string][]string{{registerScheme(schemes, scheme): {}}}
+	} else if hasSignIn(request.Auth) {
+		left.flag(locales.ImporterExportAuthLeft, request.Name)
 	}
 	return operation
 }

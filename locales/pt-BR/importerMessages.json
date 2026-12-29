@@ -15,7 +15,6 @@
   "referencesDropped_many": "As referências ao gerenciador de segredos de {{names}} foram removidas, porque um arquivo importado poderia usá-las para ler seus segredos. Escolha a conexão e o caminho novamente com o ícone de chave em cada linha.",
   "referencesDropped_other": "As referências ao gerenciador de segredos de {{names}} foram removidas, porque um arquivo importado poderia usá-las para ler seus segredos. Escolha a conexão e o caminho novamente com o ícone de chave em cada linha.",
   "assertOff": "{{where}}: a asserção desativada \"{{assertion}}\" foi deixada de fora, porque só um teste mantém o significado dela e um teste não pode ser desativado",
-  "tlsKept": "A verificação TLS foi desativada no Postman para {{names}}; ela foi mantida ativada. Desative-a na aba Ajustes da requisição se você confia nesses hosts.",
   "postmanBehavior": "As configurações do Postman de \"{{name}}\" não têm equivalente no Gostman e foram deixadas de fora: {{settings}}.",
   "partContentType": "Os campos de texto multipart em {{names}} definem um tipo de conteúdo, que o Gostman envia apenas para campos de arquivo.",
   "tooManyExamples": "Apenas os primeiros 20 exemplos salvos foram importados para {{names}}.",

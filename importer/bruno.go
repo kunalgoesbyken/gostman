@@ -3,6 +3,7 @@ package importer
 import (
 	"fmt"
 	"path"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -236,7 +237,7 @@ func (c *collector) importBrunoSet(set *brunoSet) {
 	ids, translation := runTargets(paths)
 	ctx := treeContext{root: set.root, dialect: translation, ids: ids}
 	since := c.mark()
-	rootScope := c.collectionScope(c.brunoScope(ctx, collection, placeLabel(labelCollection, set.name)))
+	rootScope := c.collectionScope(c.brunoScope(ctx, collection, set.name, placeLabel(labelCollection, set.name)))
 	folders := map[string]string{".": c.addScopedFolder(set.name, "", rootScope)}
 	sort.SliceStable(requests, func(i, j int) bool { return brunoOrder(requests[i]) < brunoOrder(requests[j]) })
 	var ensure func(dir string) (string, bool)
@@ -253,7 +254,7 @@ func (c *collector) importBrunoSet(set *brunoSet) {
 		}
 		folder := meta[dir]
 		name := cleanName(folder.value("meta", "name"), path.Base(dir))
-		folders[dir] = c.addScopedFolder(name, parentID, c.brunoScope(ctx, folder, placeLabel(labelFolder, name)))
+		folders[dir] = c.addScopedFolder(name, parentID, c.brunoScope(ctx, folder, name, placeLabel(labelFolder, name)))
 		return folders[dir], true
 	}
 	for _, dir := range sortedFolderDirs(set, meta) {
@@ -313,14 +314,13 @@ func brunoOrder(file brunoFile) string {
 	return fmt.Sprintf("%s/%09d/%s", file.dir, sequence(file.bru), file.path)
 }
 
-func (c *collector) brunoScope(ctx treeContext, file bruFile, label locales.Message) scope {
+func (c *collector) brunoScope(ctx treeContext, file bruFile, name string, label locales.Message) scope {
 	inherited := scope{description: file.text("docs")}
 	inherited.headers = bruRows(file.entries("headers"))
 	inherited.vars = bruRows(file.entries("vars:pre-request"))
-	if mode := file.value("auth", "mode"); mode != "" {
-		if auth, ok := c.brunoAuth(file, mode, label.String()); ok {
-			inherited.auth = &auth
-		}
+	if mode := file.value("auth", "mode"); mode != "" && mode != engine.AuthInherit {
+		auth, supported := c.brunoAuth(file, mode, name)
+		inherited.auth = c.checkedAuth(name, auth, supported)
 	}
 	inherited.pre, inherited.post = c.brunoScripts(ctx.dialect, file, label)
 	return inherited
@@ -427,10 +427,13 @@ func (c *collector) importBrunoRequest(ctx treeContext, file brunoFile, folderID
 		socketParts(bru.value(block, "url"), brunoSocketMessages(bru), &request)
 		request.headers = bruRows(bru.entries("headers"))
 	default:
-		block = brunoMethod(bru)
-		if block == "" {
+		methods := brunoMethodBlocks(bru)
+		if len(methods) == 0 {
 			c.skip(locales.ImporterSkipNoMethodBlock, locales.Params{"file": file.path})
 			return
+		}
+		if block = methods[0]; len(methods) > 1 {
+			c.flag(locales.ImporterExtraMethods, name)
 		}
 		c.brunoHTTP(bru, block, &request)
 	}
@@ -519,13 +522,8 @@ func brunoExamples(bru bruFile) []exampleDraft {
 	return drafts
 }
 
-func brunoMethod(file bruFile) string {
-	for method := range brunoMethods {
-		if file.has(method) {
-			return method
-		}
-	}
-	return ""
+func brunoMethodBlocks(file bruFile) []string {
+	return slices.DeleteFunc(slices.Clone(file.order), func(block string) bool { return !brunoMethods[block] })
 }
 
 func (c *collector) brunoBody(file bruFile, method string, request *parts) {

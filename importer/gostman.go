@@ -192,7 +192,7 @@ func (c *collector) gostmanRequests(raw []json.RawMessage, folders, requests idM
 			continue
 		}
 		request.Method = cleanMethod(request.Method)
-		request.Options.InsecureTLS = false
+		c.withoutInsecureTLS(&request.Options, request.Name)
 		c.withoutProxy(&request.Options.Proxy, request.Name)
 		request.Auth = withoutTokens(request.Auth)
 		request.Timestamp = ""

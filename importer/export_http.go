@@ -11,6 +11,7 @@ import (
 
 	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/jsonvalue"
+	"github.com/kunalgoesbyken/gostman/locales"
 	"github.com/kunalgoesbyken/gostman/redact"
 	"github.com/kunalgoesbyken/gostman/workspace"
 )
@@ -40,11 +41,11 @@ type exportedBody struct {
 	instructions bool
 }
 
-func exportHTTP(collection workspace.Collection, options Options) []File {
+func exportHTTP(collection workspace.Collection, options Options, left *flagSet) []File {
 	tree := buildTree(collection)
 	shared := variableValues(collection.Variables)
 	render := func(variables map[string]string, requests []workspace.Request) string {
-		return httpFileText(variables, requests, options.IncludeSecrets)
+		return httpFileText(variables, requests, options.IncludeSecrets, left)
 	}
 	var files []File
 	if requests := tree.requests[""]; len(requests) > 0 {
@@ -86,10 +87,10 @@ func mergedValues(outer, inner map[string]string) map[string]string {
 	return merged
 }
 
-func httpFileText(variables map[string]string, requests []workspace.Request, includeSecrets bool) string {
+func httpFileText(variables map[string]string, requests []workspace.Request, includeSecrets bool, left *flagSet) string {
 	var out strings.Builder
 	for _, name := range jsonvalue.SortedKeys(variables) {
-		if line, ok := fileVariableLine(name, variables[name], includeSecrets); ok {
+		if line, ok := fileVariableLine(name, variables[name], includeSecrets, left); ok {
 			out.WriteString(line + "\n")
 		}
 	}
@@ -98,14 +99,18 @@ func httpFileText(variables map[string]string, requests []workspace.Request, inc
 		if out.Len() > 0 {
 			out.WriteString("\n")
 		}
-		section := &sectionWriter{links: links}
+		section := &sectionWriter{links: links, left: left}
 		out.WriteString(section.text(request))
 	}
 	return out.String()
 }
 
-func fileVariableLine(name, value string, includeSecrets bool) (string, bool) {
-	if value == "" || (!includeSecrets && redact.IsSensitiveName(name)) || strings.ContainsAny(value, "\r\n") || !validVariableName(name) {
+func fileVariableLine(name, value string, includeSecrets bool, left *flagSet) (string, bool) {
+	switch {
+	case value == "" || (!includeSecrets && redact.IsSensitiveName(name)):
+		return "", false
+	case strings.ContainsAny(value, "\r\n") || !validVariableName(name):
+		left.flagUnique(locales.ImporterExportVariablesLeft, name)
 		return "", false
 	}
 	return directiveMark + name + " = " + mapPlaceholders(value, restClientPlaceholder), true
@@ -160,6 +165,7 @@ func randomBounds(inner string) (int, int, bool) {
 type sectionWriter struct {
 	links   map[string]string
 	prompts []string
+	left    *flagSet
 }
 
 func (w *sectionWriter) placeholders(text string) string {
@@ -202,8 +208,15 @@ func (w *sectionWriter) text(request workspace.Request) string {
 		lines = append(lines, "# "+noteInstructions)
 		return strings.Join(lines, "\n") + "\n"
 	}
+	if note != "" {
+		w.left.flag(locales.ImporterExportAuthLeft, request.Name)
+	}
 	message := []string{method + " " + w.placeholders(singleLine(address))}
 	for _, header := range headers {
+		if !writableHeader(header.Key) {
+			w.left.flagUnique(locales.ImporterExportKeysLeft, header.Key)
+			continue
+		}
 		message = append(message, w.placeholders(singleLine(header.Key))+": "+w.placeholders(singleLine(header.Value)))
 	}
 	if body.text != "" {
@@ -353,7 +366,7 @@ func httpBodyText(request workspace.Request) exportedBody {
 	case engine.BodyMultipart:
 		return multipartText(enabledRows(readRows(request.Body)))
 	case engine.BodyBinary:
-		return binaryText(request.Body)
+		return binaryText(request)
 	}
 	return exportedBody{}
 }
@@ -399,18 +412,10 @@ func quotedParameter(value string) string {
 	return `"` + strings.NewReplacer(`\`, `\\`, `"`, `\"`).Replace(singleLine(value)) + `"`
 }
 
-func binaryText(source string) exportedBody {
-	var file struct {
-		FileName    string `json:"fileName"`
-		ContentType string `json:"contentType"`
-	}
-	if json.Unmarshal([]byte(source), &file) != nil {
+func binaryText(request workspace.Request) exportedBody {
+	name, contentType, ok := binaryFile(request)
+	if !ok {
 		return exportedBody{}
-	}
-	name := attachedName(file.FileName)
-	contentType := file.ContentType
-	if contentType == "" {
-		contentType = "application/octet-stream"
 	}
 	return exportedBody{text: "< ./" + name, contentType: contentType}
 }
@@ -422,6 +427,9 @@ func httpEnvironmentFiles(environments []workspace.Environment, includeSecrets b
 		var meta map[string]map[string]any
 		_ = json.Unmarshal([]byte(environment.Variables), &values)
 		_ = json.Unmarshal([]byte(environment.Meta), &meta)
+		if values == nil {
+			values = map[string]json.RawMessage{}
+		}
 		for key := range workspace.SecretNames(environment.Meta) {
 			if _, present := values[key]; !present && meta[key]["enabled"] != false {
 				values[key] = json.RawMessage(`""`)

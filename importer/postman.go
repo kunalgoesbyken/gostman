@@ -178,9 +178,7 @@ func withBehavior(outer, inner map[string]any) map[string]any {
 }
 
 func (c *collector) postmanOptions(name string, behavior map[string]any) engine.Options {
-	if strict, given := behavior[behaviorStrictSSL].(bool); given && !strict {
-		c.flag(locales.ImporterTlsKept, name)
-	}
+	strict, given := behavior[behaviorStrictSSL].(bool)
 	var unmatched []string
 	for _, key := range jsonvalue.SortedKeys(behavior) {
 		if !mappedBehaviors[key] && behavior[key] != nil && behavior[key] != false {
@@ -192,7 +190,7 @@ func (c *collector) postmanOptions(name string, behavior map[string]any) engine.
 	}
 	following, set := behavior[behaviorRedirects].(bool)
 	withoutCookies := flag(behavior[behaviorCookies])
-	return engine.Options{NoFollowRedirects: set && !following, SkipCookies: withoutCookies, DiscardCookies: withoutCookies}
+	return engine.Options{NoFollowRedirects: set && !following, InsecureTLS: given && !strict, SkipCookies: withoutCookies, DiscardCookies: withoutCookies}
 }
 
 func postmanRows(value any) []row {

@@ -10,6 +10,7 @@ import (
 
 	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/engine/fallback"
+	"github.com/kunalgoesbyken/gostman/locales"
 	"github.com/kunalgoesbyken/gostman/redact"
 	"github.com/kunalgoesbyken/gostman/workspace"
 )
@@ -25,10 +26,11 @@ type curlScript struct {
 	includeSecrets bool
 	variables      []string
 	listed         map[string]bool
+	left           *flagSet
 }
 
-func exportCurl(collection workspace.Collection, options Options) ([]File, []string) {
-	script := &curlScript{redactor: newRedactor(collection), includeSecrets: options.IncludeSecrets, listed: map[string]bool{}}
+func exportCurl(collection workspace.Collection, options Options, left *flagSet) ([]File, []string) {
+	script := &curlScript{redactor: newRedactor(collection), includeSecrets: options.IncludeSecrets, listed: map[string]bool{}, left: left}
 	var commands strings.Builder
 	for _, request := range inheritedRequests(collection) {
 		script.redactor.owner = request.Name
@@ -126,7 +128,7 @@ var doubleQuotedDefault = strings.NewReplacer(string(rune(0)), "", `\`, `\\`, `$
 
 func shellQuote(value string, onVariable func(string)) string {
 	var out strings.Builder
-	splitPlaceholders(value, func(text string) { out.WriteString(singleQuoted(text)) }, func(raw string) {
+	walkPlaceholders(value, func(text string) { out.WriteString(singleQuoted(text)) }, func(_, raw string) {
 		if variable, text, found := fallback.Split(raw); found {
 			out.WriteString(`"${` + shellName(variable) + `-` + doubleQuotedDefault.Replace(text) + `}"`)
 			return
@@ -141,28 +143,9 @@ func shellQuote(value string, onVariable func(string)) string {
 	return out.String()
 }
 
-func splitPlaceholders(value string, literal, variable func(string)) {
-	remaining := value
-	for remaining != "" {
-		start := strings.Index(remaining, variableOpen)
-		end := -1
-		if start >= 0 {
-			end = strings.Index(remaining[start:], variableClose)
-		}
-		if start < 0 || end < 0 {
-			literal(remaining)
-			return
-		}
-		end += start
-		literal(remaining[:start])
-		variable(strings.TrimSpace(remaining[start+len(variableOpen) : end]))
-		remaining = remaining[end+len(variableClose):]
-	}
-}
-
 func needsGlobOff(address string) bool {
 	globbed := false
-	splitPlaceholders(address, func(text string) { globbed = globbed || engine.CurlGlobs(text) }, func(string) {})
+	walkPlaceholders(address, func(text string) { globbed = globbed || engine.CurlGlobs(text) }, func(string, string) {})
 	return globbed
 }
 
@@ -194,6 +177,10 @@ func (s *curlScript) command(request workspace.Request) string {
 	headers := enabledRows(readRows(request.Headers))
 	sent := make([]engine.HeaderEntry, 0, len(headers)+len(authHeaders)+1)
 	for _, header := range headers {
+		if !writableHeader(header.Key) {
+			s.left.flagUnique(locales.ImporterExportKeysLeft, header.Key)
+			continue
+		}
 		sent = append(sent, s.headerEntry(header.Key, s.headerValue(header)))
 	}
 	for _, header := range authHeaders {
@@ -207,6 +194,7 @@ func (s *curlScript) command(request workspace.Request) string {
 		URL:               address,
 		Headers:           sent,
 		Body:              body.raw,
+		File:              body.file,
 		Fields:            body.fields,
 		Parts:             body.parts,
 		HTTPVersion:       request.Options.HTTPVersion,
@@ -246,10 +234,14 @@ func (s *curlScript) authorization(request workspace.Request) (string, []string,
 		return address, nil, []row{{Key: auth.Key, Value: value, Enabled: true}}
 	case engine.AuthAWSV4:
 		if auth.AWS.Profile != "" && auth.AWS.AccessKey == "" && auth.AWS.SecretKey == "" {
+			s.left.flagUnique(locales.ImporterExportAuthLeft, request.Name)
 			return address, nil, nil
 		}
 		argument := fmt.Sprintf("--aws-sigv4 %s --user %s", s.quote("aws:amz:"+auth.AWS.Region+":"+auth.AWS.Service), s.quote(auth.AWS.AccessKey+":"+s.secret("SECRET_KEY", auth.AWS.SecretKey)))
 		return address, []string{argument}, nil
+	}
+	if hasSignIn(auth) {
+		s.left.flagUnique(locales.ImporterExportAuthLeft, request.Name)
 	}
 	return address, nil, nil
 }
@@ -283,6 +275,7 @@ func namesHeader(headers []row, name string) bool {
 
 type curlBody struct {
 	raw         string
+	file        string
 	fields      []engine.HeaderEntry
 	parts       []engine.PreparedPart
 	contentType string
@@ -317,6 +310,10 @@ func (s *curlScript) body(request workspace.Request) curlBody {
 		return curlBody{fields: s.formFields(s.sensitiveRows(readRows(request.Body)))}
 	case engine.BodyMultipart:
 		return curlBody{parts: s.multipartParts(s.sensitiveRows(readRows(request.Body)))}
+	case engine.BodyBinary:
+		if name, contentType, ok := binaryFile(request); ok {
+			return curlBody{file: name, contentType: contentType}
+		}
 	}
 	return curlBody{}
 }
@@ -355,7 +352,9 @@ func (s *curlScript) multipartParts(rows []row) []engine.PreparedPart {
 		}
 		if name, ok := fileName(candidate); ok {
 			parts = append(parts, engine.PreparedPart{Name: candidate.Key, File: &name})
+			continue
 		}
+		s.left.flagUnique(locales.ImporterExportPartsLeft, s.redactor.owner)
 	}
 	return parts
 }

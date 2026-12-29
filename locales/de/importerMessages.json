@@ -13,7 +13,6 @@
   "referencesDropped_one": "Die Secret-Manager-Referenz von {{names}} wurde entfernt, weil eine importierte Datei damit Ihre Secrets lesen könnte. Wählen Sie Verbindung und Pfad erneut über das Schlüsselsymbol in ihrer Zeile.",
   "referencesDropped_other": "Die Secret-Manager-Referenzen von {{names}} wurden entfernt, weil eine importierte Datei damit Ihre Secrets lesen könnte. Wählen Sie Verbindung und Pfad erneut über das Schlüsselsymbol in jeder Zeile.",
   "assertOff": "{{where}}: Die ausgeschaltete Assertion „{{assertion}}“ wurde ausgelassen, da nur ein Test seine Bedeutung behalten kann und ein Test sich nicht ausschalten lässt",
-  "tlsKept": "Die TLS-Prüfung war in Postman für {{names}} ausgeschaltet; sie blieb eingeschaltet. Schalten Sie sie im Tab „Optionen“ der Anfrage aus, wenn Sie diesen Hosts vertrauen.",
   "postmanBehavior": "Postman-Einstellungen von „{{name}}“ haben in Gostman keine Entsprechung und wurden ausgelassen: {{settings}}.",
   "partContentType": "Multipart-Textfelder in {{names}} legen einen Content-Type fest, den Gostman nur bei Dateifeldern sendet.",
   "tooManyExamples": "Für {{names}} wurden nur die ersten 20 gespeicherten Beispiele importiert.",

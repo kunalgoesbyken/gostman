@@ -53,7 +53,7 @@ func (c *collector) grpcParts(root string, call grpcCall, request *parts) {
 		c.flag(locales.ImporterProtoMissing, request.name)
 		return
 	}
-	request.grpcProtos = jsonList(files)
+	c.attachProtos(request, files)
 }
 
 func grpcAddress(address string) string {

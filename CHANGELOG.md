@@ -113,6 +113,14 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - AI consent and the skip-preview choice now apply only to the host you agreed to; changing the AI address asks again.
 - Exports from the app and from the command line now use the same placeholder names and the same layout for hidden secrets.
 - The credential check now flags known token formats even when they contain a word such as example or test.
+- Exports now name everything they leave out: gRPC, WebSocket and MCP requests, file bodies, saved examples, sign-in types and header names a format cannot hold, grouped with a count.
+- HAR export now writes bearer, basic and API key sign-in, with secrets as placeholders unless you include secrets.
+- OpenAPI export keeps a second request on the same method and path as another example of the operation, or names it as left out.
+- Bruno export writes request timeout and redirect settings and multipart content types, and no longer writes gRPC and WebSocket requests as broken POST and GET files.
+- A .http export no longer crashes when an environment has an empty variables value.
+- A Bruno file with several method blocks always uses the first and says so; an unreadable auth type on a Bruno or OpenCollection folder is now reported.
+- A backup that had TLS verification turned off now says that it was kept on.
+- Importing very many or very large proto files, Insomnia protos, WSDL operations or scripts is bounded in size and time, with a message when a limit is reached.
 
 ### Changed
 

@@ -55,8 +55,11 @@ func Export(format string, collection workspace.Collection, options Options) ([]
 	var files []File
 	var report Report
 	var err error
+	var left flagSet
 	var problems []workspace.LinkProblem
 	collection.Requests, problems = workspace.ResolveLinks(collection.Requests)
+	collection.Requests = withoutUnwritable(format, collection.Requests, &left)
+	flagUnwrittenParts(format, collection.Requests, &left)
 	if foldersWithoutSettings[format] {
 		var inlined int
 		collection, inlined = inheritedCollection(collection, withInherited)
@@ -66,22 +69,22 @@ func Export(format string, collection workspace.Collection, options Options) ([]
 	case ExportBruno:
 		_, draft := adaptCollection(brunoTarget, collection)
 		adapted, scripts := adaptCollection(brunoTarget.withRequests(brunoRequestPaths(collection, draft.tests)), collection)
-		files, report = exportBruno(adapted, scripts.tests), scripts.report()
+		files, report = exportBruno(adapted, scripts.tests, &left), scripts.report()
 		report.Warnings = append(report.Warnings, brunoOrderWarnings(adapted)...)
 	case ExportOpenAPI:
-		files, err = exportOpenAPI(collection)
+		files, err = exportOpenAPI(collection, &left)
 	case ExportOpenAPIYAML:
-		files, err = exportOpenAPIYAML(collection)
+		files, err = exportOpenAPIYAML(collection, &left)
 	case ExportCurl:
 		var unchecked []string
-		files, unchecked = exportCurl(collection, options)
+		files, unchecked = exportCurl(collection, options, &left)
 		withheld = WithheldWarnings(nil, nil, unchecked)
 	case ExportHAR:
-		files, err = exportHAR(collection)
+		files, err = exportHAR(collection, &left)
 	case ExportHTTP:
-		files = exportHTTP(collection, options)
+		files = exportHTTP(collection, options, &left)
 	case ExportHurl:
-		files = exportHurl(collection)
+		files = exportHurl(collection, &left)
 	default:
 		return nil, "", report, fmt.Errorf("unknown export format %q; choose bruno, openapi, openapi-yaml, curl, har, http or hurl", format)
 	}
@@ -90,6 +93,7 @@ func Export(format string, collection workspace.Collection, options Options) ([]
 	}
 	report.Notes = append(report.Notes, fallbacks.Notes...)
 	report.Warnings = append(report.Warnings, fallbacks.Warnings...)
+	report.Warnings = append(report.Warnings, left.warnings()...)
 	report.Warnings = append(report.Warnings, withheld...)
 	report.Warnings = append(report.Warnings, SkippedLinks(problems)...)
 	report.Warnings = appendCounted(report.Warnings, messageExportDepth, requestsPastDepth(collection), limits.MaxFolderDepth)

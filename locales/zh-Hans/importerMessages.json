@@ -11,7 +11,6 @@
   "secretVariables_other": "机密文件夹变量 {{names}} 已被排除，因为文件夹变量不能标记为机密。请把每个变量添加到环境中，或添加到顶层文件夹“集合设置”的“变量”标签页的集合变量中，并用锁图标将其标记为机密。",
   "referencesDropped_other": "{{names}} 的机密管理器引用已被移除，因为导入的文件可能借此读取你的机密。请用每一行的钥匙图标重新选择连接和路径。",
   "assertOff": "{{where}}：已关闭的断言“{{assertion}}”被排除，因为只有测试才能保留其含义，而测试无法被关闭",
-  "tlsKept": "在 Postman 中为 {{names}} 关闭了 TLS 验证；已保持开启。如果你信任这些主机，请在请求的“设置”标签页中将其关闭。",
   "postmanBehavior": "“{{name}}”的 Postman 设置在 Gostman 中没有对应项，已排除：{{settings}}。",
   "partContentType": "{{names}} 中的 multipart 文本字段设置了 content type，而 Gostman 只会为文件字段发送它。",
   "tooManyExamples": "{{names}} 只导入了前 20 个已保存的示例。",

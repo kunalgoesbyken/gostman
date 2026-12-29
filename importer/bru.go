@@ -42,6 +42,7 @@ type bruEntry struct {
 }
 
 type bruFile struct {
+	order    []string
 	blocks   map[string][]string
 	repeated map[string][][]string
 	top      map[string]string
@@ -78,6 +79,7 @@ func parseBru(source string) (bruFile, error) {
 		body := lines[index+1 : end]
 		if _, seen := file.blocks[name]; !seen {
 			file.blocks[name] = body
+			file.order = append(file.order, name)
 		}
 		file.repeated[name] = append(file.repeated[name], body)
 		index = end

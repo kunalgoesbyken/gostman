@@ -43,26 +43,6 @@ type responseLink struct {
 	supported bool
 }
 
-func mapPlaceholders(text string, transform func(string) string) string {
-	var out strings.Builder
-	for {
-		start := strings.Index(text, variableOpen)
-		if start < 0 {
-			break
-		}
-		end := strings.Index(text[start+len(variableOpen):], variableClose)
-		if end < 0 {
-			break
-		}
-		end += start + len(variableOpen)
-		out.WriteString(text[:start])
-		out.WriteString(transform(strings.TrimSpace(text[start+len(variableOpen) : end])))
-		text = text[end+len(variableClose):]
-	}
-	out.WriteString(text)
-	return out.String()
-}
-
 func (c *collector) httpPlaceholders(text, label string, prompts map[string]bool) string {
 	return mapPlaceholders(text, func(inner string) string {
 		if prompts[inner] {
