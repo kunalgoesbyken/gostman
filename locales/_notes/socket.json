@@ -13,6 +13,7 @@
   "socket.save": "Button that saves the draft message. Short.",
   "socket.saveTitle": "Title of the dialog that asks for a name for a message.",
   "socket.remove": "Accessible label of the button that deletes a saved message.",
+  "socket.copied": "Accessible label of the copy button right after copying.",
   "socket.binary": "Note under a received binary message. {{count}} is the number of bytes.",
   "socket.truncated": "{{shown}} and {{total}} are numbers of characters.",
   "socket.dropped": "{{dropped}} and {{limit}} are numbers of log entries.",
