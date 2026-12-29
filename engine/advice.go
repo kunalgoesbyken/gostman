@@ -62,7 +62,7 @@ func (p Policy) Advised(host string, err error) error {
 		return nil
 	}
 	network := p.network()
-	return &advisedError{advice: network.advice, hasCertificate: network.certificateFor(host) != noCertificate, err: err}
+	return &advisedError{advice: network.advice, hasCertificate: p.certificateFor(host) != noCertificate, err: err}
 }
 
 func adviceFor(err error) (Advice, bool) {

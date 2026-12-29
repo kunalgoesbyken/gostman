@@ -1,0 +1,6 @@
+{
+  "port": 4010,
+  "highestDelayMs": 60000,
+  "highestPercent": 100,
+  "logCapacity": 500
+}

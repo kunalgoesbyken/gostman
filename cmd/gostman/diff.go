@@ -3,9 +3,7 @@ package main
 import (
 	"context"
 	"errors"
-	"flag"
 	"fmt"
-	"io"
 	"os"
 	"time"
 
@@ -25,11 +23,11 @@ type comparing struct {
 
 func parseComparing(arguments []string) (comparing, error) {
 	var parsed comparing
-	flags := flag.NewFlagSet("diff", flag.ContinueOnError)
-	flags.SetOutput(io.Discard)
+	flags := newFlagSet("diff")
 	flags.BoolVar(&parsed.asJSON, "json", false, "")
 	flags.StringVar(&parsed.failOn, "fail-on", diff.FailNone, "")
-	flags.DurationVar(&parsed.timeout, "timeout", diffTimeout, "")
+	parsed.timeout = diffTimeout
+	timeValue(flags, "timeout", &parsed.timeout, time.Second)
 	positional, err := parseInterspersed(flags, arguments)
 	if err != nil {
 		return parsed, err

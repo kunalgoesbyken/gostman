@@ -5,9 +5,12 @@ import { exampleLabel, isBinaryExample, parseExamples } from '../request/example
 import { AUTH_IN_HEADER, AUTH_IN_QUERY, UNTITLED_REQUEST, apiKeyLocation, asText, hasKey, sentRows } from './exportFields'
 import { AUTH_INHERIT } from '../request/inheritance'
 import { GRANT_AUTHORIZATION_CODE, GRANT_PASSWORD } from '../auth/oauth'
+import { PARAM_AUTHORIZE, PARAM_REFRESH, PARAM_TOKEN, PARAM_TOKEN_HEADER, readParams } from '../auth/oauthParams'
 import { readParamRows } from '../request/queryString'
 import { AUTH_API_KEY, AUTH_BASIC, AUTH_BEARER, AUTH_OAUTH2, GRAPHQL_METHOD, normalizeRequest } from '../request/request'
 import { isFileRow, parseRows, ROW_FILE, ROW_TEXT } from '../request/rows'
+import { SCHEME_SEPARATOR } from '../webAddress'
+import { isContentType } from '../request/uploadParts'
 
 const POSTMAN_SCHEMA = 'https://schema.getpostman.com/json/collection/v2.1.0/collection.json'
 
@@ -23,6 +26,25 @@ const POSTMAN_GRANTS = { [GRANT_PASSWORD]: 'password_credentials' }
 const postmanGrant = (config) => (
   config.grant === GRANT_AUTHORIZATION_CODE && config.pkce !== false ? 'authorization_code_with_pkce' : lookup(POSTMAN_GRANTS, config.grant) || config.grant
 )
+
+const SEND_AS_URL = 'request_url'
+const SEND_AS_BODY = 'request_body'
+const SEND_AS_HEADER = 'request_header'
+
+const POSTMAN_PARAM_LISTS = {
+  authRequestParams: { [PARAM_AUTHORIZE]: SEND_AS_URL },
+  tokenRequestParams: { [PARAM_TOKEN]: SEND_AS_BODY, [PARAM_TOKEN_HEADER]: SEND_AS_HEADER },
+  refreshRequestParams: { [PARAM_REFRESH]: SEND_AS_BODY, [PARAM_TOKEN_HEADER]: SEND_AS_HEADER },
+}
+
+function postmanParamLists(config) {
+  const rows = readParams(config).filter((row) => row.key.trim() !== '')
+  const lists = Object.entries(POSTMAN_PARAM_LISTS).map(([name, sendAs]) => [
+    name,
+    rows.filter((row) => sendAs[row.in || PARAM_TOKEN]).map((row) => ({ key: row.key, value: row.value, enabled: row.enabled, send_as: sendAs[row.in || PARAM_TOKEN] })),
+  ])
+  return Object.fromEntries(lists.filter(([, list]) => list.length > 0))
+}
 
 const POSTMAN_AUTH_WRITERS = {
   [AUTH_BASIC]: renamed('', sameNames('username', 'password')),
@@ -47,12 +69,15 @@ const POSTMAN_AUTH_WRITERS = {
     ...renamed('', { authUrl: 'authUrl', accessTokenUrl: 'tokenUrl', clientId: 'clientId', clientSecret: 'clientSecret', scope: 'scope', username: 'username', password: 'password', redirect_uri: 'callbackUrl' })(config),
     grant_type: postmanGrant(config),
     client_authentication: config.credentialsIn === 'body' ? 'body' : AUTH_IN_HEADER,
+    ...(asText(config.resource) && { resource: config.resource }),
+    ...postmanParamLists(config),
   }),
 }
 
-const toPostmanField = ([key, value]) => (
-  typeof value === 'boolean' ? { key, value, type: 'boolean' } : { key, value: asText(value), type: 'string' }
-)
+const toPostmanField = ([key, value]) => {
+  if (Array.isArray(value)) return { key, value, type: 'any' }
+  return typeof value === 'boolean' ? { key, value, type: 'boolean' } : { key, value: asText(value), type: 'string' }
+}
 
 function toPostmanAuth(auth, isScope = false) {
   if (auth?.type === AUTH_INHERIT || (isScope && !auth?.type)) return null
@@ -119,7 +144,7 @@ const placeholderSegment = (name) => `{{${name}}}`
 function withPathVariables(url, rows) {
   const [address, ...rest] = url.split('?')
   const segments = address.split('/')
-  const firstPathSegment = address.includes('://') ? 3 : 1
+  const firstPathSegment = address.includes(SCHEME_SEPARATOR) ? 3 : 1
   const pathSegments = new Set(segments.slice(firstPathSegment))
   const variables = rows.filter((row) => pathSegments.has(placeholderSegment(row.key)))
   const named = new Map(variables.map((row) => [placeholderSegment(row.key), `:${row.key}`]))
@@ -130,7 +155,7 @@ function withPathVariables(url, rows) {
 function toPostmanUrl(request) {
   const { url, variables } = withPathVariables(request.url, sentRows(request.vars))
   const address = url.split(/[?#]/)[0]
-  const schemeEnd = address.indexOf('://')
+  const schemeEnd = address.indexOf(SCHEME_SEPARATOR)
   const [host, ...path] = (schemeEnd === -1 ? address : address.slice(schemeEnd + 3)).split('/')
   return {
     raw: url,
@@ -142,15 +167,13 @@ function toPostmanUrl(request) {
   }
 }
 
-const hasContentType = (headers) => headers.some((header) => header.key.toLowerCase() === 'content-type')
-
 const toPostmanResponse = (originalRequest) => (example) => {
   const header = example.headers.map(({ key, value }) => ({ key, value }))
   return {
     name: exampleLabel(example),
     originalRequest,
     code: example.status,
-    header: example.contentType && !hasContentType(header) ? [...header, { key: 'Content-Type', value: example.contentType }] : header,
+    header: example.contentType && !header.some(isContentType) ? [...header, { key: 'Content-Type', value: example.contentType }] : header,
     body: isBinaryExample(example) ? '' : example.body,
   }
 }

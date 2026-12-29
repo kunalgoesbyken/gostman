@@ -1,6 +1,6 @@
 {
   "openapiResponseKeys": "Queste chiavi di risposta non sono un codice di stato (tre cifre, da 1XX a 5XX o default) e sono state escluse: {{names}}.",
-  "scripts": "Gli script sono stati conservati in {{names}}. Leggili prima di eseguirli.",
+  "scripts": "Ci sono script in {{names}}. Leggili prima di eseguirli.",
   "foreignCalls": "Gli script in {{names}} chiamano ancora funzioni pm.*, bru.* o insomnia.* che Gostman non può tradurre. Riscrivili prima di eseguirli.",
   "oauth": "Le impostazioni OAuth 2 sono state importate per {{names}} senza token. Autorizza di nuovo prima di inviare.",
   "authDropped": "Il tipo di autenticazione di {{names}} non è supportato ed è stato escluso.",
@@ -15,7 +15,6 @@
   "referencesDropped_many": "I riferimenti al gestore di segreti di {{names}} sono stati rimossi, perché un file importato potrebbe usarli per leggere i tuoi segreti. Scegli di nuovo la connessione e il percorso con l'icona della chiave su ogni riga.",
   "referencesDropped_other": "I riferimenti al gestore di segreti di {{names}} sono stati rimossi, perché un file importato potrebbe usarli per leggere i tuoi segreti. Scegli di nuovo la connessione e il percorso con l'icona della chiave su ogni riga.",
   "assertOff": "{{where}}: l'asserzione disattivata \"{{assertion}}\" è stata esclusa, perché solo un test può conservarne il significato e un test non può essere disattivato",
-  "tlsKept": "La verifica TLS era disattivata in Postman per {{names}}; è stata mantenuta attiva. Disattivala nella scheda Impostazioni della richiesta se ti fidi di questi host.",
   "postmanBehavior": "Le impostazioni di Postman di \"{{name}}\" non hanno un equivalente in Gostman e sono state escluse: {{settings}}.",
   "partContentType": "I campi di testo multipart in {{names}} impostano un tipo di contenuto, che Gostman invia solo per i campi file.",
   "tooManyExamples": "Per {{names}} sono stati importati solo i primi 20 esempi salvati.",
@@ -96,7 +95,6 @@
   "unitTestTarget": "Lo unit test \"{{suite}}\" / \"{{name}}\" non ha alcuna richiesta nell'importazione ed è stato escluso.",
   "bufReflection": "{{names}} carica i suoi servizi da un registro di schemi Buf, cosa che Gostman non fa; aggiungi i file .proto oppure usa la server reflection.",
   "socketIoArguments": "{{names}} ha messaggi Socket.IO con più di un argomento. Gostman invia un solo argomento, quindi è stato conservato solo il primo.",
-  "oauthAudience": "{{names}} imposta un'audience OAuth 2.0, che Gostman non invia. Aggiungila come parametro della richiesta del token sul tuo provider, se ne ha bisogno.",
   "andMore_one": "{{names}} e altri {{count}}",
   "andMore_many": "{{names}} e altri {{count}}",
   "andMore_other": "{{names}} e altri {{count}}",

@@ -1,7 +1,7 @@
 {
   "welcome": {
     "title": "Benvenuto in Gostman",
-    "intro": "Nessun account necessario. Nulla lascia questo dispositivo finché non invii una richiesta.",
+    "intro": "Nessun account necessario. Le tue richieste e raccolte restano su questo dispositivo finché non invii una richiesta.",
     "dismiss": "Chiudi il benvenuto",
     "skip": "Salta",
     "commandTitle": "Mostra il benvenuto",

@@ -10,7 +10,7 @@ import { KIND_CANCELED, errorMessage } from './errors'
 import { PROVIDERS, providerById } from './providers'
 import { ReplyError } from './reply'
 import {
-  DEFAULT_AI_SETTINGS, forgetAiSettings, isAiEnabled, isConfigured, isInlineCompletionOn, loadAiSettings, providerConfig, saveAiSettings,
+  DEFAULT_AI_SETTINGS, forgetAiSettings, isAiEnabled, isConfigured, isInlineCompletionOn, loadAiSettings, providerConfig, saveAiSettings, skipsPreview, withConsent,
 } from './settings'
 import { SECTION_AI, selectPreferencesSection } from '../appearance/preferencesSection'
 import { SCRIPT_POST, taskById } from './tasks'
@@ -93,7 +93,9 @@ export function createAiActions(backend, { importData, openapi }) {
   }
 
   const saveSettings = (changes) => {
-    const settings = { ...state().settings, ...changes }
+    const before = state().settings
+    const merged = { ...before, ...changes }
+    const settings = 'consented' in changes ? withConsent(merged, before) : merged
     saveAiSettings(settings)
     patch({ settings })
   }
@@ -147,7 +149,7 @@ export function createAiActions(backend, { importData, openapi }) {
     }
     patchDialog({ preview, stage: STAGE_PREVIEW })
     const current = state().dialog
-    if (current?.preview === preview && state().settings.skipPreview[task.id]) await run(current, source)
+    if (current?.preview === preview && skipsPreview(state().settings, task.id)) await run(current, source)
   }
 
   const confirmPreview = async (skipNextTime) => {

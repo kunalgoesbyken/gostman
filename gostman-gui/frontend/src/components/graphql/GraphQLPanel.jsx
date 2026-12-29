@@ -1,10 +1,10 @@
 import { useMemo, useState } from "react"
 import { ChevronDown, ChevronRight, Network } from "lucide-react"
-import { parse, print } from "graphql"
+import { parse } from "graphql"
 import { Button } from "../ui/button"
 import { EmptyState } from "../ui/emptyState"
 import { Input } from "../ui/input"
-import { Notice, Panel, PanelBody, ResizablePane, SIDE_PANE, SectionLabel, Toolbar } from "../ui/panel"
+import { Panel, PanelBody, ResizablePane, SIDE_PANE, SectionLabel, Toolbar } from "../ui/panel"
 import { FailureNotice } from "../response/BlockedNotice"
 import { EDGE_START } from "../../hooks/usePaneResize"
 import { GRAPHQL_SCHEMA_PANE } from "../../lib/shell/layout"
@@ -12,16 +12,17 @@ import { Textarea } from "../ui/textarea"
 import { SkeletonLines } from "../ui/skeleton"
 import { GraphQLBuilder } from "./GraphQLBuilder"
 import { isPlainObject } from "../../lib/dataUtils"
+import { hasComments, prettifyQuery } from "../../lib/graphql/graphqlDocument"
+import { useAppStore } from "../../store/appStore"
 import { BUILDER_TEXT } from "../../lib/graphql/graphqlBuilderText"
 import { GRAPHQL_METHOD } from "../../lib/request/request"
 import { GRAPHQL_TEXT as TEXT } from "../../lib/graphql/graphqlText"
-import { parseVariableMap, substitutePlaceholders } from "../../lib/variables/placeholders"
+import { NO_VARIABLES, parseVariableMap, substitutePlaceholders } from "../../lib/variables/placeholders"
 import { cn } from "../../lib/utils"
 import { RowButton } from "../ui/interactive"
 
 const EMPTY_VARIABLES = ["", "{}"]
 const SHOWN_TYPE_LIMIT = 100
-const NO_VARIABLES = new Map()
 const EDITOR_FIELD = "rounded-none border-0 px-3"
 const INVALID_FIELD = "ring-1 ring-inset ring-destructive"
 const PANE_SCHEMA = "schema"
@@ -198,6 +199,7 @@ function VariablesSection({ variables, problem, onChange }) {
 export function GraphQLPanel({ query, variables, environment, schema, method, onQueryChange, onVariablesChange, onUseGraphQL, onLoadSchema }) {
   const [pane, setPane] = useState("")
   const [prettifyError, setPrettifyError] = useState("")
+  const showConfirm = useAppStore((state) => state.showConfirm)
 
   const values = useMemo(() => parseVariableMap(environment) || NO_VARIABLES, [environment])
   const syntaxError = useMemo(() => querySyntaxError(substitutePlaceholders(query, values)), [query, values])
@@ -212,14 +214,20 @@ export function GraphQLPanel({ query, variables, environment, schema, method, on
 
   const togglePane = (name) => setPane(pane === name ? "" : name)
 
-  const applyBuilderChange = (result) => {
+  const replaceQuery = (apply, message, confirmText) => {
+    if (hasComments(query)) showConfirm(TEXT.removeCommentsTitle, message, apply, null, "default", confirmText)
+    else apply()
+  }
+
+  const applyBuilderChange = (result) => replaceQuery(() => {
     handleQueryChange(result.query)
     if (result.variables !== variables) onVariablesChange(result.variables)
-  }
+  }, TEXT.builderCommentsMessage, TEXT.builderCommentsConfirm)
 
   const prettify = () => {
     try {
-      handleQueryChange(print(parse(query)))
+      const pretty = prettifyQuery(query)
+      replaceQuery(() => handleQueryChange(pretty), TEXT.prettifyCommentsMessage, TEXT.prettify)
     } catch (error) {
       setPrettifyError(TEXT.cannotPrettify(describeSyntaxError(error)))
     }

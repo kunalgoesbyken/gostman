@@ -1,8 +1,8 @@
 import { isDesktopApp } from '../shell/platform'
+import { webUrl } from '../webAddress'
 import { createStoredState } from './storage'
 
 const STORAGE_KEY = 'gostman.relay'
-const WEB_PROTOCOLS = ['http:', 'https:']
 
 export const RELAY_HOSTED = 'hosted'
 export const RELAY_LOCAL = 'local'
@@ -24,12 +24,8 @@ export class RelayUnreachableError extends RelayError {
 }
 
 export function relayOrigin(address) {
-  try {
-    const parsed = new URL(address.trim())
-    return WEB_PROTOCOLS.includes(parsed.protocol) && parsed.hostname ? parsed.origin : ''
-  } catch {
-    return ''
-  }
+  const parsed = webUrl(address.trim())
+  return parsed?.hostname ? parsed.origin : ''
 }
 
 export const useRelayStore = createStoredState(STORAGE_KEY, (source) => ({

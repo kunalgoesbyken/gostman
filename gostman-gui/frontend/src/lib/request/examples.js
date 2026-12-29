@@ -1,13 +1,13 @@
-import { base64ByteLength } from '../base64'
+import IMPORT_LIMITS from '../../../../../importer/limits.json'
+import { ENCODING_BASE64, ENCODING_UTF8, base64ByteLength } from '../base64'
 import { isPlainObject, parseJSON, stringOr } from '../dataUtils'
 import { formatBytes } from '../byteSize'
 import { EXAMPLES_TEXT } from './examplesText'
+import { MEGABYTE, utf8ByteLength } from '../byteUnits'
 
-export const MAX_EXAMPLES = 20
-const MAX_BODY_BYTES = 2 * 1024 * 1024
-const MAX_NAME_LENGTH = 120
-const ENCODING_BASE64 = 'base64'
-export const ENCODING_UTF8 = 'utf8'
+export const { maxExamples: MAX_EXAMPLES } = IMPORT_LIMITS
+const MAX_BODY_BYTES = 2 * MEGABYTE
+const { maxExampleNameChars: MAX_NAME_LENGTH } = IMPORT_LIMITS
 const DEFAULT_STATUS = 200
 const UNSAVED_HEADERS = ['set-cookie', 'authorization', 'proxy-authenticate', 'www-authenticate']
 
@@ -39,12 +39,12 @@ export const serializeExamples = (examples) => (examples.length > 0 ? JSON.strin
 
 export const sanitizeExamples = (json) => serializeExamples(parseExamples(json).slice(0, MAX_EXAMPLES))
 
-export const canSaveAsExample = (response) => Boolean(response) && !response.error && !response.protocol
+export const canSaveAsExample = (response) => Boolean(response) && !response.error && !response.incomplete && !response.protocol
 
 export const isBinaryExample = (example) => example.bodyEncoding === ENCODING_BASE64
 
 export const exampleSize = (example) => (
-  isBinaryExample(example) ? base64ByteLength(example.body) : new TextEncoder().encode(example.body).length
+  isBinaryExample(example) ? base64ByteLength(example.body) : utf8ByteLength(example.body)
 )
 
 const namesStatus = (example) => example.name === String(example.status) || example.name.startsWith(`${example.status} `)

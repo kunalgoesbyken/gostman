@@ -18,7 +18,7 @@
     "abortMerge": "Abortar merge",
     "notInstalled": "O Git não está instalado",
     "noFolder": "O Git funciona em espaços de trabalho de pasta",
-    "noFolderHint": "Abra ou salve a coleção em uma pasta primeiro, ou clone um repositório, pelo menu de armazenamento no cabeçalho.",
+    "noFolderHint": "Abra ou salve a coleção em uma pasta primeiro, ou clone um repositório, pelo menu do espaço de trabalho no cabeçalho.",
     "cannotUseFolder": "O Git não pode usar esta pasta",
     "noRepository": "Esta pasta não é um repositório Git",
     "noRepositoryHint": "Inicialize um para acompanhar alterações, fazer commits e sincronizar sua coleção.",

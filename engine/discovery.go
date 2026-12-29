@@ -97,11 +97,11 @@ func fetchMetadata(ctx context.Context, address string, query DiscoveryQuery, po
 	response := Send(ctx, Request{
 		Method:  http.MethodGet,
 		URL:     address,
-		Headers: encodeRows([]row{field("Accept", contentTypeJSON)}),
+		Headers: encodeRows([]row{field("Accept", ContentTypeJSON)}),
 		Options: Options{TimeoutMs: query.Options.TimeoutMs, InsecureTLS: query.Options.InsecureTLS, InsecureServer: query.Options.InsecureServer, Proxy: query.Options.Proxy},
 	}, policy)
-	if response.Error != "" {
-		return providerMetadata{}, &refusedMetadata{message: fmt.Sprintf("%s: %s", address, response.Body), said: response.blockedMessage()}
+	if problem, failed := response.problem(); failed {
+		return providerMetadata{}, &refusedMetadata{message: fmt.Sprintf("%s: %s", address, problem), said: response.blockedMessage()}
 	}
 	var metadata providerMetadata
 	if response.StatusCode != http.StatusOK || json.Unmarshal([]byte(response.Body), &metadata) != nil {

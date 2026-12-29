@@ -48,7 +48,7 @@
     "includeSecrets": "Dołącz dane uwierzytelniające",
     "secretsNote": "Hasła, tokeny oraz nagłówki i zmienne o nazwach sekretów są zastępowane symbolami zastępczymi {{placeholder}}.",
     "secretsWarning": "Dane uwierzytelniające są zapisywane w pliku jako zwykły tekst.",
-    "variableSecretsNote": "Zmienne o nazwach przypominających hasło, token lub klucz są eksportowane bez wartości.",
+    "variableSecretsNote": "Zmienne oznaczone jako sekretne lub o nazwie i wartości przypominających dane uwierzytelniające, takie jak hasło, token lub klucz, są eksportowane bez wartości.",
     "saveFile": "Zapisz plik",
     "formatLabel": "Format eksportu",
     "previewLabel": "Podgląd eksportu",
@@ -124,7 +124,7 @@
     }
   },
   "transfer": {
-    "title": "Import i eksport",
+    "title": "Import, eksport i udostępnianie",
     "tabsLabel": "Import lub eksport",
     "tabs": {
       "import": "Import",

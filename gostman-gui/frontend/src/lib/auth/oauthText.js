@@ -9,6 +9,7 @@ const text = messages('oauth', english, (t) => ({
       deviceUrlPlaceholder: 'https://provider.example.com/device/code',
       tokenUrlPlaceholder: 'https://provider.example.com/token',
       scopePlaceholder: 'read write',
+      resourcePlaceholder: 'https://api.example.com',
       headerPrefixPlaceholder: 'Bearer',
       callbackTitle: (url) => t('oauth.fields.callbackTitle', { url }),
     },
@@ -16,6 +17,7 @@ const text = messages('oauth', english, (t) => ({
     expires: (expiry) => t('oauth.expires', { expiry }),
     expired: (expiry) => t('oauth.expired', { expiry }),
     expiredImplicit: (expiry) => t('oauth.expiredImplicit', { expiry }),
+    signInEnded: (reason) => t('oauth.signInEnded', { reason }),
     popup: {
       refused: (reason) => t('oauth.popup.refused', { reason }),
       wrongIssuer: (received, expected) => t('oauth.popup.wrongIssuer', { received, expected }),

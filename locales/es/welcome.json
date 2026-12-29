@@ -1,7 +1,7 @@
 {
   "welcome": {
     "title": "Te damos la bienvenida a Gostman",
-    "intro": "No necesitas una cuenta. Nada sale de este dispositivo hasta que envías una solicitud.",
+    "intro": "No necesitas una cuenta. Tus solicitudes y colecciones se quedan en este dispositivo hasta que envías una solicitud.",
     "dismiss": "Cerrar la bienvenida",
     "skip": "Omitir",
     "commandTitle": "Mostrar bienvenida",

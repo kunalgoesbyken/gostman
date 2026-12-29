@@ -1,9 +1,14 @@
 package importer
 
 import (
+	"context"
+	"slices"
 	"strings"
+	"time"
 
 	"github.com/kunalgoesbyken/gostman/locales"
+	"github.com/kunalgoesbyken/gostman/loopback"
+	"github.com/kunalgoesbyken/gostman/workspace"
 )
 
 const (
@@ -25,46 +30,140 @@ type scriptTally struct {
 	checks     int
 }
 
+type peelKind int
+
+const (
+	peelNone peelKind = iota
+	peelHeader
+	peelRestore
+)
+
+func peeler(d *dialect, kind peelKind) scriptPeel {
+	target := exportedTarget(d)
+	switch kind {
+	case peelHeader:
+		return func(_ context.Context, source string) (string, []extractor, []assertion) {
+			source, _ = withoutExportHeader(target, source)
+			return source, nil, nil
+		}
+	case peelRestore:
+		return func(ctx context.Context, source string) (string, []extractor, []assertion) {
+			source, _ = withoutExportHeader(target, source)
+			checkBudget(ctx)
+			source, rules := withoutExtractLines(target, source)
+			checkBudget(ctx)
+			source, rows := withoutCheckTests(ctx, target, source)
+			return source, rules, rows
+		}
+	}
+	return nil
+}
+
 func (c *collector) translateScript(d *dialect, label locales.Message, stage, source string) string {
-	source, _ = withoutExportHeader(exportedTarget(d), source)
-	return c.translateStripped(d, label, stage, source)
+	return c.translatedScript(d, label, stage, source, peelHeader).text
 }
 
 func (c *collector) translateAfterScript(d *dialect, label locales.Message, stage, source string) (string, []extractor, []assertion) {
-	target := exportedTarget(d)
-	source, _ = withoutExportHeader(target, source)
-	source, rules := withoutExtractLines(target, source)
-	source, rows := withoutCheckTests(target, source)
-	return c.translateStripped(d, label, stage, source), rules, rows
+	translation := c.translatedScript(d, label, stage, source, peelRestore)
+	return translation.text, translation.rules, translation.rows
 }
 
 func (c *collector) translateStripped(d *dialect, label locales.Message, stage, source string) string {
+	return c.translatedScript(d, label, stage, source, peelNone).text
+}
+
+func (c *collector) translatedScript(d *dialect, label locales.Message, stage, source string, peel peelKind) scriptTranslation {
 	if strings.TrimSpace(source) == "" {
-		return source
+		return scriptTranslation{text: source}
 	}
-	translation := c.translated(d, source)
+	translation := c.translated(d, source, peel)
 	c.scripts.translated += translation.translated
 	c.scripts.failed += translation.failed
 	c.reportNotes(d, label, stage, translation.notes)
-	return translation.text
+	c.rememberHosts(label, translation.hosts)
+	return translation
+}
+
+type scriptHost struct {
+	host   string
+	places []string
+}
+
+func (c *collector) rememberHosts(label locales.Message, hosts []string) {
+	for _, host := range hosts {
+		index := slices.IndexFunc(c.scriptHosts, func(known scriptHost) bool { return known.host == host })
+		if index < 0 {
+			c.scriptHosts = append(c.scriptHosts, scriptHost{host: host})
+			index = len(c.scriptHosts) - 1
+		}
+		c.scriptHosts[index].places = appendUnique(c.scriptHosts[index].places, label.String())
+	}
+}
+
+func (c *collector) noteScriptHosts() {
+	if len(c.scriptHosts) == 0 {
+		return
+	}
+	collection, err := c.Result.Collection()
+	if err != nil {
+		return
+	}
+	known := strings.ToLower(collectionAddressText(collection))
+	for _, called := range c.scriptHosts {
+		if !loopback.IsName(called.host) && !strings.Contains(known, called.host) {
+			c.warn(RemarkScripts, locales.New(locales.ImporterScriptSendHost, locales.Params{"host": called.host, "names": locales.Unit(called.places)}))
+		}
+	}
+}
+
+func collectionAddressText(collection workspace.Collection) string {
+	texts := collectionVariableSources(collection)
+	for _, folder := range collection.Folders {
+		texts = append(texts, folder.CollectionVariables)
+	}
+	for _, request := range collection.Requests {
+		texts = append(texts, request.URL, request.Auth.OAuth2.TokenURL, request.Auth.OAuth2.AuthURL)
+	}
+	return strings.Join(texts, "\n")
 }
 
 type translationKey struct {
 	dialect *dialect
 	source  string
+	peel    peelKind
 }
 
-func (c *collector) translated(d *dialect, source string) scriptTranslation {
-	key := translationKey{dialect: d, source: source}
+func (c *collector) translated(d *dialect, source string, peel peelKind) scriptTranslation {
+	key := translationKey{dialect: d, source: source, peel: peel}
 	if held, ok := c.translations[key]; ok {
 		return held
 	}
-	translation := translateSource(d, source)
+	if c.overBudget() {
+		return scriptTranslation{text: source}
+	}
+	defer c.charge(time.Now())
+	translation := translatePeeled(d, source, peeler(d, peel))
+	translation.rules, translation.rows = slices.Clip(translation.rules), slices.Clip(translation.rows)
 	if c.translations == nil {
 		c.translations = map[translationKey]scriptTranslation{}
 	}
 	c.translations[key] = translation
 	return translation
+}
+
+func (c *collector) overBudget() bool {
+	if c.scriptTime < importBudget {
+		return false
+	}
+	if !c.budgetSaid {
+		c.budgetSaid = true
+		c.warn(RemarkScripts, locales.New(locales.ImporterScriptBudget, locales.Params{"seconds": int(importBudget / time.Second)}))
+	}
+	return true
+}
+
+func (c *collector) charge(since time.Time) {
+	c.scriptTime += time.Since(since)
 }
 
 func stageName(listen string) string {

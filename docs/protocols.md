@@ -6,7 +6,7 @@ Every protocol uses the same request bar, variables, environments, auth and save
 
 ## REST and HTTP
 
-The protocol list in the request bar, left of the address, picks the protocol: HTTP, GraphQL, gRPC, WebSocket, Server-Sent Events, Socket.IO, MQTT, SOAP, MCP, SignalR, TCP or UDP. For HTTP, Server-Sent Events and SOAP the method list next to it offers GET, POST, PUT, DELETE, PATCH, HEAD and OPTIONS. A request that arrives with another method, for example from an import, keeps that method in the list.
+The protocol list in the request bar, left of the address, picks the protocol: HTTP, GraphQL, gRPC, WebSocket, Server-Sent Events, Socket.IO, MQTT, SOAP, MCP, SignalR, TCP or UDP. For HTTP, Server-Sent Events and SOAP the method list next to it offers GET, POST, PUT, DELETE, PATCH, HEAD, OPTIONS and QUERY. A request that arrives with another method, for example from an import, keeps that method in the list.
 
 - Type a URL in the bar, or paste a curl command into it to turn the command into a request.
 - Use `{{name}}` placeholders for variables from the active environment.

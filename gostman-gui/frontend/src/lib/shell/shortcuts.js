@@ -76,6 +76,7 @@ const SHORTCUTS = [
   labelled('openPreferences', { group: 'General', mod: true, key: ',', web: false }),
   labelled('newRequest', { group: 'Request', mod: true, key: 'n', web: { alt: true, key: 'n' } }),
   labelled('saveRequest', { group: 'Request', mod: true, key: 's' }),
+  labelled('saveAll', { group: 'Request', mod: true, shift: true, key: 's' }),
   labelled('sendRequest', { group: 'Request', mod: true, key: 'enter' }),
   labelled('cancelRequest', { group: 'Request', key: 'escape' }),
   labelled('closeTab', { group: 'Tabs', mod: true, key: 'w', web: { alt: true, key: 'w' } }),

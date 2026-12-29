@@ -11,8 +11,8 @@
     "goToLine": "Ir para a linha {{line}}",
     "noBody": "Sem corpo",
     "noBodyDescription": "Esta requisição é enviada sem corpo.",
-    "natsSocket": "Uma requisição NATS envia o corpo para o assunto no endereço e mostra a primeira resposta. Adicione ?mode=publish para enviar sem esperar resposta, ou ?mode=subscribe para esperar a primeira mensagem no assunto. Coloque um token ou usuário:senha antes do host. Somente o aplicativo desktop as envia.",
-    "rawSocket": "Requisições TCP e UDP enviam o corpo como bytes: texto como escrito, ou dígitos hexadecimais como 48 65 6c 6c 6f. A resposta é lida até o servidor fechar a conexão ou o tempo limite passar; UDP espera um datagrama. Somente o aplicativo desktop as envia.",
+    "natsSocket": "Uma requisição NATS envia o corpo para o assunto no endereço e mostra a primeira resposta. Adicione ?mode=publish para enviar sem esperar resposta, ou ?mode=subscribe para esperar a primeira mensagem no assunto. Coloque um token ou usuário:senha antes do host. O aplicativo desktop as envia de uma pasta confiável, e a linha de comando as envia com --allow-sockets. O aplicativo web não as envia.",
+    "rawSocket": "Requisições TCP e UDP enviam o corpo como bytes: texto como escrito, ou dígitos hexadecimais como 48 65 6c 6c 6f. A resposta é lida até o servidor fechar a conexão ou o tempo limite passar; UDP espera um datagrama. O aplicativo desktop as envia de uma pasta confiável, e a linha de comando as envia com --allow-sockets. O aplicativo web não as envia.",
     "multipartOnGet": "Requisições GET raramente têm corpo, e muitos servidores o ignoram. Mude o método para POST ou PUT se isto deve ser enviado.",
     "replacedByGraphQL": "O método é GRAPHQL, então o corpo é montado a partir da aba GraphQL e este não é enviado.",
     "encoder": {

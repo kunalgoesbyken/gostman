@@ -5,8 +5,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"html"
+	"math/big"
 	"sort"
-	"strconv"
 	"strings"
 
 	"github.com/kunalgoesbyken/gostman/engine"
@@ -100,11 +100,11 @@ func (w *walker) value(n node, depth int) (any, bool) {
 	if depth > maxExampleDepth || w.nodes > maxExampleNodes {
 		return nil, false
 	}
-	m, d, _ := w.l.resolved(n)
+	resolved := w.l.resolvedSchema(n)
+	m, d, id := resolved.m, resolved.d, resolved.id
 	if m == nil {
 		return nil, false
 	}
-	id := identity(m)
 	if w.stack[id] {
 		return nil, false
 	}
@@ -221,7 +221,7 @@ func (w *walker) merged(m map[string]any, parts []any, here func(any) node, dept
 }
 
 func (w *walker) skipped(property node) bool {
-	m, _, _ := w.l.resolved(property)
+	m := w.l.resolvedSchema(property).m
 	if w.mode == forRequest {
 		return jsonvalue.AsBool(m["readOnly"])
 	}
@@ -303,19 +303,60 @@ func stringExample(m map[string]any) string {
 }
 
 func numberExample(m map[string]any, integer bool) any {
-	value, ok := m["minimum"].(float64)
-	if !ok {
-		value = 0
-		if m["maximum"] != nil {
-			if maximum, isNumber := m["maximum"].(float64); isNumber && maximum < 0 {
-				value = maximum
+	lower, hasLower := LowerBound(m)
+	upper, hasUpper := UpperBound(m)
+	value := new(big.Rat)
+	switch {
+	case hasLower:
+		value = exactNumber(lower.Value)
+		if lower.Exclusive {
+			value = aboveExclusive(value, upper, hasUpper, integer)
+		}
+	case hasUpper:
+		if limit := exactNumber(upper.Value); limit.Sign() < 0 || limit.Sign() == 0 && upper.Exclusive {
+			value = limit
+			if upper.Exclusive {
+				value = new(big.Rat).Sub(limit, big.NewRat(1, 1))
 			}
 		}
 	}
 	if integer {
-		return int64(value)
+		return wholeNumber(value, hasLower)
 	}
-	return value
+	approximate, _ := value.Float64()
+	return approximate
+}
+
+func exactNumber(value any) *big.Rat {
+	exact, _ := Number(value)
+	return exact
+}
+
+func aboveExclusive(limit *big.Rat, upper Bound, hasUpper, integer bool) *big.Rat {
+	if integer {
+		return new(big.Rat).SetInt(new(big.Int).Add(floor(limit), big.NewInt(1)))
+	}
+	next := new(big.Rat).Add(limit, big.NewRat(1, 1))
+	if hasUpper && next.Cmp(exactNumber(upper.Value)) >= 0 {
+		return new(big.Rat).Quo(new(big.Rat).Add(limit, exactNumber(upper.Value)), big.NewRat(2, 1))
+	}
+	return next
+}
+
+func floor(value *big.Rat) *big.Int {
+	return new(big.Int).Div(value.Num(), value.Denom())
+}
+
+func wholeNumber(value *big.Rat, roundUp bool) any {
+	whole := floor(value)
+	if roundUp && !value.IsInt() {
+		whole.Add(whole, big.NewInt(1))
+	}
+	if whole.IsInt64() {
+		return whole.Int64()
+	}
+	approximate, _ := new(big.Rat).SetInt(whole).Float64()
+	return approximate
 }
 
 func xmlText(name string, value any, indent int) string {
@@ -355,14 +396,15 @@ func scalarText(value any) string {
 		return ""
 	case string:
 		return typed
-	case float64:
-		return strconv.FormatFloat(typed, 'f', -1, 64)
 	case *ordered, map[string]any, []any:
 		compact, err := marshalPlain(typed)
 		if err != nil {
 			return ""
 		}
 		return string(compact)
+	}
+	if text, isNumber := NumberText(value); isNumber {
+		return text
 	}
 	return fmt.Sprint(value)
 }

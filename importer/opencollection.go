@@ -36,7 +36,7 @@ func (c *collector) readOpenTree(doc document, root string) {
 		ids, translation := runTargets(paths)
 		ctx := treeContext{root: root, dialect: translation, ids: ids}
 		since := c.mark()
-		rootID := c.addScopedFolder(name, "", c.collectionScope(c.openScope(ctx, data, placeLabel(labelCollection, name))))
+		rootID := c.addScopedFolder(name, "", c.collectionScope(c.openScope(ctx, data, name, placeLabel(labelCollection, name))))
 		c.openItems(ctx, list(data["items"]), rootID, "", 0)
 		var drafts []environmentDraft
 		for _, environment := range objects(data["environments"]) {
@@ -57,7 +57,7 @@ func sortedItems(items []any) []map[string]any {
 }
 
 func openPaths(items []any, prefix string, depth int) []requestPath {
-	if depth >= maxFolderDepth {
+	if depth >= limits.MaxFolderDepth {
 		return nil
 	}
 	var paths []requestPath
@@ -74,7 +74,7 @@ func openPaths(items []any, prefix string, depth int) []requestPath {
 }
 
 func (c *collector) openItems(ctx treeContext, items []any, folderID, prefix string, depth int) {
-	if depth >= maxFolderDepth {
+	if depth >= limits.MaxFolderDepth {
 		c.warnDepth()
 		return
 	}
@@ -82,7 +82,7 @@ func (c *collector) openItems(ctx treeContext, items []any, folderID, prefix str
 		info := object(item["info"])
 		name := cleanName(text(info["name"]), untitledRequest)
 		if text(info["type"]) == itemFolder {
-			id := c.addScopedFolder(text(info["name"]), folderID, c.openScope(ctx, item, placeLabel(labelFolder, name)))
+			id := c.addScopedFolder(text(info["name"]), folderID, c.openScope(ctx, item, name, placeLabel(labelFolder, name)))
 			c.openItems(ctx, list(item["items"]), id, path.Join(prefix, name), depth+1)
 			continue
 		}
@@ -90,15 +90,14 @@ func (c *collector) openItems(ctx treeContext, items []any, folderID, prefix str
 	}
 }
 
-func (c *collector) openScope(ctx treeContext, item map[string]any, label locales.Message) scope {
+func (c *collector) openScope(ctx treeContext, item map[string]any, name string, label locales.Message) scope {
 	inherited := scope{description: describedText(item["docs"])}
 	described := object(item["request"])
 	inherited.headers = openRows(described["headers"])
 	inherited.vars = openRows(described["variables"])
-	if auth := described["auth"]; auth != nil {
-		if converted, ok := c.openAuth(auth); ok {
-			inherited.auth = &converted
-		}
+	if auth := described["auth"]; auth != nil && text(auth) != engine.AuthInherit {
+		converted, supported := c.openAuth(auth, name)
+		inherited.auth = c.checkedAuth(name, converted, supported)
 	}
 	inherited.pre, inherited.post = c.openScripts(ctx.dialect, append(objects(described["scripts"]), runtimeScripts(item)...), label)
 	return inherited
@@ -179,7 +178,7 @@ func (c *collector) openRequest(ctx treeContext, name, location string, item map
 		return
 	}
 	if auth := described["auth"]; text(auth) != engine.AuthInherit {
-		converted, supported := c.openAuth(auth)
+		converted, supported := c.openAuth(auth, name)
 		request.auth = c.checkedAuth(name, converted, supported)
 	}
 	c.build(request, folderID)
@@ -294,7 +293,7 @@ func (c *collector) openExtractors(name string, actions any) string {
 	return jsonList(extractors)
 }
 
-func (c *collector) openAuth(value any) (engine.Auth, bool) {
+func (c *collector) openAuth(value any, label string) (engine.Auth, bool) {
 	auth := object(value)
 	kind := text(auth["type"])
 	if auth == nil {
@@ -315,12 +314,12 @@ func (c *collector) openAuth(value any) (engine.Auth, bool) {
 	case engine.AuthAWSV4:
 		return awsAuth(field("accessKeyId"), field("secretAccessKey"), field("sessionToken"), field("region"), field("service")), true
 	case engine.AuthOAuth2:
-		return openOAuth2(auth)
+		return c.openOAuth2(auth, label)
 	}
 	return engine.Auth{}, false
 }
 
-func openOAuth2(auth map[string]any) (engine.Auth, bool) {
+func (c *collector) openOAuth2(auth map[string]any, label string) (engine.Auth, bool) {
 	credentials := object(auth["credentials"])
 	owner := object(auth["resourceOwner"])
 	grant := text(auth["flow"])
@@ -329,12 +328,15 @@ func openOAuth2(auth map[string]any) (engine.Auth, bool) {
 	}
 	pkce := object(auth["pkce"])
 	token := object(auth["tokenConfig"])
+	params := openParams(auth)
+	c.flagDroppedParams(params, label)
 	return oauth2Auth(oauth2Fields{
 		Grant: grant, AuthURL: text(auth["authorizationUrl"]), TokenURL: text(auth["accessTokenUrl"]),
 		ClientID: text(credentials["clientId"]), ClientSecret: text(credentials["clientSecret"]), Scope: text(auth["scope"]),
 		Username: text(owner["username"]), Password: text(owner["password"]), CallbackURL: text(auth["callbackUrl"]),
 		HeaderPrefix: text(object(token["placement"])["header"]), PKCE: pkce != nil && !flag(pkce["disabled"]),
 		SecretInBody: text(credentials["placement"]) != basicAuthHeader, SendIDToken: text(token["source"]) == idTokenSource,
+		Params: params.rows,
 	})
 }
 

@@ -11,6 +11,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"syscall"
 
 	"gopkg.in/yaml.v3"
 )
@@ -34,8 +35,9 @@ const (
 )
 
 var (
-	ErrNotEmpty    = errors.New("the folder already contains files")
-	ErrNoWorkspace = errors.New("the folder is not a Gostman workspace")
+	ErrNotEmpty = errors.New("the folder already contains files")
+
+	ErrUnreachable = errors.New("the workspace folder cannot be reached")
 )
 
 type requestEntry struct {
@@ -43,6 +45,14 @@ type requestEntry struct {
 	path    string
 	order   int64
 	extras  requestExtras
+	sent    *requestContent
+}
+
+func (e *requestEntry) seen() requestContent {
+	if e.sent != nil {
+		return *e.sent
+	}
+	return requestContent{request: e.request, order: e.order}
 }
 
 type folderEntry struct {
@@ -50,8 +60,16 @@ type folderEntry struct {
 	dir    string
 	order  int64
 	stored folderContent
+	sent   *folderContent
 	broken bool
 	extras requestExtras
+}
+
+func (e *folderEntry) seen() folderContent {
+	if e.sent != nil {
+		return *e.sent
+	}
+	return e.stored
 }
 
 type environmentEntry struct {
@@ -59,6 +77,14 @@ type environmentEntry struct {
 	path        string
 	order       int64
 	extras      []*yaml.Node
+	sent        *Environment
+}
+
+func (e *environmentEntry) seen() Environment {
+	if e.sent != nil {
+		return *e.sent
+	}
+	return e.environment
 }
 
 type Workspace struct {
@@ -70,6 +96,7 @@ type Workspace struct {
 	flows        map[string]*flowEntry
 	specs        map[string]Spec
 	problems     []Problem
+	notes        []Problem
 	shown        shownSet
 	listings     map[string]map[string]bool
 	orders       map[string]int64
@@ -120,6 +147,17 @@ func Inspect(root string) (State, error) {
 func IsWorkspace(path string) bool {
 	state, err := Inspect(path)
 	return err == nil && state == Existing
+}
+
+func NotWorkspace(root string) error {
+	info, err := os.Stat(root)
+	if errors.Is(err, fs.ErrNotExist) {
+		return fmt.Errorf("%s does not exist", root)
+	}
+	if err == nil && !info.IsDir() {
+		return fmt.Errorf("%s is a file, not a Gostman workspace folder", root)
+	}
+	return fmt.Errorf("%s is not a Gostman workspace: it has no %s", root, ManifestName)
 }
 
 func hasManifest(directory string) bool {
@@ -188,8 +226,8 @@ func Open(root string) (*Workspace, error) {
 	}
 	workspace := &Workspace{disk: disk{root: absolute}}
 	manifest, err := workspace.disk.read(ManifestName)
-	if errors.Is(err, fs.ErrNotExist) {
-		return nil, ErrNoWorkspace
+	if errors.Is(err, fs.ErrNotExist) || errors.Is(err, syscall.ENOTDIR) {
+		return nil, NotWorkspace(root)
 	}
 	if err != nil {
 		return nil, err
@@ -218,14 +256,17 @@ func Create(root string, collection Collection) (*Workspace, error) {
 	if err := os.MkdirAll(absolute, dirPermissions); err != nil {
 		return nil, err
 	}
-	manifest, err := encodeManifest()
+	manifest, err := encodeNewManifest()
 	if err != nil {
 		return nil, err
 	}
-	if err := (disk{root: absolute}).write(ManifestName, manifest); err != nil {
+	if err := (disk{root: absolute}).put(ManifestName, manifest); err != nil {
 		return nil, err
 	}
 	if _, err := WriteGitignore(absolute); err != nil {
+		return nil, err
+	}
+	if _, err := WriteGitattributes(absolute); err != nil {
 		return nil, err
 	}
 	workspace, err := Open(absolute)
@@ -313,14 +354,27 @@ func (w *Workspace) Problems() []Problem {
 	return append([]Problem{}, w.problems...)
 }
 
+func (w *Workspace) Notes() []Problem {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	return append([]Problem{}, w.notes...)
+}
+
+func (w *Workspace) Reachable() bool {
+	return hasManifest(w.disk.root)
+}
+
 func (w *Workspace) Reload() error {
 	w.mu.Lock()
 	defer w.mu.Unlock()
+	if err := w.disk.requireWorkspace(); err != nil {
+		return err
+	}
 	scan := newScanner(w.disk)
 	if err := scan.run(); err != nil {
 		return err
 	}
-	w.requests, w.folders, w.environments, w.flows, w.specs, w.problems = scan.requests, scan.folders, scan.environments, scan.flows, scan.specs, scan.problems
+	w.requests, w.folders, w.environments, w.flows, w.specs, w.problems, w.notes = scan.requests, scan.folders, scan.environments, scan.flows, scan.specs, scan.problems, scan.notes
 	return nil
 }
 
@@ -396,6 +450,18 @@ func (w *Workspace) orderedEnvironments() []*environmentEntry {
 func (w *Workspace) Collection() Collection {
 	w.mu.Lock()
 	defer w.mu.Unlock()
+	collection := w.snapshot()
+	w.rememberShown(collection)
+	return collection
+}
+
+func (w *Workspace) EnvironmentCount() int {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	return len(w.environments)
+}
+
+func (w *Workspace) snapshot() Collection {
 	collection := Collection{Requests: []Request{}, Folders: []Folder{}, Environments: []Environment{}, Variables: w.manifestObject(variablesKey), VariablesMeta: w.manifestObject(variablesMetaKey), Settings: w.manifestSettings(), SharedOrder: w.sharedOrder()}
 	for _, entry := range w.orderedFolders() {
 		folder := entry.folder
@@ -412,6 +478,5 @@ func (w *Workspace) Collection() Collection {
 	}
 	collection.Flows = w.orderedFlows()
 	collection.Specs = w.orderedSpecs()
-	w.rememberShown(collection)
 	return collection
 }

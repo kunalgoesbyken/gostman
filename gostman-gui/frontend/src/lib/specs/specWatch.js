@@ -2,9 +2,10 @@ import { useAppStore } from '../../store/appStore'
 import { watchesSpec } from './contractCheck'
 import { SPEC_TEXT } from './specText'
 import { isEmptyPlan } from './specSync'
+import { MINUTE_MS } from '../time'
 
 const FILE_POLL_MS = 3000
-const URL_RECHECK_MS = 10 * 60 * 1000
+const URL_RECHECK_MS = 10 * MINUTE_MS
 
 const store = () => useAppStore.getState()
 const isFile = (link) => Boolean(link.source.path)

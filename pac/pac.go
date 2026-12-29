@@ -19,7 +19,7 @@ const (
 	lookupBudget    = 8
 	probeAddress    = "192.0.2.1:9"
 	directKeyword   = "DIRECT"
-	entrySeparator  = ";"
+	listSeparator   = ";"
 	wildcardAny     = '*'
 	wildcardOne     = '?'
 )
@@ -97,7 +97,7 @@ func described(err error) error {
 
 func parseResult(result string) ([]Entry, error) {
 	var entries []Entry
-	for _, item := range strings.Split(result, entrySeparator) {
+	for _, item := range strings.Split(result, listSeparator) {
 		fields := strings.Fields(item)
 		if len(fields) == 0 {
 			continue

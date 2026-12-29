@@ -3,6 +3,7 @@ package redact
 import (
 	_ "embed"
 	"encoding/json"
+	"slices"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -49,6 +50,10 @@ func RandomValueLimits() RandomValue {
 	return limits
 }
 
+func HasCredentialPrefix(value string) bool {
+	return slices.ContainsFunc(strings.Fields(value), hasCredentialPrefix)
+}
+
 func hasCredentialPrefix(word string) bool {
 	for _, prefix := range credentialPrefixes {
 		if strings.HasPrefix(word, prefix) {
@@ -69,7 +74,7 @@ func isCredentialWord(word string) bool {
 	return length >= mixedLength && strings.ContainsFunc(word, unicode.IsLetter) && strings.ContainsFunc(word, unicode.IsDigit)
 }
 
-func looksLikeCredential(value string) bool {
+func LooksLikeCredential(value string) bool {
 	for _, word := range strings.Fields(value) {
 		if isCredentialWord(word) {
 			return true

@@ -17,6 +17,9 @@ const text = messages('scan', english, (t) => {
       get foundExport() {
         return withExample('scan.foundExport')
       },
+      get foundExportPlaceholders() {
+        return withExample('scan.foundExportPlaceholders')
+      },
     },
   }
 })

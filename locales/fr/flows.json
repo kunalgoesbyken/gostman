@@ -54,7 +54,7 @@
   },
   "flowEngine": {
     "noSteps": "Le flux n’a aucune étape. Ajoutez-en une pour l’exécuter.",
-    "unknownKind": "« {{kind}} » n’est pas un type d’étape. Utilisez request, set, if, forEach, delay ou end.",
+    "unknownKind": "« {{kind}} » n’est pas un type d’étape. Utilisez request, set, if, switch, forEach, repeat, parallel, flow, delay ou end.",
     "noRequest": "Choisissez la requête enregistrée que cette étape envoie.",
     "missingRequest": "Aucune requête enregistrée ne correspond à « {{reference}} ». Choisissez-la de nouveau.",
     "unknownTarget": "{{field}} « {{target}} », qui n’est pas une étape de ce flux.",
@@ -224,7 +224,6 @@
     "copyName": "Copie de {{name}}",
     "remove": "Supprimer",
     "deleteTitle": "Supprimer le flux",
-    "deleteMessage": "Supprimer le flux « {{name}} » ? Cette action est irréversible.",
     "actions": "Actions pour {{name}}",
     "saved": "« {{name}} » a été enregistré.",
     "saveFailed": "Impossible d’enregistrer le flux",
@@ -604,6 +603,12 @@
   },
   "flowScript": {
     "skipped": "Ignoré par un script.",
-    "stopped": "Non envoyé car un script a arrêté l’exécution."
+    "stopped": "Non envoyé car un script a arrêté l’exécution.",
+    "endlessJumps": "Le script de « {{name}} » a continué l’exécution avec « {{target}} » en boucle, l’exécution a donc été arrêtée. Requêtes envoyées : {{sent}}. Requêtes prévues : {{planned}}. Une exécution peut en envoyer au plus {{limit}} de plus que prévu. La boucle doit pouvoir se terminer, par exemple avec un nombre maximal de tentatives.",
+    "notParallel": "Le script a demandé de continuer avec « {{target}} », mais les requêtes s’exécutent en parallèle, l’ordre ne peut donc pas être modifié.",
+    "unknown": "Le script a demandé de continuer avec « {{target}} », mais aucune requête de cette exécution ne porte ce nom.",
+    "passedByJump": "Non exécutée, car un script de « {{name}} » a poursuivi l’exécution avec « {{target}} ».",
+    "passedByStop": "Non exécutée, car un script de « {{name}} » a arrêté l’exécution.",
+    "passedByEnd": "Non exécutée, car un script de « {{name}} » a terminé l’itération {{iteration}}."
   }
 }

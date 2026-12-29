@@ -1,0 +1,3829 @@
+[
+ {
+  "name": "every secret field of an auth",
+  "collection": {
+   "requests": [
+    {
+     "id": "r_every_field",
+     "name": "every field",
+     "description": "",
+     "tags": [],
+     "url": "https://api.example.com/x",
+     "method": "GET",
+     "headers": "{}",
+     "body": "",
+     "bodyType": "",
+     "queryParams": "{}",
+     "folderId": "",
+     "graphqlQuery": "",
+     "graphqlVariables": "{}",
+     "auth": {
+      "type": "bearer",
+      "password": "field-value-0",
+      "token": "field-value-1",
+      "value": "field-value-2",
+      "aws": {
+       "secretKey": "field-value-3",
+       "sessionToken": "field-value-4"
+      },
+      "oauth1": {
+       "consumerSecret": "field-value-5",
+       "token": "field-value-6",
+       "tokenSecret": "field-value-7",
+       "verifier": "field-value-8",
+       "privateKey": "field-value-9"
+      },
+      "edgegrid": {
+       "clientToken": "field-value-10",
+       "clientSecret": "field-value-11",
+       "accessToken": "field-value-12"
+      },
+      "jwt": {
+       "secret": "field-value-13",
+       "privateKey": "field-value-14"
+      },
+      "asap": {
+       "privateKey": "field-value-15"
+      },
+      "hawk": {
+       "key": "field-value-16"
+      },
+      "wssecurity": {
+       "password": "field-value-17"
+      },
+      "kerberos": {
+       "password": "field-value-18"
+      },
+      "oauth2": {
+       "clientSecret": "field-value-19",
+       "password": "field-value-20",
+       "accessToken": "field-value-21",
+       "refreshToken": "field-value-22",
+       "idToken": "field-value-23"
+      }
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "",
+     "preScript": "",
+     "postScript": "",
+     "vars": "{}",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0
+    }
+   ],
+   "folders": [],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{}"
+  }
+ },
+ {
+  "name": "secret fields of folder and collection auth",
+  "collection": {
+   "requests": [],
+   "folders": [
+    {
+     "id": "f1",
+     "name": "F",
+     "auth": {
+      "type": "bearer",
+      "password": "field-value-0",
+      "token": "field-value-1",
+      "value": "field-value-2",
+      "aws": {
+       "secretKey": "field-value-3",
+       "sessionToken": "field-value-4"
+      },
+      "oauth1": {
+       "consumerSecret": "field-value-5",
+       "token": "field-value-6",
+       "tokenSecret": "field-value-7",
+       "verifier": "field-value-8",
+       "privateKey": "field-value-9"
+      },
+      "edgegrid": {
+       "clientToken": "field-value-10",
+       "clientSecret": "field-value-11",
+       "accessToken": "field-value-12"
+      },
+      "jwt": {
+       "secret": "field-value-13",
+       "privateKey": "field-value-14"
+      },
+      "asap": {
+       "privateKey": "field-value-15"
+      },
+      "hawk": {
+       "key": "field-value-16"
+      },
+      "wssecurity": {
+       "password": "field-value-17"
+      },
+      "kerberos": {
+       "password": "field-value-18"
+      },
+      "oauth2": {
+       "clientSecret": "field-value-19",
+       "password": "field-value-20",
+       "accessToken": "field-value-21",
+       "refreshToken": "field-value-22",
+       "idToken": "field-value-23"
+      }
+     }
+    }
+   ],
+   "environments": [],
+   "settings": {
+    "headers": "{}",
+    "auth": {
+     "type": "bearer",
+     "password": "field-value-0",
+     "token": "field-value-1",
+     "value": "field-value-2",
+     "aws": {
+      "secretKey": "field-value-3",
+      "sessionToken": "field-value-4"
+     },
+     "oauth1": {
+      "consumerSecret": "field-value-5",
+      "token": "field-value-6",
+      "tokenSecret": "field-value-7",
+      "verifier": "field-value-8",
+      "privateKey": "field-value-9"
+     },
+     "edgegrid": {
+      "clientToken": "field-value-10",
+      "clientSecret": "field-value-11",
+      "accessToken": "field-value-12"
+     },
+     "jwt": {
+      "secret": "field-value-13",
+      "privateKey": "field-value-14"
+     },
+     "asap": {
+      "privateKey": "field-value-15"
+     },
+     "hawk": {
+      "key": "field-value-16"
+     },
+     "wssecurity": {
+      "password": "field-value-17"
+     },
+     "kerberos": {
+      "password": "field-value-18"
+     },
+     "oauth2": {
+      "clientSecret": "field-value-19",
+      "password": "field-value-20",
+      "accessToken": "field-value-21",
+      "refreshToken": "field-value-22",
+      "idToken": "field-value-23"
+     }
+    }
+   },
+   "variables": "{}"
+  }
+ },
+ {
+  "name": "request: bearer",
+  "collection": {
+   "requests": [
+    {
+     "id": "r_bearer",
+     "name": "bearer",
+     "description": "",
+     "tags": [],
+     "url": "https://api.example.com/x",
+     "method": "GET",
+     "headers": "{}",
+     "body": "",
+     "bodyType": "",
+     "queryParams": "{}",
+     "folderId": "",
+     "graphqlQuery": "",
+     "graphqlVariables": "{}",
+     "auth": {
+      "type": "bearer",
+      "token": "tok_live_abc123def456"
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "",
+     "preScript": "",
+     "postScript": "",
+     "vars": "{}",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0
+    }
+   ],
+   "folders": [],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{}"
+  }
+ },
+ {
+  "name": "request: basic",
+  "collection": {
+   "requests": [
+    {
+     "id": "r_basic",
+     "name": "basic",
+     "description": "",
+     "tags": [],
+     "url": "https://api.example.com/x",
+     "method": "GET",
+     "headers": "{}",
+     "body": "",
+     "bodyType": "",
+     "queryParams": "{}",
+     "folderId": "",
+     "graphqlQuery": "",
+     "graphqlVariables": "{}",
+     "auth": {
+      "type": "basic",
+      "username": "alice",
+      "password": "p@ss w0rd!"
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "",
+     "preScript": "",
+     "postScript": "",
+     "vars": "{}",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0
+    }
+   ],
+   "folders": [],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{}"
+  }
+ },
+ {
+  "name": "request: apikey",
+  "collection": {
+   "requests": [
+    {
+     "id": "r_apikey",
+     "name": "apikey",
+     "description": "",
+     "tags": [],
+     "url": "https://api.example.com/x",
+     "method": "GET",
+     "headers": "{}",
+     "body": "",
+     "bodyType": "",
+     "queryParams": "{}",
+     "folderId": "",
+     "graphqlQuery": "",
+     "graphqlVariables": "{}",
+     "auth": {
+      "type": "apikey",
+      "key": "X-Key",
+      "value": "k_12345678",
+      "in": "header"
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "",
+     "preScript": "",
+     "postScript": "",
+     "vars": "{}",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0
+    }
+   ],
+   "folders": [],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{}"
+  }
+ },
+ {
+  "name": "request: apikey ref",
+  "collection": {
+   "requests": [
+    {
+     "id": "r_apikey_ref",
+     "name": "apikey ref",
+     "description": "",
+     "tags": [],
+     "url": "https://api.example.com/x",
+     "method": "GET",
+     "headers": "{}",
+     "body": "",
+     "bodyType": "",
+     "queryParams": "{}",
+     "folderId": "",
+     "graphqlQuery": "",
+     "graphqlVariables": "{}",
+     "auth": {
+      "type": "apikey",
+      "key": "X-Key",
+      "value": "{{apiKey}}",
+      "in": "header"
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "",
+     "preScript": "",
+     "postScript": "",
+     "vars": "{}",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0
+    }
+   ],
+   "folders": [],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{}"
+  }
+ },
+ {
+  "name": "request: apikey fallback",
+  "collection": {
+   "requests": [
+    {
+     "id": "r_apikey_fallback",
+     "name": "apikey fallback",
+     "description": "",
+     "tags": [],
+     "url": "https://api.example.com/x",
+     "method": "GET",
+     "headers": "{}",
+     "body": "",
+     "bodyType": "",
+     "queryParams": "{}",
+     "folderId": "",
+     "graphqlQuery": "",
+     "graphqlVariables": "{}",
+     "auth": {
+      "type": "apikey",
+      "key": "X-Key",
+      "value": "{{apiKey:-realdefault}}",
+      "in": "header"
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "",
+     "preScript": "",
+     "postScript": "",
+     "vars": "{}",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0
+    }
+   ],
+   "folders": [],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{}"
+  }
+ },
+ {
+  "name": "request: bearer scheme ref",
+  "collection": {
+   "requests": [
+    {
+     "id": "r_bearer_scheme_ref",
+     "name": "bearer scheme ref",
+     "description": "",
+     "tags": [],
+     "url": "https://api.example.com/x",
+     "method": "GET",
+     "headers": "{}",
+     "body": "",
+     "bodyType": "",
+     "queryParams": "{}",
+     "folderId": "",
+     "graphqlQuery": "",
+     "graphqlVariables": "{}",
+     "auth": {
+      "type": "bearer",
+      "token": "Bearer {{tok}}"
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "",
+     "preScript": "",
+     "postScript": "",
+     "vars": "{}",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0
+    }
+   ],
+   "folders": [],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{}"
+  }
+ },
+ {
+  "name": "request: oauth2",
+  "collection": {
+   "requests": [
+    {
+     "id": "r_oauth2",
+     "name": "oauth2",
+     "description": "",
+     "tags": [],
+     "url": "https://api.example.com/x",
+     "method": "GET",
+     "headers": "{}",
+     "body": "",
+     "bodyType": "",
+     "queryParams": "{}",
+     "folderId": "",
+     "graphqlQuery": "",
+     "graphqlVariables": "{}",
+     "auth": {
+      "type": "oauth2",
+      "oauth2": {
+       "grant": "client_credentials",
+       "tokenUrl": "https://t/x",
+       "clientId": "cid",
+       "clientSecret": "csecret123",
+       "accessToken": "at123456",
+       "refreshToken": "rt123456",
+       "idToken": "id123456",
+       "password": "pw123456",
+       "params": "[{\"key\":\"audience\",\"value\":\"x\",\"enabled\":true},{\"key\":\"client_assertion\",\"value\":\"assert123456\",\"enabled\":true}]"
+      }
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "",
+     "preScript": "",
+     "postScript": "",
+     "vars": "{}",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0
+    }
+   ],
+   "folders": [],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{}"
+  }
+ },
+ {
+  "name": "request: aws",
+  "collection": {
+   "requests": [
+    {
+     "id": "r_aws",
+     "name": "aws",
+     "description": "",
+     "tags": [],
+     "url": "https://api.example.com/x",
+     "method": "GET",
+     "headers": "{}",
+     "body": "",
+     "bodyType": "",
+     "queryParams": "{}",
+     "folderId": "",
+     "graphqlQuery": "",
+     "graphqlVariables": "{}",
+     "auth": {
+      "type": "aws",
+      "aws": {
+       "accessKey": "\u0041KIAIOSFODNN7EXAMPLE",
+       "secretKey": "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
+       "sessionToken": "FwoGZXIvYXdzE"
+      }
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "",
+     "preScript": "",
+     "postScript": "",
+     "vars": "{}",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0
+    }
+   ],
+   "folders": [],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{}"
+  }
+ },
+ {
+  "name": "request: headers",
+  "collection": {
+   "requests": [
+    {
+     "id": "r_headers",
+     "name": "headers",
+     "description": "",
+     "tags": [],
+     "url": "https://api.example.com/x",
+     "method": "GET",
+     "headers": "[{\"key\":\"Authorization\",\"value\":\"Bearer abcdef123456\",\"enabled\":true},{\"key\":\"X-Api-Key\",\"value\":\"k123456\",\"enabled\":true},{\"key\":\"X-Custom-Token\",\"value\":\"t123456\",\"enabled\":true},{\"key\":\"X-Trace\",\"value\":\"trace-1\",\"enabled\":true},{\"key\":\"Cookie\",\"value\":\"sid=abc123456\",\"enabled\":true},{\"key\":\"X-Secret\",\"value\":\"{{s}}\",\"enabled\":true},{\"key\":\"X-Secret2\",\"value\":\"{{s:-fallbackv}}\",\"enabled\":true},{\"key\":\"X-Pass\",\"value\":\"p\",\"enabled\":true},{\"key\":\"Proxy-Authorization\",\"value\":\"Basic dTpw\",\"enabled\":true},{\"key\":\"x-auth\",\"value\":\"z9z9z9\",\"enabled\":true},{\"key\":\"Content-Type\",\"value\":\"application/json\",\"enabled\":true}]",
+     "body": "",
+     "bodyType": "",
+     "queryParams": "{}",
+     "folderId": "",
+     "graphqlQuery": "",
+     "graphqlVariables": "{}",
+     "auth": {
+      "type": ""
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "",
+     "preScript": "",
+     "postScript": "",
+     "vars": "{}",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0
+    }
+   ],
+   "folders": [],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{}"
+  }
+ },
+ {
+  "name": "request: query rows",
+  "collection": {
+   "requests": [
+    {
+     "id": "r_query_rows",
+     "name": "query rows",
+     "description": "",
+     "tags": [],
+     "url": "https://api.example.com/x",
+     "method": "GET",
+     "headers": "{}",
+     "body": "",
+     "bodyType": "",
+     "queryParams": "[{\"key\":\"api_key\",\"value\":\"ak123456\",\"enabled\":true},{\"key\":\"page\",\"value\":\"2\",\"enabled\":true},{\"key\":\"access_token\",\"value\":\"at99999\",\"enabled\":true},{\"key\":\"password\",\"value\":\"\",\"enabled\":true},{\"key\":\"pass\",\"value\":\"pp\",\"enabled\":true},{\"key\":\"sig\",\"value\":\"s1\",\"enabled\":true},{\"key\":\"key\",\"value\":\"kk1\",\"enabled\":true}]",
+     "folderId": "",
+     "graphqlQuery": "",
+     "graphqlVariables": "{}",
+     "auth": {
+      "type": ""
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "",
+     "preScript": "",
+     "postScript": "",
+     "vars": "{}",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0
+    }
+   ],
+   "folders": [],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{}"
+  }
+ },
+ {
+  "name": "request: url userinfo",
+  "collection": {
+   "requests": [
+    {
+     "id": "r_url_userinfo",
+     "name": "url userinfo",
+     "description": "",
+     "tags": [],
+     "url": "https://user:pass1234@host.example.com/path?token=abcd1234&b=2&pwd=zz#frag",
+     "method": "GET",
+     "headers": "{}",
+     "body": "",
+     "bodyType": "",
+     "queryParams": "{}",
+     "folderId": "",
+     "graphqlQuery": "",
+     "graphqlVariables": "{}",
+     "auth": {
+      "type": ""
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "",
+     "preScript": "",
+     "postScript": "",
+     "vars": "{}",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0
+    }
+   ],
+   "folders": [],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{}"
+  }
+ },
+ {
+  "name": "request: url userinfo only user",
+  "collection": {
+   "requests": [
+    {
+     "id": "r_url_userinfo_only_user",
+     "name": "url userinfo only user",
+     "description": "",
+     "tags": [],
+     "url": "https://user@host.example.com/path",
+     "method": "GET",
+     "headers": "{}",
+     "body": "",
+     "bodyType": "",
+     "queryParams": "{}",
+     "folderId": "",
+     "graphqlQuery": "",
+     "graphqlVariables": "{}",
+     "auth": {
+      "type": ""
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "",
+     "preScript": "",
+     "postScript": "",
+     "vars": "{}",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0
+    }
+   ],
+   "folders": [],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{}"
+  }
+ },
+ {
+  "name": "request: url query ref",
+  "collection": {
+   "requests": [
+    {
+     "id": "r_url_query_ref",
+     "name": "url query ref",
+     "description": "",
+     "tags": [],
+     "url": "https://h.example.com/p?token={{tok}}&x=1",
+     "method": "GET",
+     "headers": "{}",
+     "body": "",
+     "bodyType": "",
+     "queryParams": "{}",
+     "folderId": "",
+     "graphqlQuery": "",
+     "graphqlVariables": "{}",
+     "auth": {
+      "type": ""
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "",
+     "preScript": "",
+     "postScript": "",
+     "vars": "{}",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0
+    }
+   ],
+   "folders": [],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{}"
+  }
+ },
+ {
+  "name": "request: url password encoded",
+  "collection": {
+   "requests": [
+    {
+     "id": "r_url_password_encoded",
+     "name": "url password encoded",
+     "description": "",
+     "tags": [],
+     "url": "https://u:p%40ss@h.example.com/",
+     "method": "GET",
+     "headers": "{}",
+     "body": "",
+     "bodyType": "",
+     "queryParams": "{}",
+     "folderId": "",
+     "graphqlQuery": "",
+     "graphqlVariables": "{}",
+     "auth": {
+      "type": ""
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "",
+     "preScript": "",
+     "postScript": "",
+     "vars": "{}",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0
+    }
+   ],
+   "folders": [],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{}"
+  }
+ },
+ {
+  "name": "request: url ipv6",
+  "collection": {
+   "requests": [
+    {
+     "id": "r_url_ipv6",
+     "name": "url ipv6",
+     "description": "",
+     "tags": [],
+     "url": "http://u:secret1@[::1]:8080/a?secret=zzz",
+     "method": "GET",
+     "headers": "{}",
+     "body": "",
+     "bodyType": "",
+     "queryParams": "{}",
+     "folderId": "",
+     "graphqlQuery": "",
+     "graphqlVariables": "{}",
+     "auth": {
+      "type": ""
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "",
+     "preScript": "",
+     "postScript": "",
+     "vars": "{}",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0
+    }
+   ],
+   "folders": [],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{}"
+  }
+ },
+ {
+  "name": "request: json body",
+  "collection": {
+   "requests": [
+    {
+     "id": "r_json_body",
+     "name": "json body",
+     "description": "",
+     "tags": [],
+     "url": "https://api.example.com/x",
+     "method": "GET",
+     "headers": "{}",
+     "body": "{\n  \"user\": \"u\",\n  \"password\": \"hunter2xx\",\n  \"nested\": {\n    \"api_key\": \"abc12345\",\n    \"list\": [\n      {\n        \"token\": \"t1\"\n      },\n      {\n        \"token\": \"t2\"\n      }\n    ]\n  },\n  \"note\": \"hello\",\n  \"arr\": [\n    \"a\",\n    \"b\"\n  ]\n}",
+     "bodyType": "json",
+     "queryParams": "{}",
+     "folderId": "",
+     "graphqlQuery": "",
+     "graphqlVariables": "{}",
+     "auth": {
+      "type": ""
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "",
+     "preScript": "",
+     "postScript": "",
+     "vars": "{}",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0
+    }
+   ],
+   "folders": [],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{}"
+  }
+ },
+ {
+  "name": "request: json body comments + placeholders",
+  "collection": {
+   "requests": [
+    {
+     "id": "r_json_body_comments___placeholders",
+     "name": "json body comments + placeholders",
+     "description": "",
+     "tags": [],
+     "url": "https://api.example.com/x",
+     "method": "GET",
+     "headers": "{}",
+     "body": "{\n // c\n \"password\": \"{{pw}}\",\n \"token\": \"lit-12345\",\n \"n\": {{count}},\n \"x\": \"y\"\n}",
+     "bodyType": "json",
+     "queryParams": "{}",
+     "folderId": "",
+     "graphqlQuery": "",
+     "graphqlVariables": "{}",
+     "auth": {
+      "type": ""
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "",
+     "preScript": "",
+     "postScript": "",
+     "vars": "{}",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0
+    }
+   ],
+   "folders": [],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{}"
+  }
+ },
+ {
+  "name": "request: json body number secret",
+  "collection": {
+   "requests": [
+    {
+     "id": "r_json_body_number_secret",
+     "name": "json body number secret",
+     "description": "",
+     "tags": [],
+     "url": "https://api.example.com/x",
+     "method": "GET",
+     "headers": "{}",
+     "body": "{\"pin\": 123456, \"password\": 987654, \"token\":\"x12\"}",
+     "bodyType": "json",
+     "queryParams": "{}",
+     "folderId": "",
+     "graphqlQuery": "",
+     "graphqlVariables": "{}",
+     "auth": {
+      "type": ""
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "",
+     "preScript": "",
+     "postScript": "",
+     "vars": "{}",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0
+    }
+   ],
+   "folders": [],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{}"
+  }
+ },
+ {
+  "name": "request: json body big nums",
+  "collection": {
+   "requests": [
+    {
+     "id": "r_json_body_big_nums",
+     "name": "json body big nums",
+     "description": "",
+     "tags": [],
+     "url": "https://api.example.com/x",
+     "method": "GET",
+     "headers": "{}",
+     "body": "{\"id\": 12345678901234567890, \"password\":\"pw12345678\", \"f\": 1.50}",
+     "bodyType": "json",
+     "queryParams": "{}",
+     "folderId": "",
+     "graphqlQuery": "",
+     "graphqlVariables": "{}",
+     "auth": {
+      "type": ""
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "",
+     "preScript": "",
+     "postScript": "",
+     "vars": "{}",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0
+    }
+   ],
+   "folders": [],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{}"
+  }
+ },
+ {
+  "name": "request: json invalid",
+  "collection": {
+   "requests": [
+    {
+     "id": "r_json_invalid",
+     "name": "json invalid",
+     "description": "",
+     "tags": [],
+     "url": "https://api.example.com/x",
+     "method": "GET",
+     "headers": "{}",
+     "body": "{\"password\": \"abc123\", oops",
+     "bodyType": "json",
+     "queryParams": "{}",
+     "folderId": "",
+     "graphqlQuery": "",
+     "graphqlVariables": "{}",
+     "auth": {
+      "type": ""
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "",
+     "preScript": "",
+     "postScript": "",
+     "vars": "{}",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0
+    }
+   ],
+   "folders": [],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{}"
+  }
+ },
+ {
+  "name": "request: xml body",
+  "collection": {
+   "requests": [
+    {
+     "id": "r_xml_body",
+     "name": "xml body",
+     "description": "",
+     "tags": [],
+     "url": "https://api.example.com/x",
+     "method": "GET",
+     "headers": "{}",
+     "body": "<root><user>u</user><password>hunter2xx</password><apiKey>k123456</apiKey><x token=\"attr123456\">text</x><![CDATA[<password>cd</password>]]></root>",
+     "bodyType": "xml",
+     "queryParams": "{}",
+     "folderId": "",
+     "graphqlQuery": "",
+     "graphqlVariables": "{}",
+     "auth": {
+      "type": ""
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "",
+     "preScript": "",
+     "postScript": "",
+     "vars": "{}",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0
+    }
+   ],
+   "folders": [],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{}"
+  }
+ },
+ {
+  "name": "request: soap body",
+  "collection": {
+   "requests": [
+    {
+     "id": "r_soap_body",
+     "name": "soap body",
+     "description": "",
+     "tags": [],
+     "url": "https://api.example.com/x",
+     "method": "GET",
+     "headers": "{}",
+     "body": "<soap:Envelope xmlns:soap=\"x\"><soap:Body><Login><Password>sx123456</Password><Username>u</Username></Login></soap:Body></soap:Envelope>",
+     "bodyType": "soap",
+     "queryParams": "{}",
+     "folderId": "",
+     "graphqlQuery": "",
+     "graphqlVariables": "{}",
+     "auth": {
+      "type": ""
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "",
+     "preScript": "",
+     "postScript": "",
+     "vars": "{}",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0
+    }
+   ],
+   "folders": [],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{}"
+  }
+ },
+ {
+  "name": "request: form body",
+  "collection": {
+   "requests": [
+    {
+     "id": "r_form_body",
+     "name": "form body",
+     "description": "",
+     "tags": [],
+     "url": "https://api.example.com/x",
+     "method": "GET",
+     "headers": "{}",
+     "body": "[{\"key\":\"password\",\"value\":\"pw1234\",\"enabled\":true},{\"key\":\"name\",\"value\":\"n\",\"enabled\":true},{\"key\":\"client_secret\",\"value\":\"cs1234\",\"enabled\":true}]",
+     "bodyType": "form",
+     "queryParams": "{}",
+     "folderId": "",
+     "graphqlQuery": "",
+     "graphqlVariables": "{}",
+     "auth": {
+      "type": ""
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "",
+     "preScript": "",
+     "postScript": "",
+     "vars": "{}",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0
+    }
+   ],
+   "folders": [],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{}"
+  }
+ },
+ {
+  "name": "request: multipart body",
+  "collection": {
+   "requests": [
+    {
+     "id": "r_multipart_body",
+     "name": "multipart body",
+     "description": "",
+     "tags": [],
+     "url": "https://api.example.com/x",
+     "method": "GET",
+     "headers": "{}",
+     "body": "[{\"key\":\"token\",\"value\":\"tt1234\",\"enabled\":true},{\"key\":\"file\",\"value\":\"/tmp/x\",\"enabled\":true,\"type\":\"file\"}]",
+     "bodyType": "multipart",
+     "queryParams": "{}",
+     "folderId": "",
+     "graphqlQuery": "",
+     "graphqlVariables": "{}",
+     "auth": {
+      "type": ""
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "",
+     "preScript": "",
+     "postScript": "",
+     "vars": "{}",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0
+    }
+   ],
+   "folders": [],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{}"
+  }
+ },
+ {
+  "name": "request: urlencoded text body",
+  "collection": {
+   "requests": [
+    {
+     "id": "r_urlencoded_text_body",
+     "name": "urlencoded text body",
+     "description": "",
+     "tags": [],
+     "url": "https://api.example.com/x",
+     "method": "GET",
+     "headers": "{}",
+     "body": "password=pw12345&name=bob&token=zzz9999",
+     "bodyType": "text",
+     "queryParams": "{}",
+     "folderId": "",
+     "graphqlQuery": "",
+     "graphqlVariables": "{}",
+     "auth": {
+      "type": ""
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "",
+     "preScript": "",
+     "postScript": "",
+     "vars": "{}",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0
+    }
+   ],
+   "folders": [],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{}"
+  }
+ },
+ {
+  "name": "request: text body free",
+  "collection": {
+   "requests": [
+    {
+     "id": "r_text_body_free",
+     "name": "text body free",
+     "description": "",
+     "tags": [],
+     "url": "https://api.example.com/x",
+     "method": "GET",
+     "headers": "{}",
+     "body": "my password is hunter2xx and token abc",
+     "bodyType": "text",
+     "queryParams": "{}",
+     "folderId": "",
+     "graphqlQuery": "",
+     "graphqlVariables": "{}",
+     "auth": {
+      "type": ""
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "",
+     "preScript": "",
+     "postScript": "",
+     "vars": "{}",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0
+    }
+   ],
+   "folders": [],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{}"
+  }
+ },
+ {
+  "name": "request: graphql",
+  "collection": {
+   "requests": [
+    {
+     "id": "r_graphql",
+     "name": "graphql",
+     "description": "",
+     "tags": [],
+     "url": "https://g.example.com/graphql",
+     "method": "GRAPHQL",
+     "headers": "{}",
+     "body": "",
+     "bodyType": "",
+     "queryParams": "{}",
+     "folderId": "",
+     "graphqlQuery": "mutation { login(password: \"gqlpass123\", user: \"u\") { token } }",
+     "graphqlVariables": "{\"password\":\"varpass123\",\"n\":1}",
+     "auth": {
+      "type": ""
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "",
+     "preScript": "",
+     "postScript": "",
+     "vars": "{}",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0
+    }
+   ],
+   "folders": [],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{}"
+  }
+ },
+ {
+  "name": "request: graphql query var",
+  "collection": {
+   "requests": [
+    {
+     "id": "r_graphql_query_var",
+     "name": "graphql query var",
+     "description": "",
+     "tags": [],
+     "url": "https://g.example.com/graphql",
+     "method": "GRAPHQL",
+     "headers": "{}",
+     "body": "",
+     "bodyType": "",
+     "queryParams": "{}",
+     "folderId": "",
+     "graphqlQuery": "query($token: String = \"defaultTok123\") { a(secret:\"s1234\") }",
+     "graphqlVariables": "{\"token\":\"vt1234\"}",
+     "auth": {
+      "type": ""
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "",
+     "preScript": "",
+     "postScript": "",
+     "vars": "{}",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0
+    }
+   ],
+   "folders": [],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{}"
+  }
+ },
+ {
+  "name": "request: examples",
+  "collection": {
+   "requests": [
+    {
+     "id": "r_examples",
+     "name": "examples",
+     "description": "",
+     "tags": [],
+     "url": "https://api.example.com/x",
+     "method": "GET",
+     "headers": "{}",
+     "body": "",
+     "bodyType": "",
+     "queryParams": "{}",
+     "folderId": "",
+     "graphqlQuery": "",
+     "graphqlVariables": "{}",
+     "auth": {
+      "type": ""
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "[{\"name\":\"ok\",\"status\":200,\"headers\":[{\"key\":\"Set-Cookie\",\"value\":\"sid=zzz123456\"},{\"key\":\"X-Req\",\"value\":\"1\"}],\"contentType\":\"application/json\",\"body\":\"{\\\"access_token\\\":\\\"exTok123456\\\",\\\"a\\\":1}\"}]",
+     "preScript": "",
+     "postScript": "",
+     "vars": "{}",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0
+    }
+   ],
+   "folders": [],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{}"
+  }
+ },
+ {
+  "name": "request: vars rows",
+  "collection": {
+   "requests": [
+    {
+     "id": "r_vars_rows",
+     "name": "vars rows",
+     "description": "",
+     "tags": [],
+     "url": "https://api.example.com/x",
+     "method": "GET",
+     "headers": "{}",
+     "body": "",
+     "bodyType": "",
+     "queryParams": "{}",
+     "folderId": "",
+     "graphqlQuery": "",
+     "graphqlVariables": "{}",
+     "auth": {
+      "type": ""
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "",
+     "preScript": "",
+     "postScript": "",
+     "vars": "[{\"key\":\"token\",\"value\":\"vt123456\",\"enabled\":true},{\"key\":\"name\",\"value\":\"n\",\"enabled\":true},{\"key\":\"apiSecret\",\"value\":\"sec123456\",\"enabled\":true}]",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0
+    }
+   ],
+   "folders": [],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{}"
+  }
+ },
+ {
+  "name": "request: unicode names",
+  "collection": {
+   "requests": [
+    {
+     "id": "r_unicode_names",
+     "name": "unicode names",
+     "description": "",
+     "tags": [],
+     "url": "https://api.example.com/x",
+     "method": "GET",
+     "headers": "[{\"key\":\"X-Пароль\",\"value\":\"секрет123\",\"enabled\":true},{\"key\":\"X-密码\",\"value\":\"密码1234\",\"enabled\":true},{\"key\":\"X-Token-É\",\"value\":\"é123456\",\"enabled\":true}]",
+     "body": "",
+     "bodyType": "",
+     "queryParams": "{}",
+     "folderId": "",
+     "graphqlQuery": "",
+     "graphqlVariables": "{}",
+     "auth": {
+      "type": ""
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "",
+     "preScript": "",
+     "postScript": "",
+     "vars": "{}",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0
+    }
+   ],
+   "folders": [],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{}"
+  }
+ },
+ {
+  "name": "request: dup value same name A",
+  "collection": {
+   "requests": [
+    {
+     "id": "r_dup_value_same_name_A",
+     "name": "dup value same name A",
+     "description": "",
+     "tags": [],
+     "url": "https://api.example.com/x",
+     "method": "GET",
+     "headers": "{}",
+     "body": "",
+     "bodyType": "",
+     "queryParams": "{}",
+     "folderId": "",
+     "graphqlQuery": "",
+     "graphqlVariables": "{}",
+     "auth": {
+      "type": "bearer",
+      "token": "same-token-value"
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "",
+     "preScript": "",
+     "postScript": "",
+     "vars": "{}",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0
+    }
+   ],
+   "folders": [],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{}"
+  }
+ },
+ {
+  "name": "request: dup value same name B",
+  "collection": {
+   "requests": [
+    {
+     "id": "r_dup_value_same_name_B",
+     "name": "dup value same name B",
+     "description": "",
+     "tags": [],
+     "url": "https://api.example.com/x",
+     "method": "GET",
+     "headers": "{}",
+     "body": "",
+     "bodyType": "",
+     "queryParams": "{}",
+     "folderId": "",
+     "graphqlQuery": "",
+     "graphqlVariables": "{}",
+     "auth": {
+      "type": "bearer",
+      "token": "same-token-value"
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "",
+     "preScript": "",
+     "postScript": "",
+     "vars": "{}",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0
+    }
+   ],
+   "folders": [],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{}"
+  }
+ },
+ {
+  "name": "request: dup name diff value",
+  "collection": {
+   "requests": [
+    {
+     "id": "r_dup_name_diff_value",
+     "name": "dup name diff value",
+     "description": "",
+     "tags": [],
+     "url": "https://api.example.com/x",
+     "method": "GET",
+     "headers": "{}",
+     "body": "",
+     "bodyType": "",
+     "queryParams": "{}",
+     "folderId": "",
+     "graphqlQuery": "",
+     "graphqlVariables": "{}",
+     "auth": {
+      "type": "bearer",
+      "token": "other-token-value"
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "",
+     "preScript": "",
+     "postScript": "",
+     "vars": "{}",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0
+    }
+   ],
+   "folders": [],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{}"
+  }
+ },
+ {
+  "name": "request: 1st digit name",
+  "collection": {
+   "requests": [
+    {
+     "id": "r_1st_digit_name",
+     "name": "1st digit name",
+     "description": "",
+     "tags": [],
+     "url": "https://api.example.com/x",
+     "method": "GET",
+     "headers": "[{\"key\":\"Authorization\",\"value\":\"Bearer 1stvalue123\",\"enabled\":true}]",
+     "body": "",
+     "bodyType": "",
+     "queryParams": "{}",
+     "folderId": "",
+     "graphqlQuery": "",
+     "graphqlVariables": "{}",
+     "auth": {
+      "type": ""
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "",
+     "preScript": "",
+     "postScript": "",
+     "vars": "{}",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0
+    }
+   ],
+   "folders": [],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{}"
+  }
+ },
+ {
+  "name": "request: Ünïcode Name",
+  "collection": {
+   "requests": [
+    {
+     "id": "r__n_code_Name",
+     "name": "Ünïcode Name",
+     "description": "",
+     "tags": [],
+     "url": "https://api.example.com/x",
+     "method": "GET",
+     "headers": "{}",
+     "body": "",
+     "bodyType": "",
+     "queryParams": "{}",
+     "folderId": "",
+     "graphqlQuery": "",
+     "graphqlVariables": "{}",
+     "auth": {
+      "type": "bearer",
+      "token": "uni-tok-123456"
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "",
+     "preScript": "",
+     "postScript": "",
+     "vars": "{}",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0
+    }
+   ],
+   "folders": [],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{}"
+  }
+ },
+ {
+  "name": "request: mcp+socket+grpc",
+  "collection": {
+   "requests": [
+    {
+     "id": "r_mcp_socket_grpc",
+     "name": "mcp+socket+grpc",
+     "description": "",
+     "tags": [],
+     "url": "https://api.example.com/x",
+     "method": "GET",
+     "headers": "{}",
+     "body": "",
+     "bodyType": "",
+     "queryParams": "{}",
+     "folderId": "",
+     "graphqlQuery": "",
+     "graphqlVariables": "{}",
+     "auth": {
+      "type": ""
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "",
+     "preScript": "",
+     "postScript": "",
+     "vars": "{}",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0,
+     "socketMessages": "password=abc123",
+     "mcpArguments": "{\"token\":\"mm123456\"}",
+     "grpcMessage": "{\"password\":\"gg123456\"}"
+    }
+   ],
+   "folders": [],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{}"
+  }
+ },
+ {
+  "name": "request: scripts",
+  "collection": {
+   "requests": [
+    {
+     "id": "r_scripts",
+     "name": "scripts",
+     "description": "",
+     "tags": [],
+     "url": "https://api.example.com/x",
+     "method": "GET",
+     "headers": "{}",
+     "body": "",
+     "bodyType": "",
+     "queryParams": "{}",
+     "folderId": "",
+     "graphqlQuery": "",
+     "graphqlVariables": "{}",
+     "auth": {
+      "type": ""
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "",
+     "preScript": "pm.environment.set(\"t\",\"abc123456\")",
+     "postScript": "const key=\"k123456\"",
+     "vars": "{}",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0
+    }
+   ],
+   "folders": [],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{}"
+  }
+ },
+ {
+  "name": "whole collection with folder, settings and variables",
+  "collection": {
+   "requests": [
+    {
+     "id": "r_bearer",
+     "name": "bearer",
+     "description": "",
+     "tags": [],
+     "url": "https://api.example.com/x",
+     "method": "GET",
+     "headers": "{}",
+     "body": "",
+     "bodyType": "",
+     "queryParams": "{}",
+     "folderId": "",
+     "graphqlQuery": "",
+     "graphqlVariables": "{}",
+     "auth": {
+      "type": "bearer",
+      "token": "tok_live_abc123def456"
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "",
+     "preScript": "",
+     "postScript": "",
+     "vars": "{}",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0
+    },
+    {
+     "id": "r_basic",
+     "name": "basic",
+     "description": "",
+     "tags": [],
+     "url": "https://api.example.com/x",
+     "method": "GET",
+     "headers": "{}",
+     "body": "",
+     "bodyType": "",
+     "queryParams": "{}",
+     "folderId": "",
+     "graphqlQuery": "",
+     "graphqlVariables": "{}",
+     "auth": {
+      "type": "basic",
+      "username": "alice",
+      "password": "p@ss w0rd!"
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "",
+     "preScript": "",
+     "postScript": "",
+     "vars": "{}",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0
+    },
+    {
+     "id": "r_apikey",
+     "name": "apikey",
+     "description": "",
+     "tags": [],
+     "url": "https://api.example.com/x",
+     "method": "GET",
+     "headers": "{}",
+     "body": "",
+     "bodyType": "",
+     "queryParams": "{}",
+     "folderId": "",
+     "graphqlQuery": "",
+     "graphqlVariables": "{}",
+     "auth": {
+      "type": "apikey",
+      "key": "X-Key",
+      "value": "k_12345678",
+      "in": "header"
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "",
+     "preScript": "",
+     "postScript": "",
+     "vars": "{}",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0
+    },
+    {
+     "id": "r_apikey_ref",
+     "name": "apikey ref",
+     "description": "",
+     "tags": [],
+     "url": "https://api.example.com/x",
+     "method": "GET",
+     "headers": "{}",
+     "body": "",
+     "bodyType": "",
+     "queryParams": "{}",
+     "folderId": "",
+     "graphqlQuery": "",
+     "graphqlVariables": "{}",
+     "auth": {
+      "type": "apikey",
+      "key": "X-Key",
+      "value": "{{apiKey}}",
+      "in": "header"
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "",
+     "preScript": "",
+     "postScript": "",
+     "vars": "{}",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0
+    },
+    {
+     "id": "r_apikey_fallback",
+     "name": "apikey fallback",
+     "description": "",
+     "tags": [],
+     "url": "https://api.example.com/x",
+     "method": "GET",
+     "headers": "{}",
+     "body": "",
+     "bodyType": "",
+     "queryParams": "{}",
+     "folderId": "",
+     "graphqlQuery": "",
+     "graphqlVariables": "{}",
+     "auth": {
+      "type": "apikey",
+      "key": "X-Key",
+      "value": "{{apiKey:-realdefault}}",
+      "in": "header"
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "",
+     "preScript": "",
+     "postScript": "",
+     "vars": "{}",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0
+    },
+    {
+     "id": "r_bearer_scheme_ref",
+     "name": "bearer scheme ref",
+     "description": "",
+     "tags": [],
+     "url": "https://api.example.com/x",
+     "method": "GET",
+     "headers": "{}",
+     "body": "",
+     "bodyType": "",
+     "queryParams": "{}",
+     "folderId": "",
+     "graphqlQuery": "",
+     "graphqlVariables": "{}",
+     "auth": {
+      "type": "bearer",
+      "token": "Bearer {{tok}}"
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "",
+     "preScript": "",
+     "postScript": "",
+     "vars": "{}",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0
+    },
+    {
+     "id": "r_oauth2",
+     "name": "oauth2",
+     "description": "",
+     "tags": [],
+     "url": "https://api.example.com/x",
+     "method": "GET",
+     "headers": "{}",
+     "body": "",
+     "bodyType": "",
+     "queryParams": "{}",
+     "folderId": "",
+     "graphqlQuery": "",
+     "graphqlVariables": "{}",
+     "auth": {
+      "type": "oauth2",
+      "oauth2": {
+       "grant": "client_credentials",
+       "tokenUrl": "https://t/x",
+       "clientId": "cid",
+       "clientSecret": "csecret123",
+       "accessToken": "at123456",
+       "refreshToken": "rt123456",
+       "idToken": "id123456",
+       "password": "pw123456",
+       "params": "[{\"key\":\"audience\",\"value\":\"x\",\"enabled\":true},{\"key\":\"client_assertion\",\"value\":\"assert123456\",\"enabled\":true}]"
+      }
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "",
+     "preScript": "",
+     "postScript": "",
+     "vars": "{}",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0
+    },
+    {
+     "id": "r_aws",
+     "name": "aws",
+     "description": "",
+     "tags": [],
+     "url": "https://api.example.com/x",
+     "method": "GET",
+     "headers": "{}",
+     "body": "",
+     "bodyType": "",
+     "queryParams": "{}",
+     "folderId": "",
+     "graphqlQuery": "",
+     "graphqlVariables": "{}",
+     "auth": {
+      "type": "aws",
+      "aws": {
+       "accessKey": "\u0041KIAIOSFODNN7EXAMPLE",
+       "secretKey": "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
+       "sessionToken": "FwoGZXIvYXdzE"
+      }
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "",
+     "preScript": "",
+     "postScript": "",
+     "vars": "{}",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0
+    },
+    {
+     "id": "r_headers",
+     "name": "headers",
+     "description": "",
+     "tags": [],
+     "url": "https://api.example.com/x",
+     "method": "GET",
+     "headers": "[{\"key\":\"Authorization\",\"value\":\"Bearer abcdef123456\",\"enabled\":true},{\"key\":\"X-Api-Key\",\"value\":\"k123456\",\"enabled\":true},{\"key\":\"X-Custom-Token\",\"value\":\"t123456\",\"enabled\":true},{\"key\":\"X-Trace\",\"value\":\"trace-1\",\"enabled\":true},{\"key\":\"Cookie\",\"value\":\"sid=abc123456\",\"enabled\":true},{\"key\":\"X-Secret\",\"value\":\"{{s}}\",\"enabled\":true},{\"key\":\"X-Secret2\",\"value\":\"{{s:-fallbackv}}\",\"enabled\":true},{\"key\":\"X-Pass\",\"value\":\"p\",\"enabled\":true},{\"key\":\"Proxy-Authorization\",\"value\":\"Basic dTpw\",\"enabled\":true},{\"key\":\"x-auth\",\"value\":\"z9z9z9\",\"enabled\":true},{\"key\":\"Content-Type\",\"value\":\"application/json\",\"enabled\":true}]",
+     "body": "",
+     "bodyType": "",
+     "queryParams": "{}",
+     "folderId": "",
+     "graphqlQuery": "",
+     "graphqlVariables": "{}",
+     "auth": {
+      "type": ""
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "",
+     "preScript": "",
+     "postScript": "",
+     "vars": "{}",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0
+    },
+    {
+     "id": "r_query_rows",
+     "name": "query rows",
+     "description": "",
+     "tags": [],
+     "url": "https://api.example.com/x",
+     "method": "GET",
+     "headers": "{}",
+     "body": "",
+     "bodyType": "",
+     "queryParams": "[{\"key\":\"api_key\",\"value\":\"ak123456\",\"enabled\":true},{\"key\":\"page\",\"value\":\"2\",\"enabled\":true},{\"key\":\"access_token\",\"value\":\"at99999\",\"enabled\":true},{\"key\":\"password\",\"value\":\"\",\"enabled\":true},{\"key\":\"pass\",\"value\":\"pp\",\"enabled\":true},{\"key\":\"sig\",\"value\":\"s1\",\"enabled\":true},{\"key\":\"key\",\"value\":\"kk1\",\"enabled\":true}]",
+     "folderId": "",
+     "graphqlQuery": "",
+     "graphqlVariables": "{}",
+     "auth": {
+      "type": ""
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "",
+     "preScript": "",
+     "postScript": "",
+     "vars": "{}",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0
+    },
+    {
+     "id": "r_url_userinfo",
+     "name": "url userinfo",
+     "description": "",
+     "tags": [],
+     "url": "https://user:pass1234@host.example.com/path?token=abcd1234&b=2&pwd=zz#frag",
+     "method": "GET",
+     "headers": "{}",
+     "body": "",
+     "bodyType": "",
+     "queryParams": "{}",
+     "folderId": "",
+     "graphqlQuery": "",
+     "graphqlVariables": "{}",
+     "auth": {
+      "type": ""
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "",
+     "preScript": "",
+     "postScript": "",
+     "vars": "{}",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0
+    },
+    {
+     "id": "r_url_userinfo_only_user",
+     "name": "url userinfo only user",
+     "description": "",
+     "tags": [],
+     "url": "https://user@host.example.com/path",
+     "method": "GET",
+     "headers": "{}",
+     "body": "",
+     "bodyType": "",
+     "queryParams": "{}",
+     "folderId": "",
+     "graphqlQuery": "",
+     "graphqlVariables": "{}",
+     "auth": {
+      "type": ""
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "",
+     "preScript": "",
+     "postScript": "",
+     "vars": "{}",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0
+    },
+    {
+     "id": "r_url_query_ref",
+     "name": "url query ref",
+     "description": "",
+     "tags": [],
+     "url": "https://h.example.com/p?token={{tok}}&x=1",
+     "method": "GET",
+     "headers": "{}",
+     "body": "",
+     "bodyType": "",
+     "queryParams": "{}",
+     "folderId": "",
+     "graphqlQuery": "",
+     "graphqlVariables": "{}",
+     "auth": {
+      "type": ""
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "",
+     "preScript": "",
+     "postScript": "",
+     "vars": "{}",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0
+    },
+    {
+     "id": "r_url_password_encoded",
+     "name": "url password encoded",
+     "description": "",
+     "tags": [],
+     "url": "https://u:p%40ss@h.example.com/",
+     "method": "GET",
+     "headers": "{}",
+     "body": "",
+     "bodyType": "",
+     "queryParams": "{}",
+     "folderId": "",
+     "graphqlQuery": "",
+     "graphqlVariables": "{}",
+     "auth": {
+      "type": ""
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "",
+     "preScript": "",
+     "postScript": "",
+     "vars": "{}",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0
+    },
+    {
+     "id": "r_url_ipv6",
+     "name": "url ipv6",
+     "description": "",
+     "tags": [],
+     "url": "http://u:secret1@[::1]:8080/a?secret=zzz",
+     "method": "GET",
+     "headers": "{}",
+     "body": "",
+     "bodyType": "",
+     "queryParams": "{}",
+     "folderId": "",
+     "graphqlQuery": "",
+     "graphqlVariables": "{}",
+     "auth": {
+      "type": ""
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "",
+     "preScript": "",
+     "postScript": "",
+     "vars": "{}",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0
+    },
+    {
+     "id": "r_json_body",
+     "name": "json body",
+     "description": "",
+     "tags": [],
+     "url": "https://api.example.com/x",
+     "method": "GET",
+     "headers": "{}",
+     "body": "{\n  \"user\": \"u\",\n  \"password\": \"hunter2xx\",\n  \"nested\": {\n    \"api_key\": \"abc12345\",\n    \"list\": [\n      {\n        \"token\": \"t1\"\n      },\n      {\n        \"token\": \"t2\"\n      }\n    ]\n  },\n  \"note\": \"hello\",\n  \"arr\": [\n    \"a\",\n    \"b\"\n  ]\n}",
+     "bodyType": "json",
+     "queryParams": "{}",
+     "folderId": "",
+     "graphqlQuery": "",
+     "graphqlVariables": "{}",
+     "auth": {
+      "type": ""
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "",
+     "preScript": "",
+     "postScript": "",
+     "vars": "{}",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0
+    },
+    {
+     "id": "r_json_body_comments___placeholders",
+     "name": "json body comments + placeholders",
+     "description": "",
+     "tags": [],
+     "url": "https://api.example.com/x",
+     "method": "GET",
+     "headers": "{}",
+     "body": "{\n // c\n \"password\": \"{{pw}}\",\n \"token\": \"lit-12345\",\n \"n\": {{count}},\n \"x\": \"y\"\n}",
+     "bodyType": "json",
+     "queryParams": "{}",
+     "folderId": "",
+     "graphqlQuery": "",
+     "graphqlVariables": "{}",
+     "auth": {
+      "type": ""
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "",
+     "preScript": "",
+     "postScript": "",
+     "vars": "{}",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0
+    },
+    {
+     "id": "r_json_body_number_secret",
+     "name": "json body number secret",
+     "description": "",
+     "tags": [],
+     "url": "https://api.example.com/x",
+     "method": "GET",
+     "headers": "{}",
+     "body": "{\"pin\": 123456, \"password\": 987654, \"token\":\"x12\"}",
+     "bodyType": "json",
+     "queryParams": "{}",
+     "folderId": "",
+     "graphqlQuery": "",
+     "graphqlVariables": "{}",
+     "auth": {
+      "type": ""
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "",
+     "preScript": "",
+     "postScript": "",
+     "vars": "{}",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0
+    },
+    {
+     "id": "r_json_body_big_nums",
+     "name": "json body big nums",
+     "description": "",
+     "tags": [],
+     "url": "https://api.example.com/x",
+     "method": "GET",
+     "headers": "{}",
+     "body": "{\"id\": 12345678901234567890, \"password\":\"pw12345678\", \"f\": 1.50}",
+     "bodyType": "json",
+     "queryParams": "{}",
+     "folderId": "",
+     "graphqlQuery": "",
+     "graphqlVariables": "{}",
+     "auth": {
+      "type": ""
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "",
+     "preScript": "",
+     "postScript": "",
+     "vars": "{}",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0
+    },
+    {
+     "id": "r_json_invalid",
+     "name": "json invalid",
+     "description": "",
+     "tags": [],
+     "url": "https://api.example.com/x",
+     "method": "GET",
+     "headers": "{}",
+     "body": "{\"password\": \"abc123\", oops",
+     "bodyType": "json",
+     "queryParams": "{}",
+     "folderId": "",
+     "graphqlQuery": "",
+     "graphqlVariables": "{}",
+     "auth": {
+      "type": ""
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "",
+     "preScript": "",
+     "postScript": "",
+     "vars": "{}",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0
+    },
+    {
+     "id": "r_xml_body",
+     "name": "xml body",
+     "description": "",
+     "tags": [],
+     "url": "https://api.example.com/x",
+     "method": "GET",
+     "headers": "{}",
+     "body": "<root><user>u</user><password>hunter2xx</password><apiKey>k123456</apiKey><x token=\"attr123456\">text</x><![CDATA[<password>cd</password>]]></root>",
+     "bodyType": "xml",
+     "queryParams": "{}",
+     "folderId": "",
+     "graphqlQuery": "",
+     "graphqlVariables": "{}",
+     "auth": {
+      "type": ""
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "",
+     "preScript": "",
+     "postScript": "",
+     "vars": "{}",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0
+    },
+    {
+     "id": "r_soap_body",
+     "name": "soap body",
+     "description": "",
+     "tags": [],
+     "url": "https://api.example.com/x",
+     "method": "GET",
+     "headers": "{}",
+     "body": "<soap:Envelope xmlns:soap=\"x\"><soap:Body><Login><Password>sx123456</Password><Username>u</Username></Login></soap:Body></soap:Envelope>",
+     "bodyType": "soap",
+     "queryParams": "{}",
+     "folderId": "",
+     "graphqlQuery": "",
+     "graphqlVariables": "{}",
+     "auth": {
+      "type": ""
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "",
+     "preScript": "",
+     "postScript": "",
+     "vars": "{}",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0
+    },
+    {
+     "id": "r_form_body",
+     "name": "form body",
+     "description": "",
+     "tags": [],
+     "url": "https://api.example.com/x",
+     "method": "GET",
+     "headers": "{}",
+     "body": "[{\"key\":\"password\",\"value\":\"pw1234\",\"enabled\":true},{\"key\":\"name\",\"value\":\"n\",\"enabled\":true},{\"key\":\"client_secret\",\"value\":\"cs1234\",\"enabled\":true}]",
+     "bodyType": "form",
+     "queryParams": "{}",
+     "folderId": "",
+     "graphqlQuery": "",
+     "graphqlVariables": "{}",
+     "auth": {
+      "type": ""
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "",
+     "preScript": "",
+     "postScript": "",
+     "vars": "{}",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0
+    },
+    {
+     "id": "r_multipart_body",
+     "name": "multipart body",
+     "description": "",
+     "tags": [],
+     "url": "https://api.example.com/x",
+     "method": "GET",
+     "headers": "{}",
+     "body": "[{\"key\":\"token\",\"value\":\"tt1234\",\"enabled\":true},{\"key\":\"file\",\"value\":\"/tmp/x\",\"enabled\":true,\"type\":\"file\"}]",
+     "bodyType": "multipart",
+     "queryParams": "{}",
+     "folderId": "",
+     "graphqlQuery": "",
+     "graphqlVariables": "{}",
+     "auth": {
+      "type": ""
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "",
+     "preScript": "",
+     "postScript": "",
+     "vars": "{}",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0
+    },
+    {
+     "id": "r_urlencoded_text_body",
+     "name": "urlencoded text body",
+     "description": "",
+     "tags": [],
+     "url": "https://api.example.com/x",
+     "method": "GET",
+     "headers": "{}",
+     "body": "password=pw12345&name=bob&token=zzz9999",
+     "bodyType": "text",
+     "queryParams": "{}",
+     "folderId": "",
+     "graphqlQuery": "",
+     "graphqlVariables": "{}",
+     "auth": {
+      "type": ""
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "",
+     "preScript": "",
+     "postScript": "",
+     "vars": "{}",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0
+    },
+    {
+     "id": "r_text_body_free",
+     "name": "text body free",
+     "description": "",
+     "tags": [],
+     "url": "https://api.example.com/x",
+     "method": "GET",
+     "headers": "{}",
+     "body": "my password is hunter2xx and token abc",
+     "bodyType": "text",
+     "queryParams": "{}",
+     "folderId": "",
+     "graphqlQuery": "",
+     "graphqlVariables": "{}",
+     "auth": {
+      "type": ""
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "",
+     "preScript": "",
+     "postScript": "",
+     "vars": "{}",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0
+    },
+    {
+     "id": "r_graphql",
+     "name": "graphql",
+     "description": "",
+     "tags": [],
+     "url": "https://g.example.com/graphql",
+     "method": "GRAPHQL",
+     "headers": "{}",
+     "body": "",
+     "bodyType": "",
+     "queryParams": "{}",
+     "folderId": "",
+     "graphqlQuery": "mutation { login(password: \"gqlpass123\", user: \"u\") { token } }",
+     "graphqlVariables": "{\"password\":\"varpass123\",\"n\":1}",
+     "auth": {
+      "type": ""
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "",
+     "preScript": "",
+     "postScript": "",
+     "vars": "{}",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0
+    },
+    {
+     "id": "r_graphql_query_var",
+     "name": "graphql query var",
+     "description": "",
+     "tags": [],
+     "url": "https://g.example.com/graphql",
+     "method": "GRAPHQL",
+     "headers": "{}",
+     "body": "",
+     "bodyType": "",
+     "queryParams": "{}",
+     "folderId": "",
+     "graphqlQuery": "query($token: String = \"defaultTok123\") { a(secret:\"s1234\") }",
+     "graphqlVariables": "{\"token\":\"vt1234\"}",
+     "auth": {
+      "type": ""
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "",
+     "preScript": "",
+     "postScript": "",
+     "vars": "{}",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0
+    },
+    {
+     "id": "r_examples",
+     "name": "examples",
+     "description": "",
+     "tags": [],
+     "url": "https://api.example.com/x",
+     "method": "GET",
+     "headers": "{}",
+     "body": "",
+     "bodyType": "",
+     "queryParams": "{}",
+     "folderId": "",
+     "graphqlQuery": "",
+     "graphqlVariables": "{}",
+     "auth": {
+      "type": ""
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "[{\"name\":\"ok\",\"status\":200,\"headers\":[{\"key\":\"Set-Cookie\",\"value\":\"sid=zzz123456\"},{\"key\":\"X-Req\",\"value\":\"1\"}],\"contentType\":\"application/json\",\"body\":\"{\\\"access_token\\\":\\\"exTok123456\\\",\\\"a\\\":1}\"}]",
+     "preScript": "",
+     "postScript": "",
+     "vars": "{}",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0
+    },
+    {
+     "id": "r_vars_rows",
+     "name": "vars rows",
+     "description": "",
+     "tags": [],
+     "url": "https://api.example.com/x",
+     "method": "GET",
+     "headers": "{}",
+     "body": "",
+     "bodyType": "",
+     "queryParams": "{}",
+     "folderId": "",
+     "graphqlQuery": "",
+     "graphqlVariables": "{}",
+     "auth": {
+      "type": ""
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "",
+     "preScript": "",
+     "postScript": "",
+     "vars": "[{\"key\":\"token\",\"value\":\"vt123456\",\"enabled\":true},{\"key\":\"name\",\"value\":\"n\",\"enabled\":true},{\"key\":\"apiSecret\",\"value\":\"sec123456\",\"enabled\":true}]",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0
+    },
+    {
+     "id": "r_unicode_names",
+     "name": "unicode names",
+     "description": "",
+     "tags": [],
+     "url": "https://api.example.com/x",
+     "method": "GET",
+     "headers": "[{\"key\":\"X-Пароль\",\"value\":\"секрет123\",\"enabled\":true},{\"key\":\"X-密码\",\"value\":\"密码1234\",\"enabled\":true},{\"key\":\"X-Token-É\",\"value\":\"é123456\",\"enabled\":true}]",
+     "body": "",
+     "bodyType": "",
+     "queryParams": "{}",
+     "folderId": "",
+     "graphqlQuery": "",
+     "graphqlVariables": "{}",
+     "auth": {
+      "type": ""
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "",
+     "preScript": "",
+     "postScript": "",
+     "vars": "{}",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0
+    },
+    {
+     "id": "r_dup_value_same_name_A",
+     "name": "dup value same name A",
+     "description": "",
+     "tags": [],
+     "url": "https://api.example.com/x",
+     "method": "GET",
+     "headers": "{}",
+     "body": "",
+     "bodyType": "",
+     "queryParams": "{}",
+     "folderId": "",
+     "graphqlQuery": "",
+     "graphqlVariables": "{}",
+     "auth": {
+      "type": "bearer",
+      "token": "same-token-value"
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "",
+     "preScript": "",
+     "postScript": "",
+     "vars": "{}",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0
+    },
+    {
+     "id": "r_dup_value_same_name_B",
+     "name": "dup value same name B",
+     "description": "",
+     "tags": [],
+     "url": "https://api.example.com/x",
+     "method": "GET",
+     "headers": "{}",
+     "body": "",
+     "bodyType": "",
+     "queryParams": "{}",
+     "folderId": "",
+     "graphqlQuery": "",
+     "graphqlVariables": "{}",
+     "auth": {
+      "type": "bearer",
+      "token": "same-token-value"
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "",
+     "preScript": "",
+     "postScript": "",
+     "vars": "{}",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0
+    },
+    {
+     "id": "r_dup_name_diff_value",
+     "name": "dup name diff value",
+     "description": "",
+     "tags": [],
+     "url": "https://api.example.com/x",
+     "method": "GET",
+     "headers": "{}",
+     "body": "",
+     "bodyType": "",
+     "queryParams": "{}",
+     "folderId": "",
+     "graphqlQuery": "",
+     "graphqlVariables": "{}",
+     "auth": {
+      "type": "bearer",
+      "token": "other-token-value"
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "",
+     "preScript": "",
+     "postScript": "",
+     "vars": "{}",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0
+    },
+    {
+     "id": "r_1st_digit_name",
+     "name": "1st digit name",
+     "description": "",
+     "tags": [],
+     "url": "https://api.example.com/x",
+     "method": "GET",
+     "headers": "[{\"key\":\"Authorization\",\"value\":\"Bearer 1stvalue123\",\"enabled\":true}]",
+     "body": "",
+     "bodyType": "",
+     "queryParams": "{}",
+     "folderId": "",
+     "graphqlQuery": "",
+     "graphqlVariables": "{}",
+     "auth": {
+      "type": ""
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "",
+     "preScript": "",
+     "postScript": "",
+     "vars": "{}",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0
+    },
+    {
+     "id": "r__n_code_Name",
+     "name": "Ünïcode Name",
+     "description": "",
+     "tags": [],
+     "url": "https://api.example.com/x",
+     "method": "GET",
+     "headers": "{}",
+     "body": "",
+     "bodyType": "",
+     "queryParams": "{}",
+     "folderId": "",
+     "graphqlQuery": "",
+     "graphqlVariables": "{}",
+     "auth": {
+      "type": "bearer",
+      "token": "uni-tok-123456"
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "",
+     "preScript": "",
+     "postScript": "",
+     "vars": "{}",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0
+    },
+    {
+     "id": "r_mcp_socket_grpc",
+     "name": "mcp+socket+grpc",
+     "description": "",
+     "tags": [],
+     "url": "https://api.example.com/x",
+     "method": "GET",
+     "headers": "{}",
+     "body": "",
+     "bodyType": "",
+     "queryParams": "{}",
+     "folderId": "",
+     "graphqlQuery": "",
+     "graphqlVariables": "{}",
+     "auth": {
+      "type": ""
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "",
+     "preScript": "",
+     "postScript": "",
+     "vars": "{}",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0,
+     "socketMessages": "password=abc123",
+     "mcpArguments": "{\"token\":\"mm123456\"}",
+     "grpcMessage": "{\"password\":\"gg123456\"}"
+    },
+    {
+     "id": "r_scripts",
+     "name": "scripts",
+     "description": "",
+     "tags": [],
+     "url": "https://api.example.com/x",
+     "method": "GET",
+     "headers": "{}",
+     "body": "",
+     "bodyType": "",
+     "queryParams": "{}",
+     "folderId": "",
+     "graphqlQuery": "",
+     "graphqlVariables": "{}",
+     "auth": {
+      "type": ""
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "",
+     "preScript": "pm.environment.set(\"t\",\"abc123456\")",
+     "postScript": "const key=\"k123456\"",
+     "vars": "{}",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0
+    }
+   ],
+   "folders": [
+    {
+     "id": "f1",
+     "name": "Folder A",
+     "parentId": "",
+     "sortOrder": 0,
+     "variables": "{\"apiToken\":\"ft123456\",\"name\":\"plain\",\"nested\":{\"a\":1},\"pin\":\"1234\"}",
+     "description": "",
+     "headers": "[{\"key\":\"Authorization\",\"value\":\"Bearer fold123456\",\"enabled\":true}]",
+     "auth": {
+      "type": "basic",
+      "username": "u",
+      "password": "fpw123456"
+     },
+     "preScript": "",
+     "postScript": "",
+     "assertions": "",
+     "notes": ""
+    }
+   ],
+   "environments": [],
+   "settings": {
+    "description": "",
+    "headers": "[{\"key\":\"X-Api-Key\",\"value\":\"coll123456\",\"enabled\":true}]",
+    "auth": {
+     "type": "bearer",
+     "token": "ctok123456"
+    },
+    "preScript": "",
+    "postScript": "",
+    "assertions": "",
+    "notes": ""
+   },
+   "variables": "{\"token\":\"TOKEN_VALUE_123\",\"password\":\"pw\",\"name\":\"plain\",\"count\":5,\"TOKEN\":\"existing\"}"
+  }
+ },
+ {
+  "name": "placeholder names avoid environment variable names",
+  "collection": {
+   "requests": [
+    {
+     "id": "r_bearer",
+     "name": "bearer",
+     "description": "",
+     "tags": [],
+     "url": "https://api.example.com/x",
+     "method": "GET",
+     "headers": "{}",
+     "body": "",
+     "bodyType": "",
+     "queryParams": "{}",
+     "folderId": "",
+     "graphqlQuery": "",
+     "graphqlVariables": "{}",
+     "auth": {
+      "type": "bearer",
+      "token": "tok_live_abc123def456"
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "",
+     "preScript": "",
+     "postScript": "",
+     "vars": "{}",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0
+    },
+    {
+     "id": "r_oauth2",
+     "name": "oauth2",
+     "description": "",
+     "tags": [],
+     "url": "https://api.example.com/x",
+     "method": "GET",
+     "headers": "{}",
+     "body": "",
+     "bodyType": "",
+     "queryParams": "{}",
+     "folderId": "",
+     "graphqlQuery": "",
+     "graphqlVariables": "{}",
+     "auth": {
+      "type": "oauth2",
+      "oauth2": {
+       "grant": "client_credentials",
+       "tokenUrl": "https://t/x",
+       "clientId": "cid",
+       "clientSecret": "csecret123",
+       "accessToken": "at123456",
+       "refreshToken": "rt123456",
+       "idToken": "id123456",
+       "password": "pw123456",
+       "params": "[{\"key\":\"audience\",\"value\":\"x\",\"enabled\":true},{\"key\":\"client_assertion\",\"value\":\"assert123456\",\"enabled\":true}]"
+      }
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "",
+     "preScript": "",
+     "postScript": "",
+     "vars": "{}",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0
+    }
+   ],
+   "folders": [],
+   "environments": [
+    {
+     "id": "e1",
+     "name": "dev",
+     "variables": "{\"TOKEN\":\"{{a}}\",\"CLIENT_SECRET\":\"{{b}}\"}",
+     "meta": ""
+    }
+   ],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{}"
+  }
+ },
+ {
+  "name": "placeholder names avoid folder variable names",
+  "collection": {
+   "requests": [
+    {
+     "id": "r_bearer",
+     "name": "bearer",
+     "description": "",
+     "tags": [],
+     "url": "https://api.example.com/x",
+     "method": "GET",
+     "headers": "{}",
+     "body": "",
+     "bodyType": "",
+     "queryParams": "{}",
+     "folderId": "",
+     "graphqlQuery": "",
+     "graphqlVariables": "{}",
+     "auth": {
+      "type": "bearer",
+      "token": "tok_live_abc123def456"
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "",
+     "preScript": "",
+     "postScript": "",
+     "vars": "{}",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0
+    }
+   ],
+   "folders": [
+    {
+     "id": "f1",
+     "name": "F",
+     "variables": "{\"TOKEN\":\"x\"}"
+    }
+   ],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{}"
+  }
+ },
+ {
+  "name": "collection variables, every kind of value marked",
+  "collection": {
+   "requests": [],
+   "folders": [],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{\"a\":\"PROBE_SECRET_1\",\"b\":\"PROBE_SECRET_2\",\"c\":\"{{ref}}\",\"d\":\"Bearer {{x}}\",\"e\":5,\"f\":true,\"g\":{\"h\":\"PROBE_SECRET_3\"},\"i\":[1],\"j\":null,\"k\":\"\",\"l\":\"plain\",\"password\":\"PROBE_SECRET_4\",\"token\":\"tok-1\",\"n é\":\"PROBE_SECRET_6\",\"big\":12345678901234567890,\"__proto__\":\"PROBE_SECRET_5\"}",
+   "variablesMeta": "{\"a\":{\"secret\":true},\"b\":{\"secret\":true},\"c\":{\"secret\":true},\"d\":{\"secret\":true},\"e\":{\"secret\":true},\"f\":{\"secret\":true},\"g\":{\"secret\":true},\"i\":{\"secret\":true},\"j\":{\"secret\":true},\"k\":{\"secret\":true}}"
+  }
+ },
+ {
+  "name": "folder lists, every kind of value marked",
+  "collection": {
+   "requests": [],
+   "folders": [
+    {
+     "id": "f1",
+     "name": "F",
+     "variables": "{\"a\":\"PROBE_SECRET_1\",\"b\":\"PROBE_SECRET_2\",\"c\":\"{{ref}}\",\"d\":\"Bearer {{x}}\",\"e\":5,\"f\":true,\"g\":{\"h\":\"PROBE_SECRET_3\"},\"i\":[1],\"j\":null,\"k\":\"\",\"l\":\"plain\",\"password\":\"PROBE_SECRET_4\",\"token\":\"tok-1\",\"n é\":\"PROBE_SECRET_6\",\"big\":12345678901234567890,\"__proto__\":\"PROBE_SECRET_5\"}",
+     "collectionVariables": "{\"a\":\"PROBE_SECRET_1\",\"b\":\"PROBE_SECRET_2\",\"c\":\"{{ref}}\",\"d\":\"Bearer {{x}}\",\"e\":5,\"f\":true,\"g\":{\"h\":\"PROBE_SECRET_3\"},\"i\":[1],\"j\":null,\"k\":\"\",\"l\":\"plain\",\"password\":\"PROBE_SECRET_4\",\"token\":\"tok-1\",\"n é\":\"PROBE_SECRET_6\",\"big\":12345678901234567890,\"__proto__\":\"PROBE_SECRET_5\"}",
+     "collectionVariablesMeta": "{\"a\":{\"secret\":true},\"b\":{\"secret\":true},\"c\":{\"secret\":true},\"d\":{\"secret\":true},\"e\":{\"secret\":true},\"f\":{\"secret\":true},\"g\":{\"secret\":true},\"i\":{\"secret\":true},\"j\":{\"secret\":true},\"k\":{\"secret\":true}}"
+    }
+   ],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{}"
+  }
+ },
+ {
+  "name": "collection variables, blank marks",
+  "collection": {
+   "requests": [],
+   "folders": [],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{\"a\":\"PROBE_SECRET_1\",\"b\":\"PROBE_SECRET_2\",\"c\":\"{{ref}}\",\"d\":\"Bearer {{x}}\",\"e\":5,\"f\":true,\"g\":{\"h\":\"PROBE_SECRET_3\"},\"i\":[1],\"j\":null,\"k\":\"\",\"l\":\"plain\",\"password\":\"PROBE_SECRET_4\",\"token\":\"tok-1\",\"n é\":\"PROBE_SECRET_6\",\"big\":12345678901234567890,\"__proto__\":\"PROBE_SECRET_5\"}",
+   "variablesMeta": ""
+  }
+ },
+ {
+  "name": "folder lists, blank marks",
+  "collection": {
+   "requests": [],
+   "folders": [
+    {
+     "id": "f1",
+     "name": "F",
+     "variables": "{\"a\":\"PROBE_SECRET_1\",\"b\":\"PROBE_SECRET_2\",\"c\":\"{{ref}}\",\"d\":\"Bearer {{x}}\",\"e\":5,\"f\":true,\"g\":{\"h\":\"PROBE_SECRET_3\"},\"i\":[1],\"j\":null,\"k\":\"\",\"l\":\"plain\",\"password\":\"PROBE_SECRET_4\",\"token\":\"tok-1\",\"n é\":\"PROBE_SECRET_6\",\"big\":12345678901234567890,\"__proto__\":\"PROBE_SECRET_5\"}",
+     "collectionVariables": "{\"a\":\"PROBE_SECRET_1\",\"b\":\"PROBE_SECRET_2\",\"c\":\"{{ref}}\",\"d\":\"Bearer {{x}}\",\"e\":5,\"f\":true,\"g\":{\"h\":\"PROBE_SECRET_3\"},\"i\":[1],\"j\":null,\"k\":\"\",\"l\":\"plain\",\"password\":\"PROBE_SECRET_4\",\"token\":\"tok-1\",\"n é\":\"PROBE_SECRET_6\",\"big\":12345678901234567890,\"__proto__\":\"PROBE_SECRET_5\"}",
+     "collectionVariablesMeta": ""
+    }
+   ],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{}"
+  }
+ },
+ {
+  "name": "collection variables, whitespace marks",
+  "collection": {
+   "requests": [],
+   "folders": [],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{\"a\":\"PROBE_SECRET_1\",\"b\":\"PROBE_SECRET_2\",\"c\":\"{{ref}}\",\"d\":\"Bearer {{x}}\",\"e\":5,\"f\":true,\"g\":{\"h\":\"PROBE_SECRET_3\"},\"i\":[1],\"j\":null,\"k\":\"\",\"l\":\"plain\",\"password\":\"PROBE_SECRET_4\",\"token\":\"tok-1\",\"n é\":\"PROBE_SECRET_6\",\"big\":12345678901234567890,\"__proto__\":\"PROBE_SECRET_5\"}",
+   "variablesMeta": "   "
+  }
+ },
+ {
+  "name": "folder lists, whitespace marks",
+  "collection": {
+   "requests": [],
+   "folders": [
+    {
+     "id": "f1",
+     "name": "F",
+     "variables": "{\"a\":\"PROBE_SECRET_1\",\"b\":\"PROBE_SECRET_2\",\"c\":\"{{ref}}\",\"d\":\"Bearer {{x}}\",\"e\":5,\"f\":true,\"g\":{\"h\":\"PROBE_SECRET_3\"},\"i\":[1],\"j\":null,\"k\":\"\",\"l\":\"plain\",\"password\":\"PROBE_SECRET_4\",\"token\":\"tok-1\",\"n é\":\"PROBE_SECRET_6\",\"big\":12345678901234567890,\"__proto__\":\"PROBE_SECRET_5\"}",
+     "collectionVariables": "{\"a\":\"PROBE_SECRET_1\",\"b\":\"PROBE_SECRET_2\",\"c\":\"{{ref}}\",\"d\":\"Bearer {{x}}\",\"e\":5,\"f\":true,\"g\":{\"h\":\"PROBE_SECRET_3\"},\"i\":[1],\"j\":null,\"k\":\"\",\"l\":\"plain\",\"password\":\"PROBE_SECRET_4\",\"token\":\"tok-1\",\"n é\":\"PROBE_SECRET_6\",\"big\":12345678901234567890,\"__proto__\":\"PROBE_SECRET_5\"}",
+     "collectionVariablesMeta": "   "
+    }
+   ],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{}"
+  }
+ },
+ {
+  "name": "collection variables, null marks",
+  "collection": {
+   "requests": [],
+   "folders": [],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{\"a\":\"PROBE_SECRET_1\",\"b\":\"PROBE_SECRET_2\",\"c\":\"{{ref}}\",\"d\":\"Bearer {{x}}\",\"e\":5,\"f\":true,\"g\":{\"h\":\"PROBE_SECRET_3\"},\"i\":[1],\"j\":null,\"k\":\"\",\"l\":\"plain\",\"password\":\"PROBE_SECRET_4\",\"token\":\"tok-1\",\"n é\":\"PROBE_SECRET_6\",\"big\":12345678901234567890,\"__proto__\":\"PROBE_SECRET_5\"}",
+   "variablesMeta": "null"
+  }
+ },
+ {
+  "name": "folder lists, null marks",
+  "collection": {
+   "requests": [],
+   "folders": [
+    {
+     "id": "f1",
+     "name": "F",
+     "variables": "{\"a\":\"PROBE_SECRET_1\",\"b\":\"PROBE_SECRET_2\",\"c\":\"{{ref}}\",\"d\":\"Bearer {{x}}\",\"e\":5,\"f\":true,\"g\":{\"h\":\"PROBE_SECRET_3\"},\"i\":[1],\"j\":null,\"k\":\"\",\"l\":\"plain\",\"password\":\"PROBE_SECRET_4\",\"token\":\"tok-1\",\"n é\":\"PROBE_SECRET_6\",\"big\":12345678901234567890,\"__proto__\":\"PROBE_SECRET_5\"}",
+     "collectionVariables": "{\"a\":\"PROBE_SECRET_1\",\"b\":\"PROBE_SECRET_2\",\"c\":\"{{ref}}\",\"d\":\"Bearer {{x}}\",\"e\":5,\"f\":true,\"g\":{\"h\":\"PROBE_SECRET_3\"},\"i\":[1],\"j\":null,\"k\":\"\",\"l\":\"plain\",\"password\":\"PROBE_SECRET_4\",\"token\":\"tok-1\",\"n é\":\"PROBE_SECRET_6\",\"big\":12345678901234567890,\"__proto__\":\"PROBE_SECRET_5\"}",
+     "collectionVariablesMeta": "null"
+    }
+   ],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{}"
+  }
+ },
+ {
+  "name": "collection variables, empty object marks",
+  "collection": {
+   "requests": [],
+   "folders": [],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{\"a\":\"PROBE_SECRET_1\",\"b\":\"PROBE_SECRET_2\",\"c\":\"{{ref}}\",\"d\":\"Bearer {{x}}\",\"e\":5,\"f\":true,\"g\":{\"h\":\"PROBE_SECRET_3\"},\"i\":[1],\"j\":null,\"k\":\"\",\"l\":\"plain\",\"password\":\"PROBE_SECRET_4\",\"token\":\"tok-1\",\"n é\":\"PROBE_SECRET_6\",\"big\":12345678901234567890,\"__proto__\":\"PROBE_SECRET_5\"}",
+   "variablesMeta": "{}"
+  }
+ },
+ {
+  "name": "folder lists, empty object marks",
+  "collection": {
+   "requests": [],
+   "folders": [
+    {
+     "id": "f1",
+     "name": "F",
+     "variables": "{\"a\":\"PROBE_SECRET_1\",\"b\":\"PROBE_SECRET_2\",\"c\":\"{{ref}}\",\"d\":\"Bearer {{x}}\",\"e\":5,\"f\":true,\"g\":{\"h\":\"PROBE_SECRET_3\"},\"i\":[1],\"j\":null,\"k\":\"\",\"l\":\"plain\",\"password\":\"PROBE_SECRET_4\",\"token\":\"tok-1\",\"n é\":\"PROBE_SECRET_6\",\"big\":12345678901234567890,\"__proto__\":\"PROBE_SECRET_5\"}",
+     "collectionVariables": "{\"a\":\"PROBE_SECRET_1\",\"b\":\"PROBE_SECRET_2\",\"c\":\"{{ref}}\",\"d\":\"Bearer {{x}}\",\"e\":5,\"f\":true,\"g\":{\"h\":\"PROBE_SECRET_3\"},\"i\":[1],\"j\":null,\"k\":\"\",\"l\":\"plain\",\"password\":\"PROBE_SECRET_4\",\"token\":\"tok-1\",\"n é\":\"PROBE_SECRET_6\",\"big\":12345678901234567890,\"__proto__\":\"PROBE_SECRET_5\"}",
+     "collectionVariablesMeta": "{}"
+    }
+   ],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{}"
+  }
+ },
+ {
+  "name": "collection variables, array marks",
+  "collection": {
+   "requests": [],
+   "folders": [],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{\"a\":\"PROBE_SECRET_1\",\"b\":\"PROBE_SECRET_2\",\"c\":\"{{ref}}\",\"d\":\"Bearer {{x}}\",\"e\":5,\"f\":true,\"g\":{\"h\":\"PROBE_SECRET_3\"},\"i\":[1],\"j\":null,\"k\":\"\",\"l\":\"plain\",\"password\":\"PROBE_SECRET_4\",\"token\":\"tok-1\",\"n é\":\"PROBE_SECRET_6\",\"big\":12345678901234567890,\"__proto__\":\"PROBE_SECRET_5\"}",
+   "variablesMeta": "[]"
+  }
+ },
+ {
+  "name": "folder lists, array marks",
+  "collection": {
+   "requests": [],
+   "folders": [
+    {
+     "id": "f1",
+     "name": "F",
+     "variables": "{\"a\":\"PROBE_SECRET_1\",\"b\":\"PROBE_SECRET_2\",\"c\":\"{{ref}}\",\"d\":\"Bearer {{x}}\",\"e\":5,\"f\":true,\"g\":{\"h\":\"PROBE_SECRET_3\"},\"i\":[1],\"j\":null,\"k\":\"\",\"l\":\"plain\",\"password\":\"PROBE_SECRET_4\",\"token\":\"tok-1\",\"n é\":\"PROBE_SECRET_6\",\"big\":12345678901234567890,\"__proto__\":\"PROBE_SECRET_5\"}",
+     "collectionVariables": "{\"a\":\"PROBE_SECRET_1\",\"b\":\"PROBE_SECRET_2\",\"c\":\"{{ref}}\",\"d\":\"Bearer {{x}}\",\"e\":5,\"f\":true,\"g\":{\"h\":\"PROBE_SECRET_3\"},\"i\":[1],\"j\":null,\"k\":\"\",\"l\":\"plain\",\"password\":\"PROBE_SECRET_4\",\"token\":\"tok-1\",\"n é\":\"PROBE_SECRET_6\",\"big\":12345678901234567890,\"__proto__\":\"PROBE_SECRET_5\"}",
+     "collectionVariablesMeta": "[]"
+    }
+   ],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{}"
+  }
+ },
+ {
+  "name": "collection variables, string marks",
+  "collection": {
+   "requests": [],
+   "folders": [],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{\"a\":\"PROBE_SECRET_1\",\"b\":\"PROBE_SECRET_2\",\"c\":\"{{ref}}\",\"d\":\"Bearer {{x}}\",\"e\":5,\"f\":true,\"g\":{\"h\":\"PROBE_SECRET_3\"},\"i\":[1],\"j\":null,\"k\":\"\",\"l\":\"plain\",\"password\":\"PROBE_SECRET_4\",\"token\":\"tok-1\",\"n é\":\"PROBE_SECRET_6\",\"big\":12345678901234567890,\"__proto__\":\"PROBE_SECRET_5\"}",
+   "variablesMeta": "\"x\""
+  }
+ },
+ {
+  "name": "folder lists, string marks",
+  "collection": {
+   "requests": [],
+   "folders": [
+    {
+     "id": "f1",
+     "name": "F",
+     "variables": "{\"a\":\"PROBE_SECRET_1\",\"b\":\"PROBE_SECRET_2\",\"c\":\"{{ref}}\",\"d\":\"Bearer {{x}}\",\"e\":5,\"f\":true,\"g\":{\"h\":\"PROBE_SECRET_3\"},\"i\":[1],\"j\":null,\"k\":\"\",\"l\":\"plain\",\"password\":\"PROBE_SECRET_4\",\"token\":\"tok-1\",\"n é\":\"PROBE_SECRET_6\",\"big\":12345678901234567890,\"__proto__\":\"PROBE_SECRET_5\"}",
+     "collectionVariables": "{\"a\":\"PROBE_SECRET_1\",\"b\":\"PROBE_SECRET_2\",\"c\":\"{{ref}}\",\"d\":\"Bearer {{x}}\",\"e\":5,\"f\":true,\"g\":{\"h\":\"PROBE_SECRET_3\"},\"i\":[1],\"j\":null,\"k\":\"\",\"l\":\"plain\",\"password\":\"PROBE_SECRET_4\",\"token\":\"tok-1\",\"n é\":\"PROBE_SECRET_6\",\"big\":12345678901234567890,\"__proto__\":\"PROBE_SECRET_5\"}",
+     "collectionVariablesMeta": "\"x\""
+    }
+   ],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{}"
+  }
+ },
+ {
+  "name": "collection variables, number marks",
+  "collection": {
+   "requests": [],
+   "folders": [],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{\"a\":\"PROBE_SECRET_1\",\"b\":\"PROBE_SECRET_2\",\"c\":\"{{ref}}\",\"d\":\"Bearer {{x}}\",\"e\":5,\"f\":true,\"g\":{\"h\":\"PROBE_SECRET_3\"},\"i\":[1],\"j\":null,\"k\":\"\",\"l\":\"plain\",\"password\":\"PROBE_SECRET_4\",\"token\":\"tok-1\",\"n é\":\"PROBE_SECRET_6\",\"big\":12345678901234567890,\"__proto__\":\"PROBE_SECRET_5\"}",
+   "variablesMeta": "5"
+  }
+ },
+ {
+  "name": "folder lists, number marks",
+  "collection": {
+   "requests": [],
+   "folders": [
+    {
+     "id": "f1",
+     "name": "F",
+     "variables": "{\"a\":\"PROBE_SECRET_1\",\"b\":\"PROBE_SECRET_2\",\"c\":\"{{ref}}\",\"d\":\"Bearer {{x}}\",\"e\":5,\"f\":true,\"g\":{\"h\":\"PROBE_SECRET_3\"},\"i\":[1],\"j\":null,\"k\":\"\",\"l\":\"plain\",\"password\":\"PROBE_SECRET_4\",\"token\":\"tok-1\",\"n é\":\"PROBE_SECRET_6\",\"big\":12345678901234567890,\"__proto__\":\"PROBE_SECRET_5\"}",
+     "collectionVariables": "{\"a\":\"PROBE_SECRET_1\",\"b\":\"PROBE_SECRET_2\",\"c\":\"{{ref}}\",\"d\":\"Bearer {{x}}\",\"e\":5,\"f\":true,\"g\":{\"h\":\"PROBE_SECRET_3\"},\"i\":[1],\"j\":null,\"k\":\"\",\"l\":\"plain\",\"password\":\"PROBE_SECRET_4\",\"token\":\"tok-1\",\"n é\":\"PROBE_SECRET_6\",\"big\":12345678901234567890,\"__proto__\":\"PROBE_SECRET_5\"}",
+     "collectionVariablesMeta": "5"
+    }
+   ],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{}"
+  }
+ },
+ {
+  "name": "collection variables, invalid marks",
+  "collection": {
+   "requests": [],
+   "folders": [],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{\"a\":\"PROBE_SECRET_1\",\"b\":\"PROBE_SECRET_2\",\"c\":\"{{ref}}\",\"d\":\"Bearer {{x}}\",\"e\":5,\"f\":true,\"g\":{\"h\":\"PROBE_SECRET_3\"},\"i\":[1],\"j\":null,\"k\":\"\",\"l\":\"plain\",\"password\":\"PROBE_SECRET_4\",\"token\":\"tok-1\",\"n é\":\"PROBE_SECRET_6\",\"big\":12345678901234567890,\"__proto__\":\"PROBE_SECRET_5\"}",
+   "variablesMeta": "{\"a\":"
+  }
+ },
+ {
+  "name": "folder lists, invalid marks",
+  "collection": {
+   "requests": [],
+   "folders": [
+    {
+     "id": "f1",
+     "name": "F",
+     "variables": "{\"a\":\"PROBE_SECRET_1\",\"b\":\"PROBE_SECRET_2\",\"c\":\"{{ref}}\",\"d\":\"Bearer {{x}}\",\"e\":5,\"f\":true,\"g\":{\"h\":\"PROBE_SECRET_3\"},\"i\":[1],\"j\":null,\"k\":\"\",\"l\":\"plain\",\"password\":\"PROBE_SECRET_4\",\"token\":\"tok-1\",\"n é\":\"PROBE_SECRET_6\",\"big\":12345678901234567890,\"__proto__\":\"PROBE_SECRET_5\"}",
+     "collectionVariables": "{\"a\":\"PROBE_SECRET_1\",\"b\":\"PROBE_SECRET_2\",\"c\":\"{{ref}}\",\"d\":\"Bearer {{x}}\",\"e\":5,\"f\":true,\"g\":{\"h\":\"PROBE_SECRET_3\"},\"i\":[1],\"j\":null,\"k\":\"\",\"l\":\"plain\",\"password\":\"PROBE_SECRET_4\",\"token\":\"tok-1\",\"n é\":\"PROBE_SECRET_6\",\"big\":12345678901234567890,\"__proto__\":\"PROBE_SECRET_5\"}",
+     "collectionVariablesMeta": "{\"a\":"
+    }
+   ],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{}"
+  }
+ },
+ {
+  "name": "collection variables, entry is a number",
+  "collection": {
+   "requests": [],
+   "folders": [],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{\"a\":\"PROBE_SECRET_1\",\"b\":\"PROBE_SECRET_2\",\"c\":\"{{ref}}\",\"d\":\"Bearer {{x}}\",\"e\":5,\"f\":true,\"g\":{\"h\":\"PROBE_SECRET_3\"},\"i\":[1],\"j\":null,\"k\":\"\",\"l\":\"plain\",\"password\":\"PROBE_SECRET_4\",\"token\":\"tok-1\",\"n é\":\"PROBE_SECRET_6\",\"big\":12345678901234567890,\"__proto__\":\"PROBE_SECRET_5\"}",
+   "variablesMeta": "{\"a\":1}"
+  }
+ },
+ {
+  "name": "folder lists, entry is a number",
+  "collection": {
+   "requests": [],
+   "folders": [
+    {
+     "id": "f1",
+     "name": "F",
+     "variables": "{\"a\":\"PROBE_SECRET_1\",\"b\":\"PROBE_SECRET_2\",\"c\":\"{{ref}}\",\"d\":\"Bearer {{x}}\",\"e\":5,\"f\":true,\"g\":{\"h\":\"PROBE_SECRET_3\"},\"i\":[1],\"j\":null,\"k\":\"\",\"l\":\"plain\",\"password\":\"PROBE_SECRET_4\",\"token\":\"tok-1\",\"n é\":\"PROBE_SECRET_6\",\"big\":12345678901234567890,\"__proto__\":\"PROBE_SECRET_5\"}",
+     "collectionVariables": "{\"a\":\"PROBE_SECRET_1\",\"b\":\"PROBE_SECRET_2\",\"c\":\"{{ref}}\",\"d\":\"Bearer {{x}}\",\"e\":5,\"f\":true,\"g\":{\"h\":\"PROBE_SECRET_3\"},\"i\":[1],\"j\":null,\"k\":\"\",\"l\":\"plain\",\"password\":\"PROBE_SECRET_4\",\"token\":\"tok-1\",\"n é\":\"PROBE_SECRET_6\",\"big\":12345678901234567890,\"__proto__\":\"PROBE_SECRET_5\"}",
+     "collectionVariablesMeta": "{\"a\":1}"
+    }
+   ],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{}"
+  }
+ },
+ {
+  "name": "collection variables, entry is an array",
+  "collection": {
+   "requests": [],
+   "folders": [],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{\"a\":\"PROBE_SECRET_1\",\"b\":\"PROBE_SECRET_2\",\"c\":\"{{ref}}\",\"d\":\"Bearer {{x}}\",\"e\":5,\"f\":true,\"g\":{\"h\":\"PROBE_SECRET_3\"},\"i\":[1],\"j\":null,\"k\":\"\",\"l\":\"plain\",\"password\":\"PROBE_SECRET_4\",\"token\":\"tok-1\",\"n é\":\"PROBE_SECRET_6\",\"big\":12345678901234567890,\"__proto__\":\"PROBE_SECRET_5\"}",
+   "variablesMeta": "{\"a\":[true]}"
+  }
+ },
+ {
+  "name": "folder lists, entry is an array",
+  "collection": {
+   "requests": [],
+   "folders": [
+    {
+     "id": "f1",
+     "name": "F",
+     "variables": "{\"a\":\"PROBE_SECRET_1\",\"b\":\"PROBE_SECRET_2\",\"c\":\"{{ref}}\",\"d\":\"Bearer {{x}}\",\"e\":5,\"f\":true,\"g\":{\"h\":\"PROBE_SECRET_3\"},\"i\":[1],\"j\":null,\"k\":\"\",\"l\":\"plain\",\"password\":\"PROBE_SECRET_4\",\"token\":\"tok-1\",\"n é\":\"PROBE_SECRET_6\",\"big\":12345678901234567890,\"__proto__\":\"PROBE_SECRET_5\"}",
+     "collectionVariables": "{\"a\":\"PROBE_SECRET_1\",\"b\":\"PROBE_SECRET_2\",\"c\":\"{{ref}}\",\"d\":\"Bearer {{x}}\",\"e\":5,\"f\":true,\"g\":{\"h\":\"PROBE_SECRET_3\"},\"i\":[1],\"j\":null,\"k\":\"\",\"l\":\"plain\",\"password\":\"PROBE_SECRET_4\",\"token\":\"tok-1\",\"n é\":\"PROBE_SECRET_6\",\"big\":12345678901234567890,\"__proto__\":\"PROBE_SECRET_5\"}",
+     "collectionVariablesMeta": "{\"a\":[true]}"
+    }
+   ],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{}"
+  }
+ },
+ {
+  "name": "collection variables, entry is null",
+  "collection": {
+   "requests": [],
+   "folders": [],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{\"a\":\"PROBE_SECRET_1\",\"b\":\"PROBE_SECRET_2\",\"c\":\"{{ref}}\",\"d\":\"Bearer {{x}}\",\"e\":5,\"f\":true,\"g\":{\"h\":\"PROBE_SECRET_3\"},\"i\":[1],\"j\":null,\"k\":\"\",\"l\":\"plain\",\"password\":\"PROBE_SECRET_4\",\"token\":\"tok-1\",\"n é\":\"PROBE_SECRET_6\",\"big\":12345678901234567890,\"__proto__\":\"PROBE_SECRET_5\"}",
+   "variablesMeta": "{\"a\":null}"
+  }
+ },
+ {
+  "name": "folder lists, entry is null",
+  "collection": {
+   "requests": [],
+   "folders": [
+    {
+     "id": "f1",
+     "name": "F",
+     "variables": "{\"a\":\"PROBE_SECRET_1\",\"b\":\"PROBE_SECRET_2\",\"c\":\"{{ref}}\",\"d\":\"Bearer {{x}}\",\"e\":5,\"f\":true,\"g\":{\"h\":\"PROBE_SECRET_3\"},\"i\":[1],\"j\":null,\"k\":\"\",\"l\":\"plain\",\"password\":\"PROBE_SECRET_4\",\"token\":\"tok-1\",\"n é\":\"PROBE_SECRET_6\",\"big\":12345678901234567890,\"__proto__\":\"PROBE_SECRET_5\"}",
+     "collectionVariables": "{\"a\":\"PROBE_SECRET_1\",\"b\":\"PROBE_SECRET_2\",\"c\":\"{{ref}}\",\"d\":\"Bearer {{x}}\",\"e\":5,\"f\":true,\"g\":{\"h\":\"PROBE_SECRET_3\"},\"i\":[1],\"j\":null,\"k\":\"\",\"l\":\"plain\",\"password\":\"PROBE_SECRET_4\",\"token\":\"tok-1\",\"n é\":\"PROBE_SECRET_6\",\"big\":12345678901234567890,\"__proto__\":\"PROBE_SECRET_5\"}",
+     "collectionVariablesMeta": "{\"a\":null}"
+    }
+   ],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{}"
+  }
+ },
+ {
+  "name": "collection variables, secret is a string",
+  "collection": {
+   "requests": [],
+   "folders": [],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{\"a\":\"PROBE_SECRET_1\",\"b\":\"PROBE_SECRET_2\",\"c\":\"{{ref}}\",\"d\":\"Bearer {{x}}\",\"e\":5,\"f\":true,\"g\":{\"h\":\"PROBE_SECRET_3\"},\"i\":[1],\"j\":null,\"k\":\"\",\"l\":\"plain\",\"password\":\"PROBE_SECRET_4\",\"token\":\"tok-1\",\"n é\":\"PROBE_SECRET_6\",\"big\":12345678901234567890,\"__proto__\":\"PROBE_SECRET_5\"}",
+   "variablesMeta": "{\"a\":{\"secret\":\"yes\"}}"
+  }
+ },
+ {
+  "name": "folder lists, secret is a string",
+  "collection": {
+   "requests": [],
+   "folders": [
+    {
+     "id": "f1",
+     "name": "F",
+     "variables": "{\"a\":\"PROBE_SECRET_1\",\"b\":\"PROBE_SECRET_2\",\"c\":\"{{ref}}\",\"d\":\"Bearer {{x}}\",\"e\":5,\"f\":true,\"g\":{\"h\":\"PROBE_SECRET_3\"},\"i\":[1],\"j\":null,\"k\":\"\",\"l\":\"plain\",\"password\":\"PROBE_SECRET_4\",\"token\":\"tok-1\",\"n é\":\"PROBE_SECRET_6\",\"big\":12345678901234567890,\"__proto__\":\"PROBE_SECRET_5\"}",
+     "collectionVariables": "{\"a\":\"PROBE_SECRET_1\",\"b\":\"PROBE_SECRET_2\",\"c\":\"{{ref}}\",\"d\":\"Bearer {{x}}\",\"e\":5,\"f\":true,\"g\":{\"h\":\"PROBE_SECRET_3\"},\"i\":[1],\"j\":null,\"k\":\"\",\"l\":\"plain\",\"password\":\"PROBE_SECRET_4\",\"token\":\"tok-1\",\"n é\":\"PROBE_SECRET_6\",\"big\":12345678901234567890,\"__proto__\":\"PROBE_SECRET_5\"}",
+     "collectionVariablesMeta": "{\"a\":{\"secret\":\"yes\"}}"
+    }
+   ],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{}"
+  }
+ },
+ {
+  "name": "collection variables, secret is null",
+  "collection": {
+   "requests": [],
+   "folders": [],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{\"a\":\"PROBE_SECRET_1\",\"b\":\"PROBE_SECRET_2\",\"c\":\"{{ref}}\",\"d\":\"Bearer {{x}}\",\"e\":5,\"f\":true,\"g\":{\"h\":\"PROBE_SECRET_3\"},\"i\":[1],\"j\":null,\"k\":\"\",\"l\":\"plain\",\"password\":\"PROBE_SECRET_4\",\"token\":\"tok-1\",\"n é\":\"PROBE_SECRET_6\",\"big\":12345678901234567890,\"__proto__\":\"PROBE_SECRET_5\"}",
+   "variablesMeta": "{\"a\":{\"secret\":null}}"
+  }
+ },
+ {
+  "name": "folder lists, secret is null",
+  "collection": {
+   "requests": [],
+   "folders": [
+    {
+     "id": "f1",
+     "name": "F",
+     "variables": "{\"a\":\"PROBE_SECRET_1\",\"b\":\"PROBE_SECRET_2\",\"c\":\"{{ref}}\",\"d\":\"Bearer {{x}}\",\"e\":5,\"f\":true,\"g\":{\"h\":\"PROBE_SECRET_3\"},\"i\":[1],\"j\":null,\"k\":\"\",\"l\":\"plain\",\"password\":\"PROBE_SECRET_4\",\"token\":\"tok-1\",\"n é\":\"PROBE_SECRET_6\",\"big\":12345678901234567890,\"__proto__\":\"PROBE_SECRET_5\"}",
+     "collectionVariables": "{\"a\":\"PROBE_SECRET_1\",\"b\":\"PROBE_SECRET_2\",\"c\":\"{{ref}}\",\"d\":\"Bearer {{x}}\",\"e\":5,\"f\":true,\"g\":{\"h\":\"PROBE_SECRET_3\"},\"i\":[1],\"j\":null,\"k\":\"\",\"l\":\"plain\",\"password\":\"PROBE_SECRET_4\",\"token\":\"tok-1\",\"n é\":\"PROBE_SECRET_6\",\"big\":12345678901234567890,\"__proto__\":\"PROBE_SECRET_5\"}",
+     "collectionVariablesMeta": "{\"a\":{\"secret\":null}}"
+    }
+   ],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{}"
+  }
+ },
+ {
+  "name": "collection variables, secret is false",
+  "collection": {
+   "requests": [],
+   "folders": [],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{\"a\":\"PROBE_SECRET_1\",\"b\":\"PROBE_SECRET_2\",\"c\":\"{{ref}}\",\"d\":\"Bearer {{x}}\",\"e\":5,\"f\":true,\"g\":{\"h\":\"PROBE_SECRET_3\"},\"i\":[1],\"j\":null,\"k\":\"\",\"l\":\"plain\",\"password\":\"PROBE_SECRET_4\",\"token\":\"tok-1\",\"n é\":\"PROBE_SECRET_6\",\"big\":12345678901234567890,\"__proto__\":\"PROBE_SECRET_5\"}",
+   "variablesMeta": "{\"a\":{\"secret\":false},\"b\":{\"secret\":true}}"
+  }
+ },
+ {
+  "name": "folder lists, secret is false",
+  "collection": {
+   "requests": [],
+   "folders": [
+    {
+     "id": "f1",
+     "name": "F",
+     "variables": "{\"a\":\"PROBE_SECRET_1\",\"b\":\"PROBE_SECRET_2\",\"c\":\"{{ref}}\",\"d\":\"Bearer {{x}}\",\"e\":5,\"f\":true,\"g\":{\"h\":\"PROBE_SECRET_3\"},\"i\":[1],\"j\":null,\"k\":\"\",\"l\":\"plain\",\"password\":\"PROBE_SECRET_4\",\"token\":\"tok-1\",\"n é\":\"PROBE_SECRET_6\",\"big\":12345678901234567890,\"__proto__\":\"PROBE_SECRET_5\"}",
+     "collectionVariables": "{\"a\":\"PROBE_SECRET_1\",\"b\":\"PROBE_SECRET_2\",\"c\":\"{{ref}}\",\"d\":\"Bearer {{x}}\",\"e\":5,\"f\":true,\"g\":{\"h\":\"PROBE_SECRET_3\"},\"i\":[1],\"j\":null,\"k\":\"\",\"l\":\"plain\",\"password\":\"PROBE_SECRET_4\",\"token\":\"tok-1\",\"n é\":\"PROBE_SECRET_6\",\"big\":12345678901234567890,\"__proto__\":\"PROBE_SECRET_5\"}",
+     "collectionVariablesMeta": "{\"a\":{\"secret\":false},\"b\":{\"secret\":true}}"
+    }
+   ],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{}"
+  }
+ },
+ {
+  "name": "collection variables, secret key in capitals",
+  "collection": {
+   "requests": [],
+   "folders": [],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{\"a\":\"PROBE_SECRET_1\",\"b\":\"PROBE_SECRET_2\",\"c\":\"{{ref}}\",\"d\":\"Bearer {{x}}\",\"e\":5,\"f\":true,\"g\":{\"h\":\"PROBE_SECRET_3\"},\"i\":[1],\"j\":null,\"k\":\"\",\"l\":\"plain\",\"password\":\"PROBE_SECRET_4\",\"token\":\"tok-1\",\"n é\":\"PROBE_SECRET_6\",\"big\":12345678901234567890,\"__proto__\":\"PROBE_SECRET_5\"}",
+   "variablesMeta": "{\"a\":{\"SECRET\":true},\"b\":{\"Secret\":true}}"
+  }
+ },
+ {
+  "name": "folder lists, secret key in capitals",
+  "collection": {
+   "requests": [],
+   "folders": [
+    {
+     "id": "f1",
+     "name": "F",
+     "variables": "{\"a\":\"PROBE_SECRET_1\",\"b\":\"PROBE_SECRET_2\",\"c\":\"{{ref}}\",\"d\":\"Bearer {{x}}\",\"e\":5,\"f\":true,\"g\":{\"h\":\"PROBE_SECRET_3\"},\"i\":[1],\"j\":null,\"k\":\"\",\"l\":\"plain\",\"password\":\"PROBE_SECRET_4\",\"token\":\"tok-1\",\"n é\":\"PROBE_SECRET_6\",\"big\":12345678901234567890,\"__proto__\":\"PROBE_SECRET_5\"}",
+     "collectionVariables": "{\"a\":\"PROBE_SECRET_1\",\"b\":\"PROBE_SECRET_2\",\"c\":\"{{ref}}\",\"d\":\"Bearer {{x}}\",\"e\":5,\"f\":true,\"g\":{\"h\":\"PROBE_SECRET_3\"},\"i\":[1],\"j\":null,\"k\":\"\",\"l\":\"plain\",\"password\":\"PROBE_SECRET_4\",\"token\":\"tok-1\",\"n é\":\"PROBE_SECRET_6\",\"big\":12345678901234567890,\"__proto__\":\"PROBE_SECRET_5\"}",
+     "collectionVariablesMeta": "{\"a\":{\"SECRET\":true},\"b\":{\"Secret\":true}}"
+    }
+   ],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{}"
+  }
+ },
+ {
+  "name": "collection variables, mark names are exact",
+  "collection": {
+   "requests": [],
+   "folders": [],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{\"a\":\"PROBE_SECRET_1\",\"b\":\"PROBE_SECRET_2\",\"c\":\"{{ref}}\",\"d\":\"Bearer {{x}}\",\"e\":5,\"f\":true,\"g\":{\"h\":\"PROBE_SECRET_3\"},\"i\":[1],\"j\":null,\"k\":\"\",\"l\":\"plain\",\"password\":\"PROBE_SECRET_4\",\"token\":\"tok-1\",\"n é\":\"PROBE_SECRET_6\",\"big\":12345678901234567890,\"__proto__\":\"PROBE_SECRET_5\"}",
+   "variablesMeta": "{\"A\":{\"secret\":true},\"b \":{\"secret\":true}}"
+  }
+ },
+ {
+  "name": "folder lists, mark names are exact",
+  "collection": {
+   "requests": [],
+   "folders": [
+    {
+     "id": "f1",
+     "name": "F",
+     "variables": "{\"a\":\"PROBE_SECRET_1\",\"b\":\"PROBE_SECRET_2\",\"c\":\"{{ref}}\",\"d\":\"Bearer {{x}}\",\"e\":5,\"f\":true,\"g\":{\"h\":\"PROBE_SECRET_3\"},\"i\":[1],\"j\":null,\"k\":\"\",\"l\":\"plain\",\"password\":\"PROBE_SECRET_4\",\"token\":\"tok-1\",\"n é\":\"PROBE_SECRET_6\",\"big\":12345678901234567890,\"__proto__\":\"PROBE_SECRET_5\"}",
+     "collectionVariables": "{\"a\":\"PROBE_SECRET_1\",\"b\":\"PROBE_SECRET_2\",\"c\":\"{{ref}}\",\"d\":\"Bearer {{x}}\",\"e\":5,\"f\":true,\"g\":{\"h\":\"PROBE_SECRET_3\"},\"i\":[1],\"j\":null,\"k\":\"\",\"l\":\"plain\",\"password\":\"PROBE_SECRET_4\",\"token\":\"tok-1\",\"n é\":\"PROBE_SECRET_6\",\"big\":12345678901234567890,\"__proto__\":\"PROBE_SECRET_5\"}",
+     "collectionVariablesMeta": "{\"A\":{\"secret\":true},\"b \":{\"secret\":true}}"
+    }
+   ],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{}"
+  }
+ },
+ {
+  "name": "collection variables, other mark fields are ignored",
+  "collection": {
+   "requests": [],
+   "folders": [],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{\"a\":\"PROBE_SECRET_1\",\"b\":\"PROBE_SECRET_2\",\"c\":\"{{ref}}\",\"d\":\"Bearer {{x}}\",\"e\":5,\"f\":true,\"g\":{\"h\":\"PROBE_SECRET_3\"},\"i\":[1],\"j\":null,\"k\":\"\",\"l\":\"plain\",\"password\":\"PROBE_SECRET_4\",\"token\":\"tok-1\",\"n é\":\"PROBE_SECRET_6\",\"big\":12345678901234567890,\"__proto__\":\"PROBE_SECRET_5\"}",
+   "variablesMeta": "{\"a\":{\"enabled\":false,\"description\":\"x\"},\"b\":{\"secret\":true,\"enabled\":false}}"
+  }
+ },
+ {
+  "name": "folder lists, other mark fields are ignored",
+  "collection": {
+   "requests": [],
+   "folders": [
+    {
+     "id": "f1",
+     "name": "F",
+     "variables": "{\"a\":\"PROBE_SECRET_1\",\"b\":\"PROBE_SECRET_2\",\"c\":\"{{ref}}\",\"d\":\"Bearer {{x}}\",\"e\":5,\"f\":true,\"g\":{\"h\":\"PROBE_SECRET_3\"},\"i\":[1],\"j\":null,\"k\":\"\",\"l\":\"plain\",\"password\":\"PROBE_SECRET_4\",\"token\":\"tok-1\",\"n é\":\"PROBE_SECRET_6\",\"big\":12345678901234567890,\"__proto__\":\"PROBE_SECRET_5\"}",
+     "collectionVariables": "{\"a\":\"PROBE_SECRET_1\",\"b\":\"PROBE_SECRET_2\",\"c\":\"{{ref}}\",\"d\":\"Bearer {{x}}\",\"e\":5,\"f\":true,\"g\":{\"h\":\"PROBE_SECRET_3\"},\"i\":[1],\"j\":null,\"k\":\"\",\"l\":\"plain\",\"password\":\"PROBE_SECRET_4\",\"token\":\"tok-1\",\"n é\":\"PROBE_SECRET_6\",\"big\":12345678901234567890,\"__proto__\":\"PROBE_SECRET_5\"}",
+     "collectionVariablesMeta": "{\"a\":{\"enabled\":false,\"description\":\"x\"},\"b\":{\"secret\":true,\"enabled\":false}}"
+    }
+   ],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{}"
+  }
+ },
+ {
+  "name": "collection variables, proto name marked",
+  "collection": {
+   "requests": [],
+   "folders": [],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{\"a\":\"PROBE_SECRET_1\",\"b\":\"PROBE_SECRET_2\",\"c\":\"{{ref}}\",\"d\":\"Bearer {{x}}\",\"e\":5,\"f\":true,\"g\":{\"h\":\"PROBE_SECRET_3\"},\"i\":[1],\"j\":null,\"k\":\"\",\"l\":\"plain\",\"password\":\"PROBE_SECRET_4\",\"token\":\"tok-1\",\"n é\":\"PROBE_SECRET_6\",\"big\":12345678901234567890,\"__proto__\":\"PROBE_SECRET_5\"}",
+   "variablesMeta": "{\"__proto__\":{\"secret\":true}}"
+  }
+ },
+ {
+  "name": "folder lists, proto name marked",
+  "collection": {
+   "requests": [],
+   "folders": [
+    {
+     "id": "f1",
+     "name": "F",
+     "variables": "{\"a\":\"PROBE_SECRET_1\",\"b\":\"PROBE_SECRET_2\",\"c\":\"{{ref}}\",\"d\":\"Bearer {{x}}\",\"e\":5,\"f\":true,\"g\":{\"h\":\"PROBE_SECRET_3\"},\"i\":[1],\"j\":null,\"k\":\"\",\"l\":\"plain\",\"password\":\"PROBE_SECRET_4\",\"token\":\"tok-1\",\"n é\":\"PROBE_SECRET_6\",\"big\":12345678901234567890,\"__proto__\":\"PROBE_SECRET_5\"}",
+     "collectionVariables": "{\"a\":\"PROBE_SECRET_1\",\"b\":\"PROBE_SECRET_2\",\"c\":\"{{ref}}\",\"d\":\"Bearer {{x}}\",\"e\":5,\"f\":true,\"g\":{\"h\":\"PROBE_SECRET_3\"},\"i\":[1],\"j\":null,\"k\":\"\",\"l\":\"plain\",\"password\":\"PROBE_SECRET_4\",\"token\":\"tok-1\",\"n é\":\"PROBE_SECRET_6\",\"big\":12345678901234567890,\"__proto__\":\"PROBE_SECRET_5\"}",
+     "collectionVariablesMeta": "{\"__proto__\":{\"secret\":true}}"
+    }
+   ],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{}"
+  }
+ },
+ {
+  "name": "collection variables, unicode name marked",
+  "collection": {
+   "requests": [],
+   "folders": [],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{\"a\":\"PROBE_SECRET_1\",\"b\":\"PROBE_SECRET_2\",\"c\":\"{{ref}}\",\"d\":\"Bearer {{x}}\",\"e\":5,\"f\":true,\"g\":{\"h\":\"PROBE_SECRET_3\"},\"i\":[1],\"j\":null,\"k\":\"\",\"l\":\"plain\",\"password\":\"PROBE_SECRET_4\",\"token\":\"tok-1\",\"n é\":\"PROBE_SECRET_6\",\"big\":12345678901234567890,\"__proto__\":\"PROBE_SECRET_5\"}",
+   "variablesMeta": "{\"n é\":{\"secret\":true}}"
+  }
+ },
+ {
+  "name": "folder lists, unicode name marked",
+  "collection": {
+   "requests": [],
+   "folders": [
+    {
+     "id": "f1",
+     "name": "F",
+     "variables": "{\"a\":\"PROBE_SECRET_1\",\"b\":\"PROBE_SECRET_2\",\"c\":\"{{ref}}\",\"d\":\"Bearer {{x}}\",\"e\":5,\"f\":true,\"g\":{\"h\":\"PROBE_SECRET_3\"},\"i\":[1],\"j\":null,\"k\":\"\",\"l\":\"plain\",\"password\":\"PROBE_SECRET_4\",\"token\":\"tok-1\",\"n é\":\"PROBE_SECRET_6\",\"big\":12345678901234567890,\"__proto__\":\"PROBE_SECRET_5\"}",
+     "collectionVariables": "{\"a\":\"PROBE_SECRET_1\",\"b\":\"PROBE_SECRET_2\",\"c\":\"{{ref}}\",\"d\":\"Bearer {{x}}\",\"e\":5,\"f\":true,\"g\":{\"h\":\"PROBE_SECRET_3\"},\"i\":[1],\"j\":null,\"k\":\"\",\"l\":\"plain\",\"password\":\"PROBE_SECRET_4\",\"token\":\"tok-1\",\"n é\":\"PROBE_SECRET_6\",\"big\":12345678901234567890,\"__proto__\":\"PROBE_SECRET_5\"}",
+     "collectionVariablesMeta": "{\"n é\":{\"secret\":true}}"
+    }
+   ],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{}"
+  }
+ },
+ {
+  "name": "collection variables, constructor name marked",
+  "collection": {
+   "requests": [],
+   "folders": [],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{\"a\":\"PROBE_SECRET_1\",\"b\":\"PROBE_SECRET_2\",\"c\":\"{{ref}}\",\"d\":\"Bearer {{x}}\",\"e\":5,\"f\":true,\"g\":{\"h\":\"PROBE_SECRET_3\"},\"i\":[1],\"j\":null,\"k\":\"\",\"l\":\"plain\",\"password\":\"PROBE_SECRET_4\",\"token\":\"tok-1\",\"n é\":\"PROBE_SECRET_6\",\"big\":12345678901234567890,\"__proto__\":\"PROBE_SECRET_5\"}",
+   "variablesMeta": "{\"constructor\":{\"secret\":true},\"toString\":{\"secret\":true}}"
+  }
+ },
+ {
+  "name": "folder lists, constructor name marked",
+  "collection": {
+   "requests": [],
+   "folders": [
+    {
+     "id": "f1",
+     "name": "F",
+     "variables": "{\"a\":\"PROBE_SECRET_1\",\"b\":\"PROBE_SECRET_2\",\"c\":\"{{ref}}\",\"d\":\"Bearer {{x}}\",\"e\":5,\"f\":true,\"g\":{\"h\":\"PROBE_SECRET_3\"},\"i\":[1],\"j\":null,\"k\":\"\",\"l\":\"plain\",\"password\":\"PROBE_SECRET_4\",\"token\":\"tok-1\",\"n é\":\"PROBE_SECRET_6\",\"big\":12345678901234567890,\"__proto__\":\"PROBE_SECRET_5\"}",
+     "collectionVariables": "{\"a\":\"PROBE_SECRET_1\",\"b\":\"PROBE_SECRET_2\",\"c\":\"{{ref}}\",\"d\":\"Bearer {{x}}\",\"e\":5,\"f\":true,\"g\":{\"h\":\"PROBE_SECRET_3\"},\"i\":[1],\"j\":null,\"k\":\"\",\"l\":\"plain\",\"password\":\"PROBE_SECRET_4\",\"token\":\"tok-1\",\"n é\":\"PROBE_SECRET_6\",\"big\":12345678901234567890,\"__proto__\":\"PROBE_SECRET_5\"}",
+     "collectionVariablesMeta": "{\"constructor\":{\"secret\":true},\"toString\":{\"secret\":true}}"
+    }
+   ],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{}"
+  }
+ },
+ {
+  "name": "marked names in a variable list that is not an object",
+  "collection": {
+   "requests": [],
+   "folders": [
+    {
+     "id": "f1",
+     "name": "F",
+     "variables": "[1,2]",
+     "collectionVariables": "oops",
+     "collectionVariablesMeta": "{\"a\":{\"secret\":true}}"
+    }
+   ],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{}"
+  }
+ },
+ {
+  "name": "sensitive name rule without marks",
+  "collection": {
+   "requests": [],
+   "folders": [],
+   "environments": [],
+   "settings": {
+    "headers": "{}"
+   },
+   "variables": "{\"password\":\"PROBE_SECRET_1\",\"apiKey\":\"{{k}}\",\"token\":\"Bearer {{t}}\",\"note\":\"hello\",\"jwt\":\"eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U\"}"
+  }
+ },
+ {
+  "name": "request: headers named like a secret but not one",
+  "collection": {
+   "requests": [
+    {
+     "id": "r_plain_headers",
+     "name": "headers",
+     "description": "",
+     "tags": [],
+     "url": "https://api.example.com/x",
+     "method": "GET",
+     "headers": "[{\"key\":\"Idempotency-Key\",\"value\":\"7f9c2b1e-0d3a-4f55-9a5e-1a2b3c4d5e6f\",\"enabled\":true},{\"key\":\"Access-Control-Allow-Credentials\",\"value\":\"true\",\"enabled\":true},{\"key\":\"Sort_Key\",\"value\":\"name\",\"enabled\":true},{\"key\":\"X-Api-Key\",\"value\":\"k123456\",\"enabled\":true},{\"key\":\"X-Session-Id\",\"value\":\"s9s9s9s9\",\"enabled\":true},{\"key\":\"Content-Type\",\"value\":\"application/json\",\"enabled\":true}]",
+     "body": "",
+     "bodyType": "",
+     "queryParams": "[{\"key\":\"sort_key\",\"value\":\"name\",\"enabled\":true},{\"key\":\"api_key\",\"value\":\"k123456\",\"enabled\":true}]",
+     "folderId": "",
+     "graphqlQuery": "",
+     "graphqlVariables": "{}",
+     "auth": {
+      "type": ""
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "[{\"id\":\"e1\",\"name\":\"ok\",\"status\":200,\"headers\":[{\"key\":\"Idempotency-Key\",\"value\":\"abc-123\"},{\"key\":\"X-Api-Key\",\"value\":\"k123456\"}],\"body\":\"\",\"bodyEncoding\":\"\",\"contentType\":\"\",\"isDefault\":true}]",
+     "preScript": "",
+     "postScript": "",
+     "vars": "{}",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0
+    }
+   ],
+   "folders": [],
+   "environments": [],
+   "settings": {
+    "headers": "[{\"key\":\"Idempotency-Key\",\"value\":\"7f9c2b1e-0d3a-4f55-9a5e-1a2b3c4d5e6f\",\"enabled\":true},{\"key\":\"Access-Control-Allow-Credentials\",\"value\":\"true\",\"enabled\":true},{\"key\":\"Sort_Key\",\"value\":\"name\",\"enabled\":true},{\"key\":\"X-Api-Key\",\"value\":\"k123456\",\"enabled\":true},{\"key\":\"X-Session-Id\",\"value\":\"s9s9s9s9\",\"enabled\":true},{\"key\":\"Content-Type\",\"value\":\"application/json\",\"enabled\":true}]"
+   },
+   "variables": "{}"
+  }
+ }
+]

@@ -21,7 +21,7 @@ const budgetFor = (milliseconds) => Math.max(MIN_BUDGET_MS, Math.ceil((milliseco
 
 const isJsonValue = (body) => body !== null && typeof body === 'object'
 
-export const canProposeChecks = (response) => isUsableResponse(response) && !response.protocol && response.statusCode > 0
+export const canProposeChecks = (response) => isUsableResponse(response) && !response.incomplete && !response.protocol && response.statusCode > 0
 
 export function proposeChecks(response) {
   const subject = responseSubject(response)

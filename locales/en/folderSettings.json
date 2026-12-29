@@ -42,6 +42,8 @@
     "inheritsFrom": "Inherits from {{name}}",
     "inheritsSchemeFrom": "Inherits from {{name}}: {{scheme}}",
     "folderNoAuth": "Requests that inherit from this folder are sent without authentication.",
+    "notInherited": "{{name}} sets authentication, but this request is set to No auth and does not use it.",
+    "inheritInstead": "Inherit it",
     "inheritsNothing": "Nothing to inherit: no folder or collection sets auth.",
     "inheritedHeaders_one": "{{count}} from folders or the collection",
     "inheritedHeaders_other": "{{count}} from folders or the collection",

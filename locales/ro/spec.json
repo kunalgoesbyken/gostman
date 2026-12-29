@@ -101,7 +101,7 @@
     "unchanged_few": "{{count}} neschimbate",
     "unchanged_other": "{{count}} de neschimbate",
     "sourceMissing": "Această colecție nu are o adresă de specificație salvată.",
-    "keepEditsNote": "Operațiile pe care le-ați editat sunt debifate. Bifarea uneia îi înlocuiește editările la URL, parametri, variabile de cale, corp și autentificare."
+    "keepEditsNote": "Operațiile pe care le-ați editat sunt debifate. Bifarea uneia îi înlocuiește editările la nume, descriere, metodă, URL, antete, parametri, variabile de cale, corp și autentificare."
   },
   "specAlerts": {
     "syncTitle": "Sincronizarea specificației a eșuat",

@@ -59,7 +59,6 @@
     "precedence": "Prioridad de menor a mayor: Globales, Variables de colección (primero las compartidas, luego las propias de la colección), Entorno (primero las heredadas), Carpeta, Solicitud, Sesión.",
     "secretNote": "Los valores secretos se guardan en el llavero del sistema o en un archivo cifrado de este equipo, nunca en la carpeta de la colección ni en las exportaciones.",
     "secretNoteWeb": "Los valores secretos se quedan en este navegador y no se incluyen en las exportaciones.",
-    "confirmDelete": "¿Eliminar «{{name}}» y sus variables? Esta acción no se puede deshacer.",
     "promptTitle": "Se necesitan valores",
     "promptMessage": "Introduce un valor para cada variable solicitada antes de enviar la solicitud.",
     "promptRunMessage": "Introduce un valor para cada variable solicitada. Estos valores se usan en todas las solicitudes de esta ejecución.",

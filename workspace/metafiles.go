@@ -13,7 +13,7 @@ const (
 )
 
 var (
-	manifestKeys    = []string{"format", "version"}
+	manifestKeys    = []string{"format", "version", "id"}
 	folderKeys      = append([]string{"id", "name", "order", "color", "tags", "variables", "collectionVariables", "collectionVariablesMeta"}, settingsKeys...)
 	environmentKeys = []string{"id", "name", "order", "color", "extends", "variables", "meta", "protected"}
 )
@@ -42,6 +42,18 @@ func encodeManifest() ([]byte, error) {
 	root := mappingNode()
 	setField(root, "format", nodeBuilder{}.text(FormatName))
 	setField(root, "version", integerNode(FormatVersion))
+	return encodeDocument(root)
+}
+
+func encodeNewManifest() ([]byte, error) {
+	id, err := newWorkspaceId()
+	if err != nil {
+		return nil, err
+	}
+	root := mappingNode()
+	setField(root, "format", nodeBuilder{}.text(FormatName))
+	setField(root, "version", integerNode(FormatVersion))
+	setField(root, "id", nodeBuilder{}.text(id))
 	return encodeDocument(root)
 }
 
@@ -117,9 +129,9 @@ func normalizeFolder(document folderDocument) (folderContent, error) {
 	return readFolderContent(nodeBuilder{}.folder(document))
 }
 
-func encodeFolder(document folderDocument) ([]byte, error) {
+func encodeFolder(previous []byte, document folderDocument) ([]byte, error) {
 	build := func(builder nodeBuilder) *yaml.Node { return builder.folder(document) }
-	return encodeVerified(build, readFolderContent)
+	return encodeOver(previous, build, readFolderContent)
 }
 
 func (b nodeBuilder) variables(text string) *yaml.Node {
@@ -184,7 +196,7 @@ func normalizeEnvironment(document environmentDocument) (Environment, error) {
 	return content.environment, err
 }
 
-func encodeEnvironment(document environmentDocument) ([]byte, error) {
+func encodeEnvironment(previous []byte, document environmentDocument) ([]byte, error) {
 	build := func(builder nodeBuilder) *yaml.Node { return builder.environment(document) }
-	return encodeVerified(build, readEnvironmentContent)
+	return encodeOver(previous, build, readEnvironmentContent)
 }

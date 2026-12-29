@@ -1,7 +1,7 @@
 {
   "privacy": {
     "telemetryLabel": "Telemetria",
-    "telemetryHint": "Gostman nie ma telemetrii, analityki ani raportowania awarii. Łączy się tylko z hostami, do których wysyłane są żądania, oraz z usługami skonfigurowanymi samodzielnie.",
+    "telemetryHint": "Gostman nie ma telemetrii, analityki ani raportowania awarii. Łączy się tylko z hostami, do których wysyłane są żądania, z usługami skonfigurowanymi samodzielnie oraz, w aplikacji desktopowej, raz dziennie z GitHubem, aby sprawdzić nową wersję. Tę kontrolę można wyłączyć w sekcji Aktualizacje.",
     "docsLink": "Z czym łączy się Gostman",
     "relayLabel": "Wysyłaj żądania przez",
     "relayHint": "Hostowany przekaźnik nie może połączyć się z localhost ani z adresami prywatnymi. Lokalny przekaźnik wysyła żądania z tego komputera, bez pośredników.",

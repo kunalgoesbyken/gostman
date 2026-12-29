@@ -12,8 +12,9 @@ import (
 	"github.com/kunalgoesbyken/gostman/redact"
 )
 
+var logCapacity = defaults.LogCapacity
+
 const (
-	logCapacity   = 500
 	maxLoggedBody = 4 << 10
 	queryJoin     = "&"
 	queryAssign   = "="
@@ -71,7 +72,7 @@ func maskedHeaders(header http.Header) []Header {
 }
 
 func maskedValue(name, value string) string {
-	if redact.IsSensitiveName(name) {
+	if redact.IsSecretHeader(name, false) {
 		return redact.Masked
 	}
 	return value

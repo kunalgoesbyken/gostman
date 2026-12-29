@@ -2,6 +2,7 @@ package ai
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"net/url"
 	"slices"
@@ -9,10 +10,9 @@ import (
 )
 
 const (
-	geminiModels     = "models?pageSize=1000"
+	geminiModels     = "models?pageSize=%d"
 	geminiModelName  = "models/"
 	geminiGenerate   = "generateContent"
-	geminiCutOff     = "MAX_TOKENS"
 	jsonResponseType = "application/json"
 )
 
@@ -69,12 +69,12 @@ func (w geminiWire) Complete(ctx context.Context, call Call) (Answer, error) {
 	for _, part := range candidate.Content.Parts {
 		text.WriteString(part.Text)
 	}
-	return Answer{Text: text.String(), CutOff: candidate.FinishReason == geminiCutOff}, nil
+	return Answer{Text: text.String(), CutOff: candidate.FinishReason == rules.CutOff.Gemini}, nil
 }
 
 func (w geminiWire) Models(ctx context.Context, call Call) ([]string, error) {
 	var reply geminiModelList
-	if err := get(ctx, w.client, joinURL(call.BaseURL, "v1beta", geminiModels), geminiHeaders(call.Key), &reply); err != nil {
+	if err := get(ctx, w.client, joinURL(call.BaseURL, "v1beta", fmt.Sprintf(geminiModels, rules.Limits.MaxModels)), geminiHeaders(call.Key), &reply); err != nil {
 		return nil, err
 	}
 	var ids []string

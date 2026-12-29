@@ -3,6 +3,7 @@ import { IconButton } from "../ui/button"
 import { Checkbox } from "../ui/checkbox"
 import { Field } from "../ui/field"
 import { Input } from "../ui/input"
+import { NumberField } from "../ui/numberField"
 import { Select } from "../ui/select"
 import { Textarea } from "../ui/textarea"
 import { VariableInput } from "../variables/VariableInput"
@@ -111,7 +112,7 @@ export function FlowSettings({ flow, problems, index, requests, flows, onChange,
           <Textarea rows={3} value={flow.description} placeholder={TEXT.descriptionPlaceholder} onChange={(event) => onChange({ ...flow, description: event.target.value }, "description")} className="font-sans" />
         </Field>
         <Field label={TEXT.maxSends}>
-          <Input type="number" min={1} max={MAX_SENDS_CAP} value={flow.maxSends} onChange={(event) => onChange({ ...flow, maxSends: event.target.value }, "maxSends")} className="w-28 font-mono" />
+          <NumberField min={1} max={MAX_SENDS_CAP} blank={null} value={flow.maxSends} onCommit={(maxSends) => onChange({ ...flow, maxSends }, "maxSends")} className="w-28" />
         </Field>
         <p className="text-2xs text-muted-foreground">{TEXT.maxSendsHint(MAX_SENDS_CAP)}</p>
       </PanelSection>

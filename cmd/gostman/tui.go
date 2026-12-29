@@ -2,14 +2,13 @@ package main
 
 import (
 	"errors"
-	"flag"
 	"fmt"
-	"io"
 	"os"
 	"path/filepath"
 
 	"github.com/kunalgoesbyken/gostman/kerberos"
 	"github.com/kunalgoesbyken/gostman/loader"
+	"github.com/kunalgoesbyken/gostman/responses"
 	"github.com/kunalgoesbyken/gostman/runner"
 	"github.com/kunalgoesbyken/gostman/tui"
 	"github.com/kunalgoesbyken/gostman/versioncheck"
@@ -24,10 +23,9 @@ func isTerminal(file *os.File) bool {
 }
 
 func tuiCommand(arguments []string, stdout, stderr *os.File) int {
-	flags := flag.NewFlagSet("tui", flag.ContinueOnError)
-	flags.SetOutput(io.Discard)
+	flags := newFlagSet("tui")
 	environment := flags.String("env", "", "")
-	var files fileAccess
+	var files localAccess
 	var aws awsAccess
 	files.register(flags)
 	aws.register(flags)
@@ -37,7 +35,12 @@ func tuiCommand(arguments []string, stdout, stderr *os.File) int {
 	trust := flags.Bool("trust", false, "")
 	theme := flags.String("theme", "", "")
 	network := networkFlags(flags)
+	var named workspaceFlag
+	named.register(flags)
 	positional, err := parseInterspersed(flags, arguments)
+	if err == nil {
+		positional, err = named.join(positional)
+	}
 	if err == nil && len(positional) > 1 {
 		err = errors.New("name one workspace folder, Bruno folder or export file")
 	}
@@ -65,14 +68,16 @@ func tuiCommand(arguments []string, stdout, stderr *os.File) int {
 	if err != nil {
 		return complain(stderr, err)
 	}
-	policy := runner.Options{Transport: runner.Transport{Network: loaded}, Access: runner.Access{Files: files.beside(path), AWSProfiles: aws.profiles(loaded), Kerberos: kerberos.Open}}.Policy()
+	access := runner.Access{AWSProfiles: aws.profiles(loaded), Kerberos: kerberos.Open}
+	files.grant(&access, path)
+	policy := runner.Options{Transport: runner.Transport{Network: loaded}, Access: access}.Policy()
 	root, editable := path, false
 	if isFolder(path) {
 		editable = workspace.IsWorkspace(path)
 	} else {
 		root = filepath.Dir(path)
 	}
-	if err := tui.Run(tui.Config{Root: root, Source: path, Stored: stored, Policy: policy, Environment: *environment, Variables: variables, AllowProtected: *allowProtected, TrustGit: *trust, Theme: *theme, Editable: editable, Notice: versioncheck.OwnNotice(currentVersion())}); err != nil {
+	if err := tui.Run(tui.Config{Root: root, Source: path, Stored: stored, Policy: policy, Environment: *environment, Variables: variables, AllowProtected: *allowProtected, TrustGit: *trust, Theme: *theme, HistoryEntries: responses.HistoryEntries(responses.ArchiveIn(responses.DataFolder())), Editable: editable, Notice: versioncheck.OwnNotice(currentVersion())}); err != nil {
 		return complain(stderr, fmt.Errorf("tui: %w", err))
 	}
 	return exitPassed

@@ -13,7 +13,7 @@ import (
 )
 
 const (
-	authWSSecurity = "wssecurity"
+	AuthWSSecurity = "wssecurity"
 
 	wssePasswordText   = "text"
 	wssePasswordDigest = "digest"

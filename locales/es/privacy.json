@@ -1,7 +1,7 @@
 {
   "privacy": {
     "telemetryLabel": "Telemetría",
-    "telemetryHint": "Gostman no tiene telemetría, analítica ni informes de fallos. Solo contacta con los hosts a los que envías solicitudes y con los servicios que configuras tú.",
+    "telemetryHint": "Gostman no tiene telemetría, analítica ni informes de fallos. Solo contacta con los hosts a los que envías solicitudes, con los servicios que configuras tú y, en la app de escritorio, con GitHub una vez al día para buscar una versión nueva. Puedes desactivar esa comprobación en Actualizaciones.",
     "docsLink": "Con qué se conecta Gostman",
     "relayLabel": "Enviar solicitudes a través de",
     "relayHint": "El relay alojado no puede llegar a localhost ni a direcciones privadas. Un relay local envía las solicitudes desde este equipo, sin nadie por el medio.",

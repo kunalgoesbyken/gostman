@@ -18,6 +18,7 @@ import (
 	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/redact"
 	"github.com/kunalgoesbyken/gostman/runner"
+	"github.com/kunalgoesbyken/gostman/runner/report"
 	"github.com/kunalgoesbyken/gostman/runner/sandbox"
 )
 
@@ -261,7 +262,7 @@ func (p *prompter) read(hidden bool) (string, error) {
 
 func (p *prompter) answer(asked promptedName, answers map[string]string) (string, error) {
 	hidden := p.isSecret(asked.name)
-	label := asked.name
+	label := report.Printable(asked.name)
 	if hidden {
 		label += hiddenInputNote
 	}

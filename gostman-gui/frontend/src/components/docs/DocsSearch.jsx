@@ -1,9 +1,11 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react"
 import { Close, Search } from "../landing/icons"
+import { useStateFor } from "../../hooks/useStateFor"
 import { DOCS_TEXT } from "../../lib/docsText"
 import { classes } from "../../docs/classes"
 import { highlight, prepareIndex, searchIndex, snippet, termsOf } from "../../docs/search"
 import { HIGHLIGHT, HOVER } from "../ui/interactive"
+import { isImeEvent } from "../../lib/shell/imeEvent"
 
 let indexRequest = null
 
@@ -94,15 +96,13 @@ function statusOf({ query, index, failed, results }) {
 export default function DocsSearch({ url, nav, onClose }) {
   const { index, failed } = useIndex(url)
   const [query, setQuery] = useState("")
-  const [active, setActive] = useState(0)
+  const [active, setActive] = useStateFor([query], 0)
   const listRef = useRef(null)
   const listId = useId()
   const terms = useMemo(() => termsOf(query), [query])
   const results = useMemo(() => (terms.length ? (index ? searchIndex(index, query) : []) : suggestionsOf(nav)), [index, query, terms, nav])
   const status = statusOf({ query, index, failed, results: terms.length ? results : [] })
   const optionId = (at) => `${listId}-${at}`
-
-  useEffect(() => setActive(0), [query])
 
   useEffect(() => {
     listRef.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" })
@@ -114,6 +114,7 @@ export default function DocsSearch({ url, nav, onClose }) {
   }
 
   const onKeyDown = (event) => {
+    if (isImeEvent(event)) return
     const step = { ArrowDown: 1, ArrowUp: -1 }[event.key]
     if (step && results.length) {
       event.preventDefault()

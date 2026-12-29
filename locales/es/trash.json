@@ -2,7 +2,6 @@
   "trash": {
     "title": "Eliminados recientemente",
     "command": "Eliminados recientemente",
-    "commandDescription": "Restaurar una solicitud, carpeta o entorno que eliminaste",
     "commandKeywords": "papelera restaurar deshacer recuperar trash bin restore undo",
     "empty": "No se eliminó nada recientemente.",
     "note_one": "Los elementos eliminados se conservan {{count}} día. Los valores secretos no se conservan; las variables secretas restauradas vuelven vacías.",
@@ -20,12 +19,11 @@
     "restore": "Restaurar",
     "restored": "Se restauró {{name}}.",
     "deleteForever": "Eliminar definitivamente",
-    "emptyBin": "Vaciar papelera",
-    "emptyBinTitle": "¿Vaciar la papelera?",
-    "emptyBinMessage": "Todo lo que hay en la papelera se elimina definitivamente.",
-    "emptyBinConfirm": "Vaciar papelera",
-    "readFailed": "No se pudo leer la papelera: {{detail}}",
-    "saveFailed": "No se pudo conservar el elemento eliminado en la papelera: {{detail}}",
+    "emptyBin": "Eliminar todo definitivamente",
+    "emptyBinTitle": "¿Eliminar todo en Eliminados recientemente?",
+    "emptyBinMessage": "Todo lo que hay en Eliminados recientemente se elimina definitivamente.",
+    "emptyBinConfirm": "Eliminar todo definitivamente",
+    "readFailed": "No se pudo leer Eliminados recientemente: {{detail}}",
     "restoreFailed": "No se pudo restaurar el elemento: {{detail}}",
     "unnamed": "Sin nombre"
   }

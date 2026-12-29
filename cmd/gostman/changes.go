@@ -3,7 +3,6 @@ package main
 import (
 	"flag"
 	"fmt"
-	"io"
 	"os"
 	"time"
 
@@ -17,14 +16,18 @@ func sessionFlag(flags *flag.FlagSet, session *string) {
 }
 
 func changesCommand(arguments []string, stdout, stderr *os.File) int {
-	flags := flag.NewFlagSet("changes", flag.ContinueOnError)
-	flags.SetOutput(io.Discard)
+	flags := newFlagSet("changes")
 	since := flags.String("since", "", "")
 	mine := flags.Bool("mine", false, "")
 	asJSON := flags.Bool("json", false, "")
 	var session string
 	sessionFlag(flags, &session)
+	var named workspaceFlag
+	named.register(flags)
 	positional, err := parseInterspersed(flags, arguments)
+	if err == nil {
+		positional, err = named.join(positional)
+	}
 	if err != nil {
 		return misuse(stderr, err.Error())
 	}

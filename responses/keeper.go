@@ -59,6 +59,7 @@ func (k *Keeper) Keep(request any, response engine.Response) {
 		k.report(err)
 		return
 	}
+	response.Original = ""
 	record := Record{ID: NewID(at, groupOf(encoded)), At: Stamp(at), Source: k.source, Request: encoded, Response: response}
 	record.Fit(k.limits)
 	k.mu.Lock()
@@ -133,8 +134,8 @@ func Collect(inbox, archive Store, limits Limits, batch int) ([]Record, error) {
 			continue
 		}
 		record.Fit(limits)
-		if archive.Write(record) != nil {
-			break
+		if err := archive.Write(record); err != nil {
+			return collected, err
 		}
 		_ = inbox.Delete(id)
 		record.Response.Body = ""

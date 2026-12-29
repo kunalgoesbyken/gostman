@@ -79,7 +79,7 @@
     "syncedAt": "上次同步：{{date}}",
     "unchanged_other": "{{count}} 个未更改",
     "sourceMissing": "此集合没有保存规范地址。",
-    "keepEditsNote": "你编辑过的操作未被勾选。勾选后会替换你对其 URL、参数、路径变量、请求体和认证所做的编辑。"
+    "keepEditsNote": "你编辑过的操作未被勾选。勾选后会替换你对其名称、描述、方法、URL、请求头、参数、路径变量、请求体和认证所做的编辑。"
   },
   "specAlerts": {
     "syncTitle": "规范同步失败",

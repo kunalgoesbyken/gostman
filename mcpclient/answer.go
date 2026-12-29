@@ -107,7 +107,7 @@ func (a *answer) take(data []byte, id json.RawMessage, respond func(any) error) 
 }
 
 func mediaType(header http.Header) string {
-	parsed, _, _ := mime.ParseMediaType(header.Get(headerContentType))
+	parsed, _, _ := mime.ParseMediaType(header.Get(engine.HeaderContentType))
 	return parsed
 }
 
@@ -201,14 +201,14 @@ func ToolErrorText(body string) string {
 
 func (s *session) outcome(a answer, method string) engine.Response {
 	if a.pending {
-		return s.respond(a, statusInputRequired, typeJSON, a.result, true)
+		return s.respond(a, statusInputRequired, engine.ContentTypeJSON, a.result, true)
 	}
 	if method != MethodCallTool {
-		return s.respond(a, statusOK, typeJSON, a.result, false)
+		return s.respond(a, statusOK, engine.ContentTypeJSON, a.result, false)
 	}
 	body, failed := withErrorFlag(a.result)
 	if failed {
-		return s.respond(a, statusToolError, typeJSON, body, true)
+		return s.respond(a, statusToolError, engine.ContentTypeJSON, body, true)
 	}
-	return s.respond(a, statusOK, typeJSON, body, false)
+	return s.respond(a, statusOK, engine.ContentTypeJSON, body, false)
 }

@@ -1,8 +1,9 @@
 import { generateAllSnippets } from "../lib/codegen/codeGenerator"
 import { exportToPostman } from "../lib/data/postmanExport"
-import { isRecord, recordsOf } from "./harDocument"
+import { recordsOf } from "./harDocument"
 import { requestName, savedRequest } from "./requests"
-import { stringOr } from "../lib/dataUtils"
+import { isPlainObject, stringOr } from "../lib/dataUtils"
+import { FORM_TYPE, MULTIPART_TYPE, isJsonMime, isXmlMime, mimeEssence } from "../lib/request/bodyMime"
 
 const IGNORED_HEADERS = new Set(["host", "content-length", "connection", "cookie", "proxy-connection", "keep-alive", "transfer-encoding"])
 const ACCEPT_ENCODING = "accept-encoding"
@@ -12,12 +13,12 @@ const DEFAULT_ROOT_NAME = "HAR"
 const COMPRESSED_FLAG = "--compressed"
 
 export function bodyTypeOfMime(mime) {
-  const essence = stringOr(mime).split(";")[0].trim().toLowerCase()
-  if (essence === "application/x-www-form-urlencoded") return "form"
-  if (essence === "multipart/form-data") return "multipart"
+  const essence = mimeEssence(mime)
+  if (essence === FORM_TYPE) return "form"
+  if (essence === MULTIPART_TYPE) return "multipart"
   if (essence === "application/octet-stream") return "binary"
-  if (essence === "application/json" || essence.endsWith("+json")) return "json"
-  if (essence === "application/xml" || essence === "text/xml" || essence.endsWith("+xml")) return "xml"
+  if (isJsonMime(essence)) return "json"
+  if (isXmlMime(essence)) return "xml"
   return "text"
 }
 
@@ -38,7 +39,7 @@ function formBody(params) {
 }
 
 function curlBody(postData) {
-  if (!isRecord(postData)) return ""
+  if (!isPlainObject(postData)) return ""
   const text = stringOr(postData.text)
   if (text !== "") return text
   const params = recordsOf(postData.params)
@@ -77,7 +78,7 @@ function paramRows(params, bodyType) {
 }
 
 function appBody(postData) {
-  if (!isRecord(postData)) return {}
+  if (!isPlainObject(postData)) return {}
   const bodyType = bodyTypeOfMime(postData.mimeType)
   const params = paramRows(recordsOf(postData.params), bodyType)
   if (params.length > 0 && (bodyType === "form" || bodyType === "multipart")) return { body: JSON.stringify(params), bodyType }

@@ -1,0 +1,18 @@
+name: Feature request
+description: Suggest something Gostman could do.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem do you want solved?
+      description: Describe the situation you are in, not the solution.
+  - type: textarea
+    id: solution
+    attributes:
+      label: What would you like to happen?
+  - type: textarea
+    id: workaround
+    attributes:
+      label: What do you do today instead?
+      description: A workaround, or another tool you use for this.

@@ -247,7 +247,7 @@ function renderDoc(entry, section, docsDir) {
     outline: Boolean(entry.outline),
     title: state.title,
     label: entry.label ?? state.title,
-    description: summarize(plainText(firstParagraph?.tokens)),
+    description: entry.description ?? summarize(plainText(firstParagraph?.tokens)),
     editUrl: `${REPOSITORY_URL}/edit/main/docs/${file}`,
     lead,
     html,

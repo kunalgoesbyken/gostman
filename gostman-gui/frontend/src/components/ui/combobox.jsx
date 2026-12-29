@@ -2,6 +2,7 @@ import * as React from "react"
 import { createPortal } from "react-dom"
 import { Input } from "./input"
 import { LIST_CLASS, OptionRow, placeBelow, useDismiss } from "./select"
+import { isImeEvent } from "../../lib/shell/imeEvent"
 
 const STEPS = { ArrowDown: 1, ArrowUp: -1 }
 
@@ -46,6 +47,7 @@ export function Combobox({ value, suggestions, onChange, onKeyDown, onBlur, ...p
   }
 
   const handleKeyDown = (event) => {
+    if (isImeEvent(event)) return
     if (event.key === "Escape" && isOpen) {
       event.stopPropagation()
       close()

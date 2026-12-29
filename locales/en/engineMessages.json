@@ -27,6 +27,20 @@
     "timeoutAfter": "no answer within {{seconds}} s",
     "timeoutCapped": "no answer within {{seconds}} s, the longest this server waits for one request"
   },
+  "incomplete": {
+    "closedOf": "The server answered {{status}}, then the connection closed after {{received}} of {{expected}} bytes.",
+    "closed_one": "The server answered {{status}}, then the connection closed after {{received}} byte, before the body ended.",
+    "closed_other": "The server answered {{status}}, then the connection closed after {{received}} bytes, before the body ended.",
+    "failedOf": "The server answered {{status}}, then reading the body failed after {{received}} of {{expected}} bytes: {{detail}}",
+    "failed_one": "The server answered {{status}}, then reading the body failed after {{received}} byte: {{detail}}",
+    "failed_other": "The server answered {{status}}, then reading the body failed after {{received}} bytes: {{detail}}",
+    "timeoutOf": "The server answered {{status}} and was still sending when the {{seconds}} s time limit ended, after {{received}} of {{expected}} bytes.",
+    "timeout_one": "The server answered {{status}} and was still sending when the {{seconds}} s time limit ended, after {{received}} byte.",
+    "timeout_other": "The server answered {{status}} and was still sending when the {{seconds}} s time limit ended, after {{received}} bytes.",
+    "cancelledOf": "The server answered {{status}}, then the request was cancelled after {{received}} of {{expected}} bytes.",
+    "cancelled_one": "The server answered {{status}}, then the request was cancelled after {{received}} byte.",
+    "cancelled_other": "The server answered {{status}}, then the request was cancelled after {{received}} bytes."
+  },
   "conditions": {
     "unknownPreset": "unknown network preset \"{{preset}}\", use {{presets}}",
     "latencyRange": "the simulated latency must be between 0 and {{max}} ms",
@@ -54,9 +68,9 @@
     "headersInvalid": "headers are not valid: {{detail}}",
     "queryInvalid": "query params are not valid: {{detail}}",
     "variablesInvalid": "environment variables are not valid JSON: {{detail}}",
-    "bodyTooLarge": "request body is larger than 10 MB",
+    "bodyTooLarge": "request body is larger than {{size}} MB",
     "fileMissing": "the file field \"{{name}}\" has no file. Choose a file for it, or turn the row off",
-    "tooLargeExpanded": "the request is larger than 10 MB once variables are filled in",
+    "tooLargeExpanded": "the request is larger than {{size}} MB once variables are filled in",
     "variablesTooDeep": "the variables refer to each other too many times to fill in; simplify the variables that contain {{example}}",
     "redirects": "stopped after {{count}} redirects. To see the redirect itself, turn off Follow redirects in the request settings",
     "trailingJson": "unexpected text after the JSON value",
@@ -65,7 +79,7 @@
     "urlSchemeMqtt": "Gostman sends MQTT over WebSocket. Use ws:// or wss:// and the broker's WebSocket port",
     "urlSchemeTypo": "the address starts with \"{{typed}}\", which is missing a colon; write {{fixed}}",
     "urlInvalidSpace": "\"{{url}}\" is not a valid URL because the host has a space in it",
-    "rawSocketsUnavailable": "raw TCP, UDP and NATS requests are only sent by the desktop app"
+    "rawSocketsUnavailable": "raw TCP, UDP and NATS requests are sent only by the desktop app in a folder you trust, or by the command line with --allow-sockets"
   },
   "files": {
     "unavailable": "{{example}} reads files only in the desktop app, or in gostman run, send and load with --allow-files",
@@ -158,6 +172,7 @@
     "unclosedQuote": "the curl command has an unclosed quote",
     "nested": "the curl command is inside another shell command; put it on a line of its own",
     "needsValue": "{{option}} needs a value",
+    "notImported": "Not imported from the curl command: {{options}}. The request can behave differently from the command.",
     "noUrl": "the curl command has no URL",
     "noUrlAfterOption": "the curl command has no URL. {{option}} is not a curl option Gostman knows, so {{value}} after it was not read as the URL; put the URL after --url"
   },
@@ -177,7 +192,7 @@
     "notGrpc": "this address answered with {{type}}, not gRPC. Check the address and port, or change the gRPC transport in Settings if the server speaks gRPC-Web or Connect"
   },
   "mcp": {
-    "commandsOff": "local MCP servers run only in the desktop app",
+    "commandsOff": "local MCP servers run only in the desktop app, in a folder you trust",
     "encodeFailed": "the message cannot be encoded: {{detail}}"
   },
   "aws": {
@@ -194,6 +209,12 @@
     "commandOutput": "the credential_process of the AWS profile \"{{profile}}\" did not print credentials in the expected JSON format",
     "credentialsExpired": "the credentials of the AWS profile \"{{profile}}\" had already expired when they arrived",
     "fileTooLarge": "the file is larger than {{size}} MB"
+  },
+  "signing": {
+    "fieldsMissing_one": "{{scheme}} is only partly filled in, so the request was not sent. {{fields}} is empty",
+    "fieldsMissing_other": "{{scheme}} is only partly filled in, so the request was not sent. {{fields}} are empty",
+    "awsRegionProfile": "AWS Signature V4 needs a region, and the AWS profile \"{{profile}}\" has none. Add region to the profile, or type one in Region",
+    "oauth1Failed": "OAuth 1.0 could not sign the request: {{detail}}"
   },
   "kerberos": {
     "unavailable": "Kerberos sign-in works only in the desktop app and the Gostman command line, because they use your own ticket. The web app and the hosted proxy have no ticket to send. Open this request in the desktop app, or run it with gostman run or gostman send.",
@@ -221,7 +242,7 @@
     "context": "Windows could not start Negotiate for {{spn}}. {{detail}}"
   },
   "sockets": {
-    "untrusted": "this folder is not trusted, so it cannot open a raw TCP connection; trust the folder first",
+    "untrusted": "raw TCP connections are off here, so this request cannot connect; in the desktop app, trust the folder, and in the command line, add --allow-sockets",
     "badAddress": "\"{{address}}\" is not a broker address, write it as mqtt://host:1883 or mqtts://host:8883"
   }
 }

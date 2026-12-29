@@ -8,13 +8,15 @@ import (
 	"github.com/kunalgoesbyken/gostman/workspace"
 )
 
+const SetupHint = `create one with "gostman init", or import a collection with "gostman import <file> --out <folder>"`
+
 func LoadWorkspace(root string) (Collection, error) {
 	state, err := workspace.Inspect(root)
 	if err != nil {
 		return Collection{}, fmt.Errorf("cannot read the workspace: %w", err)
 	}
 	if state != workspace.Existing {
-		return Collection{}, fmt.Errorf("%s is not a Gostman workspace: it has no %s", root, workspace.ManifestName)
+		return Collection{}, fmt.Errorf("%w; %s", workspace.NotWorkspace(root), SetupHint)
 	}
 	files, err := workspace.Open(root)
 	if err != nil {
@@ -28,12 +30,33 @@ func LoadWorkspace(root string) (Collection, error) {
 	if err != nil {
 		return Collection{}, err
 	}
-	collection, err := FromWorkspace(files.Collection())
+	stored := files.Collection()
+	collection, err := FromWorkspace(stored)
 	collection.Network, collection.Root = network.Files(), root
+	collection.Files = requestFiles(files, stored)
+	collection.Doubts = append(noteLines(files.Notes()), vet(stored.Requests, collection.Files)...)
 	for _, problem := range flowProblems {
 		collection.Warnings = append(collection.Warnings, "flow file skipped: "+problem.String())
 	}
 	return WithFolderFiles(collection, files), err
+}
+
+func requestFiles(files *workspace.Workspace, stored workspace.Collection) map[string]string {
+	paths := make(map[string]string, len(stored.Requests))
+	for _, request := range stored.Requests {
+		if path, found := files.FilePath(workspace.TargetRequest, request.Id); found {
+			paths[request.Id] = path
+		}
+	}
+	return paths
+}
+
+func noteLines(notes []workspace.Problem) []string {
+	lines := make([]string, len(notes))
+	for index, note := range notes {
+		lines[index] = note.String()
+	}
+	return lines
 }
 
 func WithFolderFiles(collection Collection, files *workspace.Workspace) Collection {

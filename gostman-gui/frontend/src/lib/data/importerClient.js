@@ -1,19 +1,20 @@
+import IMPORT_LIMITS from '../../../../../importer/limits.json'
 import { formatBytes, formatSizeAndLimit } from '../byteSize'
 import { importFilesLimit } from './importLimits'
 import { IMPORT_TEXT } from './importText'
 import { OPEN_LINK_TEXT } from './openLinkText'
 import { readZip } from './zipReader'
 
-const MAX_FILES = 5000
-const MAX_DEPTH = 32
-const IMPORTABLE = new Set(['bru', 'json', 'yml', 'yaml', 'xml', 'wsdl', 'xsd', 'har', 'http', 'rest', 'proto', 'hurl', 'raml', 'apib', 'sh', 'curl', 'txt'])
+const { maxFiles: MAX_FILES, maxFolderDepth: MAX_DEPTH } = IMPORT_LIMITS
+const IMPORTABLE = new Set(IMPORT_LIMITS.folderExtensions.map((extension) => extension.slice(1)))
 const SKIPPED_SEGMENTS = ['node_modules']
+const KEPT_HIDDEN_SEGMENTS = ['.resources']
 const BOM_LABELS = [
   { bytes: [0xff, 0xfe], label: 'utf-16le' },
   { bytes: [0xfe, 0xff], label: 'utf-16be' },
 ]
 
-const isHiddenPath = (name) => name.split('/').some((segment) => segment.startsWith('.') || SKIPPED_SEGMENTS.includes(segment))
+const isHiddenPath = (name) => name.split('/').some((segment) => (segment.startsWith('.') && !KEPT_HIDDEN_SEGMENTS.includes(segment)) || SKIPPED_SEGMENTS.includes(segment))
 
 const encodingOf = (bytes) => BOM_LABELS.find(({ bytes: mark }) => mark.every((byte, index) => bytes[index] === byte))?.label || 'utf-8'
 

@@ -17,7 +17,7 @@
     "inForm": "Mostrar en la vista de variables",
     "showInherited": "Mostrar variables heredadas",
     "inheritedTitle": "Heredadas",
-    "inheritedHint": "Solo lectura. Vienen de ámbitos superiores a esta solicitud. Aquí prevalece una variable con el mismo nombre definida más arriba.",
+    "inheritedHint": "Solo lectura. Vienen de otros ámbitos, como global, colección, carpeta, entorno o sesión. Una variable con el mismo nombre en esta solicitud las sustituye, salvo un valor de sesión, que sustituye al de la solicitud.",
     "inheritedNone": "No se hereda ninguna variable.",
     "hiddenValue": "Oculto",
     "typeNote": "Una variable con tipo llega a los scripts con ese tipo. Dentro de una URL, un encabezado o un cuerpo se sigue escribiendo como texto.",

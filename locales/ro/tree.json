@@ -66,8 +66,6 @@
     "folderCount_one": "{{count}} dosar",
     "folderCount_few": "{{count}} dosare",
     "folderCount_other": "{{count}} de dosare",
-    "deleteManyMessage": "Ștergeți {{subject}}? Această acțiune nu poate fi anulată.",
-    "deleteManyMessageFolders": "Ștergeți {{subject}}? Tot ce se află într-un dosar șters și nu ați selectat urcă un nivel. Această acțiune nu poate fi anulată.",
     "deleteManyFailed": "Elementele selectate nu au putut fi șterse",
     "moreTags": "+{{count}}",
     "more": "Mai multe"

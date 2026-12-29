@@ -1,13 +1,15 @@
-import { useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 import { FileJson, Search, Send } from "lucide-react"
 import { Badge } from "../ui/badge"
 import { Button } from "../ui/button"
 import { EmptyState } from "../ui/emptyState"
 import { ROW_INSET, ResizablePane, SPLIT_LIST, SPLIT_PANES } from "../ui/panel"
 import { EDGE_END } from "../../hooks/usePaneResize"
+import { useLatest } from "../../hooks/useLatest"
+import { useStateFor } from "../../hooks/useStateFor"
 import { SPEC_PANE } from "../../lib/shell/layout"
 import { Tabs, TabsList, TabsTrigger } from "../ui/tabs"
-import { VirtualList } from "../ui/VirtualList"
+import { LIST_ROW_HEIGHT_PX, VirtualList } from "../ui/VirtualList"
 import { SkeletonLines } from "../ui/skeleton"
 import { MethodTag } from "../request/MethodTag"
 import { SchemaTree } from "../response/SchemaTree"
@@ -17,7 +19,6 @@ import { SPEC_TEXT } from "../../lib/specs/specText"
 import { cn } from "../../lib/utils"
 import { RowButton } from "../ui/interactive"
 
-const ROW_HEIGHT_PX = 28
 const TAB_OPERATIONS = "operations"
 const TAB_MODELS = "models"
 const TAB_LINT = "lint"
@@ -43,7 +44,7 @@ function groupRows(summary, query) {
 function OperationRow({ row, isActive, onSelect }) {
   if (row.kind === "tag") {
     return (
-      <div style={{ height: ROW_HEIGHT_PX }} className={cn("flex items-center text-xs font-semibold text-foreground", ROW_INSET)}>
+      <div style={{ height: LIST_ROW_HEIGHT_PX }} className={cn("flex items-center text-xs font-semibold text-foreground", ROW_INSET)}>
         <span className="truncate">{row.tag || SPEC_TEXT.untagged}</span>
       </div>
     )
@@ -52,7 +53,7 @@ function OperationRow({ row, isActive, onSelect }) {
   return (
     <RowButton
       selected={isActive}
-      style={{ height: ROW_HEIGHT_PX }}
+      style={{ height: LIST_ROW_HEIGHT_PX }}
       onClick={() => onSelect(operation)}
       title={operation.summary || operation.key}
       className={cn("gap-2 text-xs", ROW_INSET)}
@@ -133,24 +134,25 @@ function OperationDetail({ detail, onSend }) {
   )
 }
 
-function useLoaded(load, deps) {
-  const [state, setState] = useState({ value: null, error: "", isLoading: false })
+const NOT_LOADED = { load: undefined, value: null, error: "" }
+const IDLE = { value: null, error: "", isLoading: false }
+
+function useLoaded(load) {
+  const [settled, setSettled] = useStateFor([load === null], NOT_LOADED)
   useEffect(() => {
-    if (load === null) {
-      setState({ value: null, error: "", isLoading: false })
-      return undefined
-    }
+    if (load === null) return undefined
     let isCurrent = true
-    setState((current) => ({ ...current, error: "", isLoading: true }))
     load().then(
-      (value) => isCurrent && setState({ value, error: "", isLoading: false }),
-      (error) => isCurrent && setState({ value: null, error: error.message, isLoading: false }),
+      (value) => isCurrent && setSettled({ load, value, error: "" }),
+      (error) => isCurrent && setSettled({ load, value: null, error: error.message }),
     )
     return () => {
       isCurrent = false
     }
-  }, deps)
-  return state
+  }, [load, setSettled])
+  if (load === null) return IDLE
+  const isLoading = settled.load !== load
+  return { value: settled.value, error: isLoading ? "" : settled.error, isLoading }
 }
 
 function Status({ state, keepsStale = false, children }) {
@@ -169,14 +171,14 @@ function ModelList({ names, query, selected, onSelect }) {
     <RowButton
       key={name}
       selected={name === selected}
-      style={{ height: ROW_HEIGHT_PX }}
+      style={{ height: LIST_ROW_HEIGHT_PX }}
       onClick={() => onSelect(name)}
       className={cn("font-mono text-xs", ROW_INSET)}
     >
       <span dir="ltr" className="truncate">{name}</span>
     </RowButton>
   )
-  return <VirtualList items={shown} rowHeight={ROW_HEIGHT_PX} renderRow={renderRow} className="h-full py-1" />
+  return <VirtualList items={shown} rowHeight={LIST_ROW_HEIGHT_PX} renderRow={renderRow} className="h-full py-1" />
 }
 
 const BROWSER_TABS = [TAB_OPERATIONS, TAB_MODELS, TAB_LINT]
@@ -211,10 +213,15 @@ export function useSpecBrowser({ source, actions, initialTab = TAB_OPERATIONS, o
     onReveal?.({ kind: "model", name })
   }
 
-  const summary = useLoaded(() => actions.summary(source), [source])
-  const lint = useLoaded(hasOpenedLint ? () => actions.lint(source) : null, [source, hasOpenedLint])
-  const detail = useLoaded(operationKey === null ? null : () => actions.operation(source, operationKey), [source, operationKey])
-  const model = useLoaded(modelName === null ? null : () => actions.schema(source, modelName), [source, modelName])
+  const latestActions = useLatest(actions)
+  const loadSummary = useCallback(() => latestActions.current.summary(source), [latestActions, source])
+  const loadLint = useMemo(() => (hasOpenedLint ? () => latestActions.current.lint(source) : null), [latestActions, source, hasOpenedLint])
+  const loadOperation = useMemo(() => (operationKey === null ? null : () => latestActions.current.operation(source, operationKey)), [latestActions, source, operationKey])
+  const loadModel = useMemo(() => (modelName === null ? null : () => latestActions.current.schema(source, modelName)), [latestActions, source, modelName])
+  const summary = useLoaded(loadSummary)
+  const lint = useLoaded(loadLint)
+  const detail = useLoaded(loadOperation)
+  const model = useLoaded(loadModel)
   const rows = useMemo(() => (summary.value ? groupRows(summary.value, query) : []), [summary.value, query])
 
   return { actions, tab, changeTab, query, setQuery, operationKey, modelName, openOperation, selectOperation, selectModel, summary, lint, detail, model, rows }
@@ -251,7 +258,7 @@ export function SpecBrowserBody({ browser }) {
               {isOperations ? (
                 rows.length === 0
                   ? <EmptyState icon={Search} title={SPEC_TEXT.noOperations} />
-                  : <VirtualList items={rows} rowHeight={ROW_HEIGHT_PX} renderRow={renderRow} className="h-full py-1" />
+                  : <VirtualList items={rows} rowHeight={LIST_ROW_HEIGHT_PX} renderRow={renderRow} className="h-full py-1" />
               ) : (
                 <ModelList names={summary.value.schemas} query={query} selected={modelName} onSelect={browser.selectModel} />
               )}

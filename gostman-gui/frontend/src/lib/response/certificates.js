@@ -1,7 +1,7 @@
 import { TIMELINE_TEXT } from './timelineText'
+import { DAY_MS } from '../time'
 
 const SOON_DAYS = 30
-const MS_PER_DAY = 86400000
 const DATE_LENGTH = 10
 
 const day = (iso) => iso.slice(0, DATE_LENGTH)
@@ -9,7 +9,7 @@ const day = (iso) => iso.slice(0, DATE_LENGTH)
 export function certificateStanding(certificate, now = Date.now()) {
   const left = Date.parse(certificate.notAfter) - now
   if (Date.parse(certificate.notBefore) > now || left < 0) return TIMELINE_TEXT.certificates.expired
-  if (left < SOON_DAYS * MS_PER_DAY) return TIMELINE_TEXT.certificates.expiresSoon
+  if (left < SOON_DAYS * DAY_MS) return TIMELINE_TEXT.certificates.expiresSoon
   return ''
 }
 

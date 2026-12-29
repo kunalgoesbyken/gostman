@@ -29,6 +29,11 @@ const (
 	kindPostmanEnvironment    = "postman-environment"
 	kindPostmanDump           = "postman-dump"
 	kindPostmanLegacy         = "postman-legacy"
+	kindPostmanV3Collection   = "postman-v3-collection"
+	kindPostmanV3Definition   = "postman-v3-definition"
+	kindPostmanV3Request      = "postman-v3-request"
+	kindPostmanV3Resource     = "postman-v3-resource"
+	kindPostmanV3Environment  = "postman-v3-environment"
 	kindOpenAPI               = "openapi"
 	kindBruno                 = "bruno"
 	kindBrunoConfig           = "bruno-config"
@@ -63,8 +68,6 @@ const (
 	brunoExtension            = ".bru"
 )
 
-var importableExtensions = map[string]bool{hurlExtension: true, ".raml": true, ".apib": true, ".md": true, ".json": true, ".yml": true, ".yaml": true, ".xml": true, ".wsdl": true, ".xsd": true, ".har": true, ".txt": true, shellExtension: true, curlExtension: true, httpExtension: true, restExtension: true}
-
 var kindFormats = map[string]string{
 	kindInsomnia:              FormatInsomnia,
 	kindHAR:                   FormatHAR,
@@ -74,6 +77,11 @@ var kindFormats = map[string]string{
 	kindPostmanEnvironment:    FormatPostman,
 	kindPostmanDump:           FormatPostman,
 	kindPostmanLegacy:         FormatPostman,
+	kindPostmanV3Collection:   FormatPostman,
+	kindPostmanV3Definition:   FormatPostman,
+	kindPostmanV3Request:      FormatPostman,
+	kindPostmanV3Resource:     FormatPostman,
+	kindPostmanV3Environment:  FormatPostman,
 	kindOpenAPI:               FormatOpenAPI,
 	kindBruno:                 FormatBruno,
 	kindBrunoConfig:           FormatBruno,
@@ -123,7 +131,7 @@ func decodeStructured(source string) (any, error) {
 func classify(file File, format string) document {
 	doc := document{file: file}
 	trimmed := strings.TrimSpace(file.Text)
-	foreignTextKind := classifyForeignText(file.Name, trimmed)
+	foreignTextKind := classifyForeignText(file.Name, trimmed, format)
 	switch {
 	case !importableName(file.Name):
 		doc.err = unsupportedType(file.Name)
@@ -146,6 +154,7 @@ func classify(file File, format string) document {
 		if doc.err == nil {
 			doc.data = unwrapPostmanReply(doc.data)
 			doc.kind = classifyNamed(file.Name, doc.data)
+			doc.data = orderedPostmanV3(doc.kind, doc.data, trimmed)
 		}
 		if (doc.err != nil || doc.kind == kindUnknown) && !hasStructuredName(file.Name) {
 			doc.kind, doc.err = kindUnknown, describeText(file.Text, trimmed, doc.err)
@@ -160,7 +169,7 @@ func Recognize(name, text string) string {
 
 func importableName(name string) bool {
 	extension := path.Ext(strings.ToLower(name))
-	return extension == "" || extension == brunoExtension || importableExtensions[extension]
+	return extension == "" || importableExtensions[extension]
 }
 
 func unsupportedType(name string) error {

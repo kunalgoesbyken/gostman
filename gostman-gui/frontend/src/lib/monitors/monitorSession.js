@@ -12,12 +12,13 @@ import { resolveLinks } from '../request/links'
 import { applyConditionsOverride, CONDITIONS_NONE } from '../conditions/conditions'
 import { iterationCount } from '../run/runData'
 import { messageOf } from '../response/responseError'
-import { readStoredJSON, writeStored } from '../storage/storage'
+import { readStoredJSON, removeStoredUnder, writeStored } from '../storage/storage'
 import { clamp } from '../shell/layout'
 import { useAppStore } from '../../store/appStore'
 import { MODELESS_WINDOWS } from '../shell/dialogWindows'
 import { showWindow } from '../shell/windowLayers'
 import { workspacePathOf } from '../storage/workspacePath'
+import { onLeaveWorkspace } from '../storage/leaveWorkspace'
 import {
   EVENT_FAILED,
   EVENT_PASSED,
@@ -29,6 +30,7 @@ import {
   hiddenValues,
   noticeFor,
 } from './monitorRecord'
+import { MINUTE_MS } from '../time'
 
 export const MIN_INTERVAL_MINUTES = 1
 export const MAX_INTERVAL_MINUTES = 1440
@@ -45,7 +47,6 @@ export const INTERVALS = [
 ]
 const RETENTION = 200
 
-const MS_PER_MINUTE = 60000
 const STORAGE_PREFIX = 'gostman.monitors:'
 const NO_TAGS = { include: [], exclude: [] }
 const QUIET = { start() {}, finish() {} }
@@ -68,6 +69,8 @@ const patch = (changes) => useMonitorStore.setState(changes)
 const app = () => useAppStore.getState()
 const scopeOf = () => workspacePathOf(app())
 const keyOf = () => `${STORAGE_PREFIX}${scopeOf()}`
+
+export const forgetMonitors = () => removeStoredUnder(STORAGE_PREFIX)
 const withKey = (table, id, value) => ({ ...table, [id]: value })
 const without = (table, id) => Object.fromEntries(Object.entries(table).filter(([key]) => key !== id))
 
@@ -130,36 +133,53 @@ const pinnedFor = (environmentId) => (request) => applyConditionsOverride(inEnvi
 export function createMonitorActions(backend, { execute }) {
   const history = backend.monitors
   const timers = new Map()
+  const flights = new Set()
   let queue = Promise.resolve()
+  let life = 0
+  let isLeaving = false
 
-  const executeIn = (environmentId) => {
-    const pin = pinnedFor(environmentId)
-    return (request, ...rest) => execute(pin(request), ...rest)
+  const declinePrompts = (asked) => async (names) => {
+    asked.push(...names)
+    return null
   }
 
-  async function runFolder(monitor, rows) {
+  const executeIn = (environmentId, attended) => {
+    const pin = pinnedFor(environmentId)
+    if (attended) return (request, ...rest) => execute(pin(request), ...rest)
+    return async (request, sendId) => {
+      const asked = []
+      const outcome = await execute(pin(request), sendId, declinePrompts(asked))
+      return asked.length === 0 ? outcome : { ...outcome, response: { ...outcome.response, body: MONITORS_TEXT.needsAnswer([...new Set(asked)]) } }
+    }
+  }
+
+  function stopFlights() {
+    flights.forEach((flight) => {
+      flight.isStopped = true
+      flight.halt?.()
+    })
+  }
+
+  async function runFolder(monitor, rows, attended, flight) {
     const results = []
-    const runner = createRunner(backend, executeIn(monitor.environmentId), app, { ...QUIET, add: (result) => results.push(result) })
+    const runner = createRunner(backend, executeIn(monitor.environmentId, attended), app, { ...QUIET, add: (result) => results.push(result) })
+    flight.halt = runner.stop
     const planned = requestsToRun(app(), monitor.targetId, NO_TAGS).length * iterationCount(rows, 0)
     await runner.start({ folderId: monitor.targetId, delayMs: 0, stopOnFailure: false, parallel: 1, rows, iterations: 0, tagFilter: NO_TAGS })
     return { results, planned, outcome: '' }
   }
 
-  async function runFlow(monitor) {
+  async function runFlow(monitor, attended, flight) {
     const flow = app().flows.find((candidate) => candidate.id === monitor.targetId)
     if (!flow) throw new Error(MONITORS_TEXT.form.targetRequired)
     const tabId = `monitor-${monitor.id}`
-    const flowRunner = createFlowRunner(executeIn(monitor.environmentId), (sendId) => cancelExecution(backend, sendId), app)
+    const flowRunner = createFlowRunner(executeIn(monitor.environmentId, attended), (sendId) => cancelExecution(backend, sendId), app)
+    flight.halt = () => flowRunner.stop(tabId)
     await flowRunner.start(tabId, normalizeFlow(flow))
     const run = useFlowRunStore.getState().runs[tabId]
     const results = runResults(run)
     flowRunner.discard(tabId)
     return { results, planned: results.length, outcome: run?.status === 'passed' ? 'passed' : 'failed' }
-  }
-
-  async function loadHistory(monitorId) {
-    const records = await history.runs(scopeOf())
-    return records.filter((record) => record.monitor === monitorId).sort((first, second) => (first.id < second.id ? -1 : 1))
   }
 
   async function announce(monitor, record, previous) {
@@ -173,10 +193,10 @@ export function createMonitorActions(backend, { execute }) {
     }
   }
 
-  async function execution(monitor) {
+  async function execution(monitor, attended, flight) {
     const rows = rowsFor.get(monitor.id) || []
     const startedAt = new Date()
-    const ran = monitor.kind === KIND_FLOW ? await runFlow(monitor) : await runFolder(monitor, rows)
+    const ran = monitor.kind === KIND_FLOW ? await runFlow(monitor, attended, flight) : await runFolder(monitor, rows, attended, flight)
     const appState = app()
     const inScope = (monitor.kind === KIND_FLOW ? resolveLinks(appState.requests) : requestsToRun(appState, monitor.targetId, NO_TAGS)).map(pinnedFor(monitor.environmentId))
     const environmentId = monitor.environmentId || appState.activeEnvironmentId
@@ -211,34 +231,51 @@ export function createMonitorActions(backend, { execute }) {
     return true
   }
 
-  async function perform(id, attended) {
+  async function perform(id, attended, mine) {
     const monitor = state().monitors.find((candidate) => candidate.id === id)
-    if (!monitor || state().running[id]) return
+    if (mine !== life || isLeaving || !monitor || state().running[id] || (!attended && monitor.paused)) return
     if (monitor.dataName && !rowsFor.has(id)) {
       patch({ hasData: withKey(state().hasData, id, false) })
       return
     }
     if (!(await approved(monitor, attended))) return
     patch({ running: withKey(state().running, id, true), failures: without(state().failures, id) })
+    const scope = scopeOf()
+    const flight = { isStopped: false, halt: null }
+    flights.add(flight)
+    const isDiscarded = () => mine !== life || flight.isStopped
+    const report = (reason) => {
+      patch({ failures: withKey(state().failures, id, reason) })
+      if (!attended && monitor.notify) app().showNotice(MONITORS_TEXT.notReported(monitor.name, reason))
+    }
     try {
       let record
       try {
-        record = { ...(await execution(monitor)), monitor: id }
+        record = { ...(await execution(monitor, attended, flight)), monitor: id }
       } catch (error) {
-        patch({ failures: withKey(state().failures, id, error?.message || MONITORS_TEXT.runFailed) })
+        if (!isDiscarded()) report(error?.message || MONITORS_TEXT.runFailed)
         return
       }
+      if (isDiscarded()) return
       const previous = state().histories[id]?.at(-1)
-      await history.save(scopeOf(), record, RETENTION)
+      try {
+        await history.save(scope, record, RETENTION)
+      } catch (error) {
+        report(messageOf(error))
+        return
+      }
+      if (isDiscarded()) return
       patch({ histories: withKey(state().histories, id, [...(state().histories[id] || []), record].slice(-RETENTION)) })
       await announce(monitor, record, previous).catch((error) => patch({ failures: withKey(state().failures, id, messageOf(error)) }))
     } finally {
+      flights.delete(flight)
       patch({ running: without(state().running, id) })
     }
   }
 
   const runQueued = (id, attended) => {
-    queue = queue.then(() => perform(id, attended)).catch(() => {})
+    const mine = life
+    queue = queue.then(() => perform(id, attended, mine)).catch(() => {})
     return queue
   }
 
@@ -253,20 +290,23 @@ export function createMonitorActions(backend, { execute }) {
   function schedule(monitor) {
     unschedule(monitor.id)
     if (monitor.paused) return
-    const delay = monitor.intervalMinutes * MS_PER_MINUTE
+    const delay = monitor.intervalMinutes * MINUTE_MS
+    const mine = life
     patch({ nextRuns: withKey(state().nextRuns, monitor.id, Date.now() + delay) })
     timers.set(monitor.id, setTimeout(async () => {
       await runQueued(monitor.id, false)
       const current = state().monitors.find((candidate) => candidate.id === monitor.id)
-      if (current) schedule(current)
+      if (current && mine === life) schedule(current)
     }, delay))
   }
 
   async function adopt(monitors) {
+    const mine = life
     timers.forEach((_, id) => unschedule(id))
     patch({ monitors, histories: {} })
     monitors.forEach(schedule)
     const records = await history.runs(scopeOf()).catch(() => [])
+    if (mine !== life) return
     const histories = {}
     monitors.forEach((monitor) => {
       histories[monitor.id] = records.filter((record) => record.monitor === monitor.id).sort((first, second) => (first.id < second.id ? -1 : 1))
@@ -344,14 +384,35 @@ export function createMonitorActions(backend, { execute }) {
   const togglePause = (id) => setPaused([id], !state().monitors.find((monitor) => monitor.id === id)?.paused)
 
   function start() {
+    life += 1
     adopt(loadDefinitions())
     let path = scopeOf()
-    useAppStore.subscribe((next) => {
+    const stopWatching = useAppStore.subscribe((next) => {
       const current = workspacePathOf(next)
       if (current === path) return
       path = current
+      life += 1
+      stopFlights()
       adopt(loadDefinitions())
     })
+    const stopLeaving = onLeaveWorkspace({
+      stop: async () => {
+        isLeaving = true
+        stopFlights()
+        await queue
+      },
+      resume: () => {
+        isLeaving = false
+      },
+    })
+    return () => {
+      life += 1
+      stopWatching()
+      stopLeaving()
+      timers.forEach((timer) => clearTimeout(timer))
+      timers.clear()
+      patch({ nextRuns: {} })
+    }
   }
 
   return {

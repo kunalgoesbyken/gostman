@@ -18,7 +18,7 @@
     "abortMerge": "Annuler la fusion",
     "notInstalled": "Git n’est pas installé",
     "noFolder": "Git fonctionne avec les espaces de travail en dossier",
-    "noFolderHint": "Ouvrez ou enregistrez d’abord la collection dans un dossier, ou clonez un dépôt, depuis le menu de stockage dans l’en-tête.",
+    "noFolderHint": "Ouvrez ou enregistrez d’abord la collection dans un dossier, ou clonez un dépôt, depuis le menu de l’espace de travail dans l’en-tête.",
     "cannotUseFolder": "Git ne peut pas utiliser ce dossier",
     "noRepository": "Ce dossier n’est pas un dépôt Git",
     "noRepositoryHint": "Initialisez-en un pour suivre les modifications, valider et synchroniser votre collection.",

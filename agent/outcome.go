@@ -58,6 +58,7 @@ type Outcome struct {
 	ContentType  string                `json:"contentType"`
 	Failed       bool                  `json:"failed"`
 	Error        string                `json:"error,omitempty"`
+	Incomplete   string                `json:"incomplete,omitempty"`
 	Unresolved   []string              `json:"unresolved,omitempty"`
 	Withheld     []string              `json:"withheld,omitempty"`
 	Hint         string                `json:"hint,omitempty"`
@@ -68,6 +69,7 @@ type Outcome struct {
 	CookiesSet   []string              `json:"cookiesSet,omitempty"`
 	VariablesSet []string              `json:"variablesSet,omitempty"`
 	Body         BodySummary           `json:"body"`
+	Timings      *Timings              `json:"timings,omitempty"`
 	Simulated    *engine.Simulated     `json:"simulated,omitempty"`
 	Proxy        *engine.ProxyDecision `json:"proxy,omitempty"`
 	Text         string                `json:"-"`
@@ -198,8 +200,12 @@ func (c *Client) Exchange(ctx context.Context, listed runner.Listed, view View) 
 		Logs:         result.Logs,
 		CookiesSet:   cookieNames(response.Cookies),
 		VariablesSet: changedNames(before, c.session.Variables()),
+		Timings:      timingsOf(response.Timeline),
 		Simulated:    response.Simulated,
 		Proxy:        response.Proxy,
+	}
+	if response.Incomplete != nil {
+		outcome.Incomplete = response.Incomplete.Text
 	}
 	if view.IncludeHeaders {
 		outcome.Headers = maskHeaders(response.Headers, always)

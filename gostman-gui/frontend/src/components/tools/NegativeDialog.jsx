@@ -6,7 +6,7 @@ import { MODELESS_WINDOWS } from "../../lib/shell/dialogWindows"
 import { Dialog } from "../ui/dialog"
 import { ToolDialogHeader } from "./ToolDialogHeader"
 import { FeatureEmpty } from "../features/FeatureEmpty"
-import { Input } from "../ui/input"
+import { LabeledNumberField } from "../ui/numberField"
 import { MethodTag } from "../request/MethodTag"
 import { Toolbar } from "../ui/panel"
 import { Select } from "../ui/select"
@@ -14,26 +14,14 @@ import { ROOT_ID, buildCollectionTree, listFolders } from "../../lib/tree/collec
 import { DEFAULT_LIMIT, DEFAULT_RATE, hostsOfPlan, planNegative, variantCount } from "../../lib/run/negativeRun"
 import { NEGATIVE_TEXT as TEXT } from "../../lib/run/negativeText"
 import { DONE, RUNNING, useNegativeStore } from "../../lib/run/negativeSession"
+import { isEqual } from "../../lib/dataUtils"
 import { useAppStore } from "../../store/appStore"
+import { useStateFor } from "../../hooks/useStateFor"
 import { HOVER_FILL } from "../ui/interactive"
 
 const NEGATIVE_WINDOW = MODELESS_WINDOWS.negative
 const PATH_SEPARATOR = " / "
 const SEVERITY_VARIANTS = { high: "destructive", medium: "warning", low: "secondary" }
-
-const toPositive = (text, fallback) => {
-  const value = Number(text)
-  return Number.isFinite(value) && value > 0 ? value : fallback
-}
-
-function NumberField({ label, ...props }) {
-  return (
-    <label className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
-      {label}
-      <Input type="number" min={1} className="w-20 font-mono" {...props} />
-    </label>
-  )
-}
 
 function SeverityBadge({ severity }) {
   return <Badge variant={SEVERITY_VARIANTS[severity]} className="w-16 shrink-0 justify-center">{TEXT.severity[severity]}</Badge>
@@ -96,12 +84,25 @@ export function NegativeDialog({ folders, actions }) {
   const [limit, setLimit] = useState(DEFAULT_LIMIT)
 
   const scopes = useMemo(() => listFolders(buildCollectionTree(folders, [])), [folders])
-  const plan = useMemo(() => planNegative(useAppStore.getState(), folderId), [requests, folders, folderId])
+  const [rechecked, setRechecked] = useStateFor([requests, folders, folderId], null)
+  const planned = useMemo(() => planNegative({ ...useAppStore.getState(), requests, folders }, folderId), [requests, folders, folderId])
+  const plan = rechecked ?? planned
   const hosts = useMemo(() => hostsOfPlan(useAppStore.getState(), plan), [plan])
   const total = Math.min(variantCount(plan), limit)
   const isRunning = phase === RUNNING
   const isDone = phase === DONE
   const canStart = total > 0 && isConfirmed && hosts.length > 0 && !isRunning
+
+  const start = () => {
+    const state = useAppStore.getState()
+    const current = planNegative({ ...state, folders }, folderId)
+    if (!isEqual(hostsOfPlan(state, current), hosts)) {
+      actions.setConfirmed(false)
+      setRechecked(current)
+      return
+    }
+    actions.start(current, { rate, limit }, Math.min(variantCount(current), limit))
+  }
 
   return (
     <Dialog label={TEXT.title} size="lg" floating={NEGATIVE_WINDOW} onClose={actions.close}>
@@ -117,12 +118,12 @@ export function NegativeDialog({ folders, actions }) {
             ))}
           </Select>
         </div>
-        <NumberField label={TEXT.rate} value={rate} disabled={isRunning} onChange={(event) => setRate(toPositive(event.target.value, DEFAULT_RATE))} />
-        <NumberField label={TEXT.limit} value={limit} disabled={isRunning} onChange={(event) => setLimit(toPositive(event.target.value, DEFAULT_LIMIT))} />
+        <LabeledNumberField label={TEXT.rate} min={1} blank={null} value={rate} disabled={isRunning} onCommit={setRate} />
+        <LabeledNumberField label={TEXT.limit} min={1} blank={null} value={limit} disabled={isRunning} onCommit={setLimit} />
         {isRunning ? (
           <Button size="sm" variant="outline" className="ms-auto" onClick={actions.stop}>{TEXT.stop}</Button>
         ) : (
-          <Button size="sm" className="ms-auto" disabled={!canStart} onClick={() => actions.start(plan, { rate, limit }, total)}>{TEXT.start}</Button>
+          <Button size="sm" className="ms-auto" disabled={!canStart} onClick={start}>{TEXT.start}</Button>
         )}
       </Toolbar>
       <div className="min-h-0 flex-1 overflow-y-auto">

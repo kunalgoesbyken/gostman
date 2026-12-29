@@ -1,4 +1,4 @@
-import { parseJSON } from '../dataUtils'
+import { omit, parseJSON } from '../dataUtils'
 import { fitsUploadBudget, readUploadedFolder, scopedProtos } from './grpcUploads'
 import { GRPC_TEXT } from './grpcText'
 
@@ -44,7 +44,7 @@ export function toGrpcTarget(request, variables) {
   const { url, headers, auth, options, grpcProtos, inherited = [] } = request
   const importRoots = [...importRootsOf(request), ...[...inherited].reverse().flatMap(importRootsOf)]
   const protos = parseProtoFiles(grpcProtos)
-  const layers = inherited.map(({ grpcUploadedProtos, ...layer }) => layer)
+  const layers = inherited.map((layer) => omit(layer, 'grpcUploadedProtos'))
   return { address: url, headers, auth, options, variables, protos, importRoots, importSources: scopedProtos(inherited, protos), inherited: layers }
 }
 

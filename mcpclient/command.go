@@ -13,6 +13,7 @@ import (
 	"sync"
 	"time"
 	"unicode"
+	"unicode/utf8"
 
 	"github.com/kunalgoesbyken/gostman/childproc"
 	"github.com/kunalgoesbyken/gostman/engine"
@@ -36,6 +37,7 @@ const (
 
 type commandLink struct {
 	process *exec.Cmd
+	tree    *childproc.Tree
 	input   io.WriteCloser
 	stderr  *tail
 	done    chan struct{}
@@ -76,12 +78,30 @@ func IsCommand(address string) bool {
 	return ok
 }
 
+func placeholderLength(text string) int {
+	if !strings.HasPrefix(text, placeholderOpen) {
+		return 0
+	}
+	if end := strings.Index(text, placeholderClose); end >= 0 {
+		return end + len(placeholderClose)
+	}
+	return 0
+}
+
 func splitCommand(line string) ([]string, error) {
 	var args []string
 	var current strings.Builder
 	var quote rune
 	inArgument := false
-	for _, character := range line {
+	for rest := line; rest != ""; {
+		if length := placeholderLength(rest); length > 0 {
+			current.WriteString(rest[:length])
+			inArgument = true
+			rest = rest[length:]
+			continue
+		}
+		character, size := utf8.DecodeRuneInString(rest)
+		rest = rest[size:]
 		switch {
 		case quote != 0 && character == quote:
 			quote = 0
@@ -127,14 +147,17 @@ func openCommand(ctx context.Context, command string, target Target, expansion *
 	if !policy.RunCommands {
 		return nil, localizedFailure(engine.ErrorUnavailable, locales.New(locales.EngineMcpCommandsOff, nil))
 	}
-	line := strings.TrimSpace(expansion.Text(command))
-	args, err := splitCommand(line)
+	args, err := splitCommand(strings.TrimSpace(command))
 	if err != nil {
 		return nil, err
 	}
 	if len(args) == 0 {
 		return nil, configError(messageNoCommand)
 	}
+	for index, argument := range args {
+		args[index] = expansion.Text(argument)
+	}
+	line := strings.Join(args, " ")
 	environment, err := commandEnvironment(expansion, target.Headers)
 	if err != nil {
 		return nil, err
@@ -154,7 +177,12 @@ func openCommand(ctx context.Context, command string, target Target, expansion *
 func startCommand(ctx context.Context, args []string, environment []string, limit int64) (*commandLink, error) {
 	process := exec.CommandContext(ctx, args[0], args[1:]...)
 	process.Env = environment
-	childproc.NoWindow(process)
+	tree := &childproc.Tree{}
+	tree.Contain(process)
+	process.Cancel = func() error {
+		tree.Kill()
+		return nil
+	}
 	input, err := process.StdinPipe()
 	if err != nil {
 		return nil, configError("%v", err)
@@ -168,8 +196,10 @@ func startCommand(ctx context.Context, args []string, environment []string, limi
 	if err := process.Start(); err != nil {
 		return nil, configError("the command could not start: %v", err)
 	}
+	tree.Adopt(process)
 	started := &commandLink{
 		process: process,
+		tree:    tree,
 		input:   input,
 		stderr:  stderr,
 		done:    make(chan struct{}),
@@ -305,7 +335,8 @@ func (c *commandLink) shutDown() {
 	select {
 	case <-c.done:
 	case <-time.After(farewellTimeout):
-		c.process.Process.Kill()
+		c.tree.Kill()
 		<-c.done
 	}
+	c.tree.Kill()
 }

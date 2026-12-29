@@ -604,6 +604,7 @@
   "limits": {
     "nesting": 8,
     "expansions": 10000,
+    "requestExpansions": 100000,
     "encodedBytes": 15728640
   },
   "fakerAliases": {

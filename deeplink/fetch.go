@@ -1,6 +1,7 @@
 package deeplink
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -10,18 +11,15 @@ import (
 	"net/url"
 	"path"
 	"strings"
-	"time"
 
 	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/importer"
+	"github.com/kunalgoesbyken/gostman/openapi"
 )
 
 const (
-	MaxBytes = 10 << 20
-
-	fetchTimeout = 25 * time.Second
-	maxRedirects = 5
-	defaultName  = "link"
+	MaxBytes    = openapi.DefaultMaxBytes
+	defaultName = "link"
 )
 
 type Reply struct {
@@ -30,42 +28,30 @@ type Reply struct {
 	Error string        `json:"error,omitempty"`
 }
 
-var strictPolicy = engine.Policy{BlockPrivate: true}
-
-func Fetch(ctx context.Context, raw string, limit int64) Reply {
+func Fetch(ctx context.Context, raw string, limit int64, network *engine.Network) Reply {
 	source, err := ParseSource(raw)
 	if err != nil {
 		return Reply{Error: err.Error()}
 	}
-	data, final, err := download(ctx, source, limit)
+	data, final, err := download(ctx, source, limit, network)
 	if err != nil {
-		return Reply{Error: explain(err, firstNonEmpty(final.Host, source.Host), limit)}
+		return Reply{Error: explain(err, cmp.Or(final.Host, source.Host), limit)}
 	}
 	text, err := importer.DecodeText(data)
 	if err != nil {
 		return Reply{Error: fmt.Sprintf("%s did not send a text file that Gostman can read", final.Host)}
 	}
-	return Reply{File: importer.File{Name: fileName(final.URL), Text: text}, Host: final.Host}
+	return Reply{File: importer.File{Name: fileName(final.URL), Text: text, FromLink: true}, Host: final.Host}
 }
 
-func firstNonEmpty(first, second string) string {
-	if first != "" {
-		return first
-	}
-	return second
-}
-
-func client() *http.Client {
+func client(network *engine.Network) *http.Client {
 	return &http.Client{
-		Timeout:   fetchTimeout,
-		Transport: strictPolicy.Transport(false),
-		CheckRedirect: func(next *http.Request, via []*http.Request) error {
-			if len(via) >= maxRedirects {
-				return fmt.Errorf("stopped after %d redirects", maxRedirects)
-			}
-			_, err := ParseSource(next.URL.String())
+		Timeout:   openapi.FetchTimeout,
+		Transport: engine.Policy{Network: network}.PublicTransport(),
+		CheckRedirect: openapi.RedirectPolicy(func(next *url.URL) error {
+			_, err := ParseSource(next.String())
 			return err
-		},
+		}),
 	}
 }
 
@@ -77,19 +63,19 @@ type sizeError struct{ limit int64 }
 
 func (s sizeError) Error() string { return fmt.Sprintf("larger than %d MB", s.limit>>20) }
 
-func download(ctx context.Context, source Source, limit int64) ([]byte, Source, error) {
+func download(ctx context.Context, source Source, limit int64, network *engine.Network) ([]byte, Source, error) {
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, source.URL, nil)
 	if err != nil {
 		return nil, Source{}, err
 	}
-	request.Header.Set("Accept", "application/json, application/yaml, text/yaml, text/plain, */*;q=0.5")
-	response, err := client().Do(request)
+	request.Header.Set("Accept", openapi.AcceptDocument)
+	response, err := client(network).Do(request)
 	if err != nil {
 		return nil, Source{}, err
 	}
 	defer response.Body.Close()
 	final := Source{URL: response.Request.URL.String(), Host: response.Request.URL.Host}
-	if response.StatusCode < 200 || response.StatusCode > 299 {
+	if !engine.IsSuccessStatus(response.StatusCode) {
 		return nil, final, statusError(response.StatusCode)
 	}
 	data, err := io.ReadAll(io.LimitReader(response.Body, limit+1))

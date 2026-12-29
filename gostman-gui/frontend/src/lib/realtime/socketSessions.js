@@ -11,6 +11,9 @@ import { localizedText } from '../data/localized'
 import { hasProxySetting, isProxyNotable, socketRoute } from '../proxy/proxy'
 import { confirmProtected } from '../run/protectedGuard'
 import { ENTRY_ERROR, ENTRY_INFO, ENTRY_RECEIVED, ENTRY_SENT, ENTRY_WARNING, binaryEntry, createSessionLog, textEntry } from './sessionLog'
+import { SECOND_MS } from '../time'
+import { onLeaveWorkspace } from '../storage/leaveWorkspace'
+import { isInWorkspace, sessionKeyOf, tabIdOf } from '../storage/sessionKey'
 
 export { isSocketAddress } from './socketUrl'
 
@@ -36,7 +39,7 @@ const links = new Map()
 const retryTimers = new Map()
 const outgoing = new Map()
 
-const setStatus = (tabId, status) => patchSession(tabId, () => ({ status }))
+const setStatus = (key, status) => patchSession(key, () => ({ status }))
 
 const unresolvedEntry = (names) => ({
   kind: ENTRY_WARNING,
@@ -63,32 +66,36 @@ export function resolveSocketTarget(request, variablesJSON) {
   return { url, headers, substitute }
 }
 
-function release(tabId) {
-  clearTimeout(retryTimers.get(tabId))
-  retryTimers.delete(tabId)
-  const link = links.get(tabId)
-  links.delete(tabId)
+function release(key) {
+  clearTimeout(retryTimers.get(key))
+  retryTimers.delete(key)
+  const link = links.get(key)
+  links.delete(key)
   link?.session?.stop?.()
   link?.abort?.()
   link?.transport?.close()
 }
 
-function dispose(tabId) {
-  release(tabId)
-  outgoing.delete(tabId)
-  socketLog.drop(tabId)
+function dispose(key) {
+  release(key)
+  outgoing.delete(key)
+  socketLog.drop(key)
 }
 
 useAppStore.subscribe((state, previous) => {
   if (state.tabs === previous.tabs) return
   const openTabIds = new Set(state.tabs.map((tab) => tab.id))
   Object.keys(useSocketStore.getState().sessions)
-    .filter((tabId) => !openTabIds.has(tabId))
+    .filter((key) => isInWorkspace(key) && !openTabIds.has(tabIdOf(key)))
     .forEach(dispose)
 })
 
-function warnUnresolved(tabId, names) {
-  if (names.length > 0) log(tabId, unresolvedEntry(names))
+const stopAll = () => new Set([...links.keys(), ...retryTimers.keys()]).forEach(release)
+
+const clearAll = () => Object.keys(useSocketStore.getState().sessions).forEach(dispose)
+
+function warnUnresolved(key, names) {
+  if (names.length > 0) log(key, unresolvedEntry(names))
 }
 
 function unresolvedInSent(setup, unsentHeaderNames) {
@@ -101,21 +108,21 @@ function unresolvedInSent(setup, unsentHeaderNames) {
 export function createSocketActions(backend) {
   const unsentHeaders = (url, typed, sent = typed) => (isTcpURL(url) ? typed.map(([name]) => name) : backend.unsentSocketHeaders(sent))
 
-  function handleLoss(tabId, entry) {
-    links.delete(tabId)
-    log(tabId, entry)
-    if (!sessionOf(tabId).autoReconnect) {
-      setStatus(tabId, SOCKET_IDLE)
+  function handleLoss(key, entry) {
+    links.delete(key)
+    log(key, entry)
+    if (!sessionOf(key).autoReconnect) {
+      setStatus(key, SOCKET_IDLE)
       return
     }
-    setStatus(tabId, SOCKET_WAITING)
-    log(tabId, { kind: ENTRY_INFO, text: TEXT.reconnecting(RECONNECT_DELAY_MS / 1000) })
-    retryTimers.set(tabId, setTimeout(() => connect(tabId), RECONNECT_DELAY_MS))
+    setStatus(key, SOCKET_WAITING)
+    log(key, { kind: ENTRY_INFO, text: TEXT.reconnecting(RECONNECT_DELAY_MS / SECOND_MS) })
+    retryTimers.set(key, setTimeout(() => connect(key), RECONNECT_DELAY_MS))
   }
 
-  function createChannel(tabId, link, isCurrent) {
+  function createChannel(key, link, isCurrent) {
     const failed = (error) => {
-      if (isCurrent()) log(tabId, { kind: ENTRY_ERROR, text: TEXT.couldNotSend(messageOf(error)) })
+      if (isCurrent()) log(key, { kind: ENTRY_ERROR, text: TEXT.couldNotSend(messageOf(error)) })
     }
     const deliver = (write) => {
       link.ready.then(write).catch(failed)
@@ -123,10 +130,10 @@ export function createSocketActions(backend) {
     return {
       sendText: (text) => deliver(() => link.transport.send(text)),
       sendBytes: (bytes) => deliver(() => link.transport.sendBytes(bytes)),
-      frame: (frame) => log(tabId, frameEntry(frame)),
-      received: (text, label) => log(tabId, { ...textEntry(ENTRY_RECEIVED, text), label }),
-      info: (text) => log(tabId, { kind: ENTRY_INFO, text }),
-      error: (text) => log(tabId, { kind: ENTRY_ERROR, text }),
+      frame: (frame) => log(key, frameEntry(frame)),
+      received: (text, label) => log(key, { ...textEntry(ENTRY_RECEIVED, text), label }),
+      info: (text) => log(key, { kind: ENTRY_INFO, text }),
+      error: (text) => log(key, { kind: ENTRY_ERROR, text }),
     }
   }
 
@@ -154,12 +161,12 @@ export function createSocketActions(backend) {
     }
   }
 
-  function noteProxy(tabId, decision) {
-    patchSession(tabId, () => ({ proxy: decision ?? null }))
-    if (isProxyNotable(decision)) log(tabId, { kind: decision.withheld ? ENTRY_WARNING : ENTRY_INFO, text: TEXT.proxyUsed(localizedText(decision.localized, decision.text)) })
+  function noteProxy(key, decision) {
+    patchSession(key, () => ({ proxy: decision ?? null }))
+    if (isProxyNotable(decision)) log(key, { kind: decision.withheld ? ENTRY_WARNING : ENTRY_INFO, text: TEXT.proxyUsed(localizedText(decision.localized, decision.text)) })
   }
 
-  async function dial(tabId, target, request) {
+  async function dial(key, target, request) {
     const link = {}
     const dialing = new AbortController()
     link.abort = () => dialing.abort()
@@ -167,34 +174,35 @@ export function createSocketActions(backend) {
     link.ready = new Promise((resolve) => {
       markReady = resolve
     })
-    const isCurrent = () => links.get(tabId) === link
+    const isCurrent = () => links.get(key) === link
     const whileCurrent = (handle) => (...args) => {
       if (isCurrent()) handle(...args)
     }
     const handlers = {
       onOpen: whileCurrent(() => {
-        setStatus(tabId, SOCKET_OPEN)
-        log(tabId, { kind: ENTRY_INFO, text: TEXT.connected })
+        setStatus(key, SOCKET_OPEN)
+        log(key, { kind: ENTRY_INFO, text: TEXT.connected })
         link.session.onOpen?.()
       }),
       onMessage: whileCurrent((frame) => link.session.onFrame(frame)),
-      onDropped: whileCurrent((count) => socketLog.addDropped(tabId, count)),
-      onProxy: whileCurrent((decision) => noteProxy(tabId, decision)),
-      onError: whileCurrent((detail) => log(tabId, { kind: ENTRY_ERROR, text: detail })),
+      onDropped: whileCurrent((count) => socketLog.addDropped(key, count)),
+      onProxy: whileCurrent((decision) => noteProxy(key, decision)),
+      onError: whileCurrent((detail) => log(key, { kind: ENTRY_ERROR, text: detail })),
       onClose: whileCurrent((detail) => {
         link.session.stop?.()
-        handleLoss(tabId, { kind: ENTRY_INFO, text: detail })
+        handleLoss(key, { kind: ENTRY_INFO, text: detail })
       }),
     }
-    links.set(tabId, link)
+    links.set(key, link)
     try {
       const setup = await prepareSession(request, target)
+      if (!isCurrent()) return
       const unsent = unsentHeaders(target.url, target.headers, setup.headers)
-      patchSession(tabId, () => ({ unsentHeaders: unsent }))
-      if (unsent.length > 0) log(tabId, { kind: ENTRY_WARNING, text: isTcpURL(target.url) ? SOCKET_TEXT.unsentTcpHeaders(unsent) : TEXT.headersNotSent(unsent) })
-      warnUnresolved(tabId, unresolvedInSent(setup, unsent))
-      if (setup.proxyIgnored) log(tabId, { kind: ENTRY_WARNING, text: TEXT.proxyUnavailable })
-      link.session = setup.protocol.createSession(createChannel(tabId, link, isCurrent), setup.context)
+      patchSession(key, () => ({ unsentHeaders: unsent }))
+      if (unsent.length > 0) log(key, { kind: ENTRY_WARNING, text: isTcpURL(target.url) ? SOCKET_TEXT.unsentTcpHeaders(unsent) : TEXT.headersNotSent(unsent) })
+      warnUnresolved(key, unresolvedInSent(setup, unsent))
+      if (setup.proxyIgnored) log(key, { kind: ENTRY_WARNING, text: TEXT.proxyUnavailable })
+      link.session = setup.protocol.createSession(createChannel(key, link, isCurrent), setup.context)
       const transport = await backend.openSocket(setup.url, setup.headers, handlers, setup.route, dialing.signal)
       if (!isCurrent()) {
         transport.close()
@@ -203,46 +211,48 @@ export function createSocketActions(backend) {
       link.transport = transport
       markReady()
     } catch (error) {
-      if (isCurrent()) handleLoss(tabId, { kind: ENTRY_ERROR, text: TEXT.couldNotConnect(messageOf(error)) })
+      if (isCurrent()) handleLoss(key, { kind: ENTRY_ERROR, text: TEXT.couldNotConnect(messageOf(error)) })
     }
   }
 
-  async function connect(tabId) {
+  async function connect(key) {
+    if (!isInWorkspace(key)) return
     const state = useAppStore.getState()
+    const tabId = tabIdOf(key)
     const tab = state.tabs.find((candidate) => candidate.id === tabId)
     if (!tab) return
-    release(tabId)
+    release(key)
     const target = resolveSocketTarget(tab.request, selectActiveVariables(state))
     if (target.error) {
-      setStatus(tabId, SOCKET_IDLE)
-      log(tabId, { kind: ENTRY_ERROR, text: target.error })
+      setStatus(key, SOCKET_IDLE)
+      log(key, { kind: ENTRY_ERROR, text: target.error })
       return
     }
     state.pinTab(tabId)
-    patchSession(tabId, () => ({ status: SOCKET_CONNECTING, unsentHeaders: null, proxy: null }))
-    log(tabId, { kind: ENTRY_INFO, text: TEXT.connecting(target.url) })
-    await dial(tabId, target, tab.request)
+    patchSession(key, () => ({ status: SOCKET_CONNECTING, unsentHeaders: null, proxy: null }))
+    log(key, { kind: ENTRY_INFO, text: TEXT.connecting(target.url) })
+    await dial(key, target, tab.request)
   }
 
-  function disconnect(tabId) {
-    const wasActive = sessionOf(tabId).status !== SOCKET_IDLE
-    release(tabId)
-    setStatus(tabId, SOCKET_IDLE)
-    if (wasActive) log(tabId, { kind: ENTRY_INFO, text: TEXT.disconnected })
+  function disconnect(key) {
+    const wasActive = sessionOf(key).status !== SOCKET_IDLE
+    release(key)
+    setStatus(key, SOCKET_IDLE)
+    if (wasActive) log(key, { kind: ENTRY_INFO, text: TEXT.disconnected })
   }
 
-  function openSession(tabId) {
-    const session = links.get(tabId)?.session
-    return session && sessionOf(tabId).status === SOCKET_OPEN ? session : null
+  function openSession(key) {
+    const session = links.get(key)?.session
+    return session && sessionOf(key).status === SOCKET_OPEN ? session : null
   }
 
-  function withOpenSession(tabId, use) {
-    const session = openSession(tabId)
+  function withOpenSession(key, use) {
+    const session = openSession(key)
     if (!session) return
     try {
       use(session)
     } catch (error) {
-      log(tabId, { kind: ENTRY_ERROR, text: messageOf(error) })
+      log(key, { kind: ENTRY_ERROR, text: messageOf(error) })
     }
   }
 
@@ -251,58 +261,63 @@ export function createSocketActions(backend) {
     return backend.expand(texts, selectActiveVariables(useAppStore.getState()))
   }
 
-  async function deliver(tabId, message) {
+  async function deliver(key, message) {
     try {
       const [body, target] = await filledTexts([message.body, message.target])
-      const session = openSession(tabId)
+      const session = openSession(key)
       if (!session) throw new Error(TEXT.notConnected)
       const sent = session.compose({ body, target })
-      log(tabId, { ...textEntry(ENTRY_SENT, sent.text), label: sent.label })
-      warnUnresolved(tabId, leftoverNames([body, target]))
+      log(key, { ...textEntry(ENTRY_SENT, sent.text), label: sent.label })
+      warnUnresolved(key, leftoverNames([body, target]))
     } catch (error) {
-      log(tabId, { kind: ENTRY_ERROR, text: messageOf(error) })
-      patchSession(tabId, (session) => (session.draft === '' ? { draft: message.body } : {}))
+      log(key, { kind: ENTRY_ERROR, text: messageOf(error) })
+      patchSession(key, (session) => (session.draft === '' ? { draft: message.body } : {}))
     }
   }
 
-  function sendMessage(tabId) {
-    const { draft, draftTarget } = sessionOf(tabId)
+  function sendMessage(key) {
+    const { draft, draftTarget } = sessionOf(key)
     if (draft === '' && draftTarget.trim() === '') return
-    if (!openSession(tabId)) return
-    patchSession(tabId, () => ({ draft: '' }))
-    const previous = outgoing.get(tabId) || Promise.resolve()
-    outgoing.set(tabId, previous.then(() => deliver(tabId, { body: draft, target: draftTarget })))
+    if (!openSession(key)) return
+    patchSession(key, () => ({ draft: '' }))
+    const previous = outgoing.get(key) || Promise.resolve()
+    outgoing.set(key, previous.then(() => deliver(key, { body: draft, target: draftTarget })))
   }
 
-  const subscribe = (tabId) => withOpenSession(tabId, (session) => session.subscribe(sessionOf(tabId).filter))
+  const subscribe = (key) => withOpenSession(key, (session) => session.subscribe(sessionOf(key).filter))
 
-  function setAutoReconnect(tabId, autoReconnect) {
-    patchSession(tabId, () => ({ autoReconnect }))
-    if (!autoReconnect && sessionOf(tabId).status === SOCKET_WAITING) disconnect(tabId)
+  function setAutoReconnect(key, autoReconnect) {
+    patchSession(key, () => ({ autoReconnect }))
+    if (!autoReconnect && sessionOf(key).status === SOCKET_WAITING) disconnect(key)
   }
 
   async function connectConfirmed(tabId) {
     const tab = useAppStore.getState().tabs.find((candidate) => candidate.id === tabId)
-    if (tab && (await confirmProtected([tab.request]))) connect(tabId)
+    if (tab && (await confirmProtected([tab.request]))) connect(sessionKeyOf(tabId))
   }
 
   function openFromAddressBar(tabId) {
     useAppStore.getState().setRequestPanel(SOCKET_PANEL)
-    if (sessionOf(tabId).status === SOCKET_IDLE) connectConfirmed(tabId)
+    if (sessionOf(sessionKeyOf(tabId)).status === SOCKET_IDLE) connectConfirmed(tabId)
   }
+
+  const inTab = (action) => (tabId, ...args) => action(sessionKeyOf(tabId), ...args)
+
+  const watch = () => onLeaveWorkspace({ stop: stopAll, clear: clearAll })
 
   return {
     connect: connectConfirmed,
-    disconnect,
-    sendMessage,
-    clearLog: socketLog.clear,
+    disconnect: inTab(disconnect),
+    sendMessage: inTab(sendMessage),
+    clearLog: inTab(socketLog.clear),
     openFromAddressBar,
-    subscribe,
-    setDraft: (tabId, draft) => patchSession(tabId, () => ({ draft })),
-    setDraftTarget: (tabId, draftTarget) => patchSession(tabId, () => ({ draftTarget })),
-    setFilter: (tabId, filter) => patchSession(tabId, () => ({ filter })),
-    loadMessage: (tabId, message) => patchSession(tabId, () => ({ draft: message.body, draftTarget: message.target })),
-    setAutoReconnect,
+    subscribe: inTab(subscribe),
+    setDraft: inTab((key, draft) => patchSession(key, () => ({ draft }))),
+    setDraftTarget: inTab((key, draftTarget) => patchSession(key, () => ({ draftTarget }))),
+    setFilter: inTab((key, filter) => patchSession(key, () => ({ filter }))),
+    loadMessage: inTab((key, message) => patchSession(key, () => ({ draft: message.body, draftTarget: message.target }))),
+    setAutoReconnect: inTab(setAutoReconnect),
     unsentHeaders,
+    watch,
   }
 }

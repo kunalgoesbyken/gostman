@@ -2,10 +2,9 @@ import { useState } from "react"
 import { Check, Copy, Download, ExternalLink } from "lucide-react"
 import { Button } from "../ui/button"
 import { CONTROL_BASE } from "../ui/input"
+import { useClipboardCopy } from "../../hooks/useClipboardCopy"
 import { cn } from "../../lib/utils"
 import { blankTab, openInGostman } from "../../apiTools/openInGostman"
-
-const COPIED_MS = 1500
 
 export const TOOL_TEXTAREA = cn(CONTROL_BASE, "block w-full resize-y py-2 font-mono text-xs leading-relaxed")
 export const TOOL_INPUT = cn(CONTROL_BASE, "h-8 w-full font-mono text-xs")
@@ -23,15 +22,10 @@ export function ToolPanel({ title, actions, children, className }) {
   )
 }
 
-export function CopyButton({ text, label = "Copy" }) {
-  const [copied, setCopied] = useState(false)
-  const copy = async () => {
-    await navigator.clipboard.writeText(text)
-    setCopied(true)
-    setTimeout(() => setCopied(false), COPIED_MS)
-  }
+export function CopyButton({ text, label = "Copy", disabled = !text }) {
+  const { copied, copy } = useClipboardCopy(text)
   return (
-    <Button variant="outline" size="sm" onClick={copy} disabled={!text}>
+    <Button variant="outline" size="sm" onClick={copy} disabled={disabled}>
       {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
       {copied ? "Copied" : label}
     </Button>

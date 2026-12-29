@@ -195,7 +195,7 @@ func (s *session) failed(ctx context.Context, err error) engine.Response {
 		if encodeErr != nil {
 			return engine.Failure(engine.ErrorNetwork, refused.Error())
 		}
-		return s.respond(refused.answer, statusRefused, typeJSON, body, true)
+		return s.respond(refused.answer, statusRefused, engine.ContentTypeJSON, body, true)
 	}
 	return classify(ctx, err).response()
 }

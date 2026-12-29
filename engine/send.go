@@ -18,17 +18,17 @@ import (
 )
 
 const (
-	DefaultTimeout     = 30 * time.Second
 	defaultMaxResponse = 50 << 20
 	maxRedirects       = 10
 	maxRequestBody     = 10 << 20
 	maxSentBody        = 1 << 20
 )
 
-var errBodyTooLarge = locales.Errorf(locales.EngineRequestBodyTooLarge, nil)
+var errBodyTooLarge = locales.Errorf(locales.EngineRequestBodyTooLarge, locales.Params{"size": maxRequestBody >> 20})
 
 type Policy struct {
 	BlockPrivate      bool
+	NoClientCert      bool
 	MaxResponseBytes  int64
 	MaxTimeout        time.Duration
 	NoTimeoutLimit    time.Duration
@@ -73,23 +73,23 @@ func (p Policy) refusal(host string) error {
 
 func Send(ctx context.Context, r Request, policy Policy) Response {
 	started := time.Now()
-	response := send(ctx, r, policy)
+	response := send(ctx, r, policy, nil)
 	response.DurationMs = time.Since(started).Milliseconds()
 	return response
 }
 
 func SendLean(ctx context.Context, r Request, policy Policy) Response {
-	return exchange(ctx, r, policy, nil)
+	return exchange(ctx, r, policy, nil, nil)
 }
 
-func send(ctx context.Context, r Request, policy Policy) Response {
+func send(ctx context.Context, r Request, policy Policy, live *liveBody) Response {
 	timeline := newRecorder(policy.RevealSecrets)
-	response := exchange(ctx, r, policy, timeline)
+	response := exchange(ctx, r, policy, timeline, live)
 	response.Timeline = timeline.finish()
 	return response
 }
 
-func exchange(ctx context.Context, r Request, policy Policy, timeline *recorder) Response {
+func exchange(ctx context.Context, r Request, policy Policy, timeline *recorder, live *liveBody) Response {
 	if IsRawMethod(r.Method) {
 		return sendRaw(ctx, r, policy)
 	}
@@ -103,6 +103,7 @@ func exchange(ctx context.Context, r Request, policy Policy, timeline *recorder)
 	if setup.simulation != nil {
 		ctx = context.WithValue(ctx, simulationKey{}, setup.simulation)
 	}
+	setup.live = live
 	response := setup.perform(ctx, policy.ResponseLimit())
 	response.Unresolved = setup.unresolved
 	response.Sent = setup.sent
@@ -119,17 +120,17 @@ func (s *exchangeSetup) perform(ctx context.Context, limit int64) Response {
 	}
 	defer incoming.Body.Close()
 	if s.lean {
-		return drain(ctx, incoming, limit)
+		return drain(ctx, incoming)
 	}
-	return collect(ctx, incoming, s.cookies, limit)
+	return collect(ctx, incoming, s.cookies, limit, s.live)
 }
 
-func drain(ctx context.Context, incoming *http.Response, limit int64) Response {
-	counted, err := io.Copy(io.Discard, io.LimitReader(incoming.Body, limit+1))
+func drain(ctx context.Context, incoming *http.Response) Response {
+	counted, err := io.Copy(io.Discard, incoming.Body)
 	if err != nil {
 		return classify(ctx, err)
 	}
-	return Response{Status: incoming.Status, StatusCode: incoming.StatusCode, Size: min(counted, limit)}
+	return Response{Status: incoming.Status, StatusCode: incoming.StatusCode, Size: counted}
 }
 
 func setupFailure(err error) Response {
@@ -139,12 +140,12 @@ func setupFailure(err error) Response {
 	return failure
 }
 
-func collect(ctx context.Context, incoming *http.Response, cookies *cookieLog, limit int64) Response {
-	body, err := readResponseBody(incoming, limit)
-	if err != nil {
-		return classify(ctx, err)
-	}
+func collect(ctx context.Context, incoming *http.Response, cookies *cookieLog, limit int64, live *liveBody) Response {
 	cookies.record(incoming)
+	if live != nil {
+		live.open(opening(incoming, cookies))
+	}
+	body, received, err := readResponseBody(incoming, limit, live)
 	truncated := int64(len(body)) > limit
 	if truncated {
 		body = body[:limit]
@@ -153,25 +154,31 @@ func collect(ctx context.Context, incoming *http.Response, cookies *cookieLog, l
 	response := describe(incoming, cookies)
 	response.Size = int64(len(body))
 	response.Truncated = truncated
-	response.ContentType = MediaType(incoming.Header.Get(headerContentType), body)
-	response.Body, response.BodyEncoding = EncodeBody(body, truncated)
+	response.ContentType = MediaType(incoming.Header.Get(HeaderContentType), body)
+	response.setBody(body, incoming.Header.Get(HeaderContentType), truncated || err != nil)
+	if err != nil {
+		response.Failed = true
+		response.Incomplete = incompleteBody(ctx, incoming, cookies.now, err, received)
+	}
 	return response
 }
 
-func readResponseBody(incoming *http.Response, limit int64) ([]byte, error) {
-	decoded, err := DecodeBody(incoming.Header, incoming.Body)
+func readResponseBody(incoming *http.Response, limit int64, live *liveBody) ([]byte, int64, error) {
+	counted := &countingReader{source: incoming.Body}
+	decoded, err := DecodeBody(incoming.Header, counted)
 	if err != nil {
-		return nil, err
+		return nil, counted.count, err
 	}
 	defer decoded.Close()
-	source := io.LimitReader(decoded, limit+1)
+	source := io.LimitReader(live.wrap(decoded), limit+1)
 	if incoming.Body == http.NoBody || incoming.ContentLength <= 0 {
-		return io.ReadAll(source)
+		body, err := io.ReadAll(source)
+		return body, counted.count, err
 	}
 	var buffer bytes.Buffer
 	buffer.Grow(int(min(incoming.ContentLength, limit)) + bytes.MinRead)
 	_, err = buffer.ReadFrom(source)
-	return buffer.Bytes(), err
+	return buffer.Bytes(), counted.count, err
 }
 
 type exchangeSetup struct {
@@ -184,6 +191,7 @@ type exchangeSetup struct {
 	simulation  *simulation
 	proxy       *ProxyUse
 	lean        bool
+	live        *liveBody
 }
 
 func newExchange(ctx context.Context, r Request, policy Policy, timeline *recorder) (*exchangeSetup, error) {
@@ -236,14 +244,14 @@ func newExchange(ctx context.Context, r Request, policy Policy, timeline *record
 	client := &http.Client{
 		Jar:           newJar(sentCookies(r), cookies.now),
 		Transport:     authRoute(r, outgoing.URL, policy, timeline.wrap(policy.simulatedRoute(r.Options, profile, current, use))),
-		CheckRedirect: RedirectPolicy(r.Options.NoFollowRedirects, cookies.record),
+		CheckRedirect: redirectPolicy(r.Options.NoFollowRedirects, cookies.record, prepared.credential),
 	}
 	setup := &exchangeSetup{request: outgoing, client: client, cookies: cookies, unresolved: prepared.Unresolved, simulation: current, proxy: use, lean: timeline == nil}
 	if timeline != nil {
 		setup.sentRequest = sentRequestOf(prepared, outgoing, r)
 	}
 	if policy.RecordBody && timeline != nil {
-		setup.sent = sentBody(prepared.body, outgoing.Header.Get(headerContentType))
+		setup.sent = sentBody(prepared.body, outgoing.Header.Get(HeaderContentType))
 	}
 	return setup, nil
 }
@@ -266,6 +274,10 @@ func sentBodyWithin(body []byte, contentType string, limit int) *SentBody {
 }
 
 func RedirectPolicy(noFollow bool, observe func(*http.Response)) func(next *http.Request, via []*http.Request) error {
+	return redirectPolicy(noFollow, observe, "")
+}
+
+func redirectPolicy(noFollow bool, observe func(*http.Response), credential string) func(next *http.Request, via []*http.Request) error {
 	return func(next *http.Request, via []*http.Request) error {
 		if noFollow {
 			return http.ErrUseLastResponse
@@ -274,7 +286,7 @@ func RedirectPolicy(noFollow bool, observe func(*http.Response)) func(next *http
 			return locales.Errorf(locales.EngineRequestRedirects, locales.Params{"count": maxRedirects})
 		}
 		if originOf(next.URL) != originOf(via[0].URL) {
-			dropCredentials(next.Header)
+			dropCredentials(next.Header, credential)
 		}
 		if observe != nil {
 			observe(next.Response)
@@ -283,12 +295,22 @@ func RedirectPolicy(noFollow bool, observe func(*http.Response)) func(next *http
 	}
 }
 
-func dropCredentials(header http.Header) {
+func dropCredentials(header http.Header, credential string) {
+	if credential != "" {
+		header.Del(credential)
+	}
 	for name := range header {
-		if redact.IsSensitiveName(name) {
+		if redact.IsSecretHeader(name, false) {
 			header.Del(name)
 		}
 	}
+}
+
+func opening(incoming *http.Response, cookies *cookieLog) Response {
+	response := describe(incoming, cookies)
+	response.ContentType = MediaType(incoming.Header.Get(HeaderContentType), nil)
+	response.BodyEncoding = EncodingUTF8
+	return response
 }
 
 func describe(incoming *http.Response, cookies *cookieLog) Response {

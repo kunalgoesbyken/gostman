@@ -66,8 +66,6 @@
     "folderCount_one": "{{count}} dossier",
     "folderCount_other": "{{count}} dossiers",
     "folderCount_many": "{{count}} de dossiers",
-    "deleteManyMessage": "Supprimer {{subject}} ? Cette action est irréversible.",
-    "deleteManyMessageFolders": "Supprimer {{subject}} ? Tout ce qui se trouve dans un dossier supprimé et que vous n’avez pas sélectionné remonte d’un niveau. Cette action est irréversible.",
     "deleteManyFailed": "Impossible de supprimer les éléments sélectionnés",
     "moreTags": "+{{count}}",
     "more": "Plus"

@@ -59,7 +59,6 @@
     "precedence": "Priorité de la plus faible à la plus forte : Globales, Variables de collection (partagées, puis celles de la collection), Environnement (les variables héritées d’abord), Dossier, Requête, Session.",
     "secretNote": "Les valeurs secrètes sont conservées dans le trousseau du système ou dans un fichier chiffré sur cet ordinateur, jamais dans le dossier de la collection ni dans les exports.",
     "secretNoteWeb": "Les valeurs secrètes restent dans ce navigateur et sont exclues des exports.",
-    "confirmDelete": "Supprimer « {{name}} » et ses variables ? Cette action est irréversible.",
     "promptTitle": "Valeurs requises",
     "promptMessage": "Saisissez une valeur pour chaque variable demandée avant l’envoi de la requête.",
     "promptRunMessage": "Saisissez une valeur pour chaque variable demandée. Ces valeurs sont utilisées pour toutes les requêtes de cette exécution.",

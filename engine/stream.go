@@ -46,6 +46,7 @@ type StreamMessage struct {
 	Attempt  int       `json:"attempt,omitempty"`
 	Reason   string    `json:"reason,omitempty"`
 	Detail   string    `json:"detail,omitempty"`
+	Text     string    `json:"text,omitempty"`
 }
 
 type stream struct {
@@ -62,6 +63,7 @@ type stream struct {
 	unresolved []string
 	simulation *simulation
 	proxy      *ProxyUse
+	endAttempt context.CancelFunc
 }
 
 func Stream(ctx context.Context, r Request, policy Policy, emit func([]StreamMessage)) Response {
@@ -106,14 +108,21 @@ func EventLimit(options Options) int {
 	return min(options.StreamMaxEvents, maxStreamEvents)
 }
 
+func (s *stream) release() {
+	if s.endAttempt != nil {
+		s.endAttempt()
+	}
+}
+
 func (s *stream) run(ctx context.Context) Response {
+	defer s.release()
 	incoming, cookies, failure := s.dial(ctx)
 	if failure != nil {
 		return *failure
 	}
 	if !carriesEvents(incoming) {
 		defer incoming.Body.Close()
-		return collect(ctx, incoming, cookies, s.maxBytes)
+		return collect(ctx, incoming, cookies, s.maxBytes, nil)
 	}
 
 	response := streamResponse(incoming, cookies)
@@ -146,7 +155,10 @@ func (s *stream) run(ctx context.Context) Response {
 }
 
 func (s *stream) dial(ctx context.Context) (*http.Response, *cookieLog, *Response) {
-	setup, err := newExchange(ctx, s.request, s.policy, newRecorder(s.policy.RevealSecrets))
+	s.release()
+	var attempt context.Context
+	attempt, s.endAttempt = context.WithCancel(ctx)
+	setup, err := newExchange(attempt, s.request, s.policy, newRecorder(s.policy.RevealSecrets))
 	if err != nil {
 		failure := setupFailure(err)
 		return nil, nil, &failure
@@ -164,7 +176,7 @@ func (s *stream) dial(ctx context.Context) (*http.Response, *cookieLog, *Respons
 }
 
 func carriesEvents(incoming *http.Response) bool {
-	return incoming.StatusCode == http.StatusOK && MediaType(incoming.Header.Get(headerContentType), nil) == mediaEventStream
+	return incoming.StatusCode == http.StatusOK && MediaType(incoming.Header.Get(HeaderContentType), nil) == mediaEventStream
 }
 
 func streamResponse(incoming *http.Response, cookies *cookieLog) Response {

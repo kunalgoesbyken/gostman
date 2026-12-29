@@ -2,16 +2,13 @@ package ai
 
 import (
 	"context"
+	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 )
 
-const (
-	anthropicVersion = "2023-06-01"
-	anthropicModels  = "models?limit=1000"
-)
-
-var anthropicCutOff = map[string]bool{"max_tokens": true, "model_context_window_exceeded": true}
+const anthropicModels = "models?limit=%d"
 
 type anthropicWire struct {
 	client *http.Client
@@ -40,7 +37,7 @@ func (list modelList) ids() []string {
 }
 
 func anthropicHeaders(key string) map[string]string {
-	return map[string]string{"x-api-key": key, "anthropic-version": anthropicVersion}
+	return map[string]string{"x-api-key": key, "anthropic-version": rules.AnthropicVersion}
 }
 
 func (w anthropicWire) Complete(ctx context.Context, call Call) (Answer, error) {
@@ -63,12 +60,12 @@ func (w anthropicWire) Complete(ctx context.Context, call Call) (Answer, error) 
 			text.WriteString(block.Text)
 		}
 	}
-	return Answer{Text: text.String(), CutOff: anthropicCutOff[reply.StopReason]}, nil
+	return Answer{Text: text.String(), CutOff: slices.Contains(rules.CutOff.Anthropic, reply.StopReason)}, nil
 }
 
 func (w anthropicWire) Models(ctx context.Context, call Call) ([]string, error) {
 	var reply modelList
-	if err := get(ctx, w.client, joinURL(call.BaseURL, "v1", anthropicModels), anthropicHeaders(call.Key), &reply); err != nil {
+	if err := get(ctx, w.client, joinURL(call.BaseURL, "v1", fmt.Sprintf(anthropicModels, rules.Limits.MaxModels)), anthropicHeaders(call.Key), &reply); err != nil {
 		return nil, err
 	}
 	return reply.ids(), nil

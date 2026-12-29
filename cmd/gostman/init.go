@@ -3,7 +3,6 @@ package main
 import (
 	"encoding/json"
 	"errors"
-	"flag"
 	"fmt"
 	"io"
 	"io/fs"
@@ -21,10 +20,15 @@ const (
 	skillFilePerm    = 0o644
 	skillFolderPerm  = 0o755
 	registrationText = `
-Add requests by opening the folder in the Gostman app, or import a collection
-and run it:
+Add requests by opening the folder in the Gostman app. Without the app, write
+them in a .http or .hurl file (or put curl commands in a file) and import it:
   gostman import <file> --out "%[1]s"
+or record the calls of a running API:
+  gostman capture --upstream <url> --workspace "%[1]s"
+
+Once it holds requests, run them, or browse and send them in the terminal:
   gostman run "%[1]s"
+  gostman tui "%[1]s"
 
 To let a coding agent use the workspace, register the MCP server.
 
@@ -55,11 +59,15 @@ type initialization struct {
 
 func parseInitialization(arguments []string) (initialization, error) {
 	parsed := initialization{folder: currentFolder}
-	flags := flag.NewFlagSet("init", flag.ContinueOnError)
-	flags.SetOutput(io.Discard)
+	flags := newFlagSet("init")
 	flags.BoolVar(&parsed.skill, "skill", false, "")
 	flags.StringVar(&parsed.ci, "ci", "", "")
+	var named workspaceFlag
+	named.register(flags)
 	positional, err := parseInterspersed(flags, arguments)
+	if err == nil {
+		positional, err = named.join(positional)
+	}
 	if err == nil {
 		err = checkCI(parsed.ci)
 	}
@@ -85,7 +93,14 @@ func createWorkspace(root string, stdout io.Writer) error {
 func addGitignore(root string, stdout io.Writer) error {
 	created, err := workspace.WriteGitignore(root)
 	if created {
-		fmt.Fprintf(stdout, "Added %s so .env files, save leftovers and run history stay out of Git.\n", workspace.GitignoreName)
+		fmt.Fprintf(stdout, "Added rules to %s so .env files, save leftovers and run history stay out of Git.\n", workspace.GitignoreName)
+	}
+	if err != nil {
+		return err
+	}
+	created, err = workspace.WriteGitattributes(root)
+	if created {
+		fmt.Fprintf(stdout, "Added a rule to %s so the list of agent-made requests merges without conflicts.\n", workspace.GitattributesName)
 	}
 	return err
 }

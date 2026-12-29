@@ -8,6 +8,6 @@
     "preRequest": "Pre-Request-Skript",
     "postResponse": "Post-Response-Skript",
     "scopeLabel": "{{stage}} ({{name}})",
-    "restricted": "Diesem Ordner wird noch nicht vertraut, daher sind seine Skripte, OAuth-2.0-Einstellungen, lokalen MCP-Befehle und Dateizugriffe abgeschaltet. Öffnen Sie das Ordnermenü in der Kopfzeile und wählen Sie „Diesem Ordner vertrauen“."
+    "restricted": "Diesem Ordner wird noch nicht vertraut, daher sind seine Skripte, OAuth-2.0-Einstellungen, lokalen MCP-Befehle und Dateizugriffe abgeschaltet. Öffnen Sie das Arbeitsbereich-Menü in der Kopfzeile und wählen Sie „Diesem Ordner vertrauen“."
   }
 }

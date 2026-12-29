@@ -1,6 +1,9 @@
 package engine
 
 import (
+	_ "embed"
+	"encoding/json"
+	"slices"
 	"strings"
 	"unicode"
 
@@ -10,8 +13,11 @@ import (
 
 const shebangStart = "#!"
 
+//go:embed command_wrappers.json
+var commandWrappersData []byte
+
 var (
-	commandWrappers = wordSet("sudo env time command exec nohup")
+	commandWrappers = loadCommandWrappers()
 	nestingWords    = wordSet("do then else elif if while until ! { (")
 	commandRunners  = wordSet("xargs parallel watch timeout eval ssh bash sh zsh")
 	blockOpeners    = wordSet("for while until if case select")
@@ -19,9 +25,18 @@ var (
 	promptMarks     = wordSet("$ % >")
 )
 
+func loadCommandWrappers() map[string][]string {
+	var wrappers map[string][]string
+	if err := json.Unmarshal(commandWrappersData, &wrappers); err != nil {
+		panic(err)
+	}
+	return wrappers
+}
+
 type CurlScriptEntry struct {
 	Name     string
 	Request  Request
+	Notices  []locales.Message
 	Err      error
 	Position int
 }
@@ -124,7 +139,9 @@ func curlEntry(command shell.Command, words []string, nested bool) (CurlScriptEn
 	curl := len(words) > 0 && isCurlProgram(words[0])
 	switch {
 	case curl && !nested && !command.Unclosed:
-		entry.Request, entry.Err = parseCurlTokens(command.WithStdin(words))
+		var read CurlRead
+		read, entry.Err = parseCurlTokens(command.WithStdin(words))
+		entry.Request, entry.Notices = read.Request, read.Notices
 	case curl || containsCurl(command.Tokens, words):
 		entry.Err = locales.Errorf(locales.EngineCurlNested, nil)
 		if command.Unclosed {
@@ -140,6 +157,7 @@ func commandWords(tokens []string) ([]string, bool) {
 	nested := false
 	for index := 0; index < len(tokens); {
 		token := tokens[index]
+		valueOptions, wrapper := commandWrappers[token]
 		switch {
 		case index == 0 && promptMarks[token]:
 			index++
@@ -148,8 +166,8 @@ func commandWords(tokens []string) ([]string, bool) {
 		case nestingWords[token] || endsPattern(token):
 			nested = true
 			index++
-		case commandWrappers[token]:
-			next := skipOptions(tokens, index+1)
+		case wrapper:
+			next := skipOptions(tokens, index+1, valueOptions)
 			if token == "command" && next > index+1 && lookupOption(tokens[index+1:next]) {
 				return nil, nested
 			}
@@ -172,11 +190,14 @@ func withoutPrompt(tokens []string) []string {
 	return tokens
 }
 
-func skipOptions(tokens []string, index int) int {
+func skipOptions(tokens []string, index int, valueOptions []string) int {
 	for index < len(tokens) && isCurlOption(tokens[index]) {
+		if slices.Contains(valueOptions, tokens[index]) {
+			index++
+		}
 		index++
 	}
-	return index
+	return min(index, len(tokens))
 }
 
 func lookupOption(options []string) bool {
@@ -245,4 +266,22 @@ func firstField(text string) string {
 		return ""
 	}
 	return fields[0]
+}
+
+type CurlPaste struct {
+	Request Request           `json:"request"`
+	Notices []locales.Message `json:"notices,omitempty"`
+	Others  int               `json:"others"`
+}
+
+func ReadCurlPaste(text string) (CurlPaste, error) {
+	entries := ParseCurlScript(text, limits.PastedCurls)
+	if len(entries) == 0 {
+		return CurlPaste{}, locales.Errorf(locales.EngineCurlNotCurl, nil)
+	}
+	chosen := slices.IndexFunc(entries, func(entry CurlScriptEntry) bool { return entry.Err == nil })
+	if chosen < 0 {
+		return CurlPaste{}, entries[0].Err
+	}
+	return CurlPaste{Request: entries[chosen].Request, Notices: entries[chosen].Notices, Others: len(entries) - 1}, nil
 }

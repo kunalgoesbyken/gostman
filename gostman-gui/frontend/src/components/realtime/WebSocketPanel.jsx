@@ -25,6 +25,7 @@ import {
   useSocketStore,
 } from "../../lib/realtime/socketSessions"
 import { isTcpURL } from "../../lib/realtime/socketUrl"
+import { isImeEvent } from "../../lib/shell/imeEvent"
 import { cn } from "../../lib/utils"
 
 const HANDSHAKE_FIELD = "flex min-w-[12rem] flex-1 items-center gap-2"
@@ -143,7 +144,7 @@ export function WebSocketPanel({ tabId, request, variables, sockets, onUpdateReq
   const canSend = isOpen && (session.draft !== "" || (Boolean(protocol.targetLabel) && session.draftTarget.trim() !== ""))
 
   const handleComposerKey = (event) => {
-    if (event.key !== "Enter" || (!event.ctrlKey && !event.metaKey)) return
+    if (event.key !== "Enter" || (!event.ctrlKey && !event.metaKey) || isImeEvent(event)) return
     event.preventDefault()
     event.stopPropagation()
     sockets.sendMessage(tabId)

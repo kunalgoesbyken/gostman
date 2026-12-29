@@ -11,7 +11,7 @@
     "renameTitle": "Rename API spec",
     "nameLabel": "Name",
     "deleteTitle": "Delete API spec",
-    "deleteMessage": "Delete the API spec \"{{name}}\"? This can't be undone.",
+    "deleteMessage": "Delete the API spec \"{{name}}\"? It moves to Recently deleted, where you can restore it.",
     "closeTitle": "Close API spec",
     "closeMessage": "\"{{name}}\" has unsaved changes. Save them before closing?",
     "dontSave": "Don't save",

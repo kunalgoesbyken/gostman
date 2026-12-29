@@ -129,7 +129,26 @@ sha256sum --ignore-missing -c SHA256SUMS
 
 It prints `Gostman-linux-amd64.deb: OK` for a file that matches. On macOS, run `shasum -a 256 Gostman-darwin-universal.dmg` and compare the result with the line for that file in `SHA256SUMS`. On Windows, in PowerShell, `(Get-FileHash .\Gostman-windows-amd64-user.exe).Hash` must equal the line for that file in `SHA256SUMS`.
 
-`SHA256SUMS.sig` is an Ed25519 signature of `SHA256SUMS`; the public key is in [`gostman-gui/release-key.pub`](https://github.com/kunalgoesbyken/gostman/blob/main/gostman-gui/release-key.pub). The desktop app checks it before it installs an update.
+### Check the signature
+
+A checksum shows that a file arrived whole. It does not show who published `SHA256SUMS`, because it is downloaded from the same place as the file. `SHA256SUMS.sig` is an Ed25519 signature of `SHA256SUMS`, made when the release is built with a private key that is kept as a secret of the build. The public key is in [`gostman-gui/release-key.pub`](https://github.com/kunalgoesbyken/gostman/blob/main/gostman-gui/release-key.pub), and the desktop app has a copy that it checks before it installs an update. New releases start `SHA256SUMS` with a line `# version 1.36.0` that names the release, so the signature covers the version too. The desktop app refuses an update whose `SHA256SUMS` has no such line or names another version. The install scripts and the GitHub Action do the same, and still install the releases before 1.36.0, which have no such line, when you ask for one by its version. `sha256sum -c` skips the line.
+
+The install scripts and the GitHub Action check the signature too when they find `openssl` 3 or later (also Homebrew's `openssl@3`). They stop when the signature does not match or `SHA256SUMS.sig` cannot be downloaded. Every release since 1.15.1 has one. Without an `openssl` that can check it, they say so and go on with the checksum alone. Windows PowerShell has no built-in Ed25519 check, so `install.ps1` needs an `openssl.exe` on the PATH, such as the one that comes with Git for Windows.
+
+To check by hand, download `SHA256SUMS` and `SHA256SUMS.sig` of the release (here the latest one), and save the key as a PEM file. `openssl` cannot read `release-key.pub` as it is: the PEM is the same key with a fixed 12-byte header in front.
+
+```bash
+curl -fsSLO https://github.com/kunalgoesbyken/gostman/releases/latest/download/SHA256SUMS
+curl -fsSLO https://github.com/kunalgoesbyken/gostman/releases/latest/download/SHA256SUMS.sig
+cat > release-key.pem <<'PEM'
+-----BEGIN PUBLIC KEY-----
+MCowBQYDK2VwAyEA5e0+9VQInC8EZ0N7vi1bvTtIm67KEGYXuz8U0C4syy8=
+-----END PUBLIC KEY-----
+PEM
+openssl pkeyutl -verify -pubin -inkey release-key.pem -rawin -in SHA256SUMS -sigfile SHA256SUMS.sig
+```
+
+It prints `Signature Verified Successfully`. A `SHA256SUMS` or a `SHA256SUMS.sig` that was changed prints `Signature Verification Failure` instead, and `openssl` exits with 1. Any other message, such as an unknown option `-rawin`, means this `openssl` is too old (it must be 3.0 or later). To see that the key is the one in the repository, build the PEM from the file: `printf -- '-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA%s\n-----END PUBLIC KEY-----\n' "$(tr -d '[:space:]' < release-key.pub)"`. Then run `sha256sum --ignore-missing -c SHA256SUMS` as above, in the folder with the files you downloaded.
 
 ## Use it from an editor or a coding agent
 
@@ -147,7 +166,9 @@ Next, the [tutorial](tutorial-first-collection.md) takes about fifteen minutes t
 
 ![Gostman sending a POST request with a JSON body and showing the pretty-printed response](../gostman-gui/frontend/src/assets/landing/rest.webp)
 
-The first time you open Gostman, the start page lists five **Get started** steps: send a sample request, save it, add a variable in an environment, add a check and run your requests together. Each step has a button that takes you to the right place. Until you finish them, a **Get started** button in the header shows the next step.
+The first time you open Gostman, the start page lists five **Get started** steps: send a sample request, save it, add a variable in an environment (or in the collection variables) and use it in a saved request, add a check and run your requests together. Each step has a button that takes you to the right place. Until you finish them, a **Get started** button in the header shows the next step.
+
+A **Quick tour** strip with a few tips (variables, the Tools menu, the command palette) appears above the status bar once you have a request or a sent call and the start page is still open. It has its own row, so it never covers the request or the response. Its step count only includes tips you have not done yet: if you already sent a request, the tour starts at the variables tip as step 1. **Skip tour** or Escape closes it, and **Show tour** in the **Help** menu plays it again from the first tip.
 
 From the command line, the same request is:
 
@@ -177,6 +198,8 @@ Gostman has no accounts and no cloud sync. Requests, collections and environment
 - **Web:** in this browser's IndexedDB, a database the browser gives each site. It can grow to the space the browser allows for the site, usually a share of the free disk space, so large collections and bodies of several megabytes fit. Preferences, the welcome screen and shortcuts stay in local storage. Clearing the site data for gostman.com deletes everything. If the browser has no IndexedDB, as in some private windows, the data stays in local storage, which holds only about 5 MB.
 
 Data saved by an earlier version of the web app in local storage moves to IndexedDB the first time you open the app. The old copy is removed only after the new one has been read back and matches, so closing or reloading the page while it moves loses nothing.
+
+**More than one tab (web).** You can keep Gostman open in several tabs or windows of the same browser. What you save is shared: folders, requests, environments, global variables, collection settings, history, cookies, flows, API specs and Recently deleted. A change in one tab shows in the others a moment later, and their open tabs, unsaved changes and focus stay as they are. When two tabs change the same item at once, the later save wins for the fields that clash and the rest of both edits is kept. When one tab deletes an item that another tab changed, the save that comes later wins. Each tab keeps its own open tabs and unsaved drafts, and gets them back after a reload; a tab opened fresh starts from the tab you used last, and a duplicated tab starts from the one it was copied from. Gostman keeps the drafts of up to 10 tabs and drops the oldest closed one first. **Restore** and **Delete all data** in one tab apply to every tab, and the others reload.
 
 Both make an automatic copy of your data at most once a day and when a new version first starts, keep the last 10, and let you restore one under **Preferences**, **Data**. See [Backups](preferences-and-shortcuts.md#backups).
 

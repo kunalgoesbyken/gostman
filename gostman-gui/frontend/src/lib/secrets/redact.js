@@ -1,4 +1,5 @@
 import { bytesToBase64 } from '../base64'
+import { utf8ByteLength } from '../byteUnits'
 
 const SCRUB_LABEL = 'secret'
 const MIN_SECRET_LENGTH = 3
@@ -14,6 +15,9 @@ const ENCODED_SPACE = '%20'
 const FORM_SPACE = '+'
 const HTML_ESCAPES = [['<', '\\u003c'], ['>', '\\u003e'], ['&', '\\u0026']]
 const URL_ALPHABET = [['+', '-'], ['/', '_']]
+const LINE_SEPARATOR_ESCAPES = [['\u2028', '\\u2028'], ['\u2029', '\\u2029']]
+const LINE_BREAKS = ['\r\n', '\n', '\r', '\\r\\n', '\\n', '\\r']
+const BREAKS = new RegExp(LINE_BREAKS.map((lineBreak) => lineBreak.replace(/\\/g, '\\\\')).join('|'), 'g')
 
 const encoder = new TextEncoder()
 
@@ -50,7 +54,7 @@ function percentEncoded(value) {
 }
 
 function jsonEscaped(value) {
-  const plain = JSON.stringify(value).slice(1, -1)
+  const plain = replaceAll(JSON.stringify(value).slice(1, -1), LINE_SEPARATOR_ESCAPES)
   return [plain, replaceAll(plain, HTML_ESCAPES), plain.split('/').join('\\/')]
 }
 
@@ -72,12 +76,12 @@ function base64Encoded(value) {
 
 const isSecret = (value) => value.length >= MIN_SECRET_LENGTH && !LITERALS.has(value.toLowerCase())
 
-const byteLength = (text) => encoder.encode(text).length
+const isWholeToken = (form) => utf8ByteLength(form) < WHOLE_TOKEN_BELOW
 
-const isWholeToken = (form) => byteLength(form) < WHOLE_TOKEN_BELOW
+const asVariants = (texts, wrapped) => texts.map((text) => ({ text, wrapped }))
 
-const variants = (value) => [value, ...percentEncoded(value), ...jsonEscaped(value), ...base64Encoded(value)]
-  .filter((form) => byteLength(form) >= (form === value ? MIN_SECRET_LENGTH : WHOLE_TOKEN_BELOW))
+const variants = (value) => [{ text: value, wrapped: false }, ...asVariants(percentEncoded(value), false), ...asVariants(jsonEscaped(value), false), ...asVariants(base64Encoded(value), true)]
+  .filter(({ text }) => utf8ByteLength(text) >= (text === value ? MIN_SECRET_LENGTH : WHOLE_TOKEN_BELOW))
 
 const marker = (label) => `{{${label}}}`
 
@@ -88,7 +92,11 @@ function labelledForms(secrets) {
     const trimmed = String(value).trim()
     if (!isSecret(trimmed) || seen.has(trimmed)) continue
     seen.add(trimmed)
-    for (const form of new Set(variants(trimmed))) forms.push({ form, label, whole: isWholeToken(form) })
+    const listed = new Set()
+    for (const { text, wrapped } of variants(trimmed)) {
+      if (!listed.has(text)) forms.push({ form: text, label, whole: isWholeToken(text), wrapped })
+      listed.add(text)
+    }
   }
   return forms
 }
@@ -108,13 +116,46 @@ function standsAlone(text, { form, whole }, start, end) {
   return !gluedBefore && !gluedAfter
 }
 
-function occurrences(text, wanted) {
+function withoutBreaks(text) {
+  const cutAt = []
+  const removedBy = []
+  let removed = 0
+  const joined = text.replace(BREAKS, (found, index) => {
+    cutAt.push(index - removed)
+    removed += found.length
+    removedBy.push(removed)
+    return ''
+  })
+  if (cutAt.length === 0) return null
+  const originOf = (offset) => {
+    let low = 0
+    let high = cutAt.length
+    while (low < high) {
+      const middle = (low + high) >> 1
+      if (cutAt[middle] <= offset) low = middle + 1
+      else high = middle
+    }
+    return offset + (low === 0 ? 0 : removedBy[low - 1])
+  }
+  return { text: joined, originOf }
+}
+
+function occurrences(text, wanted, originOf = (offset) => offset) {
   const found = []
   for (let start = text.indexOf(wanted.form); start !== -1; start = text.indexOf(wanted.form, start + 1)) {
     const end = start + wanted.form.length
-    if (standsAlone(text, wanted, start, end)) found.push({ start, end, width: wanted.form.length, label: wanted.label })
+    if (standsAlone(text, wanted, start, end)) {
+      found.push({ start: originOf(start), end: originOf(end - 1) + 1, width: wanted.form.length, label: wanted.label })
+    }
   }
   return found
+}
+
+function allOccurrences(text, forms) {
+  const unbroken = forms.some((form) => form.wrapped) ? withoutBreaks(text) : null
+  return forms.flatMap((form) => (
+    form.wrapped && unbroken ? occurrences(unbroken.text, form, unbroken.originOf) : occurrences(text, form)
+  ))
 }
 
 function merged(spans) {
@@ -131,7 +172,7 @@ function merged(spans) {
 }
 
 function scrubWith(text, forms) {
-  const spans = merged(forms.flatMap((form) => occurrences(text, form)))
+  const spans = merged(allOccurrences(text, forms))
   if (spans.length === 0) return text
   let cleaned = ''
   let position = 0

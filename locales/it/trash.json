@@ -2,7 +2,6 @@
   "trash": {
     "title": "Eliminati di recente",
     "command": "Eliminati di recente",
-    "commandDescription": "Ripristina una richiesta, una cartella o un ambiente che hai eliminato",
     "commandKeywords": "cestino ripristina annulla recupera trash bin restore undo recover",
     "empty": "Nulla è stato eliminato di recente.",
     "note_one": "Gli elementi eliminati vengono conservati per {{count}} giorno. I valori segreti non vengono conservati; le variabili segrete ripristinate tornano vuote.",
@@ -20,12 +19,11 @@
     "restore": "Ripristina",
     "restored": "{{name}} ripristinato.",
     "deleteForever": "Elimina definitivamente",
-    "emptyBin": "Svuota cestino",
-    "emptyBinTitle": "Svuotare il cestino?",
-    "emptyBinMessage": "Tutto ciò che è nel cestino viene eliminato definitivamente.",
-    "emptyBinConfirm": "Svuota cestino",
-    "readFailed": "Impossibile leggere il cestino: {{detail}}",
-    "saveFailed": "Impossibile conservare l'elemento eliminato nel cestino: {{detail}}",
+    "emptyBin": "Elimina tutto definitivamente",
+    "emptyBinTitle": "Eliminare tutto in Eliminati di recente?",
+    "emptyBinMessage": "Tutto ciò che è in Eliminati di recente viene eliminato definitivamente.",
+    "emptyBinConfirm": "Elimina tutto definitivamente",
+    "readFailed": "Impossibile leggere Eliminati di recente: {{detail}}",
     "restoreFailed": "Impossibile ripristinare l'elemento: {{detail}}",
     "unnamed": "Senza nome"
   }

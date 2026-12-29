@@ -17,6 +17,7 @@ import { cn } from "../../lib/utils"
 import { useShortcutLabel } from "../../hooks/useShortcuts"
 import { EDGE_END } from "../../hooks/usePaneResize"
 import { useRevealed } from "../../hooks/useRevealed"
+import { useStableCallback } from "../../hooks/useStableCallback"
 import { hintWithShortcut } from "../../lib/shell/shortcuts"
 import { whenIdle } from "../../lib/idle"
 import { useAppStore } from "../../store/appStore"
@@ -66,9 +67,11 @@ export const Sidebar = memo(function Sidebar({ folders, requests, requestHistory
   const listed = isBasic ? basicViews(revealed) : visibleViews(views)
   const shown = listsTabs ? [VIEW_TABS, ...listed.filter((id) => id !== VIEW_TABS)] : listed
   const viewRequest = useAppStore((s) => s.sidebarViewRequest)
-  useEffect(() => {
+  const [handledRequest, setHandledRequest] = useState(null)
+  if (viewRequest !== handledRequest) {
+    setHandledRequest(viewRequest)
     if (viewRequest) setView(viewRequest.view)
-  }, [viewRequest])
+  }
   useEffect(() => whenIdle(loadSidebarLists), [])
   const view = shown.includes(chosen) ? chosen : shown[0]
   const [menuPosition, setMenuPosition] = useState(null)
@@ -81,11 +84,17 @@ export const Sidebar = memo(function Sidebar({ folders, requests, requestHistory
   const newRequestShortcut = useShortcutLabel("newRequest")
   const closeSidebar = useAppStore((s) => s.closeSidebar)
   const searchNonce = useAppStore((s) => s.globalSearch.nonce)
-  useEffect(() => {
-    if (searchNonce === 0) return
+  const [handledNonce, setHandledNonce] = useState(0)
+  if (searchNonce !== handledNonce) {
+    setHandledNonce(searchNonce)
+    if (searchNonce !== 0) setView(VIEW_SEARCH)
+  }
+  const showSearchView = useStableCallback(() => {
     if (!isBasic && !visibleViews(views).includes(VIEW_SEARCH)) updatePreferences({ sidebarViews: withViewVisible(views, VIEW_SEARCH, true) })
-    setView(VIEW_SEARCH)
-  }, [searchNonce])
+  })
+  useEffect(() => {
+    if (searchNonce !== 0) showSearchView()
+  }, [searchNonce, showSearchView])
   const selectTab = (tabId) => {
     onTabSelect(tabId)
     if (isNarrowViewport()) closeSidebar()

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react"
+import { useMemo, useState } from "react"
 import { Download, TriangleAlert } from "lucide-react"
 import { CopyTextButton } from "../request/CopyTextButton"
 import { DEFAULT_DOCS_OPTIONS, DocsOptions } from "./DocsOptions"
@@ -7,134 +7,22 @@ import { Button } from "../ui/button"
 import { Field } from "../ui/field"
 import { SegmentedControl } from "../ui/segmented"
 import { Select } from "../ui/select"
+import { useExportContent } from "../../hooks/useExportContent"
 import { useSecretScan } from "../../hooks/useSecretScan"
+import { BACKUP_FORMAT, ENVIRONMENT_FORMATS, ZIP_MIME, allFormats, exportFileName, fileStem } from "../../lib/data/exportFormats"
 import { SCAN_TEXT } from "../../lib/data/scanText"
-import { buildDocs } from "../../lib/docs"
 import { EXPORT_TEXT } from "../../lib/data/importText"
 import { noteExport } from "../../lib/data/exportReminder"
-import { withoutSensitiveValues } from "../../lib/secrets/sensitiveNames"
 import { collectionFolders } from "../../lib/variables/environmentScope"
 import { collectionSelection } from "../../lib/data/shareContent"
 import { brokenLinks, usableLinks } from "../../lib/request/links"
 import { LINK_TEXT } from "../../lib/tree/treeText"
-import { messageOf } from "../../lib/response/responseError"
 import { cn } from "../../lib/utils"
-import {
-  exportToGostman,
-  exportToMarkdown,
-  exportToPostman,
-} from "../../lib/data/importExport"
 
 const PREVIEW_LIMIT = 20000
-const FILE_BASE_NAME = "gostman-export"
-const JSON_MIME = "application/json"
-const ZIP_MIME = "application/zip"
-const BACKUP_FORMAT = "gostman"
 const ALL_COLLECTIONS = ""
-const ENVIRONMENT_FORMATS = [BACKUP_FORMAT, "bruno", "http"]
-const UNSAFE_NAME_CHARACTERS = new Set(["\\", "/", ":", "*", "?", "\"", "<", ">", "|"])
 
-const fileStem = (collection) => (
-  collection ? Array.from(collection.name, (character) => (UNSAFE_NAME_CHARACTERS.has(character) ? " " : character)).join("").trim() || FILE_BASE_NAME : FILE_BASE_NAME
-)
-
-const toJSON = (value) => JSON.stringify(value, null, 2)
-
-const exportFormats = () => [
-  {
-    value: BACKUP_FORMAT,
-    ...EXPORT_TEXT.formats.gostman,
-    extension: "json",
-    mime: JSON_MIME,
-    build: ({ requests, folders, environments, settings, collectionVariables, sharedOrder, globals, flows }) => toJSON(exportToGostman(requests, folders, environments, settings, collectionVariables, sharedOrder, globals, flows)),
-  },
-  {
-    value: "postman",
-    ...EXPORT_TEXT.formats.postman,
-    extension: "postman_collection.json",
-    mime: JSON_MIME,
-    adapt: "postman",
-    secretsNote: EXPORT_TEXT.variableSecretsNote,
-    build: ({ requests, folders, variables, settings, sharedOrder, includeSecrets }) => (
-      toJSON(exportToPostman(requests, folders, { variables: includeSecrets ? variables : withoutSensitiveValues(variables), settings, sharedOrder }))
-    ),
-  },
-  {
-    value: "openapi-json",
-    ...EXPORT_TEXT.formats.openapiJson,
-    extension: "openapi.json",
-    mime: JSON_MIME,
-    backend: "openapi",
-  },
-  {
-    value: "openapi-yaml",
-    ...EXPORT_TEXT.formats.openapiYaml,
-    extension: "openapi.yaml",
-    mime: "text/yaml",
-    backend: "openapi-yaml",
-  },
-  {
-    value: "markdown",
-    ...EXPORT_TEXT.formats.markdown,
-    extension: "md",
-    mime: "text/markdown",
-    build: ({ requests, folders }) => exportToMarkdown(requests, folders),
-  },
-  {
-    value: "html",
-    ...EXPORT_TEXT.formats.html,
-    fileName: "api-docs.html",
-    mime: "text/html",
-    hasDocsOptions: true,
-    build: ({ requests, folders, settings, docsOptions }) => buildDocs({ requests, folders, settings }, docsOptions),
-  },
-]
-
-const backendFormats = () => [
-  { value: "bruno", ...EXPORT_TEXT.formats.bruno, mime: ZIP_MIME, backend: "bruno" },
-  { value: "curl", ...EXPORT_TEXT.formats.curl, fileName: "requests.sh", mime: "text/x-shellscript", backend: "curl" },
-  { value: "har", ...EXPORT_TEXT.formats.har, fileName: "requests.har", mime: JSON_MIME, backend: "har" },
-  { value: "http", ...EXPORT_TEXT.formats.http, fileName: "requests.http", mime: "text/plain", backend: "http" },
-  { value: "hurl", ...EXPORT_TEXT.formats.hurl, fileName: "requests.hurl", mime: "text/plain", backend: "hurl" },
-]
-
-const NEWLINE = String.fromCharCode(10)
-
-const previewOf = (files) => (
-  files.length === 1 ? files[0].text : files.map((file) => [EXPORT_TEXT.fileHeading(file.name), file.text].join(NEWLINE)).join(NEWLINE + NEWLINE)
-)
-
-const toCollection = ({ requests, folders, environments, variables, settings, sharedOrder }) => (
-  { requests, folders, environments, settings, variables: JSON.stringify(variables || {}), sharedOrder }
-)
-
-const NOT_ADAPTED = { adapted: null, notes: [], warnings: [], isAdapting: false }
-
-function useAdaptedScripts(format, data, importer) {
-  const [state, setState] = useState(NOT_ADAPTED)
-
-  useEffect(() => {
-    if (!format.adapt) {
-      setState(NOT_ADAPTED)
-      return undefined
-    }
-    let isCurrent = true
-    setState((current) => ({ ...current, isAdapting: true }))
-    importer.adapt(format.adapt, toCollection(data))
-      .then(({ collection, notes, warnings }) => isCurrent && setState({
-        adapted: { ...data, requests: collection.requests, folders: collection.folders, settings: collection.settings },
-        notes: notes || [],
-        warnings: warnings || [],
-        isAdapting: false,
-      }))
-      .catch((error) => isCurrent && setState({ adapted: data, notes: [], warnings: [EXPORT_TEXT.adaptFailed(error.message)], isAdapting: false }))
-    return () => {
-      isCurrent = false
-    }
-  }, [format, data, importer])
-
-  return state
-}
+const previewText = (content) => (content.length > PREVIEW_LIMIT ? `${content.slice(0, PREVIEW_LIMIT)}\n…` : content)
 
 function ExportReport({ notes, warnings, tool }) {
   if (notes.length === 0 && warnings.length === 0) return null
@@ -168,36 +56,6 @@ function ExportReport({ notes, warnings, tool }) {
   )
 }
 
-function useBackendExport(format, data, importer, includeSecrets) {
-  const [state, setState] = useState({ reply: null, error: "", isBuilding: false })
-
-  useEffect(() => {
-    if (!format.backend) return undefined
-    let isCurrent = true
-    setState((current) => ({ ...current, isBuilding: true }))
-    importer.build(format.backend, toCollection(data), { includeSecrets })
-      .then((reply) => isCurrent && setState({ reply, error: "", isBuilding: false }))
-      .catch((error) => isCurrent && setState({ reply: null, error: error.message, isBuilding: false }))
-    return () => {
-      isCurrent = false
-    }
-  }, [format, data, importer, includeSecrets])
-
-  return state
-}
-
-const FORMAT_BRANDS = { postman: "postman", "openapi-json": "openapi", "openapi-yaml": "openapi", bruno: "bruno", curl: "curl" }
-
-const allFormats = () => [...exportFormats(), ...backendFormats()].map((format) => ({ ...format, brand: FORMAT_BRANDS[format.value] }))
-
-function buildExport(format, data) {
-  try {
-    return { content: format.build(data), error: "" }
-  } catch (error) {
-    return { content: "", error: messageOf(error) }
-  }
-}
-
 function CollectionPicker({ collections, value, onChange }) {
   if (collections.length < 2) return null
   return (
@@ -211,7 +69,7 @@ function CollectionPicker({ collections, value, onChange }) {
 }
 
 export function ExportTab({ requests, folders, environments, globals, collectionVariables, variables, variablesFor, settings, sharedOrder, flows = [], importer, scan, onGoToRequest, onSaveFile, onSaveBase64 }) {
-  const formats = useMemo(allFormats, [])
+  const formats = useMemo(() => allFormats(), [])
   const [formatId, setFormatId] = useState(BACKUP_FORMAT)
   const [collectionId, setCollectionId] = useState(ALL_COLLECTIONS)
   const collections = useMemo(() => collectionFolders(folders), [folders])
@@ -233,24 +91,15 @@ export function ExportTab({ requests, folders, environments, globals, collection
     () => ({ ...scoped, requests: exported, globals, collectionVariables, variables: collectionId && variablesFor ? variablesFor(collectionId) : variables, settings, sharedOrder, flows: collectionId ? [] : flows }),
     [scoped, exported, globals, collectionId, collectionVariables, variables, variablesFor, settings, sharedOrder, flows]
   )
-  const scripts = useAdaptedScripts(format, data, importer)
-  const source = format.adapt ? scripts.adapted : data
-  const local = useMemo(
-    () => (format.backend || !source ? { content: "", error: "" } : buildExport(format, { ...source, docsOptions, includeSecrets })),
-    [format, source, docsOptions, includeSecrets]
-  )
-  const remote = useBackendExport(format, data, importer, includeSecrets)
-  const content = format.backend ? (remote.reply ? previewOf(remote.reply.files) : "") : local.content
-  const error = format.backend ? remote.error : local.error
-  const report = format.backend ? { notes: remote.reply?.notes || [], warnings: remote.reply?.warnings || [] } : scripts
-  const warnings = [...report.warnings, ...skippedLinks.map((link) => LINK_TEXT.exportSkipped(link.linkProblem))]
+  const { content, error, notes, warnings, isPending, reply } = useExportContent({ format, data, importer, includeSecrets, docsOptions })
+  const allWarnings = [...warnings, ...skippedLinks.map((link) => LINK_TEXT.exportSkipped(link.linkProblem))]
+  const isBackup = format.value === BACKUP_FORMAT
+  const hasSecretsOption = format.backend || format.redactsSecrets
   const save = () => {
-    if (format.backend && remote.reply?.archive) onSaveBase64(`${fileStem(collection)}.zip`, remote.reply.archive, ZIP_MIME)
-    else if (format.backend) onSaveFile(format.fileName || `${fileStem(collection)}.${format.extension}`, remote.reply.files[0].text, format.mime)
-    else onSaveFile(format.fileName || `${fileStem(collection)}.${format.extension}`, content, format.mime)
-    if (format.value === BACKUP_FORMAT) noteExport()
+    if (reply?.archive) onSaveBase64(`${fileStem(collection)}.zip`, reply.archive, ZIP_MIME)
+    else onSaveFile(exportFileName(format, collection), reply ? reply.files[0].text : content, format.mime)
+    if (isBackup) noteExport()
   }
-  const preview = content.length > PREVIEW_LIMIT ? `${content.slice(0, PREVIEW_LIMIT)}\n…` : content
 
   return (
     <>
@@ -262,29 +111,29 @@ export function ExportTab({ requests, folders, environments, globals, collection
 
       <div className="flex shrink-0 items-center justify-end gap-2">
         <CopyTextButton text={content} />
-        <Button size="sm" onClick={save} disabled={!content || remote.isBuilding || scripts.isAdapting}>
+        <Button size="sm" onClick={save} disabled={!content || isPending}>
           <Download />
           {EXPORT_TEXT.saveFile}
         </Button>
       </div>
 
-      {(format.backend || format.secretsNote) && (
+      {hasSecretsOption && (
         <label className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
           <input type="checkbox" checked={includeSecrets} onChange={(event) => setIncludeSecrets(event.target.checked)} />
           {EXPORT_TEXT.includeSecrets}
-          <span>{includeSecrets ? EXPORT_TEXT.secretsWarning : format.secretsNote || EXPORT_TEXT.secretsNote}</span>
+          <span>{includeSecrets ? EXPORT_TEXT.secretsWarning : EXPORT_TEXT.secretsNote}</span>
         </label>
       )}
 
       {format.hasDocsOptions && <DocsOptions options={docsOptions} onChange={setDocsOptions} />}
 
       <p className="shrink-0 text-xs text-muted-foreground">
-        {EXPORT_TEXT.summary(format.description, { ...scoped, environments: ENVIRONMENT_FORMATS.includes(format.value) ? scoped.environments : null, flows: format.value === BACKUP_FORMAT ? data.flows : null }, collection?.name)}
+        {EXPORT_TEXT.summary(format.description, { ...scoped, environments: ENVIRONMENT_FORMATS.includes(format.value) ? scoped.environments : null, flows: isBackup ? data.flows : null }, collection?.name)}
       </p>
 
-      <ExportReport notes={report.notes} warnings={warnings} tool={format.label} />
+      <ExportReport notes={notes} warnings={allWarnings} tool={format.label} />
 
-      <ScanNotice state={scanState} advice={SCAN_TEXT.foundExport} onGoToRequest={onGoToRequest} />
+      <ScanNotice state={scanState} advice={hasSecretsOption && !includeSecrets ? SCAN_TEXT.foundExportPlaceholders : SCAN_TEXT.foundExport} onGoToRequest={onGoToRequest} />
 
       {error ? (
         <p role="alert" className="text-xs text-destructive [overflow-wrap:anywhere]">{EXPORT_TEXT.failed(error)}</p>
@@ -293,7 +142,7 @@ export function ExportTab({ requests, folders, environments, globals, collection
           aria-label={EXPORT_TEXT.previewLabel}
           className="min-h-48 flex-1 overflow-y-auto overflow-x-hidden whitespace-pre-wrap rounded-md border border-border p-3 font-mono text-xs leading-relaxed text-foreground [overflow-wrap:anywhere]"
         >
-          {preview}
+          {previewText(content)}
         </pre>
       )}
     </>

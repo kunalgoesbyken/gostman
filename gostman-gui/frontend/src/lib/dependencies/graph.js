@@ -6,13 +6,13 @@ import { placeholderSources } from '../variables/placeholders'
 import { PROCESS_PREFIX } from '../scripting/scopes'
 import { isDynamicName, isPromptName } from '../variables/variableNames'
 import { CALL_READ, CALL_WRITE, scriptCalls } from './scriptCalls'
+import { SCRIPT_FIELDS } from '../secrets/activeContent'
 
 const STATUS_PRODUCED = 'produced'
 export const STATUS_DEFINED = 'defined'
 export const STATUS_MISSING = 'missing'
 
 const READ_FIELDS = ['url', 'headers', 'queryParams', 'body', 'graphqlQuery', 'graphqlVariables', 'grpcMessage', 'mcpArguments', 'socketMessages']
-const SCRIPT_FIELDS = ['preScript', 'postScript']
 
 const isReadableName = (name) => name !== '' && !isDynamicName(name) && !isPromptName(name) && !name.startsWith(PROCESS_PREFIX)
 

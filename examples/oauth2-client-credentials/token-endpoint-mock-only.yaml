@@ -1,0 +1,24 @@
+id: req-token-endpoint
+name: Token endpoint (mock only)
+description: 'Only the mock server needs this request: it gives the mock a /oauth/token route. A real provider has its own token endpoint, and Gostman calls it for you when a request uses OAuth 2.0 auth.'
+order: 1
+method: POST
+url: '{{baseUrl}}/oauth/token'
+assertions:
+  - expression: res.status
+    operator: eq
+    value: "200"
+  - expression: res.body.access_token
+    operator: isString
+    value: ""
+examples:
+  - body: '{"access_token": "mock-access-token-4011", "token_type": "Bearer", "expires_in": 3600}'
+    bodyEncoding: utf8
+    contentType: application/json
+    headers:
+      - key: Content-Type
+        value: application/json
+    id: example-token
+    isDefault: true
+    name: Token
+    status: 200

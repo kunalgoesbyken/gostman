@@ -28,19 +28,18 @@ const SPEC_FORMAT = "openapi"
 const HAR_FORMAT = "har"
 const ACCEPTED_FILES = `.zip,.json,.yaml,.yml,.xml,.wsdl,.xsd,.har,.bru,.http,.rest,.hurl,.raml,.apib,.md,.sh,.curl,.txt,.${SHARE_FILE_EXTENSION}`
 
+const NOT_PARSED = { source: null, readSource: null, options: null, result: null }
+
 function useParsedImport(source, readSource, options) {
-  const [state, setState] = useState({ result: null, isParsing: false })
+  const [parsed, setParsed] = useState(NOT_PARSED)
+  if (!source && parsed !== NOT_PARSED) setParsed(NOT_PARSED)
 
   useEffect(() => {
-    if (!source) {
-      setState({ result: null, isParsing: false })
-      return undefined
-    }
+    if (!source) return undefined
     let isCurrent = true
-    setState((current) => ({ ...current, isParsing: true }))
     const timer = setTimeout(async () => {
       const result = await readSource(source, options)
-      if (isCurrent) setState({ result, isParsing: false })
+      if (isCurrent) setParsed({ source, readSource, options, result })
     }, source.delay ?? PARSE_DELAY_MS)
     return () => {
       isCurrent = false
@@ -48,7 +47,8 @@ function useParsedImport(source, readSource, options) {
     }
   }, [source, readSource, options])
 
-  return state
+  const isParsed = parsed.source === source && parsed.readSource === readSource && parsed.options === options
+  return { result: parsed.result, isParsing: Boolean(source) && !isParsed }
 }
 
 const sourceLine = (source, counts) => IMPORT_TEXT.sourceLine(source.name, FORMAT_LABELS[source.format] || source.format, describeCounts(counts))

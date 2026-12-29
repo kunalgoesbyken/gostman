@@ -11,8 +11,8 @@
     "goToLine": "Zu Zeile {{line}}",
     "noBody": "Kein Body",
     "noBodyDescription": "Diese Anfrage wird ohne Body gesendet.",
-    "natsSocket": "Eine NATS-Anfrage sendet den Body an das Subject in der Adresse und zeigt die erste Antwort. Fügen Sie ?mode=publish hinzu, um ohne Warten auf eine Antwort zu senden, oder ?mode=subscribe, um auf die erste Nachricht zum Subject zu warten. Setzen Sie ein Token oder user:password vor den Host. Nur die Desktop-App sendet sie.",
-    "rawSocket": "TCP- und UDP-Anfragen senden den Body als Bytes: Text wie geschrieben oder Hex-Ziffern wie 48 65 6c 6c 6f. Die Antwort wird gelesen, bis der Server die Verbindung schließt oder das Zeitlimit abläuft; UDP wartet auf ein Datagramm. Nur die Desktop-App sendet sie.",
+    "natsSocket": "Eine NATS-Anfrage sendet den Body an das Subject in der Adresse und zeigt die erste Antwort. Fügen Sie ?mode=publish hinzu, um ohne Warten auf eine Antwort zu senden, oder ?mode=subscribe, um auf die erste Nachricht zum Subject zu warten. Setzen Sie ein Token oder user:password vor den Host. Die Desktop-App sendet sie aus einem vertrauenswürdigen Ordner, die Kommandozeile mit --allow-sockets. Die Web-App sendet sie nicht.",
+    "rawSocket": "TCP- und UDP-Anfragen senden den Body als Bytes: Text wie geschrieben oder Hex-Ziffern wie 48 65 6c 6c 6f. Die Antwort wird gelesen, bis der Server die Verbindung schließt oder das Zeitlimit abläuft; UDP wartet auf ein Datagramm. Die Desktop-App sendet sie aus einem vertrauenswürdigen Ordner, die Kommandozeile mit --allow-sockets. Die Web-App sendet sie nicht.",
     "multipartOnGet": "GET-Anfragen haben selten einen Body, und viele Server ignorieren ihn. Wechseln Sie die Methode zu POST oder PUT, wenn er hochgeladen werden soll.",
     "replacedByGraphQL": "Die Methode ist GRAPHQL, daher wird der Body aus dem Tab „GraphQL“ erstellt und dieser hier nicht gesendet.",
     "encoder": {

@@ -1,5 +1,6 @@
 import { useState } from "react"
 import { Button } from "../ui/button"
+import { DisclosureSummary } from "../ui/disclosure"
 import { Badge } from "../ui/badge"
 import { COMPARE_LIMITS, DURATION_SLOWER, KIND_ADDED, KIND_CHANGED, KIND_REMOVED, countOfKind, regressionsOf, stateOf } from "../../lib/run/runCompare"
 import { formatList } from "../../lib/i18n/format"
@@ -53,6 +54,14 @@ function Notes({ comparison }) {
   )
 }
 
+const summaryOf = (comparison) => TEXT.summary({
+  regressions: regressionsOf(comparison),
+  changed: countOfKind(comparison, KIND_CHANGED),
+  added: countOfKind(comparison, KIND_ADDED),
+  removed: countOfKind(comparison, KIND_REMOVED),
+  unchanged: comparison.unchanged,
+})
+
 export function RunChanges({ comparison }) {
   const [shown, setShown] = useState(COMPARE_LIMITS.listedChanges)
   if (comparison.tooLarge) return <p className="px-4 py-1 text-xs text-muted-foreground">{TEXT.tooLarge({ count: COMPARE_LIMITS.maxRequests })}</p>
@@ -60,15 +69,7 @@ export function RunChanges({ comparison }) {
   return (
     <>
       <p role="status" className="px-4 py-1 text-xs text-muted-foreground">
-        {comparison.changes.length === 0
-          ? TEXT.none
-          : TEXT.summary({
-            regressions: regressionsOf(comparison),
-            changed: countOfKind(comparison, KIND_CHANGED),
-            added: countOfKind(comparison, KIND_ADDED),
-            removed: countOfKind(comparison, KIND_REMOVED),
-            unchanged: comparison.unchanged,
-          })}
+        {comparison.changes.length === 0 ? TEXT.none : summaryOf(comparison)}
       </p>
       <Notes comparison={comparison} />
       {comparison.changes.length > 0 && (
@@ -87,8 +88,11 @@ export function RunChanges({ comparison }) {
 
 export function RunComparison({ comparison }) {
   return (
-    <details open={Boolean(comparison?.changes.length)} className="border-b border-border">
-      <summary className={`flex min-h-9 cursor-pointer flex-wrap items-center gap-x-3 px-4 py-1 text-xs font-medium text-foreground ${HOVER_FILL}`}>{TEXT.title}</summary>
+    <details className="group border-b border-border">
+      <DisclosureSummary className={`min-h-9 flex-wrap gap-x-3 px-4 py-1 text-xs font-medium text-foreground ${HOVER_FILL}`}>
+        {TEXT.title}
+        {comparison && !comparison.tooLarge && comparison.changes.length > 0 && <span className="font-normal text-muted-foreground">{summaryOf(comparison)}</span>}
+      </DisclosureSummary>
       <div className="pb-1.5">
         {comparison ? <RunChanges comparison={comparison} /> : <p className="px-4 py-1 text-xs text-muted-foreground">{TEXT.noPrevious}</p>}
       </div>

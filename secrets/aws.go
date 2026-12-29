@@ -73,7 +73,9 @@ func (a *amazon) Resolve(ctx context.Context, ref Ref) (string, error) {
 	}
 	request.Header.Set("Content-Type", awsContentType)
 	request.Header.Set("X-Amz-Target", awsTarget)
-	engine.SignAWS(a.auth, request, body)
+	if err := engine.SignAWS(a.auth, request, body); err != nil {
+		return "", err
+	}
 	answer, err := a.gateway.exchange(ctx, request)
 	if err != nil {
 		return "", err
@@ -95,7 +97,7 @@ func (a *amazon) Resolve(ctx context.Context, ref Ref) (string, error) {
 }
 
 func (a *amazon) problem(answer reply) error {
-	if answer.status >= 200 && answer.status < 300 {
+	if engine.IsSuccessStatus(answer.status) {
 		return nil
 	}
 	var failure struct {

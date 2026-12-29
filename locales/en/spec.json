@@ -92,8 +92,8 @@
     "syncedAt": "Last synced {{date}}",
     "unchanged_one": "{{count}} unchanged",
     "unchanged_other": "{{count}} unchanged",
-    "sourceMissing": "This collection has no saved spec address.",
-    "keepEditsNote": "Operations you edited are unchecked. Checking one replaces your edits to its URL, parameters, path variables, body and authentication."
+    "sourceMissing": "This collection has no saved spec address. Import the spec again from an address or an opened file to sync it.",
+    "keepEditsNote": "Operations you edited are unchecked. Checking one replaces your edits to its name, description, method, URL, headers, parameters, path variables, body and authentication."
   },
   "specAlerts": {
     "syncTitle": "Spec sync failed",

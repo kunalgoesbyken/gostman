@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"path"
 
 	"github.com/kunalgoesbyken/gostman/locales"
 	"github.com/kunalgoesbyken/gostman/openapi"
@@ -64,6 +65,11 @@ func (c Config) openAPI() openapi.Options {
 	return options
 }
 
+func (c Config) readingFile(file File) Config {
+	c.OpenAPI.PublicOnly = c.OpenAPI.PublicOnly || file.FromLink
+	return c
+}
+
 func Handle(ctx context.Context, query Query, config Config) Reply {
 	switch query.Action {
 	case ActionImport:
@@ -104,6 +110,7 @@ func Import(ctx context.Context, files []File, format string, options Options, c
 	docs := c.accept(files, format)
 	c.importDocuments(ctx, docs, options, config)
 	c.noteLiteralCredentials()
+	c.noteScriptHosts()
 	result := c.result()
 	if len(result.Requests) == 0 && len(result.Folders) == 0 && len(result.Environments) == 0 && len(result.Globals) == 0 {
 		return Result{}, emptyError(files, result)
@@ -113,6 +120,9 @@ func Import(ctx context.Context, files []File, format string, options Options, c
 
 func emptyError(files []File, result Result) error {
 	if len(files) == 1 && len(result.Skipped) == 1 {
+		if len(result.SkippedSaid) == 1 {
+			return &locales.Error{Message: result.SkippedSaid[0]}
+		}
 		return errors.New(result.Skipped[0])
 	}
 	return locales.Errorf(locales.ImporterEmpty, nil)
@@ -126,6 +136,8 @@ func (c *collector) accept(files []File, format string) []document {
 		case len(files) > 1 && doc.kind != kindCurl && isShellScript(file.Name):
 		case doc.err != nil:
 			c.skip(locales.ImporterSkipFileError, locales.Params{"file": file.Name, "detail": doc.err.Error()})
+		case doc.kind == kindUnknown && format == FormatHurl && path.Ext(file.Name) == "":
+			c.skip(locales.ImporterNotFormat, locales.Params{"file": file.Name, "format": format})
 		case doc.kind == kindUnknown:
 			c.skip(locales.ImporterNotRecognized, locales.Params{"file": file.Name})
 		case format != "" && format != FormatAuto && kindFormats[doc.kind] != format:
@@ -140,7 +152,7 @@ func (c *collector) accept(files []File, format string) []document {
 }
 
 func (c *collector) importDocuments(ctx context.Context, docs []document, options Options, config Config) {
-	var bruno, open, supporting, httpDocs, hurlDocs []document
+	var bruno, open, supporting, httpDocs, hurlDocs, postmanV3 []document
 	for _, doc := range docs {
 		switch {
 		case doc.kind == kindBruno || doc.kind == kindBrunoConfig:
@@ -153,6 +165,8 @@ func (c *collector) importDocuments(ctx context.Context, docs []document, option
 			open = append(open, doc)
 		case doc.kind == kindSchema:
 			supporting = append(supporting, doc)
+		case doc.kind == kindPostmanV3Definition || doc.kind == kindPostmanV3Request || doc.kind == kindPostmanV3Resource:
+			postmanV3 = append(postmanV3, doc)
 		}
 	}
 	for _, doc := range docs {
@@ -177,6 +191,10 @@ func (c *collector) importDocuments(ctx context.Context, docs []document, option
 			c.readPostmanEnvironment(doc)
 		case kindPostmanDump:
 			c.readPostmanDump(doc)
+		case kindPostmanV3Collection:
+			c.readPostmanV3Document(doc)
+		case kindPostmanV3Environment:
+			c.readPostmanV3Environment(doc)
 		case kindOpenCollection:
 			if bundled(doc) {
 				c.readOpenCollection(doc)
@@ -184,6 +202,9 @@ func (c *collector) importDocuments(ctx context.Context, docs []document, option
 		case kindOpenAPI:
 			c.readOpenAPI(ctx, doc, config)
 		}
+	}
+	if len(postmanV3) > 0 {
+		c.readPostmanV3(postmanV3)
 	}
 	c.scopePostmanEnvironments()
 	if len(bruno) > 0 {

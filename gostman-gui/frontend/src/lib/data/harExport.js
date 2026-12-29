@@ -1,27 +1,24 @@
 import { paramsOf } from '../response/sentUrl'
+import { isSecretHeader } from '../secrets/sensitiveNames'
 import { timelineHops } from '../response/timeline'
+import { FORM_TYPE, MULTIPART_TYPE } from '../request/bodyMime'
+import { ENCODING_BASE64 } from '../base64'
 
 export const HAR_FILE_NAME = 'gostman-history.har'
-export const HAR_MEDIA_TYPE = 'application/json'
 
 const HAR_VERSION = '1.2'
 const HAR_CREATOR = 'Gostman'
 const HTTP_VERSION = 'HTTP/1.1'
 const UNKNOWN_SIZE = -1
 const MASK = '***'
-const MASKED_HEADERS = new Set(['authorization', 'cookie', 'proxy-authorization', 'set-cookie'])
-const ENCODING_BASE64 = 'base64'
 
-const isMasked = ({ key, masked }) => masked || MASKED_HEADERS.has(key.toLowerCase())
+const isMasked = ({ key, masked }) => masked || isSecretHeader(key)
 
 const pairsOf = (headers) => headers.map((header) => ({ name: header.key, value: isMasked(header) ? MASK : header.value }))
 
 const queryOf = (address) => paramsOf(address).map(({ key, value }) => ({ name: key, value }))
 
 const sentHop = (response) => (response.timeline ? timelineHops(response.timeline).at(-1) : undefined)
-
-const FORM_TYPE = 'application/x-www-form-urlencoded'
-const MULTIPART_TYPE = 'multipart/form-data'
 
 const headerValue = (headers, name) => headers.find((header) => header.key.toLowerCase() === name)?.value
 

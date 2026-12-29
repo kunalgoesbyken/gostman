@@ -2,6 +2,8 @@ package engine
 
 import "github.com/kunalgoesbyken/gostman/locales"
 
+const MethodQuery = "QUERY"
+
 type Auth struct {
 	Type     string `json:"type"`
 	Username string `json:"username"`
@@ -40,6 +42,7 @@ type OAuth2 struct {
 	RefreshToken     string `json:"refreshToken"`
 	ExpiresAt        int64  `json:"expiresAt"`
 	Resource         string `json:"resource"`
+	Params           string `json:"params"`
 	Issuer           string `json:"issuer"`
 	DeviceURL        string `json:"deviceUrl"`
 	SendIDToken      bool   `json:"sendIdToken"`
@@ -129,8 +132,9 @@ type Prepared struct {
 	Proxy       *PreparedProxy `json:"proxy,omitempty"`
 	Unresolved  []string       `json:"unresolved,omitempty"`
 
-	body   []byte
-	stream *bodyStream
+	body       []byte
+	stream     *bodyStream
+	credential string
 }
 
 const (
@@ -148,6 +152,10 @@ const (
 	ErrorInternal    = "internal"
 )
 
+func (r Response) TimedOut() bool {
+	return r.Error == ErrorTimeout
+}
+
 type Response struct {
 	Status       string         `json:"status"`
 	StatusCode   int            `json:"statusCode"`
@@ -155,6 +163,8 @@ type Response struct {
 	Cookies      []CookieInfo   `json:"cookies"`
 	Body         string         `json:"body"`
 	BodyEncoding string         `json:"bodyEncoding"`
+	Charset      string         `json:"charset,omitempty"`
+	Original     string         `json:"original,omitempty"`
 	ContentType  string         `json:"contentType"`
 	Size         int64          `json:"size"`
 	DurationMs   int64          `json:"durationMs"`
@@ -168,6 +178,7 @@ type Response struct {
 	Request      *SentRequest   `json:"request,omitempty"`
 	Simulated    *Simulated     `json:"simulated,omitempty"`
 	Proxy        *ProxyDecision `json:"proxy,omitempty"`
+	Incomplete   *Incomplete    `json:"incomplete,omitempty"`
 
 	Failed        bool           `json:"failed,omitempty"`
 	Notifications []Notification `json:"notifications,omitempty"`

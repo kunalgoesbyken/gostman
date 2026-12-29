@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { COMMENTS_TEXT as TEXT } from './commentsText'
 import { DIALOG_TEXT } from '../shell/dialogText'
 import { messageOf } from '../response/responseError'
+import { createNewestRequest } from '../newestRequest'
 import { useAppStore } from '../../store/appStore'
 
 export const TARGET_REQUEST = 'request'
@@ -45,16 +46,16 @@ export const useOpenThreadCount = (kind, id) => useCommentsStore((state) => stat
 export function createCommentActions(storage) {
   const { comments } = storage
 
-  let latest = 0
+  const beginLoad = createNewestRequest()
 
   async function load(path) {
-    const ticket = ++latest
+    const isNewest = beginLoad()
     if (!path) return patch(EMPTY)
     try {
       const loaded = await comments.load()
-      if (ticket === latest) patch(indexed(loaded))
+      if (isNewest()) patch(indexed(loaded))
     } catch (error) {
-      if (ticket === latest) patch({ failure: TEXT.loadFailed(messageOf(error)) })
+      if (isNewest()) patch({ failure: TEXT.loadFailed(messageOf(error)) })
     }
   }
 

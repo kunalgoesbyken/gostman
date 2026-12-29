@@ -6,7 +6,9 @@ export const TOUR_FINISHED = TOUR_STEP_IDS.length
 
 export const TOOLS_STEP = 'tools'
 
-export const tourStepIdsFor = (isBasic) => (isBasic ? TOUR_STEP_IDS.filter((id) => id !== TOOLS_STEP) : TOUR_STEP_IDS)
+export const SEND_STEP = 'send'
+
+export const tourStepIdsFor = (isBasic, hasSent = false) => TOUR_STEP_IDS.filter((id) => !(isBasic && id === TOOLS_STEP) && !(hasSent && id === SEND_STEP))
 
 export const nextTourStep = (step, isBasic) => {
   const next = step + 1

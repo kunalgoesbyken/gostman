@@ -6,6 +6,7 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/mock"
 )
 
@@ -18,7 +19,6 @@ const (
 	maxEdits        = 50
 	maxConditions   = 20
 	maxPatternBytes = 1 << 10
-	maxDelayMs      = 60_000
 	maxKBps         = 1_000_000
 	maxAnswerBytes  = 10 << 20
 )
@@ -123,8 +123,8 @@ func splitMethods(text string) []string {
 
 func (r Rule) validateLimits() error {
 	for _, value := range []int{r.DelayMs, r.DelayMaxMs, r.Throttle.LatencyMs} {
-		if value < 0 || value > maxDelayMs {
-			return fmt.Errorf("delays must be between 0 and %d ms", maxDelayMs)
+		if value < 0 || value > mock.HighestDelayMs {
+			return fmt.Errorf("delays must be between 0 and %d ms", mock.HighestDelayMs)
 		}
 	}
 	if r.DelayMaxMs != 0 && r.DelayMaxMs < r.DelayMs {
@@ -190,8 +190,8 @@ func (a *Answer) validate(files bool) error {
 	if a == nil {
 		return nil
 	}
-	if a.Status != 0 && (a.Status < 100 || a.Status > 599) {
-		return fmt.Errorf("the status must be between 100 and 599")
+	if a.Status != 0 && !engine.IsValidStatus(a.Status) {
+		return fmt.Errorf("the status must be between %d and %d", engine.LowestStatus, engine.HighestStatus)
 	}
 	if len(a.Body) > maxAnswerBytes {
 		return fmt.Errorf("an answer body is limited to %d MB", maxAnswerBytes>>20)

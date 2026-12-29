@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import CAPTURE_DEFAULTS from '../../../../../capture/defaults.json'
 import { draftRequests, isSavable, suggestedFolderName } from './captureConversion'
 import { textToBase64 } from '../base64'
 import { answerRuleFrom, canAnswerWith, emptyCaptureRule, normalizeCaptureConfig, normalizeCaptureRule, withoutDraftEdits } from './captureRules'
@@ -6,20 +7,19 @@ import { ROOT_ID } from '../tree/collectionTree'
 import { CAPTURE_ACTION_TEXT } from './captureText'
 import { DIALOG_TEXT } from '../shell/dialogText'
 import { isAsking } from '../request/exampleActions'
-import { toPort } from '../mock/mockServer'
+import { LOG_LIMIT, SAVE_DELAY_MS, toPort } from '../mock/mockServer'
 import { useAppStore } from '../../store/appStore'
 import { MODELESS_WINDOWS } from '../shell/dialogWindows'
 import { showWindow } from '../shell/windowLayers'
 import { isAnotherWorkspace } from '../storage/workspacePath'
+import { onLeaveWorkspace } from '../storage/leaveWorkspace'
 import { messageOf } from '../response/responseError'
+import { JSON_TYPE } from '../request/bodyMime'
 
 export const NEW_FOLDER = 'capture:new-folder'
 
-const DEFAULT_PORT = 4020
-const LOG_LIMIT = 500
-const SAVE_DELAY_MS = 400
+const DEFAULT_PORT = CAPTURE_DEFAULTS.port
 const YAML_TYPE = 'application/yaml'
-const HAR_TYPE = 'application/json'
 
 export const VIEW_CALLS = 'calls'
 export const VIEW_RULES = 'rules'
@@ -111,20 +111,38 @@ export function createCaptureActions(backend, mockActions) {
     }
   }
 
-  async function save() {
+  async function writeConfig() {
     clearTimeout(saveTimer)
     saveTimer = null
+    await server.saveConfig(withoutDraftEdits(capture().config))
+  }
+
+  async function save() {
     try {
-      await server.saveConfig(withoutDraftEdits(capture().config))
+      await writeConfig()
     } catch (error) {
       patch({ failure: messageOf(error) })
     }
   }
 
-  function change(update) {
-    patch({ config: update(capture().config) })
+  function saveSoon() {
     clearTimeout(saveTimer)
     saveTimer = setTimeout(save, SAVE_DELAY_MS)
+  }
+
+  async function saveBeforeLeaving() {
+    if (!saveTimer) return
+    try {
+      await writeConfig()
+    } catch (error) {
+      saveSoon()
+      throw error
+    }
+  }
+
+  function change(update) {
+    patch({ config: update(capture().config) })
+    saveSoon()
   }
 
   const setRules = (update) => change((config) => ({ ...config, rules: update(config.rules) }))
@@ -171,12 +189,21 @@ export function createCaptureActions(backend, mockActions) {
     return report(loadWorkbench)()
   }
 
-  if (server) {
-    useAppStore.subscribe((state, previous) => {
+  function watch() {
+    const stopWatching = server && useAppStore.subscribe((state, previous) => {
       if (!capture().isOpen) return
       if (isAnotherWorkspace(state, previous)) reopenWorkbench()
       else if (previous.isRestricted && !state.isRestricted) report(loadWorkbench)()
     })
+    const stopLeaving = server ? onLeaveWorkspace({ save: saveBeforeLeaving }) : undefined
+    return () => {
+      stopWatching?.()
+      stopLeaving?.()
+      unlisten()
+      stopHeld?.()
+      stopHeld = null
+      return saveTimer ? save() : undefined
+    }
   }
 
   async function open() {
@@ -261,7 +288,7 @@ export function createCaptureActions(backend, mockActions) {
   })
 
   const exportHar = report(async (ids) => {
-    await backend.saveFile(CAPTURE_ACTION_TEXT.harName, textToBase64(await server.har(ids)), HAR_TYPE)
+    await backend.saveFile(CAPTURE_ACTION_TEXT.harName, textToBase64(await server.har(ids)), JSON_TYPE)
   })
 
   const makeMockRule = report(async (exchange) => {
@@ -313,6 +340,7 @@ export function createCaptureActions(backend, mockActions) {
     closeComparison: () => patch({ comparison: null }),
     release,
     drop,
+    watch,
     open,
     resume,
     close,

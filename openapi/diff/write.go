@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-const truncatedNotice = "The comparison is incomplete: the specs are very large, nest deeply or link to themselves too often, so changes may be missing."
+const truncatedNotice = "The comparison is incomplete: the specs are very large, nest deeply, link to themselves too often or point to documents that could not be read, so changes may be missing."
 
 const (
 	FormatText = "text"
@@ -33,8 +33,14 @@ func Write(w io.Writer, report Report, format string) error {
 		return err
 	}
 	if report.Truncated {
-		_, err := fmt.Fprintln(w, truncatedNotice)
-		return err
+		if _, err := fmt.Fprintln(w, truncatedNotice); err != nil {
+			return err
+		}
+	}
+	for _, warning := range report.Warnings {
+		if _, err := fmt.Fprintln(w, warning); err != nil {
+			return err
+		}
 	}
 	return nil
 }

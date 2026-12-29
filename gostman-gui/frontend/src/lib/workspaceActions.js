@@ -19,6 +19,7 @@ import { createGrpcStreamActions } from './grpc/grpcSessions'
 import { createSpecActions } from './specs/specActions'
 import { createProcessEnvActions } from './variables/processEnvActions'
 import { createStorageActions } from './storage/storageActions'
+import { createOtherTabsActions } from './storage/otherTabs'
 import { createBackupActions } from './storage/backupActions'
 import { createTabActions } from './tabs/tabActions'
 import { createTreeActions } from './tree/treeActions'
@@ -31,6 +32,7 @@ import { createOAuthActions } from './actions/oauthActions'
 import { createProtocolActions } from './actions/protocolActions'
 import { createSendActions } from './actions/sendActions'
 import { createRequestActions } from './actions/requestActions'
+import { createSaveActions } from './actions/saveActions'
 import { createFolderActions } from './actions/folderActions'
 import { createImportActions } from './actions/importActions'
 import { createFileActions } from './actions/fileActions'
@@ -48,6 +50,7 @@ export function createWorkspaceActions(backend, appStore) {
   ctx.protocols = createProtocolActions(ctx)
   ctx.sending = createSendActions(ctx)
   ctx.requests = createRequestActions(ctx)
+  ctx.saves = createSaveActions(ctx)
   ctx.folders = createFolderActions(ctx)
   ctx.imports = createImportActions(ctx)
   ctx.files = createFileActions(ctx)
@@ -63,8 +66,16 @@ export function createWorkspaceActions(backend, appStore) {
   const loadTest = createLoadTestActions(backend)
   const negative = createNegativeActions(ctx.running.runNegative)
   ctx.monitors = createMonitorActions(backend, { execute: createExecutor(backend, { state: store, boundWaits: true }) })
-  ctx.monitors.start()
+  ctx.onStart(ctx.monitors.start)
+  ctx.onStart(ctx.sockets.watch)
+  ctx.onStart(capture.watch)
+  ctx.onStart(grpcStreams.watch)
+  ctx.onStart(mock.watchWhileUsed)
+  ctx.onStart(agents.watchWhileOpen)
   ctx.flows = createFlowActions(backend, { attempt, execute: ctx.execute, promptForName })
+  ctx.onStart(ctx.flows.watch)
+  ctx.onStart(loadTest.watch)
+  ctx.onStart(negative.watch)
 
   ctx.openapi = createSpecActions({ backend, attempt, addImported: ctx.imports.addReviewed })
   ctx.specs = createSpecEditorActions(backend, { attempt, promptForName, openapi: ctx.openapi, mock })
@@ -73,11 +84,13 @@ export function createWorkspaceActions(backend, appStore) {
 
   ctx.ai = createAiActions(backend, { importData: ctx.imports.importData, openapi: ctx.openapi })
   ctx.ai.load()
-  ctx.trash = createTrashActions(backend)
+  ctx.trash = createTrashActions(backend, { flows: ctx.flows, specs: ctx.specs })
   ctx.trash.purgeExpired()
-  ctx.storageActions = createStorageActions(backend, attempt)
+  ctx.storageActions = createStorageActions(backend, attempt, ctx.saves.holding)
+  if (ctx.storageActions) ctx.onStart(ctx.storageActions.watchLeaving)
+  const otherTabs = createOtherTabsActions(backend, attempt, ctx.saves.holding)
   ctx.tree = createTreeActions(backend, attempt)
-  ctx.tabActions = createTabActions(backend, attempt, cancelTab, ctx.flows, ctx.specs)
+  ctx.tabActions = createTabActions(backend, attempt, cancelTab, ctx.flows, ctx.specs, ctx.saves)
 
   ctx.history = createHistoryActions(ctx)
   ctx.keptResponses = ctx.history.keptResponses
@@ -105,6 +118,7 @@ export function createWorkspaceActions(backend, appStore) {
   const { oauth, protocols, sending, requests, folders, imports, files, running, history } = ctx
 
   return {
+    start: ctx.start,
     ai: ctx.ai,
     features: ctx.features,
     flows: ctx.flows,
@@ -127,6 +141,7 @@ export function createWorkspaceActions(backend, appStore) {
       git: { ...storageActions.git, suggestMessage: async () => ctx.ai.start(TASK_COMMIT, { diff: await storageActions.git.stagedDiffText() }) },
     },
     backups: createBackupActions(backend),
+    otherTabs,
     runExtractors: sending.runExtractors,
     getToken: oauth.getToken,
     forgetToken: oauth.forgetToken,
@@ -160,6 +175,7 @@ export function createWorkspaceActions(backend, appStore) {
     closeMcpSignIn: protocols.closeMcpSignIn,
     setGrpcProtos: protocols.setGrpcProtos,
     save: requests.save,
+    saveAll: ctx.saves.saveAll,
     generateCode: sending.generateCode,
     pasteCurl: requests.pasteCurl,
     importData: imports.importData,

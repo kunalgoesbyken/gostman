@@ -1,0 +1,9 @@
+# Local secrets, save leftovers and run history stay out of Git
+.env
+.env.*
+!.env.example
+.gostman-*.tmp
+.gostman/runs/
+.gostman/changes.jsonl
+.gostman/agent-variables.json
+.gostman/ledger.lock

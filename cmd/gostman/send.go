@@ -6,6 +6,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"net/http"
 	"os"
 	"strings"
 
@@ -33,7 +34,7 @@ type requestFlags struct {
 	timeout        timeoutFlag
 	insecure       bool
 	envFile        string
-	files          fileAccess
+	files          localAccess
 	aws            awsAccess
 	network        *networkSettings
 	netsim         conditionFlags
@@ -48,6 +49,7 @@ type sending struct {
 	workspace  string
 	view       agent.View
 	asJSON     bool
+	fail       bool
 	keep       bool
 	noPrompt   bool
 	positional []string
@@ -99,7 +101,9 @@ func (r requestFlags) open(stored runner.Collection, fileRoot string) (*agent.Cl
 	if err != nil {
 		return nil, err
 	}
-	client, err := agent.NewScopedClient(runner.Options{Transport: runner.Transport{Network: network, Chance: r.chance}, Access: runner.Access{Files: r.files.beside(fileRoot), AWSProfiles: r.aws.profiles(network), Kerberos: kerberos.Open}}.Policy(), r.scope())
+	access := runner.Access{AWSProfiles: r.aws.profiles(network), Kerberos: kerberos.Open}
+	r.files.grant(&access, fileRoot)
+	client, err := agent.NewScopedClient(runner.Options{Transport: runner.Transport{Network: network, Chance: r.chance}, Access: access}.Policy(), r.scope())
 	if err != nil {
 		return nil, err
 	}
@@ -138,8 +142,7 @@ func (r requestFlags) adjusted(target runner.Listed) runner.Listed {
 
 func parseSending(arguments []string) (sending, error) {
 	parsed := sending{}
-	flags := flag.NewFlagSet("send", flag.ContinueOnError)
-	flags.SetOutput(io.Discard)
+	flags := newFlagSet("send")
 	parsed.register(flags)
 	parsed.netsim.register(flags)
 	flags.StringVar(&parsed.workspace, "workspace", "", "")
@@ -147,6 +150,7 @@ func parseSending(arguments []string) (sending, error) {
 	flags.IntVar(&parsed.view.MaxBodyBytes, "max-body", agent.DefaultBodyBytes, "")
 	flags.BoolVar(&parsed.view.IncludeHeaders, "include-headers", false, "")
 	flags.BoolVar(&parsed.asJSON, "json", false, "")
+	flags.BoolVar(&parsed.fail, "fail", false, "")
 	flags.BoolVar(&parsed.reveal, "reveal", false, "")
 	flags.BoolVar(&parsed.noPrompt, noPromptFlag, false, "")
 	keepFlag(flags, &parsed.keep, false)
@@ -202,9 +206,17 @@ func (s sending) collection() (runner.Collection, error) {
 	return runner.Collection{}, nil
 }
 
+func namesAddress(reference string) bool {
+	return strings.Contains(reference, "://")
+}
+
+func missingMethodError(address string) error {
+	return fmt.Errorf("give a method before the url, for example: gostman send GET %s", address)
+}
+
 func unsavedReferenceError(reference string) error {
-	if strings.Contains(reference, "://") {
-		return fmt.Errorf("give a method before the url, for example: gostman send GET %s", reference)
+	if namesAddress(reference) {
+		return missingMethodError(reference)
 	}
 	return errors.New("this folder is not a Gostman workspace; point --workspace at a workspace folder or an export file")
 }
@@ -221,6 +233,9 @@ func (s sending) target(client *agent.Client, stored runner.Collection) (runner.
 		found, err := client.Find(stored, s.positional[0])
 		if err != nil && givesCurlCommand(s.positional) {
 			return runner.Listed{}, fmt.Errorf("%w (%s)", errCurlCommand, err)
+		}
+		if err != nil && namesAddress(s.positional[0]) {
+			return runner.Listed{}, missingMethodError(s.positional[0])
 		}
 		return found, err
 	}
@@ -274,11 +289,25 @@ func writeJSON(out io.Writer, value any) error {
 	return encoder.Encode(value)
 }
 
-func printOutcome(stdout, stderr io.Writer, outcome agent.Outcome, asJSON bool) error {
+func withoutMessageCodes(outcome agent.Outcome) agent.Outcome {
+	if outcome.Proxy == nil {
+		return outcome
+	}
+	proxy := *outcome.Proxy
+	proxy.Localized = nil
+	outcome.Proxy = &proxy
+	return outcome
+}
+
+func printOutcome(stdout, stderr io.Writer, outcome agent.Outcome, asJSON, onTerminal bool) error {
 	if asJSON {
 		return writeJSON(stdout, outcome.Embed(outcome.Text))
 	}
-	if err := writeJSON(stderr, outcome); err != nil || outcome.Text == "" {
+	summary := outcome
+	if onTerminal {
+		summary = withoutMessageCodes(outcome)
+	}
+	if err := writeJSON(stderr, summary); err != nil || outcome.Text == "" {
 		return err
 	}
 	_, err := fmt.Fprint(stdout, endingLine(outcome.Text))
@@ -300,6 +329,19 @@ func outcomeCode(outcome agent.Outcome) int {
 		return exitFailed
 	}
 	return exitPassed
+}
+
+func refused(status int) bool {
+	isGRPC := status < http.StatusContinue
+	return isGRPC && status != 0 || status >= http.StatusBadRequest
+}
+
+func (s sending) exitCode(outcome agent.Outcome) int {
+	code := outcomeCode(outcome)
+	if code == exitPassed && s.fail && refused(outcome.StatusCode) {
+		return exitFailed
+	}
+	return code
 }
 
 func sendCommand(arguments []string, stdout, stderr *os.File) int {
@@ -324,12 +366,12 @@ func sendCommand(arguments []string, stdout, stderr *os.File) int {
 	if err != nil {
 		return complain(stderr, errors.New(client.Text(err.Error())))
 	}
-	if err := printOutcome(stdout, stderr, outcome, parsed.asJSON); err != nil {
-		return outputFailed(stderr, err, outcomeCode(outcome))
+	if err := printOutcome(stdout, stderr, outcome, parsed.asJSON, isTerminal(stderr)); err != nil {
+		return outputFailed(stderr, err, parsed.exitCode(outcome))
 	}
-	warnUnresolved(stderr, "", outcome.Unresolved)
+	warnUnresolved(stderr, "", outcome.Unresolved, nil)
 	if ctx.Err() != nil {
 		return exitFailed
 	}
-	return outcomeCode(outcome)
+	return parsed.exitCode(outcome)
 }

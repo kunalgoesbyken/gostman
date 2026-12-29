@@ -17,7 +17,7 @@
     "abortMerge": "Abort merge",
     "notInstalled": "Git is not installed",
     "noFolder": "Git works on folder workspaces",
-    "noFolderHint": "Open or save the collection to a folder first, or clone a repository, from the storage menu in the header.",
+    "noFolderHint": "Open or save the collection to a folder first, or clone a repository, from the workspace menu in the header.",
     "cannotUseFolder": "Git cannot use this folder",
     "noRepository": "This folder is not a Git repository",
     "noRepositoryHint": "Initialize one to track changes, commit and sync your collection.",

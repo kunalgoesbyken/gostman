@@ -65,11 +65,17 @@ export function ContextMenu({ position, title, items, onClose }) {
   useFocusReturn()
 
   useLayoutEffect(() => {
-    const { width, height } = menuRef.current.getBoundingClientRect()
-    setPlacement({
-      left: insideViewport(alignInline(position.x, width), width, window.innerWidth),
-      top: insideViewport(position.y, height, window.innerHeight),
-    })
+    const menu = menuRef.current
+    const place = () => {
+      const { width, height } = menu.getBoundingClientRect()
+      const left = insideViewport(alignInline(position.x, width), width, window.innerWidth)
+      const top = insideViewport(position.y, height, window.innerHeight)
+      setPlacement((current) => (current && current.left === left && current.top === top ? current : { left, top }))
+    }
+    place()
+    const observer = new ResizeObserver(place)
+    observer.observe(menu)
+    return () => observer.disconnect()
   }, [position, items])
 
   useEffect(() => {

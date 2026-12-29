@@ -17,11 +17,8 @@ import (
 
 const (
 	DefaultKeep  = 200
-	workspaceDir = ".gostman"
-	runsDir      = "runs"
 	userDirName  = "Gostman"
 	recordSuffix = ".json"
-	ignoreFile   = ".gitignore"
 	folderPerm   = 0o755
 	filePerm     = 0o644
 	hashLength   = 8
@@ -36,7 +33,7 @@ type Store struct {
 }
 
 func WorkspaceRuns(root string) string {
-	return filepath.Join(root, workspaceDir, runsDir)
+	return filepath.Join(root, workspace.AgentDirectory, workspace.RunsFolder)
 }
 
 func UserRuns(path string) (string, error) {
@@ -53,7 +50,7 @@ func UserRuns(path string) (string, error) {
 	if len(label) > nameLimit {
 		label = label[:nameLimit]
 	}
-	return filepath.Join(base, userDirName, runsDir, label+"-"+hex.EncodeToString(sum[:])[:hashLength]), nil
+	return filepath.Join(base, userDirName, workspace.RunsFolder, label+"-"+hex.EncodeToString(sum[:])[:hashLength]), nil
 }
 
 func Locate(path string) (string, error) {
@@ -118,7 +115,7 @@ func (s Store) Save(record Record) error {
 }
 
 func (s Store) keepOutOfGit() error {
-	path := filepath.Join(s.Dir, ignoreFile)
+	path := filepath.Join(s.Dir, workspace.GitignoreName)
 	if _, err := os.Stat(path); err == nil {
 		return nil
 	}

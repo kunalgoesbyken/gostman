@@ -44,6 +44,7 @@ type Notice struct {
 	StartedAt   string    `json:"startedAt"`
 	DurationMs  int64     `json:"durationMs"`
 	Passed      bool      `json:"passed"`
+	Error       string    `json:"error,omitempty"`
 	Requests    int       `json:"requests"`
 	FailedCount int       `json:"failedRequests"`
 	FailedTests int       `json:"failedChecks"`
@@ -59,6 +60,7 @@ func NoticeFor(record Record, event string) Notice {
 		StartedAt:   record.StartedAt.Format(time.RFC3339),
 		DurationMs:  record.DurationMs,
 		Passed:      record.Passed,
+		Error:       record.Error,
 		Requests:    record.Summary.Requests,
 		FailedCount: record.Summary.Failed,
 		FailedTests: record.Summary.FailedTests,
@@ -119,6 +121,9 @@ func (n Notice) Headline() string {
 	}
 	switch n.Event {
 	case EventFailed:
+		if n.Error != "" {
+			return fmt.Sprintf("Gostman: %s could not run: %s", subject, n.Error)
+		}
 		return fmt.Sprintf("Gostman: %s failed (%d of %d requests failed, %d checks failed)", subject, n.FailedCount, n.Requests, n.FailedTests)
 	case EventRecovered:
 		return fmt.Sprintf("Gostman: %s passes again", subject)

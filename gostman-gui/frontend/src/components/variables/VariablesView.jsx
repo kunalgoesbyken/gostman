@@ -11,6 +11,7 @@ import { VARIABLES_VIEW_TEXT as TEXT } from "../../lib/variables/variablesPanelT
 import { useShallow } from "zustand/react/shallow"
 import { useAppStore } from "../../store/appStore"
 import { scopeState } from "../../lib/variables/variableScopes"
+import { isImeEvent } from "../../lib/shell/imeEvent"
 
 const SUBMIT_KEY = "Enter"
 const INPUT_TAG = "INPUT"
@@ -20,7 +21,7 @@ const textOf = (value) => (typeof value === "string" ? value.trim() : "")
 const hasModifier = (event) => event.shiftKey || event.altKey || event.ctrlKey || event.metaKey
 
 const submitsForm = (event) => (
-  event.key === SUBMIT_KEY && !hasModifier(event) && !event.defaultPrevented && !event.nativeEvent.isComposing && event.target.tagName === INPUT_TAG
+  event.key === SUBMIT_KEY && !hasModifier(event) && !event.defaultPrevented && !isImeEvent(event) && event.target.tagName === INPUT_TAG
 )
 
 function FormField({ row, problem, isRequired, isRevealed, onChange }) {

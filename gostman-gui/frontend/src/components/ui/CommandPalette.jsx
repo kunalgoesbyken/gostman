@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react"
 import {
-  ChevronsDownUp, ClipboardPaste, Clock, Compass, MonitorDown, Info, Hand, Folder, FolderOpen, Code, Copy, FileText, FolderPlus, Globe, History, Keyboard, PanelLeft, Pin, Plus, Save, Search, Send,
+  ChevronsDownUp, ClipboardPaste, Clock, Compass, MonitorDown, Info, Hand, Folder, FolderOpen, Code, Copy, GitCompare, FileText, FolderPlus, Globe, History, Keyboard, PanelLeft, Pin, Plus, Save, Search, Send,
   Bot, Eye, EyeOff, Settings, Settings2, Newspaper, Trash2, Undo2, Workflow, X,
 } from "lucide-react"
 import { MethodTag } from "../request/MethodTag"
@@ -26,6 +26,7 @@ import { useShortcutLabel } from "../../hooks/useShortcuts"
 import { useIsBasicInterface } from "../../lib/appearance/preferences"
 import { cn } from "../../lib/utils"
 import { HIGHLIGHT, HOVER_FILL, MUTED_LINK } from "./interactive"
+import { isImeEvent } from "../../lib/shell/imeEvent"
 import { SHORTCUT_TEXT } from "../../lib/shell/shortcutText"
 
 const SHORTCUT_KEYS = SHORTCUT_TEXT.keys.names
@@ -52,10 +53,12 @@ const requestCommands = () => [
   command("cancel-request", COMMAND_TEXT.commands.cancelRequest, "cancelRequest", { icon: X, shortcutId: "cancelRequest" }),
   command("new-request", COMMAND_TEXT.commands.newRequest, "newRequest", { icon: Plus, shortcutId: "newRequest" }),
   command("save-request", COMMAND_TEXT.commands.saveRequest, "saveRequest", { icon: Save, shortcutId: "saveRequest" }),
+  command("save-all", COMMAND_TEXT.commands.saveAll, "saveAll", { icon: Save, shortcutId: "saveAll" }),
   command("duplicate-request", COMMAND_TEXT.commands.duplicateRequest, "duplicateRequest", { icon: Copy }),
   command("copy-request", COMMAND_TEXT.commands.copyRequest, "copyRequest", { icon: Copy }),
   command("paste-request", COMMAND_TEXT.commands.pasteRequest, "pasteRequest", { icon: ClipboardPaste }),
   command("generate-code", COMMAND_TEXT.commands.generateCode, "generateCode", { icon: Code }),
+  command("compare-responses", COMMAND_TEXT.commands.compareResponses, "compareResponses", { icon: GitCompare }),
 ]
 
 const allCollectionsCommands = (holdsCollections) => (
@@ -370,6 +373,7 @@ function OpenCommandPalette({ mode, environments, activeEnvironmentId, workspace
   }
 
   const handleKeyDown = (event) => {
+    if (isImeEvent(event)) return
     if (event.key === "Escape") {
       onClose()
       return

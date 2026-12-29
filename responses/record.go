@@ -2,6 +2,7 @@ package responses
 
 import (
 	"crypto/rand"
+	_ "embed"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -11,6 +12,7 @@ import (
 	"time"
 
 	"github.com/kunalgoesbyken/gostman/engine"
+	"github.com/kunalgoesbyken/gostman/jsonvalue"
 )
 
 const (
@@ -18,9 +20,7 @@ const (
 	SourceCLI = "cli"
 	SourceMCP = "mcp"
 
-	DefaultPerRequest = 10
-	DefaultBodyBytes  = 2 << 20
-	DefaultTotal      = 1000
+	megabyte = 1 << 20
 
 	appFolderName = "Gostman"
 	archiveName   = "responses"
@@ -133,15 +133,26 @@ func Stamp(at time.Time) string {
 	return at.UTC().Format(atLayout)
 }
 
+//go:embed defaults.json
+var defaultsJSON []byte
+
+type KeptDefaults struct {
+	PerRequest     int   `json:"perRequest"`
+	BodyMegabytes  int64 `json:"bodyMegabytes"`
+	HistoryEntries int   `json:"historyEntries"`
+}
+
+var Defaults = jsonvalue.Embedded[KeptDefaults](defaultsJSON)
+
 func (l Limits) orDefaults() Limits {
 	if l.PerRequest <= 0 {
-		l.PerRequest = DefaultPerRequest
+		l.PerRequest = Defaults.PerRequest
 	}
 	if l.BodyBytes <= 0 {
-		l.BodyBytes = DefaultBodyBytes
+		l.BodyBytes = Defaults.BodyMegabytes * megabyte
 	}
 	if l.Total <= 0 {
-		l.Total = DefaultTotal
+		l.Total = Defaults.HistoryEntries * Defaults.PerRequest
 	}
 	return l
 }
@@ -149,7 +160,7 @@ func (l Limits) orDefaults() Limits {
 func (r *Record) Fit(limits Limits) {
 	r.Response.Sent, r.Response.Request, r.Response.Timeline = nil, nil, nil
 	if int64(len(r.Response.Body)) > limits.orDefaults().BodyBytes {
-		r.Response.Body, r.BodyOmitted = "", true
+		r.Response.Body, r.Response.Original, r.BodyOmitted = "", "", true
 	}
 }
 

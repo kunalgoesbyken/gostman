@@ -5,10 +5,13 @@ import (
 	"errors"
 	"net"
 	"net/netip"
+	"slices"
+	"strings"
 	"syscall"
 	"time"
 
 	"github.com/kunalgoesbyken/gostman/locales"
+	"github.com/kunalgoesbyken/gostman/loopback"
 )
 
 var (
@@ -40,6 +43,8 @@ var blockedNetworks = mustParseCIDRs(
 	"5f00::/16",
 	"fec0::/10",
 )
+
+var internalSuffixes = []string{".local", ".internal", ".lan", ".home.arpa", ".localdomain"}
 
 var dialer = &net.Dialer{Timeout: 15 * time.Second, KeepAlive: 30 * time.Second}
 
@@ -79,6 +84,51 @@ func (r Response) blockedMessage() *locales.Message {
 		return nil
 	}
 	return r.Localized
+}
+
+func PrivateAddresses(ctx context.Context, host string) (private, total int) {
+	addresses, err := net.DefaultResolver.LookupNetIP(ctx, "ip", strings.Trim(host, "[]"))
+	if err != nil {
+		return 0, 0
+	}
+	for _, address := range addresses {
+		total++
+		if isBlockedAddress(address) {
+			private++
+		}
+	}
+	return private, total
+}
+
+func isBlockedAddress(address netip.Addr) bool {
+	return isBlockedIP(net.IP(address.Unmap().AsSlice()))
+}
+
+func IsInternalHost(ctx context.Context, host string) bool {
+	return internalHost(ctx, host, func(private, _ int) bool { return private > 0 })
+}
+
+func IsInternalOrigin(ctx context.Context, host string) bool {
+	return internalHost(ctx, host, func(private, total int) bool { return total > 0 && private == total })
+}
+
+func internalHost(ctx context.Context, host string, enough func(private, total int) bool) bool {
+	name := CanonicalHost(host)
+	if address, err := netip.ParseAddr(name); err == nil {
+		return isBlockedAddress(address)
+	}
+	if namesInternalHost(name) {
+		return true
+	}
+	return enough(PrivateAddresses(ctx, name))
+}
+
+func namesInternalHost(name string) bool {
+	return !strings.Contains(name, ".") ||
+		slices.Contains(strings.Split(name, "."), "") ||
+		endsInNumber(name) ||
+		loopback.IsDevName(name) ||
+		slices.ContainsFunc(internalSuffixes, func(suffix string) bool { return strings.HasSuffix(name, suffix) })
 }
 
 func IsBlockedAddress(err error) bool {

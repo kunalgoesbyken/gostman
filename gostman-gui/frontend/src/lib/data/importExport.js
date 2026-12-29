@@ -1,13 +1,13 @@
 import { BODY_TYPES, RAW_SOCKET_BODY_TYPES } from '../request/body'
 import { folderDepth, MAX_FOLDER_DEPTH, ROOT_ID } from '../tree/collectionTree'
-import { SCRIPT_FIELDS, activeKinds, filePathsIn, hasActiveContent, withoutActiveContent } from '../secrets/activeContent'
+import { NO_AUTH, SCRIPT_FIELDS, activeKinds, filePathsIn, hasActiveContent, withoutActiveContent } from '../secrets/activeContent'
 import { asArray, isPlainObject, parseJSON, stringOr } from '../dataUtils'
 import { sanitizeExamples } from '../request/examples'
 import { cleanTimeoutMs } from '../request/timeout'
 import { SCHEMES } from '../auth/authSchemes'
 import { AUTH_INHERIT, AUTH_NONE, activeSettingsKinds, hasActiveSettings, normalizeScopeSettings, withoutActiveSettings } from '../request/inheritance'
-import { clearToken } from '../auth/oauth'
-import { AUTH_API_KEY, AUTH_BASIC, AUTH_BEARER, AUTH_OAUTH2, normalizeRequest } from '../request/request'
+import { TOKEN_FIELDS, clearToken } from '../auth/oauth'
+import { AUTH_API_KEY, AUTH_BASIC, AUTH_BEARER, AUTH_OAUTH2, DEFAULT_OAUTH2, normalizeRequest } from '../request/request'
 import { isLink } from '../request/links'
 import { cleanOrder } from '../tree/sortOrder'
 import { rootNumbering, sharedNumbering } from '../tree/treeMoves'
@@ -17,6 +17,7 @@ import { remark, remarksOf } from './importRemarks'
 import { FLOW_IMPORT_TEXT } from '../flows/flowsText'
 import { IMPORT_EXPORT_TEXT } from './importExportText'
 import { STEP_FLOW, STEP_REQUEST, compactFlow, mapSteps, normalizeFlow } from '../flows/model'
+import IMPORT_LIMITS from '../../../../../importer/limits.json'
 import { resolveFlow } from '../flows/validate'
 import { mapInSlices } from './importSlices'
 import { detailsOf } from '../variables/variableDetails'
@@ -28,14 +29,11 @@ export { exportToPostman } from './postmanExport'
 export { exportToMarkdown } from './markdownExport'
 
 const MAX_NAMES_IN_WARNING = 5
-const MAX_NAME_LENGTH = 200
-const MAX_METHOD_LENGTH = 16
+const { maxNameChars: MAX_NAME_LENGTH, maxMethodLength: MAX_METHOD_LENGTH } = IMPORT_LIMITS
 
 const GOSTMAN_FORMAT_VERSION = '2.0.0'
 const DEFAULT_METHOD = 'GET'
 const METHOD_TOKEN = /^[A-Z]+$/
-
-const NO_AUTH = { type: '' }
 
 const generateId = () => crypto.randomUUID()
 
@@ -137,29 +135,28 @@ function parseStructuredText(text) {
   }
 }
 
-async function detectImportFormat(text) {
-  let data
+async function readStructured(text) {
   try {
-    data = await parseStructuredText(text)
+    return await parseStructuredText(text)
   } catch {
-    return 'unknown'
+    return null
   }
-  if (!isPlainObject(data)) return 'unknown'
-  if (data.gostman) return 'gostman'
-  return 'unknown'
 }
 
+const detectImportFormat = (data) => (isPlainObject(data) && data.gostman ? 'gostman' : 'unknown')
+
 const IMPORT_READERS = new Map([
-  ['gostman', { get label() { return IMPORT_EXPORT_TEXT.gostmanExport }, read: (text) => importGostman(JSON.parse(text)) }],
+  ['gostman', { get label() { return IMPORT_EXPORT_TEXT.gostmanExport }, read: importGostman }],
 ])
 
 const importFailure = (error) => ({ success: false, error })
 
 export async function parseImport(text) {
-  const reader = IMPORT_READERS.get(await detectImportFormat(text))
+  const data = await readStructured(text)
+  const reader = IMPORT_READERS.get(detectImportFormat(data))
   if (!reader) return importFailure(IMPORT_EXPORT_TEXT.undetected)
   try {
-    const result = await reader.read(text)
+    const result = reader.read(data)
     if (!result.success) return result
     if (result.requests.length === 0 && result.folders.length === 0) {
       return importFailure(IMPORT_EXPORT_TEXT.noRequests)
@@ -171,7 +168,7 @@ export async function parseImport(text) {
 }
 
 const AUTH_TYPES = [AUTH_INHERIT, AUTH_BASIC, AUTH_BEARER, AUTH_API_KEY, AUTH_OAUTH2, ...Object.keys(SCHEMES)]
-const OAUTH_TEXT_FIELDS = ['grant', 'authUrl', 'tokenUrl', 'clientId', 'clientSecret', 'scope', 'username', 'password', 'callbackUrl', 'credentialsIn', 'headerPrefix', 'resource', 'issuer', 'deviceUrl']
+const OAUTH_TEXT_FIELDS = Object.entries(DEFAULT_OAUTH2).filter(([field, value]) => typeof value === 'string' && !TOKEN_FIELDS.includes(field)).map(([field]) => field)
 const AUTH_TEXT_FIELDS = ['username', 'password', 'token', 'key', 'value', 'domain']
 const SCHEME_SECTIONS = Object.values(SCHEMES).filter((scheme) => scheme.section)
 const REQUEST_TEXT_FIELDS = ['id', 'description', 'url', 'headers', 'body', 'queryParams', 'folderId', 'graphqlQuery', 'graphqlVariables', 'extractors', 'assertions', ...SCRIPT_FIELDS, 'grpcMethod', 'grpcMessage', 'grpcProtos', 'grpcImportRoots', 'mcpMethod', 'mcpTool', 'mcpArguments', 'socketProtocol', 'socketMessages', 'vars', 'notes', 'jsonDepth', 'defaultView']

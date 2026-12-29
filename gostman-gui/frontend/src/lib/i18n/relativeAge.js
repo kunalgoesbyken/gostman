@@ -1,11 +1,11 @@
 import { formatRelativeTime } from './format'
+import { DAY_MS, HOUR_MS, MINUTE_MS } from '../time'
 
-const MINUTE_MS = 60 * 1000
 const UNITS = [
-  { unit: 'year', ms: 365 * 24 * 60 * MINUTE_MS },
-  { unit: 'month', ms: 30 * 24 * 60 * MINUTE_MS },
-  { unit: 'day', ms: 24 * 60 * MINUTE_MS },
-  { unit: 'hour', ms: 60 * MINUTE_MS },
+  { unit: 'year', ms: 365 * DAY_MS },
+  { unit: 'month', ms: 30 * DAY_MS },
+  { unit: 'day', ms: DAY_MS },
+  { unit: 'hour', ms: HOUR_MS },
   { unit: 'minute', ms: MINUTE_MS },
 ]
 const NOW_UNIT = 'second'
