@@ -24,6 +24,7 @@ const (
 
 var (
 	derivedHeaders  = []string{"accept-encoding", "connection", "content-length"}
+	retryHeaders    = []string{"idempotency-key"}
 	volatileHeaders = []string{"date", "server", "transfer-encoding"}
 )
 
@@ -62,7 +63,7 @@ func isDerivedHeader(header engine.HeaderEntry) bool {
 }
 
 func isUnsentHeader(header engine.HeaderEntry) bool {
-	return isSecretHeader(header) || isDerivedHeader(header)
+	return isSecretHeader(header) || isDerivedHeader(header) || isNamed(header, retryHeaders)
 }
 
 func isPrivateResponseHeader(header engine.HeaderEntry) bool {

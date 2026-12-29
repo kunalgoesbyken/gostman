@@ -19,6 +19,7 @@ type sensitiveNames struct {
 	Exact       []string `json:"exact"`
 	Words       []string `json:"words"`
 	Ambiguous   []string `json:"ambiguous"`
+	Plain       []string `json:"plain"`
 	Nouns       []string `json:"credentialNouns"`
 	Schemes     []string `json:"schemes"`
 	Descriptors []string `json:"descriptors"`
@@ -80,8 +81,12 @@ func IsCredentialHeader(name string) bool {
 	return credentialHeaders[strings.ToLower(strings.TrimSpace(name))]
 }
 
+func IsPlainName(name string) bool {
+	return slices.Contains(sensitiveWords.Plain, strings.ToLower(strings.TrimSpace(name)))
+}
+
 func IsSecretHeader(name string, markedPlain bool) bool {
-	return IsCredentialHeader(name) || (IsSensitiveName(name) && !markedPlain)
+	return IsCredentialHeader(name) || (IsSensitiveName(name) && !markedPlain && !IsPlainName(name))
 }
 
 const ambiguousName = "key"

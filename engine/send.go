@@ -28,6 +28,7 @@ var errBodyTooLarge = locales.Errorf(locales.EngineRequestBodyTooLarge, locales.
 
 type Policy struct {
 	BlockPrivate      bool
+	NoClientCert      bool
 	MaxResponseBytes  int64
 	MaxTimeout        time.Duration
 	NoTimeoutLimit    time.Duration
@@ -299,7 +300,7 @@ func dropCredentials(header http.Header, credential string) {
 		header.Del(credential)
 	}
 	for name := range header {
-		if redact.IsSensitiveName(name) {
+		if redact.IsSecretHeader(name, false) {
 			header.Del(name)
 		}
 	}

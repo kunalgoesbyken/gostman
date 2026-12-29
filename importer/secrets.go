@@ -167,15 +167,15 @@ func (c *collector) noteLiteralCredentials() {
 
 func (r *redactor) settings(settings workspace.Settings) workspace.Settings {
 	settings.Auth = r.auth(settings.Auth)
-	settings.Headers = r.rows(settings.Headers)
+	settings.Headers = r.rows(settings.Headers, secretHeader)
 	return settings
 }
 
 func (r *redactor) request(request workspace.Request) workspace.Request {
 	request.Auth = r.auth(request.Auth)
-	request.Headers = r.rows(request.Headers)
-	request.QueryParams = r.rows(request.QueryParams)
-	request.Vars = r.rows(request.Vars)
+	request.Headers = r.rows(request.Headers, secretHeader)
+	request.QueryParams = r.rows(request.QueryParams, redact.IsSensitiveName)
+	request.Vars = r.rows(request.Vars, redact.IsSensitiveName)
 	request.URL = r.query(r.userinfo(request.URL))
 	request = r.body(request)
 	request.GraphqlVariables = r.text(request.GraphqlVariables, shapeJSON)
@@ -333,7 +333,7 @@ func (r *redactor) examples(source string) string {
 		for _, header := range jsonvalue.AsList(example["headers"]) {
 			fields := jsonvalue.AsMap(header)
 			name, value := jsonvalue.AsString(fields["key"]), jsonvalue.AsString(fields["value"])
-			if !redact.IsSensitiveName(name) {
+			if !secretHeader(name) {
 				continue
 			}
 			if redacted := r.value(name, value); redacted != value {
@@ -388,13 +388,17 @@ func (r *redactor) auth(auth engine.Auth) engine.Auth {
 	return auth
 }
 
-func (r *redactor) rows(source string) string {
+func secretHeader(name string) bool {
+	return redact.IsSecretHeader(name, false)
+}
+
+func (r *redactor) rows(source string, isSecret func(string) bool) string {
 	rows := readRows(source)
 	if len(rows) == 0 {
 		return source
 	}
 	for index, candidate := range rows {
-		if redact.IsSensitiveName(candidate.Key) {
+		if isSecret(candidate.Key) {
 			rows[index].Value = r.value(candidate.Key, candidate.Value)
 		}
 	}

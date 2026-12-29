@@ -65,6 +65,11 @@ func (c Config) openAPI() openapi.Options {
 	return options
 }
 
+func (c Config) readingFile(file File) Config {
+	c.OpenAPI.PublicOnly = c.OpenAPI.PublicOnly || file.FromLink
+	return c
+}
+
 func Handle(ctx context.Context, query Query, config Config) Reply {
 	switch query.Action {
 	case ActionImport:

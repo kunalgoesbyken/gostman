@@ -8,7 +8,7 @@ The Checks tab of a request holds assertions (`res.status equals 200`, `res.body
 
 ![A request with four assertion rows and passing checks under the response](../gostman-gui/frontend/src/assets/landing/tests.webp)
 
-Scripts are JavaScript. They run in an isolated worker with no network access of their own and are stopped after 10 seconds, or after the **Time limit (s)** set on the Script tab of **Settings for all collections** (**Collection settings** in a folder workspace), 1 to 120 seconds. Folder and outermost scripts run around the request's own: before the request the outermost runs first, after the response the request's own runs first and the outermost last; see [Folder and collection settings](folder-settings.md#how-levels-combine).
+Scripts are JavaScript. They run in an isolated worker with no network access of their own and are stopped after 10 seconds, or after the **Time limit (s)** set on the Script tab of **Settings for all collections** (**Collection settings** in a folder workspace), 1 to 120 seconds. A script waits for its timers, so a `setInterval` that is never cleared runs until the time limit stops the script. Folder and outermost scripts run around the request's own: before the request the outermost runs first, after the response the request's own runs first and the outermost last; see [Folder and collection settings](folder-settings.md#how-levels-combine).
 
 ### Script API
 

@@ -9,5 +9,5 @@ func (s *scanner) auth(at site, auth engine.Auth) {
 	for _, secret := range auth.Secrets() {
 		s.examine(at, secret.Scan, *secret.Value, check)
 	}
-	s.rows(at, oauthParamLabel, auth.OAuth2.Params)
+	s.rows(at, oauthParamLabel, auth.OAuth2.Params, named)
 }

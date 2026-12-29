@@ -53,7 +53,7 @@ type updateSource struct {
 	hosts      []string
 	plainHTTP  bool
 	manualOnly bool
-	key        ed25519.PublicKey
+	keys       []ed25519.PublicKey
 }
 
 type releaseChecksums struct {
@@ -61,8 +61,8 @@ type releaseChecksums struct {
 	signature githubAsset
 }
 
-func githubSource(manualOnly bool, key ed25519.PublicKey) updateSource {
-	return updateSource{latest: versioncheck.LatestReleaseAPI, downloads: githubDownloads, hosts: githubAssetHosts, manualOnly: manualOnly, key: key}
+func githubSource(manualOnly bool, keys []ed25519.PublicKey) updateSource {
+	return updateSource{latest: versioncheck.LatestReleaseAPI, downloads: githubDownloads, hosts: githubAssetHosts, manualOnly: manualOnly, keys: keys}
 }
 
 func (s updateSource) permits(release githubRelease, address string) bool {
@@ -131,7 +131,7 @@ func (s *Updates) fetchRelease(ctx context.Context, source updateSource) (github
 }
 
 func installableAsset(release githubRelease, source updateSource, plan installPlan) (githubAsset, releaseChecksums, bool) {
-	if source.manualOnly || !plan.installs() || source.key == nil {
+	if source.manualOnly || !plan.installs() || len(source.keys) == 0 {
 		return githubAsset{}, releaseChecksums{}, false
 	}
 	asset, hasAsset := release.asset(plan.Asset)
@@ -142,7 +142,7 @@ func installableAsset(release githubRelease, source updateSource, plan installPl
 }
 
 func (s *Updates) LatestRelease() (Release, error) {
-	source := releaseSource(s.key)
+	source := releaseSource(s.keys)
 	latest, err := s.fetchRelease(s.core.Context(), source)
 	if err != nil {
 		return Release{}, err

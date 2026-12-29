@@ -1,5 +1,5 @@
 import { lookup } from '../dataUtils'
-import { isCredentialHeader, isSensitiveName } from '../secrets/sensitiveNames'
+import { isSecretHeader, isSensitiveName } from '../secrets/sensitiveNames'
 import { fallbackText } from '../variables/callNames'
 import { SCHEME_SEPARATOR } from '../webAddress'
 import { PLACEHOLDER_PATTERN } from '../variables/placeholders'
@@ -41,7 +41,7 @@ const HEADER_MASKS = {
 
 export function maskHeader(row) {
   const name = row.key.trim()
-  const mask = lookup(HEADER_MASKS, name.toLowerCase()) || (isCredentialHeader(name) || isSensitiveName(name) ? maskSecret : null)
+  const mask = lookup(HEADER_MASKS, name.toLowerCase()) || (isSecretHeader(name) ? maskSecret : null)
   return mask ? { ...row, value: mask(row.value) } : row
 }
 

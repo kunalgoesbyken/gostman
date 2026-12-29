@@ -93,7 +93,7 @@ type Updates struct {
 }
 
 func New(app *core.Core, net *network.Network, version, releaseKey string) *Updates {
-	s := &Updates{core: app, net: net, version: version, updater: updater{key: parseKey(releaseKey), restored: make(chan struct{})}}
+	s := &Updates{core: app, net: net, version: version, updater: updater{keys: parseKeys(releaseKey), restored: make(chan struct{})}}
 	app.OnQuitCancelled(s.cancelRestart)
 	return s
 }
@@ -105,7 +105,7 @@ type updater struct {
 	cancel           context.CancelFunc
 	autoInstall      bool
 	restartRequested bool
-	key              ed25519.PublicKey
+	keys             []ed25519.PublicKey
 	emitted          time.Time
 	restored         chan struct{}
 	restoreOnce      sync.Once
@@ -123,8 +123,8 @@ func stagedPath(staged stagedUpdate) string {
 	return filepath.Join(updatesFolder(), staged.Version, staged.Asset)
 }
 
-func effectiveInstall(key ed25519.PublicKey) installPlan {
-	if releaseSource(key).manualOnly {
+func effectiveInstall(keys []ed25519.PublicKey) installPlan {
+	if releaseSource(keys).manualOnly {
 		plan := currentInstall()
 		return manualInstall(plan.Manager, plan.Download)
 	}
@@ -138,7 +138,7 @@ func (u *updater) snapshot() UpdateState {
 }
 
 func (u *updater) described() UpdateState {
-	plan := effectiveInstall(u.key)
+	plan := effectiveInstall(u.keys)
 	state := u.state
 	state.Method = plan.Method
 	state.Manager = plan.Manager
@@ -229,7 +229,7 @@ type updateTarget struct {
 	sums      releaseChecksums
 	plan      installPlan
 	client    *http.Client
-	key       ed25519.PublicKey
+	keys      []ed25519.PublicKey
 }
 
 type updateFailure struct {
@@ -241,17 +241,17 @@ func failed(code string, err error) *updateFailure {
 	return &updateFailure{code: code, err: err}
 }
 
-func (s *Updates) trustedKey() ed25519.PublicKey {
-	return releaseSource(s.key).key
+func (s *Updates) trustedKeys() []ed25519.PublicKey {
+	return releaseSource(s.keys).keys
 }
 
 func (s *Updates) resolveUpdate(ctx context.Context) (updateTarget, *updateFailure) {
-	source := releaseSource(s.key)
+	source := releaseSource(s.keys)
 	release, err := s.fetchRelease(ctx, source)
 	if err != nil {
 		return updateTarget{version: s.updater.snapshot().Version}, failed(failureNetwork, err)
 	}
-	target := updateTarget{version: release.version(), plan: effectiveInstall(s.key), client: source.client(s.net.UpdatePolicy().Transport(false)), key: source.key}
+	target := updateTarget{version: release.version(), plan: effectiveInstall(s.keys), client: source.client(s.net.UpdatePolicy().Transport(false)), keys: source.keys}
 	if !versioncheck.Newer(target.version, s.version) {
 		return target, failed(failureUnsupported, fmt.Errorf(noNewerRelease, target.version, s.version))
 	}
@@ -268,7 +268,7 @@ func (s *Updates) resolveUpdate(ctx context.Context) (updateTarget, *updateFailu
 }
 
 func (s *Updates) stageUpdate(ctx context.Context, target updateTarget) (stagedUpdate, *updateFailure) {
-	sums, signature, err := s.fetchSums(ctx, target.client, target.sums, target.key, target.version)
+	sums, signature, err := s.fetchSums(ctx, target.client, target.sums, target.keys, target.version)
 	if err != nil {
 		return stagedUpdate{}, failed(failureUnverified, err)
 	}
@@ -371,7 +371,7 @@ func (s *Updates) fetchSmall(ctx context.Context, client *http.Client, address s
 	return io.ReadAll(io.LimitReader(response.Body, maxChecksumBytes))
 }
 
-func (s *Updates) fetchSums(ctx context.Context, client *http.Client, checksums releaseChecksums, key ed25519.PublicKey, version string) ([]byte, []byte, error) {
+func (s *Updates) fetchSums(ctx context.Context, client *http.Client, checksums releaseChecksums, keys []ed25519.PublicKey, version string) ([]byte, []byte, error) {
 	sums, err := s.fetchSmall(ctx, client, checksums.sums.URL)
 	if err != nil {
 		return nil, nil, err
@@ -380,7 +380,7 @@ func (s *Updates) fetchSums(ctx context.Context, client *http.Client, checksums 
 	if err != nil {
 		return nil, nil, err
 	}
-	if err := verifySigned(key, sums, signature); err != nil {
+	if err := verifySigned(keys, sums, signature); err != nil {
 		return nil, nil, err
 	}
 	if err := verifyVersion(sums, version); err != nil {
@@ -498,10 +498,10 @@ func fileDigest(path string) (string, error) {
 
 func RestoreOnStart(s *Updates) {
 	defer s.updater.restoreOnce.Do(func() { close(s.updater.restored) })
-	plan := effectiveInstall(s.key)
+	plan := effectiveInstall(s.keys)
 	clearReplaced(plan)
 	staged, found := readStaged()
-	if !found || !versioncheck.Newer(staged.Version, s.version) || verifyStaged(staged, plan, s.trustedKey()) != nil {
+	if !found || !versioncheck.Newer(staged.Version, s.version) || verifyStaged(staged, plan, s.trustedKeys()) != nil {
 		os.RemoveAll(updatesFolder())
 		return
 	}
@@ -568,8 +568,8 @@ func (u *updater) takeForQuit(plan installPlan) (staged stagedUpdate, restart, f
 	return stagedUpdate{}, false, false
 }
 
-func applyStaged(staged stagedUpdate, plan installPlan, key ed25519.PublicKey) error {
-	if err := verifyStaged(staged, plan, key); err != nil {
+func applyStaged(staged stagedUpdate, plan installPlan, keys []ed25519.PublicKey) error {
+	if err := verifyStaged(staged, plan, keys); err != nil {
 		return err
 	}
 	switch plan.Method {
@@ -582,7 +582,7 @@ func applyStaged(staged stagedUpdate, plan installPlan, key ed25519.PublicKey) e
 }
 
 func (s *Updates) RestartToUpdate() error {
-	if !s.updater.requestRestart(effectiveInstall(s.key)) {
+	if !s.updater.requestRestart(effectiveInstall(s.keys)) {
 		return errors.New(notReady)
 	}
 	s.announceUpdate(true)
@@ -591,12 +591,12 @@ func (s *Updates) RestartToUpdate() error {
 }
 
 func InstallOnQuit(s *Updates) {
-	plan := effectiveInstall(s.key)
+	plan := effectiveInstall(s.keys)
 	staged, restart, found := s.updater.takeForQuit(plan)
 	if !found {
 		return
 	}
-	if err := applyStaged(staged, plan, s.trustedKey()); err != nil {
+	if err := applyStaged(staged, plan, s.trustedKeys()); err != nil {
 		log.Printf(updateFailedLog, staged.Version, failureInstall, err)
 		staged = stagedUpdate{}
 	}

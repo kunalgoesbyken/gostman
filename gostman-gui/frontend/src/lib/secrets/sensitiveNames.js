@@ -9,6 +9,8 @@ export const SENSITIVE_WHOLE_WORDS = SENSITIVE_NAMES.words
 
 export const AMBIGUOUS_WORDS = SENSITIVE_NAMES.ambiguous
 
+export const PLAIN_NAMES = SENSITIVE_NAMES.plain
+
 export const CREDENTIAL_NOUNS = SENSITIVE_NAMES.credentialNouns
 
 export const CREDENTIAL_SCHEMES = SENSITIVE_NAMES.schemes
@@ -29,4 +31,8 @@ export const isSensitiveName = (name) => {
 }
 
 export const isCredentialHeader = (name) => CREDENTIAL_HEADERS.includes(String(name).trim().toLowerCase())
+
+export const isPlainName = (name) => PLAIN_NAMES.includes(String(name).trim().toLowerCase())
+
+export const isSecretHeader = (name) => isCredentialHeader(name) || (isSensitiveName(name) && !isPlainName(name))
 

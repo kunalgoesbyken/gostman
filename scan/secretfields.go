@@ -10,6 +10,7 @@ type kind int
 const (
 	addressKind kind = iota
 	rowsKind
+	headersKind
 	treeKind
 	variablesKind
 	textKind
@@ -25,7 +26,7 @@ type field[T any] struct {
 
 var requestFields = []field[workspace.Request]{
 	{"url", addressKind, func(r *workspace.Request) *string { return &r.URL }},
-	{"header", rowsKind, func(r *workspace.Request) *string { return &r.Headers }},
+	{"header", headersKind, func(r *workspace.Request) *string { return &r.Headers }},
 	{"query", rowsKind, func(r *workspace.Request) *string { return &r.QueryParams }},
 	{"body", bodyKind, func(r *workspace.Request) *string { return &r.Body }},
 	{"graphql query", textKind, func(r *workspace.Request) *string { return &r.GraphqlQuery }},
@@ -46,7 +47,7 @@ var requestFields = []field[workspace.Request]{
 }
 
 var settingsFields = []field[workspace.Settings]{
-	{"header", rowsKind, func(s *workspace.Settings) *string { return &s.Headers }},
+	{"header", headersKind, func(s *workspace.Settings) *string { return &s.Headers }},
 	{proxyLabel, addressKind, func(s *workspace.Settings) *string { return &s.Proxy.URL }},
 	{"assertions", treeKind, func(s *workspace.Settings) *string { return &s.Assertions }},
 	{"pre-request script", textKind, func(s *workspace.Settings) *string { return &s.PreScript }},
@@ -65,7 +66,9 @@ func (s *scanner) field(at site, label string, kind kind, value, bodyType string
 	case addressKind:
 		s.address(at, label, value)
 	case rowsKind:
-		s.rows(at, label, value)
+		s.rows(at, label, value, named)
+	case headersKind:
+		s.rows(at, label, value, namedHeader)
 	case treeKind:
 		s.structured(at, label, value)
 	case variablesKind:

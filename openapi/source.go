@@ -41,6 +41,7 @@ type Options struct {
 	Root       string
 	MaxBytes   int64
 	MaxRefs    int
+	PublicOnly bool
 	spent      *allowance
 }
 
@@ -85,10 +86,17 @@ func (o Options) refLimit() int {
 	return defaultMaxRefs
 }
 
+func (o Options) transport() http.RoundTripper {
+	if o.PublicOnly {
+		return o.Policy.PublicTransport()
+	}
+	return o.Policy.Transport(false)
+}
+
 func (o Options) client(check func(*url.URL) error) *http.Client {
 	return &http.Client{
 		Timeout:       FetchTimeout,
-		Transport:     o.Policy.Transport(false),
+		Transport:     o.transport(),
 		CheckRedirect: RedirectPolicy(check),
 	}
 }

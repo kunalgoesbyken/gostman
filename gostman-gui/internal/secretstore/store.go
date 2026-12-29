@@ -27,6 +27,7 @@ var errSecretNotFound = errors.New("the secret is not stored")
 
 type Store struct {
 	mu         sync.Mutex
+	ledger     sync.Mutex
 	directory  string
 	unreadable map[string]bool
 	stored     map[string]string
@@ -193,6 +194,8 @@ func (v *Store) Wipe() error {
 	defer v.mu.Unlock()
 	_ = keyring.DeleteAll(keychainService)
 	clear(v.stored)
+	v.ledger.Lock()
+	defer v.ledger.Unlock()
 	return appdata.RemoveIfPresent(v.path(vaultFileName), v.path(vaultKeyName), v.path(vaultIndexName), v.path(vaultPendingName))
 }
 

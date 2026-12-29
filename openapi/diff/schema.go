@@ -18,6 +18,10 @@ const (
 	maxVisits      = 20000
 	checkEvery     = 256
 	noValue        = "-"
+	listJoiner     = ", "
+	integerType    = "integer"
+	numberType     = "number"
+	objectType     = "object"
 )
 
 type direction int
@@ -32,6 +36,8 @@ type resolver struct {
 	new    *openapi.Resolver
 	budget *budget
 	equal  map[pair]bool
+
+	conjunctions map[string]map[string]any
 }
 
 type pair struct {
@@ -90,8 +96,8 @@ func (b *budget) tooDeep(depth int) bool {
 }
 
 func (r resolver) firstVisit(oldSchema, newSchema any, way direction, depth int) bool {
-	oldID := openapi.Identity(jsonvalue.AsMap(r.old.Resolve(oldSchema)))
-	newID := openapi.Identity(jsonvalue.AsMap(r.new.Resolve(newSchema)))
+	oldID := openapi.Identity(jsonvalue.AsMap(r.old.ResolveSchema(oldSchema)))
+	newID := openapi.Identity(jsonvalue.AsMap(r.new.ResolveSchema(newSchema)))
 	if oldID == 0 || newID == 0 {
 		return true
 	}
@@ -126,10 +132,10 @@ func (r resolver) same(oldValue, newValue any) bool {
 
 func (r resolver) sameValue(oldValue, newValue any, assumed map[pair]bool) bool {
 	if first, isMap := oldValue.(map[string]any); isMap {
-		oldValue = r.old.Resolve(first)
+		oldValue = r.old.ResolveSchema(first)
 	}
 	if second, isMap := newValue.(map[string]any); isMap {
-		newValue = r.new.Resolve(second)
+		newValue = r.new.ResolveSchema(second)
 	}
 	switch first := oldValue.(type) {
 	case map[string]any:
@@ -183,21 +189,25 @@ func sameScalar(first, second any) bool {
 
 type schemaView struct {
 	types      []string
+	disjoint   bool
+	typedSeen  bool
+	typedNull  bool
+	looseNull  bool
 	nullable   bool
 	enum       []string
 	hasEnum    bool
-	properties map[string]any
+	properties map[string][]any
 	required   map[string]bool
-	items      any
+	items      []any
 	numbers    map[string]any
 	lower      *openapi.Bound
 	upper      *openapi.Bound
 	multiple   any
 	unique     bool
-	format     string
-	pattern    string
+	formats    []string
+	patterns   []string
 	closed     bool
-	extra      any
+	extras     []any
 	groups     map[string][][]any
 	merged     map[uintptr]bool
 }
@@ -209,14 +219,14 @@ var (
 )
 
 func (r resolver) view(side *openapi.Resolver, schema any, depth int) schemaView {
-	view := schemaView{properties: map[string]any{}, required: map[string]bool{}, numbers: map[string]any{}, groups: map[string][][]any{}, merged: map[uintptr]bool{}}
+	view := schemaView{properties: map[string][]any{}, required: map[string]bool{}, numbers: map[string]any{}, groups: map[string][][]any{}, merged: map[uintptr]bool{}}
 	r.collect(side, schema, &view, depth)
 	slices.Sort(view.types)
 	return view
 }
 
 func (r resolver) collect(side *openapi.Resolver, schema any, view *schemaView, depth int) {
-	object := jsonvalue.AsMap(side.Resolve(schema))
+	object := jsonvalue.AsMap(side.ResolveSchema(schema))
 	if object == nil || view.merged[openapi.Identity(object)] {
 		return
 	}
@@ -224,42 +234,36 @@ func (r resolver) collect(side *openapi.Resolver, schema any, view *schemaView, 
 	if r.budget.tooDeep(depth) || !r.budget.spend() {
 		return
 	}
-	switch typed := object["type"].(type) {
-	case string:
-		view.types = appendOnce(view.types, typed)
-	case []any:
-		for _, item := range typed {
-			if name := textOf(item); name == nullType {
-				view.nullable = true
-			} else {
-				view.types = appendOnce(view.types, name)
-			}
-		}
-	}
-	if object["nullable"] == true {
-		view.nullable = true
-	}
+	names, declared, withNull := declaredTypes(object["type"])
+	view.narrowTypes(names)
 	if values, ok := object["enum"].([]any); ok {
-		view.hasEnum = true
+		var allowed []string
 		for _, value := range values {
-			view.enum = appendOnce(view.enum, textOf(value))
+			allowed = appendOnce(allowed, textOf(value))
 		}
+		if view.hasEnum {
+			allowed = slices.DeleteFunc(allowed, func(name string) bool { return !slices.Contains(view.enum, name) })
+		}
+		view.hasEnum, view.enum = true, allowed
 	}
 	for name, property := range jsonvalue.AsMap(object["properties"]) {
-		if _, seen := view.properties[name]; !seen {
-			view.properties[name] = property
-		}
+		view.properties[name] = defined(side, view.properties[name], property)
 	}
 	for _, name := range jsonvalue.AsList(object["required"]) {
 		view.required[textOf(name)] = true
 	}
-	if object["items"] != nil && view.items == nil {
-		view.items = object["items"]
+	if object["items"] != nil {
+		view.items = defined(side, view.items, object["items"])
 	}
 	for _, limit := range numericLimits {
-		if _, isNumber := openapi.Number(object[limit]); isNumber {
-			view.numbers[limit] = object[limit]
+		candidate, isNumber := openapi.Number(object[limit])
+		if !isNumber {
+			continue
 		}
+		if held, kept := openapi.Number(view.numbers[limit]); kept && (candidate.Cmp(held) < 0) == lowerLimits[limit] {
+			continue
+		}
+		view.numbers[limit] = object[limit]
 	}
 	if bound, ok := openapi.LowerBound(object); ok && (view.lower == nil || bound.Tighter(*view.lower, true)) {
 		view.lower = &bound
@@ -268,33 +272,32 @@ func (r resolver) collect(side *openapi.Resolver, schema any, view *schemaView, 
 		view.upper = &bound
 	}
 	if step, isNumber := openapi.Number(object["multipleOf"]); isNumber && step.Sign() > 0 {
-		view.multiple = object["multipleOf"]
+		view.multiple = commonMultiple(view.multiple, object["multipleOf"])
 	}
 	if object["uniqueItems"] == true {
 		view.unique = true
 	}
 	if format := textOf(object["format"]); format != "" {
-		view.format = format
+		view.formats = appendOnce(view.formats, format)
 	}
 	if pattern := textOf(object["pattern"]); pattern != "" {
-		view.pattern = pattern
+		view.patterns = appendOnce(view.patterns, pattern)
 	}
 	switch extra := object["additionalProperties"].(type) {
 	case bool:
 		view.closed = view.closed || !extra
 	case map[string]any:
-		if view.extra == nil {
-			view.extra = extra
-		}
+		view.extras = defined(side, view.extras, extra)
 	}
 	for _, part := range jsonvalue.AsList(object["allOf"]) {
 		r.collect(side, part, view, depth+1)
 	}
+	nullOption := false
 	for _, keyword := range compositions {
 		var options []any
 		for _, part := range jsonvalue.AsList(object[keyword]) {
 			if r.isNull(side, part) {
-				view.nullable = true
+				nullOption = true
 			} else {
 				options = append(options, part)
 			}
@@ -303,15 +306,162 @@ func (r resolver) collect(side *openapi.Resolver, schema any, view *schemaView, 
 			view.groups[keyword] = append(view.groups[keyword], options)
 		}
 	}
-	if len(view.types) == 0 && len(view.properties) > 0 {
-		view.types = []string{"object"}
+	view.acceptNull(declared, withNull || object["nullable"] == true || nullOption)
+}
+
+func declaredTypes(value any) (names []string, declared, withNull bool) {
+	var listed []string
+	switch typed := value.(type) {
+	case string:
+		listed = []string{typed}
+	case []any:
+		for _, item := range typed {
+			listed = append(listed, textOf(item))
+		}
 	}
+	for _, name := range listed {
+		if name == nullType {
+			withNull = true
+		} else {
+			names = appendOnce(names, name)
+		}
+	}
+	return names, len(listed) > 0, withNull
+}
+
+func commonTypes(first, second []string) []string {
+	var common []string
+	for _, name := range first {
+		for _, other := range second {
+			switch {
+			case name == other:
+				common = appendOnce(common, name)
+			case name == integerType && other == numberType, name == numberType && other == integerType:
+				common = appendOnce(common, integerType)
+			}
+		}
+	}
+	return common
+}
+
+func (v *schemaView) narrowTypes(names []string) {
+	switch {
+	case len(names) == 0:
+	case len(v.types) == 0:
+		v.types = names
+	default:
+		common := commonTypes(v.types, names)
+		if len(common) == 0 || v.disjoint {
+			v.disjoint = true
+			for _, name := range names {
+				v.types = appendOnce(v.types, name)
+			}
+		} else {
+			v.types = common
+		}
+	}
+}
+
+func (v *schemaView) acceptNull(typed, accepts bool) {
+	switch {
+	case typed:
+		v.typedNull = (!v.typedSeen || v.typedNull) && accepts
+		v.typedSeen = true
+	case accepts:
+		v.looseNull = true
+	}
+}
+
+func (v *schemaView) absorb(collect func()) {
+	seen, nulls, loose := v.typedSeen, v.typedNull, v.looseNull
+	v.typedSeen, v.typedNull, v.looseNull = false, false, false
+	collect()
+	accepted := v.looseNull
+	if v.typedSeen {
+		accepted = v.typedNull
+	}
+	v.typedSeen, v.typedNull, v.looseNull = seen, nulls, loose || accepted
+}
+
+func (v *schemaView) settle() {
+	if len(v.types) == 0 && len(v.properties) > 0 {
+		v.types = []string{objectType}
+	}
+	v.nullable = v.looseNull
+	if v.typedSeen {
+		v.nullable = v.typedNull
+	}
+	slices.Sort(v.types)
+	slices.Sort(v.formats)
+	slices.Sort(v.patterns)
+}
+
+func defined(side *openapi.Resolver, held []any, schema any) []any {
+	id := openapi.Identity(jsonvalue.AsMap(side.ResolveSchema(schema)))
+	if id == 0 {
+		if len(held) > 0 {
+			return held
+		}
+		return append(held, schema)
+	}
+	for _, other := range held {
+		if openapi.Identity(jsonvalue.AsMap(side.ResolveSchema(other))) == id {
+			return held
+		}
+	}
+	return append(held, schema)
+}
+
+func (r resolver) joined(held []any) any {
+	var members []any
+	var key strings.Builder
+	for _, schema := range held {
+		if id := openapi.Identity(schema); id != 0 {
+			members = append(members, schema)
+			fmt.Fprintf(&key, "%d,", id)
+		}
+	}
+	switch {
+	case len(held) == 0:
+		return nil
+	case len(members) == 0:
+		return held[0]
+	case len(members) == 1:
+		return members[0]
+	}
+	if known, found := r.conjunctions[key.String()]; found {
+		return known
+	}
+	made := map[string]any{"allOf": members}
+	r.conjunctions[key.String()] = made
+	return made
+}
+
+func commonMultiple(held, candidate any) any {
+	if held == nil {
+		return candidate
+	}
+	first, _ := openapi.Number(held)
+	second, _ := openapi.Number(candidate)
+	numerator := new(big.Int).Mul(first.Num(), second.Num())
+	numerator.Quo(numerator, new(big.Int).GCD(nil, nil, first.Num(), second.Num()))
+	multiple := new(big.Rat).SetFrac(numerator, new(big.Int).GCD(nil, nil, first.Denom(), second.Denom()))
+	switch {
+	case multiple.Cmp(first) == 0:
+		return held
+	case multiple.Cmp(second) == 0:
+		return candidate
+	case multiple.IsInt() && multiple.Num().IsInt64():
+		return multiple.Num().Int64()
+	}
+	approximate, _ := multiple.Float64()
+	return approximate
 }
 
 const nullType = "null"
 
 func (r resolver) isNull(side *openapi.Resolver, schema any) bool {
-	object := jsonvalue.AsMap(side.Resolve(schema))
+	object := jsonvalue.AsMap(side.ResolveSchema(schema))
 	switch typed := object["type"].(type) {
 	case string:
 		return typed == nullType
@@ -335,7 +485,7 @@ func (r resolver) schemas(oldSchema, newSchema any, way direction, where string,
 }
 
 func (r resolver) compareSchemas(oldSchema, newSchema any, way direction, where string, report reporter, depth int) {
-	if r.same(oldSchema, newSchema) || r.budget.blind(r.old.Resolve(oldSchema), r.new.Resolve(newSchema)) || r.budget.tooDeep(depth) || !r.budget.spend() || !r.firstVisit(oldSchema, newSchema, way, depth) {
+	if r.same(oldSchema, newSchema) || r.budget.blind(r.old.ResolveSchema(oldSchema), r.new.ResolveSchema(newSchema)) || r.budget.tooDeep(depth) || !r.budget.spend() || !r.firstVisit(oldSchema, newSchema, way, depth) {
 		return
 	}
 	before := r.view(r.old, oldSchema, 0)
@@ -345,14 +495,14 @@ func (r resolver) compareSchemas(oldSchema, newSchema any, way direction, where 
 	r.compareEnums(before, after, way, where, report)
 	r.compareLimits(before, after, way, where, report)
 	r.compareFormat(before, after, way, where, report)
-	if before.pattern != after.pattern && (before.pattern != "" || after.pattern != "") {
+	if !slices.Equal(before.patterns, after.patterns) {
 		report(Informational, where, locales.New(locales.LintDiffPatternChanged, nil))
 	}
 	r.compareCompositions(before, after, oldSchema, newSchema, way, where, report, depth)
 	r.compareExtraProperties(before, after, way, where, report, depth)
 	r.compareProperties(before, after, way, where, report, depth)
-	if before.items != nil && after.items != nil {
-		r.compareSchemas(before.items, after.items, way, where+"[]", report, depth+1)
+	if len(before.items) > 0 && len(after.items) > 0 {
+		r.compareSchemas(r.joined(before.items), r.joined(after.items), way, where+"[]", report, depth+1)
 	}
 }
 
@@ -364,21 +514,15 @@ func (r resolver) align(before, after *schemaView) {
 			r.absorbSingles(r.new, after, keyword, oldCount)
 		}
 	}
-	if len(before.types) == 0 && len(before.properties) > 0 {
-		before.types = []string{"object"}
-	}
-	if len(after.types) == 0 && len(after.properties) > 0 {
-		after.types = []string{"object"}
-	}
-	slices.Sort(before.types)
-	slices.Sort(after.types)
+	before.settle()
+	after.settle()
 }
 
 func (r resolver) absorbSingles(side *openapi.Resolver, view *schemaView, keyword string, keep int) {
 	var kept [][]any
 	for index, group := range view.groups[keyword] {
 		if index >= keep && len(group) == 1 {
-			r.collect(side, group[0], view, 1)
+			view.absorb(func() { r.collect(side, group[0], view, 1) })
 		} else {
 			kept = append(kept, group)
 		}
@@ -401,13 +545,14 @@ func valueOrNone(value string) string {
 }
 
 func (r resolver) compareFormat(before, after schemaView, way direction, where string, report reporter) {
+	oldFormat, newFormat := strings.Join(before.formats, listJoiner), strings.Join(after.formats, listJoiner)
 	switch {
-	case before.format == after.format:
+	case oldFormat == newFormat:
 		return
-	case before.format == "" || after.format == "":
-		report(tightness(way, before.format == ""), where, locales.New(locales.LintDiffFormatChanged, locales.Params{"old": valueOrNone(before.format), "new": valueOrNone(after.format)}))
+	case oldFormat == "" || newFormat == "":
+		report(tightness(way, oldFormat == ""), where, locales.New(locales.LintDiffFormatChanged, locales.Params{"old": valueOrNone(oldFormat), "new": valueOrNone(newFormat)}))
 	default:
-		report(Breaking, where, locales.New(locales.LintDiffFormatChanged, locales.Params{"old": before.format, "new": after.format}))
+		report(Breaking, where, locales.New(locales.LintDiffFormatChanged, locales.Params{"old": oldFormat, "new": newFormat}))
 	}
 }
 
@@ -592,7 +737,7 @@ func (r resolver) compareExtraProperties(before, after schemaView, way direction
 	case newLevel < oldLevel:
 		report(tightness(way, false), where, locales.New(locales.LintDiffExtraPropertiesAllowed, nil))
 	case newLevel == extraSchema:
-		r.compareSchemas(before.extra, after.extra, way, where+".*", report, depth+1)
+		r.compareSchemas(r.joined(before.extras), r.joined(after.extras), way, where+".*", report, depth+1)
 	}
 }
 
@@ -606,7 +751,7 @@ func (v schemaView) extraLevel() int {
 	switch {
 	case v.closed:
 		return extraClosed
-	case v.extra != nil:
+	case len(v.extras) > 0:
 		return extraSchema
 	}
 	return extraOpen
@@ -726,7 +871,7 @@ func (r resolver) compareProperties(before, after schemaView, way direction, whe
 		case !kept:
 			report(NonBreaking, place, locales.New(locales.LintDiffPropertyRemoved, nil))
 		default:
-			r.compareSchemas(before.properties[name], next, way, place, report, depth+1)
+			r.compareSchemas(r.joined(before.properties[name]), r.joined(next), way, place, report, depth+1)
 		}
 		wasRequired, isRequired := before.required[name], after.required[name]
 		switch {

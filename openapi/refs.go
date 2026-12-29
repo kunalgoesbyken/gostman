@@ -34,6 +34,7 @@ type loader struct {
 	warnings map[string]struct{}
 	order    []string
 	owners   map[uintptr]*docCtx
+	merged   map[uintptr]map[string]any
 	guarded  bool
 	known    bool
 }
@@ -182,7 +183,7 @@ func (l *loader) checkRemote(address *url.URL) error {
 	if !l.guardsPrivate() {
 		return nil
 	}
-	if private, _ := engine.PrivateAddresses(l.ctx, address.Hostname()); private > 0 {
+	if engine.IsInternalHost(l.ctx, address.Hostname()) {
 		return fmt.Errorf("%s is a private address, and this spec was opened from a public one", address.Hostname())
 	}
 	return nil
@@ -190,7 +191,7 @@ func (l *loader) checkRemote(address *url.URL) error {
 
 func (l *loader) guardsPrivate() bool {
 	if !l.known {
-		l.guarded, l.known = l.openedFromPublicAddress(), true
+		l.guarded, l.known = l.opt.PublicOnly || l.openedFromPublicAddress(), true
 	}
 	return l.guarded
 }
@@ -200,8 +201,7 @@ func (l *loader) openedFromPublicAddress() bool {
 	if err != nil || origin.Scheme != "http" && origin.Scheme != "https" {
 		return false
 	}
-	private, total := engine.PrivateAddresses(l.ctx, origin.Hostname())
-	return private < total || total == 0
+	return !engine.IsInternalOrigin(l.ctx, origin.Hostname())
 }
 
 func (l *loader) locate(from *docCtx, location string) (string, bool, error) {
@@ -254,6 +254,14 @@ type target struct {
 }
 
 func (l *loader) resolvedSchema(n node) target {
+	return l.mergedSchema(n, withSiblings)
+}
+
+func (l *loader) conjoinedSchema(n node) target {
+	return l.mergedSchema(n, allOfSiblings)
+}
+
+func (l *loader) mergedSchema(n node, merge func(schema, wrapper map[string]any) map[string]any) target {
 	var wrappers []map[string]any
 	var collect func(map[string]any)
 	if keepsRefSiblings(versionText(l.main.root["openapi"])) {
@@ -263,7 +271,7 @@ func (l *loader) resolvedSchema(n node) target {
 	found := target{m: jsonvalue.AsMap(resolved.v), d: resolved.d, name: name}
 	found.id = Identity(found.m)
 	for index := len(wrappers) - 1; index >= 0; index-- {
-		found.m = withSiblings(found.m, wrappers[index])
+		found.m = merge(found.m, wrappers[index])
 	}
 	return found
 }
@@ -280,6 +288,15 @@ func withSiblings(schema, wrapper map[string]any) map[string]any {
 		}
 	}
 	return merged
+}
+
+func allOfSiblings(schema, wrapper map[string]any) map[string]any {
+	if schema == nil || len(wrapper) <= 1 {
+		return schema
+	}
+	siblings := maps.Clone(wrapper)
+	delete(siblings, "$ref")
+	return map[string]any{"allOf": []any{schema, siblings}}
 }
 
 func (l *loader) resolved(n node) (map[string]any, *docCtx, string) {

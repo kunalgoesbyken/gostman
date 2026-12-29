@@ -47,8 +47,9 @@ var (
 )
 
 type File struct {
-	Name string `json:"name"`
-	Text string `json:"text"`
+	Name     string `json:"name"`
+	Text     string `json:"text"`
+	FromLink bool   `json:"fromLink,omitempty"`
 }
 
 func DecodeText(data []byte) (string, error) {
