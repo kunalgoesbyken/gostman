@@ -130,9 +130,16 @@ export function writesFrom(extractors, outcomes, fallbackScope) {
   return writes
 }
 
-export function extractWrites(extractors, response, fallbackScope) {
+export function extractionOf(extractors, outcomes, fallbackScope) {
+  const writes = writesFrom(extractors, outcomes, fallbackScope)
+  const written = Object.fromEntries(Object.entries(writes).map(([scope, values]) => [scope, Object.keys(values)]))
+  const missed = extractors.flatMap((extractor, index) => (outcomes[index].reason ? [{ name: extractor.name, scope: extractor.scope || fallbackScope, reason: outcomes[index].reason }] : []))
+  return { writes, written, missed }
+}
+
+export function extractOutcome(extractors, response, fallbackScope) {
   const enabled = enabledExtractors(extractors)
-  return writesFrom(enabled, evaluateExtractors(enabled, response), fallbackScope)
+  return extractionOf(enabled, evaluateExtractors(enabled, response), fallbackScope)
 }
 
 export function extractVariables(extractors, response) {

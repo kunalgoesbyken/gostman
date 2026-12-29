@@ -306,7 +306,7 @@ func (c OAuth2) WithoutTokens() OAuth2 {
 	return c
 }
 
-func sentToken(config OAuth2) string {
+func SentToken(config OAuth2) string {
 	if config.SendIDToken {
 		return config.IDToken
 	}
@@ -314,7 +314,7 @@ func sentToken(config OAuth2) string {
 }
 
 func oauthHeader(config OAuth2) (string, bool) {
-	token := sentToken(config)
+	token := SentToken(config)
 	if token == "" {
 		return "", false
 	}

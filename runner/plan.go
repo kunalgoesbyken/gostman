@@ -211,6 +211,9 @@ func prepare(scripts *sandbox.Sandbox, stored Collection, options Options) (plan
 	if filters := options.filters(); len(filters) > 0 && len(planned.requests) == 0 {
 		return plan{}, fmt.Errorf("no request matches: %s", strings.Join(filters, "; "))
 	}
+	if unmatched := options.unmatchedNames(ordered, planned.folderNames); len(unmatched) > 0 {
+		return plan{}, fmt.Errorf("no request matches: %s", strings.Join(unmatched, ", "))
+	}
 	return planned, nil
 }
 
@@ -240,17 +243,28 @@ func (o Options) selectsTags(tags []string) bool {
 }
 
 func (o Options) selectsName(request Request, folder string) bool {
-	if len(o.Only) == 0 {
-		return true
-	}
+	return len(o.Only) == 0 || slices.ContainsFunc(o.Only, func(wanted string) bool {
+		return namesRequest(wanted, request, folder)
+	})
+}
+
+func namesRequest(wanted string, request Request, folder string) bool {
 	qualified := request.Name
 	if folder != "" {
 		qualified = folder + pathSeparator + request.Name
 	}
+	return wanted == request.ID || wanted == request.Name || wanted == qualified
+}
+
+func (o Options) unmatchedNames(requests []Request, folderNames map[string]string) []string {
+	var unmatched []string
 	for _, wanted := range o.Only {
-		if wanted == request.ID || wanted == request.Name || wanted == qualified {
-			return true
+		named := slices.ContainsFunc(requests, func(request Request) bool {
+			return namesRequest(wanted, request, folderNames[request.FolderID])
+		})
+		if !named && !slices.Contains(unmatched, wanted) {
+			unmatched = append(unmatched, wanted)
 		}
 	}
-	return false
+	return unmatched
 }

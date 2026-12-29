@@ -1,5 +1,5 @@
 import { addsFileReads, hasActiveContent, readsFiles } from '../secrets/activeContent'
-import { defaultExtractScope, enabledExtractors, isUsableResponse, parseExtractors, writesFrom } from '../request/chaining'
+import { defaultExtractScope, enabledExtractors, extractionOf, isUsableResponse, parseExtractors } from '../request/chaining'
 import { isPlainObject, parseJSON } from '../dataUtils'
 import { isGrpcRequest } from '../grpc/grpc'
 import { inheritedAuthSource, layersOf, lineageOf, withInheritance } from '../request/inheritance'
@@ -173,9 +173,8 @@ export async function applyExtractors(state, request, response) {
   const evaluated = enabled.length > 0 ? await extractInSandbox(enabled, response, extractAllowance(scriptTimeoutOf(state, request))) : NO_OUTCOMES
   if (evaluated.error) return { error: evaluated.error }
   const fallbackScope = defaultExtractScope(state().workspaceStatus.path)
-  const writes = writesFrom(enabled, evaluated.outcomes, fallbackScope)
-  const missed = enabled.flatMap((extractor, index) => (evaluated.outcomes[index].reason ? [{ name: extractor.name, scope: extractor.scope || fallbackScope, reason: evaluated.outcomes[index].reason }] : []))
-  return { saved: state().applyVariableWrites(writes, request), written: Object.fromEntries(Object.entries(writes).map(([scope, values]) => [scope, Object.keys(values)])), missed }
+  const { writes, written, missed } = extractionOf(enabled, evaluated.outcomes, fallbackScope)
+  return { saved: state().applyVariableWrites(writes, request), written, missed }
 }
 
 const outputRun = (response) => ({ tests: mcpOutputChecks(response), logs: [], error: '' })
