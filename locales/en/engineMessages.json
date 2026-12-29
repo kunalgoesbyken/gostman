@@ -172,6 +172,7 @@
     "unclosedQuote": "the curl command has an unclosed quote",
     "nested": "the curl command is inside another shell command; put it on a line of its own",
     "needsValue": "{{option}} needs a value",
+    "notImported": "Not imported from the curl command: {{options}}. The request can behave differently from the command.",
     "noUrl": "the curl command has no URL",
     "noUrlAfterOption": "the curl command has no URL. {{option}} is not a curl option Gostman knows, so {{value}} after it was not read as the URL; put the URL after --url"
   },

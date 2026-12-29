@@ -41,6 +41,7 @@ const (
 	EngineCurlNoUrl                        Code = "engineMessages.curl.noUrl"
 	EngineCurlNoUrlAfterOption             Code = "engineMessages.curl.noUrlAfterOption"
 	EngineCurlNotCurl                      Code = "engineMessages.curl.notCurl"
+	EngineCurlNotImported                  Code = "engineMessages.curl.notImported"
 	EngineCurlUnclosedQuote                Code = "engineMessages.curl.unclosedQuote"
 	EngineFailureCancelled                 Code = "engineMessages.failure.cancelled"
 	EngineFailureTimeout                   Code = "engineMessages.failure.timeout"

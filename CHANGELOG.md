@@ -20,6 +20,19 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - A script translation that runs out of time now stops instead of running on in the background.
 - Opening a gRPC tab for a proto or server with heavily nested messages no longer builds a huge example request that can freeze the app.
 - A Connect response cut off by the response size limit now keeps the messages already received and is marked as truncated, instead of failing with an incomplete message error.
+- The hosted web app no longer fails with a platform error on a very large response: the reply is cut to fit and shows the existing truncated notice.
+- Responses in Shift_JIS, windows-1252, GBK and other declared character sets now show as text instead of a base64 blob, and saving one keeps its original bytes.
+- A pasted or imported curl command now names the options it cannot carry over (-k, --resolve, --connect-to, certificate options, -T, --max-redirs).
+- A load test with both a request count and a rate cap now ends after its last request instead of taking about twice as long.
+- Load test latency percentiles now count requests that timed out, so a latency limit fails when many requests time out, and the bytes received count the whole response body.
+- Copy as curl now includes -k when certificate checking is off for the request.
+- An OAuth token whose expires_in is very large is no longer treated as already expired.
+- The API key header is no longer sent to another site after a redirect, whatever the header is called.
+- Testing a proxy from the hosted app no longer connects through the server's own proxy.
+- JWT ES256, ES384 and ES512 now report a key whose curve does not match the algorithm.
+- AWS Signature V4 now signs a repeated x-amz header the way it is sent.
+- Cancelling a request that is waiting on a Kerberos server now stops it at once.
+- A JSON body with a comment and old Mac (carriage return only) line endings is no longer cut short.
 
 ### Changed
 

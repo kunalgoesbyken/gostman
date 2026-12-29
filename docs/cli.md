@@ -338,7 +338,7 @@ For a flow, 0 means it reached its end or an End step marked passed, and a failu
 
 ## Load testing
 
-`gostman load` sends one request many times at once and reports throughput, latency percentiles (p50, p90, p95, p99), status codes and error samples. Only target systems you own or have permission to test.
+`gostman load` sends one request many times at once and reports throughput, latency percentiles (p50, p90, p95, p99), status codes and error samples. A request that times out is counted in the percentiles at the time it waited, so a latency threshold fails when many requests time out; other network errors are not in them, and `bytesReceived` counts every byte of every response. Only target systems you own or have permission to test.
 
 ```bash
 gostman load orders-api --request "Orders/List" --concurrency 20 --duration 30s

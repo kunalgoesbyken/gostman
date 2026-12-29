@@ -59,6 +59,7 @@ func (k *Keeper) Keep(request any, response engine.Response) {
 		k.report(err)
 		return
 	}
+	response.Original = ""
 	record := Record{ID: NewID(at, groupOf(encoded)), At: Stamp(at), Source: k.source, Request: encoded, Response: response}
 	record.Fit(k.limits)
 	k.mu.Lock()

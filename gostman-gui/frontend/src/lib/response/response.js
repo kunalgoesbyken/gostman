@@ -98,7 +98,8 @@ const encodeText = (text) => new TextEncoder().encode(text)
 function bytesOf(response) {
   const cached = recentBodies.find((entry) => entry.response === response)
   if (cached) return cached.bytes
-  const bytes = isBase64(response) ? decodeBase64(response.body) : encodeText(response.body)
+  const encoded = isBase64(response) ? response.body : response.original
+  const bytes = encoded ? decodeBase64(encoded) : encodeText(response.body)
   recentBodies.unshift({ response, bytes })
   recentBodies.splice(MAX_CACHED_BODIES)
   return bytes
@@ -186,7 +187,7 @@ function shownType(response) {
 export const bodyBytes = (response) => bytesOf(response) ?? encodeText(response.body)
 
 export function bodyBase64(response) {
-  return isBase64(response) ? response.body : textToBase64(response.body)
+  return isBase64(response) ? response.body : response.original || textToBase64(response.body)
 }
 
 export const sentFileName = (sent) => `request-body.${FILE_EXTENSIONS[sent.contentType] || (isBase64(sent) ? 'bin' : 'txt')}`

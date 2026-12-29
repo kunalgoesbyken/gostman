@@ -113,7 +113,7 @@ func prepareWith(r Request, expansion *substitution, stream *bodyStream) (Prepar
 		return Prepared{}, err
 	}
 
-	prepared := Prepared{Method: method, URL: target.String(), Parts: built.parts, File: built.file, HTTPVersion: string(r.Options.HTTPVersion), Negotiate: r.Auth.Type == AuthKerberos, body: body}
+	prepared := Prepared{Method: method, URL: target.String(), Parts: built.parts, File: built.file, HTTPVersion: string(r.Options.HTTPVersion), Negotiate: r.Auth.Type == AuthKerberos, body: body, credential: credentialHeader(r.Auth, substitute)}
 	if streamed {
 		prepared.stream = stream
 	}
@@ -298,6 +298,13 @@ func queryPairsOf(raw string) []pair {
 		pairs = append(pairs, pair{unescapeQuery(key), unescapeQuery(value)})
 	}
 	return pairs
+}
+
+func credentialHeader(auth Auth, substitute func(string) string) string {
+	if auth.Type != AuthAPIKey || auth.In == authQuery {
+		return ""
+	}
+	return strings.TrimSpace(substitute(auth.Key))
 }
 
 func applyAuth(auth Auth, substitute func(string) string, headers []pair, target *url.URL) ([]pair, error) {
