@@ -38,7 +38,6 @@
     "problems_one": "Afficher {{count}} fichier illisible",
     "problems_other": "Afficher {{count}} fichiers illisibles",
     "problems_many": "Afficher {{count}} de fichiers illisibles",
-    "alertTitle": "Dossier indisponible",
     "noticesTitle": "À propos de ce dossier",
     "listFailed": "Impossible de lire la liste des dossiers",
     "openFailed": "Impossible d’ouvrir le dossier",

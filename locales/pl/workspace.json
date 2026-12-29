@@ -39,7 +39,6 @@
     "problems_few": "Pokaż {{count}} nieczytelne pliki",
     "problems_many": "Pokaż {{count}} nieczytelnych plików",
     "problems_other": "Pokaż {{count}} nieczytelnego pliku",
-    "alertTitle": "Folder niedostępny",
     "noticesTitle": "O tym folderze",
     "listFailed": "Nie udało się odczytać listy folderów",
     "openFailed": "Nie udało się otworzyć folderu",

@@ -55,6 +55,14 @@ export function removeStored(key) {
   }
 }
 
+export function removeStoredUnder(prefix) {
+  try {
+    Object.keys(localStorage).filter((key) => key.startsWith(prefix)).forEach((key) => localStorage.removeItem(key))
+  } catch {
+    return
+  }
+}
+
 export const readStoredJSON = (key, fallback) => parseJSON(readStored(key) ?? '', fallback)
 
 const DATA_DELETED_KEY = 'gostman.dataDeleted'

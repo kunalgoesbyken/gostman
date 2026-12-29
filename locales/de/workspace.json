@@ -37,7 +37,6 @@
     "forgetConfirm": "Entfernen",
     "problems_one": "{{count}} unlesbare Datei anzeigen",
     "problems_other": "{{count}} unlesbare Dateien anzeigen",
-    "alertTitle": "Ordner nicht verfügbar",
     "noticesTitle": "Zu diesem Ordner",
     "listFailed": "Die Liste der Ordner konnte nicht gelesen werden",
     "openFailed": "Der Ordner konnte nicht geöffnet werden",

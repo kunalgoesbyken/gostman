@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"log"
 	"os"
 	"path/filepath"
 	"sync"
@@ -15,6 +16,8 @@ import (
 const (
 	workspaceStateFile = "workspaces.json"
 	maxRecentFolders   = 8
+
+	damagedStateNotice = "The list of workspace folders could not be read, so it was set aside as %s. Gostman started with an empty list, and trusted folders have to be trusted again."
 )
 
 type workspaceMemory struct {
@@ -97,9 +100,19 @@ func readWorkspaceStateFile() (workspaceState, error) {
 		return state, fmt.Errorf("failed to read the list of folders: %w", err)
 	}
 	if err := json.Unmarshal(content, &state); err != nil {
-		return state, fmt.Errorf("the list of folders is corrupted: %w", err)
+		return setAsideState(err)
 	}
 	return state, nil
+}
+
+func setAsideState(damage error) (workspaceState, error) {
+	aside, err := appdata.SetAside(workspaceStatePath())
+	if err != nil {
+		return workspaceState{}, fmt.Errorf("the list of folders is corrupted and could not be set aside (%s): %w", workspaceStatePath(), errors.Join(damage, err))
+	}
+	log.Printf("the list of folders is corrupted: %v", damage)
+	appdata.Announce(fmt.Sprintf(damagedStateNotice, aside))
+	return workspaceState{}, nil
 }
 
 func writeWorkspaceStateFile(state workspaceState) error {
@@ -143,6 +156,11 @@ func clearWorkspaceState() error {
 		return nil
 	}
 	return err
+}
+
+func KnownFolder(path string) bool {
+	state, err := readWorkspaceState()
+	return err == nil && state.isKnown(path)
 }
 
 func Recent() ([]string, error) {

@@ -16,16 +16,25 @@ type WorkspaceStatus struct {
 	Unreachable bool `json:"unreachable"`
 }
 
-func (c *Collection) currentStatus() (WorkspaceStatus, error) {
+func (c *Collection) readStatus() (WorkspaceStatus, error) {
 	state, err := readWorkspaceState()
 	if err != nil {
 		return WorkspaceStatus{}, err
 	}
-	status := WorkspaceStatus{Workspaces: workspaceEntries(state), Problems: []workspace.Problem{}, Notice: c.core.TakeNotice()}
+	status := WorkspaceStatus{Workspaces: workspaceEntries(state), Problems: []workspace.Problem{}}
 	if folder := c.OpenFolder(); folder != nil {
 		status.Path, status.Name, status.Problems = folder.Root(), state.displayName(folder.Root()), folder.Problems()
 		status.Unreachable = !folder.Reachable()
 	}
+	return status, nil
+}
+
+func (c *Collection) currentStatus() (WorkspaceStatus, error) {
+	status, err := c.readStatus()
+	if err != nil {
+		return WorkspaceStatus{}, err
+	}
+	status.Notice = c.core.TakeNotice()
 	return status, nil
 }
 

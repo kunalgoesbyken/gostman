@@ -17,12 +17,13 @@ type Network struct {
 	vault *secretstore.Store
 	coll  *collection.Collection
 
-	mu       sync.Mutex
-	global   engine.NetworkConfig
-	failure  string
-	layerKey string
-	layer    CollectionNetwork
-	built    *engine.Network
+	mu         sync.Mutex
+	global     engine.NetworkConfig
+	failure    string
+	layerKey   string
+	layer      CollectionNetwork
+	built      *engine.Network
+	generation uint64
 }
 
 func New(app *core.Core, vault *secretstore.Store, coll *collection.Collection) *Network {
@@ -31,8 +32,9 @@ func New(app *core.Core, vault *secretstore.Store, coll *collection.Collection) 
 
 func (n *Network) own() *engine.Network {
 	n.mu.Lock()
-	defer n.mu.Unlock()
-	built, err := engine.NewNetwork(n.global)
+	global := n.global
+	n.mu.Unlock()
+	built, err := engine.NewNetwork(global)
 	if err != nil {
 		return nil
 	}

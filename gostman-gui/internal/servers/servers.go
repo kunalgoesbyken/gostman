@@ -59,7 +59,3 @@ func (s *Servers) StopAll() {
 func (s *Servers) ClearJournal() {
 	captureJournal.Clear()
 }
-
-func DataFiles() []string {
-	return []string{mockAppDataPath(), captureAppDataPath()}
-}

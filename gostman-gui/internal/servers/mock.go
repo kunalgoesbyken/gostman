@@ -60,7 +60,7 @@ func (m *Mock) ImportMockRules(text string) ([]mock.Rule, error) {
 }
 
 func (m *Mock) MockFromSpec(source openapi.Source) (mock.Spec, error) {
-	return mock.FromSpec(m.core.Context(), source, openapi.Options{Policy: m.net.Policy(), AllowFiles: true})
+	return mock.FromSpec(m.core.Context(), source, openapi.Options{Policy: m.net.Policy(), AllowFiles: m.coll.IsTrusted()})
 }
 
 func (m *Mock) MockRoutes(sources []mock.Source, variables string, config mock.Config) ([]mock.Route, error) {

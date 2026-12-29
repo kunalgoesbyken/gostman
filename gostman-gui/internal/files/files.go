@@ -3,13 +3,15 @@ package files
 import (
 	"encoding/base64"
 	"fmt"
-	"os"
 	"path/filepath"
 	"strings"
 
+	"github.com/kunalgoesbyken/gostman/atomicfile"
 	wailsruntime "github.com/wailsapp/wails/v2/pkg/runtime"
 	"gostman-gui/internal/core"
 )
+
+const exportMode = 0o644
 
 type Files struct {
 	core *core.Core
@@ -28,7 +30,7 @@ func (f *Files) SaveFile(suggestedName, base64Data string) (bool, error) {
 	if err != nil || path == "" {
 		return false, err
 	}
-	return true, os.WriteFile(path, content, 0644)
+	return true, atomicfile.Write(path, content, atomicfile.Options{Mode: exportMode})
 }
 
 func (f *Files) PickFile(title string) (string, error) {

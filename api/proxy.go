@@ -397,7 +397,7 @@ func acceptsGzip(r *http.Request) bool {
 }
 
 func fetchLink(ctx context.Context, payload linkPayload) deeplink.Reply {
-	return deeplink.Fetch(ctx, payload.URL, maxLinkBytes)
+	return deeplink.Fetch(ctx, payload.URL, maxLinkBytes, nil)
 }
 
 func startAuthorization(_ context.Context, payload authorizationPayload) authorizationResult {

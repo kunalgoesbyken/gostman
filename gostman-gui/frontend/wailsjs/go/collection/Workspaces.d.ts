@@ -26,6 +26,8 @@ export function RevealWorkspace(arg1:string):Promise<void>;
 
 export function SaveCollectionToFolder(arg1:string):Promise<collection.WorkspaceStatus>;
 
+export function TakeNotice():Promise<string>;
+
 export function TrustWorkspace():Promise<void>;
 
 export function WorkspaceStatus():Promise<collection.WorkspaceStatus>;

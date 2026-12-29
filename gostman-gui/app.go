@@ -110,7 +110,7 @@ func newApp(app *core.Core, vault *secretstore.Store) (*App, []interface{}) {
 		archive.New(),
 		agents.New(coll),
 		secretconn.New(app, coll, vault),
-		links.NewLinks(inbox),
+		links.NewLinks(inbox, net),
 		erase.New(running, coll, vault, net),
 	}
 	return a, bound

@@ -28,14 +28,12 @@ type Reply struct {
 	Error string        `json:"error,omitempty"`
 }
 
-var strictPolicy = engine.Policy{BlockPrivate: true}
-
-func Fetch(ctx context.Context, raw string, limit int64) Reply {
+func Fetch(ctx context.Context, raw string, limit int64, network *engine.Network) Reply {
 	source, err := ParseSource(raw)
 	if err != nil {
 		return Reply{Error: err.Error()}
 	}
-	data, final, err := download(ctx, source, limit)
+	data, final, err := download(ctx, source, limit, network)
 	if err != nil {
 		return Reply{Error: explain(err, cmp.Or(final.Host, source.Host), limit)}
 	}
@@ -46,10 +44,10 @@ func Fetch(ctx context.Context, raw string, limit int64) Reply {
 	return Reply{File: importer.File{Name: fileName(final.URL), Text: text}, Host: final.Host}
 }
 
-func client() *http.Client {
+func client(network *engine.Network) *http.Client {
 	return &http.Client{
 		Timeout:   openapi.FetchTimeout,
-		Transport: strictPolicy.Transport(false),
+		Transport: engine.Policy{BlockPrivate: true, Network: network}.Transport(false),
 		CheckRedirect: openapi.RedirectPolicy(func(next *url.URL) error {
 			_, err := ParseSource(next.String())
 			return err
@@ -65,13 +63,13 @@ type sizeError struct{ limit int64 }
 
 func (s sizeError) Error() string { return fmt.Sprintf("larger than %d MB", s.limit>>20) }
 
-func download(ctx context.Context, source Source, limit int64) ([]byte, Source, error) {
+func download(ctx context.Context, source Source, limit int64, network *engine.Network) ([]byte, Source, error) {
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, source.URL, nil)
 	if err != nil {
 		return nil, Source{}, err
 	}
 	request.Header.Set("Accept", openapi.AcceptDocument)
-	response, err := client().Do(request)
+	response, err := client(network).Do(request)
 	if err != nil {
 		return nil, Source{}, err
 	}

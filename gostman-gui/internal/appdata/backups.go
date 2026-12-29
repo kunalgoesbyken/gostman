@@ -119,10 +119,6 @@ func pruneBackups() error {
 	return nil
 }
 
-func damagedAside() string {
-	return jsonfilePath + corruptSuffix + "-" + time.Now().UTC().Format(backupStampLayout)
-}
-
 func isDamagedData(content []byte) bool {
 	return decodeDataFile(content, &storedData{}) != nil
 }
@@ -130,10 +126,6 @@ func isDamagedData(content []byte) bool {
 func dataFileDamaged() bool {
 	file, err := readDataFile()
 	return err == nil && isDamagedData(file)
-}
-
-func ForgetBackups() error {
-	return os.RemoveAll(backupFolder())
 }
 
 func snapshotDataFile(kind, version string) error {
@@ -191,7 +183,7 @@ func replaceDataFile(content []byte, version string) error {
 	dataMutex.Lock()
 	defer dataMutex.Unlock()
 	if dataFileDamaged() {
-		if err := os.Rename(jsonfilePath, damagedAside()); err != nil {
+		if _, err := SetAside(jsonfilePath); err != nil {
 			return err
 		}
 	}

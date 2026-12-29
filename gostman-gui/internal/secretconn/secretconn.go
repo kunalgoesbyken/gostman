@@ -159,20 +159,37 @@ func splitConnection(connection SecretConnection) (connectionRecord, map[string]
 	return record, entered
 }
 
-func (c *Connections) SaveSecretConnection(connection SecretConnection) error {
-	connection.Alias = strings.TrimSpace(connection.Alias)
-	connections.mu.Lock()
-	defer connections.mu.Unlock()
-	records, err := connections.read()
+func (b *connectionBook) find(alias string) (connectionRecord, bool, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	records, err := b.read()
+	record, found := records[alias]
+	return record, found, err
+}
+
+func (b *connectionBook) edit(change func(records map[string]connectionRecord) error) error {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	records, err := b.read()
 	if err != nil {
 		return err
 	}
-	existing, isEdit := records[connection.Alias]
+	if err := change(records); err != nil {
+		return err
+	}
+	return b.write(records)
+}
+
+func (c *Connections) SaveSecretConnection(connection SecretConnection) error {
+	connection.Alias = strings.TrimSpace(connection.Alias)
+	existing, isEdit, err := connections.find(connection.Alias)
+	if err != nil {
+		return err
+	}
 	if isEdit && existing.Kind != connection.Kind {
 		return fmt.Errorf("connection %q is a %s connection; delete it to create one of another kind", connection.Alias, existing.Kind)
 	}
 	record, entered := splitConnection(connection)
-	record.Disabled = existing.Disabled
 	merged := c.storedCredentials(connection.Alias, record)
 	maps.Copy(merged, entered)
 	maps.Copy(merged, record.Values)
@@ -184,44 +201,39 @@ func (c *Connections) SaveSecretConnection(connection SecretConnection) error {
 			return fmt.Errorf("the %s could not be stored: %w", field, err)
 		}
 	}
-	records[connection.Alias] = record
-	return connections.write(records)
+	return connections.edit(func(records map[string]connectionRecord) error {
+		record.Disabled = records[connection.Alias].Disabled
+		records[connection.Alias] = record
+		return nil
+	})
 }
 
 func (c *Connections) SetSecretConnectionEnabled(alias string, enabled bool) error {
-	connections.mu.Lock()
-	defer connections.mu.Unlock()
-	records, err := connections.read()
-	if err != nil {
-		return err
-	}
-	record, found := records[alias]
-	if !found {
-		return unknownConnection(alias)
-	}
-	record.Disabled = !enabled
-	records[alias] = record
-	return connections.write(records)
+	return connections.edit(func(records map[string]connectionRecord) error {
+		record, found := records[alias]
+		if !found {
+			return unknownConnection(alias)
+		}
+		record.Disabled = !enabled
+		records[alias] = record
+		return nil
+	})
 }
 
 func (c *Connections) DeleteSecretConnection(alias string) error {
-	connections.mu.Lock()
-	defer connections.mu.Unlock()
-	records, err := connections.read()
-	if err != nil {
+	record, found, err := connections.find(alias)
+	if err != nil || !found {
 		return err
-	}
-	record, found := records[alias]
-	if !found {
-		return nil
 	}
 	for field := range secrets.SecretFields(record.Kind) {
 		if err := c.vault.Remove(credentialKey(alias, field)); err != nil {
 			return err
 		}
 	}
-	delete(records, alias)
-	return connections.write(records)
+	return connections.edit(func(records map[string]connectionRecord) error {
+		delete(records, alias)
+		return nil
+	})
 }
 
 func (c *Connections) resolveReference(reference secrets.Ref) (string, error) {
@@ -259,12 +271,16 @@ func (c *Connections) TestSecretReference(reference secrets.Ref) (int, error) {
 }
 
 func Forget(vault *secretstore.Store) error {
-	connections.mu.Lock()
-	defer connections.mu.Unlock()
-	if err := appdata.RemoveIfPresent(connections.path); err != nil {
+	if err := connections.forget(); err != nil {
 		return err
 	}
 	return vault.Wipe()
+}
+
+func (b *connectionBook) forget() error {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return appdata.RemoveIfPresent(b.path)
 }
 
 type Connections struct {

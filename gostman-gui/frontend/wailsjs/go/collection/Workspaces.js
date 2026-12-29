@@ -50,6 +50,10 @@ export function SaveCollectionToFolder(arg1) {
   return window['go']['collection']['Workspaces']['SaveCollectionToFolder'](arg1);
 }
 
+export function TakeNotice() {
+  return window['go']['collection']['Workspaces']['TakeNotice']();
+}
+
 export function TrustWorkspace() {
   return window['go']['collection']['Workspaces']['TrustWorkspace']();
 }

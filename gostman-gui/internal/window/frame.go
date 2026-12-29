@@ -10,7 +10,6 @@ import (
 )
 
 const (
-	windowFrameFile    = "window-frame"
 	systemFrameSetting = "system"
 	customFrameSetting = "custom"
 )
@@ -22,7 +21,7 @@ type WindowFrame struct {
 }
 
 func windowFramePath() string {
-	return filepath.Join(appdata.Dir, windowFrameFile)
+	return filepath.Join(appdata.Dir, appdata.WindowFrameFile)
 }
 
 func titleBarIsAdjustable() bool {

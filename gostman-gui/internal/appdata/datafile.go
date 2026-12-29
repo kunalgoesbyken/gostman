@@ -52,11 +52,6 @@ func WriteEmpty() error {
 	return writeStored(storedData{})
 }
 
-func Leftovers() []string {
-	damaged, _ := filepath.Glob(jsonfilePath + corruptSuffix + "-*")
-	return append(sectionFiles(), damaged...)
-}
-
 func withDefaultEnvironment(data SavedData) SavedData {
 	if len(data.Environments) == 0 {
 		variables := data.Variables

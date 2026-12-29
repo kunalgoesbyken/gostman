@@ -12,9 +12,8 @@ import (
 )
 
 const (
-	windowStateFile = "window-state.json"
-	defaultWidth    = 1280
-	defaultHeight   = 820
+	defaultWidth  = 1280
+	defaultHeight = 820
 )
 
 type windowState struct {
@@ -34,7 +33,7 @@ func windowStateOf(rect windowRect, maximised bool) windowState {
 }
 
 func windowStatePath() string {
-	return filepath.Join(appdata.Dir, windowStateFile)
+	return filepath.Join(appdata.Dir, appdata.WindowStateFile)
 }
 
 func loadWindowState() (windowState, bool) {

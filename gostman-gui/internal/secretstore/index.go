@@ -99,24 +99,26 @@ func (v *Store) Sweep(now time.Time) error {
 	pending := v.readPending()
 	index := v.readIndex()
 	removed := false
+	var failure error
 	for key, until := range pending {
 		if until > now.Unix() {
 			continue
 		}
 		if err := v.removeLocked(key); err != nil {
-			return err
+			failure = errors.Join(failure, err)
+			continue
 		}
 		delete(pending, key)
 		delete(index, key)
 		removed = true
 	}
 	if !removed {
-		return nil
+		return failure
 	}
 	if err := v.writeIndex(index); err != nil {
-		return err
+		return errors.Join(failure, err)
 	}
-	return v.writePending(pending)
+	return errors.Join(failure, v.writePending(pending))
 }
 
 func (v *Store) Holds(scope string) bool {

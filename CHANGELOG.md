@@ -71,6 +71,21 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - Git in a folder you have not trusted no longer runs commands that the repository defines for itself: filters, hooks, signature checks, sub-repositories or settings pulled in from other config files.
 - Git in an untrusted folder no longer fails on a repository whose filter is marked required, and it says so when it cannot check the folder's settings instead of running anyway.
 - Open pull request no longer crashes on a remote address such as github.com:org/repo@v2.git.
+- Updates are now installed only when Gostman really closes. Cancelling the quit (for example to keep unsaved work) no longer changes any file or leaves the update half done.
+- Updates now work when the install path or user name contains an apostrophe, including the curly one.
+- A downloaded update is checked against its signed checksums again when Gostman starts and right before it is installed, and the installer file that runs is the one that was checked. An update downloaded by an older version is downloaded again once.
+- A failed update of the command line no longer leaves a half-updated install, and updating no longer deletes an unrelated file named like the app with an .old ending.
+- Delete all data now removes everything in the app data folder except your window settings, including backups, agent hosts and monitor runs, and never follows a link out of the folder.
+- One damaged entry in history, cookies or other saved lists no longer empties the whole list, and a damaged copy is kept aside instead of being overwritten by the next one.
+- A damaged workspaces list is set aside with a notice instead of failing every time.
+- Monitor results can no longer be written outside the monitor folder, and only for workspaces you opened.
+- A keychain error while clearing an expired secret no longer makes Gostman forget it still has to be deleted, and saving a connection works even when the secrets file is damaged.
+- Saving a network or connection setting no longer freezes other network calls while a slow disk, share or keychain answers.
+- OpenAPI, diff and lint no longer read local files by path while an untrusted folder is open; files you pick yourself still work.
+- Saving an exported file now writes it in one step, so a crash cannot leave a half-written file.
+- Messages about a folder or saved data that could not be opened at start are no longer lost before you see them.
+- Delete all data also removes your monitors.
+- A link that imports a file uses the certificate authorities you added in Gostman.
 
 ### Changed
 

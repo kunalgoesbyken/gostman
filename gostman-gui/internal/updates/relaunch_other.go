@@ -24,7 +24,7 @@ func relaunchCommand(plan installPlan) []string {
 	return []string{plan.Target}
 }
 
-func relaunchAfterExit(plan installPlan, _ string) error {
+func relaunchAfterExit(plan installPlan, _ stagedUpdate) error {
 	args := append([]string{"-c", relaunchScript, relaunchName, strconv.Itoa(os.Getpid())}, relaunchCommand(plan)...)
 	command := exec.Command("/bin/sh", args...)
 	childproc.NoWindow(command)

@@ -15,6 +15,10 @@ const (
 	corruptSuffix = ".corrupt"
 	emptySection  = "[]"
 	nullSection   = "null"
+
+	setAsideNotice    = "The saved %s could not be read, so it was set aside as %s and Gostman started without it."
+	droppedNotice     = "%d saved entries of the %s could not be read and were left out."
+	droppedNoticeKept = "%d saved entries of the %s could not be read and were left out. The original file was kept as %s."
 )
 
 var (
@@ -50,10 +54,6 @@ func (s section) label() string {
 	return s.key + " file"
 }
 
-func (s section) files() []string {
-	return []string{s.path, s.path + corruptSuffix}
-}
-
 func (s section) read() []byte {
 	content, err := os.ReadFile(s.path)
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
@@ -63,10 +63,28 @@ func (s section) read() []byte {
 }
 
 func (s section) setAside() {
-	err := os.Rename(s.path, s.path+corruptSuffix)
-	if err != nil && !errors.Is(err, fs.ErrNotExist) {
-		log.Printf("the damaged %s was not set aside: %v", s.label(), err)
+	aside, err := SetAside(s.path)
+	if err != nil {
+		if !errors.Is(err, fs.ErrNotExist) {
+			log.Printf("the damaged %s was not set aside: %v", s.label(), err)
+		}
+		return
 	}
+	Announce(fmt.Sprintf(setAsideNotice, s.key, aside))
+}
+
+func (s section) reportDropped(dropped int, original []byte, fromFile bool) {
+	log.Printf("%d entries of the %s were not loaded", dropped, s.label())
+	if !fromFile {
+		Announce(fmt.Sprintf(droppedNotice, dropped, s.key))
+		return
+	}
+	aside, err := keepCopy(s.path, original)
+	if err != nil {
+		log.Printf("the original %s was not kept: %v", s.label(), err)
+		aside = s.path
+	}
+	Announce(fmt.Sprintf(droppedNoticeKept, dropped, s.key, aside))
 }
 
 func (s section) write(content []byte, durable bool) error {
@@ -84,14 +102,6 @@ func (s section) document() json.RawMessage {
 
 func noDocument(section) json.RawMessage {
 	return json.RawMessage(emptySection)
-}
-
-func sectionFiles() []string {
-	var files []string
-	for _, s := range sections {
-		files = append(files, s.files()...)
-	}
-	return files
 }
 
 type storedData struct {
@@ -157,13 +167,29 @@ func loadSection[T any](s section, stored storedData) []T {
 	if len(raw) == 0 {
 		return nil
 	}
-	var items []T
-	if err := json.Unmarshal(raw, &items); err != nil {
+	var elements []json.RawMessage
+	if err := json.Unmarshal(raw, &elements); err != nil {
 		log.Printf("the %s was not loaded: %v", s.label(), err)
 		if fromFile {
 			s.setAside()
 		}
 		return nil
+	}
+	if elements == nil {
+		return nil
+	}
+	items := make([]T, 0, len(elements))
+	dropped := 0
+	for _, element := range elements {
+		var item T
+		if json.Unmarshal(element, &item) != nil {
+			dropped++
+			continue
+		}
+		items = append(items, item)
+	}
+	if dropped > 0 {
+		s.reportDropped(dropped, raw, fromFile)
 	}
 	return items
 }

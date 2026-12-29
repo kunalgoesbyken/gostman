@@ -16,6 +16,9 @@ type Core struct {
 
 	noticeMu sync.Mutex
 	notice   string
+
+	quitMu        sync.Mutex
+	quitCancelled []func()
 }
 
 func New() *Core {
