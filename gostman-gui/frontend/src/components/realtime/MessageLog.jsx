@@ -1,8 +1,9 @@
 import { memo, useLayoutEffect, useRef } from "react"
-import { ArrowDown, ArrowUp, Copy, Info, Radio, TriangleAlert } from "lucide-react"
+import { ArrowDown, ArrowUp, Check, Copy, Info, Radio, TriangleAlert } from "lucide-react"
 import { IconButton } from "../ui/button"
 import { EmptyState } from "../ui/emptyState"
 import { Notice } from "../ui/panel"
+import { useClipboardCopy } from "../../hooks/useClipboardCopy"
 import { formatTime } from "../../lib/i18n/format"
 import { SOCKET_TEXT } from "../../lib/realtime/socketText"
 import { ENTRY_ERROR, ENTRY_INFO, ENTRY_RECEIVED, ENTRY_SENT, ENTRY_WARNING, LOG_LIMIT } from "../../lib/realtime/sessionLog"
@@ -31,7 +32,7 @@ const LogEntry = memo(function LogEntry({ entry }) {
   const { icon: Icon, label, tone } = ENTRY_VIEWS[entry.kind]
   const note = entryNote(entry)
   const isMessage = entry.kind === ENTRY_SENT || entry.kind === ENTRY_RECEIVED
-  const copy = () => navigator.clipboard.writeText(entry.text).catch(() => {})
+  const { copied, copy } = useClipboardCopy(entry.text)
 
   return (
     <li className="group grid grid-cols-[3.75rem_1rem_minmax(0,1fr)_1.5rem] items-start gap-2 border-b border-border px-3 py-1">
@@ -43,11 +44,11 @@ const LogEntry = memo(function LogEntry({ entry }) {
       </div>
       {isMessage && (
         <IconButton
-          label={SOCKET_TEXT.copy}
-          icon={Copy}
+          label={copied ? SOCKET_TEXT.copied : SOCKET_TEXT.copy}
+          icon={copied ? Check : Copy}
           size="icon-xs"
           onClick={copy}
-          className="opacity-0 focus-visible:opacity-100 group-hover:opacity-100"
+          className="opacity-0 focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
         />
       )}
     </li>

@@ -30,6 +30,7 @@
     "binary_other": "Binary, {{count}} bytes",
     "truncated": "Showing the first {{shown}} of {{total}} characters",
     "copy": "Copy message",
+    "copied": "Copied",
     "dropped": "Older entries dropped: {{dropped}}. The log keeps the latest {{limit}}.",
     "emptyTitle": "No messages yet",
     "emptyDescription": "Connect, then send a message or wait for the server.",
