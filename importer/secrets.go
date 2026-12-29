@@ -127,14 +127,14 @@ func RedactSecrets(collection workspace.Collection) (workspace.Collection, []str
 	for index, folder := range collection.Folders {
 		r.owner = folder.Name
 		folder.Settings = r.settings(folder.Settings)
-		folder.Variables = r.clear(folder.Variables)
-		folder.CollectionVariables = r.clear(folder.CollectionVariables)
+		folder.Variables = r.clear(folder.Variables, folder.CollectionVariablesMeta)
+		folder.CollectionVariables = r.clear(folder.CollectionVariables, folder.CollectionVariablesMeta)
 		redacted.Folders[index] = folder
 	}
 	r.owner = collectionOwner
 	redacted.Settings = r.settings(collection.Settings)
 	redacted.Environments = r.environments(collection.Environments)
-	redacted.Variables = r.clear(collection.Variables)
+	redacted.Variables = r.clear(collection.Variables, collection.VariablesMeta)
 	return redacted, r.names, r.blanked, r.unchecked
 }
 
@@ -414,7 +414,7 @@ func (r *redactor) query(address string) string {
 func (r *redactor) environments(environments []workspace.Environment) []workspace.Environment {
 	cleared := make([]workspace.Environment, len(environments))
 	for index, environment := range environments {
-		environment.Variables = r.clear(environment.Variables)
+		environment.Variables = r.clear(environment.Variables, environment.Meta)
 		cleared[index] = r.withPlaceholders(environment)
 	}
 	if len(environments) == 0 && len(r.names) > 0 {
@@ -435,14 +435,15 @@ func (r *redactor) withPlaceholders(environment workspace.Environment) workspace
 	return environment
 }
 
-func (r *redactor) clear(source string) string {
+func (r *redactor) clear(source, meta string) string {
 	var values map[string]any
 	if strings.TrimSpace(source) == "" || json.Unmarshal([]byte(source), &values) != nil {
 		return source
 	}
+	marked, unreadable := markedSecretNames(source, meta)
 	changed := false
 	for _, name := range jsonvalue.SortedKeys(values) {
-		if text, isText := values[name].(string); isText && text != "" && redact.IsSecretVariable(name, text) {
+		if isSecretValue(name, values[name], unreadable || marked[name]) {
 			values[name], changed = "", true
 			r.blanked = appendUnique(r.blanked, name)
 		}
@@ -455,4 +456,21 @@ func (r *redactor) clear(source string) string {
 		return source
 	}
 	return string(encoded)
+}
+
+func markedSecretNames(variables, meta string) (map[string]bool, bool) {
+	_, removed, err := workspace.WithoutSecretVariables(variables, meta)
+	marked := make(map[string]bool, len(removed))
+	for _, name := range removed {
+		marked[name] = true
+	}
+	return marked, err != nil
+}
+
+func isSecretValue(name string, value any, marked bool) bool {
+	text, isText := value.(string)
+	if marked {
+		return value != nil && (!isText || (text != "" && !isPlaceholder(text)))
+	}
+	return isText && text != "" && redact.IsSecretVariable(name, text)
 }
