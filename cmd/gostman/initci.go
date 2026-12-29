@@ -38,7 +38,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: kunalgoesbyken/gostman@main
         with:
-          collection: %[1]s
+          collection: "%[1]s"
           reporter: junit
           output: report.xml
           comment: true
@@ -54,7 +54,7 @@ jobs:
     - apk add --no-cache curl
     - ` + installSteps + `
   script:
-    - ./gostman run %[1]s --reporter junit --output report.xml
+    - ./gostman run "%[1]s" --reporter junit --output report.xml
   artifacts:
     when: always
     reports:
@@ -69,7 +69,7 @@ pool:
 steps:
   - script: ` + installSteps + `
     displayName: Install Gostman
-  - script: ./gostman run %[1]s --reporter junit --output report.xml
+  - script: ./gostman run "%[1]s" --reporter junit --output report.xml
     displayName: Run collection
   - task: PublishTestResults@2
     condition: always()
@@ -90,7 +90,7 @@ jobs:
           command: ` + installSteps + `
       - run:
           name: Run collection
-          command: ./gostman run %[1]s --reporter junit --output test-results/gostman/report.xml
+          command: ./gostman run "%[1]s" --reporter junit --output test-results/gostman/report.xml
       - store_test_results:
           path: test-results
 
@@ -108,7 +108,7 @@ pipelines:
         script:
           - apk add --no-cache curl
           - ` + installSteps + `
-          - ./gostman run %[1]s --reporter junit --output test-results/report.xml
+          - ./gostman run "%[1]s" --reporter junit --output test-results/report.xml
 `},
 }
 
