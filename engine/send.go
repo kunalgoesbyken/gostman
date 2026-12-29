@@ -119,17 +119,17 @@ func (s *exchangeSetup) perform(ctx context.Context, limit int64) Response {
 	}
 	defer incoming.Body.Close()
 	if s.lean {
-		return drain(ctx, incoming, limit)
+		return drain(ctx, incoming)
 	}
 	return collect(ctx, incoming, s.cookies, limit, s.live)
 }
 
-func drain(ctx context.Context, incoming *http.Response, limit int64) Response {
-	counted, err := io.Copy(io.Discard, io.LimitReader(incoming.Body, limit+1))
+func drain(ctx context.Context, incoming *http.Response) Response {
+	counted, err := io.Copy(io.Discard, incoming.Body)
 	if err != nil {
 		return classify(ctx, err)
 	}
-	return Response{Status: incoming.Status, StatusCode: incoming.StatusCode, Size: min(counted, limit)}
+	return Response{Status: incoming.Status, StatusCode: incoming.StatusCode, Size: counted}
 }
 
 func setupFailure(err error) Response {
@@ -154,7 +154,7 @@ func collect(ctx context.Context, incoming *http.Response, cookies *cookieLog, l
 	response.Size = int64(len(body))
 	response.Truncated = truncated
 	response.ContentType = MediaType(incoming.Header.Get(HeaderContentType), body)
-	response.Body, response.BodyEncoding = EncodeBody(body, truncated || err != nil)
+	response.setBody(body, incoming.Header.Get(HeaderContentType), truncated || err != nil)
 	if err != nil {
 		response.Failed = true
 		response.Incomplete = incompleteBody(ctx, incoming, cookies.now, err, received)
@@ -243,7 +243,7 @@ func newExchange(ctx context.Context, r Request, policy Policy, timeline *record
 	client := &http.Client{
 		Jar:           newJar(sentCookies(r), cookies.now),
 		Transport:     authRoute(r, outgoing.URL, policy, timeline.wrap(policy.simulatedRoute(r.Options, profile, current, use))),
-		CheckRedirect: RedirectPolicy(r.Options.NoFollowRedirects, cookies.record),
+		CheckRedirect: redirectPolicy(r.Options.NoFollowRedirects, cookies.record, prepared.credential),
 	}
 	setup := &exchangeSetup{request: outgoing, client: client, cookies: cookies, unresolved: prepared.Unresolved, simulation: current, proxy: use, lean: timeline == nil}
 	if timeline != nil {
@@ -273,6 +273,10 @@ func sentBodyWithin(body []byte, contentType string, limit int) *SentBody {
 }
 
 func RedirectPolicy(noFollow bool, observe func(*http.Response)) func(next *http.Request, via []*http.Request) error {
+	return redirectPolicy(noFollow, observe, "")
+}
+
+func redirectPolicy(noFollow bool, observe func(*http.Response), credential string) func(next *http.Request, via []*http.Request) error {
 	return func(next *http.Request, via []*http.Request) error {
 		if noFollow {
 			return http.ErrUseLastResponse
@@ -281,7 +285,7 @@ func RedirectPolicy(noFollow bool, observe func(*http.Response)) func(next *http
 			return locales.Errorf(locales.EngineRequestRedirects, locales.Params{"count": maxRedirects})
 		}
 		if originOf(next.URL) != originOf(via[0].URL) {
-			dropCredentials(next.Header)
+			dropCredentials(next.Header, credential)
 		}
 		if observe != nil {
 			observe(next.Response)
@@ -290,7 +294,10 @@ func RedirectPolicy(noFollow bool, observe func(*http.Response)) func(next *http
 	}
 }
 
-func dropCredentials(header http.Header) {
+func dropCredentials(header http.Header, credential string) {
+	if credential != "" {
+		header.Del(credential)
+	}
 	for name := range header {
 		if redact.IsSensitiveName(name) {
 			header.Del(name)

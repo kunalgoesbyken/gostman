@@ -132,8 +132,9 @@ type Prepared struct {
 	Proxy       *PreparedProxy `json:"proxy,omitempty"`
 	Unresolved  []string       `json:"unresolved,omitempty"`
 
-	body   []byte
-	stream *bodyStream
+	body       []byte
+	stream     *bodyStream
+	credential string
 }
 
 const (
@@ -162,6 +163,8 @@ type Response struct {
 	Cookies      []CookieInfo   `json:"cookies"`
 	Body         string         `json:"body"`
 	BodyEncoding string         `json:"bodyEncoding"`
+	Charset      string         `json:"charset,omitempty"`
+	Original     string         `json:"original,omitempty"`
 	ContentType  string         `json:"contentType"`
 	Size         int64          `json:"size"`
 	DurationMs   int64          `json:"durationMs"`

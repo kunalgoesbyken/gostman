@@ -7,6 +7,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"math"
 	"net/http"
 	"net/url"
 	"strings"
@@ -34,6 +35,8 @@ const (
 	responseTypeCode    = "code"
 	responseTypeToken   = "token"
 	randomTokenBytes    = 32
+
+	longestExpirySeconds = float64(math.MaxInt64 / int64(time.Second))
 )
 
 type Authorization struct {
@@ -261,7 +264,7 @@ func expiryAt(now time.Time, expiresIn json.Number) int64 {
 	if err != nil || seconds <= 0 {
 		return 0
 	}
-	return now.Add(time.Duration(seconds * float64(time.Second))).UnixMilli()
+	return now.Add(time.Duration(min(seconds, longestExpirySeconds) * float64(time.Second))).UnixMilli()
 }
 
 func decodeTokenPayload(body string) tokenPayload {

@@ -37,7 +37,7 @@ export const historyCallOf = (response, at, kept) => (
 function keptRecordOf(response, request, limits) {
   const kept = omit(response, 'sent', 'timeline')
   const bodyOmitted = (kept.body || '').length > limits.bodyBytes
-  return { request: { ...request, examples: '' }, response: bodyOmitted ? { ...kept, body: '' } : kept, bodyOmitted }
+  return { request: { ...request, examples: '' }, response: bodyOmitted ? { ...omit(kept, 'original'), body: '' } : kept, bodyOmitted }
 }
 
 export function createKeptResponses(backend, heldIds) {

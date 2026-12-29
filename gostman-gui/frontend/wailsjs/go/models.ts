@@ -2617,6 +2617,8 @@ export namespace engine {
 	    cookies: CookieInfo[];
 	    body: string;
 	    bodyEncoding: string;
+	    charset?: string;
+	    original?: string;
 	    contentType: string;
 	    size: number;
 	    durationMs: number;
@@ -2649,6 +2651,8 @@ export namespace engine {
 	        this.cookies = this.convertValues(source["cookies"], CookieInfo);
 	        this.body = source["body"];
 	        this.bodyEncoding = source["bodyEncoding"];
+	        this.charset = source["charset"];
+	        this.original = source["original"];
 	        this.contentType = source["contentType"];
 	        this.size = source["size"];
 	        this.durationMs = source["durationMs"];

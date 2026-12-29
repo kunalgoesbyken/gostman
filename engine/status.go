@@ -1,8 +1,8 @@
 package engine
 
-const (
-	LowestStatus  = 100
-	HighestStatus = 599
+var (
+	LowestStatus  = limits.LowestStatus
+	HighestStatus = limits.HighestStatus
 )
 
 func IsValidStatus(status int) bool {

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"crypto"
 	"crypto/ecdsa"
+	"crypto/elliptic"
 	"crypto/hmac"
 	"crypto/rand"
 	"crypto/rsa"
@@ -75,6 +76,12 @@ const (
 type jwtAlgorithm struct {
 	family jwtFamily
 	hash   crypto.Hash
+}
+
+var jwtCurves = map[crypto.Hash]elliptic.Curve{
+	crypto.SHA256: elliptic.P256(),
+	crypto.SHA384: elliptic.P384(),
+	crypto.SHA512: elliptic.P521(),
 }
 
 var jwtAlgorithms = map[string]jwtAlgorithm{
@@ -289,6 +296,9 @@ func jwtSignature(algorithm jwtAlgorithm, input string, secret []byte, privateKe
 		ecKey, ok := key.(*ecdsa.PrivateKey)
 		if !ok {
 			return nil, fmt.Errorf("ES algorithms need an EC private key")
+		}
+		if curve := jwtCurves[algorithm.hash]; ecKey.Curve != curve {
+			return nil, fmt.Errorf("ES%d needs a %s key, not %s", algorithm.hash.Size()*8, curve.Params().Name, ecKey.Curve.Params().Name)
 		}
 		r, s, err := ecdsa.Sign(rand.Reader, ecKey, digest)
 		if err != nil {

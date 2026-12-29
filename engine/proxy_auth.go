@@ -43,10 +43,10 @@ func (basicSession) Reply([]string) (string, error) { return "", nil }
 
 func (basicSession) Close() {}
 
-func (n *Network) proxyAuth(use *ProxyUse, plan *proxyPlan, via *url.URL) (proxyAuthSession, error) {
+func (n *Network) proxyAuth(ctx context.Context, use *ProxyUse, plan *proxyPlan, via *url.URL) (proxyAuthSession, error) {
 	switch {
 	case plan.auth == ProxyAuthNegotiate:
-		return newNegotiateSession(use, plan.user, via)
+		return newNegotiateSession(ctx, use, plan.user, via)
 	case plan.auth == ProxyAuthNTLM:
 		return newNTLMSession(plan.user), nil
 	case via.User != nil:
@@ -96,7 +96,7 @@ func signInMessage(via *url.URL, chosen string, offered []string) locales.Messag
 func (n *Network) connectVia(ctx context.Context, conn net.Conn, via *url.URL, address string) (net.Conn, error) {
 	use := proxyUseOf(ctx)
 	plan, _ := n.chosen(use)
-	session, err := n.proxyAuth(use, plan, via)
+	session, err := n.proxyAuth(ctx, use, plan, via)
 	if err != nil {
 		return nil, err
 	}
@@ -140,7 +140,7 @@ func (n *Network) signedIn(key transportKey, use *ProxyUse, plan *proxyPlan, req
 	if verdict.via == nil || !proxySignsIn(verdict.via) {
 		return n.transport(key).RoundTrip(request)
 	}
-	session, err := n.proxyAuth(use, plan, verdict.via)
+	session, err := n.proxyAuth(request.Context(), use, plan, verdict.via)
 	if err != nil {
 		return nil, err
 	}

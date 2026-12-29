@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 
 	"github.com/kunalgoesbyken/gostman/engine/shell"
@@ -119,9 +120,19 @@ var curlOtherSwitches = wordSet(`
 	--trace-time --use-ascii --verbose --version --xattr
 `)
 
+var curlNotImported = wordSet(`
+	-k --insecure --resolve --connect-to --cacert --capath -E --cert --cert-type --key --key-type --pass
+	--unix-socket -T --upload-file --max-redirs
+`)
+
 type curlOption struct {
 	kind       string
 	takesValue bool
+}
+
+type CurlRead struct {
+	Request Request
+	Notices []locales.Message
 }
 
 type curlCommand struct {
@@ -135,6 +146,7 @@ type curlCommand struct {
 	globoff   bool
 	scheme    string
 	proxy     curlProxy
+	skipped   []string
 }
 
 var curlGlobEscapes = strings.NewReplacer(`\[`, "[", `\]`, "]", `\{`, "{", `\}`, "}")
@@ -153,17 +165,22 @@ func wordSet(text string) map[string]bool {
 }
 
 func ParseCurl(command string) (Request, error) {
+	read, err := ReadCurl(command)
+	return read.Request, err
+}
+
+func ReadCurl(command string) (CurlRead, error) {
 	tokens, err := splitCommand(command)
 	if err != nil {
-		return Request{}, err
+		return CurlRead{}, err
 	}
 	return parseCurlTokens(tokens)
 }
 
-func parseCurlTokens(tokens []string) (Request, error) {
+func parseCurlTokens(tokens []string) (CurlRead, error) {
 	tokens = withoutPrompt(tokens)
 	if len(tokens) == 0 || !isCurlProgram(tokens[0]) {
-		return Request{}, locales.Errorf(locales.EngineCurlNotCurl, nil)
+		return CurlRead{}, locales.Errorf(locales.EngineCurlNotCurl, nil)
 	}
 
 	parsed := &curlCommand{}
@@ -182,13 +199,13 @@ func parseCurlTokens(tokens []string) (Request, error) {
 		default:
 			i, unknown, err = parsed.readOption(tokens, i)
 			if err != nil {
-				return Request{}, err
+				return CurlRead{}, err
 			}
 		}
 	}
 	if parsed.request.URL == "" {
 		if parsed.request.URL, err = chooseCurlURL(words); err != nil {
-			return Request{}, err
+			return CurlRead{}, err
 		}
 	}
 	return parsed.build()
@@ -227,6 +244,7 @@ func (c *curlCommand) readOption(tokens []string, i int) (int, string, error) {
 	for offset, char := range bundle {
 		name := curlShortFlag + string(char)
 		option, known := lookupCurlOption(name)
+		c.noteNotImported(name)
 		switch {
 		case !known:
 			unknown = token
@@ -246,6 +264,7 @@ func (c *curlCommand) readOption(tokens []string, i int) (int, string, error) {
 func (c *curlCommand) readLongOption(tokens []string, i int) (int, string, error) {
 	name, value, attached := strings.Cut(tokens[i], "=")
 	option, known := lookupCurlOption(name)
+	c.noteNotImported(name)
 	switch {
 	case !known && attached:
 		return i, "", nil
@@ -259,6 +278,12 @@ func (c *curlCommand) readLongOption(tokens []string, i int) (int, string, error
 		return i, "", nil
 	}
 	return c.takeNext(tokens, i, name, option)
+}
+
+func (c *curlCommand) noteNotImported(name string) {
+	if curlNotImported[name] && !slices.Contains(c.skipped, name) {
+		c.skipped = append(c.skipped, name)
+	}
 }
 
 func (c *curlCommand) takeNext(tokens []string, i int, name string, option curlOption) (int, string, error) {
@@ -379,10 +404,10 @@ func (c *curlCommand) header(name string) string {
 	return ""
 }
 
-func (c *curlCommand) build() (Request, error) {
+func (c *curlCommand) build() (CurlRead, error) {
 	request := c.request
 	if request.URL == "" {
-		return Request{}, locales.Errorf(locales.EngineCurlNoUrl, nil)
+		return CurlRead{}, locales.Errorf(locales.EngineCurlNoUrl, nil)
 	}
 
 	if !c.globoff {
@@ -406,7 +431,14 @@ func (c *curlCommand) build() (Request, error) {
 	request.Auth = c.userAuth(request.Auth)
 	request.Options.Proxy = c.proxy.setting()
 	request.Headers = encodeRows(c.headers)
-	return request, nil
+	return CurlRead{Request: request, Notices: c.notices()}, nil
+}
+
+func (c *curlCommand) notices() []locales.Message {
+	if len(c.skipped) == 0 {
+		return nil
+	}
+	return []locales.Message{locales.New(locales.EngineCurlNotImported, locales.Params{"options": locales.Unit(c.skipped)})}
 }
 
 func (c *curlCommand) userAuth(auth Auth) Auth {

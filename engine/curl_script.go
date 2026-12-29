@@ -36,6 +36,7 @@ func loadCommandWrappers() map[string][]string {
 type CurlScriptEntry struct {
 	Name     string
 	Request  Request
+	Notices  []locales.Message
 	Err      error
 	Position int
 }
@@ -138,7 +139,9 @@ func curlEntry(command shell.Command, words []string, nested bool) (CurlScriptEn
 	curl := len(words) > 0 && isCurlProgram(words[0])
 	switch {
 	case curl && !nested && !command.Unclosed:
-		entry.Request, entry.Err = parseCurlTokens(command.WithStdin(words))
+		var read CurlRead
+		read, entry.Err = parseCurlTokens(command.WithStdin(words))
+		entry.Request, entry.Notices = read.Request, read.Notices
 	case curl || containsCurl(command.Tokens, words):
 		entry.Err = locales.Errorf(locales.EngineCurlNested, nil)
 		if command.Unclosed {

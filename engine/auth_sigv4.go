@@ -120,7 +120,11 @@ func canonicalSigV4Headers(headers []pair, host string) (string, string) {
 	for _, header := range headers {
 		name := strings.ToLower(header.key)
 		if name == "content-type" || name == "content-md5" || strings.HasPrefix(name, sigV4HeaderPrefix) {
-			values[name] = collapseSpaces(header.value)
+			value := collapseSpaces(header.value)
+			if earlier, repeated := values[name]; repeated {
+				value = earlier + "," + value
+			}
+			values[name] = value
 		}
 	}
 	names := make([]string, 0, len(values))

@@ -36,6 +36,7 @@ type CurlSpec struct {
 	Proxy             *PreparedProxy
 	Negotiate         bool
 	NoFollowRedirects bool
+	InsecureTLS       bool
 	MaxTimeSeconds    *int
 	Globoff           bool
 	Extra             []string
@@ -76,6 +77,7 @@ func (p Prepared) CurlSpec(options Options) CurlSpec {
 		Proxy:             p.Proxy,
 		Negotiate:         p.Negotiate,
 		NoFollowRedirects: options.NoFollowRedirects,
+		InsecureTLS:       options.InsecureTLS,
 		Globoff:           CurlGlobs(p.URL),
 	}
 	if seconds, set := CurlMaxTime(options); set {
@@ -96,6 +98,9 @@ func (s CurlSpec) Lines() []string {
 	first := "curl" + s.methodFlag(quote)
 	if !s.NoFollowRedirects {
 		first += " -L"
+	}
+	if s.InsecureTLS {
+		first += " -k"
 	}
 	if s.MaxTimeSeconds != nil {
 		first += fmt.Sprintf(" --max-time %d", *s.MaxTimeSeconds)

@@ -160,7 +160,7 @@ func (l Limits) orDefaults() Limits {
 func (r *Record) Fit(limits Limits) {
 	r.Response.Sent, r.Response.Request, r.Response.Timeline = nil, nil, nil
 	if int64(len(r.Response.Body)) > limits.orDefaults().BodyBytes {
-		r.Response.Body, r.BodyOmitted = "", true
+		r.Response.Body, r.Response.Original, r.BodyOmitted = "", "", true
 	}
 }
 

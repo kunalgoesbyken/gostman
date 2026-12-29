@@ -117,6 +117,7 @@ func trimmed(response engine.Response) engine.Response {
 		response.Body, response.Truncated = response.Body[:keptBodyBytes], true
 	}
 	response.Cookies, response.Request, response.Timeline = nil, nil, nil
+	response.Original = ""
 	return response
 }
 

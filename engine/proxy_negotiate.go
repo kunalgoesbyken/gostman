@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"context"
 	"encoding/base64"
 	"net/url"
 
@@ -11,7 +12,7 @@ type negotiateSession struct {
 	session KerberosSession
 }
 
-func newNegotiateSession(use *ProxyUse, user *url.Userinfo, via *url.URL) (proxyAuthSession, error) {
+func newNegotiateSession(ctx context.Context, use *ProxyUse, user *url.Userinfo, via *url.URL) (proxyAuthSession, error) {
 	provider := use.kerberos()
 	if provider == nil {
 		return nil, use.kerberosRefusal()
@@ -20,7 +21,7 @@ func newNegotiateSession(use *ProxyUse, user *url.Userinfo, via *url.URL) (proxy
 	if err != nil {
 		return nil, err
 	}
-	session, err := provider(proxyKerberosSpec(spn, user))
+	session, err := openKerberos(ctx, provider, proxyKerberosSpec(spn, user))
 	if err != nil {
 		return nil, negotiateCause(err)
 	}
