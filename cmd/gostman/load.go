@@ -40,8 +40,7 @@ type loading struct {
 
 func parseLoading(arguments []string) (loading, error) {
 	parsed := loading{}
-	flags := flag.NewFlagSet("load", flag.ContinueOnError)
-	flags.SetOutput(io.Discard)
+	flags := newFlagSet("load")
 	parsed.register(flags)
 	flags.StringVar(&parsed.request, "request", "", "")
 	flags.StringVar(&parsed.workspace, "workspace", "", "")

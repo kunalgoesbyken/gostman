@@ -177,7 +177,7 @@ The parts of `pm.request.url` (`protocol`, `host`, `port`, `path`, `hash`, `getP
 | `--ssl-extra-ca-certs ca.pem` | `--cacert ca.pem`, added to the system certificates |
 | `-r cli,junit --reporter-junit-export report.xml` | `--reporter text --reporter junit:report.xml`, also `json` and `html`, repeatable |
 | `--working-dir files` | `--allow-files`, which reads `{{$file(path)}}` relative to the collection folder |
-| `--color off` | Set `NO_COLOR` |
+| `--color off` | `--no-color` (or `--color never`; `NO_COLOR` works too) |
 
 `--timeout` (the limit for the whole run), `--suppress-exit-code`, `--ignore-redirects`, `--cookie-jar`, `--export-environment`, `--export-globals` and `--export-collection` have no `gostman run` flag, and reporters cannot be added as plugins. Gostman adds `--parallel`, `--only`, `--tags`, `--redact`, `--contract` and `--secrets`; every flag is in [Command line](cli.md).
 

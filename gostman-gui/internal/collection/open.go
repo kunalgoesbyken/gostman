@@ -76,6 +76,9 @@ func Reopen(path string) (*workspace.Workspace, error) {
 	if err == nil && state == workspace.Missing {
 		return nil, errors.New(missingFolder)
 	}
+	if err == nil && state != workspace.Existing {
+		return nil, errors.New(notWorkspace)
+	}
 	return workspace.Open(path)
 }
 

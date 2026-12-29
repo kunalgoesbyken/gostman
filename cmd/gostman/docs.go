@@ -4,7 +4,6 @@ import (
 	_ "embed"
 	"encoding/base64"
 	"errors"
-	"flag"
 	"fmt"
 	"io"
 	"net/url"
@@ -88,8 +87,7 @@ func logoData(path string) (string, error) {
 
 func parseDocumenting(arguments []string) (documenting, error) {
 	var parsed documenting
-	flags := flag.NewFlagSet("docs", flag.ContinueOnError)
-	flags.SetOutput(io.Discard)
+	flags := newFlagSet("docs")
 	flags.StringVar(&parsed.output, "output", "", "")
 	flags.StringVar(&parsed.output, "out", "", "")
 	flags.StringVar(&parsed.options.Title, "title", "", "")

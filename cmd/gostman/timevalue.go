@@ -79,8 +79,12 @@ func (t *timeoutFlag) Set(value string) error {
 	if err != nil {
 		return errors.New(err.Error() + ", or " + noTimeoutWord)
 	}
-	*t = timeoutFlag((parsed + time.Millisecond - 1) / time.Millisecond)
+	*t = timeoutFlag(wholeMilliseconds(parsed))
 	return nil
+}
+
+func wholeMilliseconds(span time.Duration) int {
+	return int((span + time.Millisecond - 1) / time.Millisecond)
 }
 
 func (t timeoutFlag) duration() time.Duration {

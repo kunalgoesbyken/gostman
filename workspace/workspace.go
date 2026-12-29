@@ -11,6 +11,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"syscall"
 
 	"gopkg.in/yaml.v3"
 )
@@ -34,8 +35,7 @@ const (
 )
 
 var (
-	ErrNotEmpty    = errors.New("the folder already contains files")
-	ErrNoWorkspace = errors.New("the folder is not a Gostman workspace")
+	ErrNotEmpty = errors.New("the folder already contains files")
 
 	ErrUnreachable = errors.New("the workspace folder cannot be reached")
 )
@@ -149,6 +149,17 @@ func IsWorkspace(path string) bool {
 	return err == nil && state == Existing
 }
 
+func NotWorkspace(root string) error {
+	info, err := os.Stat(root)
+	if errors.Is(err, fs.ErrNotExist) {
+		return fmt.Errorf("%s does not exist", root)
+	}
+	if err == nil && !info.IsDir() {
+		return fmt.Errorf("%s is a file, not a Gostman workspace folder", root)
+	}
+	return fmt.Errorf("%s is not a Gostman workspace: it has no %s", root, ManifestName)
+}
+
 func hasManifest(directory string) bool {
 	manifest, err := os.Lstat(filepath.Join(directory, ManifestName))
 	return err == nil && manifest.Mode().IsRegular()
@@ -215,8 +226,8 @@ func Open(root string) (*Workspace, error) {
 	}
 	workspace := &Workspace{disk: disk{root: absolute}}
 	manifest, err := workspace.disk.read(ManifestName)
-	if errors.Is(err, fs.ErrNotExist) {
-		return nil, ErrNoWorkspace
+	if errors.Is(err, fs.ErrNotExist) || errors.Is(err, syscall.ENOTDIR) {
+		return nil, NotWorkspace(root)
 	}
 	if err != nil {
 		return nil, err

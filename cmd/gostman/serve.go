@@ -1,7 +1,6 @@
 package main
 
 import (
-	"flag"
 	"fmt"
 	"io"
 	"net"
@@ -204,8 +203,7 @@ func serveWebApp(root *os.Root, addr string, hosts []string, allowPrivate bool, 
 }
 
 func serveCommand(arguments []string, stdout, stderr *os.File) int {
-	flags := flag.NewFlagSet("serve", flag.ContinueOnError)
-	flags.SetOutput(io.Discard)
+	flags := newFlagSet("serve")
 	dir := flags.String("dir", "", "")
 	addr := flags.String("addr", serveDefaultAddr, "")
 	allowPrivate := flags.Bool("allow-private", false, "")

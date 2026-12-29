@@ -3,16 +3,16 @@ package report
 import "os"
 
 const (
-	noColorVariable    = "NO_COLOR"
-	forceColorVariable = "FORCE_COLOR"
+	NoColorVariable    = "NO_COLOR"
+	ForceColorVariable = "FORCE_COLOR"
 )
 
 func SupportsColor(file *os.File) bool {
 	accepted := acceptsEscapes(file)
-	if os.Getenv(noColorVariable) != "" {
+	if os.Getenv(NoColorVariable) != "" {
 		return false
 	}
-	switch os.Getenv(forceColorVariable) {
+	switch os.Getenv(ForceColorVariable) {
 	case "", "0", "false":
 		return accepted
 	default:

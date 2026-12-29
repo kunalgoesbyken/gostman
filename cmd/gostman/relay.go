@@ -1,7 +1,6 @@
 package main
 
 import (
-	"flag"
 	"fmt"
 	"io"
 	"net"
@@ -155,8 +154,7 @@ func serveServerUntilInterrupted(listener net.Listener, server *http.Server) err
 }
 
 func relayCommand(arguments []string, stdout, stderr *os.File) int {
-	flags := flag.NewFlagSet("relay", flag.ContinueOnError)
-	flags.SetOutput(io.Discard)
+	flags := newFlagSet("relay")
 	port := flags.Int("port", 0, "")
 	var origins []string
 	flags.Var(repeated(&origins, missingOrigin), "origin", "")

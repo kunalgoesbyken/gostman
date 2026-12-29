@@ -78,8 +78,7 @@ func exportFlags(flags *flag.FlagSet, parsed *transfer) {
 
 func parseTransfer(name string, arguments []string, defaultFormat string, register func(*flag.FlagSet, *transfer)) (transfer, error) {
 	parsed := transfer{}
-	flags := flag.NewFlagSet(name, flag.ContinueOnError)
-	flags.SetOutput(io.Discard)
+	flags := newFlagSet(name)
 	flags.StringVar(&parsed.format, "format", defaultFormat, "")
 	flags.StringVar(&parsed.out, "out", "", "")
 	flags.StringVar(&parsed.out, "output", "", "")

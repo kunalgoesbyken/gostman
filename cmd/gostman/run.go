@@ -172,8 +172,7 @@ func parseInterspersed(flags *flag.FlagSet, arguments []string) ([]string, error
 func newRunFlags(name string) (*flag.FlagSet, *runFlags) {
 	state := &runFlags{parsed: invocation{command: name, options: runner.Options{Variables: map[string]string{}}}}
 	parsed := &state.parsed
-	flags := flag.NewFlagSet(name, flag.ContinueOnError)
-	flags.SetOutput(io.Discard)
+	flags := newFlagSet(name)
 	flags.StringVar(&parsed.options.Environment, "env", "", "")
 	flags.BoolVar(&parsed.options.AllowProtected, "allow-protected", false, "")
 	flags.StringVar(&parsed.options.Folder, "folder", "", "")

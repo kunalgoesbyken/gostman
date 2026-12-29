@@ -26,9 +26,12 @@ const (
 	programName    = "gostman"
 	flagParseError = "parse error"
 	usageHint      = `Run "gostman help" to see the commands and flags.`
+	commandHint    = `Run "gostman %s --help" for its flags, or "gostman help" for every command.`
 )
 
 var version = "dev"
+
+var invokedCommand string
 
 func currentVersion() string {
 	info, ok := debug.ReadBuildInfo()
@@ -47,8 +50,15 @@ func misuse(stderr io.Writer, message string) int {
 	if message == flag.ErrHelp.Error() {
 		return exitHelp
 	}
-	fmt.Fprintf(stderr, "%s: %s\n%s\n", programName, report.Printable(plainFlagMessage(message)), usageHint)
+	fmt.Fprintf(stderr, "%s: %s\n%s\n", programName, report.Printable(plainFlagMessage(message)), hintFor(invokedCommand))
 	return exitUsage
+}
+
+func hintFor(command string) string {
+	if !isCommand(command) {
+		return usageHint
+	}
+	return fmt.Sprintf(commandHint, command)
 }
 
 func plainFlagMessage(message string) string {
@@ -105,6 +115,7 @@ func dispatch(arguments []string, stdout, stderr *os.File) int {
 		fmt.Fprintln(stderr, commandList())
 		return misuse(stderr, "name a command")
 	}
+	invokedCommand = arguments[0]
 	code := route(arguments, stdout, stderr)
 	if code != exitHelp {
 		return code
@@ -169,10 +180,18 @@ func route(arguments []string, stdout, stderr *os.File) int {
 		}
 		return exitPassed
 	case "help", "--help", "-h":
-		fmt.Fprint(stdout, helpFor(strings.Join(arguments[1:min(len(arguments), 2)], "")))
+		topic := strings.Join(arguments[1:min(len(arguments), 2)], "")
+		if topic != "" && topic != "help" && !strings.HasPrefix(topic, "-") && !isCommand(topic) {
+			return unknownCommand(stderr, topic)
+		}
+		fmt.Fprint(stdout, helpFor(topic))
 		return exitPassed
 	default:
-		fmt.Fprintln(stderr, commandList())
-		return misuse(stderr, fmt.Sprintf("unknown command %q", arguments[0]))
+		return unknownCommand(stderr, arguments[0])
 	}
+}
+
+func unknownCommand(stderr io.Writer, name string) int {
+	fmt.Fprintln(stderr, commandList())
+	return misuse(stderr, fmt.Sprintf("unknown command %q", name))
 }

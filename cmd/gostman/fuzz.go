@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"flag"
 	"fmt"
 	"io"
 	"os"
@@ -39,8 +38,7 @@ type fuzzing struct {
 
 func parseFuzzing(arguments []string) (fuzzing, error) {
 	parsed := fuzzing{variables: map[string]string{}, notes: &unsentNotes{}}
-	flags := flag.NewFlagSet("fuzz", flag.ContinueOnError)
-	flags.SetOutput(io.Discard)
+	flags := newFlagSet("fuzz")
 	flags.StringVar(&parsed.baseURL, "base-url", "", "")
 	variableFlags(flags, parsed.variables)
 	flags.Var(repeated(&parsed.only, missingRequest), "only", "")

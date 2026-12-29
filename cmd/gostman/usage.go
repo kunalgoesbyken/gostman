@@ -63,12 +63,14 @@ run
                         and ask again when a value does not fit its type;
                         without a terminal, or with this flag, the
                         placeholder is left as written
-  --secrets             allow variables that reference a secret manager
+  --secrets, --allow-secret-managers
+                        allow variables that reference a secret manager
                         (Vault, AWS, Azure, Google Cloud, 1Password,
                         Bitwarden, Bitwarden Secrets Manager) to be read
                         with the credentials in the process environment; off
                         by default so that a collection you did not write
-                        cannot use them (also for send and mcp)
+                        cannot use them (also for send and mcp; the two
+                        names are the same flag)
   --secrets-env-file <file>
                         like --secrets, with the connection settings read from
                         KEY=value lines; the process environment wins
@@ -89,7 +91,7 @@ run
                         own or its folder's setting: fast3g, slow3g, latency,
                         flaky or offline; none turns simulation off. The report
                         timings include the added delay
-  --latency <ms>        custom conditions: delay added to every round trip
+  --latency <ms|time>   custom conditions: delay added to every round trip
                         (connect, TLS, request to first byte)
   --down <kbit/s>       custom conditions: download speed limit (0 = unlimited)
   --up <kbit/s>         custom conditions: upload speed limit (0 = unlimited)
@@ -283,9 +285,10 @@ flow
   --json                with list: print the flows as JSON
 
 history
-  Show the runs saved by --every and --record for a workspace folder (default:
-  the current folder) or export file: the latest runs, the pass rate, and for
-  each request how often it failed and its 50th and 95th percentile duration.
+  Show the run history: the runs saved by --every and --record for a workspace
+  folder (default: the current folder) or export file, with the latest runs,
+  the pass rate, and for each request how often it failed and its 50th and
+  95th percentile duration.
 
   --target <name>       only runs of this flow or --folder
   --limit <n>           only the last n runs (default: every saved run)
@@ -294,10 +297,12 @@ history
 send
   Send one request through the same pipeline. Stdout gets only the response
   body, or only the selected value with --select, so it can be piped; the JSON
-  summary and warnings go to stderr. With --json, stdout gets one JSON
-  document with the summary and the body. Secret values are replaced with
-  {{name}} in what is printed unless --reveal is given, as with run --redact;
-  other values such as base_url stay readable.
+  summary and warnings go to stderr; on a terminal the summary leaves out the
+  internal message codes. With --json, stdout gets one JSON document with the
+  summary and the body. A 4xx or 5xx answer is not a failure unless you pass
+  --fail. Secret values are replaced with {{name}} in what is printed unless
+  --reveal is given, as with run --redact; other values such as base_url stay
+  readable.
 
   <request>             id, name or Folder/Name of a saved request
   <METHOD> <url>        a request that is not saved
@@ -321,6 +326,9 @@ send
   --include-headers     include the response headers in the summary
   --keep-responses      keep the response for the desktop app, as for run
   --no-prompt           as for run: do not ask for {{?name}} values
+  --fail                exit 1 when the server answers 400 or higher, or a gRPC
+                        call does not end with OK (a request that got no
+                        response still exits 3)
   --json                print one JSON document: the summary with the body in
                         body.text and its encoding (utf8 or base64) in
                         body.encoding, and a timings object with the dnsMs,
@@ -519,7 +527,7 @@ relay
 serve
   Run your own copy of the Gostman web app: serves a build of the web app
   (npm run build:web writes it to gostman-gui/frontend/dist-web) and the
-  request proxy at /api/proxy that the hosted app uses. Browsers send their
+  relay at /api/proxy that the hosted app uses. Browsers send their
   requests through this server, so it reaches what the server reaches. Behind
   a reverse proxy, forward the Host header (with its port) as the browser sent
   it, or set X-Forwarded-Host to it.
@@ -537,11 +545,12 @@ serve
                         Responses are limited to 3 MB, requests to 30 seconds.
 
 scan
-  Look for credentials typed into a Gostman workspace folder or a Gostman,
-  Postman or other supported export: well-known token formats, random-looking
-  values in fields named like a credential, and literal passwords or tokens in
-  auth settings. Values that are {{variables}} or placeholders are ignored.
-  Findings show at most the first 4 characters of a value, never the value.
+  Look for secrets (passwords, tokens) typed into a Gostman workspace folder or
+  a Gostman, Postman or other supported export: well-known token formats,
+  random-looking values in fields named like a credential, and literal
+  passwords or tokens in auth settings. Values that are {{variables}} or
+  placeholders are ignored. Findings show at most the first 4 characters of a
+  value, never the value.
 
   --reporter <format>   text or json (default text); --json is the same as
                         --reporter json
@@ -667,12 +676,19 @@ export
                         and secret-named headers or variables become {{NAME}}
                         placeholders and re-import as empty variables
 
+Flags of every command:
+  --color <when>        auto (the default: colour on a terminal, unless
+                        NO_COLOR or FORCE_COLOR is set), always or never;
+                        always and never win over both variables. It affects
+                        the text report of run and the theme of tui
+  --no-color            the same as --color never
+
 Exit codes:
   0  every request and check passed; for a flow, it reached its end (scan,
      lint, load: no threshold reached)
   1  a check, a script or an MCP tool call failed, the run was interrupted, or
      the report or output could not be written (scan, lint, load: a threshold
-     was reached)
+     was reached; send --fail: the server answered with an error)
   2  the command or the input is wrong
   3  a request got no response: it could not be sent, the connection failed
      or timed out (run and send)

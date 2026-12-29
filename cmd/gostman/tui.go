@@ -2,9 +2,7 @@ package main
 
 import (
 	"errors"
-	"flag"
 	"fmt"
-	"io"
 	"os"
 	"path/filepath"
 
@@ -25,8 +23,7 @@ func isTerminal(file *os.File) bool {
 }
 
 func tuiCommand(arguments []string, stdout, stderr *os.File) int {
-	flags := flag.NewFlagSet("tui", flag.ContinueOnError)
-	flags.SetOutput(io.Discard)
+	flags := newFlagSet("tui")
 	environment := flags.String("env", "", "")
 	var files localAccess
 	var aws awsAccess

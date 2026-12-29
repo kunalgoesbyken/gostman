@@ -3,9 +3,7 @@ package main
 import (
 	"context"
 	"crypto/rand"
-	"flag"
 	"fmt"
-	"io"
 	"os"
 
 	"github.com/kunalgoesbyken/gostman/agent"
@@ -39,8 +37,7 @@ func parseServing(arguments []string) (serving, error) {
 	var timeout timeoutFlag
 	var envFile string
 	var exposed tagFlag
-	flags := flag.NewFlagSet("mcp", flag.ContinueOnError)
-	flags.SetOutput(io.Discard)
+	flags := newFlagSet("mcp")
 	flags.StringVar(&settings.Root, "workspace", currentFolder, "")
 	flags.StringVar(&settings.Environment, "env", "", "")
 	flags.BoolVar(&settings.AllowProtected, "allow-protected", false, "")
