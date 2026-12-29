@@ -232,6 +232,23 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - Export collection is also in the menu of top-level folders in a folder workspace.
 - An address on your own computer pasted into the Import box without http://, such as localhost:8080/openapi.json, is read over http, the same as in the request bar.
 - A short message in the corner no longer covers the Next button of the tour.
+- Unsaved tabs now show the name the request gets when you save it, for example GET /users, instead of all being called New request. A tab you renamed keeps its name.
+- The GraphQL query box no longer looks filled when it is empty. It shows a hint and a Use example button.
+- Switching the protocol now stops a send that is still running and clears the old response.
+- Cancelling a request shows a plain Request cancelled message with Try again, instead of a red error.
+- In the web app, TCP, UDP and NATS are marked (desktop) in the protocol list.
+- Commands such as Themes and colours, Languages, Backups and Vim keys open Preferences on the right section.
+- Messages like was saved no longer cover the quick tour, and the Get started button hides while the tour shows.
+- HTML preview: relative image paths, and images behind a base address, load from the right place after you choose Load remote images.
+- A crash in the sidebar, tab bar or a dialog now shows a small message with Try again and keeps the rest of the app and your unsaved edits.
+- Search in the sidebar (Ctrl+Shift+F) always goes to the sidebar search box.
+- HTML preview: after Load remote images, images in CSS, srcset, background attributes, SVG and video posters also load from the page's address, never from Gostman itself.
+- The tab shows the method once, and the heading above the address bar shows the name the tab has until you type your own.
+- A cancelled request that was stopped for a reason, such as a declined prompt, now shows that reason.
+- The protocol list is locked while a live gRPC stream is open, and a kept response no longer comes back under another protocol.
+- A dialog that crashes now has a Close button, and a crashed sidebar keeps its width and goes away when you close the sidebar.
+- A web address with a query such as ?next=/home no longer leaks the query into the tab name.
+- Lists such as the protocol and method list open on the first click when a long address is in the address bar. Before, the first click could do nothing.
 
 ### Changed
 

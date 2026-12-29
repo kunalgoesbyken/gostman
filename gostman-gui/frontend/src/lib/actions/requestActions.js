@@ -3,6 +3,7 @@ import { isUntouchedRequest, normalizeRequest } from '../request/request'
 import { nameOnFirstSave } from '../request/requestName'
 import { isRequestDirty } from '../request/requestChanges'
 import { requestAfterPast } from '../response/pastRequest'
+import { tabTitle } from '../tabs/tabDisplay'
 import { forgetKept, keepRequests, offerUndo } from '../tree/trashSession'
 import { isFlowTab, isSpecTab } from '../../store/selectors'
 import { focusAddressSoon } from '../shell/panes'
@@ -176,7 +177,7 @@ export function createRequestActions(ctx) {
     })
     store().showConfirm(
       TEXT.closeTab,
-      TEXT.closeTabMessage(tab.request.name),
+      TEXT.closeTabMessage(tabTitle(tab)),
       close,
       null,
       DESTRUCTIVE,

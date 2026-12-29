@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 import { BLOCK_AXIS, clamp, defaultResponseShare, forgetResponseShare, INLINE_AXIS, rememberResponseShare, rememberedResponseShare } from "../../lib/shell/layout"
 import { isRtl } from "../../lib/shell/direction"
 import { PRIMARY_BUTTON } from "../usePointerDrag"
+import { useIsCompactViewport } from "../useCompactViewport"
 
 const KEY_SHARE_STEP = 5
 
@@ -57,7 +58,8 @@ export function usePanelResize(docked) {
   const [isDragging, setIsDragging] = useState(false)
   const containerRef = useRef(null)
   const { axis, available } = useSplitAxis(containerRef, docked)
-  const panelShare = shares[axis] ?? defaultResponseShare(axis, available)
+  const isCompact = useIsCompactViewport()
+  const panelShare = shares[axis] ?? defaultResponseShare(axis, available, isCompact)
 
   const showShare = useCallback((share) => setShares((current) => ({ ...current, [axis]: share })), [axis])
 

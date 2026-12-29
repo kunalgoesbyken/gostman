@@ -2,6 +2,7 @@ import { copyToClipboard } from '../../hooks/useClipboardCopy'
 import { isAiEnabledNow } from '../ai/session'
 import { openLink } from '../about'
 import { CLI_DOWNLOADS_URL } from '../storage/cliInstall'
+import { selectPreferencesSection } from '../appearance/preferencesSection'
 import { featureById, isMissingHere } from './featureIndex'
 import { FEATURES_TEXT } from './featuresText'
 import { openGit, useGitStore } from '../git/gitSession'
@@ -160,7 +161,10 @@ export function createFeatureActions({ backend, commands, monitors, mock, captur
       store().openExplore(id)
       return
     }
-    await handlerOf(featureById(id), preferSample).run()
+    const feature = featureById(id)
+    const { section } = actionOf(feature, preferSample)
+    if (section) selectPreferencesSection(section)
+    await handlerOf(feature, preferSample).run()
   }
 
   const tryIt = (id) => {

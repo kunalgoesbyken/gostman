@@ -1,10 +1,9 @@
 import { localizedText } from '../data/localized'
-import { MESSAGE_CHUNK, MESSAGE_OPEN } from '../realtime/sse'
+import { END_CANCELLED, MESSAGE_CHUNK, MESSAGE_OPEN } from '../realtime/sse'
+import { CANCELLED_ERROR, NETWORK_ERROR } from '../response/responseError'
 import { ENCODING_UTF8 } from '../base64'
 
 const INCOMPLETE_NAMESPACE = 'engineMessages.incomplete.'
-const NETWORK_KIND = 'network'
-const CANCELLED_KIND = 'cancelled'
 
 const encoder = new TextEncoder()
 
@@ -33,7 +32,7 @@ export function createLiveResponse(onProgress) {
   const cutOff = (code) => {
     if (!head) return null
     const localized = { code: INCOMPLETE_NAMESPACE + code, params: { status: head.statusCode, received: size, count: size, expected: 0, seconds: '' } }
-    const incomplete = { reason: code === CANCELLED_KIND ? CANCELLED_KIND : NETWORK_KIND, received: size, text: localizedText(localized, ''), localized }
+    const incomplete = { reason: code === END_CANCELLED ? CANCELLED_ERROR : NETWORK_ERROR, received: size, text: localizedText(localized, ''), localized }
     return { ...snapshot(), failed: true, incomplete }
   }
 

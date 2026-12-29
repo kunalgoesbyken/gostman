@@ -19,6 +19,7 @@
       "udp": "UDP",
       "nats": "NATS"
     },
+    "desktopOnly": "{{protocol}} (desktop)",
     "detected": "Detected {{protocol}}",
     "url": "Request URL",
     "methodPlaceholders": {

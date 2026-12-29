@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react"
+import { useMemo, useRef, useState } from "react"
 import { ChevronDown, ChevronRight, Network } from "lucide-react"
 import { parse } from "graphql"
 import { Button } from "../ui/button"
@@ -206,10 +206,17 @@ export function GraphQLPanel({ query, variables, environment, schema, method, on
   const variablesError = useMemo(() => variablesProblem(substitutePlaceholders(variables, values)), [variables, values])
   const queryError = syntaxError || prettifyError
   const isGraphQL = method === GRAPHQL_METHOD
+  const isQueryEmpty = query.trim() === ""
+  const queryRef = useRef(null)
 
   const handleQueryChange = (next) => {
     setPrettifyError("")
     onQueryChange(next)
+  }
+
+  const fillExample = () => {
+    handleQueryChange(TEXT.exampleQuery)
+    queryRef.current?.focus()
   }
 
   const togglePane = (name) => setPane(pane === name ? "" : name)
@@ -239,15 +246,15 @@ export function GraphQLPanel({ query, variables, environment, schema, method, on
         <Toolbar>
           <SectionLabel className="flex-1">{TEXT.query}</SectionLabel>
           {!isGraphQL && <Button variant="outline" size="sm" onClick={onUseGraphQL}>{TEXT.sendAsGraphql}</Button>}
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={query.trim() === ""}
-            title={TEXT.prettifyTitle}
-            onClick={prettify}
-          >
-            {TEXT.prettify}
-          </Button>
+          {isQueryEmpty ? (
+            <Button variant="outline" size="sm" title={TEXT.useExampleTitle} onClick={fillExample}>
+              {TEXT.useExample}
+            </Button>
+          ) : (
+            <Button variant="outline" size="sm" title={TEXT.prettifyTitle} onClick={prettify}>
+              {TEXT.prettify}
+            </Button>
+          )}
           <Button
             variant="outline"
             size="sm"
@@ -267,6 +274,7 @@ export function GraphQLPanel({ query, variables, environment, schema, method, on
         </Toolbar>
         <div className="flex min-h-[4.25rem] flex-[2] flex-col">
           <Textarea
+            ref={queryRef}
             dir="ltr"
             value={query}
             onChange={(event) => handleQueryChange(event.target.value)}

@@ -14,7 +14,7 @@ const lastFocused = new Map()
 let lastPane = null
 let isJumping = false
 
-const paneElement = (name) => document.querySelector(`[data-pane="${name}"]`)
+export const paneElement = (name) => document.querySelector(`[data-pane="${name}"]`)
 
 const presentPanes = () => PANE_ORDER.map(paneElement).filter(Boolean)
 

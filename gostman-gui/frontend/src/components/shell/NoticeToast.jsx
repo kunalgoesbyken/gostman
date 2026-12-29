@@ -27,7 +27,7 @@ export const NoticeToast = memo(function NoticeToast() {
   const release = () => setHeldId(null)
 
   const card = notice && (
-    <div className="flex items-center gap-2 rounded-md border border-border bg-background py-1.5 ps-3 pe-1.5 text-xs text-foreground max-sm:absolute max-sm:inset-x-4 max-sm:bottom-4 sm:max-w-sm">
+    <div className="flex items-center gap-2 rounded-md border border-border bg-background py-1.5 ps-3 pe-1.5 text-xs text-foreground sm:max-w-sm">
       <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{notice.message}</span>
       {notice.undo && <Button size="sm" variant="outline" onClick={once(notice.undo)}>{TREE_TEXT.undo}</Button>}
       {notice.action && <Button size="sm" variant="outline" onClick={once(() => { notice.action.run(); dismiss() })}>{notice.action.label}</Button>}
@@ -36,7 +36,7 @@ export const NoticeToast = memo(function NoticeToast() {
   )
 
   return (
-    <div className="max-sm:relative max-sm:z-40 max-sm:h-0" onMouseEnter={hold} onMouseLeave={release} onFocus={hold} onBlur={release}>
+    <div onMouseEnter={hold} onMouseLeave={release} onFocus={hold} onBlur={release}>
       <div role="status">{!notice?.isError && card}</div>
       {notice?.isError && <div role="alert">{card}</div>}
     </div>

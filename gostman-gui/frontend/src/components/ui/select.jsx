@@ -53,13 +53,16 @@ export function useDismiss(isOpen, close, anchorRef, listRef) {
     const closeWhenOutside = (event) => {
       if (!isInside(event.target)) close()
     }
+    const closeWhenMoved = (event) => {
+      if (event.target !== anchorRef.current && event.target.contains(anchorRef.current)) close()
+    }
     window.addEventListener("pointerdown", closeWhenOutside)
     window.addEventListener("resize", close)
-    window.addEventListener("scroll", closeWhenOutside, true)
+    window.addEventListener("scroll", closeWhenMoved, true)
     return () => {
       window.removeEventListener("pointerdown", closeWhenOutside)
       window.removeEventListener("resize", close)
-      window.removeEventListener("scroll", closeWhenOutside, true)
+      window.removeEventListener("scroll", closeWhenMoved, true)
     }
   }, [isOpen, close, anchorRef, listRef])
 }

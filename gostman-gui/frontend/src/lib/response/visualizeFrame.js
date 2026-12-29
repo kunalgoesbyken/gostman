@@ -1,5 +1,4 @@
-import { webUrl } from '../webAddress'
-import { escapeMarkup } from '../docs/markup'
+import { resolvePreviewAddresses } from './previewAddresses'
 
 const SECURE_WEB_SOURCES = 'https:'
 const LOCAL_SOURCES = 'data:'
@@ -22,7 +21,9 @@ const BASE_STYLE = [
 
 const policyTag = (policy) => `<meta http-equiv="Content-Security-Policy" content="${policy}">`
 
-const baseTag = (address) => `<base target="_blank"${address ? ` href="${escapeMarkup(address)}"` : ''}>`
+const serialized = (parsed) => (parsed.doctype ? new XMLSerializer().serializeToString(parsed.doctype) : '') + parsed.documentElement.outerHTML
+
+const BLANK_TARGET_BASE = '<base target="_blank">'
 
 const isRefresh = (meta) => meta.getAttribute('http-equiv').trim().toLowerCase() === REFRESH_DIRECTIVE
 
@@ -32,13 +33,15 @@ function removeRefreshMetas(parsed) {
   return refreshes.length
 }
 
-const serialized = (parsed) => (parsed.doctype ? new XMLSerializer().serializeToString(parsed.doctype) : '') + parsed.documentElement.outerHTML
+const unchanged = () => false
 
-function withoutMetaRefresh(html) {
+function settled(html, rewrite = unchanged) {
   let text = html
   for (let pass = 0; pass < MAX_REFRESH_PASSES; pass += 1) {
     const parsed = new DOMParser().parseFromString(text, 'text/html')
-    if (removeRefreshMetas(parsed) === 0) return text
+    const refreshes = removeRefreshMetas(parsed)
+    const isRewritten = pass === 0 && rewrite(parsed)
+    if (refreshes === 0 && !isRewritten) return text
     text = serialized(parsed)
   }
   return ''
@@ -51,12 +54,12 @@ function withHead(html, head) {
   return text.slice(0, end) + head + text.slice(end)
 }
 
-export const previewDocument = (html, { remote, url }) => withoutMetaRefresh(withHead(
-  html,
-  baseTag(remote ? (webUrl(url)?.href ?? '') : '') + policyTag(remote ? REMOTE_POLICY : STRICT_POLICY) + PRIVATE_HEAD,
-))
+export const previewDocument = (html, { remote, url }) => settled(
+  withHead(html, BLANK_TARGET_BASE + policyTag(remote ? REMOTE_POLICY : STRICT_POLICY) + PRIVATE_HEAD),
+  remote ? (parsed) => resolvePreviewAddresses(parsed, url) : unchanged,
+)
 
-export const frameDocument = (html) => withoutMetaRefresh(
-  `<!doctype html><html><head><meta charset="utf-8">${policyTag(STRICT_POLICY)}<base target="_blank">`
+export const frameDocument = (html) => settled(
+  `<!doctype html><html><head><meta charset="utf-8">${policyTag(STRICT_POLICY)}${BLANK_TARGET_BASE}`
   + `<style>${BASE_STYLE}</style></head><body>${html}</body></html>`,
 )

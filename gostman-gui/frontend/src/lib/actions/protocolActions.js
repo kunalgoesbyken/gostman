@@ -1,6 +1,7 @@
 import { introspectionRequest, readSchema } from '../graphql/graphqlSchema'
 import { serializeProtoFiles } from '../grpc/grpc'
 import { withInheritance } from '../request/inheritance'
+import { protocolUpdates } from '../request/requestProtocols'
 import { askToRun, needsApproval } from '../secrets/localCommands'
 import { isLocalCommand } from '../mcp/mcp'
 import { retryStep, signInToMcp } from '../mcp/mcpAuth'
@@ -10,7 +11,14 @@ import { AUTH_OAUTH2 } from '../request/request'
 import { errorMessageOf as messageOf, failureState } from '../response/responseError'
 import { nextSendSequence } from './context'
 
-export function createProtocolActions({ backend, store, activeTab, tabById, activeVariables, activeEnvironmentId }) {
+export function createProtocolActions({ backend, store, activeTab, tabById, activeVariables, activeEnvironmentId, cancelTab }) {
+  function chooseProtocol(id) {
+    const tab = activeTab()
+    cancelTab(tab)
+    store().clearTabResponse(tab.id)
+    store().updateTabRequest(tab.id, protocolUpdates(id, tab.request))
+  }
+
   async function loadSchema() {
     const tab = activeTab()
     const sequence = nextSendSequence()
@@ -103,5 +111,5 @@ export function createProtocolActions({ backend, store, activeTab, tabById, acti
     store().patchTab(tab.id, { grpcSchema: null })
   }
 
-  return { loadSchema, loadGrpcSchema, mayRunCommand, loadMcpCatalog, acceptMcpTools, signInToMcpServer, closeMcpSignIn, setGrpcProtos }
+  return { chooseProtocol, loadSchema, loadGrpcSchema, mayRunCommand, loadMcpCatalog, acceptMcpTools, signInToMcpServer, closeMcpSignIn, setGrpcProtos }
 }

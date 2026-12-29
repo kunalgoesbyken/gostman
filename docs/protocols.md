@@ -26,7 +26,7 @@ With the **JSON** body type, **JSON-RPC call** adds a JSON-RPC 2.0 call (`jsonrp
 
 ## GraphQL
 
-Choose GraphQL in the protocol list; the GraphQL tab opens. If a request keeps a GraphQL query under another method, its GraphQL tab stays visible with Send as GraphQL, and typing in the query also switches the method to GRAPHQL. The engine sends a POST request with a JSON body that holds `query` and, when you provide them, `variables`. If the query editor is empty, the engine falls back to the request body.
+Choose GraphQL in the protocol list; the GraphQL tab opens. If a request keeps a GraphQL query under another method, its GraphQL tab stays visible with Send as GraphQL, and typing in the query also switches the method to GRAPHQL. The engine sends a POST request with a JSON body that holds `query` and, when you provide them, `variables`. If the query editor is empty, the engine falls back to the request body. An empty editor shows a hint and a **Use example** button that fills in `{ __typename }`, which every GraphQL server answers.
 
 ![A GraphQL request named Countries by continent with a query, a Variables (JSON) section, the schema browser and a 200 OK response that shows the countries](../gostman-gui/frontend/src/assets/landing/graphql.webp)
 

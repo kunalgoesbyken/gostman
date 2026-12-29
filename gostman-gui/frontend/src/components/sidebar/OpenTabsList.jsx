@@ -4,7 +4,7 @@ import { IconButton } from "../ui/button"
 import { ContextMenu } from "../ui/ContextMenu"
 import { ORIENTATION, moveFocus } from "../../lib/tree/rovingFocus"
 import { TabMark } from "../tabs/TabMark"
-import { isTabDirty, savedForTab, tabHint, tabTitle } from "../../lib/tabs/tabDisplay"
+import { isTabDirty, savedForTab, tabHint, tabLabel, tabTitle } from "../../lib/tabs/tabDisplay"
 import { TAB_BAR_TEXT as TEXT } from "../../lib/tabs/tabBarText"
 import { tabMenuItems } from "../../lib/tabs/tabMenu"
 import { cn } from "../../lib/utils"
@@ -37,7 +37,7 @@ const OpenTabRow = memo(function OpenTabRow({ tab, saved, isActive, onSelect, on
         <span className="flex w-10 shrink-0 items-center">
           <TabMark compact tab={tab} />
         </span>
-        <span className={cn("truncate", tab.isPreview && "italic")}>{title}</span>
+        <span className={cn("truncate", tab.isPreview && "italic")}>{tabLabel(tab)}</span>
         {isDirty && <span role="img" aria-label={TEXT.unsaved} className="h-1.5 w-1.5 shrink-0 rounded-full bg-muted-foreground" />}
       </button>
       <IconButton label={TEXT.close(title)} icon={X} size="icon-xs" tabIndex={-1} onClick={() => onClose(tab.id)} />

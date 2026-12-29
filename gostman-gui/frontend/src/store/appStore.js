@@ -31,7 +31,7 @@ import { isSpecDirty, normalizeSpec } from '../lib/specs/specDocument'
 import { isBlankRequest, isRequestDirty } from '../lib/request/requestChanges'
 import { rememberResponse } from '../lib/response/responseHistory'
 import { requestAfterPast } from '../lib/response/pastRequest'
-import { forgetLastResponses, keepLastResponse, lastResponseOf } from '../lib/response/lastResponses'
+import { forgetLastResponse, forgetLastResponses, keepLastResponse, lastResponseOf } from '../lib/response/lastResponses'
 import { flushPendingEdits } from '../lib/request/pendingEdits'
 import { reconcileTabs } from '../lib/tabs/tabReconcile'
 import { withoutRestrictedTabResults } from '../lib/tabs/restrictedResults'
@@ -791,6 +791,12 @@ export const useAppStore = create(
             const responses = rememberResponse(tab.responses, response, Date.now(), sentRequest)
             if (responses[0]?.response === response && !isRestrictedResponse(response)) keepLastResponse(tab.request.id, responses[0])
             return { ...tab, ...outcome, pendingId: null, receiving: null, response, responses }
+          })
+        )),
+        clearTabResponse: (tabId) => set((state) => (
+          mapTab(state, tabId, (tab) => {
+            forgetLastResponse(tab.request.id)
+            return { ...tab, pendingId: null, receiving: null, response: null, responses: [], tests: undefined, extraction: undefined, keptChoice: undefined }
           })
         )),
         markKeptResponse: (tabId, response, responseId) => set((state) => (

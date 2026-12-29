@@ -25,7 +25,7 @@ import { applyRequestEdits, extractInSandbox, requestSubject, responseSubject, r
 import { acceptedCookies, scriptCookies } from '../scripting/scriptCookies'
 import { scriptedRequest } from '../scripting/subjects'
 import { rememberResolved } from '../secrets/resolvedSecrets'
-import { SIGN_IN_ERROR, UNAVAILABLE_ERROR, incompleteTextOf } from '../response/responseError'
+import { CANCELLED_ERROR, SIGN_IN_ERROR, UNAVAILABLE_ERROR, incompleteTextOf } from '../response/responseError'
 import { placeholderNames } from '../variables/placeholders'
 import { withoutBodyComments } from '../json/jsonc'
 import { blockedMessage, generatedTexts, generationsFor, sentVariables } from '../variables/requestVariables'
@@ -46,7 +46,6 @@ import { environmentFor, scriptLayersFor, selectScriptHosts, variableTextFor } f
 import { EMPTY_VARIABLES } from '../variables/variableMerge'
 
 const CONFIG_ERROR = 'config'
-const CANCELLED_ERROR = 'cancelled'
 const SCRIPT_ERROR = 'script'
 
 const executions = new Map()

@@ -2,7 +2,8 @@ import { useRef, useState, useSyncExternalStore } from "react"
 import { parseJSON } from "../lib/dataUtils"
 import { readStored, removeStored, writeStored } from "../lib/storage/storage"
 import { openWindows } from "../lib/shell/windowLayers"
-import { VIEWPORT_MARGIN, clamp, COMPACT_VIEWPORT_QUERY } from "../lib/shell/layout"
+import { VIEWPORT_MARGIN, clamp, isCompactViewport } from "../lib/shell/layout"
+import { subscribeToCompact } from "./useCompactViewport"
 import { PRIMARY_BUTTON } from "./usePointerDrag"
 
 const STORAGE_PREFIX = "gostman.window."
@@ -31,15 +32,8 @@ function subscribeToResize(onChange) {
   return () => window.removeEventListener("resize", onChange)
 }
 
-function subscribeToCompact(onChange) {
-  const media = window.matchMedia(COMPACT_VIEWPORT_QUERY)
-  media.addEventListener("change", onChange)
-  return () => media.removeEventListener("change", onChange)
-}
-
 const viewportWidth = () => window.innerWidth
 const viewportHeight = () => window.innerHeight
-const isCompact = () => window.matchMedia(COMPACT_VIEWPORT_QUERY).matches
 const emptyViewport = () => 0
 const compactOnServer = () => true
 
@@ -114,7 +108,7 @@ const setCursor = (event, cursor) => {
 
 export function useFloatingWindow(options) {
   const isRequested = Boolean(options)
-  const compact = useSyncExternalStore(isRequested ? subscribeToCompact : ignoreChanges, isCompact, compactOnServer)
+  const compact = useSyncExternalStore(isRequested ? subscribeToCompact : ignoreChanges, isCompactViewport, compactOnServer)
   const width = useSyncExternalStore(isRequested ? subscribeToResize : ignoreChanges, viewportWidth, emptyViewport)
   const height = useSyncExternalStore(isRequested ? subscribeToResize : ignoreChanges, viewportHeight, emptyViewport)
   const [chosen, setChosen] = useState(() => (isRequested ? readRect(options.id) : null))

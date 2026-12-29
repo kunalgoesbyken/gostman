@@ -16,27 +16,29 @@ import { WindowEdges, useAdjustableWindow, useFramelessWindow } from "./shell/Wi
 import { TabBar } from "./tabs/TabBar"
 import { AppSkeleton } from "./shell/AppSkeleton"
 import { Button } from "./ui/button"
+import { ErrorBoundary, SCOPE_PANEL } from "./shell/ErrorBoundary"
 import { EmptyState } from "./ui/emptyState"
 import { GettingStartedButton, useOnboardingCompletion } from "./shell/GettingStarted"
 import { WorkspaceDialogs, useIncomingLinks } from "./shell/WorkspaceDialogs"
 import { loadCodeEditor } from "./shell/lazyCodeEditor"
-import { restoreTabDrafts, selectActiveRequestId, selectIsDialogOpen, selectShowsWelcome, useAppStore } from "../store/appStore"
+import { restoreTabDrafts, selectActiveRequestId, selectShowsWelcome, useAppStore } from "../store/appStore"
 import { useAutoSave } from "../hooks/useAutoSave"
 import { useUnsavedReporting } from "../hooks/useUnsavedReporting"
 import { useDocumentLanguage } from "../hooks/useDocumentLanguage"
 import { useShortcuts } from "../hooks/useShortcuts"
+import { useIsDialogOpen } from "../hooks/useIsDialogOpen"
 import { useSharedSecretConnections } from "../hooks/useSecretConnections"
 import { chooseInterfaceForFirstRun } from "../lib/appearance/firstRunInterface"
 import { usePreferences } from "../lib/appearance/preferences"
-import { useAiEnabled, useAiStore } from "../lib/ai/session"
+import { useAiEnabled } from "../lib/ai/session"
 import { TASK_EXPLAIN, TASK_REQUEST } from "../lib/ai/tasks"
-import { isNarrowViewport } from "../lib/shell/layout"
+import { isNarrowViewport, rememberedSidebarWidth, sidebarWidthStyle } from "../lib/shell/layout"
 import { createOpenedPathHandler } from "../lib/storage/openedPathActions"
 import { handleOpenedPaths } from "../lib/storage/openedPaths"
 import { startSpecWatch } from "../lib/specs/specWatch"
 import { createWorkspaceActions } from "../lib/workspaceActions"
 import { prefetchEditorWhenIdle } from "../lib/routePrefetch"
-import { PANE_ADDRESS, PANE_SIDEBAR, cyclePane, focusAddress, focusPane, isCancelContext, watchPaneFocus } from "../lib/shell/panes"
+import { PANE_ADDRESS, PANE_SIDEBAR, cyclePane, focusAddress, focusPane, isCancelContext, paneElement, watchPaneFocus } from "../lib/shell/panes"
 import { SIDEBAR_TEXT } from "../lib/tree/sidebarText"
 import { DATA_TEXT } from "../lib/dataText"
 import { APP_TEXT } from "../lib/appText"
@@ -49,8 +51,11 @@ import { watchRemovedSecrets } from "../lib/secrets/forgetSecrets"
 import { REACH_IDLE, isUnchanged, markSaved, watchLoads } from "../lib/storage/unsavedEdits"
 
 const DATA_SAVE_DELAY_MS = 400
-const CORNER_ANCHOR = "relative z-[60] h-0 shrink-0 max-sm:contents"
-const CORNER_STACK = "pointer-events-none absolute inset-x-4 bottom-4 flex flex-col gap-2 max-sm:contents sm:inset-x-auto sm:end-4 sm:items-end [&>*]:pointer-events-auto"
+const SIDEBAR_FAILURE = "w-72 max-w-full shrink-0 self-start border-b border-e md:w-[var(--sidebar-width)] max-md:absolute max-md:start-0 max-md:top-0 max-md:z-30 max-md:shadow-lg"
+const TAB_BAR_FAILURE = "border-b"
+const DIALOGS_FAILURE = "fixed inset-x-4 bottom-12 z-[60] rounded-md border shadow-lg sm:inset-x-auto sm:start-4 sm:w-96"
+const CORNER_ANCHOR = "relative z-[60] h-0 shrink-0"
+const CORNER_STACK = "pointer-events-none absolute inset-x-4 bottom-0 flex flex-col gap-2 pb-2 sm:inset-x-auto sm:end-4 sm:items-end sm:pb-4 [&>*]:pointer-events-auto"
 
 const store = () => useAppStore.getState()
 
@@ -67,6 +72,7 @@ function SidebarSlot({ actions }) {
   const requestHistory = useAppStore((s) => s.requestHistory)
   const activeRequestId = useAppStore(selectActiveRequestId)
   const setActiveTab = useAppStore((s) => s.setActiveTab)
+  const closeSidebar = () => actions.runCommand("toggleSidebar")
   if (!isSidebarOpen) return null
   return (
     <>
@@ -74,18 +80,20 @@ function SidebarSlot({ actions }) {
         type="button"
         tabIndex={-1}
         aria-label={SIDEBAR_TEXT.close}
-        onClick={() => actions.runCommand("toggleSidebar")}
+        onClick={closeSidebar}
         className="absolute inset-0 z-20 bg-black/40 md:hidden"
       />
-      <Sidebar
-        folders={folders}
-        requests={requests}
-        requestHistory={requestHistory}
-        activeRequestId={activeRequestId}
-        actions={actions}
-        onTabSelect={setActiveTab}
-        onTabClose={actions.closeTab}
-      />
+      <ErrorBoundary scope={SCOPE_PANEL} compact style={sidebarWidthStyle(rememberedSidebarWidth())} className={SIDEBAR_FAILURE} onClose={closeSidebar}>
+        <Sidebar
+          folders={folders}
+          requests={requests}
+          requestHistory={requestHistory}
+          activeRequestId={activeRequestId}
+          actions={actions}
+          onTabSelect={setActiveTab}
+          onTabClose={actions.closeTab}
+        />
+      </ErrorBoundary>
     </>
   )
 }
@@ -111,9 +119,11 @@ function TabBarSlot({ actions }) {
   )
 }
 
+const isDisplayed = (element) => element.getClientRects().length > 0
+
 function focusSidebarSearch() {
   if (!store().isSidebarOpen) store().toggleSidebar()
-  requestAnimationFrame(() => document.querySelector("aside input[type=search]")?.focus())
+  requestAnimationFrame(() => [...(paneElement(PANE_SIDEBAR)?.querySelectorAll("input[type=search]") ?? [])].find(isDisplayed)?.focus())
 }
 
 const hasFocusIn = (pane) => Boolean(document.activeElement?.closest(`[data-pane="${pane}"]`))
@@ -313,9 +323,8 @@ function GettingStartedSlot({ actions }) {
 
 export function LoadedWorkspace({ backend, onBack }) {
   useLayoutEffect(() => chooseInterfaceForFirstRun(store()), [])
-  const aiDialog = useAiStore((s) => s.dialog !== null)
   const isAiOn = useAiEnabled()
-  const isDialogOpen = useAppStore(selectIsDialogOpen) || aiDialog
+  const isDialogOpen = useIsDialogOpen()
   const { sharedLink, openLink } = useIncomingLinks()
   const openCommandPalette = useAppStore((s) => s.openCommandPalette)
   const openCookiesDialog = useAppStore((s) => s.openCookiesDialog)
@@ -328,6 +337,10 @@ export function LoadedWorkspace({ backend, onBack }) {
   const actions = useMemo(() => createWorkspaceActions(backend, useAppStore), [backend])
   useEffect(() => actions.start(), [actions])
   const toggleSidebar = useCallback(() => actions.runCommand("toggleSidebar"), [actions])
+  const closeDialogs = useCallback(() => {
+    store().closeDialogs()
+    actions.ai.cancel()
+  }, [actions])
   const exportWorkspace = useCallback(() => actions.runCommand("export"), [actions])
   const gettingStarted = useMemo(() => <GettingStartedSlot actions={actions} />, [actions])
   useEffect(() => {
@@ -386,7 +399,9 @@ export function LoadedWorkspace({ backend, onBack }) {
         <SidebarSlot actions={actions} />
 
         <main tabIndex={-1} className="flex min-w-0 flex-1 flex-col">
-          <TabBarSlot actions={actions} />
+          <ErrorBoundary scope={SCOPE_PANEL} compact className={TAB_BAR_FAILURE}>
+            <TabBarSlot actions={actions} />
+          </ErrorBoundary>
 
           <UnreachableNotice storage={actions.storage} />
           <DiskChangeNotice />
@@ -395,7 +410,10 @@ export function LoadedWorkspace({ backend, onBack }) {
         </main>
       </div>
 
-      <WorkspaceDialogs backend={backend} actions={actions} />
+      <ErrorBoundary scope={SCOPE_PANEL} compact className={DIALOGS_FAILURE} onClose={closeDialogs}>
+        <WorkspaceDialogs backend={backend} actions={actions} />
+        <AppDialogs onCommand={actions.runCommand} git={actions.storage?.git} secrets={actions.secrets} processEnv={actions.processEnv} listFonts={backend.listInstalledFonts} windowFrame={backend.windowFrame} hasWorkspaces={Boolean(actions.storage)} isAiOn={isAiOn} ai={actions.ai} trash={actions.trash} backups={actions.backups} relay={backend.relay} updates={backend.updates} />
+      </ErrorBoundary>
 
       {isFrameless && <WindowEdges />}
       <div className={CORNER_ANCHOR}>
@@ -403,7 +421,7 @@ export function LoadedWorkspace({ backend, onBack }) {
           <NoticeToast />
         </div>
       </div>
-      <TourCard isHidden={isDialogOpen} />
+      <TourCard />
       <StatusBar
         showsResizeGrip={showsResizeGrip}
         tools={actions}
@@ -411,8 +429,6 @@ export function LoadedWorkspace({ backend, onBack }) {
         remindsExport={actions.backups?.remindsExport}
         onExport={exportWorkspace}
       />
-
-      <AppDialogs onCommand={actions.runCommand} git={actions.storage?.git} secrets={actions.secrets} processEnv={actions.processEnv} listFonts={backend.listInstalledFonts} windowFrame={backend.windowFrame} hasWorkspaces={Boolean(actions.storage)} isAiOn={isAiOn} ai={actions.ai} trash={actions.trash} backups={actions.backups} relay={backend.relay} updates={backend.updates} />
     </div>
   )
 }

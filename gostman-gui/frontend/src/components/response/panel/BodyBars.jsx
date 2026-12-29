@@ -9,7 +9,7 @@ export function BodyBars({ filter, search }) {
           path={filter.path}
           onPathChange={filter.setPath}
           error={filter.error}
-          className={!filter.isShown && filter.path === '' ? '[@media(max-height:700px)]:hidden' : undefined}
+          className={!filter.isShown && filter.path === '' ? '[@media(max-height:700px)]:hidden max-sm:hidden' : undefined}
         />
       )}
 
