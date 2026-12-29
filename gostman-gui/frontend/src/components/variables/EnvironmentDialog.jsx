@@ -19,6 +19,7 @@ import { ProtectedToggle } from "./ProtectedToggle"
 import { SearchField } from "../sidebar/SearchField"
 import { SecretsDialog } from "../auth/SecretsDialog"
 import { ENVIRONMENT_TEXT as TEXT } from "../../lib/variables/environmentText"
+import { WORKSPACE_ACTIONS_TEXT } from "../../lib/workspaceActionsText"
 import { SECRETS_TEXT } from "../../lib/secrets/secretsText"
 import { isDesktopShell } from "../../lib/shell/windowControls"
 import { SCOPE_COLLECTION, SCOPE_GLOBAL, dotEnvEntries, environmentEntries, inheritedEntries, sessionEntries, withEntries } from "../../lib/variables/variableScopes"
@@ -140,7 +141,7 @@ function EnvironmentEditor({ git, scope, environment, environments, isActive, sc
   }
 
   const duplicate = () => {
-    const copy = createEnvironment(`${environment.name} copy`, environment.variables, environment.folderId || "")
+    const copy = createEnvironment(WORKSPACE_ACTIONS_TEXT.copyName(environment.name), environment.variables, environment.folderId || "")
     addEnvironmentTo(scope, { ...copy, color: environment.color, extends: environment.extends, meta: environment.meta, protected: environment.protected === true })
   }
 
@@ -158,7 +159,7 @@ function EnvironmentEditor({ git, scope, environment, environments, isActive, sc
   return (
     <>
       <div className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-2">
-        <Input value={name} onChange={(event) => editName(event.target.value)} aria-label={TEXT.name} placeholder={TEXT.namePlaceholder} controlSize="md" className="w-48" />
+        <Input value={name} onChange={(event) => editName(event.target.value)} onBlur={() => { if (name.trim() === "") setName(environment.name) }} aria-label={TEXT.name} placeholder={TEXT.namePlaceholder} controlSize="md" className="w-48" />
         <ColorPicker label={TEXT.colour} value={environment.color} onChange={(color) => patch({ color })} />
         <ExtendsSelect environment={environment} environments={environments} folders={folders} onChange={(parent) => patch({ extends: parent })} />
         {(scoping?.collections.length > 1 || owner) && <ScopeSelect owner={owner} collections={scoping.collections} onChange={(folderId) => patch({ folderId })} />}
