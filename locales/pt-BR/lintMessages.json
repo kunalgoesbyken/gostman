@@ -66,7 +66,6 @@
     "schemeAdded": "esquema de segurança adicionado",
     "formatChanged": "formato alterado de {{old}} para {{new}}",
     "patternChanged": "padrão alterado",
-    "compositionChanged": "{{keyword}} tem {{count}} opções, antes eram {{was}}",
     "typeWidened": "tipo ampliado para {{types}}",
     "typeNarrowed": "tipo restringido para {{types}}",
     "typeChanged": "tipo alterado de {{old}} para {{new}}",

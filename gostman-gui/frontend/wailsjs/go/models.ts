@@ -1277,6 +1277,7 @@ export namespace diff {
 	    nonBreaking: number;
 	    informational: number;
 	    truncated: boolean;
+	    warnings?: string[];
 	
 	    static createFrom(source: any = {}) {
 	        return new Report(source);
@@ -1289,6 +1290,7 @@ export namespace diff {
 	        this.nonBreaking = source["nonBreaking"];
 	        this.informational = source["informational"];
 	        this.truncated = source["truncated"];
+	        this.warnings = source["warnings"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
