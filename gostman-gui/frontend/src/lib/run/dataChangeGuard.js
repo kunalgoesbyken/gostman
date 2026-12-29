@@ -1,6 +1,7 @@
 import { hostOf, isLoopbackHost } from '../scripting/destinations'
 import { collectionIdOf } from '../variables/environmentScope'
 import { parseVariableMap, placeholderNames, substitutePlaceholders } from '../variables/placeholders'
+import { watchForLeaving } from '../storage/leaveWorkspace'
 import { readStoredJSON, writeStored } from '../storage/storage'
 import { dataColumns } from './runData'
 import { changesData } from './runner'
@@ -47,13 +48,14 @@ export function confirmDataChanges(requests, rows) {
   const { count, hosts, collectionIds } = dataChangesAway(state, requests, rows)
   const known = acknowledged()
   if (count === 0 || collectionIds.every((id) => known.has(id))) return Promise.resolve(true)
+  const hasLeft = watchForLeaving()
   return new Promise((resolve) => {
     state.showConfirm(
       TEXT.changesDataTitle,
       TEXT.changesData(count, requests.length, hosts),
       () => {
         remember(collectionIds)
-        resolve(true)
+        resolve(!hasLeft())
       },
       () => resolve(false),
       'destructive',

@@ -18,6 +18,7 @@ import { useAppStore } from '../../store/appStore'
 import { MODELESS_WINDOWS } from '../shell/dialogWindows'
 import { showWindow } from '../shell/windowLayers'
 import { workspacePathOf } from '../storage/workspacePath'
+import { onLeaveWorkspace } from '../storage/leaveWorkspace'
 import {
   EVENT_FAILED,
   EVENT_PASSED,
@@ -132,27 +133,48 @@ const pinnedFor = (environmentId) => (request) => applyConditionsOverride(inEnvi
 export function createMonitorActions(backend, { execute }) {
   const history = backend.monitors
   const timers = new Map()
+  const flights = new Set()
   let queue = Promise.resolve()
   let life = 0
+  let isLeaving = false
 
-  const executeIn = (environmentId) => {
-    const pin = pinnedFor(environmentId)
-    return (request, ...rest) => execute(pin(request), ...rest)
+  const declinePrompts = (asked) => async (names) => {
+    asked.push(...names)
+    return null
   }
 
-  async function runFolder(monitor, rows) {
+  const executeIn = (environmentId, attended) => {
+    const pin = pinnedFor(environmentId)
+    if (attended) return (request, ...rest) => execute(pin(request), ...rest)
+    return async (request, sendId) => {
+      const asked = []
+      const outcome = await execute(pin(request), sendId, declinePrompts(asked))
+      return asked.length === 0 ? outcome : { ...outcome, response: { ...outcome.response, body: MONITORS_TEXT.needsAnswer([...new Set(asked)]) } }
+    }
+  }
+
+  function stopFlights() {
+    flights.forEach((flight) => {
+      flight.isStopped = true
+      flight.halt?.()
+    })
+  }
+
+  async function runFolder(monitor, rows, attended, flight) {
     const results = []
-    const runner = createRunner(backend, executeIn(monitor.environmentId), app, { ...QUIET, add: (result) => results.push(result) })
+    const runner = createRunner(backend, executeIn(monitor.environmentId, attended), app, { ...QUIET, add: (result) => results.push(result) })
+    flight.halt = runner.stop
     const planned = requestsToRun(app(), monitor.targetId, NO_TAGS).length * iterationCount(rows, 0)
     await runner.start({ folderId: monitor.targetId, delayMs: 0, stopOnFailure: false, parallel: 1, rows, iterations: 0, tagFilter: NO_TAGS })
     return { results, planned, outcome: '' }
   }
 
-  async function runFlow(monitor) {
+  async function runFlow(monitor, attended, flight) {
     const flow = app().flows.find((candidate) => candidate.id === monitor.targetId)
     if (!flow) throw new Error(MONITORS_TEXT.form.targetRequired)
     const tabId = `monitor-${monitor.id}`
-    const flowRunner = createFlowRunner(executeIn(monitor.environmentId), (sendId) => cancelExecution(backend, sendId), app)
+    const flowRunner = createFlowRunner(executeIn(monitor.environmentId, attended), (sendId) => cancelExecution(backend, sendId), app)
+    flight.halt = () => flowRunner.stop(tabId)
     await flowRunner.start(tabId, normalizeFlow(flow))
     const run = useFlowRunStore.getState().runs[tabId]
     const results = runResults(run)
@@ -171,10 +193,10 @@ export function createMonitorActions(backend, { execute }) {
     }
   }
 
-  async function execution(monitor) {
+  async function execution(monitor, attended, flight) {
     const rows = rowsFor.get(monitor.id) || []
     const startedAt = new Date()
-    const ran = monitor.kind === KIND_FLOW ? await runFlow(monitor) : await runFolder(monitor, rows)
+    const ran = monitor.kind === KIND_FLOW ? await runFlow(monitor, attended, flight) : await runFolder(monitor, rows, attended, flight)
     const appState = app()
     const inScope = (monitor.kind === KIND_FLOW ? resolveLinks(appState.requests) : requestsToRun(appState, monitor.targetId, NO_TAGS)).map(pinnedFor(monitor.environmentId))
     const environmentId = monitor.environmentId || appState.activeEnvironmentId
@@ -211,28 +233,42 @@ export function createMonitorActions(backend, { execute }) {
 
   async function perform(id, attended, mine) {
     const monitor = state().monitors.find((candidate) => candidate.id === id)
-    if (mine !== life || !monitor || state().running[id] || (!attended && monitor.paused)) return
+    if (mine !== life || isLeaving || !monitor || state().running[id] || (!attended && monitor.paused)) return
     if (monitor.dataName && !rowsFor.has(id)) {
       patch({ hasData: withKey(state().hasData, id, false) })
       return
     }
     if (!(await approved(monitor, attended))) return
     patch({ running: withKey(state().running, id, true), failures: without(state().failures, id) })
+    const scope = scopeOf()
+    const flight = { isStopped: false, halt: null }
+    flights.add(flight)
+    const isDiscarded = () => mine !== life || flight.isStopped
+    const report = (reason) => {
+      patch({ failures: withKey(state().failures, id, reason) })
+      if (!attended && monitor.notify) app().showNotice(MONITORS_TEXT.notReported(monitor.name, reason))
+    }
     try {
       let record
       try {
-        record = { ...(await execution(monitor)), monitor: id }
+        record = { ...(await execution(monitor, attended, flight)), monitor: id }
       } catch (error) {
-        patch({ failures: withKey(state().failures, id, error?.message || MONITORS_TEXT.runFailed) })
+        if (!isDiscarded()) report(error?.message || MONITORS_TEXT.runFailed)
         return
       }
-      if (mine !== life) return
+      if (isDiscarded()) return
       const previous = state().histories[id]?.at(-1)
-      await history.save(scopeOf(), record, RETENTION)
-      if (mine !== life) return
+      try {
+        await history.save(scope, record, RETENTION)
+      } catch (error) {
+        report(messageOf(error))
+        return
+      }
+      if (isDiscarded()) return
       patch({ histories: withKey(state().histories, id, [...(state().histories[id] || []), record].slice(-RETENTION)) })
       await announce(monitor, record, previous).catch((error) => patch({ failures: withKey(state().failures, id, messageOf(error)) }))
     } finally {
+      flights.delete(flight)
       patch({ running: without(state().running, id) })
     }
   }
@@ -355,11 +391,24 @@ export function createMonitorActions(backend, { execute }) {
       const current = workspacePathOf(next)
       if (current === path) return
       path = current
+      life += 1
+      stopFlights()
       adopt(loadDefinitions())
+    })
+    const stopLeaving = onLeaveWorkspace({
+      stop: async () => {
+        isLeaving = true
+        stopFlights()
+        await queue
+      },
+      resume: () => {
+        isLeaving = false
+      },
     })
     return () => {
       life += 1
       stopWatching()
+      stopLeaving()
       timers.forEach((timer) => clearTimeout(timer))
       timers.clear()
       patch({ nextRuns: {} })

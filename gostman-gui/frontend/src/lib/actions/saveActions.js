@@ -3,6 +3,7 @@ import { hasLostSecret } from '../auth/authSecrets'
 import { messageOf } from '../response/responseError'
 import { STATUS_BAR_TEXT } from '../shell/statusBarText'
 import { RETRY_AFTER_CHANGE_MS, clearSaveFailure, registerRetry, reportSaveFailure, retryDelay, retrySaves } from '../storage/saveHealth'
+import { onLeaveWorkspace } from '../storage/leaveWorkspace'
 import { REACH_IDLE } from '../storage/unsavedEdits'
 import { isTabDirty, savedForTab, tabTitle } from '../tabs/tabDisplay'
 import { WORKSPACE_ACTIONS_TEXT as TEXT } from '../workspaceActionsText'
@@ -167,8 +168,10 @@ export function createSaveActions(ctx) {
       if (failures.size > 0) forgiveMended(state)
     })
     window.addEventListener('pagehide', flush)
+    const stopLeaving = onLeaveWorkspace({ save: settle })
     return async () => {
       stopWatching()
+      stopLeaving()
       window.removeEventListener('pagehide', flush)
       await flush()
       failures.forEach((_, tabId) => forgive(tabId))

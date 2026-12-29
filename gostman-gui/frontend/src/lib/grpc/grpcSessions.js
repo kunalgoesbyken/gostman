@@ -7,6 +7,8 @@ import { errorBodyOf, messageOf } from '../response/responseError'
 import { ENTRY_ERROR, ENTRY_INFO, ENTRY_RECEIVED, ENTRY_SENT, ENTRY_WARNING, createSessionLog, textEntry } from '../realtime/sessionLog'
 import { useAppStore, variableTextFor } from '../../store/appStore'
 import { SECOND_MS } from '../time'
+import { onLeaveWorkspace } from '../storage/leaveWorkspace'
+import { isInWorkspace, sessionKeyOf, tabIdOf } from '../storage/sessionKey'
 
 export const STREAM_IDLE = 'idle'
 export const STREAM_OPENING = 'opening'
@@ -70,62 +72,62 @@ const unresolvedEntry = (event) => ({
 
 const messageEntry = (kind, event) => ({ ...textEntry(kind, event.text), label: TEXT.messageNumber(event.index), time: event.at })
 
-function release(tabId, backend) {
-  const link = links.get(tabId)
-  links.delete(tabId)
-  outgoing.delete(tabId)
+function release(key, backend) {
+  const link = links.get(key)
+  links.delete(key)
+  outgoing.delete(key)
   if (link) backend.cancel(link.id)
 }
 
 export function createGrpcStreamActions(backend) {
   const isSupported = Boolean(backend.openGrpcStream)
 
-  function apply(tabId, link, event) {
+  function apply(key, link, event) {
     const handlers = {
       [EVENT_OPEN]: () => {
         link.limitMs = event.limitMs
-        patch(tabId, () => ({ status: STREAM_OPEN }))
-        log(tabId, info(event, TEXT.opened(sessionOf(tabId).method, event.limitMs / SECOND_MS)))
-        if (event.unresolved?.length > 0) log(tabId, unresolvedEntry(event))
+        patch(key, () => ({ status: STREAM_OPEN }))
+        log(key, info(event, TEXT.opened(sessionOf(key).method, event.limitMs / SECOND_MS)))
+        if (event.unresolved?.length > 0) log(key, unresolvedEntry(event))
       },
       [EVENT_SENT]: () => {
-        log(tabId, messageEntry(ENTRY_SENT, event))
-        if (event.unresolved?.length > 0) log(tabId, unresolvedEntry(event))
+        log(key, messageEntry(ENTRY_SENT, event))
+        if (event.unresolved?.length > 0) log(key, unresolvedEntry(event))
       },
-      [EVENT_MESSAGE]: () => log(tabId, messageEntry(ENTRY_RECEIVED, event)),
-      [EVENT_HEADERS]: () => patch(tabId, () => ({ headers: event.headers })),
+      [EVENT_MESSAGE]: () => log(key, messageEntry(ENTRY_RECEIVED, event)),
+      [EVENT_HEADERS]: () => patch(key, () => ({ headers: event.headers })),
       [EVENT_HALF_CLOSED]: () => {
-        patch(tabId, () => ({ status: STREAM_HALF_CLOSED }))
-        log(tabId, info(event, TEXT.doneSending))
+        patch(key, () => ({ status: STREAM_HALF_CLOSED }))
+        log(key, info(event, TEXT.doneSending))
       },
-      [EVENT_ERROR]: () => log(tabId, { kind: ENTRY_ERROR, text: event.text, time: event.at }),
+      [EVENT_ERROR]: () => log(key, { kind: ENTRY_ERROR, text: event.text, time: event.at }),
       [EVENT_END]: () => {
         link.ended = true
-        patch(tabId, () => ({ status: STREAM_IDLE, trailers: event.trailers ?? [], outcome: event.outcome }))
-        endEntries(event, link.limitMs).forEach((entry) => log(tabId, entry))
+        patch(key, () => ({ status: STREAM_IDLE, trailers: event.trailers ?? [], outcome: event.outcome }))
+        endEntries(event, link.limitMs).forEach((entry) => log(key, entry))
       },
     }
     handlers[event.kind]?.()
   }
 
-  function receive(tabId, link, events) {
-    if (links.get(tabId) === link) events.forEach((event) => apply(tabId, link, event))
+  function receive(key, link, events) {
+    if (links.get(key) === link) events.forEach((event) => apply(key, link, event))
   }
 
-  function settle(tabId, link, response) {
-    if (links.get(tabId) !== link) return
-    links.delete(tabId)
-    outgoing.delete(tabId)
+  function settle(key, link, response) {
+    if (links.get(key) !== link) return
+    links.delete(key)
+    outgoing.delete(key)
     if (link.ended) return
-    patch(tabId, () => ({ status: STREAM_IDLE }))
-    log(tabId, response.error === CANCELLED_ERROR ? { kind: ENTRY_INFO, text: TEXT.cancelled } : { kind: ENTRY_ERROR, text: TEXT.couldNotOpen(errorBodyOf(response)) })
+    patch(key, () => ({ status: STREAM_IDLE }))
+    log(key, response.error === CANCELLED_ERROR ? { kind: ENTRY_INFO, text: TEXT.cancelled } : { kind: ENTRY_ERROR, text: TEXT.couldNotOpen(errorBodyOf(response)) })
   }
 
-  const fail = (tabId, link, message) => {
-    if (links.get(tabId) !== link) return
-    links.delete(tabId)
-    patch(tabId, () => ({ status: STREAM_IDLE }))
-    log(tabId, { kind: ENTRY_ERROR, text: TEXT.couldNotOpen(message) })
+  const fail = (key, link, message) => {
+    if (links.get(key) !== link) return
+    links.delete(key)
+    patch(key, () => ({ status: STREAM_IDLE }))
+    log(key, { kind: ENTRY_ERROR, text: TEXT.couldNotOpen(message) })
   }
 
   function persistToken(tab, auth) {
@@ -133,72 +135,89 @@ export function createGrpcStreamActions(backend) {
   }
 
   async function open(tabId) {
+    const key = sessionKeyOf(tabId)
     const tab = app().tabs.find((candidate) => candidate.id === tabId)
-    if (!tab || !isSupported || sessionOf(tabId).status !== STREAM_IDLE) return
+    if (!tab || !isSupported || sessionOf(key).status !== STREAM_IDLE) return
     const method = findMethod(tab.grpcSchema?.services ?? [], tab.request.grpcMethod)
     if (!isStreamingMethod(method)) {
-      log(tabId, { kind: ENTRY_ERROR, text: TEXT.notStreaming })
+      log(key, { kind: ENTRY_ERROR, text: TEXT.notStreaming })
       return
     }
-    if (!(await confirmProtected([tab.request])) || sessionOf(tabId).status !== STREAM_IDLE) return
+    if (!(await confirmProtected([tab.request])) || sessionOf(key).status !== STREAM_IDLE || !isInWorkspace(key)) return
     sequence += 1
     const link = { id: `grpc-live-${sequence}`, ended: false, limitMs: 0, requested: false, referenced: {} }
-    links.set(tabId, link)
-    patch(tabId, () => ({ status: STREAM_OPENING, method: method.fullName, headers: [], trailers: [], outcome: null }))
+    links.set(key, link)
+    patch(key, () => ({ status: STREAM_OPENING, method: method.fullName, headers: [], trailers: [], outcome: null }))
     const prepared = await prepareOutgoing(backend, app, tab.request)
-    if (links.get(tabId) !== link) return
+    if (links.get(key) !== link) return
     if (prepared.error) {
-      fail(tabId, link, prepared.error)
+      fail(key, link, prepared.error)
       return
     }
     persistToken(tab, prepared.auth)
     link.referenced = prepared.referenced
     link.requested = true
-    backend.openGrpcStream(link.id, prepared.request, prepared.variables, (events) => receive(tabId, link, events))
-      .then((response) => settle(tabId, link, response))
+    backend.openGrpcStream(link.id, prepared.request, prepared.variables, (events) => receive(key, link, events))
+      .then((response) => settle(key, link, response))
   }
 
-  function send(tabId) {
-    const link = links.get(tabId)
-    const tab = app().tabs.find((candidate) => candidate.id === tabId)
-    if (!link || !tab || sessionOf(tabId).status !== STREAM_OPEN) return
+  function send(key) {
+    const link = links.get(key)
+    const tab = app().tabs.find((candidate) => candidate.id === tabIdOf(key))
+    if (!link || !tab || sessionOf(key).status !== STREAM_OPEN) return
     const variables = variableTextFor(app(), tab.request, link.referenced)
-    const previous = outgoing.get(tabId) || Promise.resolve()
-    outgoing.set(tabId, previous
+    const previous = outgoing.get(key) || Promise.resolve()
+    outgoing.set(key, previous
       .then(() => backend.sendGrpcMessage(link.id, tab.request.grpcMessage, variables))
-      .catch((error) => log(tabId, { kind: ENTRY_ERROR, text: messageOf(error) })))
+      .catch((error) => log(key, { kind: ENTRY_ERROR, text: messageOf(error) })))
   }
 
-  function endStream(tabId) {
-    const link = links.get(tabId)
-    if (!link || sessionOf(tabId).status !== STREAM_OPEN) return
-    const previous = outgoing.get(tabId) || Promise.resolve()
-    outgoing.set(tabId, previous
+  function endStream(key) {
+    const link = links.get(key)
+    if (!link || sessionOf(key).status !== STREAM_OPEN) return
+    const previous = outgoing.get(key) || Promise.resolve()
+    outgoing.set(key, previous
       .then(() => backend.endGrpcStream(link.id))
-      .catch((error) => log(tabId, { kind: ENTRY_ERROR, text: messageOf(error) })))
+      .catch((error) => log(key, { kind: ENTRY_ERROR, text: messageOf(error) })))
   }
 
-  function cancel(tabId) {
-    const link = links.get(tabId)
+  function cancel(key) {
+    const link = links.get(key)
     if (!link) return
-    if (sessionOf(tabId).status === STREAM_OPENING && !link.requested) {
-      links.delete(tabId)
-      patch(tabId, () => ({ status: STREAM_IDLE }))
+    if (sessionOf(key).status === STREAM_OPENING && !link.requested) {
+      links.delete(key)
+      patch(key, () => ({ status: STREAM_IDLE }))
       return
     }
     backend.cancel(link.id)
   }
 
-  const watch = () => useAppStore.subscribe((state, previous) => {
-    if (state.tabs === previous.tabs) return
-    const openTabIds = new Set(state.tabs.map((tab) => tab.id))
-    Object.keys(useGrpcStreamStore.getState().sessions)
-      .filter((tabId) => !openTabIds.has(tabId))
-      .forEach((tabId) => {
-        release(tabId, backend)
-        streamLog.drop(tabId)
-      })
+  const stopAll = () => [...links.keys()].forEach((key) => release(key, backend))
+
+  const clearAll = () => Object.keys(useGrpcStreamStore.getState().sessions).forEach((key) => {
+    release(key, backend)
+    streamLog.drop(key)
   })
 
-  return { isSupported, watch, open, send, endStream, cancel, clearLog: streamLog.clear }
+  const watch = () => {
+    const stopWatching = useAppStore.subscribe((state, previous) => {
+      if (state.tabs === previous.tabs) return
+      const openTabIds = new Set(state.tabs.map((tab) => tab.id))
+      Object.keys(useGrpcStreamStore.getState().sessions)
+        .filter((key) => isInWorkspace(key) && !openTabIds.has(tabIdOf(key)))
+        .forEach((key) => {
+          release(key, backend)
+          streamLog.drop(key)
+        })
+    })
+    const stopLeaving = onLeaveWorkspace({ stop: stopAll, clear: clearAll })
+    return () => {
+      stopWatching()
+      stopLeaving()
+    }
+  }
+
+  const inTab = (action) => (tabId) => action(sessionKeyOf(tabId))
+
+  return { isSupported, watch, open, send: inTab(send), endStream: inTab(endStream), cancel: inTab(cancel), clearLog: inTab(streamLog.clear) }
 }

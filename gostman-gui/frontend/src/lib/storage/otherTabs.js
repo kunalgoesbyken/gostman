@@ -17,7 +17,7 @@ const watched = (state) => WATCHED.map((name) => state[name])
 
 const isUnchanged = (before, after) => before.every((value, index) => value === after[index])
 
-const whenHydrated = () => new Promise((resolve) => {
+export const whenHydrated = () => new Promise((resolve) => {
   if (store().hydrated) {
     resolve()
     return
@@ -44,6 +44,7 @@ export function createOtherTabsActions(backend, attempt, holding) {
         return
       }
     }
+    throw new Error(DATA_TEXT.otherTabBusy)
   }
 
   let running = null

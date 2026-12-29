@@ -118,6 +118,8 @@ export function sessionGiver(state, before) {
 
 const RESULT_FLUSH_MS = 100
 
+let sendSequence = 0
+
 function storeSink(state) {
   let queued = []
   let timer = 0
@@ -151,7 +153,6 @@ export function createRunner(backend, execute, state, sink = storeSink(state)) {
   const folderPath = folderPathOf(state)
   const executeKeepingToken = keepingToken(execute, state)
   let current = null
-  let sequence = 0
   let lastRun = null
 
   function keepExtraction(run, request, extraction, iteration) {
@@ -164,8 +165,8 @@ export function createRunner(backend, execute, state, sink = storeSink(state)) {
   async function runOne(run, request, iteration) {
     if (request.linkProblem) return brokenLink(request, iteration, folderPath)
     if (isSocketAddress(request.url, variableTextFor(state(), request))) return skipped(request, RUNNER_TEXT.socketSkipped, folderPath)
-    sequence += 1
-    const sendId = `run-${sequence}`
+    sendSequence += 1
+    const sendId = `run-${sendSequence}`
     run.sendIds.add(sendId)
     let outcome
     try {

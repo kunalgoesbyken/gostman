@@ -1,5 +1,6 @@
 import { omit } from '../lib/dataUtils'
 import { requestAfterPast } from '../lib/response/pastRequest'
+import { isRequestDirty } from '../lib/request/requestChanges'
 
 const MAX_SESSIONS = 12
 
@@ -11,7 +12,21 @@ const settledTab = (tab) => withoutPending(tab.pastRequest ? { ...tab, request: 
 
 const sessionOf = ({ tabs, activeTabId, nextTabId, requests }) => ({ tabs: tabs.map(settledTab), activeTabId, nextTabId, requests })
 
-const newest = (sessions) => Object.fromEntries(Object.entries(sessions).slice(-MAX_SESSIONS))
+const holdsEdits = ({ tabs, requests }) => {
+  const saved = new Map(requests.map((request) => [request.id, request]))
+  return tabs.some((tab) => Boolean(tab.flowId || tab.specId) || isRequestDirty(tab.request, saved.get(tab.request.id) ?? tab.vanished))
+}
+
+function newest(sessions) {
+  const entries = Object.entries(sessions)
+  let excess = entries.length - MAX_SESSIONS
+  const kept = []
+  for (const entry of entries) {
+    if (excess > 0 && !holdsEdits(entry[1])) excess -= 1
+    else kept.push(entry)
+  }
+  return Object.fromEntries(kept)
+}
 
 export function enterWorkspace(state, status, freshSession) {
   const from = state.workspaceStatus.path

@@ -6,6 +6,7 @@ import { messageOf } from '../response/responseError'
 import { copyToClipboard } from '../../hooks/useClipboardCopy'
 import { unifiedLines } from '../response/lineDiff'
 import { summaryText } from './changeSummary'
+import { saveEdits } from '../storage/saveEdits'
 
 export const TAB_CHANGES = 'changes'
 export const TAB_BRANCHES = 'branches'
@@ -66,13 +67,16 @@ export function createGitActions(backend) {
     patch({ isBusy: true })
     let succeeded = false
     try {
+      if (filesChange) {
+        await saveEdits()
+        app().suspendPersistence()
+      }
       const output = await operation()
       patch({ output: typeof output === 'string' ? output : '' })
       succeeded = true
     } catch (error) {
       alertFailure(error)
     } finally {
-      if (filesChange) app().suspendPersistence()
       await refresh().catch(() => {})
       if (succeeded && done && !git().output.trim()) patch({ output: done(git().state) })
       patch({ isBusy: false })

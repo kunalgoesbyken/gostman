@@ -12,6 +12,7 @@ import { isWebAddress } from '../webAddress'
 import { MODELESS_WINDOWS } from '../shell/dialogWindows'
 import { showWindow } from '../shell/windowLayers'
 import { isAnotherWorkspace } from '../storage/workspacePath'
+import { onLeaveWorkspace } from '../storage/leaveWorkspace'
 import { messageOf } from '../response/responseError'
 import { STATUS_MAX } from '../request/httpStatus'
 import { wholeNumber } from '../wholeNumber'
@@ -229,11 +230,15 @@ export function createMockActions(backend) {
     refreshTimer = setTimeout(refresh, REFRESH_DELAY_MS)
   }
 
-  async function save() {
+  async function writeConfig() {
     clearTimeout(saveTimer)
     saveTimer = null
+    await server.saveConfig(mock().config)
+  }
+
+  async function save() {
     try {
-      await server.saveConfig(mock().config)
+      await writeConfig()
     } catch (error) {
       patch({ failure: messageOf(error) })
     }
@@ -242,6 +247,16 @@ export function createMockActions(backend) {
   function saveSoon() {
     clearTimeout(saveTimer)
     saveTimer = setTimeout(save, SAVE_DELAY_MS)
+  }
+
+  async function saveBeforeLeaving() {
+    if (!saveTimer) return
+    try {
+      await writeConfig()
+    } catch (error) {
+      saveSoon()
+      throw error
+    }
   }
 
   function change(update) {
@@ -272,7 +287,9 @@ export function createMockActions(backend) {
 
   function watchWhileUsed() {
     if (server && (mock().isRunning || app().mockDialogOpen)) watch()
+    const stopLeaving = server ? onLeaveWorkspace({ save: saveBeforeLeaving }) : undefined
     return () => {
+      stopLeaving?.()
       clearTimeout(refreshTimer)
       stopWatching?.()
       stopWatching = null
