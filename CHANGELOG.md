@@ -18,6 +18,8 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - The .http export now keeps collection variables with credential-looking names when you export with secrets included.
 - Importing a collection with a very long test title no longer freezes for tens of seconds; large test scripts are now kept as written and reported.
 - A script translation that runs out of time now stops instead of running on in the background.
+- Opening a gRPC tab for a proto or server with heavily nested messages no longer builds a huge example request that can freeze the app.
+- A Connect response cut off by the response size limit now keeps the messages already received and is marked as truncated, instead of failing with an incomplete message error.
 
 ### Changed
 
