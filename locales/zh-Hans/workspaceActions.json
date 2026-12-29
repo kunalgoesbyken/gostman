@@ -25,7 +25,6 @@
     "renameRequest": "重命名请求",
     "requestName": "请求名称",
     "deleteRequest": "删除请求",
-    "deleteRequestMessage": "要删除“{{name}}”吗？此操作无法撤销。",
     "deleteFolder": "删除文件夹",
     "deleteFolderEmpty": "要删除文件夹“{{name}}”吗？它是空的。",
     "deleteFolderToTop": "要删除文件夹“{{name}}”吗？其中的{{requests}}和{{subfolders}}会移到顶层。",

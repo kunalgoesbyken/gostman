@@ -1,4 +1,4 @@
-const RELEASE_URL = "https://github.com/kunalgoesbyken/gostman/releases/latest/download"
+import { RELEASE_DOWNLOAD_URL } from "../../lib/siteLinks"
 
 export const DOWNLOADS = [
   { os: "macos", name: "macOS", note: "Intel and Apple Silicon", kind: ".dmg", file: "Gostman-darwin-universal.dmg" },
@@ -16,7 +16,7 @@ export const DOWNLOADS = [
   { os: "linux", name: "Linux", note: "Command line", kind: "CLI", file: "gostman-cli-linux-amd64.tar.gz" },
 ]
 
-export const downloadUrl = (download) => download.url ?? `${RELEASE_URL}/${download.file}`
+export const downloadUrl = (download) => download.url ?? `${RELEASE_DOWNLOAD_URL}/${download.file}`
 
 export const isExternal = (download) => Boolean(download.url)
 

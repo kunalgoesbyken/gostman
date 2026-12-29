@@ -16,6 +16,7 @@
     "found_other": "{{count}} mögliche Secrets gefunden",
     "foundShare": "Diese bleiben im Link oder in der Datei, die Sie erstellen. Ersetzen Sie sie zuerst durch {{example}} oder teilen Sie trotzdem.",
     "foundExport": "Diese werden in den Export geschrieben. Ersetzen Sie sie zuerst durch {{example}}, wenn die Datei geteilt oder committet wird.",
+    "foundExportPlaceholders": "Viele davon werden im Export durch Platzhalter ersetzt, Tokens in freiem Text, Skripten oder gespeicherten Nachrichten dagegen nicht, daher können sie noch in der Datei stehen. Ersetzen Sie sie zuerst durch {{example}}, wenn die Datei geteilt oder committet wird.",
     "severity": {
       "high": "Hoch",
       "medium": "Mittel"

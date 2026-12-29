@@ -62,10 +62,18 @@ func (d *Document) targetOf(o *Operation, b *bundler) Target {
 }
 
 func (d *Document) consumes(o *Operation) []string {
-	if list := stringList(d.l.child(o.op, "consumes").v); len(list) > 0 {
+	return d.mediaTypes(o, "consumes")
+}
+
+func (d *Document) produces(o *Operation) []string {
+	return d.mediaTypes(o, "produces")
+}
+
+func (d *Document) mediaTypes(o *Operation, field string) []string {
+	if list := stringList(d.l.child(o.op, field).v); len(list) > 0 {
 		return list
 	}
-	return stringList(d.l.main.root["consumes"])
+	return stringList(d.l.main.root[field])
 }
 
 func (d *Document) bodyTarget(o *Operation, b *bundler, target *Target) {

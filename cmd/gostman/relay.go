@@ -1,8 +1,6 @@
 package main
 
 import (
-	"context"
-	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -12,15 +10,13 @@ import (
 	"sync"
 	"time"
 
-	handler "github.com/kunalgoesbyken/gostman/api"
 	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/loopback"
 	"github.com/kunalgoesbyken/gostman/runner"
+	"github.com/kunalgoesbyken/gostman/webapi"
 )
 
 const (
-	relayPath            = "/api/proxy"
-	headerTimeout        = 10 * time.Second
 	shutdownTimeout      = 5 * time.Second
 	relayPreflightMaxAge = "600"
 	crossSiteFetch       = "cross-site"
@@ -100,7 +96,7 @@ func (g relayGuard) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case !loopback.IsHost(r.Host):
 		http.Error(w, refusedRelayHost, http.StatusForbidden)
 		return
-	case r.URL.Path != relayPath:
+	case r.URL.Path != webapi.ProxyPath:
 		http.NotFound(w, r)
 		return
 	case origin == "" && isBrowserCrossSite(r):
@@ -127,7 +123,7 @@ func serveRelay(port int, origins []string, network *engine.Network, stdout, std
 	if err := loopback.CheckPort(port); err != nil {
 		return err
 	}
-	relay := handler.NewHandler(engine.Policy{Network: network, RecordBody: true, ProxyOverrides: true})
+	relay := webapi.NewHandler(engine.Policy{Network: network, RecordBody: true, ProxyOverrides: true})
 	guard, err := newRelayGuard(origins, relay, stderr)
 	if err != nil {
 		return err
@@ -141,7 +137,7 @@ func serveRelay(port int, origins []string, network *engine.Network, stdout, std
 }
 
 func serveUntilInterrupted(listener net.Listener, handler http.Handler) error {
-	return serveServerUntilInterrupted(listener, &http.Server{Handler: handler, ReadHeaderTimeout: headerTimeout})
+	return serveServerUntilInterrupted(listener, &http.Server{Handler: handler, ReadHeaderTimeout: loopback.ReadHeaderTimeout})
 }
 
 func serveServerUntilInterrupted(listener net.Listener, server *http.Server) error {
@@ -155,12 +151,7 @@ func serveServerUntilInterrupted(listener net.Listener, server *http.Server) err
 		return err
 	case <-interrupted.Done():
 	}
-	deadline, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
-	defer cancel()
-	if err := server.Shutdown(deadline); err != nil && !errors.Is(err, http.ErrServerClosed) {
-		return server.Close()
-	}
-	return nil
+	return loopback.Stop(server, shutdownTimeout)
 }
 
 func relayCommand(arguments []string, stdout, stderr *os.File) int {

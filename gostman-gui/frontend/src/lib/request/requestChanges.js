@@ -1,5 +1,5 @@
 import { isPlainObject } from '../dataUtils'
-import { normalizeRequest } from './request'
+import { AUTH_INHERIT, normalizeRequest, startsInherited } from './request'
 import { sameTags } from './tags'
 
 const TEXT_FIELDS = [
@@ -7,8 +7,8 @@ const TEXT_FIELDS = [
   'extractors', 'assertions', 'examples', 'preScript', 'postScript', 'grpcMethod', 'grpcMessage', 'grpcProtos', 'grpcImportRoots',
   'mcpMethod', 'mcpTool', 'mcpArguments', 'socketProtocol', 'socketMessages', 'notes', 'jsonDepth', 'defaultView',
 ]
-const PAIR_FIELDS = ['headers', 'queryParams', 'vars']
-const EMPTY_PAIRS = ['', '{}', '[]']
+export const PAIR_FIELDS = ['headers', 'queryParams', 'vars']
+export const EMPTY_PAIRS = ['', '{}', '[]']
 
 const BLANK_REQUEST = normalizeRequest()
 
@@ -29,7 +29,8 @@ function sameRequest(first, second) {
 }
 
 export function isBlankRequest(request) {
-  return !request.id && sameRequest(request, { ...BLANK_REQUEST, folderId: request.folderId })
+  const blank = { ...BLANK_REQUEST, folderId: request.folderId }
+  return !request.id && sameRequest(request, startsInherited(request) ? { ...blank, auth: { ...blank.auth, type: AUTH_INHERIT } } : blank)
 }
 
 export function isRequestDirty(request, saved) {

@@ -85,7 +85,7 @@ func (a *readAhead) list(directory string) ([]fs.DirEntry, error) {
 func (a *readAhead) readRequest(relative string) {
 	a.spawn(a.files, relative, func(job *pending) {
 		content, err := a.disk.readListed(relative)
-		job.request.document, job.request.err = decodeFile(content, err, readRequestFile)
+		job.request.document, job.request.notes, job.request.err = decodeNoted(content, err, readRequestFile)
 	})
 }
 

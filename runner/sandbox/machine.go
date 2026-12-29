@@ -64,6 +64,7 @@ type machine struct {
 	vm        *goja.Runtime
 	exports   *goja.Object
 	timers    *timers
+	rejected  *rejections
 	parse     goja.Callable
 	stringify goja.Callable
 	reused    map[*Reused]goja.Value
@@ -81,6 +82,9 @@ func boot() (*machine, error) {
 	if err := installGlobals(vm); err != nil {
 		return nil, fmt.Errorf("the script runtime does not start: %w", err)
 	}
+	if err := installWeb(vm); err != nil {
+		return nil, fmt.Errorf("the script runtime does not start: %w", err)
+	}
 	if _, err := vm.RunProgram(program); err != nil {
 		return nil, fmt.Errorf("the script runtime does not start: %w", err)
 	}
@@ -94,14 +98,20 @@ func boot() (*machine, error) {
 	codec := vm.Get("JSON").ToObject(vm)
 	parse, _ := goja.AssertFunction(codec.Get("parse"))
 	stringify, _ := goja.AssertFunction(codec.Get("stringify"))
-	return &machine{
+	booted := &machine{
 		vm:        vm,
 		exports:   exports,
 		timers:    pending,
+		rejected:  &rejections{},
 		parse:     parse,
 		stringify: stringify,
 		reused:    map[*Reused]goja.Value{},
-	}, nil
+	}
+	vm.SetPromiseRejectionTracker(booted.rejected.track)
+	if err := vm.Set(hostRejectionsName, booted.takeRejections); err != nil {
+		return nil, fmt.Errorf("the script runtime does not start: %w", err)
+	}
+	return booted, nil
 }
 
 func (m *machine) invoke(function string, limit time.Duration, arguments []any) (encoded string, err error) {
@@ -119,6 +129,7 @@ func (m *machine) invoke(function string, limit time.Duration, arguments []any) 
 		return "", err
 	}
 
+	m.rejected.clear()
 	deadline := time.Now().Add(limit)
 	guard := watch(m.vm, limit)
 	defer guard.release()

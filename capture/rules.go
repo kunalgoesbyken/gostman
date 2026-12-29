@@ -6,6 +6,7 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/mock"
 )
 
@@ -190,8 +191,8 @@ func (a *Answer) validate(files bool) error {
 	if a == nil {
 		return nil
 	}
-	if a.Status != 0 && (a.Status < 100 || a.Status > 599) {
-		return fmt.Errorf("the status must be between 100 and 599")
+	if a.Status != 0 && !engine.IsValidStatus(a.Status) {
+		return fmt.Errorf("the status must be between %d and %d", engine.LowestStatus, engine.HighestStatus)
 	}
 	if len(a.Body) > maxAnswerBytes {
 		return fmt.Errorf("an answer body is limited to %d MB", maxAnswerBytes>>20)

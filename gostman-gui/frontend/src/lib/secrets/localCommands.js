@@ -1,6 +1,7 @@
 import { isLocalCommand, trimAsciiSpace } from '../mcp/mcp'
 import { parseVariableMap, substitutePlaceholders } from '../variables/placeholders'
 import { isSentRow, parseRows } from '../request/rows'
+import { watchForLeaving } from '../storage/leaveWorkspace'
 import { LOCAL_COMMAND_TEXT } from './localCommandsText'
 
 export { LOCAL_COMMAND_TEXT }
@@ -24,10 +25,11 @@ export const needsApproval = (backend, request, variablesJSON) => (
 
 export function askToRun(showConfirm, request, variablesJSON) {
   const command = describeCommand(request, variablesJSON)
+  const hasLeft = watchForLeaving()
   return new Promise((resolve) => {
     const run = () => {
       approved.add(approvalKey(command))
-      resolve(true)
+      resolve(!hasLeft())
     }
     showConfirm(LOCAL_COMMAND_TEXT.title, LOCAL_COMMAND_TEXT.message(command), run, () => resolve(false), 'default', LOCAL_COMMAND_TEXT.confirm)
   })

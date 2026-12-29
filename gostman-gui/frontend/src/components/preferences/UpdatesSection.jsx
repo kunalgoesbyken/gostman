@@ -3,7 +3,8 @@ import { AlertTriangle, ArrowUpCircle, CheckCircle2, RotateCw } from "lucide-rea
 import { Button } from "../ui/button"
 import { Switch } from "../ui/switch"
 import { PreferenceRow } from "./PreferenceRows"
-import { RELEASES_URL, openExternal } from "../../lib/about"
+import { openExternal } from "../../lib/about"
+import { ALL_RELEASES_URL } from "../../lib/siteLinks"
 import {
   PHASE_DOWNLOADING, PHASE_FAILED, PHASE_READY, PHASE_VERIFYING,
   canInstall, checkNow, confirmRestart, downloadUpdate, loadCommandLine, restartMessage, setAutoInstall, setUpdateChecks, useCommandLine, useUpdateProgress, useUpdateStore,
@@ -66,7 +67,7 @@ function ProgressBar({ received, total }) {
 }
 
 function releaseLink(release, label) {
-  const address = release?.download || release?.url || RELEASES_URL
+  const address = release?.download || release?.url || ALL_RELEASES_URL
   return (
     <a href={address} target="_blank" rel="noreferrer" onClick={(event) => openExternal(event, address)} className={`text-xs ${TEXT_LINK}`}>
       {label}

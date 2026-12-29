@@ -3,6 +3,7 @@ import { cancelExecution, rememberPrompts } from './execution'
 import { STEP_RUN } from '../features/onboarding'
 import { iterationCount, iterationVariables, withdrawnValues } from './runData'
 import { createFlowFollower } from './runFlow'
+import { settleExtraction } from './extractionHistory'
 import { sizeSandboxPool } from '../scripting/sandbox'
 import { applyConditionsOverride, NO_CONDITIONS } from '../conditions/conditions'
 import { withRunStreamBudget } from './runStream'
@@ -11,11 +12,15 @@ import { matchesTags } from '../request/tags'
 import { resolveLinks } from '../request/links'
 import { folderChain } from '../variables/variableScopes'
 import { RUNNER_TEXT } from './runnerText'
+import { incompleteTextOf } from '../response/responseError'
 import { environmentFor, variableTextFor } from '../../store/selectors'
 import { pause } from '../dataUtils'
+import { keepingToken } from './keepToken'
+import { SAFE_METHODS } from '../request/httpMethods'
+import { KILOBYTE } from '../byteUnits'
+import { ENCODING_BASE64 } from '../base64'
 
-const BODY_LIMIT = 64 * 1024
-const BASE64 = 'base64'
+const BODY_LIMIT = 64 * KILOBYTE
 const FOLDER_SEPARATOR = '/'
 
 export const folderPathOf = (state) => (folderId) => folderChain(state().folders, folderId).map((folder) => folder.name).join(FOLDER_SEPARATOR)
@@ -43,7 +48,7 @@ const brokenLink = (request, iteration, folderPath) => ({
 })
 
 function capture(request, response) {
-  const isBinary = response.bodyEncoding === BASE64
+  const isBinary = response.bodyEncoding === ENCODING_BASE64
   const body = isBinary ? `(binary body, ${response.size} bytes)` : response.body.slice(0, BODY_LIMIT)
   return {
     request: { method: request.method, url: request.url, headers: request.headers, body: request.body },
@@ -68,7 +73,7 @@ export function runResult(request, { response, tests, resolvedUrl, operation = '
     protocol: response.protocol,
     streamEnd: response.streamEnd,
     isAnswered: !response.error,
-    error: response.error ? response.body : tests.error,
+    error: response.error ? response.body : [tests.error, incompleteTextOf(response)].filter(Boolean).join('\n'),
     unresolved: response.unresolved || [],
     durationMs: response.durationMs,
     tests: tests.results,
@@ -81,6 +86,10 @@ export function runResult(request, { response, tests, resolvedUrl, operation = '
     exchange: capture(request, response),
   }
 }
+
+export const changesData = (request) => !SAFE_METHODS.includes(String(request.method).toUpperCase())
+
+export const isGet = (request) => String(request.method).toUpperCase() === 'GET'
 
 export const NO_TAG_FILTER = { include: [], exclude: [] }
 
@@ -108,6 +117,8 @@ export function sessionGiver(state, before) {
 }
 
 const RESULT_FLUSH_MS = 100
+
+let sendSequence = 0
 
 function storeSink(state) {
   let queued = []
@@ -140,20 +151,33 @@ const inStartingEnvironment = (state) => (request) => ({ ...request, givenEnviro
 
 export function createRunner(backend, execute, state, sink = storeSink(state)) {
   const folderPath = folderPathOf(state)
+  const executeKeepingToken = keepingToken(execute, state)
   let current = null
-  let sequence = 0
   let lastRun = null
+
+  function keepExtraction(run, request, extraction, iteration) {
+    const settled = settleExtraction(run.extracted, extraction, iteration)
+    run.extracted = settled.history
+    if (Object.keys(settled.clears).length > 0) state().applyVariableWrites(settled.clears, request)
+    return settled.misses
+  }
 
   async function runOne(run, request, iteration) {
     if (request.linkProblem) return brokenLink(request, iteration, folderPath)
     if (isSocketAddress(request.url, variableTextFor(state(), request))) return skipped(request, RUNNER_TEXT.socketSkipped, folderPath)
-    sequence += 1
-    const sendId = `run-${sequence}`
+    sendSequence += 1
+    const sendId = `run-${sendSequence}`
     run.sendIds.add(sendId)
-    const outcome = await execute(withRunStreamBudget(request), sendId, run.prompts)
-    run.sendIds.delete(sendId)
+    let outcome
+    try {
+      outcome = await executeKeepingToken(withRunStreamBudget(request), sendId, run.prompts)
+    } finally {
+      run.sendIds.delete(sendId)
+    }
     if (outcome.skipped) return skipped(request, outcome.skipped, folderPath, outcome.tests.flow)
-    return runResult(request, outcome, iteration, folderPath)
+    const result = runResult(request, outcome, iteration, folderPath)
+    const extractMisses = keepExtraction(run, request, outcome.extraction, iteration)
+    return extractMisses.length > 0 ? { ...result, extractMisses } : result
   }
 
   async function runIteration(run, requests, iteration, options) {
@@ -182,7 +206,7 @@ export function createRunner(backend, execute, state, sink = storeSink(state)) {
   }
 
   async function start({ folderId, delayMs, stopOnFailure, parallel = 1, rows = [], iterations = 0, tagFilter = NO_TAG_FILTER, conditions = NO_CONDITIONS }) {
-    const run = { isStopped: false, isHalted: false, sendIds: new Set(), prompts: rememberPrompts(), giveSession: sessionGiver(state, state().sessionVariables) }
+    const run = { isStopped: false, isHalted: false, extracted: {}, sendIds: new Set(), prompts: rememberPrompts(), giveSession: sessionGiver(state, state().sessionVariables) }
     current = run
     const requests = requestsToRun(state(), folderId, tagFilter).map(inStartingEnvironment(state)).map((request) => applyConditionsOverride(request, conditions))
     const count = iterationCount(rows, iterations)
@@ -191,14 +215,18 @@ export function createRunner(backend, execute, state, sink = storeSink(state)) {
     lastRun = { startedAt: new Date(), planned: requests.length * count, iterations: isIterating ? count : 0, parallel, finishedAt: null }
     sink.start(lastRun.planned, folderId)
     state().completeOnboardingStep(STEP_RUN)
-    for (let iteration = 0; iteration < count && !run.isStopped && !run.isHalted; iteration += 1) {
-      if (isIterating) run.giveSession(iterationVariables(rows, iteration, count))
-      await runIteration(run, requests, isIterating ? iteration + 1 : 0, { delayMs, stopOnFailure, parallel })
+    try {
+      for (let iteration = 0; iteration < count && !run.isStopped && !run.isHalted; iteration += 1) {
+        if (isIterating) run.giveSession(iterationVariables(rows, iteration, count))
+        await runIteration(run, requests, isIterating ? iteration + 1 : 0, { delayMs, stopOnFailure, parallel })
+      }
+    } finally {
+      if (isIterating) run.giveSession({})
+      if (current === run) {
+        lastRun.finishedAt = new Date()
+        sink.finish()
+      }
     }
-    if (isIterating) run.giveSession({})
-    if (current !== run) return
-    lastRun.finishedAt = new Date()
-    sink.finish()
   }
 
   function stop() {

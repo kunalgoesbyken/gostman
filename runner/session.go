@@ -102,6 +102,7 @@ func (s *Session) LoadCollectionVariables(stored Collection) error {
 		return err
 	}
 	s.state.values.load(process, globals, collection)
+	s.state.common.useProviders(stored)
 	return nil
 }
 
@@ -177,7 +178,7 @@ func (s *Session) Send(ctx context.Context, request Request, folder string, argu
 		exchanged.stop(err.Error())
 	}
 	s.state.common.keep(request, exchanged)
-	result := describe(request, folder, exchanged)
+	result := s.state.describe(request, folder, exchanged)
 	result.ResolvedURL = s.state.shownURL(request, exchanged.response.URL)
 	return Outcome{Result: result, Response: exchanged.response}
 }
@@ -237,6 +238,7 @@ func (s *Session) Run(ctx context.Context, stored Collection, options Options, o
 		Summary:     summarize(results, total),
 		Results:     results,
 	}
+	report.locate(stored.Files)
 	if report.Coverage, err = s.state.coverageOf(results); err != nil {
 		return Report{}, err
 	}

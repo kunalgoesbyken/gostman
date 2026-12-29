@@ -7,7 +7,7 @@ import { Input } from '../ui/input'
 import { Notice, Toolbar } from '../ui/panel'
 import { Select } from '../ui/select'
 import { SkeletonLines } from '../ui/skeleton'
-import { VirtualList, scrollIndexIntoView } from '../ui/VirtualList'
+import { LIST_ROW_HEIGHT_PX, VirtualList, scrollIndexIntoView } from '../ui/VirtualList'
 import { TextBody } from '../request/TextBody'
 import { useClipboardCopy } from '../../hooks/useClipboardCopy'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
@@ -19,7 +19,6 @@ import { cn } from '../../lib/utils'
 
 const TEXT = RESPONSE_TEXT.table
 
-const ROW_HEIGHT_PX = 28
 const HEADER_HEIGHT_PX = 28
 const COLUMN_WIDTH_PX = 176
 const FILTER_DEBOUNCE_MS = 200
@@ -45,7 +44,7 @@ const ariaSort = (sort, column) => {
   return sort.direction === SORT_ASCENDING ? 'ascending' : 'descending'
 }
 
-function useSettled(load, inputs, isReady) {
+function useSettled({ inputs, load }, isReady) {
   const [settled, setSettled] = useState({ inputs: null, value: null, error: '' })
 
   useEffect(() => {
@@ -58,7 +57,7 @@ function useSettled(load, inputs, isReady) {
     return () => {
       isLive = false
     }
-  }, [...inputs, isReady])
+  }, [inputs, load, isReady])
 
   return settled
 }
@@ -86,7 +85,7 @@ function CellValue({ kind, text }) {
 const TableRow = memo(function TableRow({ model, row, position, activeColumn }) {
   const width = model.columns.length * COLUMN_WIDTH_PX
   return (
-    <div role="row" aria-rowindex={position + 2} style={{ width, height: ROW_HEIGHT_PX }} className="flex border-b border-border">
+    <div role="row" aria-rowindex={position + 2} style={{ width, height: LIST_ROW_HEIGHT_PX }} className="flex border-b border-border">
       {model.columns.map((_, column) => {
         const at = row * model.columns.length + column
         const flags = model.kinds[at]
@@ -103,7 +102,7 @@ const TableRow = memo(function TableRow({ model, row, position, activeColumn }) 
             data-openable={isOpenable ? '' : undefined}
             tabIndex={column === activeColumn ? 0 : -1}
             title={isOpenable ? TEXT.openValue : kind === CELL.MISSING ? undefined : model.texts[at]}
-            style={{ width: COLUMN_WIDTH_PX, height: ROW_HEIGHT_PX }}
+            style={{ width: COLUMN_WIDTH_PX, height: LIST_ROW_HEIGHT_PX }}
             className={cn(CELL_CLASS, isOpenable && 'cursor-pointer hover:bg-muted/50')}
           >
             <CellValue kind={kind} text={model.texts[at]} />
@@ -144,7 +143,8 @@ function Header({ columns, sort, activeColumn, isHeaderActive }) {
 }
 
 function CellDialog({ source, listIndex, model, row, column, onClose }) {
-  const settled = useSettled(() => source.cell(listIndex, row, column), [source, listIndex, row, column], true)
+  const request = useMemo(() => ({ inputs: [source, listIndex, row, column], load: () => source.cell(listIndex, row, column) }), [source, listIndex, row, column])
+  const settled = useSettled(request, true)
   const { copied, copy } = useClipboardCopy(settled.value ?? '')
   const title = TEXT.valueTitle({ column: nameOf(model.columns[column]), row: formatNumber(row + 1) })
   return (
@@ -219,7 +219,7 @@ function GridBody({ source, listIndex, model, order, sort, onSort }) {
     const clampedPosition = Math.max(HEADER_ROW, Math.min(nextPosition, count - 1))
     const clampedColumn = Math.max(0, Math.min(nextColumn, model.columns.length - 1))
     wantsFocus.current = true
-    if (clampedPosition >= 0) scrollIndexIntoView(scrollRef.current, clampedPosition, ROW_HEIGHT_PX, HEADER_HEIGHT_PX)
+    if (clampedPosition >= 0) scrollIndexIntoView(scrollRef.current, clampedPosition, LIST_ROW_HEIGHT_PX, HEADER_HEIGHT_PX)
     setActive({ position: clampedPosition, column: clampedColumn })
   }
 
@@ -233,7 +233,7 @@ function GridBody({ source, listIndex, model, order, sort, onSort }) {
   const handleKeyDown = (event) => {
     const cell = event.target.closest('[data-column]')
     if (!cell || event.altKey) return
-    const page = Math.max(1, Math.floor(scrollRef.current.clientHeight / ROW_HEIGHT_PX) - 1)
+    const page = Math.max(1, Math.floor(scrollRef.current.clientHeight / LIST_ROW_HEIGHT_PX) - 1)
     const last = model.columns.length - 1
     const keys = {
       ArrowRight: () => moveTo(position, column + 1),
@@ -268,7 +268,7 @@ function GridBody({ source, listIndex, model, order, sort, onSort }) {
     <>
       <VirtualList
         items={items}
-        rowHeight={ROW_HEIGHT_PX}
+        rowHeight={LIST_ROW_HEIGHT_PX}
         renderRow={renderRow}
         scrollRef={scrollRef}
         pinnedIndex={position}
@@ -297,10 +297,12 @@ export const JsonTable = memo(function JsonTable({ response, table }) {
   const debouncedQuery = useDebouncedValue(query, FILTER_DEBOUNCE_MS, listIndex)
   const index = Math.min(listIndex, lists.length - 1)
 
-  const loaded = useSettled(() => source.open(index), [source, index], lists.length > 0)
+  const openRequest = useMemo(() => ({ inputs: [source, index], load: () => source.open(index) }), [source, index])
+  const loaded = useSettled(openRequest, lists.length > 0)
   const model = loaded.inputs?.[0] === source && loaded.inputs[1] === index ? loaded.value : null
   const isFiltering = query !== '' || sort !== null
-  const ordering = useSettled(() => source.order(index, sort, debouncedQuery), [source, index, sort, debouncedQuery], model !== null && isFiltering)
+  const orderRequest = useMemo(() => ({ inputs: [source, index, sort, debouncedQuery], load: () => source.order(index, sort, debouncedQuery) }), [source, index, sort, debouncedQuery])
+  const ordering = useSettled(orderRequest, model !== null && isFiltering)
   const isOrdered = ordering.inputs?.[0] === source && ordering.inputs[1] === index
   const isCurrent = isFiltering && isOrdered
   const order = isCurrent ? ordering.value : null

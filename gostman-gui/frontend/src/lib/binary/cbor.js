@@ -1,4 +1,5 @@
-import { BinaryValue, MAX_BIGNUM_BYTES, MAX_DEPTH, TaggedValue, checkCount } from './values'
+import { BinaryValue, MAX_BIGNUM_BYTES, MAX_DEPTH, TaggedValue, UINT32_RANGE, checkCount } from './values'
+import { SECOND_MS } from '../time'
 
 const BREAK = Symbol('break')
 const TAG_DATE_TEXT = 0
@@ -6,8 +7,6 @@ const TAG_DATE_EPOCH = 1
 const TAG_POSITIVE_BIGNUM = 2
 const TAG_NEGATIVE_BIGNUM = 3
 const TAG_SELF_DESCRIBE = 55799
-const MS_PER_SECOND = 1000
-const UINT32_RANGE = 4294967296
 const SIMPLE_NEXT_BYTE = 24
 const INDEFINITE = 31
 
@@ -121,7 +120,7 @@ function bignum(bytes, negative) {
 function tagged(tag, value) {
   if (tag === TAG_SELF_DESCRIBE) return value
   if (tag === TAG_DATE_TEXT && typeof value === 'string') return value
-  if (tag === TAG_DATE_EPOCH && typeof value === 'number') return new Date(value * MS_PER_SECOND).toISOString()
+  if (tag === TAG_DATE_EPOCH && typeof value === 'number') return new Date(value * SECOND_MS).toISOString()
   const small = value instanceof BinaryValue && value.bytes.length <= MAX_BIGNUM_BYTES
   if (tag === TAG_POSITIVE_BIGNUM && small) return bignum(value.bytes, false)
   if (tag === TAG_NEGATIVE_BIGNUM && small) return bignum(value.bytes, true)

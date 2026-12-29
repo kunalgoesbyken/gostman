@@ -81,6 +81,8 @@
     "notifyTitleRecovered": "{{name}} passes again",
     "notifyBody": "{{failed}} of {{requests}} requests failed.",
     "saveFailed": "The monitor could not be saved.",
-    "runFailed": "The monitor could not run."
+    "runFailed": "The monitor could not run.",
+    "needsAnswer": "Not sent: it asks for {{names}} and nobody is there to answer. Run the monitor yourself or give the variable a value.",
+    "notReported": "The monitor {{name}} could not report its run: {{reason}}"
   }
 }

@@ -7,11 +7,10 @@ import { Notice, SectionLabel, Toolbar } from "../ui/panel"
 import { Textarea } from "../ui/textarea"
 import { headersToText, textToHeaders } from "../../lib/mock/mockServer"
 import { CAPTURE_HELD_TEXT as TEXT } from "../../lib/capture/captureText"
-import { formatTime } from "../../lib/i18n/format"
+import { CLOCK_OPTIONS, formatTime } from "../../lib/i18n/format"
+import { ENCODING_BASE64 } from "../../lib/base64"
 
-const ENCODING_BASE64 = "base64"
 const PHASE_RESPONSE = "response"
-const CLOCK_OPTIONS = { hour12: false, hour: "2-digit", minute: "2-digit", second: "2-digit" }
 
 function HeldEditor({ held, actions }) {
   const isResponse = held.phase === PHASE_RESPONSE

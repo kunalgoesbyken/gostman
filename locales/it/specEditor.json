@@ -11,7 +11,6 @@
     "renameTitle": "Rinomina specifica API",
     "nameLabel": "Nome",
     "deleteTitle": "Elimina specifica API",
-    "deleteMessage": "Eliminare la specifica API \"{{name}}\"? L'operazione non può essere annullata.",
     "closeTitle": "Chiudi specifica API",
     "closeMessage": "\"{{name}}\" ha modifiche non salvate. Salvarle prima di chiudere?",
     "dontSave": "Non salvare",

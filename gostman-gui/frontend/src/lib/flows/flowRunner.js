@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { parseJSON } from '../dataUtils'
 import { rememberPrompts } from '../run/execution'
 import { folderPathOf, runResult, sessionGiver, skipped } from '../run/runner'
+import { keepingToken } from '../run/keepToken'
 import { withRunStreamBudget } from '../run/runStream'
 import { flowAllowance } from '../scripting/limits'
 import { flowTurnInSandbox, sizeSandboxPool } from '../scripting/sandbox'
@@ -156,6 +157,7 @@ const forgetRun = (tabId) => useFlowRunStore.setState((state) => {
 
 export function createFlowRunner(execute, cancel, state) {
   const folderPath = folderPathOf(state)
+  const executeKeepingToken = keepingToken(execute, state)
   const active = new Map()
 
   function pause(run, scope, milliseconds) {
@@ -217,7 +219,7 @@ export function createFlowRunner(execute, cancel, state) {
     const began = Date.now()
     const outcome = isSocketAddress(outgoing.url, variableTextFor(state(), outgoing))
       ? { skipped: RUNNER_TEXT.socketSkipped }
-      : await execute(withRunStreamBudget(outgoing), sendId, run.prompts)
+      : await executeKeepingToken(withRunStreamBudget(outgoing), sendId, run.prompts)
     measure(tabId, run, scope, { step: action.step, ms: Date.now() - began, sent: sentBytes(outcome.response), received: outcome.response?.size || 0, send: !outcome.skipped })
     if (!scope.concurrent) overlaid(run, sendId, null)
     run.sendIds.delete(sendId)
@@ -358,6 +360,9 @@ export function createFlowRunner(execute, cancel, state) {
       isStopped: false, sendIds: new Set(), prompts: rememberPrompts(), giveSession: sessionGiver(state, state().sessionVariables), overlays: new Map(), sends: 0, wakers: new Set(),
       index: stepIndexOf(flow), meter: emptyMeter(), began: Date.now(), written: {},
     }
+    run.finished = new Promise((resolve) => {
+      run.finish = resolve
+    })
     active.set(tabId, run)
     sizeSandboxPool(1)
     useFlowRunStore.setState((state) => ({
@@ -377,6 +382,7 @@ export function createFlowRunner(execute, cancel, state) {
     } finally {
       publish(tabId, run)
       if (active.get(tabId) === run) active.delete(tabId)
+      run.finish()
     }
   }
 
@@ -400,7 +406,13 @@ export function createFlowRunner(execute, cancel, state) {
 
   const isRunning = (tabId) => active.has(tabId)
 
-  return { start, stop, discard, isRunning }
+  function stopAll() {
+    const runs = [...active]
+    runs.forEach(([tabId]) => stop(tabId))
+    return Promise.all(runs.map(([, run]) => run.finished))
+  }
+
+  return { start, stop, stopAll, discard, isRunning }
 }
 
 export const runResults = (run) => (run?.entries || []).filter((entry) => entry.result).map((entry) => entry.result)

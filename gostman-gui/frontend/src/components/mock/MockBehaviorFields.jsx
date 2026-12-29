@@ -1,7 +1,7 @@
 import { Field } from "../ui/field"
 import { Input } from "../ui/input"
 import { Select } from "../ui/select"
-import { FAULT_EMPTY, FAULT_RESET, FAULT_STATUS, toDelayMs, toPercent, toStatus } from "../../lib/mock/mockServer"
+import { EXAMPLE_FAULT_STATUS, FAULT_EMPTY, FAULT_RESET, FAULT_STATUS, toDelayMs, toPercent, toStatus } from "../../lib/mock/mockServer"
 import { MOCK_TEXT } from "../../lib/mock/mockText"
 
 export function NumberInput({ label, value, convert, onChange, placeholder }) {
@@ -45,7 +45,7 @@ export function MockBehaviorFields({ value, onChange }) {
       </Field>
       {fault.kind === FAULT_STATUS && (
         <Field label={MOCK_TEXT.faultStatus}>
-          <NumberInput label={MOCK_TEXT.faultStatus} value={fault.status} convert={toStatus} placeholder="500" onChange={(status) => setFault({ status })} />
+          <NumberInput label={MOCK_TEXT.faultStatus} value={fault.status} convert={toStatus} placeholder={EXAMPLE_FAULT_STATUS} onChange={(status) => setFault({ status })} />
         </Field>
       )}
     </div>

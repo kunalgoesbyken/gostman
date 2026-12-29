@@ -1,4 +1,4 @@
-import { CommentsAdd, CommentsDelete, CommentsLoad, CommentsReply, CommentsResolve } from '../../../wailsjs/go/main/App'
+import { CommentsAdd, CommentsDelete, CommentsLoad, CommentsReply, CommentsResolve } from '../../../wailsjs/go/git/Comments'
 
 export const desktopComments = {
   load: () => CommentsLoad(),

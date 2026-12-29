@@ -1,4 +1,4 @@
-import { EndGrpcStream, SendGrpcMessage, StreamGrpc } from '../../../wailsjs/go/main/App'
+import { EndGrpcStream, SendGrpcMessage, StreamGrpc } from '../../../wailsjs/go/live/GrpcStream'
 import { EventsOn } from '../../../wailsjs/runtime/runtime'
 import { toGrpcCall } from '../grpc/grpc'
 import { failureResponse } from '../response/response'

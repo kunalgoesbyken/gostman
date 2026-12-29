@@ -1,15 +1,14 @@
 import { CHAINING_TEXT } from './chainingText'
 import { isPlainObject, parseJSON, stringOr } from '../dataUtils'
 import { withoutBom } from '../json/bom'
-import { queryJson } from '../json/jsonPath'
+import { exactValue, parseExact } from '../json/exactJson'
+import { queryExactJson } from '../json/jsonPath'
 import { findHeader, textBody } from '../response/response'
 import { SCOPE_ENVIRONMENT, SCOPE_SESSION } from '../scripting/scopes'
 import { isVariableName } from './validation'
+import { SOURCE_BODY, SOURCE_HEADER, SOURCE_STATUS } from './valueSources'
 
-const SOURCE_BODY = 'body'
-const SOURCE_HEADER = 'header'
 const SOURCE_COOKIE = 'cookie'
-export const SOURCE_STATUS = 'status'
 
 export const EXTRACTOR_SOURCES = [
   { value: SOURCE_BODY, get label() { return CHAINING_TEXT.sources.body }, hint: '$.data.token' },
@@ -54,9 +53,12 @@ function parseBody(response) {
   const text = textBody(response)
   if (text.trim() === '') return missing(response.body ? CHAINING_TEXT.binaryBody : CHAINING_TEXT.emptyBody)
   try {
-    return { json: JSON.parse(withoutBom(text)) }
+    const clean = withoutBom(text)
+    const json = JSON.parse(clean)
+    let exact
+    return { json, readExact: () => (exact ??= parseExact(clean)) }
   } catch {
-    return missing(response.truncated ? CHAINING_TEXT.cutOff : CHAINING_TEXT.notJson)
+    return missing(response.truncated || response.incomplete ? CHAINING_TEXT.cutOff : CHAINING_TEXT.notJson)
   }
 }
 
@@ -65,9 +67,9 @@ function jsonBody(response) {
   return parsedBodies.get(response)
 }
 
-export function evaluateJsonPath(json, path) {
+export function evaluateJsonPath(json, path, readExact) {
   try {
-    return { value: queryJson(path, json) }
+    return { value: queryExactJson(path, json, readExact) }
   } catch (error) {
     return { error: error.message }
   }
@@ -77,11 +79,11 @@ function fromBody(response, path) {
   if (path === '') return missing(CHAINING_TEXT.enterPath)
   const body = jsonBody(response)
   if (body.reason) return body
-  const { value: match, error } = evaluateJsonPath(body.json, path)
+  const { value: match, error } = evaluateJsonPath(body.json, path, body.readExact)
   if (error) return missing(CHAINING_TEXT.invalidPath(error))
   if (match === undefined) return missing(CHAINING_TEXT.noMatch)
   if (match === null) return missing(CHAINING_TEXT.matchedNull)
-  return found(typeof match === 'object' ? JSON.stringify(match) : match)
+  return found(exactValue(match))
 }
 
 function fromHeader(response, name) {
@@ -128,9 +130,16 @@ export function writesFrom(extractors, outcomes, fallbackScope) {
   return writes
 }
 
-export function extractWrites(extractors, response, fallbackScope) {
+export function extractionOf(extractors, outcomes, fallbackScope) {
+  const writes = writesFrom(extractors, outcomes, fallbackScope)
+  const written = Object.fromEntries(Object.entries(writes).map(([scope, values]) => [scope, Object.keys(values)]))
+  const missed = extractors.flatMap((extractor, index) => (outcomes[index].reason ? [{ name: extractor.name, scope: extractor.scope || fallbackScope, reason: outcomes[index].reason }] : []))
+  return { writes, written, missed }
+}
+
+export function extractOutcome(extractors, response, fallbackScope) {
   const enabled = enabledExtractors(extractors)
-  return writesFrom(enabled, evaluateExtractors(enabled, response), fallbackScope)
+  return extractionOf(enabled, evaluateExtractors(enabled, response), fallbackScope)
 }
 
 export function extractVariables(extractors, response) {

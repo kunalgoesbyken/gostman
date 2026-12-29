@@ -5,6 +5,7 @@ import { parseJSON } from '../dataUtils'
 import { DIALOG_TEXT } from '../shell/dialogText'
 import { compareText } from '../i18n/format'
 import { remark } from '../data/importRemarks'
+import { UPDATED } from '../actions/importActions'
 import { reportingProgress } from '../data/importProgress'
 import { mapInSlices } from '../data/importSlices'
 import { IMPORT_TEXT } from '../data/importText'
@@ -50,7 +51,7 @@ export function createSpecActions({ backend, attempt, addImported }) {
     const canSync = canSyncOperations(operations)
     const data = source && !canSync ? { ...sanitized, remarks: [...sanitized.remarks, remark(SPEC_TEXT.syncLimitNote(syncLimitParams(operations)))] } : sanitized
     const imported = await addImported(data)
-    if (!imported || !source) return
+    if (!imported || imported === UPDATED || !source) return
     const folderId = data.folders[0].id
     if (!canSync) {
       store().setSpecLink(folderId, { ...createLink(source, hash, []), sync: false, ...(specId && { specId }) })

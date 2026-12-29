@@ -67,6 +67,7 @@ type hurlEntry struct {
 	sections        map[string][]hurlPair
 	body            string
 	bodyFile        bool
+	bodyPath        string
 	status          string
 	responseHeaders []hurlPair
 	asserts         []string
@@ -77,6 +78,17 @@ type hurlEntry struct {
 type hurlReader struct {
 	lines []string
 	at    int
+}
+
+// LooksLikeHurl reports whether source uses Hurl syntax such as a response
+// status line or request sections, which the .http parser would misread.
+func LooksLikeHurl(source string) bool {
+	for _, entry := range parseHurl(source) {
+		if entry.status != "" || len(entry.asserts) > 0 || len(entry.captures) > 0 || len(entry.sections) > 0 {
+			return true
+		}
+	}
+	return false
 }
 
 func parseHurl(source string) []hurlEntry {
@@ -195,6 +207,7 @@ func (r *hurlReader) requestBody(entry *hurlEntry) {
 		entry.body = r.balanced()
 	case strings.HasPrefix(trimmed, "file,") || strings.HasPrefix(trimmed, "base64,") || strings.HasPrefix(trimmed, "hex,"):
 		entry.bodyFile = true
+		entry.bodyPath = hurlFilePath(trimmed)
 		r.at++
 	case strings.HasPrefix(trimmed, "`") && strings.HasSuffix(trimmed, "`") && len(trimmed) > 1:
 		entry.body = trimmed[1 : len(trimmed)-1]
@@ -207,6 +220,15 @@ func (r *hurlReader) requestBody(entry *hurlEntry) {
 	default:
 		entry.body = r.untilBlank()
 	}
+}
+
+func hurlFilePath(line string) string {
+	location, isFile := strings.CutPrefix(line, "file,")
+	if !isFile {
+		return ""
+	}
+	location, _, _ = strings.Cut(location, ";")
+	return strings.TrimSpace(location)
 }
 
 func (r *hurlReader) fenced() string {

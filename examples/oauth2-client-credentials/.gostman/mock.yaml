@@ -1,0 +1,43 @@
+routes: {}
+rules:
+    - behavior:
+        delayMaxMs: 0
+        delayMs: 0
+        fault:
+            kind: ""
+            percent: 0
+            status: 0
+        slowBodyMs: 0
+      body: '{"orders": [{"id": 1, "item": "Notebook"}, {"id": 2, "item": "Pen"}]}'
+      conditions:
+        - field: header
+          name: Authorization
+          op: equals
+          value: Bearer mock-access-token-4011
+      disabled: false
+      exampleId: ""
+      headers:
+        - key: Content-Type
+          value: application/json
+      id: rule-orders-with-token
+      method: GET
+      name: Orders with the token
+      nth: 0
+      path: /orders
+      status: 200
+selections: {}
+settings:
+    behavior:
+        delayMaxMs: 0
+        delayMs: 0
+        fault:
+            kind: ""
+            percent: 0
+            status: 0
+        slowBodyMs: 0
+    cors: false
+    corsOrigins: null
+    port: 4011
+spec:
+    sources: []
+    title: ""

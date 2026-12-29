@@ -6,6 +6,7 @@ export const CODE = 'code'
 export const LINK = 'link'
 
 export const HEADING = 'heading'
+export const MAX_HEADING = 6
 export const PARAGRAPH = 'paragraph'
 export const CODE_BLOCK = 'codeBlock'
 export const LIST = 'list'

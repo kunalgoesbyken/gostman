@@ -15,6 +15,7 @@
     "found_other": "发现 {{count}} 个可能的机密",
     "foundShare": "它们会保留在你创建的链接或文件中。请先把它们替换为 {{example}}，或仍然分享。",
     "foundExport": "它们会被写入导出内容。如果文件要分享或提交，请先把它们替换为 {{example}}。",
+    "foundExportPlaceholders": "其中许多内容在导出时会被替换为占位符，但自由文本、脚本或已保存消息中的令牌不会，因此可能仍留在文件里。如果文件要分享或提交，请先把它们替换为 {{example}}。",
     "severity": {
       "high": "高",
       "medium": "中"

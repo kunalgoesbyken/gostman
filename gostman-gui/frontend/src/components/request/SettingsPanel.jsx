@@ -24,12 +24,14 @@ import { collectTags } from "../../lib/request/tags"
 import { DEPTH_SETTINGS, depthLabel, isDepthSetting } from "../../lib/json/jsonDepth"
 import { VIEW_FULL, VIEW_VARIABLES } from "../../lib/request/requestView"
 import { useAppStore } from "../../store/appStore"
+import { wholeNumber } from "../../lib/wholeNumber"
+import { SECOND_MS } from "../../lib/time"
 
 function placeholderOf(timeoutMs, preferences) {
   if (waitsForever(timeoutMs)) return TEXT.noTimeout
   const inherited = appliedTimeoutMs(0, preferences)
   if (waitsForever(inherited)) return TEXT.noTimeoutDefault
-  return TEXT.timeoutPlaceholder(inherited || BUILT_IN_TIMEOUT_SECONDS * 1000)
+  return TEXT.timeoutPlaceholder(inherited || BUILT_IN_TIMEOUT_SECONDS * SECOND_MS)
 }
 
 const CHECKBOX_CLASS = "h-7 justify-start self-start"
@@ -41,8 +43,6 @@ const SWITCHES = [
   { setting: SETTING_STORE_COOKIES, field: "discardCookies", get label() { return TEXT.storeCookies }, inverted: true },
   { setting: SETTING_STREAM, field: "stream", get label() { return SSE_SETTINGS_TEXT.stream }, inverted: false },
 ]
-
-const toWholeNumber = (text) => Math.max(0, Math.trunc(Number(text)) || 0)
 
 export function SettingsPanel({ options, settings, address, description, tags, defaultView, jsonDepth, defaultDepth, showsViews, onChange, onDescriptionChange, onTagsChange, onDefaultViewChange, onJsonDepthChange, onDocument, onTestProxy }) {
   const update = (patch) => onChange({ ...options, ...patch })
@@ -125,7 +125,7 @@ export function SettingsPanel({ options, settings, address, description, tags, d
                 min={0}
                 value={options.streamMaxEvents || ""}
                 placeholder={SSE_SETTINGS_TEXT.maxEventsPlaceholder}
-                onChange={(event) => update({ streamMaxEvents: toWholeNumber(event.target.value) })}
+                onChange={(event) => update({ streamMaxEvents: wholeNumber(event.target.value) })}
                 dir="ltr"
                 className="font-mono"
               />
@@ -136,7 +136,7 @@ export function SettingsPanel({ options, settings, address, description, tags, d
                 min={0}
                 value={options.streamMaxSeconds || ""}
                 placeholder={SSE_SETTINGS_TEXT.maxSecondsPlaceholder}
-                onChange={(event) => update({ streamMaxSeconds: toWholeNumber(event.target.value) })}
+                onChange={(event) => update({ streamMaxSeconds: wholeNumber(event.target.value) })}
                 dir="ltr"
                 className="font-mono"
               />

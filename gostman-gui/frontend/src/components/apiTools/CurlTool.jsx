@@ -45,37 +45,39 @@ export function CurlTool({ languages = [], example }) {
   const [language, setLanguage] = useState(languages[0] || DEFAULT_LANGUAGE)
   const [result, setResult] = useState({ request: null, snippets: initial })
   const [error, setError] = useState("")
-  const [busy, setBusy] = useState(false)
+  const [settled, setSettled] = useState(initial.curl)
   const edited = useRef(false)
-  const latest = useRef(0)
+  const busy = command.trim() !== "" && command !== settled
 
   useEffect(() => {
-    if (!edited.current) return undefined
-    const run = ++latest.current
-    if (!command.trim()) {
-      setError("")
-      setResult({ request: null, snippets: {} })
-      return undefined
-    }
-    setBusy(true)
+    if (!edited.current || !command.trim()) return undefined
+    let isStale = false
     const timer = setTimeout(async () => {
       try {
         const parsed = await parseCommand(command)
-        if (run !== latest.current) return
+        if (isStale) return
         setResult(parsed)
         setError("")
       } catch (failure) {
-        if (run === latest.current) setError(failure.message)
+        if (!isStale) setError(failure.message)
       } finally {
-        if (run === latest.current) setBusy(false)
+        if (!isStale) setSettled(command)
       }
     }, PARSE_DELAY_MS)
-    return () => clearTimeout(timer)
+    return () => {
+      isStale = true
+      clearTimeout(timer)
+    }
   }, [command])
 
   const edit = (text) => {
     edited.current = true
     setCommand(text)
+    if (!text.trim()) {
+      setError("")
+      setResult({ request: null, snippets: {} })
+      setSettled(text)
+    }
   }
 
   const build = async () => {

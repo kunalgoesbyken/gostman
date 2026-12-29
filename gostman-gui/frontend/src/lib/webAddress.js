@@ -1,9 +1,14 @@
 const WEB_PROTOCOLS = ['http:', 'https:']
 
-export function isWebAddress(text) {
+export const SCHEME_SEPARATOR = '://'
+
+export function webUrl(text) {
   try {
-    return WEB_PROTOCOLS.includes(new URL(text).protocol)
+    const url = new URL(text)
+    return WEB_PROTOCOLS.includes(url.protocol) ? url : null
   } catch {
-    return false
+    return null
   }
 }
+
+export const isWebAddress = (text) => webUrl(text) !== null

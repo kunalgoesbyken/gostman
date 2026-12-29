@@ -49,6 +49,17 @@ function formatMoment(date, options) {
 
 export const formatDate = (date, options = DATE_OPTIONS) => formatMoment(date, options)
 
+export const pad2 = (number) => String(number).padStart(2, '0')
+
+export function localInputText(time, withSeconds = false) {
+  const date = new Date(time)
+  const day = `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`
+  const clock = `${pad2(date.getHours())}:${pad2(date.getMinutes())}`
+  return withSeconds ? `${day}T${clock}:${pad2(date.getSeconds())}` : `${day}T${clock}`
+}
+
+export const CLOCK_OPTIONS = { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' }
+
 export const formatTime = (date, options = TIME_OPTIONS) => formatMoment(date, options)
 
 export const formatDateTime = (date, options = DATE_TIME_OPTIONS) => formatMoment(date, options)

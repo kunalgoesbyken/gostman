@@ -11,7 +11,6 @@
   "secretVariables_other": "フォルダー変数はシークレットに設定できないため、シークレットのフォルダー変数{{names}}を除外しました。それぞれを環境、または最上位フォルダーのコレクション設定にある「変数」タブのコレクション変数に追加し、鍵アイコンでシークレットに設定してください。",
   "referencesDropped_other": "インポートしたファイルがシークレットを読み取るのに使えるため、{{names}}のシークレットマネージャー参照を削除しました。各行の鍵アイコンで接続とパスをもう一度選択してください。",
   "assertOff": "{{where}}：無効なアサーション「{{assertion}}」を除外しました。意味を保てるのはテストだけで、テストは無効にできないためです",
-  "tlsKept": "{{names}}ではPostmanでTLS検証がオフになっていましたが、オンのままにしました。これらのホストを信頼する場合は、リクエストの「設定」タブでオフにしてください。",
   "postmanBehavior": "「{{name}}」のPostman設定にはGostmanに相当するものがないため、除外しました：{{settings}}。",
   "partContentType": "{{names}}のマルチパートのテキストフィールドにContent-Typeが設定されていますが、Gostmanはファイルフィールドにのみ送信します。",
   "tooManyExamples": "{{names}}は保存済みの例のうち最初の20件だけをインポートしました。",
@@ -82,7 +81,6 @@
   "unitTestTarget": "ユニットテスト「{{suite}}」/「{{name}}」に対応するリクエストがインポートに含まれていないため、除外しました。",
   "bufReflection": "{{names}}はBufスキーマレジストリからサービスを読み込みますが、Gostmanは対応していません。.protoファイルを追加するか、サーバーリフレクションを使ってください。",
   "socketIoArguments": "{{names}}には引数が2つ以上あるSocket.IOメッセージがあります。Gostmanは引数を1つだけ送信するため、最初の引数だけを残しました。",
-  "oauthAudience": "{{names}}はOAuth 2.0のaudienceを設定していますが、Gostmanは送信しません。プロバイダーで必要な場合は、トークンリクエストのパラメーターとして追加してください。",
   "andMore_other": "{{names}}、ほか{{count}}件",
   "insomniaCertificates_other": "「{{name}}」には{{count}}件のCA証明書パスが指定されていますが、インポートしていません。「ネットワーク設定」で追加するか、gostman runに--cacertを渡してください。",
   "place": {

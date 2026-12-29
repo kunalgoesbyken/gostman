@@ -2,6 +2,9 @@ import TOKEN_FORMATS from '../../../../../redact/token_formats.json'
 import RANDOM_VALUE from '../../../../../redact/random_value.json'
 import PLACEHOLDER_WORDS from '../../../../../scan/placeholder_words.json'
 import { isSensitiveName } from './sensitiveNames'
+import { fallbackText } from '../variables/callNames'
+import { SCHEME_SEPARATOR } from '../webAddress'
+import { PLACEHOLDER_OPEN } from '../variables/placeholders'
 
 const { minLength: MIN_RANDOM_LENGTH, maxLength: MAX_RANDOM_LENGTH, minEntropy: MIN_ENTROPY } = RANDOM_VALUE
 const MAX_CHECKED_LENGTH = 10000
@@ -11,8 +14,7 @@ const MIN_BEARER_LENGTH = 20
 const BEARER = 'bearer'
 const PRIVATE_KEY_OPENING = '-----BEGIN '
 const PRIVATE_KEY_CLOSING = 'PRIVATE KEY-----'
-const REFERENCE_OPENING = '{{'
-const URL_MARKER = '://'
+const LOOSE_REFERENCE = /\{\{([^}]*)\}\}/gu
 const SEPARATORS = /[\s;,]+/u
 const WRAPPERS = { '<': '>', '[': ']', '(': ')' }
 
@@ -39,17 +41,21 @@ function entropyOf(value) {
 
 function looksRandom(piece) {
   const length = Array.from(piece).length
-  if (length < MIN_RANDOM_LENGTH || length > MAX_RANDOM_LENGTH || piece.includes(URL_MARKER)) return false
+  if (length < MIN_RANDOM_LENGTH || length > MAX_RANDOM_LENGTH || piece.includes(SCHEME_SEPARATOR)) return false
   if (!/\p{L}/u.test(piece) || !/\p{Nd}/u.test(piece)) return false
   return entropyOf(piece) >= MIN_ENTROPY
+}
+
+function isRepetition(piece) {
+  const chars = Array.from(piece)
+  return chars.length >= MIN_REPEAT_LENGTH && new Set(chars).size <= MAX_REPEAT_SYMBOLS
 }
 
 function isPlaceholder(piece) {
   const chars = Array.from(piece)
   const isWrapped = WRAPPERS[chars[0]] === chars.at(-1)
-  const isRepetition = chars.length >= MIN_REPEAT_LENGTH && new Set(chars).size <= MAX_REPEAT_SYMBOLS
   const lowered = piece.toLowerCase()
-  return isWrapped || isRepetition || PLACEHOLDER_WORDS.some((word) => lowered.includes(word))
+  return isWrapped || isRepetition(piece) || PLACEHOLDER_WORDS.some((word) => lowered.includes(word))
 }
 
 const hasSegments = (token, count) => {
@@ -69,19 +75,28 @@ function matchesFormat(token, format) {
     && hasSegments(token, format.segments)
 }
 
-const isKnownToken = (piece) => TOKEN_FORMATS.some((format) => matchesFormat(piece, format))
+const isKnownToken = (piece) => !isRepetition(piece) && TOKEN_FORMATS.some((format) => matchesFormat(piece, format))
 
 const isBearerValue = (pieces, index) => (
   index > 0
   && pieces[index - 1].toLowerCase() === BEARER
   && pieces[index].length >= MIN_BEARER_LENGTH
+  && !isPlaceholder(pieces[index])
   && looksRandom(pieces[index])
 )
 
 const hasPrivateKey = (value) => value.includes(PRIVATE_KEY_OPENING) && value.includes(PRIVATE_KEY_CLOSING)
 
+const hasBareReference = (value) => Array.from(value.matchAll(LOOSE_REFERENCE)).some(([, inner]) => fallbackText(inner) === '')
+
+function looksLikeWrittenCredential(name, value) {
+  const written = value.replace(LOOSE_REFERENCE, (_, inner) => ` ${fallbackText(inner)} `)
+  return !hasBareReference(value) && !written.includes(PLACEHOLDER_OPEN) && looksLikeCredential(name, written)
+}
+
 export function looksLikeCredential(name, value) {
-  if (typeof value !== 'string' || value === '' || value.length > MAX_CHECKED_LENGTH || value.includes(REFERENCE_OPENING)) return false
+  if (typeof value !== 'string' || value === '' || value.length > MAX_CHECKED_LENGTH) return false
+  if (value.includes(PLACEHOLDER_OPEN)) return looksLikeWrittenCredential(name, value)
   const pieces = piecesOf(value)
   if (hasPrivateKey(value) || pieces.some(isKnownToken) || pieces.some((_, index) => isBearerValue(pieces, index))) return true
   return isSensitiveName(name) && pieces.some((piece) => !isPlaceholder(piece) && looksRandom(piece))

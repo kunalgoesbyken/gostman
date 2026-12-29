@@ -1,5 +1,6 @@
 import catalogue from '../../../../../engine/conditions.json'
 import { CONDITIONS_TEXT as TEXT } from './conditionsText'
+import { wholeNumber } from '../wholeNumber'
 
 export const CONDITIONS_NONE = catalogue.none
 export const CONDITIONS_CUSTOM = catalogue.custom
@@ -15,8 +16,6 @@ export const PRESET_IDS = Object.freeze(catalogue.presets.map(({ id }) => id))
 
 export const presetLabel = (id) => TEXT.presets[id] ?? id
 
-const clamp = (value, limit) => Math.min(Math.max(Math.trunc(Number(value)) || 0, 0), limit)
-
 const isKnown = (preset) => preset === CONDITIONS_NONE || preset === CONDITIONS_CUSTOM || PRESETS.has(preset)
 
 export function normalizeNetworkConditions(raw) {
@@ -24,10 +23,10 @@ export function normalizeNetworkConditions(raw) {
   if (preset !== CONDITIONS_CUSTOM) return { ...NO_CONDITIONS, preset }
   return {
     preset,
-    latencyMs: clamp(raw.latencyMs, CONDITIONS_LIMITS.latencyMs),
-    downKbps: clamp(raw.downKbps, CONDITIONS_LIMITS.kbps),
-    upKbps: clamp(raw.upKbps, CONDITIONS_LIMITS.kbps),
-    dropRate: clamp(raw.dropRate, CONDITIONS_LIMITS.dropRate),
+    latencyMs: wholeNumber(raw.latencyMs, 0, CONDITIONS_LIMITS.latencyMs),
+    downKbps: wholeNumber(raw.downKbps, 0, CONDITIONS_LIMITS.kbps),
+    upKbps: wholeNumber(raw.upKbps, 0, CONDITIONS_LIMITS.kbps),
+    dropRate: wholeNumber(raw.dropRate, 0, CONDITIONS_LIMITS.dropRate),
   }
 }
 

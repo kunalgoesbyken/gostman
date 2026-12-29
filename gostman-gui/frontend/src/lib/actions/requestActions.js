@@ -1,8 +1,9 @@
 import { getPreferences } from '../appearance/preferences'
 import { isUntouchedRequest, normalizeRequest } from '../request/request'
+import { nameOnFirstSave } from '../request/requestName'
 import { isRequestDirty } from '../request/requestChanges'
 import { requestAfterPast } from '../response/pastRequest'
-import { keepRequest } from '../tree/trashSession'
+import { forgetKept, keepRequests, offerUndo } from '../tree/trashSession'
 import { isFlowTab, isSpecTab } from '../../store/selectors'
 import { focusAddressSoon } from '../shell/panes'
 import { filePathsIn, withoutActiveContent } from '../secrets/activeContent'
@@ -15,15 +16,35 @@ import { joinedNotes, linkNote } from './deletionNotes'
 
 const DESTRUCTIVE = 'destructive'
 
+const turns = new Map()
+
+function inTurn(key, task) {
+  const run = (turns.get(key) ?? Promise.resolve()).then(task)
+  const turn = run.catch(() => {})
+  turns.set(key, turn)
+  turn.then(() => {
+    if (turns.get(key) === turn) turns.delete(key)
+  })
+  return run
+}
+
 export function createRequestActions(ctx) {
   const { backend, store, activeTab, tabById, attempt, promptForName, cancelTab } = ctx
 
-  async function saveTab(tabId) {
-    const saved = await backend.saveRequest(normalizeRequest(tabById(tabId).request))
+  const writeTab = (tabId) => inTurn(tabId, async () => {
+    const tab = tabById(tabId)
+    if (!tab) return null
+    const { request } = tab
+    const saved = await backend.saveRequest(normalizeRequest({ ...request, name: nameOnFirstSave(request) }))
     store().upsertRequest(saved)
-    store().updateTabRequest(tabId, { id: saved.id })
-    store().patchTab(tabId, { pastRequest: null })
-    store().showNotice(TEXT.saved(saved.name))
+    if (!request.id) store().updateTabRequest(tabId, { id: saved.id, name: saved.name })
+    store().patchTab(tabId, { pastRequest: null, isPreview: false })
+    return saved
+  })
+
+  async function saveTab(tabId) {
+    const saved = await writeTab(tabId)
+    if (saved) store().showNotice(TEXT.saved(saved.name))
   }
 
   const saveRequestTab = attempt(TEXT.saveFailed, () => saveTab(activeTab().id))
@@ -48,9 +69,15 @@ export function createRequestActions(ctx) {
 
   const removeRequest = attempt(TEXT.deleteRequestFailed, async (id) => {
     const request = store().requests.find((candidate) => candidate.id === id)
-    if (request) await keepRequest(request)
-    await backend.deleteRequests([id])
+    const kept = request ? await keepRequests([request]) : []
+    try {
+      await backend.deleteRequests([id])
+    } catch (error) {
+      await forgetKept(kept)
+      throw error
+    }
     store().removeRequest(id)
+    if (kept.length > 0) offerUndo(kept)
   })
 
   const setRequestTags = attempt(TEXT.tagsFailed, (request, tags) => updateSavedRequest(request, { tags }))
@@ -113,7 +140,7 @@ export function createRequestActions(ctx) {
     focusAddressSoon()
   }
 
-  function closeTab(tabId) {
+  function closeNow(tabId) {
     const { tabs, requests } = store()
     const tab = tabs.find((candidate) => candidate.id === tabId)
     if (!tab) return
@@ -155,5 +182,7 @@ export function createRequestActions(ctx) {
     )
   }
 
-  return { save, duplicateRequest, setRequestTags, renameRequest, deleteRequest, pasteCurl, openNewRequest, closeTab }
+  const closeTab = (tabId) => ctx.saves.afterPending(() => closeNow(tabId))
+
+  return { save, write: writeTab, duplicateRequest, setRequestTags, renameRequest, deleteRequest, pasteCurl, openNewRequest, closeTab }
 }

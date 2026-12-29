@@ -237,7 +237,6 @@
     "copyName": "{{name}} – kopia",
     "remove": "Usuń",
     "deleteTitle": "Usuń przepływ",
-    "deleteMessage": "Usunąć przepływ „{{name}}”? Tej operacji nie można cofnąć.",
     "actions": "Akcje: {{name}}",
     "saved": "Zapisano „{{name}}”.",
     "saveFailed": "Nie udało się zapisać przepływu",
@@ -633,6 +632,12 @@
   },
   "flowScript": {
     "skipped": "Pominięte przez skrypt.",
-    "stopped": "Nie wysłano, ponieważ skrypt zatrzymał uruchomienie."
+    "stopped": "Nie wysłano, ponieważ skrypt zatrzymał uruchomienie.",
+    "endlessJumps": "Skrypt w „{{name}}” wciąż kontynuował uruchomienie od „{{target}}”, więc uruchomienie zatrzymano. Wysłane żądania: {{sent}}. Zaplanowane żądania: {{planned}}. Uruchomienie może wysłać co najwyżej {{limit}} więcej niż zaplanowano. Pętla musi mieć sposób zakończenia, na przykład limit ponowień.",
+    "notParallel": "Skrypt poprosił o kontynuację od „{{target}}”, ale żądania są wysyłane równolegle, więc nie można zmienić kolejności.",
+    "unknown": "Skrypt poprosił o kontynuację od „{{target}}”, ale żadne żądanie w tym uruchomieniu nie ma takiej nazwy.",
+    "passedByJump": "Nie uruchomiono, bo skrypt w „{{name}}” kontynuował uruchomienie od „{{target}}”.",
+    "passedByStop": "Nie uruchomiono, bo skrypt w „{{name}}” zatrzymał uruchomienie.",
+    "passedByEnd": "Nie uruchomiono, bo skrypt w „{{name}}” zakończył iterację {{iteration}}."
   }
 }

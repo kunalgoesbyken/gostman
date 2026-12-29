@@ -19,6 +19,12 @@ export const engineName = (name) => name.replace(LONE_SURROGATE, REPLACEMENT)
 
 export const PROMPT_PREFIX = '?'
 
+export const DYNAMIC_PREFIX = '$'
+
+export const FALLBACK_SEPARATOR = ':-'
+
+const NESTED_OPEN = '{{'
+
 export const isPromptName = (name) => name.startsWith(PROMPT_PREFIX) && name.length > PROMPT_PREFIX.length
 
 export const promptTarget = (name) => trimName(name.slice(PROMPT_PREFIX.length))
@@ -28,6 +34,16 @@ export function splitCall(name) {
   return open < 0 || !name.endsWith(CALL_CLOSE) ? null : { base: name.slice(0, open), tail: name.slice(open) }
 }
 
+export function splitFallback(name) {
+  const written = trimName(name)
+  if (written.startsWith(DYNAMIC_PREFIX) || written.startsWith(PROMPT_PREFIX)) return null
+  const at = written.indexOf(FALLBACK_SEPARATOR)
+  if (at < 0) return null
+  const variable = trimName(written.slice(0, at))
+  const text = trimName(written.slice(at + FALLBACK_SEPARATOR.length))
+  return variable === '' || text.includes(NESTED_OPEN) ? null : { variable, text }
+}
+
 export const argumentOf = (call) => trimName(call.tail.slice(1, -1))
 
 export const isEncoderBase = (base) => ENCODERS.has(base)
@@ -35,3 +51,7 @@ export const isEncoderBase = (base) => ENCODERS.has(base)
 export const isEncodedName = (name) => ENCODERS.has(splitCall(name)?.base)
 
 export const unencodedName = (name) => (isEncodedName(name) ? unencodedName(argumentOf(splitCall(name))) : name)
+
+export const fallbackText = (inner) => splitFallback(unencodedName(inner))?.text ?? ''
+
+export const sourceName = (name) => splitFallback(unencodedName(name))?.variable ?? unencodedName(name)

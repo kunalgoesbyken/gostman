@@ -1,6 +1,8 @@
 const APPLE_PLATFORMS = ['mac', 'iphone', 'ipad']
 
-const platformName = () => (navigator.userAgentData?.platform || navigator.platform || '').toLowerCase()
+export const browserPlatform = () => navigator.userAgentData?.platform || navigator.platform || ''
+
+const platformName = () => browserPlatform().toLowerCase()
 
 let applePlatform
 

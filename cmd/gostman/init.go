@@ -26,6 +26,9 @@ and run it:
   gostman import <file> --out "%[1]s"
   gostman run "%[1]s"
 
+Once it holds requests, browse and send them in the terminal:
+  gostman tui "%[1]s"
+
 To let a coding agent use the workspace, register the MCP server.
 
 Claude Code:
@@ -59,7 +62,12 @@ func parseInitialization(arguments []string) (initialization, error) {
 	flags.SetOutput(io.Discard)
 	flags.BoolVar(&parsed.skill, "skill", false, "")
 	flags.StringVar(&parsed.ci, "ci", "", "")
+	var named workspaceFlag
+	named.register(flags)
 	positional, err := parseInterspersed(flags, arguments)
+	if err == nil {
+		positional, err = named.join(positional)
+	}
 	if err == nil {
 		err = checkCI(parsed.ci)
 	}
@@ -85,7 +93,14 @@ func createWorkspace(root string, stdout io.Writer) error {
 func addGitignore(root string, stdout io.Writer) error {
 	created, err := workspace.WriteGitignore(root)
 	if created {
-		fmt.Fprintf(stdout, "Added %s so .env files, save leftovers and run history stay out of Git.\n", workspace.GitignoreName)
+		fmt.Fprintf(stdout, "Added rules to %s so .env files, save leftovers and run history stay out of Git.\n", workspace.GitignoreName)
+	}
+	if err != nil {
+		return err
+	}
+	created, err = workspace.WriteGitattributes(root)
+	if created {
+		fmt.Fprintf(stdout, "Added a rule to %s so the list of agent-made requests merges without conflicts.\n", workspace.GitattributesName)
 	}
 	return err
 }

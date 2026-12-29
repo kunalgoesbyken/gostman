@@ -52,7 +52,7 @@ gostman run store --env Local
 | Design documents (`spec.insomnia.rest/5.0`, or a v4 `api_spec`) | The collection and tests as above, with the spec kept in the description of the collection's folder. A design document without requests gets requests generated from its spec |
 | `pre-request` and `after-response` scripts | Pre-request and post-response scripts, translated as described below |
 | Basic, Digest, Bearer, API key, NTLM, AWS IAM, OAuth 1.0, Hawk and ASAP auth | The same auth types. A bearer token with a prefix other than `Bearer` becomes an `Authorization` header |
-| OAuth 2.0 with the client credentials, password or authorization code grant | OAuth 2.0 with the same grant, PKCE, credentials placement, `resource` and token prefix. Tokens are never imported, so sign in again |
+| OAuth 2.0 with the client credentials, password or authorization code grant | OAuth 2.0 with the same grant, PKCE, credentials placement, `resource`, token prefix and `audience` (an extra parameter, on the authorization URL for Authorization code and in the token request for the other grants). Tokens are never imported, so sign in again |
 | Follow redirects switched off | The request's **Follow redirects** option switched off |
 | Send cookies or store cookies switched off | The request's **Send cookies from the cookie jar** or **Store cookies the response sets** option switched off |
 
@@ -96,7 +96,7 @@ Kept as text and listed: `{% now 'custom', ... %}`, `base64` and `hash` of a val
 | `insomnia.send()` in a unit test | The response of the request the test belongs to, with Insomnia's `status`, `statusMessage`, `data`, `headers` and `responseTime` |
 | `insomnia.send('req_…')` in a unit test | `sendRequest` with that request |
 
-`sendRequest` reaches only localhost and the hosts that requests in the collection already use. Insomnia's `setNextRequest` also takes a request id, which is copied as written; replace it with the request's name.
+`sendRequest` reaches only localhost and the hosts that requests in the collection already use. A refused call names the host; to allow it, add a request to that host to the collection. Insomnia's `setNextRequest` also takes a request id, which is copied as written; replace it with the request's name.
 
 A name your script declares that Gostman scripts already have, such as `const res = insomnia.response.json()` or a helper `function test(name, fn)`, gets a number added, `res1` or `test1`, everywhere the script uses it, so the rewritten calls still reach Gostman's `res` and `test`. A name counts as declared only where JavaScript sees it, such as inside the function whose parameter it is or the block that declares it with `let` or `const`: `function pick(insomnia) { ... }` keeps its own `insomnia` inside, and the `insomnia.*` calls outside it are still rewritten.
 
@@ -109,7 +109,7 @@ Scripts run in an isolated worker with no network access of their own and stop a
 Listed in the summary:
 
 - Template tags without an equivalent, as above.
-- The `audience` parameter of OAuth 2.0, and the `netrc` auth type.
+- The `netrc` auth type.
 - gRPC requests that load their services from a Buf schema registry.
 - Socket.IO payloads with more than one argument: Gostman sends the first.
 - Unit tests that target no request.

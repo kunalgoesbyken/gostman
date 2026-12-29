@@ -142,8 +142,8 @@ func (d Decision) check(phase string) error {
 		return fmt.Errorf("the body is not valid base64")
 	}
 	if phase == PhaseResponse {
-		if d.Status != 0 && (d.Status < 100 || d.Status > 599) {
-			return fmt.Errorf("the status must be between 100 and 599")
+		if d.Status != 0 && !engine.IsValidStatus(d.Status) {
+			return fmt.Errorf("the status must be between %d and %d", engine.LowestStatus, engine.HighestStatus)
 		}
 		return nil
 	}

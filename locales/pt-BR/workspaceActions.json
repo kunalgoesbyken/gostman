@@ -25,7 +25,6 @@
     "renameRequest": "Renomear requisição",
     "requestName": "Nome da requisição",
     "deleteRequest": "Excluir requisição",
-    "deleteRequestMessage": "Excluir \"{{name}}\"? Isto não pode ser desfeito.",
     "deleteFolder": "Excluir pasta",
     "deleteFolderEmpty": "Excluir a pasta \"{{name}}\"? Ela está vazia.",
     "deleteFolderToTop": "Excluir a pasta \"{{name}}\"? Suas {{requests}} e {{subfolders}} vão para o nível superior.",

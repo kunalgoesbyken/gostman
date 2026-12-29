@@ -1,9 +1,14 @@
 import { isPlainObject, parseJSON } from '../dataUtils'
 import { NEGATIVE_TEXT } from './negativeText'
+import { SCHEME_SEPARATOR } from '../webAddress'
+import { FAMILY_REDIRECT, FAMILY_SERVER_ERROR, FAMILY_SUCCESS, statusFamily } from '../request/httpStatus'
+import { AUTH_NONE } from '../request/inheritance'
+import { MEGABYTE } from '../byteUnits'
+import { PLACEHOLDER_OPEN } from '../variables/placeholders'
 
-const AUTH_NONE = 'none'
 const MAX_VARIANTS_PER_REQUEST = 40
-const OVERSIZED_BYTES = 1024 * 1024
+const ACCEPTED_FAMILIES = [FAMILY_SUCCESS, FAMILY_REDIRECT]
+const OVERSIZED_BYTES = MEGABYTE
 const LONG_TEXT = 10000
 const DEFAULT_SEVERITY = 'medium'
 const REJECT = 'reject'
@@ -105,14 +110,12 @@ function bodyVariants(request) {
   return variants
 }
 
-const SCHEME_END = '://'
-
 function queryParts(address) {
   const hashAt = address.indexOf('#')
   const base = hashAt < 0 ? address : address.slice(0, hashAt)
   const fragment = hashAt < 0 ? '' : address.slice(hashAt)
   const queryAt = base.indexOf('?')
-  if (queryAt < 0 || base.indexOf(SCHEME_END) > queryAt) return null
+  if (queryAt < 0 || base.indexOf(SCHEME_SEPARATOR) > queryAt) return null
   return { path: base.slice(0, queryAt), pairs: base.slice(queryAt + 1).split('&').filter(Boolean), fragment }
 }
 
@@ -122,7 +125,7 @@ function queryVariants(request) {
   const variants = []
   parts.pairs.forEach((pair, index) => {
     const name = pair.split('=')[0]
-    if (name.includes('{{')) return
+    if (name.includes(PLACEHOLDER_OPEN)) return
     INJECTIONS.forEach(({ id, payload }) => {
       const pairs = parts.pairs.map((other, at) => (at === index ? `${name}=${encodeURIComponent(payload)}` : other))
       variants.push({ kind: `injection-${id}`, label: NEGATIVE_TEXT.variant.injectionParameter({ name, injection: NEGATIVE_TEXT.injection[id] }), expect: SURVIVE, payload, request: { ...request, url: `${parts.path}?${pairs.join('&')}${parts.fragment}` } })
@@ -147,10 +150,10 @@ export function negativeFindings(variant, response) {
   const body = String(response.body || '')
   const label = variant.label
   const text = NEGATIVE_TEXT.finding
-  if (variant.expect === REJECT && status >= 200 && status < 400) {
+  if (variant.expect === REJECT && ACCEPTED_FAMILIES.includes(statusFamily(status))) {
     found.push(finding('accepted', variant.severity, text.accepted({ label, status })))
   }
-  if (status >= 500) found.push(finding('server-error', 'medium', text.serverError({ label, status })))
+  if (statusFamily(status) === FAMILY_SERVER_ERROR) found.push(finding('server-error', 'medium', text.serverError({ label, status })))
   if (firstMatch(STACK_TRACES, body)) found.push(finding('stack-trace', 'high', text.stackTrace({ label })))
   if (firstMatch(SQL_ERRORS, body)) found.push(finding('sql-error', 'high', text.sqlError({ label })))
   if (variant.payload && body.includes(variant.payload)) found.push(finding('reflected', 'medium', text.reflected({ label })))

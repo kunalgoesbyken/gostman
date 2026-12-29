@@ -2,7 +2,6 @@
   "trash": {
     "title": "Ostatnio usunięte",
     "command": "Ostatnio usunięte",
-    "commandDescription": "Przywróć usunięte żądanie, folder lub środowisko",
     "commandKeywords": "kosz przywróć cofnij odzyskaj trash bin restore undo recover",
     "empty": "Ostatnio nic nie usunięto.",
     "note_one": "Usunięte elementy są przechowywane przez {{count}} dzień. Wartości sekretne nie są przechowywane; przywrócone zmienne sekretne wracają puste.",
@@ -27,7 +26,6 @@
     "emptyBinMessage": "Wszystko w koszu zostanie trwale usunięte.",
     "emptyBinConfirm": "Opróżnij kosz",
     "readFailed": "Nie udało się odczytać kosza: {{detail}}",
-    "saveFailed": "Nie udało się zachować usuniętego elementu w koszu: {{detail}}",
     "restoreFailed": "Nie udało się przywrócić elementu: {{detail}}",
     "unnamed": "Bez nazwy"
   }

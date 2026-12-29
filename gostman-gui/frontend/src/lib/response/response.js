@@ -1,15 +1,16 @@
-import { base64ToBytes, textToBase64 } from '../base64'
+import { ENCODING_BASE64, ENCODING_UTF8, base64ToBytes, textToBase64 } from '../base64'
 import { MCP_OK, MCP_PROTOCOL } from '../mcp/mcp'
 import { withoutBom } from '../json/bom'
+import { isLinesType, looksLikeLines, readLines } from '../json/jsonLines'
 import { LARGE_BODY_CHARS } from './largeText'
 import { ERROR_TITLES_TEXT } from './responseText'
+import { statusFamily } from '../request/httpStatus'
+import { JSON_TYPE } from '../request/bodyMime'
 
-const ENCODING_BASE64 = 'base64'
 const FALLBACK_MIME = 'application/octet-stream'
 const FALLBACK_FILE_NAME = 'response'
-const UNSAFE_FILE_NAME_CHARACTERS = /[\/:*?"<>|]/g
+const UNSAFE_FILE_NAME_CHARACTERS = /[/:*?"<>|]/g
 const JSON_START = /^\s*[[{]/
-const JSON_TYPE = 'application/json'
 const JSON_LABEL = 'json'
 const GRPC_PROTOCOL = 'grpc'
 const GRPC_OK = 0
@@ -19,7 +20,7 @@ export const XML_TYPES = ['text/xml', 'application/xml', 'application/soap+xml']
 const SCRIPTABLE_IMAGE = 'image/svg+xml'
 
 const FILE_EXTENSIONS = {
-  'application/json': 'json',
+  [JSON_TYPE]: 'json',
   'application/pdf': 'pdf',
   'application/xml': 'xml',
   'application/zip': 'zip',
@@ -67,7 +68,7 @@ export function failureResponse(kind, message) {
     headers: [],
     cookies: [],
     body: message,
-    bodyEncoding: 'utf8',
+    bodyEncoding: ENCODING_UTF8,
     contentType: '',
     size: 0,
     durationMs: 0,
@@ -97,7 +98,8 @@ const encodeText = (text) => new TextEncoder().encode(text)
 function bytesOf(response) {
   const cached = recentBodies.find((entry) => entry.response === response)
   if (cached) return cached.bytes
-  const bytes = isBase64(response) ? decodeBase64(response.body) : encodeText(response.body)
+  const encoded = isBase64(response) ? response.body : response.original
+  const bytes = encoded ? decodeBase64(encoded) : encodeText(response.body)
   recentBodies.unshift({ response, bytes })
   recentBodies.splice(MAX_CACHED_BODIES)
   return bytes
@@ -112,6 +114,12 @@ export function hasUndecodableBody(response) {
 export function textBody(response) {
   if (!response || response.error || isBase64(response)) return ''
   return response.body
+}
+
+export function lineCount(text) {
+  if (text === '') return 0
+  const breaks = text.split('\n').length - 1
+  return text.endsWith('\n') ? breaks : breaks + 1
 }
 
 export const looksLikeJson = (text) => JSON_START.test(text)
@@ -140,8 +148,22 @@ function mediaKind(contentType) {
   return null
 }
 
+const linesByResponse = new WeakMap()
+
+function readResponseLines(response) {
+  if (response.error || isBase64(response) || !response.body) return null
+  if (!isLinesType(response.contentType) && (hasJsonBody(response) || !looksLikeLines(response.body))) return null
+  const lines = readLines(response.body)
+  return lines.count > 0 && lines.count >= lines.skipped.length ? lines : null
+}
+
+export function linesOf(response) {
+  if (!linesByResponse.has(response)) linesByResponse.set(response, readResponseLines(response))
+  return linesByResponse.get(response)
+}
+
 function textKind(response) {
-  if (hasJsonBody(response)) return BODY_KINDS.JSON
+  if (hasJsonBody(response) || linesOf(response)) return BODY_KINDS.JSON
   if (XML_TYPES.includes(response.contentType)) return BODY_KINDS.XML
   if (HTML_TYPES.includes(response.contentType)) return BODY_KINDS.HTML
   return BODY_KINDS.TEXT
@@ -165,7 +187,7 @@ function shownType(response) {
 export const bodyBytes = (response) => bytesOf(response) ?? encodeText(response.body)
 
 export function bodyBase64(response) {
-  return isBase64(response) ? response.body : textToBase64(response.body)
+  return isBase64(response) ? response.body : response.original || textToBase64(response.body)
 }
 
 export const sentFileName = (sent) => `request-body.${FILE_EXTENSIONS[sent.contentType] || (isBase64(sent) ? 'bin' : 'txt')}`
@@ -202,11 +224,7 @@ const mcpVariant = (status) => (status === MCP_OK ? 'success' : 'clientError')
 export function statusVariant({ statusCode, status, protocol }) {
   if (protocol === GRPC_PROTOCOL) return grpcVariant(statusCode)
   if (protocol === MCP_PROTOCOL) return mcpVariant(status)
-  if (statusCode >= 500) return 'serverError'
-  if (statusCode >= 400) return 'clientError'
-  if (statusCode >= 300) return 'redirect'
-  if (statusCode >= 200) return 'success'
-  return 'default'
+  return statusFamily(statusCode) ?? 'default'
 }
 
 export function findHeader(headers, name) {

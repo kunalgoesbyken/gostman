@@ -18,10 +18,11 @@ func (t *translator) bindingName(name string) string {
 
 func (t *translator) renderShorthand(property *ast.PropertyShort) string {
 	name := string(property.Name.Name)
-	if _, found := t.renamed[name]; !found {
-		return t.renderChildren(property, nil)
+	rendered := t.renderChildren(property, nil)
+	if property.Initializer != nil || rendered == name {
+		return rendered
 	}
-	return name + ": " + t.renderChildren(property, nil)
+	return name + ": " + rendered
 }
 
 func renameCandidates(d *dialect, body *ast.BlockStatement) map[string]string {

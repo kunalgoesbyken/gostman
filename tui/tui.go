@@ -17,6 +17,7 @@ type Config struct {
 	Editable       bool
 	TrustGit       bool
 	Theme          string
+	HistoryEntries int
 	Notice         string
 }
 

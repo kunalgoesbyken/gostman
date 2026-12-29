@@ -1,11 +1,11 @@
 import { callsOf, timeOf } from '../response/callHistory'
+import { PLACEHOLDER_OPEN } from '../variables/placeholders'
 
 export const SESSION_ROWS_SHOWN = 200
 export const KEPT_READS = 50
 export const CHANGES_SHOWN = 200
 
 const SOURCE_MCP = 'mcp'
-const PLACEHOLDER_OPEN = '{{'
 
 export const hasPlaceholder = (address) => address.includes(PLACEHOLDER_OPEN)
 

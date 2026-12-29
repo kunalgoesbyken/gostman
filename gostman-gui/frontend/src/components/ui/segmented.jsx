@@ -8,6 +8,8 @@ import { MUTED_LINK } from "./interactive"
 export const RADIO_KEYS = { selector: "[role=radio]", orientation: ORIENTATION.both, activate: true }
 
 const GROUP_CLASS = "flex h-7 min-w-0 items-stretch divide-x divide-border rounded-md border border-border"
+const COMPACT_MIN_WIDTH = 80
+
 const OPTION_CLASS = "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap px-2.5 text-xs font-medium"
 
 const Mark = ({ option }) => (option.brand ? <BrandIcon brand={option.brand} /> : null)
@@ -84,7 +86,7 @@ export function SegmentedControl({ label, options, value, onChange, className, s
   const Choice = fits ? Segments : CompactChoice
 
   return (
-    <div ref={rowRef} style={{ flexBasis: fullWidth }} className={cn("relative flex max-h-max min-w-0 shrink", className)}>
+    <div ref={rowRef} style={{ flexBasis: fullWidth, minWidth: fullWidth && Math.min(fullWidth, COMPACT_MIN_WIDTH) }} className={cn("relative flex max-h-max min-w-0 shrink", className)}>
       <Choice label={label} options={options} value={value} onChange={onChange} stretch={stretch} />
       {canCompact && (
         <div aria-hidden="true" className="pointer-events-none invisible absolute left-0 top-0 h-0 w-0 overflow-hidden">

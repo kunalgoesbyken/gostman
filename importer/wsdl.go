@@ -252,6 +252,7 @@ func wsdl1Operations(binding, portType *xmlNode, messages map[string]*xmlNode, d
 			bindingStyle = child.attr("style")
 		}
 	}
+	abstracts := firstByName(portType, "operation")
 	var operations []wsdlOperation
 	for _, bound := range binding.kids("operation") {
 		operation := wsdlOperation{name: bound.attr("name"), spaceRP: targetNamespace, rpc: bindingStyle == styleRPC}
@@ -270,35 +271,42 @@ func wsdl1Operations(binding, portType *xmlNode, messages map[string]*xmlNode, d
 				}
 			}
 		}
-		operation.parts = messageParts(portType, operation.name, messages, declared)
+		operation.parts = messageParts(abstracts[operation.name], messages, declared)
 		operations = append(operations, operation)
 	}
 	return operations
 }
 
-func messageParts(portType *xmlNode, operationName string, messages map[string]*xmlNode, declared map[string]string) []wsdlPart {
-	if portType == nil {
+func firstByName(parent *xmlNode, local string) map[string]*xmlNode {
+	named := map[string]*xmlNode{}
+	if parent == nil {
+		return named
+	}
+	for _, child := range parent.kids(local) {
+		if _, taken := named[child.attr("name")]; !taken {
+			named[child.attr("name")] = child
+		}
+	}
+	return named
+}
+
+func messageParts(abstract *xmlNode, messages map[string]*xmlNode, declared map[string]string) []wsdlPart {
+	if abstract == nil {
 		return nil
 	}
-	for _, abstract := range portType.kids("operation") {
-		if abstract.attr("name") != operationName {
-			continue
-		}
-		input := abstract.kid("input")
-		if input == nil {
-			return nil
-		}
-		message := messages[localName(input.attr("message"))]
-		if message == nil {
-			return nil
-		}
-		var parts []wsdlPart
-		for _, part := range message.kids("part") {
-			parts = append(parts, wsdlPart{name: part.attr("name"), element: partName(part.attr("element"), declared), typ: partName(part.attr("type"), declared)})
-		}
-		return parts
+	input := abstract.kid("input")
+	if input == nil {
+		return nil
 	}
-	return nil
+	message := messages[localName(input.attr("message"))]
+	if message == nil {
+		return nil
+	}
+	var parts []wsdlPart
+	for _, part := range message.kids("part") {
+		parts = append(parts, wsdlPart{name: part.attr("name"), element: partName(part.attr("element"), declared), typ: partName(part.attr("type"), declared)})
+	}
+	return parts
 }
 
 func partName(value string, declared map[string]string) qualifiedName {

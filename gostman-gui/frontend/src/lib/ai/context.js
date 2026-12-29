@@ -1,9 +1,12 @@
-import { SCHEMES, isSecretField } from '../auth/authSchemes'
-import { AUTH_SECRET_FIELDS, OAUTH2_SECRET_FIELDS } from '../auth/authSecrets'
+import { authSecretValues } from '../auth/authSecrets'
+import { secretParamValues } from '../auth/oauthParams'
 import { isPlainObject, parseJSON } from '../dataUtils'
 import { isFileRow, parseRows } from '../request/rows'
+import { USERINFO_END, splitUserinfo } from '../request/urlUserinfo'
 import { textBody } from '../response/response'
 import { isSensitiveName } from '../secrets/sensitiveNames'
+import { isSecretEntry } from '../variables/variableScopes'
+import { PLACEHOLDER_OPEN } from '../variables/placeholders'
 
 const MASK = '{{redacted}}'
 
@@ -11,14 +14,10 @@ const BODY_EXCERPT_BYTES = 4096
 const REQUEST_BODY_BYTES = 6144
 const SHAPE_DEPTH = 6
 const SHAPE_KEYS = 40
-const TEMPLATE_OPEN = '{{'
-const SCHEME_SEPARATOR = '://'
-const AUTHORITY_END = ['/', '?', '#']
-const USERINFO_END = '@'
 const ROW_BODIES = ['form', 'multipart']
 const BODY_BINARY = 'binary'
 
-const isTemplate = (value) => String(value).includes(TEMPLATE_OPEN)
+const isTemplate = (value) => String(value).includes(PLACEHOLDER_OPEN)
 
 const maskedValue = (name, value) => (isSensitiveName(name) && !isTemplate(value) && value !== '' ? MASK : value)
 
@@ -40,14 +39,9 @@ function maskedPairs(text) {
 }
 
 function maskedUserinfo(url) {
-  const schemeAt = url.indexOf(SCHEME_SEPARATOR)
-  if (schemeAt === -1) return url
-  const start = schemeAt + SCHEME_SEPARATOR.length
-  const ends = AUTHORITY_END.map((mark) => url.indexOf(mark, start)).filter((index) => index !== -1)
-  const end = ends.length > 0 ? Math.min(...ends) : url.length
-  const separatorAt = url.slice(start, end).lastIndexOf(USERINFO_END)
-  if (separatorAt <= 0 || isTemplate(url.slice(start, start + separatorAt))) return url
-  return url.slice(0, start) + MASK + url.slice(start + separatorAt)
+  const parts = splitUserinfo(url)
+  if (parts === null || parts.userinfo === '' || isTemplate(parts.userinfo)) return url
+  return parts.head + MASK + USERINFO_END + parts.tail
 }
 
 export function maskedUrl(rawUrl) {
@@ -60,13 +54,16 @@ export function maskedUrl(rawUrl) {
   return `${withoutHash.slice(0, queryAt)}?${query}`
 }
 
+function maskedLeaves(node) {
+  if (Array.isArray(node)) return node.map(maskedLeaves)
+  if (isPlainObject(node)) return Object.fromEntries(Object.entries(node).map(([name, value]) => [name, maskedLeaves(value)]))
+  return node === null || isTemplate(node) ? node : MASK
+}
+
 function maskedTree(node) {
   if (Array.isArray(node)) return node.map(maskedTree)
   if (!isPlainObject(node)) return node
-  return Object.fromEntries(Object.entries(node).map(([name, value]) => [
-    name,
-    isSensitiveName(name) && !isTemplate(value) && typeof value !== 'object' ? MASK : maskedTree(value),
-  ]))
+  return Object.fromEntries(Object.entries(node).map(([name, value]) => [name, isSensitiveName(name) ? maskedLeaves(value) : maskedTree(value)]))
 }
 
 function shapeOf(node, depth = 0) {
@@ -139,21 +136,13 @@ export function describeResponse(response, includeValues) {
   }
 }
 
-const fieldValues = (source, fields) => fields.map((field) => source?.[field]).filter(Boolean)
-
-const schemeSecrets = (auth) => Object.values(SCHEMES).flatMap(({ section, fields }) => (
-  fieldValues(section ? auth[section] : auth, fields.filter(isSecretField).map((field) => field.key))
-))
-
-const authSecrets = (auth) => (
-  isPlainObject(auth) ? [...fieldValues(auth, AUTH_SECRET_FIELDS), ...fieldValues(auth.oauth2, OAUTH2_SECRET_FIELDS), ...schemeSecrets(auth)] : []
-)
+const authSecrets = (auth) => (isPlainObject(auth) ? [...authSecretValues(auth), ...secretParamValues(auth.oauth2)] : [])
 
 export const requestSecrets = (request, lineage = []) => [request.auth, ...lineage.map(({ settings }) => settings.auth)].flatMap(authSecrets)
 
 export function variableSecrets(resolved) {
   return Array.from(resolved)
-    .filter(([name, entry]) => entry.secret || isSensitiveName(name))
+    .filter(([name, entry]) => isSecretEntry(name, entry))
     .map(([, entry]) => entry.value)
     .filter(Boolean)
 }

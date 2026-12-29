@@ -8,17 +8,17 @@ import { formatNumber } from "../../lib/i18n/format"
 import { RESPONSE_TEXT } from "../../lib/response/responseText"
 import { REQUEST_BAR_TEXT } from "../../lib/request/requestBarText"
 import { hintWithShortcut } from "../../lib/shell/shortcuts"
+import { SECOND_MS } from "../../lib/time"
+import { prefersReducedMotion } from "../../lib/motion"
 
-const REDUCED_MOTION = "(prefers-reduced-motion: reduce)"
 const TICK_MS = 100
 const REDUCED_TICK_MS = 1000
-const MS_PER_SECOND = 1000
 
-const tickFor = () => (window.matchMedia(REDUCED_MOTION).matches ? REDUCED_TICK_MS : TICK_MS)
+const tickFor = () => (prefersReducedMotion() ? REDUCED_TICK_MS : TICK_MS)
 
 const elapsedText = (milliseconds, tick) => {
-  const digits = tick < MS_PER_SECOND ? 1 : 0
-  const seconds = Math.floor(milliseconds / tick) * tick / MS_PER_SECOND
+  const digits = tick < SECOND_MS ? 1 : 0
+  const seconds = Math.floor(milliseconds / tick) * tick / SECOND_MS
   return RESPONSE_TEXT.elapsed(formatNumber(seconds, { minimumFractionDigits: digits, maximumFractionDigits: digits }))
 }
 

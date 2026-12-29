@@ -27,6 +27,20 @@
     "timeoutAfter": "no answer within {{seconds}} s",
     "timeoutCapped": "no answer within {{seconds}} s, the longest this server waits for one request"
   },
+  "incomplete": {
+    "closedOf": "The server answered {{status}}, then the connection closed after {{received}} of {{expected}} bytes.",
+    "closed_one": "The server answered {{status}}, then the connection closed after {{received}} byte, before the body ended.",
+    "closed_other": "The server answered {{status}}, then the connection closed after {{received}} bytes, before the body ended.",
+    "failedOf": "The server answered {{status}}, then reading the body failed after {{received}} of {{expected}} bytes: {{detail}}",
+    "failed_one": "The server answered {{status}}, then reading the body failed after {{received}} byte: {{detail}}",
+    "failed_other": "The server answered {{status}}, then reading the body failed after {{received}} bytes: {{detail}}",
+    "timeoutOf": "The server answered {{status}} and was still sending when the {{seconds}} s time limit ended, after {{received}} of {{expected}} bytes.",
+    "timeout_one": "The server answered {{status}} and was still sending when the {{seconds}} s time limit ended, after {{received}} byte.",
+    "timeout_other": "The server answered {{status}} and was still sending when the {{seconds}} s time limit ended, after {{received}} bytes.",
+    "cancelledOf": "The server answered {{status}}, then the request was cancelled after {{received}} of {{expected}} bytes.",
+    "cancelled_one": "The server answered {{status}}, then the request was cancelled after {{received}} byte.",
+    "cancelled_other": "The server answered {{status}}, then the request was cancelled after {{received}} bytes."
+  },
   "conditions": {
     "unknownPreset": "unknown network preset \"{{preset}}\", use {{presets}}",
     "latencyRange": "the simulated latency must be between 0 and {{max}} ms",
@@ -158,6 +172,7 @@
     "unclosedQuote": "the curl command has an unclosed quote",
     "nested": "the curl command is inside another shell command; put it on a line of its own",
     "needsValue": "{{option}} needs a value",
+    "notImported": "Not imported from the curl command: {{options}}. The request can behave differently from the command.",
     "noUrl": "the curl command has no URL",
     "noUrlAfterOption": "the curl command has no URL. {{option}} is not a curl option Gostman knows, so {{value}} after it was not read as the URL; put the URL after --url"
   },
@@ -194,6 +209,12 @@
     "commandOutput": "the credential_process of the AWS profile \"{{profile}}\" did not print credentials in the expected JSON format",
     "credentialsExpired": "the credentials of the AWS profile \"{{profile}}\" had already expired when they arrived",
     "fileTooLarge": "the file is larger than {{size}} MB"
+  },
+  "signing": {
+    "fieldsMissing_one": "{{scheme}} is only partly filled in, so the request was not sent. {{fields}} is empty",
+    "fieldsMissing_other": "{{scheme}} is only partly filled in, so the request was not sent. {{fields}} are empty",
+    "awsRegionProfile": "AWS Signature V4 needs a region, and the AWS profile \"{{profile}}\" has none. Add region to the profile, or type one in Region",
+    "oauth1Failed": "OAuth 1.0 could not sign the request: {{detail}}"
   },
   "kerberos": {
     "unavailable": "Kerberos sign-in works only in the desktop app and the Gostman command line, because they use your own ticket. The web app and the hosted proxy have no ticket to send. Open this request in the desktop app, or run it with gostman run or gostman send.",

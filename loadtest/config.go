@@ -3,6 +3,8 @@ package loadtest
 import (
 	"fmt"
 	"time"
+
+	"github.com/kunalgoesbyken/gostman/engine"
 )
 
 const (
@@ -15,9 +17,6 @@ const (
 	MaxErrorSamples    = 10
 	ProgressInterval   = 500 * time.Millisecond
 	LateStartGrace     = 10 * time.Millisecond
-
-	lowestStatus  = 100
-	highestStatus = 599
 )
 
 type Config struct {
@@ -74,8 +73,8 @@ func (c Config) Validate() error {
 		return fmt.Errorf("the rate cap cannot be negative")
 	case c.RampMs < 0 || c.Ramp() > MaxDuration:
 		return fmt.Errorf("ramp must be between 0 and %s", MaxDuration)
-	case c.FailureStatus < lowestStatus || c.FailureStatus > highestStatus:
-		return fmt.Errorf("the failure status must be between %d and %d", lowestStatus, highestStatus)
+	case !engine.IsValidStatus(c.FailureStatus):
+		return fmt.Errorf("the failure status must be between %d and %d", engine.LowestStatus, engine.HighestStatus)
 	}
 	return nil
 }

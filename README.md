@@ -95,7 +95,7 @@ Open the same folder in the desktop app with **Open folder** to see the requests
 
 | | |
 | --- | --- |
-| **Protocols** | REST, GraphQL (schema browser), gRPC (reflection or `.proto`), WebSocket, Socket.IO, MQTT over WebSocket, SignalR, GraphQL subscriptions, Server-Sent Events, SOAP, MCP servers, and raw TCP, UDP and NATS (desktop) |
+| **Protocols** | REST, GraphQL (schema browser), gRPC (reflection or `.proto`), WebSocket, Socket.IO, MQTT, SignalR, GraphQL subscriptions, Server-Sent Events, SOAP, MCP servers, and raw TCP, UDP and NATS (desktop) |
 | **Auth** | Basic, Bearer, API key, OAuth 2.0 (PKCE, automatic renewal), OAuth 1, Digest, AWS SigV4, NTLM, Akamai EdgeGrid, JWT Bearer, Atlassian ASAP, Hawk |
 | **Workflow** | Nested folders, environments and variables, extraction rules to chain requests, a cookie jar, history, side-by-side compare of earlier responses, a command palette |
 | **Checks** | Assertions, pre-request and post-response scripts with `test()` and `expect()` in a sandbox, snapshot checks, and a runner with CSV, JSON or XLSX data files, parallel runs and HTML, JUnit and JSON reports |
@@ -124,7 +124,7 @@ Download the latest build from the [releases page](https://github.com/kunalgoesb
 | **Linux** | [AppImage](https://github.com/kunalgoesbyken/gostman/releases/latest/download/Gostman-linux-x86_64.AppImage) · [`.deb`](https://github.com/kunalgoesbyken/gostman/releases/latest/download/Gostman-linux-amd64.deb) · [`.tar.gz`](https://github.com/kunalgoesbyken/gostman/releases/latest/download/Gostman-linux-amd64.tar.gz) · AUR: `yay -S gostman-bin` |
 | **Command line only** | `curl -fsSL https://gostman.com/install.sh \| sh` (macOS, Linux) · `irm https://gostman.com/install.ps1 \| iex` (Windows PowerShell) · `brew install kunalgoesbyken/tap/gostman-cli` (macOS, Linux) · `scoop bucket add gostman https://github.com/kunalgoesbyken/scoop-gostman`, then `scoop install gostman-cli` (Windows) · `go install github.com/kunalgoesbyken/gostman/cmd/gostman@latest` |
 
-The scripts check the download against `SHA256SUMS`. Uninstalling and checking a download are covered in [Getting started](docs/getting-started.md#uninstall).
+The scripts check the download against `SHA256SUMS`, and the signature of that file when `openssl` 3 or later is installed. Uninstalling and checking a download are covered in [Getting started](docs/getting-started.md#uninstall).
 
 <details>
 <summary>Every download, and what each one does</summary>
@@ -187,7 +187,7 @@ A folder workspace is meant to be committed.
 - **Safe to commit:** `gostman.yaml`, `folder.yaml`, the request files, `environments/` and `flows/`. They hold names, URLs, bodies and the values of variables you did not mark secret, so read a diff before you push.
 - **Marked secret:** the value lives in the OS keychain on desktop (IndexedDB in the browser). Only the variable name is written to the YAML. Mark every token: an unmarked value is plain text in the environment file, and the app warns when one looks like a credential.
 - **Never written to the folder:** OAuth tokens, cookies, request history and secret values.
-- **Keep out of Git:** a `.env` file next to `gostman.yaml` is read as `{{process.env.NAME}}` and never written back. A new workspace gets a `.gitignore` for it, `gostman init` adds one to an older workspace, and an existing `.gitignore` is never changed.
+- **Keep out of Git:** a `.env` file next to `gostman.yaml` is read as `{{process.env.NAME}}` and never written back. A new workspace gets a `.gitignore` for it, `gostman init` adds one to an older workspace, and an existing `.gitignore` keeps every line you wrote: missing rules are added at the end.
 - **Check before you share:** `gostman scan <folder>` and the **Scan for secrets** command flag credentials typed into requests and variables. Details: [Variables](docs/variables.md#secret-variables).
 
 ## Web version

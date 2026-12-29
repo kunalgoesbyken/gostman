@@ -59,7 +59,6 @@
     "precedence": "Prioritate de la cea mai mică la cea mai mare: Globale, Variabilele colecției (mai întâi cele partajate, apoi cele proprii ale colecției), Mediu (mai întâi cele moștenite), Dosar, Cerere, Sesiune.",
     "secretNote": "Valorile secrete sunt păstrate în keychain-ul sistemului sau într-un fișier criptat pe acest computer, niciodată în dosarul colecției sau în exporturi.",
     "secretNoteWeb": "Valorile secrete rămân în acest browser și sunt omise din exporturi.",
-    "confirmDelete": "Ștergeți „{{name}}” și variabilele sale? Această acțiune nu poate fi anulată.",
     "promptTitle": "Sunt necesare valori",
     "promptMessage": "Introduceți o valoare pentru fiecare variabilă solicitată înainte ca cererea să fie trimisă.",
     "promptRunMessage": "Introduceți o valoare pentru fiecare variabilă solicitată. Aceste valori sunt folosite pentru fiecare cerere din această rulare.",

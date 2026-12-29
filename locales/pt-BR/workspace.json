@@ -38,7 +38,6 @@
     "problems_one": "Mostrar {{count}} arquivo ilegível",
     "problems_many": "Mostrar {{count}} de arquivos ilegíveis",
     "problems_other": "Mostrar {{count}} arquivos ilegíveis",
-    "alertTitle": "Pasta indisponível",
     "noticesTitle": "Sobre esta pasta",
     "listFailed": "Não foi possível ler a lista de pastas",
     "openFailed": "Não foi possível abrir a pasta",

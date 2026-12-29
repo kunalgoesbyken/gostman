@@ -102,7 +102,7 @@ func escaped(value string, escape func(string) string) string {
 
 func escaperFor(headers []Header) func(string) string {
 	for _, header := range headers {
-		if header.Key == headerContentType && strings.Contains(strings.ToLower(header.Value), jsonMarker) {
+		if header.Key == engine.HeaderContentType && strings.Contains(strings.ToLower(header.Value), jsonMarker) {
 			return escapeJSON
 		}
 	}

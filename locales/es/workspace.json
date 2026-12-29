@@ -38,7 +38,6 @@
     "problems_one": "Mostrar {{count}} archivo ilegible",
     "problems_many": "Mostrar {{count}} de archivos ilegibles",
     "problems_other": "Mostrar {{count}} archivos ilegibles",
-    "alertTitle": "Carpeta no disponible",
     "noticesTitle": "Acerca de esta carpeta",
     "listFailed": "No se pudo leer la lista de carpetas",
     "openFailed": "No se pudo abrir la carpeta",
@@ -71,5 +70,18 @@
     "skippedNote": "Estos archivos se omitieron y no se modificaron. Corrígelos y elige Recargar desde el disco.",
     "problemAtLine": "{{path}} (línea {{line}}): {{message}}",
     "problem": "{{path}}: {{message}}"
+  },
+  "openedPaths": {
+    "missing": "No se encontró {{name}}, así que no se abrió nada.",
+    "noWorkspace": "{{name}} no es un espacio de trabajo de Gostman, así que no se abrió nada. Para usar una carpeta como colección, elige Abrir carpeta en Gostman o importa un archivo de ella.",
+    "unreadable": "No se pudo abrir {{name}}: {{detail}}",
+    "tooMany_one": "Se omitió {{count}} elemento más porque se abrieron demasiados a la vez.",
+    "tooMany_many": "Se omitieron {{count}} de elementos más porque se abrieron demasiados a la vez.",
+    "tooMany_other": "Se omitieron {{count}} elementos más porque se abrieron demasiados a la vez.",
+    "notRequest": "{{name}} no es una solicitud de este espacio de trabajo, así que el espacio de trabajo se abrió sin ella.",
+    "title": "Abrir un archivo",
+    "summary": "{{format}} · {{counts}}",
+    "trustNote": "No se añade nada hasta que elijas Importar. Importa solo archivos en los que confíes.",
+    "reading": "Leyendo el archivo"
   }
 }

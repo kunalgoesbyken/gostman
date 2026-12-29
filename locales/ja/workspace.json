@@ -36,7 +36,6 @@
     "forgetMessage": "{{name}}をリストから削除しますか？フォルダーとファイルはディスクに残りますが、信頼設定と保存済みのトークンは破棄されます。",
     "forgetConfirm": "削除",
     "problems_other": "読み取れないファイルを{{count}}件表示",
-    "alertTitle": "フォルダーを利用できません",
     "noticesTitle": "このフォルダーについて",
     "listFailed": "フォルダーの一覧を読み取れませんでした",
     "openFailed": "フォルダーを開けませんでした",

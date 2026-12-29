@@ -1,8 +1,10 @@
 package pac
 
 import (
+	"cmp"
 	"context"
 	"net"
+	"slices"
 	"strings"
 
 	"github.com/dop251/goja"
@@ -26,6 +28,14 @@ func newHelpers(ctx context.Context, vm *goja.Runtime, resolver Resolver) error 
 		"myIpAddress":         h.myIPAddress,
 		"dnsDomainLevels":     h.dnsDomainLevels,
 		"shExpMatch":          h.shExpMatch,
+		"weekdayRange":        weekdayRange,
+		"dateRange":           dateRange,
+		"timeRange":           timeRange,
+		"isResolvableEx":      h.isResolvableEx,
+		"isInNetEx":           h.isInNetEx,
+		"dnsResolveEx":        h.dnsResolveEx,
+		"myIpAddressEx":       h.myIPAddress,
+		"sortIpAddressList":   sortIPAddressList,
 	}
 	for name, function := range functions {
 		if err := vm.Set(name, function); err != nil {
@@ -47,9 +57,9 @@ func (h *helpers) dnsDomainLevels(host string) int {
 	return strings.Count(host, ".")
 }
 
-func (h *helpers) address(host string) net.IP {
+func (h *helpers) addresses(host string) []net.IP {
 	if ip := net.ParseIP(host); ip != nil {
-		return ip.To4()
+		return []net.IP{ip}
 	}
 	if h.lookups >= lookupBudget {
 		return nil
@@ -58,10 +68,53 @@ func (h *helpers) address(host string) net.IP {
 	ctx, cancel := context.WithTimeout(h.ctx, lookupLimit)
 	defer cancel()
 	found, err := h.resolver.LookupIP(ctx, host)
-	if err != nil || len(found) == 0 {
+	if err != nil {
 		return nil
 	}
-	return found[0].To4()
+	return found
+}
+
+func (h *helpers) address(host string) net.IP {
+	if found := h.addresses(host); len(found) > 0 {
+		return found[0].To4()
+	}
+	return nil
+}
+
+func (h *helpers) dnsResolveEx(host string) string {
+	found := h.addresses(host)
+	texts := make([]string, len(found))
+	for index, ip := range found {
+		texts[index] = ip.String()
+	}
+	return strings.Join(texts, listSeparator)
+}
+
+func (h *helpers) isResolvableEx(host string) bool {
+	return len(h.addresses(host)) > 0
+}
+
+func (h *helpers) isInNetEx(host, prefix string) bool {
+	_, network, err := net.ParseCIDR(prefix)
+	if err != nil {
+		return false
+	}
+	return slices.ContainsFunc(h.addresses(host), network.Contains)
+}
+
+func sortIPAddressList(list string) string {
+	parts := strings.Split(list, listSeparator)
+	slices.SortStableFunc(parts, func(first, second string) int {
+		return cmp.Or(ipFamilyRank(first)-ipFamilyRank(second), strings.Compare(first, second))
+	})
+	return strings.Join(parts, listSeparator)
+}
+
+func ipFamilyRank(text string) int {
+	if ip := net.ParseIP(strings.TrimSpace(text)); ip != nil && ip.To4() == nil {
+		return 0
+	}
+	return 1
 }
 
 func (h *helpers) dnsResolve(host string) any {

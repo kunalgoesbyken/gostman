@@ -1,6 +1,7 @@
 package main
 
 import (
+	_ "embed"
 	"encoding/base64"
 	"errors"
 	"flag"
@@ -14,15 +15,22 @@ import (
 	"unicode"
 
 	"github.com/kunalgoesbyken/gostman/gitutil"
+	"github.com/kunalgoesbyken/gostman/jsonvalue"
 	"github.com/kunalgoesbyken/gostman/loader"
 	"github.com/kunalgoesbyken/gostman/runner/sandbox"
 )
 
 const (
 	docsPermissions = 0o644
-	docsLogoLimit   = 300 << 10
 	docsPage        = "index.html"
 )
+
+//go:embed docs_limits.json
+var docsLimitsJSON []byte
+
+var docsLimits = jsonvalue.Embedded[struct {
+	LogoBytes int `json:"logoBytes"`
+}](docsLimitsJSON)
 
 var (
 	docsAccent = regexp.MustCompile(`^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$`)
@@ -72,8 +80,8 @@ func logoData(path string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if len(content) > docsLogoLimit {
-		return "", fmt.Errorf("the logo is larger than %d KB", docsLogoLimit>>10)
+	if len(content) > docsLimits.LogoBytes {
+		return "", fmt.Errorf("the logo is larger than %d KB", docsLimits.LogoBytes>>10)
 	}
 	return "data:" + kind + ";base64," + base64.StdEncoding.EncodeToString(content), nil
 }
@@ -83,6 +91,7 @@ func parseDocumenting(arguments []string) (documenting, error) {
 	flags := flag.NewFlagSet("docs", flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
 	flags.StringVar(&parsed.output, "output", "", "")
+	flags.StringVar(&parsed.output, "out", "", "")
 	flags.StringVar(&parsed.options.Title, "title", "", "")
 	withoutExamples := flags.Bool("no-examples", false, "")
 	flags.BoolVar(&parsed.options.Playground, "playground", false, "")
@@ -90,12 +99,17 @@ func parseDocumenting(arguments []string) (documenting, error) {
 	flags.StringVar(&parsed.logoPath, "logo", "", "")
 	versions := flags.String("versions", "", "")
 	flags.BoolVar(&parsed.allTags, "all-tags", false, "")
+	var named workspaceFlag
+	named.register(flags)
 	positional, err := parseInterspersed(flags, arguments)
+	if err == nil {
+		positional, err = named.join(positional)
+	}
 	if err != nil {
 		return parsed, err
 	}
-	if len(positional) != 1 {
-		return parsed, errors.New("name one workspace folder or export file")
+	if positional = inThisFolder(positional); len(positional) != 1 {
+		return parsed, errors.New("name one workspace folder or export file" + hereHint)
 	}
 	parsed.source = positional[0]
 	parsed.options.IncludeExamples = !*withoutExamples

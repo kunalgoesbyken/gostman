@@ -96,7 +96,7 @@ export function NegativeDialog({ folders, actions }) {
   const [limit, setLimit] = useState(DEFAULT_LIMIT)
 
   const scopes = useMemo(() => listFolders(buildCollectionTree(folders, [])), [folders])
-  const plan = useMemo(() => planNegative(useAppStore.getState(), folderId), [requests, folders, folderId])
+  const plan = useMemo(() => planNegative({ ...useAppStore.getState(), requests, folders }, folderId), [requests, folders, folderId])
   const hosts = useMemo(() => hostsOfPlan(useAppStore.getState(), plan), [plan])
   const total = Math.min(variantCount(plan), limit)
   const isRunning = phase === RUNNING

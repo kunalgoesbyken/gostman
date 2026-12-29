@@ -5,12 +5,14 @@ import { Button } from "../ui/button"
 import { Checkbox } from "../ui/checkbox"
 import { methodStyle } from "../../lib/request/methodColors"
 import { cn } from "../../lib/utils"
-import { MAX_HAR_CHARS, MAX_HAR_MB, MAX_ROWS, entryRows, filterRows, formatBytes, formatCount, formatMs, harFileName, pairsOf, parseHar, requestBody, responseBody, summarize, timingRows, timingTotal, uniqueRows } from "../../apiTools/harDocument"
+import { MAX_HAR_CHARS, MAX_HAR_MB, MAX_ROWS, entryRows, filterRows, formatCount, formatMs, harFileName, pairsOf, parseHar, requestBody, responseBody, summarize, timingRows, timingTotal, uniqueRows } from "../../apiTools/harDocument"
 import { curlCommand, curlScript, harCollection, hostGroups, postmanCollection } from "../../apiTools/harRequests"
 import { sanitizeHar, sanitizedText } from "../../apiTools/harSanitize"
 import { SENSITIVE_EXACT_NAMES, SENSITIVE_WORDS } from "../../lib/secrets/sensitiveNames"
 import { downloadText } from "../../apiTools/openInGostman"
-import { CodeBlock, CopyButton, DownloadButton, ErrorNote, Note, OpenInGostmanButton, TOOL_INPUT, TOOL_TEXTAREA, ToolPanel } from "./toolKit"
+import { CodeBlock, COPIED_MS, CopyButton, DownloadButton, ErrorNote, Note, OpenInGostmanButton, TOOL_INPUT, TOOL_TEXTAREA, ToolPanel } from "./toolKit"
+import { FAMILY_SERVER_ERROR, statusFamily } from "../../lib/request/httpStatus"
+import { plainBytes } from "../../lib/byteUnits"
 
 const MODES = [
   { id: "view", label: "View" },
@@ -36,12 +38,7 @@ function readFileText(file) {
   return file.text()
 }
 
-function statusVariant(status) {
-  if (status >= 500 || status === 0) return "serverError"
-  if (status >= 400) return "clientError"
-  if (status >= 300) return "redirect"
-  return "success"
-}
+const statusVariant = (status) => (status === 0 ? FAMILY_SERVER_ERROR : statusFamily(status) ?? "default")
 
 function FieldRows({ rows, empty }) {
   if (rows.length === 0) return <Note>{empty}</Note>
@@ -112,7 +109,7 @@ function ResponseDetail({ row }) {
   return (
     <>
       <Block title="General">
-        <FieldRows rows={[{ name: "Status", value: `${row.status} ${row.statusText}`.trim() }, { name: "Type", value: row.mime || "unknown" }, { name: "Size", value: formatBytes(row.size) }, ...(response.redirectURL ? [{ name: "Redirects to", value: String(response.redirectURL) }] : [])]} empty="" />
+        <FieldRows rows={[{ name: "Status", value: `${row.status} ${row.statusText}`.trim() }, { name: "Type", value: row.mime || "unknown" }, { name: "Size", value: plainBytes(row.size) }, ...(response.redirectURL ? [{ name: "Redirects to", value: String(response.redirectURL) }] : [])]} empty="" />
       </Block>
       <Block title="Headers" count={pairsOf(response.headers).length}>
         <FieldRows rows={pairsOf(response.headers)} empty="No response headers." />
@@ -204,7 +201,7 @@ function EntryTable({ rows, matching, selected, onSelect }) {
                   </button>
                 </td>
                 <td className="px-2 py-1 text-muted-foreground">{row.kind}</td>
-                <td className="whitespace-nowrap px-2 py-1 text-right font-mono">{formatBytes(row.size)}</td>
+                <td className="whitespace-nowrap px-2 py-1 text-right font-mono">{plainBytes(row.size)}</td>
                 <td className="whitespace-nowrap px-2 py-1 text-right font-mono">{formatMs(row.time)}</td>
               </tr>
             ))}
@@ -266,8 +263,6 @@ function SanitizePanel({ source }) {
     </ToolPanel>
   )
 }
-
-const COPIED_MS = 1500
 
 function LazyCopyButton({ text, label, disabled }) {
   const [copied, setCopied] = useState(false)
@@ -409,7 +404,7 @@ function Filters({ text, onText, hideStatic, onHideStatic, includeCookies, onInc
 function SummaryLine({ summary }) {
   return (
     <p className="text-xs text-muted-foreground">
-      {formatCount(summary.entries)} entries · {formatBytes(summary.size)} transferred · {formatMs(summary.time)} from first request to last response · {formatCount(summary.failed)} {summary.failed === 1 ? "error" : "errors"} (status 0 or 400 and up)
+      {formatCount(summary.entries)} entries · {plainBytes(summary.size)} transferred · {formatMs(summary.time)} from first request to last response · {formatCount(summary.failed)} {summary.failed === 1 ? "error" : "errors"} (status 0 or 400 and up)
     </p>
   )
 }

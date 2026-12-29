@@ -1,4 +1,4 @@
-import { TakeOpenLinks, TakeOpenPaths } from '../../../wailsjs/go/main/App'
+import { TakeOpenLinks, TakeOpenPaths } from '../../../wailsjs/go/links/Links'
 import { EventsOn } from '../../../wailsjs/runtime/runtime'
 import { receiveOpenAddress, receiveOpenLink } from '../data/openLink'
 import { receiveOpenedPath } from '../storage/openedPaths'

@@ -1,6 +1,6 @@
 import { DESKTOP_BACKEND_TEXT as TEXT } from './desktopBackendText'
+import { ENCODING_BASE64 } from '../base64'
 
-const ENCODING_BASE64 = 'base64'
 const DATA_URL_SEPARATOR = ','
 
 const decoder = new TextDecoder('utf-8', { ignoreBOM: true })

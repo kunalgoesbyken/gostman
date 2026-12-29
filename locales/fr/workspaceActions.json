@@ -25,7 +25,6 @@
     "renameRequest": "Renommer la requête",
     "requestName": "Nom de la requête",
     "deleteRequest": "Supprimer la requête",
-    "deleteRequestMessage": "Supprimer « {{name}} » ? Cette action est irréversible.",
     "deleteFolder": "Supprimer le dossier",
     "deleteFolderEmpty": "Supprimer le dossier « {{name}} » ? Il est vide.",
     "deleteFolderToTop": "Supprimer le dossier « {{name}} » ? Ses éléments ({{requests}} et {{subfolders}}) passent à la racine.",

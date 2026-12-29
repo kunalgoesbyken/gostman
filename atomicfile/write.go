@@ -39,8 +39,8 @@ func Write(path string, content []byte, options Options) error {
 	}
 	name := staging.Name()
 	err = fill(staging, content, options.Sync)
-	if err == nil && options.Mode != 0 {
-		err = os.Chmod(name, options.Mode)
+	if mode := modeFor(path, options.Mode); err == nil && mode != 0 {
+		err = os.Chmod(name, mode)
 	}
 	if err == nil {
 		err = replace(name, path)
@@ -49,6 +49,13 @@ func Write(path string, content []byte, options Options) error {
 		os.Remove(name)
 	}
 	return err
+}
+
+func modeFor(path string, wanted fs.FileMode) fs.FileMode {
+	if info, err := os.Stat(path); err == nil && info.Mode().IsRegular() && wanted != 0 {
+		return wanted & info.Mode().Perm()
+	}
+	return wanted
 }
 
 func replace(from, to string) error {

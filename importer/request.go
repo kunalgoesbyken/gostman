@@ -54,7 +54,7 @@ func (c *collector) build(p parts, folderID string) {
 	request.PreScript, request.PostScript = p.preScript, p.postScript
 	request.Assertions, request.Extractors, request.Examples = p.assertions, p.extractors, p.examples
 	request.Options = p.options
-	request.Options.InsecureTLS = false
+	c.withoutInsecureTLS(&request.Options, request.Name)
 	c.withoutProxy(&request.Options.Proxy, request.Name)
 	request.GrpcMethod, request.GrpcMessage, request.GrpcProtos = p.grpcMethod, p.grpcMessage, p.grpcProtos
 	request.SocketProtocol, request.SocketMessages = p.socketProtocol, p.socketMessages
@@ -62,13 +62,18 @@ func (c *collector) build(p parts, folderID string) {
 		request.Id = p.id
 	}
 	c.flagScripts(request.Name, request.PreScript, request.PostScript)
-	if request.Auth.Type == engine.AuthOAuth2 {
-		c.flag(locales.ImporterOauth, request.Name)
-	}
+	c.flagOAuth(request.Auth, request.Name)
 	if p.needsFiles {
 		c.flag(locales.ImporterFiles, request.Name)
 	}
 	c.addRequest(request)
+}
+
+func (c *collector) withoutInsecureTLS(options *engine.Options, name string) {
+	if options.InsecureTLS {
+		c.flag(locales.ImporterTlsReset, name)
+		options.InsecureTLS = false
+	}
 }
 
 func bodyTypeOfMime(mime string) string {

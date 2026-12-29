@@ -14,7 +14,7 @@ const (
 	curlFallbackFile   = "file.bin"
 	curlGlobCharacters = "[]{}"
 	curlFileSyntax     = `";,\`
-	curlSuppressedType = headerContentType + ":"
+	curlSuppressedType = HeaderContentType + ":"
 )
 
 var (
@@ -36,6 +36,7 @@ type CurlSpec struct {
 	Proxy             *PreparedProxy
 	Negotiate         bool
 	NoFollowRedirects bool
+	InsecureTLS       bool
 	MaxTimeSeconds    *int
 	Globoff           bool
 	Extra             []string
@@ -76,6 +77,7 @@ func (p Prepared) CurlSpec(options Options) CurlSpec {
 		Proxy:             p.Proxy,
 		Negotiate:         p.Negotiate,
 		NoFollowRedirects: options.NoFollowRedirects,
+		InsecureTLS:       options.InsecureTLS,
 		Globoff:           CurlGlobs(p.URL),
 	}
 	if seconds, set := CurlMaxTime(options); set {
@@ -96,6 +98,9 @@ func (s CurlSpec) Lines() []string {
 	first := "curl" + s.methodFlag(quote)
 	if !s.NoFollowRedirects {
 		first += " -L"
+	}
+	if s.InsecureTLS {
+		first += " -k"
 	}
 	if s.MaxTimeSeconds != nil {
 		first += fmt.Sprintf(" --max-time %d", *s.MaxTimeSeconds)
@@ -178,7 +183,7 @@ func (s CurlSpec) headerTexts() []string {
 		if s.replacesHeader(header) {
 			continue
 		}
-		named = named || strings.EqualFold(header.Key, headerContentType)
+		named = named || strings.EqualFold(header.Key, HeaderContentType)
 		texts = append(texts, curlHeaderText(header))
 	}
 	if s.sendsRaw() && !named {
@@ -188,7 +193,7 @@ func (s CurlSpec) headerTexts() []string {
 }
 
 func (s CurlSpec) replacesHeader(header HeaderEntry) bool {
-	return len(s.Parts) > 0 && strings.EqualFold(header.Key, headerContentType) && strings.HasPrefix(strings.ToLower(header.Value), curlMultipartType)
+	return len(s.Parts) > 0 && strings.EqualFold(header.Key, HeaderContentType) && strings.HasPrefix(strings.ToLower(header.Value), curlMultipartType)
 }
 
 func (s CurlSpec) bodyLines(quote func(string) string) []string {

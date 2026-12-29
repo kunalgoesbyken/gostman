@@ -5,6 +5,7 @@ import (
 	"net/url"
 	"slices"
 	"strings"
+	"time"
 	"unicode"
 
 	guid "github.com/kunalgoesbyken/gostman/engine/dynamic"
@@ -67,20 +68,23 @@ type Remark struct {
 
 type collector struct {
 	Result
-	leading   []Remark
-	remarks   []Remark
-	flags     map[locales.Code][]string
-	flagOrder []locales.Code
-	full      bool
-	limit     int
-	inPlace   bool
-	scripts   scriptTally
+	leading []Remark
+	remarks []Remark
+	flagSet
+	full    bool
+	limit   int
+	inPlace bool
+	scripts scriptTally
+
+	scriptHosts []scriptHost
+	scriptTime  time.Duration
 
 	translations map[translationKey]scriptTranslation
 
 	visitedNodes map[*insomniaNode]bool
 	scoped       map[string]scopedFolder
 	protos       map[string]string
+	protoBytes   int
 	places       map[string]int64
 
 	postmanRoots        []string
@@ -94,12 +98,13 @@ var flagKinds = map[locales.Code]string{
 	locales.ImporterForeignCalls:    RemarkScripts,
 	locales.ImporterHttpHandlerFile: RemarkScripts,
 	locales.ImporterOauth:           RemarkOAuth,
-	locales.ImporterOauthAudience:   RemarkOAuth,
+	locales.ImporterOauthParams:     RemarkOAuth,
+	locales.ImporterOauthPasted:     RemarkOAuth,
 	locales.ImporterProxy:           RemarkProxy,
 }
 
 func newCollector(limit int) *collector {
-	return &collector{limit: limit, Result: Result{Variables: map[string]string{}}, flags: map[locales.Code][]string{}, visitedNodes: map[*insomniaNode]bool{}, scoped: map[string]scopedFolder{}, places: map[string]int64{}}
+	return &collector{limit: limit, Result: Result{Variables: map[string]string{}}, visitedNodes: map[*insomniaNode]bool{}, scoped: map[string]scopedFolder{}, places: map[string]int64{}}
 }
 
 var newID = guid.NewGUID
@@ -116,7 +121,7 @@ func cleanName(name, fallback string) string {
 	if cleaned == "" {
 		return fallback
 	}
-	return clip(cleaned, maxNameRunes)
+	return clip(cleaned, limits.MaxNameChars)
 }
 
 const (
@@ -129,21 +134,37 @@ const (
 	pairAssign   = "="
 )
 
-func withoutUserinfo(address string) string {
+func authorityStarts(address string) []int {
 	scheme := strings.Index(address, schemeMark)
 	if scheme < 0 {
-		return address
+		return []int{0}
 	}
 	start := scheme + len(schemeMark)
-	end := len(address)
-	if slash := strings.Index(address[start:], pathMark); slash >= 0 {
-		end = start + slash
+	if strings.ContainsAny(address[:scheme], pathMark+queryMark+fragmentMark) {
+		return []int{0, start}
 	}
-	authority := address[start:end]
-	if at := strings.LastIndex(authority, userinfoMark); at >= 0 {
-		authority = authority[at+len(userinfoMark):]
+	return []int{start}
+}
+
+func splitUserinfo(address string) (head, userinfo, tail string, found bool) {
+	for _, start := range authorityStarts(address) {
+		end := len(address)
+		if cut := strings.IndexAny(address[start:], pathMark+queryMark+fragmentMark); cut >= 0 {
+			end = start + cut
+		}
+		if at := strings.LastIndex(address[start:end], userinfoMark); at >= 0 {
+			return address[:start], address[start : start+at], address[start+at+len(userinfoMark):], true
+		}
 	}
-	return address[:start] + authority + address[end:]
+	return "", "", "", false
+}
+
+func withoutUserinfo(address string) string {
+	head, _, tail, found := splitUserinfo(address)
+	if !found {
+		return address
+	}
+	return head + tail
 }
 
 func visibleQuery(query string) string {
@@ -177,7 +198,7 @@ func defaultRequestName(method, address string) string {
 
 func cleanMethod(method string) string {
 	upper := strings.ToUpper(strings.TrimSpace(method))
-	if upper == "" || len(upper) > maxMethodLength {
+	if upper == "" || len(upper) > limits.MaxMethodLength {
 		return defaultMethod
 	}
 	for _, r := range upper {
@@ -205,7 +226,7 @@ func newRequest(name, method, url string) workspace.Request {
 }
 
 func (c *collector) nextPlace(parentID string) int64 {
-	c.places[parentID]++
+	c.places[parentID] += workspace.OrderStep
 	return c.places[parentID]
 }
 
@@ -246,21 +267,8 @@ func (c *collector) skip(code locales.Code, params locales.Params) {
 	c.SkippedSaid = append(c.SkippedSaid, said)
 }
 
-func (c *collector) flag(code locales.Code, name string) {
-	if _, seen := c.flags[code]; !seen {
-		c.flagOrder = append(c.flagOrder, code)
-	}
-	c.flags[code] = append(c.flags[code], name)
-}
-
-func (c *collector) flagUnique(code locales.Code, name string) {
-	if !slices.Contains(c.flags[code], name) {
-		c.flag(code, name)
-	}
-}
-
 func (c *collector) warnDepth() {
-	c.leadOnce(locales.New(locales.ImporterDepth, locales.Params{"count": maxFolderDepth}))
+	c.leadOnce(locales.New(locales.ImporterDepth, locales.Params{"count": limits.MaxFolderDepth}))
 }
 
 func (c *collector) read(name, format string, run func()) {
@@ -321,12 +329,11 @@ func (c *collector) result() Result {
 	result := c.Result
 	result.SharedOrder = true
 	remarks := append(slices.Clone(c.leading), c.remarks...)
-	for _, code := range c.flagOrder {
+	for _, code := range c.codes {
 		if c.inPlace && importOnlyNotes[code] {
 			continue
 		}
-		names := c.flags[code]
-		remarks = append(remarks, remarkOf(flagKinds[code], locales.New(code, locales.Params{"names": listNames(names), "count": len(names)}), true))
+		remarks = append(remarks, remarkOf(flagKinds[code], flagged(code, c.byCode[code]), true))
 	}
 	if c.full {
 		remarks = append(remarks, remarkOf("", locales.New(locales.ImporterTooManyItems, locales.Params{"count": c.limit}), true))
@@ -357,7 +364,7 @@ func remarkTexts(remarks []Remark, warning bool) []string {
 func flagged(code locales.Code, names []string) locales.Message {
 	params := locales.Params{"names": listNames(names), "count": len(names)}
 	if code == locales.ImporterHttpProcessEnv {
-		params["example"] = "{{process.env.NAME}}"
+		params["example"] = processExample
 	}
 	return locales.New(code, params)
 }

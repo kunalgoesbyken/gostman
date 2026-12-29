@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"unicode"
 
 	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/jsonvalue"
@@ -23,6 +24,10 @@ const (
 	behaviorStrictSSL = "strictSSL"
 	behaviorPruning   = "disableBodyPruning"
 	behaviorCookies   = "disableCookies"
+
+	postmanTokenInQuery  = "queryParams"
+	postmanTokenQueryKey = "access_token"
+	schemeBearer         = "Bearer"
 )
 
 var mappedBehaviors = setOf(behaviorRedirects, behaviorStrictSSL, behaviorPruning, behaviorCookies)
@@ -33,11 +38,12 @@ func (c *collector) readPostmanCollection(doc document) {
 	name := cleanName(text(info["name"]), strings.TrimSuffix(doc.file.Name, ".json"))
 	c.read(name, FormatPostman, func() {
 		collection := c.postmanScope(root, labelCollection, name)
+		c.addVaultSecrets(&collection, root)
 		collection.description = describedText(info["description"])
 		rootID := c.addScopedFolder(name, "", c.collectionScope(collection))
 		c.postmanRoots = append(c.postmanRoots, rootID)
 		c.postmanItems(list(root["item"]), rootID, object(root["protocolProfileBehavior"]), 0)
-		c.summarizeScripts(postmanDialect, name)
+		c.summarizeScripts(postmanImportDialect, name)
 	})
 }
 
@@ -73,7 +79,7 @@ func (c *collector) skipLegacyCollection(file string, entry any, index int) {
 func (c *collector) postmanScope(node map[string]any, kind, name string) scope {
 	label := placeLabel(kind, name)
 	var settings scope
-	if auth, set := c.postmanAuth(object(node["auth"])); set {
+	if auth, set := c.postmanAuth(object(node["auth"]), name); set {
 		settings.auth = &auth
 	}
 	settings.pre = c.postmanScript(label, node, listenPreRequest)
@@ -104,7 +110,7 @@ func (c *collector) postmanScope(node map[string]any, kind, name string) scope {
 }
 
 func (c *collector) postmanItems(items []any, folderID string, behavior map[string]any, depth int) {
-	if depth >= maxFolderDepth {
+	if depth >= limits.MaxFolderDepth {
 		c.warnDepth()
 		return
 	}
@@ -140,7 +146,7 @@ func (c *collector) postmanRequest(item map[string]any, folderID string, behavio
 	}
 	request.postScript, request.extractors, request.assertions = c.postmanAfterScript(label, item)
 	request.url, request.params, request.vars = postmanURL(source["url"])
-	if auth, set := c.postmanAuth(object(source["auth"])); set {
+	if auth, set := c.postmanAuth(object(source["auth"]), name); set {
 		request.auth = &auth
 	}
 	c.postmanBody(name, object(source["body"]), &request)
@@ -172,9 +178,7 @@ func withBehavior(outer, inner map[string]any) map[string]any {
 }
 
 func (c *collector) postmanOptions(name string, behavior map[string]any) engine.Options {
-	if strict, given := behavior[behaviorStrictSSL].(bool); given && !strict {
-		c.flag(locales.ImporterTlsKept, name)
-	}
+	strict, given := behavior[behaviorStrictSSL].(bool)
 	var unmatched []string
 	for _, key := range jsonvalue.SortedKeys(behavior) {
 		if !mappedBehaviors[key] && behavior[key] != nil && behavior[key] != false {
@@ -186,7 +190,7 @@ func (c *collector) postmanOptions(name string, behavior map[string]any) engine.
 	}
 	following, set := behavior[behaviorRedirects].(bool)
 	withoutCookies := flag(behavior[behaviorCookies])
-	return engine.Options{NoFollowRedirects: set && !following, SkipCookies: withoutCookies, DiscardCookies: withoutCookies}
+	return engine.Options{NoFollowRedirects: set && !following, InsecureTLS: given && !strict, SkipCookies: withoutCookies, DiscardCookies: withoutCookies}
 }
 
 func postmanRows(value any) []row {
@@ -271,7 +275,7 @@ func joinParts(value any, separator string) string {
 
 func (c *collector) postmanScript(label locales.Message, node map[string]any, listen string) string {
 	return joinScripts(postmanEvents(node, listen, func(code string) string {
-		return c.translateScript(postmanDialect, label, stageName(listen), code)
+		return c.translateScript(postmanImportDialect, label, stageName(listen), code)
 	}))
 }
 
@@ -279,7 +283,7 @@ func (c *collector) postmanAfterScript(label locales.Message, item map[string]an
 	var rules []extractor
 	var rows []assertion
 	scripts := postmanEvents(item, listenTest, func(code string) string {
-		translated, found, checks := c.translateAfterScript(postmanDialect, label, stagePost, code)
+		translated, found, checks := c.translateAfterScript(postmanImportDialect, label, stagePost, code)
 		rules, rows = append(rules, found...), append(rows, checks...)
 		return translated
 	})
@@ -415,7 +419,7 @@ func postmanAuthFields(auth map[string]any, kind string) map[string]string {
 	return fields
 }
 
-func (c *collector) postmanAuth(auth map[string]any) (engine.Auth, bool) {
+func (c *collector) postmanAuth(auth map[string]any, owner string) (engine.Auth, bool) {
 	kind := text(auth["type"])
 	if kind == "" || kind == engine.AuthInherit {
 		return engine.Auth{}, false
@@ -437,7 +441,7 @@ func (c *collector) postmanAuth(auth map[string]any) (engine.Auth, bool) {
 	case engine.AuthOAuth1:
 		return postmanOAuth1(fields), true
 	case engine.AuthOAuth2:
-		return c.postmanOAuth2(fields), true
+		return c.postmanOAuth2(fields, postmanParams(auth, kind), owner), true
 	case engine.AuthJWT:
 		return postmanJWT(fields), true
 	case engine.AuthEdgeGrid:
@@ -482,18 +486,43 @@ func postmanOAuth1(fields map[string]string) engine.Auth {
 	}}
 }
 
-func (c *collector) postmanOAuth2(fields map[string]string) engine.Auth {
+func (c *collector) postmanOAuth2(fields map[string]string, params oauthParams, owner string) engine.Auth {
+	if token := strings.TrimSpace(fields["accessToken"]); isVariableOnly(token) {
+		return postmanTokenAuth(token, fields)
+	} else if token != "" {
+		c.flag(locales.ImporterOauthPasted, owner)
+	}
+	grant := postmanGrant(fields["grant_type"])
+	params.audience(grant, fields["audience"])
+	c.flagDroppedParams(params, owner)
 	auth, ok := oauth2Auth(oauth2Fields{
-		Grant: postmanGrant(fields["grant_type"]), AuthURL: fields["authUrl"], TokenURL: fields["accessTokenUrl"],
+		Grant: grant, AuthURL: fields["authUrl"], TokenURL: fields["accessTokenUrl"],
 		ClientID: fields["clientId"], ClientSecret: fields["clientSecret"], Scope: fields["scope"],
 		Username: fields["username"], Password: fields["password"], CallbackURL: fields["redirect_uri"],
 		PKCE: fields["grant_type"] == "authorization_code_with_pkce", SecretInBody: fields["client_authentication"] == "body",
+		Resource: fields["resource"], Params: params.rows,
 	})
 	if !ok {
 		c.warnOnce(RemarkOAuth, unsupportedGrant(fields["grant_type"]))
 		return engine.Auth{}
 	}
 	return auth
+}
+
+func postmanTokenAuth(token string, fields map[string]string) engine.Auth {
+	if fields["addTokenTo"] == postmanTokenInQuery {
+		return apiKeyAuth(postmanTokenQueryKey, token, true)
+	}
+	prefix, given := fields["headerPrefix"]
+	if prefix = strings.TrimSpace(prefix); !given || strings.EqualFold(prefix, schemeBearer) {
+		return bearerAuth(token)
+	}
+	return apiKeyAuth(authorizationHeader, strings.TrimSpace(prefix+" "+token), false)
+}
+
+func isVariableOnly(text string) bool {
+	literal := mapPlaceholders(text, func(string) string { return "" })
+	return literal != text && !strings.ContainsFunc(literal, func(r rune) bool { return unicode.IsLetter(r) || unicode.IsDigit(r) })
 }
 
 func unsupportedGrant(grant string) locales.Message {

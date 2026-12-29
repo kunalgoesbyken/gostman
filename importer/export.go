@@ -30,6 +30,10 @@ const (
 	folderFallback = "folder"
 )
 
+var foldersWithoutSettings = map[string]bool{ExportOpenAPI: true, ExportOpenAPIYAML: true, ExportHAR: true, ExportHTTP: true, ExportHurl: true}
+
+var formatNames = map[string]string{ExportOpenAPI: "OpenAPI", ExportOpenAPIYAML: "OpenAPI", ExportHAR: "HAR", ExportHTTP: "the .http format", ExportHurl: "Hurl"}
+
 type exportTree struct {
 	folders  map[string][]workspace.Folder
 	requests map[string][]workspace.Request
@@ -38,44 +42,84 @@ type exportTree struct {
 }
 
 func Export(format string, collection workspace.Collection, options Options) ([]File, string, Report, error) {
+	var withheld []string
 	if format != ExportCurl && !options.IncludeSecrets {
-		collection, _ = RedactSecrets(collection)
+		var placeholders, blanked, unchecked []string
+		collection, placeholders, blanked, unchecked = RedactSecrets(collection)
+		withheld = WithheldWarnings(placeholders, blanked, unchecked)
+	}
+	var fallbacks Report
+	if format != ExportCurl {
+		collection, fallbacks = WithoutFallbacks(collection)
 	}
 	var files []File
 	var report Report
 	var err error
+	var left flagSet
 	var problems []workspace.LinkProblem
 	collection.Requests, problems = workspace.ResolveLinks(collection.Requests)
+	collection.Requests = withoutUnwritable(format, collection.Requests, &left)
+	flagUnwrittenParts(format, collection.Requests, &left)
+	if foldersWithoutSettings[format] {
+		var inlined int
+		collection, inlined = inheritedCollection(collection, withInherited)
+		report.Notes = appendCounted(report.Notes, messageExportFolderSettings, inlined, formatNames[format])
+	}
 	switch format {
 	case ExportBruno:
 		_, draft := adaptCollection(brunoTarget, collection)
 		adapted, scripts := adaptCollection(brunoTarget.withRequests(brunoRequestPaths(collection, draft.tests)), collection)
-		files, report = exportBruno(adapted, scripts.tests), scripts.report()
+		files, report = exportBruno(adapted, scripts.tests, &left), scripts.report()
 		report.Warnings = append(report.Warnings, brunoOrderWarnings(adapted)...)
 	case ExportOpenAPI:
-		files, err = exportOpenAPI(collection)
+		files, err = exportOpenAPI(collection, &left)
 	case ExportOpenAPIYAML:
-		files, err = exportOpenAPIYAML(collection)
+		files, err = exportOpenAPIYAML(collection, &left)
 	case ExportCurl:
-		files = exportCurl(collection, options)
+		var unchecked []string
+		files, unchecked = exportCurl(collection, options, &left)
+		withheld = WithheldWarnings(nil, nil, unchecked)
 	case ExportHAR:
-		files, err = exportHAR(collection)
+		files, err = exportHAR(collection, &left)
 	case ExportHTTP:
-		files = exportHTTP(collection, options)
+		files = exportHTTP(collection, options, &left)
 	case ExportHurl:
-		files = exportHurl(collection)
+		files = exportHurl(collection, &left)
 	default:
-		return nil, "", report, fmt.Errorf("unknown export format %q; choose postman, bruno, openapi, openapi-yaml, curl, har, http or hurl", format)
+		return nil, "", report, fmt.Errorf("unknown export format %q; choose bruno, openapi, openapi-yaml, curl, har, http or hurl", format)
 	}
 	if err != nil {
 		return nil, "", report, err
 	}
+	report.Notes = append(report.Notes, fallbacks.Notes...)
+	report.Warnings = append(report.Warnings, fallbacks.Warnings...)
+	report.Warnings = append(report.Warnings, left.warnings()...)
+	report.Warnings = append(report.Warnings, withheld...)
 	report.Warnings = append(report.Warnings, SkippedLinks(problems)...)
+	report.Warnings = appendCounted(report.Warnings, messageExportDepth, requestsPastDepth(collection), limits.MaxFolderDepth)
 	if len(files) <= 1 {
 		return files, "", report, nil
 	}
 	archive, err := zipFiles(files)
 	return files, archive, report, err
+}
+
+func requestsPastDepth(collection workspace.Collection) int {
+	parents := make(map[string]string, len(collection.Folders))
+	for _, folder := range collection.Folders {
+		parents[folder.Id] = folder.ParentId
+	}
+	var count int
+	for _, request := range collection.Requests {
+		depth := 0
+		for id := request.FolderId; id != "" && depth <= limits.MaxFolderDepth; id = parents[id] {
+			depth++
+		}
+		if depth > limits.MaxFolderDepth {
+			count++
+		}
+	}
+	return count
 }
 
 func exportedTimeoutMs(options engine.Options) (int, bool) {
@@ -86,6 +130,20 @@ func exportedTimeoutMs(options engine.Options) (int, bool) {
 		return options.TimeoutMs, true
 	}
 	return 0, false
+}
+
+func WithheldWarnings(placeholders, blanked, unchecked []string) []string {
+	var warnings []string
+	if len(blanked) > 0 {
+		warnings = append(warnings, locales.New(locales.ImporterExportBlanked, locales.Params{"names": listNames(blanked), "count": len(blanked)}).String())
+	}
+	if len(placeholders) > 0 {
+		warnings = append(warnings, locales.New(locales.ImporterExportPlaceholders, locales.Params{"names": listNames(placeholders), "count": len(placeholders)}).String())
+	}
+	if len(unchecked) > 0 {
+		warnings = append(warnings, locales.New(locales.ImporterExportUnchecked, locales.Params{"names": listNames(unchecked), "count": len(unchecked)}).String())
+	}
+	return warnings
 }
 
 func SkippedLinks(problems []workspace.LinkProblem) []string {
@@ -130,7 +188,7 @@ func buildTree(collection workspace.Collection) exportTree {
 }
 
 func folderFiles[S any](tree exportTree, id, directory, extension string, scope S, used map[string]bool, depth int, enter func(folder workspace.Folder, outer S) S, render func(inner S, requests []workspace.Request) string) []File {
-	if depth >= maxFolderDepth {
+	if depth >= limits.MaxFolderDepth {
 		return nil
 	}
 	var files []File

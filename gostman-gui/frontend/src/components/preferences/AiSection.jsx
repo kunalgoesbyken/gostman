@@ -11,7 +11,7 @@ import { Skeleton } from "../ui/skeleton"
 import { AI_TEXT } from "../../lib/ai/aiText"
 import { PROVIDERS, hostOf, providerById } from "../../lib/ai/providers"
 import { STATUS_ERROR, STATUS_OK, STATUS_RUNNING, useAiStore } from "../../lib/ai/session"
-import { isAiEnabled, isConfigured } from "../../lib/ai/settings"
+import { hasConsent, isAiEnabled, isConfigured } from "../../lib/ai/settings"
 import { cn } from "../../lib/utils"
 
 const TEXT = AI_TEXT.settings
@@ -103,7 +103,7 @@ function ConnectionTest({ test, onRun, disabled }) {
 }
 
 function SkippedPreviews({ settings, onReset }) {
-  const skipped = Object.values(settings.skipPreview).filter(Boolean).length
+  const skipped = hasConsent(settings) ? Object.values(settings.skipPreview).filter(Boolean).length : 0
   if (skipped === 0) return null
   return (
     <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
@@ -146,7 +146,7 @@ export function AiSection({ actions }) {
       <p className="text-xs text-muted-foreground">{introOf(settings, needsKey)} {TEXT.previewNote}</p>
       <div className="space-y-1">
         <Checkbox
-          checked={settings.consented}
+          checked={hasConsent(settings)}
           onChange={(event) => actions.saveSettings({ consented: event.target.checked, enabled: event.target.checked && settings.enabled })}
           className={CHECKBOX_CLASS}
         >
@@ -154,11 +154,11 @@ export function AiSection({ actions }) {
         </Checkbox>
         <Checkbox
           checked={settings.enabled}
-          disabled={!settings.consented}
+          disabled={!hasConsent(settings)}
           onChange={(event) => actions.saveSettings({ enabled: event.target.checked })}
           className={CHECKBOX_CLASS}
         >
-          {settings.consented ? TEXT.enable : TEXT.enableAfterConsent}
+          {hasConsent(settings) ? TEXT.enable : TEXT.enableAfterConsent}
         </Checkbox>
         <Checkbox
           checked={settings.inlineCompletion}

@@ -1,10 +1,10 @@
 import { lookup } from '../dataUtils'
 import { formatBytes } from '../byteSize'
 import { ERROR_TITLES } from './response'
-import { errorBodyOf } from './responseError'
+import { errorBodyOf, incompleteTextOf } from './responseError'
 import { TIMELINE_TEXT } from './timelineText'
+import { SECOND_MS } from '../time'
 
-const MS_PER_SECOND = 1000
 const FINE_MS = 10
 const NEGLIGIBLE_MS = 0.05
 const MIN_SEGMENT_PERCENT = 0.4
@@ -36,7 +36,7 @@ const EMPTY_TIMELINE = { hops: [], totalMs: 0 }
 export const failureLabel = (failure) => PHASES.find((candidate) => candidate.failures.includes(failure))?.label || failure
 
 export function formatMs(ms) {
-  if (ms >= MS_PER_SECOND) return TIMELINE_TEXT.seconds((ms / MS_PER_SECOND).toFixed(2))
+  if (ms >= SECOND_MS) return TIMELINE_TEXT.seconds((ms / SECOND_MS).toFixed(2))
   if (ms >= FINE_MS) return TIMELINE_TEXT.milliseconds(Math.round(ms))
   if (ms < NEGLIGIBLE_MS) return TIMELINE_TEXT.milliseconds(0)
   return TIMELINE_TEXT.milliseconds(ms.toFixed(1))
@@ -98,8 +98,8 @@ const exchangeSummary = (request, response) => ({
   status: response.error ? lookup(ERROR_TITLES, response.error) || response.status : response.status,
   statusCode: response.statusCode,
   protocol: response.protocol,
-  failed: Boolean(response.error),
-  detail: response.error ? errorBodyOf(response) : '',
+  failed: Boolean(response.error) || Boolean(response.incomplete),
+  detail: response.error ? errorBodyOf(response) : incompleteTextOf(response),
 })
 
 export const exchangeEntry = (kind, request) => (response, startMs, endMs) => ({

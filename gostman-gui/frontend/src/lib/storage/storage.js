@@ -1,5 +1,7 @@
 import { create } from 'zustand'
 import { isPlainObject, parseJSON } from '../dataUtils'
+import { DATA_TEXT } from '../dataText'
+import { clearSaveFailure, registerRetry, reportSaveFailure } from './saveHealth'
 
 const QUOTA_EXCEEDED = 'QuotaExceededError'
 
@@ -39,17 +41,35 @@ export function readStored(key) {
   }
 }
 
+const FAILURE_PREFIX = 'stored:'
+
+const retryStops = new Map()
+
 export function writeStored(key, value) {
+  const failureKey = `${FAILURE_PREFIX}${key}`
   try {
     localStorage.setItem(key, value)
-  } catch {
-    return
+    clearSaveFailure(failureKey)
+    retryStops.get(key)?.()
+    retryStops.delete(key)
+  } catch (error) {
+    if (!isStorageFull(error)) return
+    reportSaveFailure(failureKey, DATA_TEXT.settingsNotStored)
+    retryStops.set(key, registerRetry(failureKey, () => writeStored(key, value)))
   }
 }
 
 export function removeStored(key) {
   try {
     localStorage.removeItem(key)
+  } catch {
+    return
+  }
+}
+
+export function removeStoredUnder(prefix) {
+  try {
+    Object.keys(localStorage).filter((key) => key.startsWith(prefix)).forEach((key) => localStorage.removeItem(key))
   } catch {
     return
   }

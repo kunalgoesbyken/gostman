@@ -1,4 +1,4 @@
-import { ENGINE_PLACEHOLDER } from '../variables/variables'
+import { ENGINE_PLACEHOLDER } from '../variables/placeholders'
 
 export function isVariableName(name) {
   const placeholder = `{{${name}}}`

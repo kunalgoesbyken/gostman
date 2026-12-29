@@ -2,7 +2,10 @@ import TOKEN_FORMATS from "../../../../redact/token_formats.json"
 import { looksLikeCredential } from "../lib/secrets/credentialLook"
 import { redactText } from "../lib/secrets/redact"
 import { isSensitiveName } from "../lib/secrets/sensitiveNames"
-import { BASE64_DECODE_CHARS, decodeBase64Text, encodeBase64Text, isRecord, isTextMime, mimeEssence } from "./harDocument"
+import { BASE64_DECODE_CHARS, decodeBase64Text, isTextMime } from "./harDocument"
+import { textToBase64 } from "../lib/base64"
+import { FORM_TYPE, MULTIPART_TYPE, mimeEssence } from "../lib/request/bodyMime"
+import { isPlainObject } from "../lib/dataUtils"
 
 export const MARKER = "REDACTED"
 
@@ -167,7 +170,7 @@ function copyValue(value, recorder, depth) {
     return MARKER
   }
   if (Array.isArray(value)) return value.map((item) => copyValue(item, recorder, depth + 1))
-  if (isRecord(value)) return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, copyValue(item, recorder, depth + 1)]))
+  if (isPlainObject(value)) return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, copyValue(item, recorder, depth + 1)]))
   return value
 }
 
@@ -183,7 +186,7 @@ function copyRecord(source, handlers, recorder, depth) {
 
 const listOf = (handler, recorder, depth) => (value) => {
   if (!Array.isArray(value)) return copyValue(value, recorder, depth + 1)
-  return value.map((item) => (isRecord(item) ? handler(item) : copyValue(item, recorder, depth + 1)))
+  return value.map((item) => (isPlainObject(item) ? handler(item) : copyValue(item, recorder, depth + 1)))
 }
 
 function cookiePair(header, recorder) {
@@ -262,7 +265,7 @@ function redactJson(value, recorder, state, depth) {
     return MARKER
   }
   if (Array.isArray(value)) return value.map((item) => redactJson(item, recorder, state, depth + 1))
-  if (isRecord(value)) {
+  if (isPlainObject(value)) {
     return Object.fromEntries(Object.entries(value).map(([key, item]) => {
       const flagged = state.flagged || looksSensitive(key)
       return [key, redactJson(item, recorder, { flagged, name: state.flagged ? state.name : key }, depth + 1)]
@@ -306,8 +309,8 @@ function bodyText(text, mime, recorder) {
   if (!isFilled(text)) return text
   const essence = mimeEssence(mime)
   const before = recorder.total
-  if (essence === "application/x-www-form-urlencoded") return scrubTokens(redactPairs(text, "&", "form", recorder), recorder)
-  if (essence === "multipart/form-data") return multipartText(text, mime, recorder)
+  if (essence === FORM_TYPE) return scrubTokens(redactPairs(text, "&", "form", recorder), recorder)
+  if (essence === MULTIPART_TYPE) return multipartText(text, mime, recorder)
   const trimmed = text.trimStart()
   if (essence.includes("json") || trimmed.startsWith("{") || trimmed.startsWith("[")) {
     try {
@@ -346,10 +349,10 @@ function base64Text(encoded, mime, recorder) {
     return encoded
   }
   const cleaned = bodyText(decoded, mime, recorder)
-  return cleaned === decoded ? encoded : encodeBase64Text(cleaned)
+  return cleaned === decoded ? encoded : textToBase64(cleaned)
 }
 
-const objectHandler = (build, recorder, depth) => (value) => (isRecord(value) ? copyRecord(value, build(value), recorder, depth + 1) : copyValue(value, recorder, depth + 1))
+const objectHandler = (build, recorder, depth) => (value) => (isPlainObject(value) ? copyRecord(value, build(value), recorder, depth + 1) : copyValue(value, recorder, depth + 1))
 
 const urlHandler = (recorder) => (value) => (typeof value === "string" ? redactUrl(value, recorder) : value)
 
@@ -373,7 +376,7 @@ function responseHandlers(options, recorder) {
 }
 
 function sanitizeEntry(entry, options, recorder) {
-  if (!isRecord(entry)) return copyValue(entry, recorder, 2)
+  if (!isPlainObject(entry)) return copyValue(entry, recorder, 2)
   const handlers = new Map([
     ["request", objectHandler(() => requestHandlers(recorder), recorder, 1)],
     ["response", objectHandler(() => responseHandlers(options, recorder), recorder, 1)],

@@ -36,8 +36,8 @@ export const docSections = [
     title: "Testing and automation",
     aliases: ["test-and-automate"],
     docs: [
-      { file: "scripting-and-settings.md", label: "Scripts and checks", aliases: { "tests-and-scripts": "checks-and-scripts" }, keywords: ["tests", "assertions"] },
-      { file: "runner-load-and-scan.md", label: "Run, load test and scan" },
+      { file: "scripting-and-settings.md", label: "Scripts and checks", description: "Add checks to a request without code, or write pre-request and post-response scripts in JavaScript. The script API, extraction rules and variables.", aliases: { "tests-and-scripts": "checks-and-scripts" }, keywords: ["tests", "assertions"] },
+      { file: "runner-load-and-scan.md", label: "Run, load test and scan", description: "Run a whole collection with data files, load test one request, scan for leaked secrets and schedule runs, in the Gostman app." },
       { file: "flows.md", outline: true, keywords: ["workflow", "chain", "retry", "scenario", "branch", "loop", "parallel", "concurrent", "inputs", "outputs"] },
       { file: "ci.md", label: "CI", outline: true },
       { file: "seedfall.md", label: "Fault testing with seedfall", keywords: ["chaos", "fault injection", "crash", "partition", "durability", "simulation", "deterministic", "seedfall"] },
@@ -48,7 +48,7 @@ export const docSections = [
     aliases: ["your-data"],
     docs: [
       { file: "collections-and-git.md", label: "Collections, tabs and Git", outline: true },
-      { file: "folder-settings.md", label: "Folder settings" },
+      { file: "folder-settings.md", label: "Folder settings", description: "Set auth, headers, variables and scripts once on a folder or collection, and every request below it uses them." },
       { file: "workspaces-and-mock.md", label: "Folders, mock and capture" },
       { file: "import-export-and-specs.md", label: "Import, export and OpenAPI", outline: true },
       { file: "sharing-and-docs.md", label: "Sharing and docs" },
@@ -61,7 +61,7 @@ export const docSections = [
   {
     title: "Reference",
     docs: [
-      { file: "cli.md", outline: true, keywords: ["cli", "terminal", "command"] },
+      { file: "cli.md", outline: true, description: "Every gostman command and flag: send and run requests, reports for CI, load tests, mock servers, imports, exports and the terminal UI.", keywords: ["cli", "terminal", "command"] },
       { file: "self-hosting.md", outline: true, keywords: ["self-host", "self-hosted", "docker", "on-premise", "own server", "vercel", "deploy", "intranet"] },
       { file: "preferences-and-shortcuts.md", label: "Preferences and shortcuts", outline: true },
       { file: "benchmarks.md", label: "Speed and memory", keywords: ["benchmark", "performance", "speed", "fast", "memory", "ram", "startup", "cold start", "large response", "5000 requests", "compare postman bruno yaak"] },

@@ -4,7 +4,7 @@ import { Button } from "../ui/button"
 import { EmptyState } from "../ui/emptyState"
 import { ResultRow } from "../tools/RunnerDialog"
 import { FlowMetrics } from "./FlowMetrics"
-import { iconOf } from "./FlowNode"
+import { StepIcon } from "./FlowNode"
 import { PanelSection } from "./PanelSection"
 import { FLOW_EDITOR_TEXT, FLOW_RUN_TEXT as TEXT } from "../../lib/flows/flowsText"
 import { EVENT_FAILED } from "../../lib/flows/engine"
@@ -104,12 +104,11 @@ function Nested({ depth, children }) {
 }
 
 const StepEntry = memo(function StepEntry({ entry, onSelectStep }) {
-  const Icon = iconOf(entry.event.kind)
   const isFailed = entry.event.status === EVENT_FAILED
   return (
     <li className="border-b border-border">
       <RowButton muted={false} onClick={() => onSelectStep(entry.root || entry.step)} className="min-h-9 gap-2 px-3 py-1.5">
-        <Icon aria-hidden="true" className={cn("h-3.5 w-3.5 shrink-0", isFailed ? "text-destructive" : "text-muted-foreground")} />
+        <StepIcon kind={entry.event.kind} className={cn("h-3.5 w-3.5 shrink-0", isFailed ? "text-destructive" : "text-muted-foreground")} />
         <span className="shrink-0 text-xs text-foreground">{entry.title}</span>
         <span className={cn("min-w-0 flex-1 truncate text-2xs", isFailed ? "text-destructive" : "text-muted-foreground")} title={entry.event.summary}>{entry.event.summary}</span>
       </RowButton>

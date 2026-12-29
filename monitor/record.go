@@ -1,10 +1,12 @@
 package monitor
 
 import (
+	"cmp"
 	"net/url"
 	"strings"
 	"time"
 
+	"github.com/kunalgoesbyken/gostman/redact"
 	"github.com/kunalgoesbyken/gostman/runner"
 )
 
@@ -12,6 +14,7 @@ const (
 	RecordVersion = 1
 	KindRun       = "run"
 	KindFlow      = "flow"
+	passedCode    = 0
 	maxText       = 300
 	edgeSymbols   = "\"'()<>,;"
 )
@@ -49,6 +52,7 @@ type Record struct {
 	Passed      bool           `json:"passed"`
 	ExitCode    int            `json:"exitCode"`
 	Outcome     string         `json:"outcome,omitempty"`
+	Error       string         `json:"error,omitempty"`
 	Summary     runner.Summary `json:"summary"`
 	Requests    []Entry        `json:"requests"`
 }
@@ -68,11 +72,7 @@ func clip(text string) string {
 	if len(text) <= maxText {
 		return text
 	}
-	cut := maxText
-	for cut > 0 && text[cut]&0xC0 == 0x80 {
-		cut--
-	}
-	return text[:cut] + "..."
+	return redact.CutAtRune(text, maxText) + "..."
 }
 
 func plainAddress(piece string) (string, string, bool) {
@@ -103,15 +103,6 @@ func (s Source) clean(text string) string {
 	return clip(text)
 }
 
-func firstNonEmpty(values ...string) string {
-	for _, value := range values {
-		if value != "" {
-			return value
-		}
-	}
-	return ""
-}
-
 func (s Source) entry(result runner.Result) Entry {
 	entry := Entry{
 		ID:         result.ID,
@@ -127,7 +118,7 @@ func (s Source) entry(result runner.Result) Entry {
 		Checks:     len(result.Tests),
 	}
 	if result.Failed {
-		entry.Error = s.clean(firstNonEmpty(result.Failure, result.Error))
+		entry.Error = s.clean(cmp.Or(result.Failure, result.Error))
 	}
 	for _, check := range result.Tests {
 		if !check.Passed {
@@ -135,6 +126,25 @@ func (s Source) entry(result runner.Result) Entry {
 		}
 	}
 	return entry
+}
+
+func (s Source) passed() bool {
+	return s.ExitCode == passedCode
+}
+
+func (s Source) Failed(startedAt time.Time, err error) Record {
+	return Record{
+		Version:    RecordVersion,
+		ID:         IDFor(startedAt),
+		StartedAt:  startedAt.UTC(),
+		Kind:       s.Kind,
+		Target:     s.Target,
+		DurationMs: time.Since(startedAt).Milliseconds(),
+		Passed:     s.passed(),
+		ExitCode:   s.ExitCode,
+		Error:      s.clean(strings.Join(strings.Fields(err.Error()), " ")),
+		Requests:   []Entry{},
+	}
 }
 
 func (s Source) Record(report runner.Report) Record {
@@ -146,7 +156,7 @@ func (s Source) Record(report runner.Report) Record {
 		Target:      s.Target,
 		Environment: report.Environment,
 		DurationMs:  report.DurationMs,
-		Passed:      !report.HasFailed(),
+		Passed:      s.passed(),
 		ExitCode:    s.ExitCode,
 		Summary:     report.Summary,
 		Requests:    make([]Entry, 0, len(report.Results)),

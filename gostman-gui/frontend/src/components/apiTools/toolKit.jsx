@@ -5,7 +5,7 @@ import { CONTROL_BASE } from "../ui/input"
 import { cn } from "../../lib/utils"
 import { blankTab, openInGostman } from "../../apiTools/openInGostman"
 
-const COPIED_MS = 1500
+export const COPIED_MS = 1500
 
 export const TOOL_TEXTAREA = cn(CONTROL_BASE, "block w-full resize-y py-2 font-mono text-xs leading-relaxed")
 export const TOOL_INPUT = cn(CONTROL_BASE, "h-8 w-full font-mono text-xs")

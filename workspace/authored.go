@@ -8,12 +8,14 @@ import (
 	"fmt"
 	"io/fs"
 	"sort"
+	"strings"
 )
 
 const (
-	agentDirectory      = ".gostman"
-	agentLedger         = agentDirectory + "/agent-requests.json"
-	agentVariableLedger = agentDirectory + "/agent-variables.json"
+	AgentDirectory      = ".gostman"
+	RunsFolder          = "runs"
+	agentLedger         = AgentDirectory + "/agent-requests.json"
+	agentVariableLedger = AgentDirectory + "/agent-variables.json"
 )
 
 type AgentValues map[string]map[string]string
@@ -42,16 +44,41 @@ func (w *Workspace) writeLedger(path string, value any) error {
 	if err != nil {
 		return err
 	}
-	if err := w.disk.makeDirectory(agentDirectory); err != nil {
+	if err := w.disk.makeDirectory(AgentDirectory); err != nil {
 		return err
 	}
 	return w.disk.write(path, append(content, '\n'))
 }
 
+func idsFromLines(content []byte) ([]string, bool) {
+	var ids []string
+	var opened, closed bool
+	for _, line := range strings.Split(string(content), "\n") {
+		line = strings.TrimSuffix(strings.TrimSpace(line), ",")
+		opened = opened || line == "["
+		closed = line == "]" || closed && (line == "" || isConflictMarker(line))
+		if line == "" || line == "[" || line == "]" || isConflictMarker(line) {
+			continue
+		}
+		var id string
+		if json.Unmarshal([]byte(line), &id) != nil {
+			return nil, false
+		}
+		ids = append(ids, id)
+	}
+	return ids, opened && closed && len(ids) > 0
+}
+
 func (w *Workspace) readAgentLedger() (map[string]bool, error) {
 	var ids []string
-	if err := w.readLedger(agentLedger, &ids); err != nil {
-		return nil, err
+	err := w.readLedger(agentLedger, &ids)
+	if err != nil {
+		content, readErr := w.disk.read(agentLedger)
+		lines, usable := idsFromLines(content)
+		if readErr != nil || !usable {
+			return nil, err
+		}
+		ids = lines
 	}
 	authored := map[string]bool{}
 	for _, id := range ids {

@@ -38,7 +38,6 @@
     "problems_one": "Mostra {{count}} file illeggibile",
     "problems_many": "Mostra {{count}} di file illeggibili",
     "problems_other": "Mostra {{count}} file illeggibili",
-    "alertTitle": "Cartella non disponibile",
     "noticesTitle": "Informazioni su questa cartella",
     "listFailed": "Impossibile leggere l'elenco delle cartelle",
     "openFailed": "Impossibile aprire la cartella",

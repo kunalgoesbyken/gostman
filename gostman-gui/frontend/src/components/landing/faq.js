@@ -21,7 +21,7 @@ export const FAQ = [
   },
   {
     question: "Can I bring my Postman or Bruno collections?",
-    answer: "Yes. Import Postman, Bruno (.bru files or the YAML format), Insomnia, OpenAPI, HAR, .http files and curl. Common pm.* and bru.* script calls are rewritten to Gostman's script API. An import only adds data, and it lists any scripts it carries before you accept them.",
+    answer: "Yes. Import Postman, Bruno (.bru files or the YAML format), Insomnia, OpenAPI, HAR, .http files and curl. Common pm.* and bru.* script calls are rewritten to Gostman's script API. An import adds data and changes a collection you already have only when you choose to update it. It lists any scripts it carries before you accept them.",
     brands: ["postman", "bruno", "insomnia", "openapi"],
   },
   {

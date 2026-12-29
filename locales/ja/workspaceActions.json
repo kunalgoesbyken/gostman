@@ -25,7 +25,6 @@
     "renameRequest": "リクエスト名を変更",
     "requestName": "リクエスト名",
     "deleteRequest": "リクエストを削除",
-    "deleteRequestMessage": "「{{name}}」を削除しますか？この操作は元に戻せません。",
     "deleteFolder": "フォルダーを削除",
     "deleteFolderEmpty": "フォルダー「{{name}}」を削除しますか？このフォルダーは空です。",
     "deleteFolderToTop": "フォルダー「{{name}}」を削除しますか？中の{{requests}}と{{subfolders}}は最上位に移動します。",

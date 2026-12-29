@@ -211,7 +211,6 @@
     "copyName": "{{name}} Kopie",
     "remove": "Löschen",
     "deleteTitle": "Ablauf löschen",
-    "deleteMessage": "Den Ablauf „{{name}}“ löschen? Das lässt sich nicht rückgängig machen.",
     "actions": "Aktionen für {{name}}",
     "saved": "„{{name}}“ wurde gespeichert.",
     "saveFailed": "Der Ablauf konnte nicht gespeichert werden",
@@ -575,6 +574,12 @@
   },
   "flowScript": {
     "skipped": "Von einem Skript übersprungen.",
-    "stopped": "Nicht gesendet, weil ein Skript den Durchlauf gestoppt hat."
+    "stopped": "Nicht gesendet, weil ein Skript den Durchlauf gestoppt hat.",
+    "endlessJumps": "Das Skript in „{{name}}“ hat den Durchlauf immer wieder mit „{{target}}“ fortgesetzt, deshalb wurde der Durchlauf gestoppt. Gesendete Anfragen: {{sent}}. Geplante Anfragen: {{planned}}. Ein Durchlauf darf höchstens {{limit}} Anfragen mehr als geplant senden. Die Schleife braucht ein Ende, zum Beispiel eine Obergrenze für Wiederholungen.",
+    "notParallel": "Das Skript wollte mit „{{target}}“ fortfahren, aber die Anfragen laufen parallel, daher lässt sich die Reihenfolge nicht ändern.",
+    "unknown": "Das Skript wollte mit „{{target}}“ fortfahren, aber keine Anfrage in diesem Durchlauf hat diesen Namen.",
+    "passedByJump": "Nicht ausgeführt, weil ein Skript in „{{name}}“ den Durchlauf mit „{{target}}“ fortgesetzt hat.",
+    "passedByStop": "Nicht ausgeführt, weil ein Skript in „{{name}}“ den Durchlauf gestoppt hat.",
+    "passedByEnd": "Nicht ausgeführt, weil ein Skript in „{{name}}“ Iteration {{iteration}} beendet hat."
   }
 }

@@ -56,7 +56,7 @@ export const createDialogSlice = (set, get, seenVersion) => ({
     writeSeenVersion(APP_VERSION)
     set({ whatsNewOpen: false, seenVersion: APP_VERSION })
   },
-  openFolderSettings: (folderId = ROOT_SETTINGS_ID) => set({ folderSettings: { folderId } }),
+  openFolderSettings: (folderId = ROOT_SETTINGS_ID, tab) => set({ folderSettings: { folderId, tab } }),
   closeFolderSettings: () => set({ folderSettings: null }),
   openEnvironmentDialog: () => set({ environmentDialogOpen: true, pendingVariable: '' }),
   defineVariable: (name) => set({ environmentDialogOpen: true, pendingVariable: name }),

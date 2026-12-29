@@ -30,7 +30,7 @@ const (
 )
 
 var (
-	standardMethods = setOf("GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS", "TRACE", "CONNECT")
+	standardMethods = setOf("GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS", "TRACE", "CONNECT", engine.MethodQuery)
 	timeoutUnits    = map[string]time.Duration{"": time.Second, "s": time.Second, "ms": time.Millisecond, "m": time.Minute}
 )
 
@@ -222,7 +222,7 @@ func requestLine(line string) (string, string) {
 }
 
 func isMethodToken(token string) bool {
-	if token == "" || len(token) > maxMethodLength {
+	if token == "" || len(token) > limits.MaxMethodLength {
 		return false
 	}
 	for _, r := range token {

@@ -25,7 +25,6 @@
     "renameRequest": "Redenumire cerere",
     "requestName": "Numele cererii",
     "deleteRequest": "Ștergere cerere",
-    "deleteRequestMessage": "Ștergeți „{{name}}”? Această acțiune nu poate fi anulată.",
     "deleteFolder": "Ștergere dosar",
     "deleteFolderEmpty": "Ștergeți dosarul „{{name}}”? Este gol.",
     "deleteFolderToTop": "Ștergeți dosarul „{{name}}”? Conținutul său ({{requests}} și {{subfolders}}) este mutat la nivelul superior.",

@@ -33,6 +33,8 @@ export const redoChange = (key, current) => step(key, current, 'future', 'past')
 
 export const forgetHistory = (key) => histories.delete(key)
 
+export const forgetAllHistory = () => histories.clear()
+
 export const canUndo = (key) => historyOf(key).past.length > 0
 
 export const canRedo = (key) => historyOf(key).future.length > 0

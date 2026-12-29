@@ -35,6 +35,7 @@ type record struct {
 	response engine.Response
 	shown    string
 	failure  string
+	timings  *Timings
 }
 
 type responseLog struct {
@@ -87,8 +88,10 @@ type responseReport struct {
 	DurationMs  int64                `json:"durationMs"`
 	ContentType string               `json:"contentType"`
 	Error       string               `json:"error,omitempty"`
+	Incomplete  string               `json:"incomplete,omitempty"`
 	Headers     []engine.HeaderEntry `json:"headers,omitempty"`
 	Body        BodySummary          `json:"body"`
+	Timings     *Timings             `json:"timings,omitempty"`
 	Comparison  *comparison          `json:"comparison,omitempty"`
 	Text        string               `json:"-"`
 }
@@ -114,11 +117,12 @@ func trimmed(response engine.Response) engine.Response {
 		response.Body, response.Truncated = response.Body[:keptBodyBytes], true
 	}
 	response.Cookies, response.Request, response.Timeline = nil, nil, nil
+	response.Original = ""
 	return response
 }
 
 func received(response engine.Response) record {
-	kept := record{at: time.Now(), response: trimmed(response), shown: response.ShownType()}
+	kept := record{at: time.Now(), response: trimmed(response), shown: response.ShownType(), timings: timingsOf(response.Timeline)}
 	if response.Error != "" {
 		kept.failure = response.Body
 	}
@@ -137,6 +141,9 @@ func captured(result runner.Result) record {
 		Size:         exchanged.Size,
 		DurationMs:   result.DurationMs,
 		Truncated:    exchanged.Truncated,
+	}
+	if result.Failed && result.Failure != "" && result.Protocol == "" {
+		response.Incomplete = &engine.Incomplete{Text: result.Failure}
 	}
 	return record{at: time.Now(), failure: result.Error, shown: response.ShownType(), response: response}
 }
@@ -370,7 +377,11 @@ func (d *Desk) lastResponse(_ context.Context, current scene, arguments response
 		ContentType: kept.shown,
 		Error:       kept.failure,
 		Body:        summary,
+		Timings:     kept.timings,
 		Text:        text,
+	}
+	if response.Incomplete != nil {
+		report.Incomplete = response.Incomplete.Text
 	}
 	if arguments.IncludeHeaders {
 		report.Headers = maskHeaders(response.Headers, always)

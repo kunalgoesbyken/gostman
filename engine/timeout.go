@@ -2,14 +2,23 @@ package engine
 
 import (
 	"context"
+	_ "embed"
 	"encoding/json"
 	"errors"
 	"math"
 	"strconv"
 	"time"
 
+	"github.com/kunalgoesbyken/gostman/jsonvalue"
 	"github.com/kunalgoesbyken/gostman/locales"
 )
+
+//go:embed defaults.json
+var defaultsJSON []byte
+
+var DefaultTimeout = time.Duration(jsonvalue.Embedded[struct {
+	TimeoutSeconds int `json:"timeoutSeconds"`
+}](defaultsJSON).TimeoutSeconds) * time.Second
 
 type timeoutCause struct {
 	limit  time.Duration

@@ -14,9 +14,10 @@ import (
 const (
 	AnyHost        = "*"
 	wildcardPrefix = "*."
-	longestHost    = 253
 	longestLabel   = 63
 )
+
+var longestHost = limits.LongestHost
 
 var (
 	errNotHostRule = errors.New("write a host name, an IP address, a CIDR range such as 10.0.0.0/24 or a pattern such as *.internal.example, without scheme, port or path")

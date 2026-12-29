@@ -8,6 +8,7 @@ import (
 
 	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/runner"
+	"github.com/kunalgoesbyken/gostman/workspace"
 )
 
 const (
@@ -16,12 +17,6 @@ const (
 	binaryExtension = "bin"
 	plainExtension  = "txt"
 )
-
-var reservedFileStems = map[string]bool{
-	"con": true, "prn": true, "aux": true, "nul": true,
-	"com1": true, "com2": true, "com3": true, "com4": true, "com5": true, "com6": true, "com7": true, "com8": true, "com9": true,
-	"lpt1": true, "lpt2": true, "lpt3": true, "lpt4": true, "lpt5": true, "lpt6": true, "lpt7": true, "lpt8": true, "lpt9": true,
-}
 
 var mediaExtensions = []struct{ marker, extension string }{
 	{"json", "json"},
@@ -93,7 +88,7 @@ func (b rawBody) fileStem() string {
 	switch {
 	case name == "":
 		return defaultFileStem
-	case reservedFileStems[name]:
+	case workspace.IsDeviceName(name):
 		return name + "-" + defaultFileStem
 	}
 	return name

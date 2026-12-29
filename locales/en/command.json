@@ -47,6 +47,10 @@
         "label": "Save request",
         "description": "Save the request in the current tab"
       },
+      "saveAll": {
+        "description": "Save every open tab that is already in the collection",
+        "keywords": "every changed unsaved tabs"
+      },
       "duplicateRequest": {
         "label": "Duplicate request",
         "description": "Save a copy of the current request"
@@ -61,6 +65,11 @@
       },
       "generateCode": {
         "description": "Show the current request as code"
+      },
+      "compareResponses": {
+        "label": "Compare with the previous response",
+        "description": "Show the last two responses of this request side by side",
+        "keywords": "diff earlier history changed"
       },
       "closeTab": {
         "label": "Close tab",
