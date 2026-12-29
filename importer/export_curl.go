@@ -256,7 +256,7 @@ func (s *curlScript) headerEntry(key, value string) engine.HeaderEntry {
 }
 
 func (s *curlScript) headerValue(header row) string {
-	if !redact.IsSensitiveName(header.Key) {
+	if !redact.IsSecretHeader(header.Key, false) {
 		return header.Value
 	}
 	return s.secret(header.Key, header.Value)

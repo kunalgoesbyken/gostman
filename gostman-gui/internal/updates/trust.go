@@ -43,7 +43,7 @@ func readSaved(staged stagedUpdate, name string) ([]byte, error) {
 	return content, nil
 }
 
-func verifyStaged(staged stagedUpdate, plan installPlan, key ed25519.PublicKey) error {
+func verifyStaged(staged stagedUpdate, plan installPlan, keys []ed25519.PublicKey) error {
 	if staged.Method != plan.Method || staged.Asset != plan.Asset || (staged.Companion != "" && staged.Companion != plan.Companion) {
 		return errors.New(stagedOtherPlan)
 	}
@@ -55,7 +55,7 @@ func verifyStaged(staged stagedUpdate, plan installPlan, key ed25519.PublicKey) 
 	if err != nil {
 		return err
 	}
-	if err := verifySigned(key, sums, signature); err != nil {
+	if err := verifySigned(keys, sums, signature); err != nil {
 		return err
 	}
 	if err := verifyVersion(sums, staged.Version); err != nil {

@@ -4,7 +4,7 @@ import { isPlainObject, parseJSON } from '../dataUtils'
 import { isFileRow, parseRows } from '../request/rows'
 import { USERINFO_END, splitUserinfo } from '../request/urlUserinfo'
 import { textBody } from '../response/response'
-import { isSensitiveName } from '../secrets/sensitiveNames'
+import { isSecretHeader, isSensitiveName } from '../secrets/sensitiveNames'
 import { isSecretEntry } from '../variables/variableScopes'
 import { PLACEHOLDER_OPEN } from '../variables/placeholders'
 
@@ -19,18 +19,18 @@ const BODY_BINARY = 'binary'
 
 const isTemplate = (value) => String(value).includes(PLACEHOLDER_OPEN)
 
-const maskedValue = (name, value) => (isSensitiveName(name) && !isTemplate(value) && value !== '' ? MASK : value)
+const maskedValue = (name, value, isSecret = isSensitiveName) => (isSecret(name) && !isTemplate(value) && value !== '' ? MASK : value)
 
 const excerpt = (text, limit) => (text.length > limit ? `${text.slice(0, limit)}\n[truncated]` : text)
 
-const describedRow = (row) => (
-  isFileRow(row) ? { key: row.key, file: row.fileName || '' } : { key: row.key, value: maskedValue(row.key, row.value) }
+const describedRow = (isSecret) => (row) => (
+  isFileRow(row) ? { key: row.key, file: row.fileName || '' } : { key: row.key, value: maskedValue(row.key, row.value, isSecret) }
 )
 
-function maskedRows(raw) {
+function maskedRows(raw, isSecret = isSensitiveName) {
   return parseRows(raw)
     .filter((row) => row.enabled !== false && row.key)
-    .map(describedRow)
+    .map(describedRow(isSecret))
 }
 
 function maskedPairs(text) {
@@ -104,7 +104,7 @@ export function describeRequest(request) {
     name: request.name,
     method: request.method,
     url: maskedUrl(request.url),
-    headers: maskedRows(request.headers),
+    headers: maskedRows(request.headers, isSecretHeader),
     bodyType: request.bodyType,
     body: describeBody(request),
     authType: request.auth?.type || 'none',
@@ -122,7 +122,7 @@ function describeResponseBody(response, includeValues) {
   return excerpt(text, BODY_EXCERPT_BYTES)
 }
 
-const responseHeaders = (response) => (response.headers || []).map(({ key, value }) => ({ key, value: maskedValue(key, value) }))
+const responseHeaders = (response) => (response.headers || []).map(({ key, value }) => ({ key, value: maskedValue(key, value, isSecretHeader) }))
 
 export function describeResponse(response, includeValues) {
   if (!response) return null

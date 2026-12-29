@@ -72,7 +72,7 @@ func maskedHeaders(header http.Header) []Header {
 }
 
 func maskedValue(name, value string) string {
-	if redact.IsSensitiveName(name) {
+	if redact.IsSecretHeader(name, false) {
 		return redact.Masked
 	}
 	return value

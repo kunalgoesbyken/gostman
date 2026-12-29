@@ -3376,6 +3376,7 @@ export namespace importer {
 	export class File {
 	    name: string;
 	    text: string;
+	    fromLink?: boolean;
 	
 	    static createFrom(source: any = {}) {
 	        return new File(source);
@@ -3385,6 +3386,7 @@ export namespace importer {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.name = source["name"];
 	        this.text = source["text"];
+	        this.fromLink = source["fromLink"];
 	    }
 	}
 	export class Options {

@@ -75,7 +75,7 @@ CI also checks that both `go.mod` files are tidy, that the Wails bindings match 
 
 The repository keeps no test files, tracked or not. Write the tests you run in a scratch folder or module outside the checkout (a Go module with `replace github.com/kunalgoesbyken/gostman => <path to your checkout>` works), and describe in the pull request what you ran and what it showed. A test file added to a pull request is dropped when it is merged.
 
-A pull request from a fork gets a comment from the Vercel bot asking for authorization to deploy a preview. You can ignore it; the maintainer checks previews separately.
+Only `main` is deployed to Vercel, so a pull request gets no preview. If the Vercel bot still asks for authorization on yours, you can ignore it.
 
 ## Contributor License Agreement
 

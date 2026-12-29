@@ -142,7 +142,7 @@ func (r *redactor) body(request workspace.Request) workspace.Request {
 	resolved := engine.ResolvedBodyType(engine.Request{Headers: request.Headers, Body: request.Body, BodyType: request.BodyType})
 	switch resolved {
 	case engine.BodyForm, engine.BodyMultipart:
-		request.Body = r.rows(request.Body)
+		request.Body = r.rows(request.Body, redact.IsSensitiveName)
 	case engine.BodyNone, engine.BodyBinary, engine.BodyHex:
 	default:
 		request.Body = r.text(request.Body, shapeOfBodyType(resolved))

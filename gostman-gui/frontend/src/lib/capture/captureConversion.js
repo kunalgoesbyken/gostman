@@ -3,11 +3,12 @@ import { CAPTURE_ACTION_TEXT } from './captureText'
 import { exampleFromResponse, serializeExamples, withExample } from '../request/examples'
 import { normalizeRequest } from '../request/request'
 import { serializeRows } from '../request/rows'
-import { isCredentialHeader } from '../secrets/sensitiveNames'
+import { isSecretHeader } from '../secrets/sensitiveNames'
 import { FORM_TYPE } from '../request/bodyMime'
 import { ENCODING_BASE64 } from '../base64'
 
 const DERIVED_HEADERS = ['accept-encoding', 'connection', 'content-length']
+const RETRY_HEADERS = ['idempotency-key']
 const ENCODING_HEADER = 'content-encoding'
 const DECODED_ENCODING = 'gzip'
 const JSON_MARKER = 'json'
@@ -20,15 +21,17 @@ const nameOf = (header) => header.key.trim().toLowerCase()
 
 const isNamed = (names) => (header) => names.includes(nameOf(header))
 
-const isCredential = (header) => isCredentialHeader(header.key)
+const isSecret = (header) => isSecretHeader(header.key)
 
 const isDerived = isNamed(DERIVED_HEADERS)
+
+const isRetryKey = isNamed(RETRY_HEADERS)
 
 const isDecodedEncoding = (header) => (
   nameOf(header) === ENCODING_HEADER && header.value.trim().toLowerCase() === DECODED_ENCODING
 )
 
-const isSentAgain = (header) => !isCredential(header) && !isDerived(header) && !isDecodedEncoding(header)
+const isSentAgain = (header) => !isSecret(header) && !isDerived(header) && !isRetryKey(header) && !isDecodedEncoding(header)
 
 const toRow = ({ key, value }) => ({ key, value, enabled: true })
 
@@ -93,7 +96,7 @@ function toDraft(exchange, folderId) {
     folderId,
     examples: examplesOf(exchange),
   })
-  return { request, withheld: headers.filter(isCredential).map((header) => header.key), isIncomplete: truncated }
+  return { request, withheld: headers.filter(isSecret).map((header) => header.key), isIncomplete: truncated }
 }
 
 const identityOf = (exchange) => [exchange.method, exchange.path, exchange.request.body].join('\n')

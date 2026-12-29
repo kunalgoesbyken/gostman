@@ -46,6 +46,8 @@ func Split(environments []workspace.Environment) ([]workspace.Environment, []Ent
 }
 
 func (v *Store) Keep(scope string, entries []Entry) error {
+	v.mu.Lock()
+	defer v.mu.Unlock()
 	wanted := map[string]bool{}
 	if err := v.storeChanged(scope, entries, wanted); err != nil {
 		return err
@@ -54,8 +56,6 @@ func (v *Store) Keep(scope string, entries []Entry) error {
 }
 
 func (v *Store) storeChanged(scope string, entries []Entry, wanted map[string]bool) error {
-	v.mu.Lock()
-	defer v.mu.Unlock()
 	file := &File{}
 	err := v.storeEntries(scope, entries, wanted, file)
 	if flushErr := v.flush(file); err == nil {
@@ -92,45 +92,57 @@ func (v *Store) WithoutSecrets(environments []workspace.Environment, scope strin
 	return stripped, nil
 }
 
+type missingSecrets struct {
+	pairs []orderedPair
+	names []string
+}
+
+func absentSecrets(environment workspace.Environment) missingSecrets {
+	flags := parseMeta(environment.Meta)
+	pairs, ok := readPairs(environment.Variables)
+	if !ok {
+		pairs = nil
+	}
+	present := map[string]bool{}
+	for _, pair := range pairs {
+		present[pair.name] = true
+	}
+	names := make([]string, 0, len(flags))
+	for name, flag := range flags {
+		if flag.Secret && !present[name] {
+			names = append(names, name)
+		}
+	}
+	sort.Strings(names)
+	return missingSecrets{pairs: pairs, names: names}
+}
+
 func (v *Store) WithSecrets(environments []workspace.Environment, scope string, file *File) ([]workspace.Environment, map[string][]string) {
 	filled := make([]workspace.Environment, len(environments))
 	gaps := map[string][]string{}
 	used := map[string]bool{}
+	absent := make([]missingSecrets, len(environments))
+	for i, environment := range environments {
+		absent[i] = absentSecrets(environment)
+		for _, name := range absent[i].names {
+			used[Key(scope, environment.Id, name)] = true
+		}
+	}
+	v.keepUsed(used)
 	for i, environment := range environments {
 		filled[i] = environment
-		flags := parseMeta(environment.Meta)
-		pairs, ok := readPairs(environment.Variables)
-		if !ok {
-			pairs = nil
-		}
-		present := map[string]bool{}
-		for _, pair := range pairs {
-			present[pair.name] = true
-		}
-		added := false
-		names := make([]string, 0, len(flags))
-		for name := range flags {
-			names = append(names, name)
-		}
-		sort.Strings(names)
-		for _, name := range names {
-			if !flags[name].Secret || present[name] {
-				continue
-			}
-			key := Key(scope, environment.Id, name)
-			used[key] = true
-			value, err := v.Lookup(key, file)
+		pairs := absent[i].pairs
+		for _, name := range absent[i].names {
+			value, err := v.Lookup(Key(scope, environment.Id, name), file)
 			if err != nil {
 				gaps[environment.Id] = append(gaps[environment.Id], name)
 			}
 			encoded, _ := json.Marshal(value)
 			pairs = append(pairs, orderedPair{name, encoded})
-			added = true
 		}
-		if added {
+		if len(absent[i].names) > 0 {
 			filled[i].Variables = writePairs(pairs)
 		}
 	}
-	v.keepUsed(used)
 	return filled, gaps
 }

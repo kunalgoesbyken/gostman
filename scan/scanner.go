@@ -77,9 +77,9 @@ func (s *scanner) add(at site, field string, hit match) {
 	s.findings = append(s.findings, finding)
 }
 
-func (s *scanner) rows(at site, label, raw string) {
+func (s *scanner) rows(at site, label, raw string, judging func(string) judge) {
 	for _, entry := range parseRows(raw) {
-		s.examine(at, labelled(label, entry.key), entry.value, named(entry.key))
+		s.examine(at, labelled(label, entry.key), entry.value, judging(entry.key))
 	}
 }
 
@@ -117,7 +117,7 @@ func jsonField(field, path string) string {
 
 func (s *scanner) body(at site, bodyType, raw string) {
 	if bodyType == engine.BodyForm || bodyType == engine.BodyMultipart {
-		s.rows(at, "body", raw)
+		s.rows(at, "body", raw, named)
 		return
 	}
 	s.structured(at, "body", raw)
@@ -172,7 +172,7 @@ func exampleLabel(record exampleRecord, index int) string {
 
 func (s *scanner) example(at site, label string, record exampleRecord) {
 	for _, header := range record.Headers {
-		s.examine(at, labelled(label+" header", header.Key), header.Value, named(header.Key))
+		s.examine(at, labelled(label+" header", header.Key), header.Value, namedHeader(header.Key))
 	}
 	if record.BodyEncoding != base64Encoding {
 		s.structured(at, label+" body", record.Body)

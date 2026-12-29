@@ -215,7 +215,7 @@ func (h *hopRecord) header(key, value string) TimelineHeader {
 }
 
 func hiddenHeader(key, value string, reveal bool) TimelineHeader {
-	if strings.HasPrefix(key, pseudoHeaderPrefix) || !redact.IsSensitiveName(key) {
+	if strings.HasPrefix(key, pseudoHeaderPrefix) || !redact.IsSecretHeader(key, false) {
 		return TimelineHeader{Key: key, Value: value}
 	}
 	masked := TimelineHeader{Key: key, Value: maskedValue, Masked: true}

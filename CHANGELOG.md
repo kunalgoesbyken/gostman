@@ -172,6 +172,16 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - The .http export names a request in the summary when a body line made it read as an instruction, and the Hurl export names left-out bodies, checks and extract rules the same way; empty check rows are skipped instead of being named.
 - gRPC requests that share .proto files no longer lose them to the import size limit after a few requests; the shared files count once.
 - An import that runs out of script time now says so, and an exported script over 64 KB is reported as too large instead of unreadable.
+- The HAR export and saving a capture as requests in the web app now hide every header named like a secret, such as X-Api-Key, as the desktop app already did.
+- A captured request no longer saves its Idempotency-Key header, so replaying it does not return the first answer; an echoed Idempotency-Key stays in the captured example and mock rule.
+- The desktop app accepts a release signed with any key listed in the release key file, so the signing key can be rotated.
+- Opening a gostman:// link in the desktop app now uses the proxy from your network settings, never sends a client certificate, and refuses private, numeric and local names such as printer, nas.lan or router.home.arpa; the remote references of the spec it delivers follow the same rule.
+- A spec opened from an internal name such as spec.corp.internal can load its own relative references through your proxy again.
+- A keychain prompt that waits for you no longer freezes the parts of the secrets store that do not use the keychain.
+- The OpenAPI diff now notices changes to keywords written next to a $ref in OpenAPI 3.1 documents, and no longer hides changes to a property, items, multipleOf, pattern, format or type that is defined by more than one allOf member.
+- gostman scan no longer flags headers such as Sort_Key as secrets.
+- A duplicated environment gets its name in your language.
+- Clearing an environment's name brings the old name back when you leave the field.
 
 ### Changed
 
@@ -180,6 +190,7 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - In an untrusted folder, the Git panel no longer looks inside submodules for changes. It still shows when a submodule points at a different commit.
 - The web backend moved out of the `api/` folder into `webapi/`; `api/` holds only the Vercel functions. Behaviour is unchanged.
 - On a terminal, the summary that gostman send prints to standard error no longer includes internal message codes. Redirected output and --json are unchanged.
+- Idempotency-Key, Access-Control-Allow-Credentials and sort_key headers are no longer hidden in the request timeline, the mock log, the AI context and exports, because they are not secrets.
 
 ## [1.36.0] - 2026-12-26
 

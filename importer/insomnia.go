@@ -110,6 +110,7 @@ func isInsomniaV5(kind string) bool {
 
 func (c *collector) readInsomnia(ctx context.Context, doc document, config Config) {
 	root := object(doc.data)
+	config = config.readingFile(doc.file)
 	for _, space := range c.insomniaSpaces(root, doc.file.Text) {
 		name := cleanName(space.name, fileStem(doc.file.Name))
 		c.read(name, FormatInsomnia, func() { c.importInsomnia(ctx, config, name, space) })

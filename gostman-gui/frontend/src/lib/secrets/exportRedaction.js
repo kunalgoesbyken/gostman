@@ -15,7 +15,7 @@ import { byCodePoint, goJsonText } from './goJson'
 import { redactGraphqlText } from './exportGraphql'
 import { redactXmlText } from './exportXml'
 import { ROOT_TRAIL, intoMember, isSecretName, memberLabel } from './secretTrail'
-import { isSensitiveName } from './sensitiveNames'
+import { isSecretHeader, isSensitiveName } from './sensitiveNames'
 
 const SHAPE_JSON = 'json'
 const SHAPE_XML = 'xml'
@@ -88,11 +88,11 @@ function createRedactor(usedNames) {
   }
 }
 
-function redactRows(source, redactor) {
+function redactRows(source, redactor, isSecret) {
   if (typeof source !== 'string') return source
   let changed = false
   const rows = parseRows(source).map((row) => {
-    if (isFileRow(row) || typeof row.value !== 'string' || !isSensitiveName(row.key)) return row
+    if (isFileRow(row) || typeof row.value !== 'string' || !isSecret(row.key)) return row
     const value = redactor.value(row.key, row.value)
     changed = changed || value !== row.value
     return { ...row, value }
@@ -272,7 +272,7 @@ function redactExamples(source, redactor) {
   let changed = false
   for (const example of examples.filter(isPlainObject)) {
     for (const header of Array.isArray(example.headers) ? example.headers.filter(isPlainObject) : []) {
-      if (typeof header.value !== 'string' || !isSensitiveName(header.key)) continue
+      if (typeof header.value !== 'string' || !isSecretHeader(header.key)) continue
       const value = redactor.value(header.key, header.value)
       changed = changed || value !== header.value
       header.value = value
@@ -293,16 +293,16 @@ function redactAuth(auth, redactor) {
   const withoutTokens = isPlainObject(auth.oauth2) ? { ...auth, oauth2: clearToken(auth.oauth2) } : auth
   const named = namesCredential(auth) ? { ...withoutTokens, username: redactor.value(USERNAME_FIELD, auth.username) } : withoutTokens
   const replaced = mapAuthSecrets(named, (path, value) => redactor.value(secretPlaceholder(path), value))
-  return isPlainObject(replaced.oauth2) ? { ...replaced, oauth2: { ...replaced.oauth2, params: redactRows(replaced.oauth2.params, redactor) } } : replaced
+  return isPlainObject(replaced.oauth2) ? { ...replaced, oauth2: { ...replaced.oauth2, params: redactRows(replaced.oauth2.params, redactor, isSensitiveName) } } : replaced
 }
 
 function redactSettings(settings, redactor) {
-  return isPlainObject(settings) ? { ...settings, auth: redactAuth(settings.auth, redactor), headers: redactRows(settings.headers, redactor) } : settings
+  return isPlainObject(settings) ? { ...settings, auth: redactAuth(settings.auth, redactor), headers: redactRows(settings.headers, redactor, isSecretHeader) } : settings
 }
 
 function redactBody(request, redactor) {
   const bodyType = resolveBodyType(request.bodyType, request.body ?? '')
-  if (bodyType === BODY_FORM || bodyType === BODY_MULTIPART) return redactRows(request.body, redactor)
+  if (bodyType === BODY_FORM || bodyType === BODY_MULTIPART) return redactRows(request.body, redactor, isSensitiveName)
   if ([BODY_NONE, BODY_BINARY, BODY_HEX].includes(bodyType)) return request.body
   return redactText(request.body, shapeOfBodyType(bodyType), redactor)
 }
@@ -312,9 +312,9 @@ function redactRequest(request, redactor) {
   return {
     ...request,
     auth: redactAuth(request.auth, redactor),
-    headers: redactRows(request.headers, redactor),
-    queryParams: redactRows(request.queryParams, redactor),
-    vars: redactRows(request.vars, redactor),
+    headers: redactRows(request.headers, redactor, isSecretHeader),
+    queryParams: redactRows(request.queryParams, redactor, isSensitiveName),
+    vars: redactRows(request.vars, redactor, isSensitiveName),
     url: redactQuery(redactUserinfo(request.url, redactor), redactor),
     ...(request.method === GRAPHQL_METHOD ? { graphqlQuery: redactGraphql(request.graphqlQuery, redactor), body: redactGraphqlBody(request.body, redactor) } : { body: redactBody(request, redactor) }),
     graphqlVariables: redactText(request.graphqlVariables, SHAPE_JSON, redactor),

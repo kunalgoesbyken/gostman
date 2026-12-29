@@ -3784,5 +3784,46 @@
    },
    "variables": "{\"password\":\"PROBE_SECRET_1\",\"apiKey\":\"{{k}}\",\"token\":\"Bearer {{t}}\",\"note\":\"hello\",\"jwt\":\"eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U\"}"
   }
+ },
+ {
+  "name": "request: headers named like a secret but not one",
+  "collection": {
+   "requests": [
+    {
+     "id": "r_plain_headers",
+     "name": "headers",
+     "description": "",
+     "tags": [],
+     "url": "https://api.example.com/x",
+     "method": "GET",
+     "headers": "[{\"key\":\"Idempotency-Key\",\"value\":\"7f9c2b1e-0d3a-4f55-9a5e-1a2b3c4d5e6f\",\"enabled\":true},{\"key\":\"Access-Control-Allow-Credentials\",\"value\":\"true\",\"enabled\":true},{\"key\":\"Sort_Key\",\"value\":\"name\",\"enabled\":true},{\"key\":\"X-Api-Key\",\"value\":\"k123456\",\"enabled\":true},{\"key\":\"X-Session-Id\",\"value\":\"s9s9s9s9\",\"enabled\":true},{\"key\":\"Content-Type\",\"value\":\"application/json\",\"enabled\":true}]",
+     "body": "",
+     "bodyType": "",
+     "queryParams": "[{\"key\":\"sort_key\",\"value\":\"name\",\"enabled\":true},{\"key\":\"api_key\",\"value\":\"k123456\",\"enabled\":true}]",
+     "folderId": "",
+     "graphqlQuery": "",
+     "graphqlVariables": "{}",
+     "auth": {
+      "type": ""
+     },
+     "options": {},
+     "extractors": "",
+     "assertions": "",
+     "examples": "[{\"id\":\"e1\",\"name\":\"ok\",\"status\":200,\"headers\":[{\"key\":\"Idempotency-Key\",\"value\":\"abc-123\"},{\"key\":\"X-Api-Key\",\"value\":\"k123456\"}],\"body\":\"\",\"bodyEncoding\":\"\",\"contentType\":\"\",\"isDefault\":true}]",
+     "preScript": "",
+     "postScript": "",
+     "vars": "{}",
+     "notes": "",
+     "timestamp": "",
+     "sortOrder": 0
+    }
+   ],
+   "folders": [],
+   "environments": [],
+   "settings": {
+    "headers": "[{\"key\":\"Idempotency-Key\",\"value\":\"7f9c2b1e-0d3a-4f55-9a5e-1a2b3c4d5e6f\",\"enabled\":true},{\"key\":\"Access-Control-Allow-Credentials\",\"value\":\"true\",\"enabled\":true},{\"key\":\"Sort_Key\",\"value\":\"name\",\"enabled\":true},{\"key\":\"X-Api-Key\",\"value\":\"k123456\",\"enabled\":true},{\"key\":\"X-Session-Id\",\"value\":\"s9s9s9s9\",\"enabled\":true},{\"key\":\"Content-Type\",\"value\":\"application/json\",\"enabled\":true}]"
+   },
+   "variables": "{}"
+  }
  }
 ]

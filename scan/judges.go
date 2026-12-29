@@ -24,6 +24,13 @@ func named(name string) judge {
 	return nil
 }
 
+func namedHeader(name string) judge {
+	if redact.IsSecretHeader(name, false) {
+		return randomValues
+	}
+	return nil
+}
+
 func randomValues(value string) []match {
 	if hasReference(value) {
 		value = strings.Join(engine.FallbackTexts(value), " ")

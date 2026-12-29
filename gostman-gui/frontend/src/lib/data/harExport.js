@@ -1,5 +1,5 @@
 import { paramsOf } from '../response/sentUrl'
-import { isCredentialHeader } from '../secrets/sensitiveNames'
+import { isSecretHeader } from '../secrets/sensitiveNames'
 import { timelineHops } from '../response/timeline'
 import { FORM_TYPE, MULTIPART_TYPE } from '../request/bodyMime'
 import { ENCODING_BASE64 } from '../base64'
@@ -12,7 +12,7 @@ const HTTP_VERSION = 'HTTP/1.1'
 const UNKNOWN_SIZE = -1
 const MASK = '***'
 
-const isMasked = ({ key, masked }) => masked || isCredentialHeader(key)
+const isMasked = ({ key, masked }) => masked || isSecretHeader(key)
 
 const pairsOf = (headers) => headers.map((header) => ({ name: header.key, value: isMasked(header) ? MASK : header.value }))
 

@@ -191,3 +191,7 @@ func withoutPort(host string) string {
 	}
 	return host
 }
+
+func endsInNumber(name string) bool {
+	return isNumberLabel(name[strings.LastIndex(name, ".")+1:])
+}

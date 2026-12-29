@@ -144,7 +144,7 @@ func (c *comparison) add(severity Severity, where string, said locales.Message) 
 }
 
 func Compare(ctx context.Context, oldSpec, newSpec *openapi.Resolver) Report {
-	c := &comparison{resolver: resolver{old: oldSpec, new: newSpec, budget: newBudget(ctx), equal: map[pair]bool{}}, report: Report{Changes: []Change{}}}
+	c := &comparison{resolver: resolver{old: oldSpec, new: newSpec, budget: newBudget(ctx), equal: map[pair]bool{}, conjunctions: map[string]map[string]any{}}, report: Report{Changes: []Change{}}}
 	c.compareInfo()
 	c.comparePaths()
 	c.compareSecuritySchemes()

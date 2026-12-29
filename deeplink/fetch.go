@@ -41,13 +41,13 @@ func Fetch(ctx context.Context, raw string, limit int64, network *engine.Network
 	if err != nil {
 		return Reply{Error: fmt.Sprintf("%s did not send a text file that Gostman can read", final.Host)}
 	}
-	return Reply{File: importer.File{Name: fileName(final.URL), Text: text}, Host: final.Host}
+	return Reply{File: importer.File{Name: fileName(final.URL), Text: text, FromLink: true}, Host: final.Host}
 }
 
 func client(network *engine.Network) *http.Client {
 	return &http.Client{
 		Timeout:   openapi.FetchTimeout,
-		Transport: engine.Policy{BlockPrivate: true, Network: network}.Transport(false),
+		Transport: engine.Policy{Network: network}.PublicTransport(),
 		CheckRedirect: openapi.RedirectPolicy(func(next *url.URL) error {
 			_, err := ParseSource(next.String())
 			return err
