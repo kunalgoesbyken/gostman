@@ -1,6 +1,9 @@
 {
   "cookies": {
     "clearAll": "Clear all",
+    "clearAllTitle": "Clear all cookies",
+    "clearAllMessage_one": "Delete the {{count}} stored cookie? This can't be undone.",
+    "clearAllMessage_other": "Delete all {{count}} stored cookies? This can't be undone.",
     "filter": "Filter by name or domain",
     "emptyTitle": "No cookies stored",
     "emptyHint": "Cookies set by responses are kept here and sent back to the same site on later requests. Add one to send it yourself.",

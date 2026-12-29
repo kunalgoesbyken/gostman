@@ -111,8 +111,18 @@ export function CookiesDialog({ onClose }) {
   const setCookieSending = useAppStore((s) => s.setCookieSending)
   const removeCookie = useAppStore((s) => s.removeCookie)
   const clearCookies = useAppStore((s) => s.clearCookies)
+  const showConfirm = useAppStore((s) => s.showConfirm)
   const [query, setQuery] = useState("")
   const [editing, setEditing] = useState(null)
+
+  const clearAll = () => showConfirm(
+    TEXT.clearAllTitle,
+    TEXT.clearAllMessage(cookies.length),
+    clearCookies,
+    null,
+    "destructive",
+    TEXT.clearAll
+  )
 
   const shown = useMemo(() => {
     const needle = query.trim().toLowerCase()
@@ -132,7 +142,7 @@ export function CookiesDialog({ onClose }) {
         <Button variant="outline" size="sm" className="ms-auto" disabled={editing === ADDING} onClick={() => setEditing(ADDING)}>
           {TEXT.add}
         </Button>
-        <Button variant="outline" size="sm" disabled={cookies.length === 0} onClick={clearCookies}>
+        <Button variant="outline" size="sm" disabled={cookies.length === 0} onClick={clearAll}>
           {TEXT.clearAll}
         </Button>
       </ToolDialogHeader>
