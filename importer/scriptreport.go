@@ -1,6 +1,7 @@
 package importer
 
 import (
+	"context"
 	"slices"
 	"strings"
 
@@ -28,29 +29,58 @@ type scriptTally struct {
 	checks     int
 }
 
+type peelKind int
+
+const (
+	peelNone peelKind = iota
+	peelHeader
+	peelRestore
+)
+
+func peeler(d *dialect, kind peelKind) scriptPeel {
+	target := exportedTarget(d)
+	switch kind {
+	case peelHeader:
+		return func(_ context.Context, source string) (string, []extractor, []assertion) {
+			source, _ = withoutExportHeader(target, source)
+			return source, nil, nil
+		}
+	case peelRestore:
+		return func(ctx context.Context, source string) (string, []extractor, []assertion) {
+			source, _ = withoutExportHeader(target, source)
+			checkBudget(ctx)
+			source, rules := withoutExtractLines(target, source)
+			checkBudget(ctx)
+			source, rows := withoutCheckTests(ctx, target, source)
+			return source, rules, rows
+		}
+	}
+	return nil
+}
+
 func (c *collector) translateScript(d *dialect, label locales.Message, stage, source string) string {
-	source, _ = withoutExportHeader(exportedTarget(d), source)
-	return c.translateStripped(d, label, stage, source)
+	return c.translatedScript(d, label, stage, source, peelHeader).text
 }
 
 func (c *collector) translateAfterScript(d *dialect, label locales.Message, stage, source string) (string, []extractor, []assertion) {
-	target := exportedTarget(d)
-	source, _ = withoutExportHeader(target, source)
-	source, rules := withoutExtractLines(target, source)
-	source, rows := withoutCheckTests(target, source)
-	return c.translateStripped(d, label, stage, source), rules, rows
+	translation := c.translatedScript(d, label, stage, source, peelRestore)
+	return translation.text, translation.rules, translation.rows
 }
 
 func (c *collector) translateStripped(d *dialect, label locales.Message, stage, source string) string {
+	return c.translatedScript(d, label, stage, source, peelNone).text
+}
+
+func (c *collector) translatedScript(d *dialect, label locales.Message, stage, source string, peel peelKind) scriptTranslation {
 	if strings.TrimSpace(source) == "" {
-		return source
+		return scriptTranslation{text: source}
 	}
-	translation := c.translated(d, source)
+	translation := c.translated(d, source, peel)
 	c.scripts.translated += translation.translated
 	c.scripts.failed += translation.failed
 	c.reportNotes(d, label, stage, translation.notes)
 	c.rememberHosts(label, translation.hosts)
-	return translation.text
+	return translation
 }
 
 type scriptHost struct {
@@ -99,14 +129,16 @@ func collectionAddressText(collection workspace.Collection) string {
 type translationKey struct {
 	dialect *dialect
 	source  string
+	peel    peelKind
 }
 
-func (c *collector) translated(d *dialect, source string) scriptTranslation {
-	key := translationKey{dialect: d, source: source}
+func (c *collector) translated(d *dialect, source string, peel peelKind) scriptTranslation {
+	key := translationKey{dialect: d, source: source, peel: peel}
 	if held, ok := c.translations[key]; ok {
 		return held
 	}
-	translation := translateSource(d, source)
+	translation := translatePeeled(d, source, peeler(d, peel))
+	translation.rules, translation.rows = slices.Clip(translation.rules), slices.Clip(translation.rows)
 	if c.translations == nil {
 		c.translations = map[translationKey]scriptTranslation{}
 	}
