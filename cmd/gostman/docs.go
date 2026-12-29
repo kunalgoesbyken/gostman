@@ -91,6 +91,7 @@ func parseDocumenting(arguments []string) (documenting, error) {
 	flags := flag.NewFlagSet("docs", flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
 	flags.StringVar(&parsed.output, "output", "", "")
+	flags.StringVar(&parsed.output, "out", "", "")
 	flags.StringVar(&parsed.options.Title, "title", "", "")
 	withoutExamples := flags.Bool("no-examples", false, "")
 	flags.BoolVar(&parsed.options.Playground, "playground", false, "")
@@ -98,12 +99,17 @@ func parseDocumenting(arguments []string) (documenting, error) {
 	flags.StringVar(&parsed.logoPath, "logo", "", "")
 	versions := flags.String("versions", "", "")
 	flags.BoolVar(&parsed.allTags, "all-tags", false, "")
+	var named workspaceFlag
+	named.register(flags)
 	positional, err := parseInterspersed(flags, arguments)
+	if err == nil {
+		positional, err = named.join(positional)
+	}
 	if err != nil {
 		return parsed, err
 	}
-	if len(positional) != 1 {
-		return parsed, errors.New("name one workspace folder or export file")
+	if positional = inThisFolder(positional); len(positional) != 1 {
+		return parsed, errors.New("name one workspace folder or export file" + hereHint)
 	}
 	parsed.source = positional[0]
 	parsed.options.IncludeExamples = !*withoutExamples

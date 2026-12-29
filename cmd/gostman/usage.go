@@ -1,13 +1,13 @@
 package main
 
 const usageTemplate = `Usage:
-  gostman run <export.json | workspace folder | Bruno folder | Postman, Insomnia, .http or .hurl file> [flags]
+  gostman run [export.json | workspace folder | Bruno folder | Postman, Insomnia, .http or .hurl file] [flags]
   gostman flow run <name | flow.yaml> [--workspace <folder | export.json>] [flags]
   gostman flow list [--workspace <folder | export.json>] [--json]
   gostman history [workspace folder | export.json] [flags]
   gostman send [flags] <request>
   gostman send [flags] <METHOD> <url>
-  gostman load <export.json | workspace folder> --request <name> [flags]
+  gostman load [export.json | workspace folder] --request <name> [flags]
   gostman load --workspace <path> --request <name> [flags]
   gostman load [flags] <METHOD> <url>
   gostman mcp [flags]
@@ -15,12 +15,12 @@ const usageTemplate = `Usage:
   gostman hosts [allow <host> | revoke <host>] [workspace folder]
   gostman tui [folder | export.json] [flags]
   gostman mock [workspace folder] [flags]
-  gostman docs <workspace folder | export.json> [flags]
+  gostman docs [workspace folder | export.json] [flags]
   gostman capture --upstream <url> [flags]
   gostman relay [flags]
   gostman serve --dir <built web app> [flags]
-  gostman scan <workspace folder | export.json> [flags]
-  gostman negative <workspace folder | export.json> [flags]
+  gostman scan [workspace folder | export.json] [flags]
+  gostman negative [workspace folder | export.json] [flags]
   gostman fuzz <spec file | address> --base-url <url> [flags]
   gostman lint <spec file | address> [flags]
   gostman diff <old spec> <new spec> [flags]
@@ -34,6 +34,13 @@ run
   scripts, checks, extraction rules, cookies and OAuth 2 tokens. A Bruno
   collection folder (bruno.json or opencollection.yml), a Postman collection,
   an Insomnia export and a .http, .rest or .hurl file are converted in memory.
+  Without a path it runs the current folder when that is a workspace (the
+  same for scan, negative, docs and load --request); --workspace <path> names
+  the folder or file instead of giving it first (also for history, changes,
+  tui, mock, docs, scan, negative, init and export), and --json is
+  --reporter json.
+  Wherever a time is taken, a bare number counts in the unit shown for the flag
+  (ms or s) and a duration such as 500ms, 10s or 2m works too.
 
   --env <name>          environment to use (default: the first one); in an
                         export with environments per collection, each
@@ -72,7 +79,7 @@ run
                         unchecked: an undefined variable, a 4xx or 5xx without
                         checks, an unknown method, body type or auth type, a
                         field written twice, or no request at all
-  --delay <ms>          wait between requests
+  --delay <ms|time>     wait between requests
   --timeout <ms|none>   timeout for requests that do not set their own; none
                         waits for the answer however long it takes (not with
                         --every, where a request set to no timeout waits for
@@ -98,7 +105,11 @@ run
                         files; relative paths start at the workspace folder or
                         the folder of the export file; off by default so that
                         a collection you did not write cannot send your files
-                        (also for send and load)
+                        (also for send and load; it also lets a request attach
+                        a file from that folder)
+  --allow-sockets       let raw TCP, UDP and NATS requests send; off by
+                        default, as in the app for a folder you have not
+                        trusted (also for send, load and tui)
   --allow-aws-profiles  let AWS Signature V4 auth use a profile from your AWS
                         files (~/.aws/credentials and ~/.aws/config, or
                         AWS_SHARED_CREDENTIALS_FILE and AWS_CONFIG_FILE),
@@ -118,7 +129,8 @@ run
                         run, to rerun the rows that failed
   --row-label <column>  name each iteration in reports by this data column,
                         as in "Login [iteration 3: expired token]"
-  --stream-timeout <s>  time budget for each streaming (SSE) request in a run
+  --stream-timeout <s|time>
+                        time budget for each streaming (SSE) request in a run
                         (default 10 seconds, at most 100 events unless the
                         request sets its own); the report says how it ended
   --parallel <n>        send up to n requests of an iteration at once;
@@ -139,7 +151,7 @@ run
                         at most one without a file, which prints to stdout)
   --output <file>       write the report given without a file to this file;
                         when every report goes to a file, the text summary is
-                        still printed to stdout
+                        still printed to stdout (--out is the same flag)
   --redact              replace secret values in the report with {{name}}:
                         variables marked secret or with sensitive names,
                         secret manager, --var-from-env and --env-file values,
@@ -197,7 +209,7 @@ run
   --flow <name|file>    run this flow of the collection instead of every
                         request (see flow)
   --every <duration>    run again on this interval (1s or more, for example 30s,
-                        5m, 1h) until interrupted, and print one line per run
+                        5m, 1h; a bare number is seconds) until interrupted, and print one line per run
                         instead of the full report; reports given with
                         --reporter file:path are rewritten each time with the
                         latest run. The next run starts when the interval has
@@ -332,7 +344,7 @@ load
   <METHOD> <url>        a request that is not saved; -H, --header and -d, --data
                         describe it as for send
   --concurrency <n>     simultaneous requests (default [[loadConcurrency]], at most [[loadMaxConcurrency]])
-  --duration <time>     how long to keep sending, for example 30s (default [[loadDuration]]
+  --duration <time>     how long to keep sending, for example 30s or 30 (default [[loadDuration]]
                         unless --requests is set; at most [[loadMaxDuration]])
   --requests <n>        stop after n requests (at most [[loadMaxRequests]])
   --rps <n>             cap the total requests per second
@@ -343,8 +355,9 @@ load
                         as for send
   --cacert, --client-cert, --client-key, --client-cert-pass-env, --proxy,
   --noproxy             as for run
-  --reporter <format>   text or json (default text)
-  --max-p95 <time>      exit 1 when the 95th percentile latency is higher
+  --reporter <format>   text or json (default text); --json is the same as
+                        --reporter json
+  --max-p95 <time>      (a bare number is milliseconds) exit 1 when the 95th percentile latency is higher
   --max-error-rate <p>  exit 1 when more than p percent fail, for example 1%
                         Exit 1 also follows an interrupt and a run in which no
                         request succeeded. Pre-request scripts and checks are
@@ -530,7 +543,8 @@ scan
   auth settings. Values that are {{variables}} or placeholders are ignored.
   Findings show at most the first 4 characters of a value, never the value.
 
-  --reporter <format>   text or json (default text)
+  --reporter <format>   text or json (default text); --json is the same as
+                        --reporter json
   --fail-on <level>     high, medium or none (default medium): the lowest
                         severity that makes the command exit with status 1
   --skip-examples       leave out saved example responses, which are scanned
@@ -556,7 +570,8 @@ negative
   --folder <name>       limit to a folder
   --env, --allow-protected, --var, --var-from-env, --cacert, --client-cert,
   --client-key, --proxy as for run
-  --reporter text|json  how to print the result (default text)
+  --reporter text|json  how to print the result (default text); --json is the
+                        same as --reporter json
   --fail-on <level>     exit 1 for findings of this severity or higher: low,
                         medium (default), high or none
 
@@ -575,7 +590,7 @@ fuzz
   --max <n>             stop after n requests (default 200)
   --per-operation <n>   inputs per operation, the valid one included (default 25)
   --only <operation>    limit to an operation such as "GET /pets/{id}" (repeatable)
-  --timeout <duration>  per request (default 10s)
+  --timeout <duration>  per request (default 10s; a bare number is seconds)
   --allow-host <host>   also send to this host (repeatable; a host name, an IP
                         address, a CIDR range or a *.domain pattern)
   --rate <n>            requests per second (default 5)
@@ -586,7 +601,8 @@ lint
   Check an OpenAPI 3.x or Swagger 2.0 document (JSON or YAML, a file or an
   http(s) address) against the built-in rules and print the findings.
 
-  --reporter <format>   text, json or junit (default text)
+  --reporter <format>   text, json or junit (default text); --json is the same
+                        as --reporter json
   --fail-on <level>     error, warning or none (default error): the lowest
                         severity that makes the exit status 1
   --config <file>       rule settings; without it .gostman/lint.yaml in the
@@ -602,7 +618,8 @@ diff
   --json                print the report as JSON
   --fail-on <level>     breaking, any or none (default none): exit 1 when a
                         breaking change, or any change, was found
-  --timeout <duration>  stop the comparison after this long (default 1m0s)
+  --timeout <duration>  stop the comparison after this long (default 1m0s; a
+                        bare number is seconds)
 
 init
   Create an empty workspace in the folder (default: the current folder), or in
@@ -630,19 +647,22 @@ import
                         gostman, http, hoppscotch, thunder, firecamp, httpie,
                         hurl, raml, blueprint or curl (default auto: detected
                         from the content)
-  --out <folder>        workspace folder to create (required)
+  --out <folder>        workspace folder to create (required; --output is the
+                        same flag)
   --skip-static         HAR: leave out images, fonts, styles and scripts
 
 export
   Write a workspace as postman (a Collection v2.1 file with the collection
-  variables), bruno (a folder of .bru files), openapi (JSON) or openapi-yaml, curl (a shell script;
+  variables), bruno (always a folder of .bru files), openapi (JSON) or openapi-yaml, curl (a shell script;
   credentials become environment variable placeholders, listed at the top),
   har, http (.http files for VS Code REST Client and JetBrains HTTP Client)
   or hurl (one .hurl file per folder).
 
   --format <name>       postman, bruno, openapi, openapi-yaml, curl, har, http or hurl
-  --out <path>          file, or folder when the export has several files
                         (required)
+  --out <path>          file, or folder for bruno and when the export has
+                        several files (required; --output is the same flag)
+  --workspace <folder>  the workspace to export, instead of giving it first
   --include-secrets     write literal credentials; by default passwords, tokens
                         and secret-named headers or variables become {{NAME}}
                         placeholders and re-import as empty variables

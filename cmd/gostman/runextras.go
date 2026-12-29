@@ -88,7 +88,7 @@ func (r *rowFlag) Set(value string) error {
 type runExtras struct {
 	dataFile      string
 	envFile       string
-	streamSeconds int
+	streamTimeout time.Duration
 }
 
 func (e *runExtras) register(flags *flag.FlagSet, options *runner.Options) {
@@ -97,7 +97,7 @@ func (e *runExtras) register(flags *flag.FlagSet, options *runner.Options) {
 	flags.Var((*rowFlag)(&options.Rows), "row", "")
 	flags.StringVar(&options.RowLabel, "row-label", "", "")
 	flags.IntVar(&options.Parallel, "parallel", 0, "")
-	flags.IntVar(&e.streamSeconds, "stream-timeout", 0, "")
+	timeValue(flags, "stream-timeout", &e.streamTimeout, time.Second)
 	flags.StringVar(&e.envFile, "env-file", "", "")
 	flags.Var(repeated(&options.Only, missingRequest), "only", "")
 	flags.Var((*tagFlag)(&options.Tags), "tags", "")
@@ -105,8 +105,8 @@ func (e *runExtras) register(flags *flag.FlagSet, options *runner.Options) {
 }
 
 func (e runExtras) validate(options runner.Options) error {
-	if options.Iterations < 0 || options.Parallel < 0 || e.streamSeconds < 0 {
-		return errors.New("--iterations, --parallel and --stream-timeout take a number, zero or more")
+	if options.Iterations < 0 || options.Parallel < 0 {
+		return errors.New("--iterations and --parallel take a number, zero or more")
 	}
 	return nil
 }
@@ -123,7 +123,7 @@ func (e runExtras) apply(options *runner.Options, capture bool, secrets map[stri
 		return err
 	}
 	options.Capture = capture
-	options.StreamTimeout = time.Duration(e.streamSeconds) * time.Second
+	options.StreamTimeout = e.streamTimeout
 	return nil
 }
 

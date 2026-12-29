@@ -14,6 +14,7 @@ import (
 	"github.com/kunalgoesbyken/gostman/loader"
 	"github.com/kunalgoesbyken/gostman/monitor"
 	"github.com/kunalgoesbyken/gostman/runner"
+	"github.com/kunalgoesbyken/gostman/runner/report"
 	"github.com/kunalgoesbyken/gostman/wait"
 )
 
@@ -36,7 +37,7 @@ type monitorFlags struct {
 }
 
 func (m *monitorFlags) register(flags *flag.FlagSet) {
-	flags.DurationVar(&m.every, "every", 0, "")
+	timeValue(flags, "every", &m.every, time.Second)
 	flags.IntVar(&m.times, "times", 0, "")
 	flags.BoolVar(&m.untilFail, "until-fail", false, "")
 	flags.BoolVar(&m.record, "record", false, "")
@@ -175,13 +176,13 @@ func (i invocation) summaryLine(number int, record monitor.Record) string {
 	if !record.Passed {
 		verdict = "FAIL"
 	}
-	target := record.Target
+	target := report.Printable(record.Target)
 	if target == "" {
 		target = "run"
 	}
-	return fmt.Sprintf("%s  #%d  %s  %s: %d passed, %d failed, %d of %d checks failed, %s",
+	return fmt.Sprintf("%s  #%d  %s  %s: %d passed, %d failed, %d/%d checks, %s",
 		record.StartedAt.Local().Format(timeLayout), number, verdict, target,
-		record.Summary.Passed, record.Summary.Failed, record.Summary.FailedTests, record.Summary.Tests,
+		record.Summary.Passed, record.Summary.Failed, record.Summary.Tests-record.Summary.FailedTests, record.Summary.Tests,
 		(time.Duration(record.DurationMs) * time.Millisecond).Round(time.Millisecond))
 }
 

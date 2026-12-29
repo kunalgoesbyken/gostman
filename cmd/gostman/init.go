@@ -26,6 +26,9 @@ and run it:
   gostman import <file> --out "%[1]s"
   gostman run "%[1]s"
 
+Once it holds requests, browse and send them in the terminal:
+  gostman tui "%[1]s"
+
 To let a coding agent use the workspace, register the MCP server.
 
 Claude Code:
@@ -59,7 +62,12 @@ func parseInitialization(arguments []string) (initialization, error) {
 	flags.SetOutput(io.Discard)
 	flags.BoolVar(&parsed.skill, "skill", false, "")
 	flags.StringVar(&parsed.ci, "ci", "", "")
+	var named workspaceFlag
+	named.register(flags)
 	positional, err := parseInterspersed(flags, arguments)
+	if err == nil {
+		positional, err = named.join(positional)
+	}
 	if err == nil {
 		err = checkCI(parsed.ci)
 	}

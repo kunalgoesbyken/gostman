@@ -9,6 +9,7 @@ import (
 const (
 	noArguments      = "{}"
 	placeholderOpen  = "{{"
+	placeholderClose = "}}"
 	maxSkeletonDepth = 6
 
 	kindObject  = "object"
@@ -99,12 +100,23 @@ func (n schemaNode) suggestion() json.RawMessage {
 	}
 }
 
-func (n schemaNode) preset() json.RawMessage {
-	suggested := n.suggestion()
-	if bytes.Contains(suggested, []byte(placeholderOpen)) {
+func carriesPlaceholder(value json.RawMessage) bool {
+	if bytes.Contains(value, []byte(placeholderOpen)) {
+		return true
+	}
+	var decoded any
+	if json.Unmarshal(value, &decoded) != nil {
+		return false
+	}
+	text, err := json.Marshal(decoded)
+	return err != nil || bytes.Contains(text, []byte(placeholderOpen))
+}
+
+func fromSchema(value json.RawMessage) json.RawMessage {
+	if carriesPlaceholder(value) {
 		return nil
 	}
-	return suggested
+	return value
 }
 
 func example(schema json.RawMessage, depth int) []byte {
@@ -112,7 +124,7 @@ func example(schema json.RawMessage, depth int) []byte {
 	if json.Unmarshal(schema, &node) != nil {
 		return nullExample
 	}
-	if preset := node.preset(); preset != nil {
+	if preset := fromSchema(node.suggestion()); preset != nil {
 		return preset
 	}
 	switch kind := node.kind(); kind {
@@ -121,8 +133,8 @@ func example(schema json.RawMessage, depth int) []byte {
 	case kindArray:
 		return exampleArray(node.Items, depth)
 	case kindNumber, kindInteger:
-		if len(node.Minimum) > 0 {
-			return node.Minimum
+		if minimum := fromSchema(node.Minimum); len(minimum) > 0 {
+			return minimum
 		}
 		return examples[kind]
 	default:

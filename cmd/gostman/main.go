@@ -12,6 +12,7 @@ import (
 	"syscall"
 
 	"github.com/kunalgoesbyken/gostman/engine"
+	"github.com/kunalgoesbyken/gostman/runner/report"
 	"github.com/kunalgoesbyken/gostman/versioncheck"
 )
 
@@ -46,7 +47,7 @@ func misuse(stderr io.Writer, message string) int {
 	if message == flag.ErrHelp.Error() {
 		return exitHelp
 	}
-	fmt.Fprintf(stderr, "%s: %s\n%s\n", programName, plainFlagMessage(message), usageHint)
+	fmt.Fprintf(stderr, "%s: %s\n%s\n", programName, report.Printable(plainFlagMessage(message)), usageHint)
 	return exitUsage
 }
 
@@ -101,6 +102,7 @@ func interruptContext() (context.Context, func()) {
 
 func dispatch(arguments []string, stdout, stderr *os.File) int {
 	if len(arguments) == 0 {
+		fmt.Fprintln(stderr, commandList())
 		return misuse(stderr, "name a command")
 	}
 	code := route(arguments, stdout, stderr)
@@ -170,6 +172,7 @@ func route(arguments []string, stdout, stderr *os.File) int {
 		fmt.Fprint(stdout, helpFor(strings.Join(arguments[1:min(len(arguments), 2)], "")))
 		return exitPassed
 	default:
+		fmt.Fprintln(stderr, commandList())
 		return misuse(stderr, fmt.Sprintf("unknown command %q", arguments[0]))
 	}
 }

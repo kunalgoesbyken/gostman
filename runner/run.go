@@ -40,6 +40,8 @@ type Transport struct {
 type Access struct {
 	SignIn      engine.Token
 	Files       engine.FileReader
+	OpenFile    engine.FileOpener
+	RawSockets  bool
 	AWSProfiles engine.AWSProfiles
 	Kerberos    engine.KerberosProvider
 	Permit      func(host string) bool
@@ -64,7 +66,7 @@ type Options struct {
 }
 
 func (o Options) Policy() engine.Policy {
-	policy := engine.Policy{Network: o.Network, ReadFile: o.Files, AWSProfiles: o.AWSProfiles, Kerberos: o.Kerberos, Permit: o.Permit, Chance: o.Chance, ProxyOverrides: true}
+	policy := engine.Policy{Network: o.Network, ReadFile: o.Files, OpenFile: o.OpenFile, RawSockets: o.RawSockets, AWSProfiles: o.AWSProfiles, Kerberos: o.Kerberos, Permit: o.Permit, Chance: o.Chance, ProxyOverrides: true}
 	if o.BoundWaits {
 		policy.NoTimeoutLimit = engine.DefaultTimeout
 		if o.Timeout > 0 {

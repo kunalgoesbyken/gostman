@@ -9,6 +9,11 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - `gostman import -` reads the collection, spec or curl command from standard input, so a download or a paste can go straight into a workspace: `curl -s https://example.com/openapi.json | gostman import - --out api`. In a terminal it stops and asks for piped input, and Hurl piped without `--format hurl` warns that it looks like Hurl. ([#166](https://github.com/kunalgoesbyken/gostman/issues/166))
 - The text report of `gostman run` now honours `FORCE_COLOR=1`, so it stays coloured in CI logs where the output is a pipe; `NO_COLOR` still turns colour off. ([#181](https://github.com/kunalgoesbyken/gostman/issues/181))
 - `gostman-mcp.mcpb`, one file that adds the Gostman MCP server to apps that install MCP bundles. It asks for your workspace folder and works on macOS, Windows and Linux (Intel and AMD).
+- run, scan, negative, docs and load --request use the current folder when no path is given and it is a workspace.
+- gostman and gostman help list every command in one line each.
+- Flags that take a time accept a bare number or a duration such as 500ms, 10s or 2m, each keeping its own default unit.
+- --workspace works on every command that takes a workspace, --out and --output are the same flag, and --json is --reporter json.
+- gostman init mentions gostman tui, and gostman mock says how to get an example for a route that has none.
 
 ### Fixed
 
@@ -39,10 +44,24 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - Whole numbers in JSON and YAML specs now compare and appear in generated examples the same way, including numbers above 2^53.
 - A spec opened from a public address can no longer make Gostman fetch private or local addresses through its references. Specs opened from a local address, a file or pasted text work as before.
 - Swagger 2 and OpenAPI 3.1 files written as `swagger: 2.0` or `openapi: 3.1` without quotes now open, 3.1 references keep their sibling keywords, generated examples respect exclusive limits, and Swagger 2 content types fall back the same way everywhere.
+- gostman negative now sends the altered requests of an imported collection, and says why a request was not sent: an undefined variable, a host that needs --allow-host, or the connection error.
+- gostman mock fills collection variables into request URLs, so a base URL that points at a WebSocket or another protocol is no longer served as plain HTTP.
+- gostman mcp --env-file values are treated as secret and are not sent to hosts that were not allowed, the same as --var-from-env.
+- An MCP server can no longer plant a {{variable}} such as {{password}} in the example arguments Gostman builds from its tool schema.
+- Terminal output of scan, mock, import, export, capture, flow, history, hosts and monitor lines strips control characters that came from a collection or a server.
+- --secrets and --secrets-env-file work together in either order.
+- MCP clients that connect over HTTP without a session id no longer share a scope and can no longer cancel each other's calls.
+- Gostman refuses an MCP server that answers with a protocol version it does not speak.
+- Arguments of a stdio: MCP command are split before variables are filled in, so a value with spaces stays one argument.
+- gostman capture --har writes the file readable by you only.
+- gostman export --format bruno always writes a folder, and an unknown or missing --format lists every format, postman included.
+- gostman send <url> without a method, and gostman import with a file that does not exist, now say what to do.
+- gostman run --every no longer prints a stray network conditions line, and the monitor summary counts checks as passed/total like the run report.
 
 ### Changed
 
 - The install scripts and the GitHub Action stop when the signed list of checksums is for another version than the one they install. Releases before 1.36.0 do not name their version and still install when you ask for one by number.
+- --allow-files also lets a request attach a file from the workspace folder, and the new --allow-sockets lets run, send, load and tui use raw TCP, UDP and NATS requests. Both stay off by default.
 
 ## [1.36.0] - 2026-12-26
 

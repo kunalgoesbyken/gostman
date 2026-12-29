@@ -101,6 +101,7 @@ func (s *Session) Negative(ctx context.Context, stored Collection, options Negat
 			if err := json.Unmarshal(variant.Request, &changed); err != nil {
 				continue
 			}
+			changed.Lineage = target.Request.Lineage
 			sent := s.Send(ctx, changed, target.Folder, nil)
 			if ctx.Err() != nil {
 				return report, ctx.Err()

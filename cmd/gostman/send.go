@@ -33,7 +33,7 @@ type requestFlags struct {
 	timeout        timeoutFlag
 	insecure       bool
 	envFile        string
-	files          fileAccess
+	files          localAccess
 	aws            awsAccess
 	network        *networkSettings
 	netsim         conditionFlags
@@ -99,7 +99,9 @@ func (r requestFlags) open(stored runner.Collection, fileRoot string) (*agent.Cl
 	if err != nil {
 		return nil, err
 	}
-	client, err := agent.NewScopedClient(runner.Options{Transport: runner.Transport{Network: network, Chance: r.chance}, Access: runner.Access{Files: r.files.beside(fileRoot), AWSProfiles: r.aws.profiles(network), Kerberos: kerberos.Open}}.Policy(), r.scope())
+	access := runner.Access{AWSProfiles: r.aws.profiles(network), Kerberos: kerberos.Open}
+	r.files.grant(&access, fileRoot)
+	client, err := agent.NewScopedClient(runner.Options{Transport: runner.Transport{Network: network, Chance: r.chance}, Access: access}.Policy(), r.scope())
 	if err != nil {
 		return nil, err
 	}
@@ -202,9 +204,17 @@ func (s sending) collection() (runner.Collection, error) {
 	return runner.Collection{}, nil
 }
 
+func namesAddress(reference string) bool {
+	return strings.Contains(reference, "://")
+}
+
+func missingMethodError(address string) error {
+	return fmt.Errorf("give a method before the url, for example: gostman send GET %s", address)
+}
+
 func unsavedReferenceError(reference string) error {
-	if strings.Contains(reference, "://") {
-		return fmt.Errorf("give a method before the url, for example: gostman send GET %s", reference)
+	if namesAddress(reference) {
+		return missingMethodError(reference)
 	}
 	return errors.New("this folder is not a Gostman workspace; point --workspace at a workspace folder or an export file")
 }
@@ -221,6 +231,9 @@ func (s sending) target(client *agent.Client, stored runner.Collection) (runner.
 		found, err := client.Find(stored, s.positional[0])
 		if err != nil && givesCurlCommand(s.positional) {
 			return runner.Listed{}, fmt.Errorf("%w (%s)", errCurlCommand, err)
+		}
+		if err != nil && namesAddress(s.positional[0]) {
+			return runner.Listed{}, missingMethodError(s.positional[0])
 		}
 		return found, err
 	}
