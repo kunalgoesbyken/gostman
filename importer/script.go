@@ -100,42 +100,52 @@ func translateSource(d *dialect, source string) scriptTranslation {
 func translatePeeled(d *dialect, source string, peel scriptPeel) scriptTranslation {
 	ctx, cancel := context.WithTimeout(context.Background(), translateBudget)
 	defer cancel()
-	done := make(chan scriptTranslation, 1)
+	peeled := scriptTranslation{text: source}
+	if peel != nil {
+		var finished bool
+		peeled, finished = withinBudget(ctx, source, func() scriptTranslation {
+			text, rules, rows := peel(ctx, source)
+			return scriptTranslation{text: text, rules: rules, rows: rows}
+		})
+		if !finished {
+			return peeled
+		}
+	}
+	if strings.TrimSpace(peeled.text) == "" {
+		return peeled
+	}
+	translation := keptAsWritten(peeled.text, locales.New(locales.ImporterScriptTooLarge, locales.Params{"size": maxScriptBytes >> 10}))
+	if len(peeled.text) <= maxScriptBytes {
+		translation, _ = withinBudget(ctx, peeled.text, func() scriptTranslation { return translateParsed(ctx, d, peeled.text) })
+	}
+	translation.rules, translation.rows = peeled.rules, peeled.rows
+	return translation
+}
+
+func withinBudget(ctx context.Context, source string, work func() scriptTranslation) (scriptTranslation, bool) {
+	type outcome struct {
+		translation scriptTranslation
+		finished    bool
+	}
+	done := make(chan outcome, 1)
 	go func() {
 		defer func() {
 			switch recover() {
 			case nil:
 			case errOutOfTime:
-				done <- keptAsWritten(source, locales.New(locales.ImporterScriptTooSlow, nil))
+				done <- outcome{translation: keptAsWritten(source, locales.New(locales.ImporterScriptTooSlow, nil))}
 			default:
-				done <- keptAsWritten(source, locales.New(locales.ImporterScriptInternal, nil))
+				done <- outcome{translation: keptAsWritten(source, locales.New(locales.ImporterScriptInternal, nil))}
 			}
 		}()
-		done <- translatePeeledSource(ctx, d, source, peel)
+		done <- outcome{translation: work(), finished: true}
 	}()
 	select {
 	case result := <-done:
-		return result
+		return result.translation, result.finished
 	case <-ctx.Done():
-		return keptAsWritten(source, locales.New(locales.ImporterScriptTooSlow, nil))
+		return keptAsWritten(source, locales.New(locales.ImporterScriptTooSlow, nil)), false
 	}
-}
-
-func translatePeeledSource(ctx context.Context, d *dialect, source string, peel scriptPeel) scriptTranslation {
-	var rules []extractor
-	var rows []assertion
-	if peel != nil {
-		source, rules, rows = peel(ctx, source)
-	}
-	translation := scriptTranslation{text: source}
-	switch {
-	case len(source) > maxScriptBytes:
-		translation = keptAsWritten(source, locales.New(locales.ImporterScriptTooLarge, locales.Params{"size": maxScriptBytes >> 10}))
-	case strings.TrimSpace(source) != "":
-		translation = translateParsed(ctx, d, source)
-	}
-	translation.rules, translation.rows = rules, rows
-	return translation
 }
 
 func translateParsed(ctx context.Context, d *dialect, source string) scriptTranslation {
