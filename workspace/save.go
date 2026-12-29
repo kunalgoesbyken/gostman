@@ -138,7 +138,7 @@ func (w *Workspace) relocate(from, to string) error {
 
 func (w *Workspace) requestPath(entry *requestEntry, request Request, directory string) (string, error) {
 	isInPlace := entry.path != "" && parentOf(entry.path) == directory
-	if isInPlace && sameStem(entry.request.Name, request.Name, requestFallbackStem) {
+	if isInPlace && sameStem(entry.seen().request.Name, request.Name, requestFallbackStem) {
 		return entry.path, nil
 	}
 	current := ""
@@ -159,11 +159,15 @@ func (w *Workspace) previousContent(known, target string) []byte {
 	return content
 }
 
-func (w *Workspace) writeChanged(target string, previous, content []byte) error {
+func (w *Workspace) writeChanged(target string, previous, content []byte, withForeignEdits bool) error {
 	if bytes.Equal(previous, content) {
 		return nil
 	}
-	return w.disk.write(target, content)
+	storage := w.disk
+	if withForeignEdits {
+		storage.touched = nil
+	}
+	return storage.write(target, content)
 }
 
 func (w *Workspace) storeRequest(request Request) error {
@@ -186,7 +190,9 @@ func (w *Workspace) storeRequest(request Request) error {
 		return err
 	}
 	normalized.FolderId = request.FolderId
-	isStored := entry.path == target && entry.order == order && reflect.DeepEqual(entry.request, normalized)
+	seen := entry.seen()
+	isInPlace := entry.path != "" && parentOf(entry.path) == directory
+	isStored := entry.path == target && seen.order == order && reflect.DeepEqual(seen.request, normalized)
 	if entry.path != "" {
 		if err := w.relocate(entry.path, target); err != nil {
 			return err
@@ -197,16 +203,34 @@ func (w *Workspace) storeRequest(request Request) error {
 		return nil
 	}
 	previous := w.previousContent(entry.path, target)
+	incoming := requestContent{request: normalized, order: order}
+	settled := incoming
+	if previous != nil {
+		if settled, err = settleRequest(seen, incoming, previous, target, isInPlace); err != nil {
+			return err
+		}
+	}
+	withForeignEdits := !sameModel(settled, incoming)
+	if withForeignEdits {
+		document.request, document.order = settled.request, settled.order
+	} else {
+		settled = incoming
+	}
 	content, err := encodeRequest(previous, document)
 	if err != nil {
 		return fmt.Errorf("%s: %w", request.Name, err)
 	}
-	if err := w.writeChanged(target, previous, content); err != nil {
+	if err := w.writeChanged(target, previous, content, withForeignEdits); err != nil {
 		return err
 	}
 	was := entry.order
-	entry.request, entry.path, entry.order = normalized, target, order
-	w.settleOrder(parentOf(target), was, order)
+	entry.request, entry.path, entry.order = settled.request, target, settled.order
+	entry.sent = nil
+	if withForeignEdits {
+		entry.sent = &incoming
+		w.orders = nil
+	}
+	w.settleOrder(parentOf(target), was, settled.order)
 	w.requests[request.Id] = entry
 	return nil
 }
@@ -275,7 +299,7 @@ func (w *Workspace) createFolder(folder Folder, parent string) (*folderEntry, er
 
 func (w *Workspace) moveFolder(entry *folderEntry, folder Folder, parent string) error {
 	isInPlace := parentOf(entry.dir) == parent
-	if isInPlace && sameStem(entry.folder.Name, folder.Name, folderFallbackStem) {
+	if isInPlace && sameStem(entry.seen().folder.Name, folder.Name, folderFallbackStem) {
 		return nil
 	}
 	current, order := "", w.nextOrder(parent)
@@ -322,27 +346,49 @@ func (w *Workspace) storeFolder(folder Folder) error {
 	if err != nil {
 		return err
 	}
-	entry.folder = folder
-	entry.folder.Variables, entry.folder.Settings = content.folder.Variables, content.folder.Settings
-	entry.folder.Color, entry.folder.Tags = content.folder.Color, content.folder.Tags
-	entry.folder.CollectionVariables, entry.folder.CollectionVariablesMeta = content.folder.CollectionVariables, content.folder.CollectionVariablesMeta
-	if reflect.DeepEqual(entry.stored, content) {
+	entry.adopt(folder, content)
+	seen := entry.seen()
+	if reflect.DeepEqual(seen, content) {
 		return nil
 	}
 	relative := joinPath(entry.dir, FolderFileName)
 	if entry.broken {
-		return fmt.Errorf("%s could not be read, so it was left unchanged; fix or delete it first", relative)
+		return unreadable(relative)
 	}
 	previous := w.previousContent(relative, relative)
+	settled := content
+	if previous != nil {
+		if settled, err = settleFolder(seen, content, previous, relative); err != nil {
+			return err
+		}
+	}
+	withForeignEdits := !sameModel(settled, content)
+	if withForeignEdits {
+		document.folder, document.order = settled.folder, settled.order
+	} else {
+		settled = content
+	}
 	encoded, err := encodeFolder(previous, document)
 	if err != nil {
 		return fmt.Errorf("%s: %w", folder.Name, err)
 	}
-	if err := w.writeChanged(relative, previous, encoded); err != nil {
+	if err := w.writeChanged(relative, previous, encoded, withForeignEdits); err != nil {
 		return err
 	}
-	entry.stored = content
+	entry.stored, entry.sent = settled, nil
+	if withForeignEdits {
+		entry.sent = &content
+		entry.adopt(folder, settled)
+		entry.folder.Name, entry.order, w.orders = settled.folder.Name, settled.order, nil
+	}
 	return nil
+}
+
+func (e *folderEntry) adopt(folder Folder, content folderContent) {
+	e.folder = folder
+	e.folder.Variables, e.folder.Settings = content.folder.Variables, content.folder.Settings
+	e.folder.Color, e.folder.Tags = content.folder.Color, content.folder.Tags
+	e.folder.CollectionVariables, e.folder.CollectionVariablesMeta = content.folder.CollectionVariables, content.folder.CollectionVariablesMeta
 }
 
 func withoutCycle(parentId string, parents map[string]string) string {
@@ -466,7 +512,7 @@ func (w *Workspace) SaveFolders(folders []Folder) error {
 }
 
 func (w *Workspace) environmentPath(entry *environmentEntry, environment Environment) (string, error) {
-	if entry.path != "" && sameStem(entry.environment.Name, environment.Name, environmentFallback) {
+	if entry.path != "" && sameStem(entry.seen().Name, environment.Name, environmentFallback) {
 		return entry.path, nil
 	}
 	return w.freePath(EnvironmentsDirectory, fileStem(environment.Name, environmentFallback), fileExtension, entry.path)
@@ -495,7 +541,7 @@ func (w *Workspace) storeEnvironment(environment Environment) error {
 	if err != nil {
 		return err
 	}
-	isStored := entry.path == target && entry.environment == normalized
+	isStored := entry.path == target && entry.seen() == normalized
 	if entry.path != "" {
 		if err := w.relocate(entry.path, target); err != nil {
 			return err
@@ -506,14 +552,29 @@ func (w *Workspace) storeEnvironment(environment Environment) error {
 		return nil
 	}
 	previous := w.previousContent(entry.path, target)
+	settled, order := normalized, document.order
+	if previous != nil {
+		if settled, order, err = settleEnvironment(entry.seen(), normalized, order, previous, target); err != nil {
+			return err
+		}
+	}
+	withForeignEdits := !sameModel(settled, normalized) || order != document.order
+	if withForeignEdits {
+		document.environment, document.order = settled, order
+	} else {
+		settled = normalized
+	}
 	content, err := encodeEnvironment(previous, document)
 	if err != nil {
 		return fmt.Errorf("%s: %w", environment.Name, err)
 	}
-	if err := w.writeChanged(target, previous, content); err != nil {
+	if err := w.writeChanged(target, previous, content, withForeignEdits); err != nil {
 		return err
 	}
-	entry.environment, entry.path = normalized, target
+	entry.environment, entry.path, entry.order, entry.sent = settled, target, order, nil
+	if withForeignEdits {
+		entry.sent = &normalized
+	}
 	w.environments[environment.Id] = entry
 	return nil
 }

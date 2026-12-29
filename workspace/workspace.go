@@ -45,6 +45,14 @@ type requestEntry struct {
 	path    string
 	order   int64
 	extras  requestExtras
+	sent    *requestContent
+}
+
+func (e *requestEntry) seen() requestContent {
+	if e.sent != nil {
+		return *e.sent
+	}
+	return requestContent{request: e.request, order: e.order}
 }
 
 type folderEntry struct {
@@ -52,8 +60,16 @@ type folderEntry struct {
 	dir    string
 	order  int64
 	stored folderContent
+	sent   *folderContent
 	broken bool
 	extras requestExtras
+}
+
+func (e *folderEntry) seen() folderContent {
+	if e.sent != nil {
+		return *e.sent
+	}
+	return e.stored
 }
 
 type environmentEntry struct {
@@ -61,6 +77,14 @@ type environmentEntry struct {
 	path        string
 	order       int64
 	extras      []*yaml.Node
+	sent        *Environment
+}
+
+func (e *environmentEntry) seen() Environment {
+	if e.sent != nil {
+		return *e.sent
+	}
+	return e.environment
 }
 
 type Workspace struct {

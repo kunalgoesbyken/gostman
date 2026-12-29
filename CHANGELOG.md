@@ -57,6 +57,13 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - gostman export --format bruno always writes a folder, and an unknown or missing --format lists every format, postman included.
 - gostman send <url> without a method, and gostman import with a file that does not exist, now say what to do.
 - gostman run --every no longer prints a stray network conditions line, and the monitor summary counts checks as passed/total like the run report.
+- Settings that a newer Gostman wrote inside a request's auth, proxy, network conditions or options are no longer deleted when an older one edits that request.
+- Saving a request, folder or environment from the app no longer puts back old values over changes another program made to other fields of the same file, such as a git pull or an editor.
+- A workspace created in a folder that already has a .gitignore now gets the rules that keep .env files and run history out of Git, and gostman init adds them to older workspaces; your own lines are left as they are.
+- A .env value in quotes that runs over several lines, such as a private key, is now read as one variable instead of being cut and turned into extra variables.
+- Tags that differ only in the capital sharp s are now compared the same way in the app and on the command line.
+- A request or environment file that cannot be read, for example one with Git conflict markers in it, is no longer overwritten by a save: the save says which file to fix.
+- gostman init adds the merge rule for the list of agent-made requests to an existing .gitattributes too.
 
 ### Changed
 

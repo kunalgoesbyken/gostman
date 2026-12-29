@@ -187,7 +187,7 @@ A folder workspace is meant to be committed.
 - **Safe to commit:** `gostman.yaml`, `folder.yaml`, the request files, `environments/` and `flows/`. They hold names, URLs, bodies and the values of variables you did not mark secret, so read a diff before you push.
 - **Marked secret:** the value lives in the OS keychain on desktop (IndexedDB in the browser). Only the variable name is written to the YAML. Mark every token: an unmarked value is plain text in the environment file, and the app warns when one looks like a credential.
 - **Never written to the folder:** OAuth tokens, cookies, request history and secret values.
-- **Keep out of Git:** a `.env` file next to `gostman.yaml` is read as `{{process.env.NAME}}` and never written back. A new workspace gets a `.gitignore` for it, `gostman init` adds one to an older workspace, and an existing `.gitignore` is never changed.
+- **Keep out of Git:** a `.env` file next to `gostman.yaml` is read as `{{process.env.NAME}}` and never written back. A new workspace gets a `.gitignore` for it, `gostman init` adds one to an older workspace, and an existing `.gitignore` keeps every line you wrote: missing rules are added at the end.
 - **Check before you share:** `gostman scan <folder>` and the **Scan for secrets** command flag credentials typed into requests and variables. Details: [Variables](docs/variables.md#secret-variables).
 
 ## Web version
