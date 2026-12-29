@@ -17,7 +17,7 @@
     "inForm": "Mostra nella vista Variabili",
     "showInherited": "Mostra le variabili ereditate",
     "inheritedTitle": "Ereditate",
-    "inheritedHint": "Sola lettura. Provengono dagli ambiti superiori a questa richiesta. Una variabile con lo stesso nome più in alto prevale qui.",
+    "inheritedHint": "Sola lettura. Provengono da altri ambiti, come globale, raccolta, cartella, ambiente o sessione. Una variabile con lo stesso nome su questa richiesta le sostituisce, tranne un valore di sessione, che sostituisce quello della richiesta.",
     "inheritedNone": "Nessuna variabile ereditata.",
     "hiddenValue": "Nascosto",
     "typeNote": "Una variabile tipizzata arriva agli script con quel tipo. In un URL, un header o un corpo viene comunque scritta come testo.",

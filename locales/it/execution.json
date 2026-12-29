@@ -8,6 +8,6 @@
     "preRequest": "Script pre-richiesta",
     "postResponse": "Script post-risposta",
     "scopeLabel": "{{stage}} ({{name}})",
-    "restricted": "Questa cartella non è ancora attendibile, quindi i suoi script, le impostazioni OAuth 2.0, i comandi MCP locali e la lettura dei file sono disattivati. Apri il menu della cartella nell'intestazione e scegli Considera attendibile questa cartella."
+    "restricted": "Questa cartella non è ancora attendibile, quindi i suoi script, le impostazioni OAuth 2.0, i comandi MCP locali e la lettura dei file sono disattivati. Apri il menu del workspace nell'intestazione e scegli Considera attendibile questa cartella."
   }
 }

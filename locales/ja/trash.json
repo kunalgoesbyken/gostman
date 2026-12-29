@@ -15,11 +15,11 @@
     "restore": "復元",
     "restored": "{{name}}を復元しました。",
     "deleteForever": "完全に削除",
-    "emptyBin": "ゴミ箱を空にする",
-    "emptyBinTitle": "ゴミ箱を空にしますか？",
-    "emptyBinMessage": "ゴミ箱の中身はすべて完全に削除されます。",
-    "emptyBinConfirm": "ゴミ箱を空にする",
-    "readFailed": "ゴミ箱を読み取れませんでした：{{detail}}",
+    "emptyBin": "すべて完全に削除",
+    "emptyBinTitle": "最近削除した項目をすべて削除しますか？",
+    "emptyBinMessage": "最近削除した項目の中身はすべて完全に削除されます。",
+    "emptyBinConfirm": "すべて完全に削除",
+    "readFailed": "最近削除した項目を読み取れませんでした：{{detail}}",
     "restoreFailed": "項目を復元できませんでした：{{detail}}",
     "unnamed": "名前なし"
   }

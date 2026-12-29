@@ -14,7 +14,7 @@
     "importComplete": "Import zakończony",
     "imported": "Zaimportowano: {{counts}}.",
     "skippedCollectionVariables": "Zmienne kolekcji zostały pominięte, ponieważ istniejące zmienne kolekcji nie są poprawnym JSON-em.",
-    "skippedEnvironment": "Środowisko „{{name}}” zostało pominięte, ponieważ jego zmienne nie są poprawnym JSON-em.",
+    "skippedEnvironment": "Środowisko „{{name}}” zostało pominięte, ponieważ jego zmienne lub te już w aplikacji nie są poprawnym JSON-em. Popraw je i zaimportuj ponownie.",
     "saveFileFailed": "Nie udało się zapisać pliku",
     "newFolder": "Nowy folder",
     "newSubfolder": "Nowy podfolder",

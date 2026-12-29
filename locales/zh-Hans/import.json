@@ -45,7 +45,7 @@
     "includeSecrets": "包含凭据",
     "secretsNote": "密码、令牌，以及名称含机密字样的请求头或变量，会被替换为 {{placeholder}} 占位符。",
     "secretsWarning": "凭据将以明文写入文件。",
-    "variableSecretsNote": "名称类似密码、令牌或密钥的变量，导出时不包含其值。",
+    "variableSecretsNote": "标记为机密的变量，或名称和值看起来像密码、令牌或密钥等凭据的变量，导出时不包含其值。",
     "saveFile": "保存文件",
     "formatLabel": "导出格式",
     "previewLabel": "导出预览",
@@ -118,7 +118,7 @@
     }
   },
   "transfer": {
-    "title": "导入和导出",
+    "title": "导入、导出和分享",
     "tabsLabel": "导入或导出",
     "tabs": {
       "import": "导入",

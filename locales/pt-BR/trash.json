@@ -19,11 +19,11 @@
     "restore": "Restaurar",
     "restored": "{{name}} restaurado.",
     "deleteForever": "Excluir permanentemente",
-    "emptyBin": "Esvaziar lixeira",
-    "emptyBinTitle": "Esvaziar a lixeira?",
-    "emptyBinMessage": "Tudo o que está na lixeira é excluído definitivamente.",
-    "emptyBinConfirm": "Esvaziar lixeira",
-    "readFailed": "Não foi possível ler a lixeira: {{detail}}",
+    "emptyBin": "Excluir tudo permanentemente",
+    "emptyBinTitle": "Excluir tudo em Excluídos recentemente?",
+    "emptyBinMessage": "Tudo o que está em Excluídos recentemente é excluído definitivamente.",
+    "emptyBinConfirm": "Excluir tudo permanentemente",
+    "readFailed": "Não foi possível ler Excluídos recentemente: {{detail}}",
     "restoreFailed": "Não foi possível restaurar o item: {{detail}}",
     "unnamed": "Sem nome"
   }

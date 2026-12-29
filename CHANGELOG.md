@@ -152,6 +152,10 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - The AI change preview marks duplicated and reordered lines.
 - The git panel always shows the file or version you clicked last, even when an earlier one loads more slowly, and the history of one file stays filtered after a refresh.
 - When one list in a response cannot be shown as a table, you can still switch to another list.
+- Export notes now say a variable was left empty because it is marked secret or looks like a credential, not only the second reason.
+- Texts that were wrong or gave no next step are corrected: raw socket requests also work from the command line, history is limited in size, the update check is named in the privacy note, and many errors now say what to do next.
+- The deleted-items toast, errors and buttons all call the place Recently deleted, and the runner label says Network simulation.
+- The comparison pages with Postman, Bruno and Insomnia are written in plain, varied sentences.
 
 ### Changed
 

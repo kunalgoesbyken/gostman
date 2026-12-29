@@ -6,7 +6,7 @@
     "browserHint": "La raccolta è salvata in questo browser. Per conservarla come file in una cartella serve l'app desktop.",
     "restrictedHint": "Script, impostazioni OAuth 2.0, comandi MCP locali e letture di file in questa cartella sono disattivati finché non la consideri attendibile",
     "trusted": "Questa cartella è ora attendibile. I suoi script, le impostazioni OAuth 2.0, i comandi MCP locali e le letture di file sono attivi.",
-    "restrictedOpened": "Questa cartella non è ancora attendibile. I suoi script, le impostazioni OAuth 2.0, i comandi MCP locali e le letture di file restano disattivati finché non scegli Considera attendibile questa cartella nel menu della cartella.",
+    "restrictedOpened": "Questa cartella non è ancora attendibile. I suoi script, le impostazioni OAuth 2.0, i comandi MCP locali e le letture di file restano disattivati finché non scegli Considera attendibile questa cartella nel menu del workspace.",
     "switcherLabel": "Cambia workspace",
     "switcherCommand": "Cambia workspace",
     "switcherDescription": "Scegli un'altra cartella, fissata o recente",

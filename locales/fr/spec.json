@@ -101,7 +101,7 @@
     "unchanged_other": "{{count}} inchangées",
     "unchanged_many": "{{count}} d’inchangées",
     "sourceMissing": "Cette collection n’a pas d’adresse de spécification enregistrée.",
-    "keepEditsNote": "Les opérations que vous avez modifiées sont décochées. En cocher une remplace vos modifications de son URL, de ses paramètres, de ses variables de chemin, de son corps et de son authentification."
+    "keepEditsNote": "Les opérations que vous avez modifiées sont décochées. En cocher une remplace vos modifications de son nom, de sa description, de sa méthode, de son URL, de ses en-têtes, de ses paramètres, de ses variables de chemin, de son corps et de son authentification."
   },
   "specAlerts": {
     "syncTitle": "Échec de la synchronisation de la spécification",

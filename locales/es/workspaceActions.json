@@ -14,7 +14,7 @@
     "importComplete": "Importación completada",
     "imported": "Importado: {{counts}}.",
     "skippedCollectionVariables": "Se omitieron las variables de colección porque las variables de colección existentes no son JSON válido.",
-    "skippedEnvironment": "Se omitió el entorno «{{name}}» porque sus variables no son JSON válido.",
+    "skippedEnvironment": "Se omitió el entorno «{{name}}» porque sus variables, o las que ya están en la app, no son JSON válido. Corrígelas y vuelve a importar.",
     "saveFileFailed": "No se pudo guardar el archivo",
     "newFolder": "Nueva carpeta",
     "newSubfolder": "Nueva subcarpeta",

@@ -67,7 +67,7 @@
     "decrypting": "Decrypting"
   },
   "shareErrors": {
-    "unavailable": "Sharing needs the Web Crypto API, which is not available in this window.",
+    "unavailable": "Sharing needs the Web Crypto API, which this window does not have. Open Gostman in the desktop app, or in a current browser over https.",
     "incomplete": "This share is incomplete. Copy the whole link, or choose the whole file, and try again.",
     "cannotDecompress": "This share is compressed and this browser cannot decompress it. Open it in a current browser or in the desktop app.",
     "tooLarge": "This share unpacks to more than Gostman imports at once, so it was not opened.",

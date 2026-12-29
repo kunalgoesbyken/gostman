@@ -67,7 +67,7 @@
   },
   "captureAction": {
     "fallbackFolderName": "Captured",
-    "nothingToSave": "None of the selected exchanges can be saved as a request.",
+    "nothingToSave": "None of the selected exchanges can be saved as a request, because they failed or switched to a WebSocket. Select a call that got a response.",
     "noLongerKept": "That exchange is no longer kept. Gostman keeps the latest 500.",
     "openedTitle": "Opened as a new request",
     "nothingSavedTitle": "Nothing saved",

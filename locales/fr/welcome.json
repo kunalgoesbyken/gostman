@@ -1,7 +1,7 @@
 {
   "welcome": {
     "title": "Bienvenue dans Gostman",
-    "intro": "Aucun compte nécessaire. Rien ne quitte cet appareil tant que vous n’envoyez pas de requête.",
+    "intro": "Aucun compte nécessaire. Vos requêtes et collections restent sur cet appareil tant que vous n’envoyez pas de requête.",
     "dismiss": "Fermer l’accueil",
     "skip": "Passer",
     "commandTitle": "Afficher l’accueil",

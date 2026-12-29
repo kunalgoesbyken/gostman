@@ -15,11 +15,11 @@
     "restore": "恢复",
     "restored": "已恢复 {{name}}。",
     "deleteForever": "永久删除",
-    "emptyBin": "清空回收站",
-    "emptyBinTitle": "清空回收站？",
-    "emptyBinMessage": "回收站中的所有内容都将被永久删除。",
-    "emptyBinConfirm": "清空回收站",
-    "readFailed": "无法读取回收站：{{detail}}",
+    "emptyBin": "全部永久删除",
+    "emptyBinTitle": "删除“最近删除”中的所有内容？",
+    "emptyBinMessage": "“最近删除”中的所有内容都将被永久删除。",
+    "emptyBinConfirm": "全部永久删除",
+    "readFailed": "无法读取“最近删除”：{{detail}}",
     "restoreFailed": "无法恢复该项目：{{detail}}",
     "unnamed": "未命名"
   }

@@ -1,6 +1,6 @@
 {
   "openapiResponseKeys": "Te klucze odpowiedzi nie są kodem statusu (trzy cyfry, od 1XX do 5XX lub default) i zostały pominięte: {{names}}.",
-  "scripts": "Zachowano skrypty w: {{names}}. Przeczytaj je przed uruchomieniem.",
+  "scripts": "Są skrypty w: {{names}}. Przeczytaj je przed uruchomieniem.",
   "foreignCalls": "Skrypty w {{names}} nadal wywołują funkcje pm.*, bru.* lub insomnia.*, których Gostman nie potrafi przetłumaczyć. Przepisz je przed uruchomieniem.",
   "oauth": "Ustawienia OAuth 2 zaimportowano dla {{names}} bez tokenów. Autoryzuj ponownie przed wysłaniem.",
   "authDropped": "Typ uwierzytelniania w {{names}} nie jest obsługiwany i został pominięty.",

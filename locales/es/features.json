@@ -231,7 +231,7 @@
     },
     "history": {
       "title": "Historial",
-      "blurb": "Se conserva cada solicitud que envías, con el estado de su respuesta, para que puedas abrirla de nuevo.",
+      "blurb": "Se conservan las solicitudes que envías, con el estado de su respuesta, para que puedas abrirlas de nuevo. Las más antiguas se eliminan al alcanzar el límite de Preferencias.",
       "synonyms": "historial recientes enviadas anteriores history"
     },
     "toolTray": {

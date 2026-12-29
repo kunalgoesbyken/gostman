@@ -1,6 +1,6 @@
 {
   "openapiResponseKeys": "Estas chaves de resposta não são um código de status (três dígitos, 1XX a 5XX ou default) e foram deixadas de fora: {{names}}.",
-  "scripts": "Os scripts foram mantidos em {{names}}. Leia-os antes de executá-los.",
+  "scripts": "Há scripts em {{names}}. Leia-os antes de executá-los.",
   "foreignCalls": "Os scripts em {{names}} ainda chamam funções pm.*, bru.* ou insomnia.* que o Gostman não consegue traduzir. Reescreva-os antes de executar.",
   "oauth": "As configurações de OAuth 2 foram importadas para {{names}} sem tokens. Autorize novamente antes de enviar.",
   "authDropped": "O tipo de autenticação de {{names}} não é compatível e foi deixado de fora.",

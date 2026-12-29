@@ -1,6 +1,6 @@
 {
   "openapiResponseKeys": "Diese Antwortschlüssel sind kein Statuscode (drei Ziffern, 1XX bis 5XX oder default) und wurden ausgelassen: {{names}}.",
-  "scripts": "Skripte wurden in {{names}} beibehalten. Lesen Sie sie, bevor Sie sie ausführen.",
+  "scripts": "In {{names}} gibt es Skripte. Lesen Sie sie, bevor Sie sie ausführen.",
   "foreignCalls": "Skripte in {{names}} rufen noch Funktionen von pm.*, bru.* oder insomnia.* auf, die Gostman nicht übersetzen kann. Schreiben Sie sie vor dem Ausführen um.",
   "oauth": "OAuth-2-Einstellungen wurden für {{names}} ohne Tokens importiert. Autorisieren Sie erneut, bevor Sie senden.",
   "authDropped": "Der Authentifizierungstyp von {{names}} wird nicht unterstützt und wurde ausgelassen.",

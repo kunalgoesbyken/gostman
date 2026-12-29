@@ -8,6 +8,6 @@
     "preRequest": "Script de pré-requête",
     "postResponse": "Script de post-réponse",
     "scopeLabel": "{{stage}} ({{name}})",
-    "restricted": "Ce dossier n’est pas encore approuvé : ses scripts, ses paramètres OAuth 2.0, ses commandes MCP locales et ses lectures de fichiers sont désactivés. Ouvrez le menu du dossier dans l’en-tête et choisissez Approuver ce dossier."
+    "restricted": "Ce dossier n’est pas encore approuvé : ses scripts, ses paramètres OAuth 2.0, ses commandes MCP locales et ses lectures de fichiers sont désactivés. Ouvrez le menu de l’espace de travail dans l’en-tête et choisissez Approuver ce dossier."
   }
 }

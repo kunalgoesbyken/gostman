@@ -67,7 +67,7 @@
     "progressPassed": "成功 {{count}}",
     "progressFailed": "失敗 {{count}}",
     "progressSkipped": "スキップ {{count}}",
-    "socketSkipped": "WebSocketリクエストは実行の対象外です。",
+    "socketSkipped": "WebSocketとMQTTのリクエストは実行の対象外です。",
     "coverageTitle": "OpenAPIカバレッジ",
     "coverageOperations": "{{total}}件中{{covered}}件のオペレーション（{{percent}}%）",
     "coverageResponses": "ドキュメント化された{{total}}件中{{covered}}件のレスポンス（{{percent}}%）",

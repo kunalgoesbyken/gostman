@@ -112,7 +112,7 @@
     "unchanged_many": "{{count}} bez zmian",
     "unchanged_other": "{{count}} bez zmian",
     "sourceMissing": "Ta kolekcja nie ma zapisanego adresu specyfikacji.",
-    "keepEditsNote": "Operacje, które edytowano, są odznaczone. Zaznaczenie jednej zastępuje wprowadzone zmiany w jej adresie URL, parametrach, zmiennych ścieżki, treści i uwierzytelnianiu."
+    "keepEditsNote": "Operacje, które edytowano, są odznaczone. Zaznaczenie jednej zastępuje wprowadzone zmiany w jej nazwie, opisie, metodzie, adresie URL, nagłówkach, parametrach, zmiennych ścieżki, treści i uwierzytelnianiu."
   },
   "specAlerts": {
     "syncTitle": "Synchronizacja specyfikacji nie powiodła się",

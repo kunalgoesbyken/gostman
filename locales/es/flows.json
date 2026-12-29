@@ -54,7 +54,7 @@
   },
   "flowEngine": {
     "noSteps": "El flujo no tiene pasos. Añade uno para ejecutarlo.",
-    "unknownKind": "«{{kind}}» no es un tipo de paso. Usa request, set, if, forEach, delay o end.",
+    "unknownKind": "«{{kind}}» no es un tipo de paso. Usa request, set, if, switch, forEach, repeat, parallel, flow, delay o end.",
     "noRequest": "Elige la solicitud guardada que envía este paso.",
     "missingRequest": "Ninguna solicitud guardada coincide con «{{reference}}». Elígela de nuevo.",
     "unknownTarget": "{{field}} «{{target}}», que no es un paso de este flujo.",

@@ -14,7 +14,7 @@
     "importComplete": "导入完成",
     "imported": "已导入 {{counts}}。",
     "skippedCollectionVariables": "已跳过集合变量，因为现有的集合变量不是有效的 JSON。",
-    "skippedEnvironment": "已跳过环境“{{name}}”，因为其变量不是有效的 JSON。",
+    "skippedEnvironment": "已跳过环境“{{name}}”，因为其变量或应用中已有的变量不是有效的 JSON。请修正后重新导入。",
     "saveFileFailed": "无法保存文件",
     "newFolder": "新建文件夹",
     "newSubfolder": "新建子文件夹",

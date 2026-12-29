@@ -35,7 +35,7 @@
     "cutOff": "Odpowiedź została ucięta, ponieważ osiągnęła limit długości. Spróbuj ponownie z mniejszą zawartością albo wybierz model, który pisze krótsze odpowiedzi.",
     "connected": "Połączono",
     "cancelled": "Anulowano",
-    "tooLarge": "Tekst ma {{size}}; limit to {{limit}}. Wklej mniejszą część. Kompletny dokument OpenAPI lub Swagger o dowolnym rozmiarze można zaimportować przez Importuj dane.",
+    "tooLarge": "Tekst ma {{size}}; limit to {{limit}}. Wklej mniejszą część albo zaimportuj kompletny dokument OpenAPI lub Swagger przez Importuj dane w nagłówku.",
     "searchLimited": "Kolekcja zawiera żądań: {{total}}. Wysyłane są tylko pierwsze {{sent}}, więc kolejnych nie można znaleźć.",
     "tasks": {
       "request": {
@@ -171,9 +171,9 @@
     },
     "settings": {
       "offNote": "AI jest wyłączone. Nie są pokazywane przyciski, polecenia ani skróty AI i nic nie jest wysyłane do dostawcy AI.",
-      "onNote": "AI jest włączone. Przyciski i polecenia AI są pokazywane, a nic nie jest wysyłane, dopóki nie zostanie uruchomiona akcja AI.",
+      "onNote": "AI jest włączone. Przyciski i polecenia AI są pokazywane, a nic nie jest wysyłane, dopóki nie zostanie uruchomiona akcja AI lub włączone podpowiedzi kodu poniżej.",
       "needsSetup": "AI jest włączone. Zanim akcja AI będzie mogła się uruchomić, wybierz model i zapisz klucz API, jeśli dostawca go wymaga.",
-      "previewNote": "Każda akcja pokazuje podgląd dokładnie tego, co zostanie wysłane, zanim cokolwiek opuści komputer, chyba że dla tej akcji wybrano „Nie pytaj ponownie”.",
+      "previewNote": "Każda akcja pokazuje podgląd dokładnie tego, co zostanie wysłane, zanim cokolwiek opuści komputer, chyba że dla tej akcji wybrano „Nie pytaj ponownie”. Podpowiedzi kodu podczas pisania są wysyłane bez podglądu.",
       "consent": "Rozumiem, że po uruchomieniu akcji AI szczegóły żądania lub odpowiedzi pokazane w podglądzie są wysyłane do {{host}}, a rozliczenia odbywają się między mną a dostawcą.",
       "enable": "Włącz funkcje AI",
       "enableAfterConsent": "Włącz funkcje AI (najpierw zaznacz powyższy wiersz)",

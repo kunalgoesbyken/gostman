@@ -17,7 +17,7 @@
     "inForm": "Mostrar na visualização de variáveis",
     "showInherited": "Mostrar variáveis herdadas",
     "inheritedTitle": "Herdadas",
-    "inheritedHint": "Somente leitura. Estas vêm de escopos acima desta requisição. Uma variável com o mesmo nome acima prevalece aqui.",
+    "inheritedHint": "Somente leitura. Estas vêm de outros escopos, como global, coleção, pasta, ambiente ou sessão. Uma variável com o mesmo nome nesta requisição as substitui, exceto um valor de sessão, que substitui o da requisição.",
     "inheritedNone": "Nenhuma variável é herdada.",
     "hiddenValue": "Oculto",
     "typeNote": "Uma variável tipada chega aos scripts com esse tipo. Dentro de uma URL, cabeçalho ou corpo, ela continua sendo escrita como texto.",

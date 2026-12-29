@@ -35,7 +35,7 @@
     "cutOff": "La respuesta se cortó porque alcanzó el límite de longitud. Inténtalo de nuevo con menos contenido o elige un modelo que escriba respuestas más cortas.",
     "connected": "Conectado",
     "cancelled": "Cancelado",
-    "tooLarge": "El texto pesa {{size}}; el límite es {{limit}}. Pega una parte más pequeña. Un documento OpenAPI o Swagger completo, de cualquier tamaño, se puede importar con Importar datos.",
+    "tooLarge": "El texto pesa {{size}}; el límite es {{limit}}. Pega una parte más pequeña, o importa el documento OpenAPI o Swagger completo con Importar en el encabezado.",
     "searchLimited": "Tu colección tiene {{total}} solicitudes. Solo se envían las primeras {{sent}}, así que las siguientes no se pueden encontrar.",
     "tasks": {
       "request": {
@@ -167,9 +167,9 @@
     },
     "settings": {
       "offNote": "La IA está desactivada. No se muestran botones, comandos ni atajos de IA, y no se envía nada a ningún proveedor de IA.",
-      "onNote": "La IA está activada. Se muestran los botones y comandos de IA, y no se envía nada hasta que ejecutes una acción de IA.",
+      "onNote": "La IA está activada. Se muestran los botones y comandos de IA, y no se envía nada hasta que ejecutes una acción de IA o actives las sugerencias de código de abajo.",
       "needsSetup": "La IA está activada. Antes de poder ejecutar una acción de IA, elige un modelo y guarda una API key si el proveedor la necesita.",
-      "previewNote": "Cada acción muestra una vista previa de exactamente lo que se enviará antes de que salga nada de tu equipo, salvo que hayas elegido «No volver a preguntar» para esa acción.",
+      "previewNote": "Cada acción muestra una vista previa de exactamente lo que se enviará antes de que salga nada de tu equipo, salvo que hayas elegido «No volver a preguntar» para esa acción. Las sugerencias de código mientras escribes se envían sin vista previa.",
       "consent": "Entiendo que, al ejecutar una acción de IA, los detalles de la solicitud o respuesta de la vista previa se envían a {{host}}, y que la facturación es entre el proveedor y yo.",
       "enable": "Activar las funciones de IA",
       "enableAfterConsent": "Activar las funciones de IA (marca primero la línea de arriba)",

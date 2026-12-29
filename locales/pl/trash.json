@@ -21,11 +21,11 @@
     "restore": "Przywróć",
     "restored": "Przywrócono {{name}}.",
     "deleteForever": "Usuń trwale",
-    "emptyBin": "Opróżnij kosz",
-    "emptyBinTitle": "Opróżnić kosz?",
-    "emptyBinMessage": "Wszystko w koszu zostanie trwale usunięte.",
-    "emptyBinConfirm": "Opróżnij kosz",
-    "readFailed": "Nie udało się odczytać kosza: {{detail}}",
+    "emptyBin": "Usuń wszystko trwale",
+    "emptyBinTitle": "Usunąć wszystko z sekcji Ostatnio usunięte?",
+    "emptyBinMessage": "Wszystko w sekcji Ostatnio usunięte zostanie trwale usunięte.",
+    "emptyBinConfirm": "Usuń wszystko trwale",
+    "readFailed": "Nie udało się odczytać sekcji Ostatnio usunięte: {{detail}}",
     "restoreFailed": "Nie udało się przywrócić elementu: {{detail}}",
     "unnamed": "Bez nazwy"
   }

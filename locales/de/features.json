@@ -229,7 +229,7 @@
     },
     "history": {
       "title": "Verlauf",
-      "blurb": "Jede gesendete Anfrage wird mit ihrem Antwortstatus behalten, damit Sie sie erneut öffnen können.",
+      "blurb": "Gesendete Anfragen werden mit ihrem Antwortstatus behalten, damit Sie sie erneut öffnen können. Die ältesten werden entfernt, wenn die Grenze in den Einstellungen erreicht ist.",
       "synonyms": "verlauf history zuletzt gesendet vorherige"
     },
     "toolTray": {

@@ -1,7 +1,7 @@
 {
   "scan": {
     "title": "Skanowanie w poszukiwaniu sekretów",
-    "intro": "Szuka znanych formatów tokenów, losowo wyglądających wartości w polach z danymi uwierzytelniającymi oraz haseł wpisanych w ustawieniach uwierzytelniania. Wartości zapisane jako {{example}} są w porządku. Nic nie opuszcza tego okna poza samym sprawdzeniem, a pokazywane jest tylko kilka znaków wartości.",
+    "intro": "Szuka znanych formatów tokenów, losowo wyglądających wartości w polach z danymi uwierzytelniającymi oraz haseł wpisanych w ustawieniach uwierzytelniania. Wartości zapisane jako {{example}} są w porządku. W aplikacji desktopowej sprawdzenie działa na tym komputerze. W wersji webowej kolekcja jest wysyłana na serwer w celu sprawdzenia. Pokazywane jest tylko kilka znaków wartości.",
     "includeExamples": "Uwzględnij zapisane przykładowe odpowiedzi",
     "scanning": "Skanowanie",
     "clean": "Nie znaleziono sekretów",

@@ -1,6 +1,6 @@
 {
   "openapiResponseKeys": "Ces clés de réponse ne sont pas des codes de statut (trois chiffres, 1XX à 5XX ou default) et ont été omises : {{names}}.",
-  "scripts": "Des scripts ont été conservés dans {{names}}. Relisez-les avant de les exécuter.",
+  "scripts": "Il y a des scripts dans {{names}}. Relisez-les avant de les exécuter.",
   "foreignCalls": "Les scripts de {{names}} appellent encore des fonctions pm.*, bru.* ou insomnia.* que Gostman ne peut pas traduire. Réécrivez-les avant l’exécution.",
   "oauth": "Les paramètres OAuth 2 de {{names}} ont été importés sans jetons. Autorisez de nouveau avant d’envoyer.",
   "authDropped": "Le type d’authentification de {{names}} n’est pas pris en charge et a été exclu.",
