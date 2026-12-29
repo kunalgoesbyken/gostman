@@ -1,6 +1,8 @@
 package importer
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"maps"
 	"slices"
@@ -49,9 +51,22 @@ type scriptTranslation struct {
 	translated int
 	failed     int
 	hosts      []string
+	rules      []extractor
+	rows       []assertion
+}
+
+type scriptPeel func(ctx context.Context, source string) (string, []extractor, []assertion)
+
+var errOutOfTime = errors.New("script work ran out of time")
+
+func checkBudget(ctx context.Context) {
+	if ctx.Err() != nil {
+		panic(errOutOfTime)
+	}
 }
 
 type translator struct {
+	ctx          context.Context
 	dialect      *dialect
 	source       string
 	wrapped      string
@@ -79,31 +94,56 @@ func keptAsWritten(source string, reason locales.Message) scriptTranslation {
 }
 
 func translateSource(d *dialect, source string) scriptTranslation {
-	if len(source) > maxScriptBytes {
-		return keptAsWritten(source, locales.New(locales.ImporterScriptTooLarge, locales.Params{"size": maxScriptBytes >> 10}))
-	}
+	return translatePeeled(d, source, nil)
+}
+
+func translatePeeled(d *dialect, source string, peel scriptPeel) scriptTranslation {
+	ctx, cancel := context.WithTimeout(context.Background(), translateBudget)
+	defer cancel()
 	done := make(chan scriptTranslation, 1)
 	go func() {
 		defer func() {
-			if recover() != nil {
+			switch recover() {
+			case nil:
+			case errOutOfTime:
+				done <- keptAsWritten(source, locales.New(locales.ImporterScriptTooSlow, nil))
+			default:
 				done <- keptAsWritten(source, locales.New(locales.ImporterScriptInternal, nil))
 			}
 		}()
-		done <- translateParsed(d, source)
+		done <- translatePeeledSource(ctx, d, source, peel)
 	}()
 	select {
 	case result := <-done:
 		return result
-	case <-time.After(translateBudget):
+	case <-ctx.Done():
 		return keptAsWritten(source, locales.New(locales.ImporterScriptTooSlow, nil))
 	}
 }
 
-func translateParsed(d *dialect, source string) scriptTranslation {
+func translatePeeledSource(ctx context.Context, d *dialect, source string, peel scriptPeel) scriptTranslation {
+	var rules []extractor
+	var rows []assertion
+	if peel != nil {
+		source, rules, rows = peel(ctx, source)
+	}
+	translation := scriptTranslation{text: source}
+	switch {
+	case len(source) > maxScriptBytes:
+		translation = keptAsWritten(source, locales.New(locales.ImporterScriptTooLarge, locales.Params{"size": maxScriptBytes >> 10}))
+	case strings.TrimSpace(source) != "":
+		translation = translateParsed(ctx, d, source)
+	}
+	translation.rules, translation.rows = rules, rows
+	return translation
+}
+
+func translateParsed(ctx context.Context, d *dialect, source string) scriptTranslation {
 	program, err := parser.ParseFile(nil, "", scriptPrefix+source+scriptSuffix, 0)
 	if err != nil {
 		return scriptTranslation{text: source, notes: []scriptNote{importNote(1, "", locales.New(locales.ImporterScriptSyntax, nil))}, failed: 1}
 	}
+	checkBudget(ctx)
 	body := scriptBody(program)
 	if body == nil {
 		return scriptTranslation{text: source}
@@ -111,15 +151,17 @@ func translateParsed(d *dialect, source string) scriptTranslation {
 	if exceedsDepth(body, maxTreeDepth) {
 		return scriptTranslation{text: source, notes: []scriptNote{importNote(1, "", locales.New(locales.ImporterScriptTooDeep, nil))}, failed: 1}
 	}
+	checkBudget(ctx)
 	candidates := renameCandidates(d, body)
 	scratch := map[string]bool{}
-	t, text := translateBody(d, source, body, candidates, scratch)
+	t, text := translateBody(ctx, d, source, body, candidates, scratch)
 	if len(t.written) > 0 {
 		scratch = t.written
-		t, text = translateBody(d, source, body, candidates, scratch)
+		t, text = translateBody(ctx, d, source, body, candidates, scratch)
 	}
+	checkBudget(ctx)
 	if needed := neededRenames(body, text, candidates); len(needed) != len(candidates) {
-		t, text = translateBody(d, source, body, needed, scratch)
+		t, text = translateBody(ctx, d, source, body, needed, scratch)
 	}
 	if t.truncated {
 		return scriptTranslation{text: source, notes: []scriptNote{importNote(1, "", locales.New(locales.ImporterScriptTooDeep, nil))}, failed: 1}
@@ -131,8 +173,8 @@ func translateParsed(d *dialect, source string) scriptTranslation {
 	return scriptTranslation{text: text, notes: t.sortedNotes(), translated: t.translated, failed: t.failed, hosts: t.hosts}
 }
 
-func translateBody(d *dialect, source string, body *ast.BlockStatement, renamed map[string]string, scratch map[string]bool) (*translator, string) {
-	t := &translator{dialect: d, source: source, wrapped: scriptPrefix + source + scriptSuffix, async: []bool{true}, declared: declaredIn(body.List), needs: map[string]bool{}, noted: map[string]bool{}, awaitedCalls: map[ast.Expression]bool{}, renamed: renamed, outerScopes: map[ast.Node]map[string]bool{}, listed: listedStatements(body), scratch: scratch, written: map[string]bool{}}
+func translateBody(ctx context.Context, d *dialect, source string, body *ast.BlockStatement, renamed map[string]string, scratch map[string]bool) (*translator, string) {
+	t := &translator{ctx: ctx, dialect: d, source: source, wrapped: scriptPrefix + source + scriptSuffix, async: []bool{true}, declared: declaredIn(body.List), needs: map[string]bool{}, noted: map[string]bool{}, awaitedCalls: map[ast.Expression]bool{}, renamed: renamed, outerScopes: map[ast.Node]map[string]bool{}, listed: listedStatements(body), scratch: scratch, written: map[string]bool{}}
 	return t, t.splice(len(scriptPrefix), len(scriptPrefix)+len(source), childNodes(body))
 }
 
@@ -238,6 +280,7 @@ func (t *translator) renderChildren(node ast.Node, skip func(ast.Node) bool) str
 }
 
 func (t *translator) render(node ast.Node) string {
+	checkBudget(t.ctx)
 	t.depth++
 	defer func() { t.depth-- }()
 	if t.depth > maxTreeDepth {
