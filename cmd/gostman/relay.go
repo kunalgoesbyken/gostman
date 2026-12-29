@@ -10,10 +10,10 @@ import (
 	"sync"
 	"time"
 
-	handler "github.com/kunalgoesbyken/gostman/api"
 	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/loopback"
 	"github.com/kunalgoesbyken/gostman/runner"
+	"github.com/kunalgoesbyken/gostman/webapi"
 )
 
 const (
@@ -96,7 +96,7 @@ func (g relayGuard) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case !loopback.IsHost(r.Host):
 		http.Error(w, refusedRelayHost, http.StatusForbidden)
 		return
-	case r.URL.Path != handler.ProxyPath:
+	case r.URL.Path != webapi.ProxyPath:
 		http.NotFound(w, r)
 		return
 	case origin == "" && isBrowserCrossSite(r):
@@ -123,7 +123,7 @@ func serveRelay(port int, origins []string, network *engine.Network, stdout, std
 	if err := loopback.CheckPort(port); err != nil {
 		return err
 	}
-	relay := handler.NewHandler(engine.Policy{Network: network, RecordBody: true, ProxyOverrides: true})
+	relay := webapi.NewHandler(engine.Policy{Network: network, RecordBody: true, ProxyOverrides: true})
 	guard, err := newRelayGuard(origins, relay, stderr)
 	if err != nil {
 		return err

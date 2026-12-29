@@ -245,7 +245,8 @@
   },
   "devDependencies": {
     "@vscode/l10n-dev": "^0.0.35",
-    "@vscode/vsce": "^4.1.1"
+    "@vscode/vsce": "^4.1.1",
+    "ovsx": "^1.5.0"
   },
   "overrides": {
     "minimatch": "^11.0.10",

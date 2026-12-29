@@ -5,7 +5,10 @@ name: Build and Release
 # the installers are built on all three platforms and published as v<version>.
 # To ship a release: bump info.productVersion and push. A push release waits
 # for the CI run of the same commit and releases nothing when that run fails; a
-# manual run skips the wait.
+# manual run skips the wait. The release is uploaded as a draft, checked against
+# packaging/release-assets.txt and published in the same job, so a published
+# release is a complete one. A run on any branch other than main builds
+# everything and publishes nothing.
 on:
   push:
     branches: [main]
@@ -15,10 +18,9 @@ on:
 # the Mac builds stay on Go 1.26. They must not set GOEXPERIMENT=jsonv2: Go 1.26
 # has no fix for CVE-2026-97050 in that JSON engine, which 1.27 has by default.
 env:
-  WAILS_VERSION: 'v2.17.1'
   GO_VERSION: '1.27.5'
   GO_VERSION_MACOS: '1.26.12'
-  NODE_VERSION: '22'
+  NODE_VERSION: '26'
 
 permissions:
   contents: read
@@ -46,15 +48,7 @@ jobs:
         id: version
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          version="$(jq -er '.info.productVersion' gostman-gui/wails.json)"
-          tags="$(gh release list --repo "$GITHUB_REPOSITORY" --limit 1000 --json tagName --jq '.[].tagName')"
-          publish=true
-          if grep -qxF "v$version" <<< "$tags"; then
-            publish=false
-          fi
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "publish=$publish" >> "$GITHUB_OUTPUT"
+        run: bash .github/scripts/plan-release.sh
 
       - name: Wait for CI to pass on this commit
         if: steps.version.outputs.publish == 'true' && github.event_name == 'push'
@@ -137,7 +131,7 @@ jobs:
           done
 
       - name: Install Wails
-        run: go install github.com/wailsapp/wails/v2/cmd/wails@${{ env.WAILS_VERSION }}
+        run: go install github.com/wailsapp/wails/v2/cmd/wails@"$(go list -m -f '{{.Version}}' github.com/wailsapp/wails/v2)"
 
       - name: Build and package (Linux)
         if: matrix.name == 'linux'
@@ -298,7 +292,7 @@ jobs:
 
   release:
     needs: [plan, build, mcp-bundle]
-    if: needs.plan.outputs.publish == 'true'
+    if: needs.plan.outputs.publish == 'true' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -311,6 +305,9 @@ jobs:
           sparse-checkout: |
             CHANGELOG.md
             gostman-gui/release-key.pub
+            packaging/release-assets.txt
+            .github/scripts/changelog-notes.sh
+            .github/scripts/publish-release.sh
           sparse-checkout-cone-mode: false
 
       - name: Download all artifacts
@@ -324,7 +321,7 @@ jobs:
           VERSION: ${{ needs.plan.outputs.version }}
           GH_TOKEN: ${{ github.token }}
         run: |
-          awk -v heading="## [$VERSION]" 'index($0, heading) == 1 { found = 1; next } found && /^## \[/ { exit } found' CHANGELOG.md > release-notes.md
+          bash .github/scripts/changelog-notes.sh "$VERSION" > release-notes.md
           previous="$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --limit 1 --json tagName --jq '.[0].tagName')"
           if [ -n "$previous" ]; then
             printf '\n**Full changelog**: https://github.com/%s/compare/%s...v%s\n' "$GITHUB_REPOSITORY" "$previous" "$VERSION" >> release-notes.md
@@ -353,15 +350,18 @@ jobs:
           trap 'rm -f "$key"' EXIT
           echo "$RELEASE_SIGNING_KEY" > "$key"
           derived="$(openssl pkey -in "$key" -pubout -outform DER | tail -c 32 | base64)"
-          if [ "$derived" != "$(tr -d '[:space:]' < ../gostman-gui/release-key.pub)" ]; then
-            echo "::error::RELEASE_SIGNING_KEY does not match gostman-gui/release-key.pub."
+          if ! tr -d '\r' < ../gostman-gui/release-key.pub | grep -qxF "$derived"; then
+            echo "::error::RELEASE_SIGNING_KEY does not match a key of gostman-gui/release-key.pub."
             exit 1
           fi
           openssl pkeyutl -sign -inkey "$key" -rawin -in SHA256SUMS -out SHA256SUMS.sig
 
-      - name: Publish release
+      - name: Upload the release as a draft
+        id: draft
         uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3.1.0
         with:
+          draft: true
+          fail_on_unmatched_files: true
           body_path: release-notes.md
           tag_name: v${{ needs.plan.outputs.version }}
           target_commitish: ${{ github.sha }}
@@ -372,9 +372,15 @@ jobs:
             artifacts/SHA256SUMS
             artifacts/SHA256SUMS.sig
 
+      - name: Check the files of the draft and publish it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_ID: ${{ steps.draft.outputs.id }}
+        run: bash .github/scripts/publish-release.sh "$RELEASE_ID" packaging/release-assets.txt
+
   provenance:
     needs: [plan, release]
-    if: needs.plan.outputs.publish == 'true'
+    if: needs.plan.outputs.publish == 'true' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -398,7 +404,7 @@ jobs:
 
   image:
     needs: [plan, release]
-    if: needs.plan.outputs.publish == 'true'
+    if: needs.plan.outputs.publish == 'true' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -448,7 +454,7 @@ jobs:
 
   mcp-registry:
     needs: [plan, release]
-    if: needs.plan.outputs.publish == 'true'
+    if: needs.plan.outputs.publish == 'true' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -479,9 +485,10 @@ jobs:
 
   packages:
     needs: [plan, release]
-    if: needs.plan.outputs.publish == 'true'
+    if: needs.plan.outputs.publish == 'true' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     env:
+      GH_TOKEN: ${{ github.token }}
       PACKAGE_REPOS_TOKEN: ${{ secrets.PACKAGE_REPOS_TOKEN }}
       VERSION: ${{ needs.plan.outputs.version }}
 
@@ -498,7 +505,8 @@ jobs:
           owner="${GITHUB_REPOSITORY_OWNER}"
           git clone "https://x-access-token:${PACKAGE_REPOS_TOKEN}@github.com/$owner/homebrew-tap.git" "$RUNNER_TEMP/tap"
           git clone "https://x-access-token:${PACKAGE_REPOS_TOKEN}@github.com/$owner/scoop-gostman.git" "$RUNNER_TEMP/scoop"
-          bash scripts/update-package-repos.sh "$VERSION" "$RUNNER_TEMP/tap" "$RUNNER_TEMP/scoop"
+          gh release download "v$VERSION" --repo "$GITHUB_REPOSITORY" --pattern SHA256SUMS --dir "$RUNNER_TEMP"
+          bash scripts/update-package-repos.sh "$VERSION" "$RUNNER_TEMP/tap" "$RUNNER_TEMP/scoop" "$RUNNER_TEMP/SHA256SUMS"
 
       - name: Say what to do when the update failed
         if: failure()
@@ -509,7 +517,7 @@ jobs:
             echo "The release and the container images are published. Fix the cause shown above, then run:"
             echo
             echo '```'
-            echo "bash scripts/update-package-repos.sh $VERSION <homebrew-tap clone> <scoop-gostman clone>"
+            echo "bash scripts/update-package-repos.sh $VERSION <homebrew-tap clone> <scoop-gostman clone> <SHA256SUMS file>"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
           echo "::error::The Homebrew tap and Scoop bucket were not updated for v$VERSION. The release itself is published."
@@ -522,7 +530,7 @@ jobs:
 
   winget:
     needs: [plan, release]
-    if: needs.plan.outputs.publish == 'true'
+    if: needs.plan.outputs.publish == 'true' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}

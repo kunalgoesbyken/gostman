@@ -302,7 +302,7 @@ func (g *generator) mutations(schema map[string]any, depth int) []mutation {
 	}
 	var found []mutation
 	if values := jsonvalue.AsList(schema["enum"]); len(values) > 0 {
-		found = append(found, mutation{"value outside the enum", "invalid", "__not_in_enum__"})
+		found = append(found, mutation{"value outside the enum", Invalid, "__not_in_enum__"})
 	}
 	switch kindOf(schema) {
 	case "integer", "number":
@@ -320,61 +320,61 @@ func (g *generator) mutations(schema map[string]any, depth int) []mutation {
 func typeMutations(schema map[string]any) []mutation {
 	var found []mutation
 	if schema["nullable"] != true {
-		found = append(found, mutation{"null", "invalid", nil})
+		found = append(found, mutation{"null", Invalid, nil})
 	}
 	wrong := map[string]any{"string": 12345, "integer": "not a number", "number": "not a number", "boolean": "maybe", "array": "not an array", "object": []any{}}
 	if value, ok := wrong[kindOf(schema)]; ok {
-		found = append(found, mutation{"wrong type", "invalid", value})
+		found = append(found, mutation{"wrong type", Invalid, value})
 	}
 	return found
 }
 
 func textMutations(schema map[string]any) []mutation {
 	found := []mutation{
-		{"empty string", "boundary", ""},
-		{"very long string", "boundary", strings.Repeat("a", longText)},
-		{"unicode string", "boundary", "\u202e☃\U0001F600\u0000"},
+		{"empty string", Boundary, ""},
+		{"very long string", Boundary, strings.Repeat("a", longText)},
+		{"unicode string", Boundary, "\u202e☃\U0001F600\u0000"},
 	}
 	if least, ok := number(schema["minLength"]); ok && least > 0 && least <= maxTextLength {
-		found = append(found, mutation{"minLength", "boundary", padded("", int(least), int(least))})
-		found = append(found, mutation{"below minLength", "invalid", padded("", int(least)-1, int(least)-1)})
+		found = append(found, mutation{"minLength", Boundary, padded("", int(least), int(least))})
+		found = append(found, mutation{"below minLength", Invalid, padded("", int(least)-1, int(least)-1)})
 	}
 	if most, ok := number(schema["maxLength"]); ok && most >= 0 && most < maxTextLength {
-		found = append(found, mutation{"maxLength", "boundary", padded("", int(most), int(most))})
-		found = append(found, mutation{"above maxLength", "invalid", padded("", int(most)+1, int(most)+1)})
+		found = append(found, mutation{"maxLength", Boundary, padded("", int(most), int(most))})
+		found = append(found, mutation{"above maxLength", Invalid, padded("", int(most)+1, int(most)+1)})
 	}
 	if format := jsonvalue.AsString(schema["format"]); sampleFormats[format] != "" {
-		found = append(found, mutation{"malformed " + format, "invalid", "not-a-" + format})
+		found = append(found, mutation{"malformed " + format, Invalid, "not-a-" + format})
 	}
 	return found
 }
 
 func numberMutations(schema map[string]any) []mutation {
 	found := []mutation{
-		{"zero", "boundary", 0},
-		{"negative one", "boundary", -1},
-		{"int32 maximum", "boundary", math.MaxInt32},
-		{"int64 maximum", "boundary", int64(math.MaxInt64)},
+		{"zero", Boundary, 0},
+		{"negative one", Boundary, -1},
+		{"int32 maximum", Boundary, math.MaxInt32},
+		{"int64 maximum", Boundary, int64(math.MaxInt64)},
 	}
 	if low, ok := number(schema["minimum"]); ok {
-		found = append(found, mutation{"minimum", "boundary", low}, mutation{"below minimum", "invalid", low - step(kindOf(schema) == "integer")})
+		found = append(found, mutation{"minimum", Boundary, low}, mutation{"below minimum", Invalid, low - step(kindOf(schema) == "integer")})
 	}
 	if high, ok := number(schema["maximum"]); ok {
-		found = append(found, mutation{"maximum", "boundary", high}, mutation{"above maximum", "invalid", high + step(kindOf(schema) == "integer")})
+		found = append(found, mutation{"maximum", Boundary, high}, mutation{"above maximum", Invalid, high + step(kindOf(schema) == "integer")})
 	}
 	if kindOf(schema) == "integer" {
-		found = append(found, mutation{"fraction for an integer", "invalid", 1.5})
+		found = append(found, mutation{"fraction for an integer", Invalid, 1.5})
 	}
 	return found
 }
 
 func (g *generator) arrayMutations(schema map[string]any, depth int) []mutation {
-	found := []mutation{{"empty array", "boundary", []any{}}}
+	found := []mutation{{"empty array", Boundary, []any{}}}
 	if least, ok := number(schema["minItems"]); ok && least >= 1 && least <= maxItems {
-		found = append(found, mutation{"below minItems", "invalid", make([]any, int(least)-1)})
+		found = append(found, mutation{"below minItems", Invalid, make([]any, int(least)-1)})
 	}
 	if most, ok := number(schema["maxItems"]); ok && most >= 0 && most < maxItems {
-		found = append(found, mutation{"above maxItems", "invalid", slices.Repeat([]any{g.valid(jsonvalue.AsMap(schema["items"]), depth+1)}, int(most)+1)})
+		found = append(found, mutation{"above maxItems", Invalid, slices.Repeat([]any{g.valid(jsonvalue.AsMap(schema["items"]), depth+1)}, int(most)+1)})
 	}
 	for _, inner := range g.mutations(jsonvalue.AsMap(schema["items"]), depth+1) {
 		found = append(found, mutation{"item: " + inner.label, inner.kind, []any{inner.value}})
@@ -392,10 +392,10 @@ func (g *generator) objectMutations(schema map[string]any, depth int) []mutation
 		}
 	}
 	for _, name := range jsonvalue.AsList(schema["required"]) {
-		found = append(found, mutation{"missing " + jsonvalue.AsString(name), "invalid", without(base, jsonvalue.AsString(name))})
+		found = append(found, mutation{"missing " + jsonvalue.AsString(name), Invalid, without(base, jsonvalue.AsString(name))})
 	}
 	if schema["additionalProperties"] == false {
-		found = append(found, mutation{"unexpected property", "invalid", with(base, "__unexpected", 1)})
+		found = append(found, mutation{"unexpected property", Invalid, with(base, "__unexpected", 1)})
 	}
 	return found
 }

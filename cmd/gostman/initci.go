@@ -16,9 +16,16 @@ import (
 const (
 	ciFilePerm   = 0o644
 	ciFolderPerm = 0o755
-	releaseURL   = versioncheck.LatestDownload + "gostman-cli-linux-amd64.tar.gz"
-	installSteps = "curl -fsSL -o gostman.tar.gz " + releaseURL + " && tar -xzf gostman.tar.gz"
+	installerURL = "https://gostman.com/install.sh"
+	installSteps = "curl -fsSL -o install.sh " + installerURL + " && %[2]sGOSTMAN_INSTALL_DIR=. sh install.sh"
 )
+
+func installerPin() string {
+	if release := currentVersion(); versioncheck.Valid(release) {
+		return "GOSTMAN_VERSION=" + release + " "
+	}
+	return ""
+}
 
 type ciTemplate struct {
 	path string
@@ -54,7 +61,7 @@ jobs:
 	"gitlab": {".gitlab-ci.yml", `gostman:
   image: alpine:3.20
   before_script:
-    - apk add --no-cache curl
+    - apk add --no-cache curl openssl
     - ` + installSteps + `
   script:
     - ./gostman run %[1]s --redact --strict --reporter junit --output report.xml
@@ -109,7 +116,7 @@ pipelines:
     - step:
         name: Gostman
         script:
-          - apk add --no-cache curl
+          - apk add --no-cache curl openssl
           - ` + installSteps + `
           - ./gostman run %[1]s --redact --strict --reporter junit --output test-results/report.xml
 `},
@@ -158,7 +165,7 @@ func writeCI(provider, workspaceRoot string, stdout io.Writer) error {
 		return err
 	}
 	defer file.Close()
-	if _, err := fmt.Fprintf(file, template.text, filepath.ToSlash(relative)); err != nil {
+	if _, err := fmt.Fprintf(file, template.text, filepath.ToSlash(relative), installerPin()); err != nil {
 		return err
 	}
 	fmt.Fprintf(stdout, "Wrote %s, which runs %s on every push with --strict (it fails on undefined variables, error statuses without checks and an empty run) and with secret values hidden in its output. Set secrets as CI variables and pass them with --var-from-env.\n", template.path, filepath.ToSlash(relative))

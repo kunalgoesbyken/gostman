@@ -11,10 +11,10 @@ import (
 	"strings"
 	"time"
 
-	handler "github.com/kunalgoesbyken/gostman/api"
 	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/loopback"
 	"github.com/kunalgoesbyken/gostman/siteheaders"
+	"github.com/kunalgoesbyken/gostman/webapi"
 )
 
 const (
@@ -172,14 +172,14 @@ func (s site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 func newServeHandler(files site, policy engine.Policy) http.Handler {
 	mux := http.NewServeMux()
-	mux.Handle(handler.ProxyPath, handler.NewHandler(policy))
+	mux.Handle(webapi.ProxyPath, webapi.NewHandler(policy))
 	mux.Handle(apiPrefix, http.NotFoundHandler())
 	mux.Handle("/", files)
 	return mux
 }
 
 func proxyPolicy(allowPrivate bool) engine.Policy {
-	policy := handler.Policy
+	policy := webapi.Policy
 	policy.BlockPrivate = !allowPrivate
 	return policy
 }
