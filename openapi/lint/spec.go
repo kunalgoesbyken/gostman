@@ -61,7 +61,7 @@ func (s *Spec) detectVersion() error {
 func (s *Spec) readOperations() {
 	paths := jsonvalue.AsMap(s.Root["paths"])
 	for path := range paths {
-		if !strings.HasPrefix(path, "x-") {
+		if !openapi.IsExtension(path) {
 			s.Paths = append(s.Paths, path)
 		}
 	}

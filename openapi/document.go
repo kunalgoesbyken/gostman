@@ -197,7 +197,7 @@ func (d *Document) readOperations(root map[string]any) error {
 		seenTags[tag.Name] = true
 	}
 	for _, path := range jsonvalue.SortedKeys(paths) {
-		if strings.HasPrefix(path, "x-") {
+		if IsExtension(path) {
 			continue
 		}
 		item, itemDoc, _ := d.l.resolved(d.l.root(paths[path]))

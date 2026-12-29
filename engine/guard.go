@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net"
 	"net/netip"
+	"strings"
 	"syscall"
 	"time"
 
@@ -79,6 +80,20 @@ func (r Response) blockedMessage() *locales.Message {
 		return nil
 	}
 	return r.Localized
+}
+
+func PrivateAddresses(ctx context.Context, host string) (private, total int) {
+	addresses, err := net.DefaultResolver.LookupNetIP(ctx, "ip", strings.Trim(host, "[]"))
+	if err != nil {
+		return 0, 0
+	}
+	for _, address := range addresses {
+		total++
+		if isBlockedIP(net.IP(address.Unmap().AsSlice())) {
+			private++
+		}
+	}
+	return private, total
 }
 
 func IsBlockedAddress(err error) bool {

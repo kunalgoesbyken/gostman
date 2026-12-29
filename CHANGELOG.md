@@ -33,6 +33,12 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - AWS Signature V4 now signs a repeated x-amz header the way it is sent.
 - Cancelling a request that is waiting on a Kerberos server now stops it at once.
 - A JSON body with a comment and old Mac (carriage return only) line endings is no longer cut short.
+- Comparing two API specs now follows references to other files and addresses, so a change inside a linked schema, path or parameter file is reported instead of silently missing.
+- Spec comparison now reports changes inside oneOf and anyOf members (ignoring their order), extra property rules, exclusive limits, formats, security scopes and security scheme settings.
+- Comparing two big specs no longer wastes its work on parts that did not change, so large specs such as Stripe or Kubernetes no longer come back marked incomplete when nothing changed.
+- Whole numbers in JSON and YAML specs now compare and appear in generated examples the same way, including numbers above 2^53.
+- A spec opened from a public address can no longer make Gostman fetch private or local addresses through its references. Specs opened from a local address, a file or pasted text work as before.
+- Swagger 2 and OpenAPI 3.1 files written as `swagger: 2.0` or `openapi: 3.1` without quotes now open, 3.1 references keep their sibling keywords, generated examples respect exclusive limits, and Swagger 2 content types fall back the same way everywhere.
 
 ### Changed
 

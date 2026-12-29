@@ -284,10 +284,7 @@ func (d *Document) requestBody(o *Operation, params []param) bodyResult {
 }
 
 func (d *Document) requestBody2(o *Operation, params []param) bodyResult {
-	consumes := stringList(d.l.child(o.op, "consumes").v)
-	if len(consumes) == 0 {
-		consumes = stringList(d.l.main.root["consumes"])
-	}
+	consumes := d.consumes(o)
 	var form []param
 	for _, p := range params {
 		switch p.in {
@@ -624,11 +621,7 @@ func (d *Document) exampleFor(o *Operation, response map[string]any, doc *docCtx
 }
 
 func (d *Document) exampleFor2(o *Operation, response map[string]any, doc *docCtx, status int, label string) []Example {
-	produces := stringList(d.l.child(o.op, "produces").v)
-	if len(produces) == 0 {
-		produces = stringList(d.l.main.root["produces"])
-	}
-	contentType := pickAmong(produces, "application/json")
+	contentType := pickAmong(d.produces(o), "application/json")
 	if given := jsonvalue.AsMap(response["examples"]); len(given) > 0 {
 		key := contentType
 		if _, ok := given[key]; !ok {

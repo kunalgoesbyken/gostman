@@ -66,7 +66,6 @@
     "schemeAdded": "schemă de securitate adăugată",
     "formatChanged": "formatul s-a schimbat din {{old}} în {{new}}",
     "patternChanged": "modelul s-a schimbat",
-    "compositionChanged": "{{keyword}} are {{count}} opțiuni, avea {{was}}",
     "typeWidened": "tipul a fost extins la {{types}}",
     "typeNarrowed": "tipul a fost restrâns la {{types}}",
     "typeChanged": "tipul s-a schimbat din {{old}} în {{new}}",
