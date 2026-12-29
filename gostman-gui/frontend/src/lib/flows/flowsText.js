@@ -101,6 +101,14 @@ const text = messages('flows', english, (t) => {
     flowView: {
       cli: (name) => `gostman flow run ${shellWord(name)}`,
     },
+    flowScript: {
+      endlessJumps: (name, target, sent, planned, limit) => t('flowScript.endlessJumps', { name, target, sent, planned, limit }),
+      notParallel: (target) => t('flowScript.notParallel', { target }),
+      unknown: (target) => t('flowScript.unknown', { target }),
+      passedByJump: (name, target) => t('flowScript.passedByJump', { name, target }),
+      passedByStop: (name) => t('flowScript.passedByStop', { name }),
+      passedByEnd: (name, iteration) => (iteration > 0 ? t('flowScript.passedByEnd', { name, iteration }) : t('flowScript.passedByStop', { name })),
+    },
   }
 })
 

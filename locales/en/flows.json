@@ -575,6 +575,12 @@
   },
   "flowScript": {
     "skipped": "Skipped by a script.",
-    "stopped": "Not sent because a script stopped the run."
+    "stopped": "Not sent because a script stopped the run.",
+    "endlessJumps": "The script in \"{{name}}\" kept continuing the run with \"{{target}}\", so the run was stopped after {{sent}} requests. A pass may send at most {{limit}} more requests than the {{planned}} it holds; give the loop a way to end, such as a retry count.",
+    "notParallel": "The script asked to continue with \"{{target}}\", but requests run in parallel so the order cannot be changed.",
+    "unknown": "The script asked to continue with \"{{target}}\", but no request in this run has that name.",
+    "passedByJump": "Not run because a script in \"{{name}}\" continued the run with \"{{target}}\".",
+    "passedByStop": "Not run because a script in \"{{name}}\" stopped the run.",
+    "passedByEnd": "Not run because a script in \"{{name}}\" ended iteration {{iteration}}."
   }
 }

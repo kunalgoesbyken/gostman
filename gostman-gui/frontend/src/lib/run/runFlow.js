@@ -1,15 +1,14 @@
 import { FLOW_END, FLOW_NEXT, FLOW_STOP } from '../scripting/flow'
 import { MAX_FLOW_STEPS } from '../scripting/limits'
+import { FLOW_SCRIPT_TEXT } from '../flows/flowsText'
 
-const ENDLESS_JUMPS = (name, target, sent, planned) => (
-  `The script in "${name}" kept continuing the run with "${target}", so the run was stopped after ${sent} requests. A pass may send at most ${MAX_FLOW_STEPS} more requests than the ${planned} it holds; give the loop a way to end, such as a retry count.`
-)
-const NOT_PARALLEL = (target) => `The script asked to continue with "${target}", but requests run in parallel so the order cannot be changed.`
-const UNKNOWN = (target) => `The script asked to continue with "${target}", but no request in this run has that name.`
+const ENDLESS_JUMPS = (name, target, sent, planned) => FLOW_SCRIPT_TEXT.endlessJumps(name, target, sent, planned, MAX_FLOW_STEPS)
+const NOT_PARALLEL = (target) => FLOW_SCRIPT_TEXT.notParallel(target)
+const UNKNOWN = (target) => FLOW_SCRIPT_TEXT.unknown(target)
 
-const passedByJump = (name, target) => `Not run because a script in "${name}" continued the run with "${target}".`
-const passedByStop = (name) => `Not run because a script in "${name}" stopped the run.`
-const passedByEnd = (name, iteration) => (iteration > 0 ? `Not run because a script in "${name}" ended iteration ${iteration}.` : passedByStop(name))
+const passedByJump = (name, target) => FLOW_SCRIPT_TEXT.passedByJump(name, target)
+const passedByStop = (name) => FLOW_SCRIPT_TEXT.passedByStop(name)
+const passedByEnd = (name, iteration) => FLOW_SCRIPT_TEXT.passedByEnd(name, iteration)
 
 const matches = (target) => (request) => request.name === target || request.id === target
 
