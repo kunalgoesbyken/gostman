@@ -20,7 +20,8 @@ import { VIEW_FULL, VIEW_VARIABLES, viewOf } from "../../lib/request/requestView
 import { VARS_PANEL } from "../../lib/request/requestSections"
 import { formValueEntry } from "../../lib/variables/variablesForm"
 import { isSocketURL } from "../../lib/realtime/socketUrl"
-import { isSocketAddress, selectSession, useSocketStore } from "../../lib/realtime/socketSessions"
+import { SOCKET_IDLE, isSocketAddress, selectSession, useSocketStore } from "../../lib/realtime/socketSessions"
+import { STREAM_IDLE, selectGrpcStream, useGrpcStreamStore } from "../../lib/grpc/grpcSessions"
 import { APP_TEXT } from "../../lib/appText"
 import { lazyNamed } from "../../lib/shell/lazyNamed"
 
@@ -46,6 +47,8 @@ export function ActiveTabPane({ backend, actions }) {
   const activeRequest = activeTab.request
   const isSocket = useMemo(() => isSocketAddress(activeRequest.url, variables), [activeRequest.url, variables])
   const socketStatus = useSocketStore((state) => selectSession(activeTab.id)(state).status)
+  const streamStatus = useGrpcStreamStore((state) => selectGrpcStream(activeTab.id)(state).status)
+  const hasOpenSession = (isSocket && socketStatus !== SOCKET_IDLE) || streamStatus !== STREAM_IDLE
   const isLoading = activeTab.pendingId !== null
   const isFlow = isFlowTab(activeTab)
   const isSpec = isSpecTab(activeTab)
@@ -85,7 +88,8 @@ export function ActiveTabPane({ backend, actions }) {
       <RequestBar
         activeRequest={activeRequest}
         {...fieldHandlers}
-        onUpdateRequest={updateActiveRequest}
+        onProtocolChange={actions.chooseProtocol}
+        canSendRawSockets={actions.canSendRawSockets}
         onSend={actions.send}
         view={view}
         onViewChange={canSwitchView ? changeView : null}
@@ -96,6 +100,7 @@ export function ActiveTabPane({ backend, actions }) {
         onPasteCurl={actions.pasteCurl}
         onDisconnect={disconnectSocket}
         socketStatus={isSocket ? socketStatus : null}
+        hasOpenSession={hasOpenSession}
         loading={isLoading}
       />
       <LastChangeLine git={actions.storage?.git} kind={TARGET_REQUEST} id={activeRequest.id} className="border-b border-border px-3 py-1" />

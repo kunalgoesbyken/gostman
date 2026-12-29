@@ -11,7 +11,8 @@ import { useFittingText } from "../../hooks/useFittingText"
 import { useShortcutLabel } from "../../hooks/useShortcuts"
 import { LOAD_TEST_TEXT } from "../../lib/run/loadTestText"
 import { shownMethod } from "../../lib/request/methodLabel"
-import { PLAIN_METHODS, REQUEST_PROTOCOLS, hasMethodChoice, protocolIdOf, protocolUpdates } from "../../lib/request/requestProtocols"
+import { nameOnFirstSave } from "../../lib/request/requestName"
+import { PLAIN_METHODS, REQUEST_PROTOCOLS, hasMethodChoice, protocolIdOf } from "../../lib/request/requestProtocols"
 import { REQUEST_BAR_TEXT as TEXT } from "../../lib/request/requestBarText"
 import { hintWithShortcut } from "../../lib/shell/shortcuts"
 import { SOCKET_IDLE } from "../../lib/realtime/socketSessions"
@@ -85,7 +86,8 @@ function ViewSwitch({ view, onChange }) {
 export const RequestBar = memo(function RequestBar({
   activeRequest,
   onMethodChange,
-  onUpdateRequest,
+  onProtocolChange,
+  canSendRawSockets,
   onUrlChange,
   onNameChange,
   onSend,
@@ -96,6 +98,7 @@ export const RequestBar = memo(function RequestBar({
   onPasteCurl,
   onDisconnect,
   socketStatus,
+  hasOpenSession,
   loading,
   view,
   onViewChange,
@@ -103,10 +106,12 @@ export const RequestBar = memo(function RequestBar({
   const isSocket = socketStatus !== null
   const method = shownMethod(activeRequest, isSocket)
   const protocolId = protocolIdOf(activeRequest, isSocket)
+  const draftName = nameOnFirstSave(activeRequest)
+  const typedName = draftName === activeRequest.name ? activeRequest.name : ""
   const [detected, markPicked] = useDetectedProtocol(activeRequest.id, protocolId)
   const chooseProtocol = (id) => {
     markPicked()
-    onUpdateRequest(protocolUpdates(id, activeRequest))
+    onProtocolChange(id)
   }
   const urlRef = useRef(null)
   const urlPlaceholder = useFittingText(urlRef, TEXT.methodPlaceholders[method] || TEXT.urlPlaceholders)
@@ -146,7 +151,7 @@ export const RequestBar = memo(function RequestBar({
   if (isVariablesView) {
     return (
       <div data-pane="address" className="flex shrink-0 items-center gap-2 border-b border-border px-3 py-2">
-        <h2 title={activeRequest.name} className="min-w-0 flex-1 truncate px-2 text-sm font-medium">{activeRequest.name || TEXT.untitled}</h2>
+        <h2 title={draftName} className="min-w-0 flex-1 truncate px-2 text-sm font-medium">{draftName || TEXT.untitled}</h2>
         {sendButton}
         <ViewSwitch view={view} onChange={onViewChange} />
       </div>
@@ -157,9 +162,9 @@ export const RequestBar = memo(function RequestBar({
     <div data-pane="address" className="flex shrink-0 flex-col gap-2 border-b border-border px-3 py-2">
       <div className="flex items-center gap-2">
         <Input
-          placeholder={TEXT.untitled}
-          value={activeRequest.name}
-          title={activeRequest.name}
+          placeholder={draftName || TEXT.untitled}
+          value={typedName}
+          title={draftName}
           onChange={(event) => onNameChange(event.target.value)}
           aria-label={TEXT.name}
           className={`-ms-2 flex-1 border-0 text-sm font-medium ${HOVER_FILL} focus:bg-transparent focus:ring-1 focus:ring-inset focus:ring-border`}
@@ -174,12 +179,12 @@ export const RequestBar = memo(function RequestBar({
             value={protocolId}
             onChange={(event) => chooseProtocol(event.target.value)}
             aria-label={TEXT.protocol}
-            disabled={socketStatus !== null && socketStatus !== SOCKET_IDLE}
+            disabled={hasOpenSession}
             controlSize="md"
             className="w-24 [@container_address_(min-width:46rem)]:w-36"
           >
             {REQUEST_PROTOCOLS.map((protocol) => (
-              <option key={protocol.id} value={protocol.id}>{TEXT.protocols[protocol.id]}</option>
+              <option key={protocol.id} value={protocol.id}>{protocol.sendsRawSockets && !canSendRawSockets ? TEXT.desktopOnly(TEXT.protocols[protocol.id]) : TEXT.protocols[protocol.id]}</option>
             ))}
           </Select>
 

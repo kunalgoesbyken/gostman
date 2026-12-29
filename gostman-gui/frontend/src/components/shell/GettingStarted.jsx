@@ -15,6 +15,7 @@ import { docPath, docSlug } from "../../docs/manifest"
 import { useAppStore } from "../../store/appStore"
 import { isRtl } from "../../lib/shell/direction"
 import { usePopoverDismiss } from "../../hooks/usePopoverDismiss"
+import { useTourState } from "../../hooks/useTourState"
 import { wrapTab } from "../../hooks/useFocusTrap"
 import "../variables/variables.css"
 import { TEXT_LINK } from "../ui/interactive"
@@ -220,11 +221,12 @@ export function GettingStartedButton({ onBegin }) {
   const isDismissed = useAppStore((s) => s.welcomeDismissed)
   const hideWelcome = useAppStore((s) => s.hideWelcome)
   const progress = useOnboardingProgress(hydrated && !isDismissed)
+  const { isShown: isTourShown } = useTourState()
   const [anchor, setAnchor] = useState(null)
   const buttonRef = useRef(null)
   const close = useCallback(() => setAnchor(null), [])
 
-  if (!hydrated || isDismissed || progress.isComplete) return null
+  if (!hydrated || isDismissed || progress.isComplete || isTourShown) return null
 
   const toggle = () => setAnchor(anchor ? null : buttonRef.current.getBoundingClientRect())
   const begin = (id) => {

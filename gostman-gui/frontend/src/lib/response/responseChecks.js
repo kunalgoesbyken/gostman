@@ -6,6 +6,7 @@ import { isBinaryExample, parseExamples, servedByDefault } from '../request/exam
 import { bodySnapshot, headersSnapshot } from '../storage/snapshot'
 import { BLANK_ASSERTION, SCHEMA_OPERATOR, SNAPSHOT_OPERATOR, isKnownAssertion, withAddedAssertions } from '../scripting/assertions'
 import { responseSubject } from '../scripting/subjects'
+import { tabTitle } from '../tabs/tabDisplay'
 import { selectActiveTab, useAppStore } from '../../store/appStore'
 
 const BUDGET_STEP_MS = 100
@@ -52,5 +53,5 @@ export function addChecks(additions) {
   const tab = selectActiveTab(store())
   if (!tab || additions.length === 0) return
   store().updateActiveRequest({ assertions: withAddedAssertions(tab.request.assertions, additions) })
-  store().showNotice(RESPONSE_CHECKS_TEXT.added(additions.length, tab.request.name))
+  store().showNotice(RESPONSE_CHECKS_TEXT.added(additions.length, tabTitle(tab)))
 }

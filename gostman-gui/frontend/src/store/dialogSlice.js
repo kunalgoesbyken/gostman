@@ -12,7 +12,7 @@ const CLOSED_VARIABLE_PROMPT = { isOpen: false, names: [], defaults: {}, details
 const CLOSED_PROMPT = { isOpen: false, title: '', message: '', placeholder: '', defaultValue: '', confirmText: '', onConfirm: null }
 const CLOSED_DELETE_DATA = { isOpen: false, onDelete: null }
 
-export const createDialogSlice = (set, get, seenVersion) => ({
+const CLOSED_DIALOGS = {
   environmentDialogOpen: false,
   pendingVariable: '',
   variablePrompt: CLOSED_VARIABLE_PROMPT,
@@ -22,15 +22,11 @@ export const createDialogSlice = (set, get, seenVersion) => ({
   exploreFocus: '',
   exploreQuery: '',
   whatsNewOpen: false,
-  seenVersion,
   codeDialogOpen: false,
   codeSnippets: null,
   sentCodeSnippets: null,
   importDialogOpen: false,
-  importDialogTab: IMPORT_TAB,
-  importDialogFolderId: '',
   commandPaletteOpen: false,
-  commandPaletteMode: 'commands',
   shortcutsDialogOpen: false,
   preferencesDialogOpen: false,
   cookiesDialogOpen: false,
@@ -45,6 +41,19 @@ export const createDialogSlice = (set, get, seenVersion) => ({
   confirmDialog: CLOSED_CONFIRM,
   promptDialog: CLOSED_PROMPT,
   deleteDataDialog: CLOSED_DELETE_DATA,
+}
+
+export const createDialogSlice = (set, get, seenVersion) => ({
+  ...CLOSED_DIALOGS,
+  seenVersion,
+  importDialogTab: IMPORT_TAB,
+  importDialogFolderId: '',
+  commandPaletteMode: 'commands',
+
+  closeDialogs: () => {
+    get().variablePrompt.resolve?.(null)
+    set(CLOSED_DIALOGS)
+  },
 
   setWorkspaceMenuOpen: (workspaceMenuOpen) => set({ workspaceMenuOpen, commandPaletteOpen: false }),
   openAbout: () => set({ aboutOpen: true, commandPaletteOpen: false }),

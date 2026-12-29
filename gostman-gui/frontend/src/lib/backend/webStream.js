@@ -1,6 +1,6 @@
 import { failureResponse } from '../response/response'
 import { WEB_BACKEND_TEXT } from './webBackendText'
-import { NETWORK_ERROR } from '../response/responseError'
+import { CANCELLED_ERROR, NETWORK_ERROR } from '../response/responseError'
 import { failureKind, isTooLarge, reach, statusError } from './relayFetch'
 import {
   END_CANCELLED, END_FAILED, MESSAGE_END, MESSAGE_OPEN, MESSAGE_RESPONSE, SSE_PROTOCOL,
@@ -37,7 +37,7 @@ function endOutcome(state, aborted, detail, kind = NETWORK_ERROR) {
   if (state.opened) {
     return { ended, response: { ...state.opened, protocol: SSE_PROTOCOL, durationMs: Date.now() - state.started } }
   }
-  return { ended, response: aborted ? failureResponse(END_CANCELLED, WEB_BACKEND_TEXT.cancelled) : failureResponse(kind, detail) }
+  return { ended, response: aborted ? failureResponse(CANCELLED_ERROR, WEB_BACKEND_TEXT.cancelled) : failureResponse(kind, detail) }
 }
 
 export async function readLive(url, payload, live, signal) {
@@ -57,7 +57,7 @@ export async function readLive(url, payload, live, signal) {
     if (!answer.ok) throw statusError(answer.status)
     await readMessages(answer.body, live.apply, track)
   } catch (error) {
-    if (signal.aborted) return live.cutOff(END_CANCELLED) ?? failureResponse(END_CANCELLED, WEB_BACKEND_TEXT.cancelled)
+    if (signal.aborted) return live.cutOff(END_CANCELLED) ?? failureResponse(CANCELLED_ERROR, WEB_BACKEND_TEXT.cancelled)
     return live.cutOff(CLOSED) ?? failureResponse(failureKind(error), error.message)
   }
   return final ?? live.cutOff(CLOSED) ?? failureResponse(NETWORK_ERROR, WEB_BACKEND_TEXT.streamCutOff)

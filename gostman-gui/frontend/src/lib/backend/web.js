@@ -13,7 +13,7 @@ import { toMcpCall, toMcpTarget } from '../mcp/mcp'
 import { withPreferredTimeout } from '../appearance/preferences'
 import { compactRequest, toEngineRequest } from '../request/request'
 import { failureResponse } from '../response/response'
-import { resultFailure } from '../response/responseError'
+import { CANCELLED_ERROR, resultFailure } from '../response/responseError'
 import { DATA_TEXT } from '../dataText'
 import { PRIVACY_TEXT } from '../privacyText'
 import { RelayError, currentRelay } from '../storage/relay'
@@ -275,7 +275,7 @@ async function exchange(query, id, payload) {
   try {
     return await postJSON(query, payload, controller.signal)
   } catch (error) {
-    if (controller.signal.aborted) return failureResponse('cancelled', WEB_BACKEND_TEXT.cancelled)
+    if (controller.signal.aborted) return failureResponse(CANCELLED_ERROR, WEB_BACKEND_TEXT.cancelled)
     return failureResponse(failureKind(error), error.message)
   } finally {
     inFlight.delete(id)

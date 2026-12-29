@@ -1,10 +1,10 @@
-import { AlertTriangle } from "lucide-react"
+import { AlertTriangle, Ban } from "lucide-react"
 import { AiButton } from "../../ai/AiButton"
 import { Badge } from "../../ui/badge"
 import { Button } from "../../ui/button"
 import { EmptyState } from "../../ui/emptyState"
 import { asSentence, lookup } from "../../../lib/dataUtils"
-import { NETWORK_ERROR, RELAY_ERROR, SIGN_IN_ERROR, TIMEOUT_ERROR, UNAVAILABLE_ERROR, errorBodyOf, errorHint, isBlocked, isCappedTimeout, isCertificateFailure, unavailableBody } from "../../../lib/response/responseError"
+import { CANCELLED_ERROR, NETWORK_ERROR, RELAY_ERROR, SIGN_IN_ERROR, TIMEOUT_ERROR, UNAVAILABLE_ERROR, errorBodyOf, errorHint, isBlocked, isCappedTimeout, isCertificateFailure, unavailableBody } from "../../../lib/response/responseError"
 import { maxAttachmentBytes } from "../../../lib/request/attachments"
 import { OpenAuthButton } from "../../auth/OpenAuthButton"
 import { BlockedActions, DesktopAppLink, RelayActions, SettingsAction } from "../ErrorActions"
@@ -16,6 +16,12 @@ import { SimulationMarker } from "../../conditions/SimulationMarker"
 import { ProxyMarker } from "../../proxy/ProxySummary"
 import { WORKSPACE_TEXT } from "../../../lib/storage/workspaceText"
 import { ERROR_TITLES, RESTRICTED_ERROR, statusVariant } from "../../../lib/response/response"
+import { EXECUTION_TEXT } from "../../../lib/run/executionText"
+import { WEB_BACKEND_TEXT } from "../../../lib/backend/webBackendText"
+
+const PLAIN_CANCEL_CODE = 'engineMessages.failure.cancelled'
+
+const isPlainCancel = (failure) => failure.localized?.code === PLAIN_CANCEL_CODE || [WEB_BACKEND_TEXT.cancelled, EXECUTION_TEXT.cancelled].includes(failure.body)
 
 const DURATION_VISIBILITY = 'hidden [@container_response-panel_(min-width:28rem)]:inline'
 const SIZE_VISIBILITY = 'hidden [@container_response-panel_(min-width:32rem)]:inline'
@@ -46,6 +52,17 @@ const errorDescription = (response) => {
 
 export function ErrorBody({ response, tabId, onExplain, onTrust, onRetry }) {
   const title = lookup(ERROR_TITLES, response.error) || RESPONSE_TEXT.requestFailed
+  if (response.error === CANCELLED_ERROR) {
+    return (
+      <EmptyState
+        icon={Ban}
+        title={title}
+        description={isPlainCancel(response) ? undefined : errorDescription(response)}
+        className="whitespace-pre-line"
+        action={onRetry && <Button size="sm" onClick={() => onRetry()}>{RESPONSE_TEXT.retry}</Button>}
+      />
+    )
+  }
   return <EmptyState icon={AlertTriangle} title={title} description={errorDescription(response)} className="whitespace-pre-line" action={<ErrorAction response={response} tabId={tabId} onExplain={onExplain} onTrust={onTrust} onRetry={onRetry} />} />
 }
 
@@ -54,7 +71,7 @@ export function StatusSummary({ response }) {
     const label = response.error === RESTRICTED_ERROR ? RESPONSE_TEXT.error : lookup(ERROR_TITLES, response.error) || RESPONSE_TEXT.error
     return (
       <>
-        <Badge variant="serverError">{label}</Badge>
+        <Badge variant={response.error === CANCELLED_ERROR ? "default" : "serverError"}>{label}</Badge>
         <SimulationMarker response={response} />
       </>
     )

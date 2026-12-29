@@ -47,7 +47,7 @@ export function ViewActions({ historyCount, isHistoryOpen, onOpenHistory, search
           icon={Filter}
           aria-pressed={filter.isShown || filter.path !== ''}
           onClick={filter.toggle}
-          className="hidden [@media(max-height:700px)]:inline-flex"
+          className="hidden max-sm:inline-flex [@media(max-height:700px)]:inline-flex"
         />
       )}
       {copyText && <CopyButton text={copyText} />}

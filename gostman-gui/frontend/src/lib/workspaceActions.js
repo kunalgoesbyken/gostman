@@ -44,6 +44,7 @@ import { EXPORT_TAB, SHARE_TAB } from './data/transferTabs'
 export function createWorkspaceActions(backend, appStore) {
   const ctx = createActionContext(backend, appStore)
   const { store, attempt, promptForName, cancelTab } = ctx
+  const hasDesktopEngine = Boolean(backend.network)
 
   ctx.oauth = createOAuthActions(ctx)
   ctx.protocols = createProtocolActions(ctx)
@@ -147,7 +148,8 @@ export function createWorkspaceActions(backend, appStore) {
     discoverEndpoints: oauth.discoverEndpoints,
     cancelToken: oauth.cancelToken,
     oauthCallback: backend.oauthCallback,
-    canConfigureNetwork: Boolean(backend.network),
+    canConfigureNetwork: hasDesktopEngine,
+    canSendRawSockets: hasDesktopEngine,
     testProxy: (proxy, target) => backend.testProxy(proxy, target, ctx.activeVariables()),
     saveSettings: async (settings) => {
       await backend.network.saveSettings(settings)
@@ -166,6 +168,7 @@ export function createWorkspaceActions(backend, appStore) {
     downloadRunReport: running.downloadRunReport,
     scheduleRun: running.scheduleRun,
     runCoverage: running.runCoverage,
+    chooseProtocol: protocols.chooseProtocol,
     loadSchema: protocols.loadSchema,
     loadGrpcSchema: protocols.loadGrpcSchema,
     loadMcpCatalog: protocols.loadMcpCatalog,

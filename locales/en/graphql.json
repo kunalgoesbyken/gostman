@@ -2,6 +2,9 @@
   "graphql": {
     "query": "Query",
     "queryLabel": "GraphQL query",
+    "queryPlaceholder": "Write a query here, or use the example.",
+    "useExample": "Use example",
+    "useExampleTitle": "Replace the query with { __typename }, which every GraphQL server answers",
     "variables": "Variables (JSON)",
     "filesVariable": "Variable",
     "filesFile": "File",

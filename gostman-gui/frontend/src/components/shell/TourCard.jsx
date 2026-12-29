@@ -1,34 +1,17 @@
-import { memo, useEffect, useState, useSyncExternalStore } from "react"
+import { memo, useEffect, useState } from "react"
 import { Button } from "../ui/button"
-import { SEND_STEP, TOUR_FINISHED, TOUR_STEP_IDS, endTourReplay, nextTourStep, shownTourStep, tourStepIdsFor, useTourStore } from "../../lib/features/tour"
+import { TOUR_FINISHED, TOUR_STEP_IDS, endTourReplay, nextTourStep, shownTourStep, tourStepIdsFor } from "../../lib/features/tour"
 import { TOUR_TEXT as TEXT } from "../../lib/features/tourText"
-import { updatePreferences, useIsBasicInterface, usePreferences } from "../../lib/appearance/preferences"
+import { updatePreferences } from "../../lib/appearance/preferences"
 import { useShortcutLabel } from "../../hooks/useShortcuts"
-import { useAppStore } from "../../store/appStore"
+import { useTourState } from "../../hooks/useTourState"
 import { EXAMPLE_VARIABLE } from "../../lib/variables/variableExample"
-import { hasOpenDialog, subscribeToWindows } from "../../lib/shell/windowLayers"
 
-const SEND_INDEX = TOUR_STEP_IDS.indexOf(SEND_STEP)
-
-function useTourTrigger() {
-  const hasHistory = useAppStore((s) => s.requestHistory.length > 0)
-  const hasRequests = useAppStore((s) => s.requests.length > 0)
-  const hydrated = useAppStore((s) => s.hydrated)
-  const isWelcomeDismissed = useAppStore((s) => s.welcomeDismissed)
-  return hydrated && !isWelcomeDismissed && (hasHistory || hasRequests)
-}
-
-export const TourCard = memo(function TourCard({ isHidden = false }) {
-  const { tourStep } = usePreferences()
-  const isReplaying = useTourStore((s) => s.isReplaying)
-  const isBasic = useIsBasicInterface()
-  const isTriggered = useTourTrigger()
-  const hasSent = useAppStore((s) => s.requestHistory.length > 0)
+export const TourCard = memo(function TourCard() {
+  const { isShown, isReplaying, isBasic, hasSent, resumeStep } = useTourState()
   const paletteShortcut = useShortcutLabel("commandPalette")
-  const isDialogShown = useSyncExternalStore(subscribeToWindows, hasOpenDialog, () => false)
   const [replayStep, setReplayStep] = useState(0)
-  const step = shownTourStep(isReplaying ? replayStep : Math.max(tourStep, hasSent ? SEND_INDEX + 1 : SEND_INDEX), isBasic)
-  const isShown = !isHidden && !isDialogShown && (isReplaying || (isTriggered && step < TOUR_FINISHED))
+  const step = shownTourStep(isReplaying ? replayStep : resumeStep, isBasic)
 
   const finish = () => {
     updatePreferences({ tourStep: TOUR_FINISHED })

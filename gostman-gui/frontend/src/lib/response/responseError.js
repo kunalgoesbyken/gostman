@@ -9,6 +9,7 @@ export const TIMEOUT_ERROR = 'timeout'
 export const UNAVAILABLE_ERROR = 'unavailable'
 export const RELAY_ERROR = 'relay'
 export const SIGN_IN_ERROR = 'signin'
+export const CANCELLED_ERROR = 'cancelled'
 
 const BLOCKED_NAMESPACE = 'engineMessages.blocked.'
 const TIMEOUT_CAPPED_CODE = 'engineMessages.failure.timeoutCapped'

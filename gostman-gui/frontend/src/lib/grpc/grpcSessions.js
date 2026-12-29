@@ -3,7 +3,7 @@ import { GRPC_STREAM_TEXT as TEXT } from './grpcText'
 import { prepareOutgoing } from '../run/execution'
 import { confirmProtected } from '../run/protectedGuard'
 import { UNRESOLVED_TEXT } from '../response/unresolvedText'
-import { errorBodyOf, messageOf } from '../response/responseError'
+import { CANCELLED_ERROR, errorBodyOf, messageOf } from '../response/responseError'
 import { ENTRY_ERROR, ENTRY_INFO, ENTRY_RECEIVED, ENTRY_SENT, ENTRY_WARNING, createSessionLog, textEntry } from '../realtime/sessionLog'
 import { useAppStore, variableTextFor } from '../../store/appStore'
 import { SECOND_MS } from '../time'
@@ -27,7 +27,6 @@ const REASON_CANCELLED = 'cancelled'
 const REASON_MAX_DURATION = 'maxDuration'
 const REASON_MAX_EVENTS = 'maxEvents'
 const REASON_MAX_BYTES = 'maxBytes'
-const CANCELLED_ERROR = 'cancelled'
 const STATUS_OK = 0
 
 const app = () => useAppStore.getState()

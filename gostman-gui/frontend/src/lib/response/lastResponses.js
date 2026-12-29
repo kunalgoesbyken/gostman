@@ -29,6 +29,13 @@ export function keepLastResponse(requestId, entry) {
 
 export const lastResponseOf = (requestId) => kept.get(requestId) ?? null
 
+export function forgetLastResponse(requestId) {
+  const previous = kept.get(requestId)
+  if (!previous) return
+  characters -= weigh(previous)
+  kept.delete(requestId)
+}
+
 export function forgetLastResponses() {
   kept.clear()
   characters = 0
