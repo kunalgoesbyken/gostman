@@ -436,8 +436,9 @@ func (r *redactor) withPlaceholders(environment workspace.Environment) workspace
 }
 
 func (r *redactor) clear(source, meta string) string {
-	var values map[string]any
-	if strings.TrimSpace(source) == "" || json.Unmarshal([]byte(source), &values) != nil {
+	document, err := decodeJSON(source)
+	values, isObject := document.(map[string]any)
+	if strings.TrimSpace(source) == "" || err != nil || !isObject {
 		return source
 	}
 	marked, unreadable := markedSecretNames(source, meta)

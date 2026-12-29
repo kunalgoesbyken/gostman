@@ -1,5 +1,8 @@
 import TOKEN_FORMATS from '../../../../../redact/token_formats.json'
+import { isPlainObject } from '../dataUtils'
+import { exactEntries, exactObject } from '../json/exactJson'
 import { fallbackText } from '../variables/callNames'
+import { PLACEHOLDER_OPEN, fillPlaceholders, placeholderNames } from '../variables/placeholders'
 import {
   AMBIGUOUS_WORDS,
   CREDENTIAL_NOUNS,
@@ -11,6 +14,7 @@ import {
   nameWords,
 } from './sensitiveNames'
 import { SCHEME_SEPARATOR } from '../webAddress'
+import { byCodePoint } from './goJson'
 
 const SPANNING_REFERENCE = /\{\{(.*?)\}\}/gsu
 const MIN_TOP_LABEL = 2
@@ -18,6 +22,9 @@ const OPAQUE_LENGTH = 16
 const MIXED_LENGTH = 8
 const TOKEN_PREFIXES = TOKEN_FORMATS.flatMap((format) => format.prefixes)
 const FILLED_REFERENCE = '0'
+const MARK_FIELD = 'secret'
+const UNREADABLE_MARKS = { names: new Set(), unreadable: true }
+const NO_MARKS = { names: new Set(), unreadable: false }
 const USER_INFO = /:\/\/[^/?#]*@/u
 const HOST_LABEL = /^[\p{L}\p{Nd}-]+$/u
 
@@ -103,12 +110,57 @@ export const isSecretVariable = (name, value) => {
   return isSensitiveName(name) && isCredentialValue(value)
 }
 
-export const withoutSecretValues = (values) => {
+export function isPlaceholder(value) {
+  const trimmed = value.trim()
+  const names = placeholderNames(trimmed)
+  if (names.length === 0 || !names.every((name) => fallbackText(name) === '')) return false
+  const lead = trimmed.slice(0, trimmed.indexOf(PLACEHOLDER_OPEN))
+  const scheme = lead.trimEnd()
+  return fillPlaceholders(trimmed, () => '').slice(lead.length).trim() === '' && (lead === '' || (scheme !== lead && isCredentialScheme(scheme)))
+}
+
+function markedSecret(entry) {
+  if (entry === null) return false
+  if (!isPlainObject(entry)) return undefined
+  let marked = false
+  for (const [field, flag] of Object.entries(entry)) {
+    if (field.toLowerCase() !== MARK_FIELD || flag === null) continue
+    if (typeof flag !== 'boolean') return undefined
+    marked = flag
+  }
+  return marked
+}
+
+export function secretMarks(text) {
+  if (typeof text !== 'string' || text.trim() === '') return NO_MARKS
+  let marks
+  try {
+    marks = JSON.parse(text)
+  } catch {
+    return UNREADABLE_MARKS
+  }
+  if (marks === null) return NO_MARKS
+  if (!isPlainObject(marks)) return UNREADABLE_MARKS
+  const names = new Set()
+  for (const [name, entry] of Object.entries(marks)) {
+    const marked = markedSecret(entry)
+    if (marked === undefined) return UNREADABLE_MARKS
+    if (marked) names.add(name)
+  }
+  return { names, unreadable: false }
+}
+
+const isMarkedValue = (value) => value !== null && (typeof value !== 'string' || (value !== '' && !isPlaceholder(value)))
+
+const isNamedValue = (name, value) => typeof value === 'string' && value !== '' && isSecretVariable(name, value)
+
+export function withoutSecretValues(values, marks = '') {
+  const { names, unreadable } = secretMarks(marks)
   const blanked = []
-  const kept = Object.fromEntries(Object.entries(values).map(([name, value]) => {
-    if (typeof value !== 'string' || value === '' || !isSecretVariable(name, value)) return [name, value]
+  const kept = exactEntries(values).map(([name, value]) => {
+    if (!(unreadable || names.has(name) ? isMarkedValue(value) : isNamedValue(name, value))) return [name, value]
     blanked.push(name)
     return [name, '']
-  }))
-  return { values: kept, blanked }
+  })
+  return { values: exactObject(kept), blanked: blanked.sort(byCodePoint) }
 }

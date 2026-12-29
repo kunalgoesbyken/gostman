@@ -54,9 +54,10 @@ const withoutValues = (environment) => ({
 
 const withoutExamples = (request) => ({ ...request, examples: '' })
 
-const withoutCollectionValues = (folder) => (ownsCollectionVariables(folder)
-  ? { ...folder, collectionVariables: withoutValues({ variables: folder.collectionVariables }).variables }
-  : folder)
+const withoutFolderValues = (folder) => {
+  const named = typeof folder.variables === 'string' && folder.variables.trim() !== '' ? { ...folder, variables: withoutValues({ variables: folder.variables }).variables } : folder
+  return ownsCollectionVariables(folder) ? { ...named, collectionVariables: withoutValues({ variables: folder.collectionVariables }).variables } : named
+}
 
 const scriptsOf = ({ requests, folders }) => [...requests, ...folders].flatMap((item) => SCRIPT_FIELDS.map((field) => item[field] || ''))
 
@@ -112,7 +113,7 @@ export function buildSharedExport({ requests, folders, environments, collectionV
   const sharedList = folderId ? {} : collectionVariables
   return exportToGostman(
     includeExamples ? selected.requests : selected.requests.map(withoutExamples),
-    includeVariables ? sharedFolders : sharedFolders.map(withoutCollectionValues),
+    includeVariables ? sharedFolders : sharedFolders.map(withoutFolderValues),
     includeVariables ? shared : shared.map(withoutValues),
     folderId ? undefined : settings,
     includeVariables ? sharedList : { ...sharedList, variables: withoutValues({ variables: sharedList.variables }).variables },

@@ -107,6 +107,12 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - Settings that cannot be stored because the browser storage is full now show a warning, unreadable open-tab data is kept under a .damaged copy, open-tab drafts are written at most 5 seconds late, workspaces with unsaved edits are no longer dropped from the session list, and changes from another tab are no longer skipped silently.
 - Reloading the current workspace no longer leaves monitors stopped.
 - Answering "Send to production?" after the workspace changed underneath no longer sends anything. Deleting all data in the desktop app also removes the kept copy of unreadable tab drafts.
+- Secrets split over several lines in base64 text, or written with the escaped line-separator characters, are now hidden from AI prompts, the sent request view, monitor results and HAR files in the web app.
+- Sharing with only variable names now also leaves out the values of folder variables.
+- AI prompts now hide every value nested inside a sensitive field, not only the top level.
+- AI consent and the skip-preview choice now apply only to the host you agreed to; changing the AI address asks again.
+- Exports from the app and from the command line now use the same placeholder names and the same layout for hidden secrets.
+- The credential check now flags known token formats even when they contain a word such as example or test.
 
 ### Changed
 

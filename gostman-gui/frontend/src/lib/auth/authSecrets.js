@@ -1,22 +1,19 @@
+import SECRET_FIELDS from '../../../../../engine/auth_secrets.json'
 import { SCHEMES, isSecretField } from './authSchemes'
 import { fillPlaceholders, placeholderNames } from '../variables/placeholders'
 import { fallbackText } from '../variables/callNames'
 
-const AUTH_SECRET_FIELDS = ['password', 'token', 'value']
-const OAUTH2_SECRET_FIELDS = ['clientSecret', 'accessToken', 'refreshToken', 'idToken', 'password']
-
-const OAUTH2_SECTION = 'oauth2'
 const PATH_SEPARATOR = '.'
 
-const schemePaths = Object.values(SCHEMES).flatMap(({ section, fields }) => (
+export const SCHEME_SECRET_PATHS = [...new Set(Object.values(SCHEMES).flatMap(({ section, fields }) => (
   fields.filter(isSecretField).map(({ key }) => (section ? [section, key] : [key]).join(PATH_SEPARATOR))
-))
+)))]
 
-export const SECRET_PATHS = [...new Set([
-  ...AUTH_SECRET_FIELDS,
-  ...OAUTH2_SECRET_FIELDS.map((key) => `${OAUTH2_SECTION}${PATH_SEPARATOR}${key}`),
-  ...schemePaths,
-])]
+export const SECRET_PATHS = SECRET_FIELDS.map(({ path }) => path)
+
+const PLACEHOLDERS = new Map(SECRET_FIELDS.map(({ path, placeholder }) => [path, placeholder]))
+
+export const secretPlaceholder = (path) => PLACEHOLDERS.get(path)
 
 const isKnownPath = (path) => typeof path === 'string' && SECRET_PATHS.includes(path)
 

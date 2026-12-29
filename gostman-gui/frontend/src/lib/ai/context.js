@@ -54,13 +54,16 @@ export function maskedUrl(rawUrl) {
   return `${withoutHash.slice(0, queryAt)}?${query}`
 }
 
+function maskedLeaves(node) {
+  if (Array.isArray(node)) return node.map(maskedLeaves)
+  if (isPlainObject(node)) return Object.fromEntries(Object.entries(node).map(([name, value]) => [name, maskedLeaves(value)]))
+  return node === null || isTemplate(node) ? node : MASK
+}
+
 function maskedTree(node) {
   if (Array.isArray(node)) return node.map(maskedTree)
   if (!isPlainObject(node)) return node
-  return Object.fromEntries(Object.entries(node).map(([name, value]) => [
-    name,
-    isSensitiveName(name) && !isTemplate(value) && typeof value !== 'object' ? MASK : maskedTree(value),
-  ]))
+  return Object.fromEntries(Object.entries(node).map(([name, value]) => [name, isSensitiveName(name) ? maskedLeaves(value) : maskedTree(value)]))
 }
 
 function shapeOf(node, depth = 0) {

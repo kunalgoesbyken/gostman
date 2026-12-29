@@ -46,12 +46,16 @@ function looksRandom(piece) {
   return entropyOf(piece) >= MIN_ENTROPY
 }
 
+function isRepetition(piece) {
+  const chars = Array.from(piece)
+  return chars.length >= MIN_REPEAT_LENGTH && new Set(chars).size <= MAX_REPEAT_SYMBOLS
+}
+
 function isPlaceholder(piece) {
   const chars = Array.from(piece)
   const isWrapped = WRAPPERS[chars[0]] === chars.at(-1)
-  const isRepetition = chars.length >= MIN_REPEAT_LENGTH && new Set(chars).size <= MAX_REPEAT_SYMBOLS
   const lowered = piece.toLowerCase()
-  return isWrapped || isRepetition || PLACEHOLDER_WORDS.some((word) => lowered.includes(word))
+  return isWrapped || isRepetition(piece) || PLACEHOLDER_WORDS.some((word) => lowered.includes(word))
 }
 
 const hasSegments = (token, count) => {
@@ -71,12 +75,13 @@ function matchesFormat(token, format) {
     && hasSegments(token, format.segments)
 }
 
-const isKnownToken = (piece) => TOKEN_FORMATS.some((format) => matchesFormat(piece, format))
+const isKnownToken = (piece) => !isRepetition(piece) && TOKEN_FORMATS.some((format) => matchesFormat(piece, format))
 
 const isBearerValue = (pieces, index) => (
   index > 0
   && pieces[index - 1].toLowerCase() === BEARER
   && pieces[index].length >= MIN_BEARER_LENGTH
+  && !isPlaceholder(pieces[index])
   && looksRandom(pieces[index])
 )
 

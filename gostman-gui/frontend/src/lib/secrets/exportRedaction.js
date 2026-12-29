@@ -1,6 +1,6 @@
-import { mapAuthSecrets } from '../auth/authSecrets'
+import { mapAuthSecrets, secretPlaceholder } from '../auth/authSecrets'
 import { clearToken } from '../auth/oauth'
-import { JSON_INDENT, exactEntries, parseExact, stringifyExact } from '../json/exactJson'
+import { exactEntries, parseExact } from '../json/exactJson'
 import { stripJsonComments } from '../json/jsonc'
 import { BODY_BINARY, BODY_FORM, BODY_HEX, BODY_JSON, BODY_MULTIPART, BODY_NONE, BODY_SOAP, BODY_XML, resolveBodyType } from '../request/body'
 import { isBinaryExample } from '../request/examples'
@@ -8,13 +8,13 @@ import { GRAPHQL_METHOD } from '../request/request'
 import { isFileRow, parseRows, serializeRows } from '../request/rows'
 import { USERINFO_END, splitUserinfo } from '../request/urlUserinfo'
 import { isPlainObject } from '../dataUtils'
-import { fallbackText } from '../variables/callNames'
-import { PLACEHOLDER_CLOSE, PLACEHOLDER_OPEN, fillPlaceholders, placeholderNames } from '../variables/placeholders'
-import { looksLikeCredential, withoutSecretValues } from './exportBlanking'
+import { PLACEHOLDER_CLOSE, PLACEHOLDER_OPEN, fillPlaceholders } from '../variables/placeholders'
+import { isPlaceholder, looksLikeCredential, withoutSecretValues } from './exportBlanking'
+import { byCodePoint, goJsonText } from './goJson'
 import { redactGraphqlText } from './exportGraphql'
 import { redactXmlText } from './exportXml'
 import { ROOT_TRAIL, intoMember, isSecretName, memberLabel } from './secretTrail'
-import { isCredentialScheme, isSensitiveName, nameWords } from './sensitiveNames'
+import { isSensitiveName } from './sensitiveNames'
 
 const SHAPE_JSON = 'json'
 const SHAPE_XML = 'xml'
@@ -38,15 +38,6 @@ const LEADING_DIGIT = /^\p{Nd}/u
 function constantName(...parts) {
   const name = (parts.join(NAME_SEPARATOR).toUpperCase().match(NAME_CHARACTER) ?? []).join(NAME_SEPARATOR)
   return name === '' || LEADING_DIGIT.test(name) ? `${NAME_SEPARATOR}${name}` : name
-}
-
-function isPlaceholder(value) {
-  const trimmed = value.trim()
-  const names = placeholderNames(trimmed)
-  if (names.length === 0 || !names.every((name) => fallbackText(name) === '')) return false
-  const lead = trimmed.slice(0, trimmed.indexOf(PLACEHOLDER_OPEN))
-  const scheme = lead.trimEnd()
-  return fillPlaceholders(trimmed, () => '').slice(lead.length).trim() === '' && (lead === '' || (scheme !== lead && isCredentialScheme(scheme)))
 }
 
 function mentionsCredential(text) {
@@ -176,8 +167,6 @@ function readJson(source) {
   return { document: tryParse(quoted), restore }
 }
 
-const byName = ([first], [second]) => (first < second ? -1 : Number(first > second))
-
 function redactTree(node, trail, replace) {
   if (Array.isArray(node)) {
     return node.map((member, index) => {
@@ -190,7 +179,7 @@ function redactTree(node, trail, replace) {
   if (!isPlainObject(node)) return false
   const near = exactEntries(node).some(([name]) => isSecretName(name))
   let changed = false
-  for (const [name, member] of exactEntries(node).sort(byName)) {
+  for (const [name, member] of exactEntries(node).sort(([first], [second]) => byCodePoint(first, second))) {
     const label = typeof member === 'string' && member !== '' ? memberLabel(trail, name, member, near) : null
     if (label !== null) {
       node[name] = replace(label, member)
@@ -205,7 +194,7 @@ function redactJson(source, redactor) {
   const { document, restore } = readJson(source)
   if (document === null) return { text: source, ok: false }
   const unlessHeld = (name, value) => (value.startsWith(HELD_MARK) ? value : redactor.value(name, value))
-  return { text: redactTree(document, ROOT_TRAIL, unlessHeld) ? restore(stringifyExact(document, JSON_INDENT)) : source, ok: true }
+  return { text: redactTree(document, ROOT_TRAIL, unlessHeld) ? restore(goJsonText(document)) : source, ok: true }
 }
 
 function redactXml(source, redactor) {
@@ -291,13 +280,13 @@ function redactExamples(source, redactor) {
       example.body = body
     }
   }
-  return changed ? stringifyExact(examples) : source
+  return changed ? goJsonText(examples) : source
 }
 
 function redactAuth(auth, redactor) {
   if (!isPlainObject(auth)) return auth
   const withoutTokens = isPlainObject(auth.oauth2) ? { ...auth, oauth2: clearToken(auth.oauth2) } : auth
-  const replaced = mapAuthSecrets(withoutTokens, (path, value) => redactor.value(constantName(...nameWords(path)), value))
+  const replaced = mapAuthSecrets(withoutTokens, (path, value) => redactor.value(secretPlaceholder(path), value))
   return isPlainObject(replaced.oauth2) ? { ...replaced, oauth2: { ...replaced.oauth2, params: redactRows(replaced.oauth2.params, redactor) } } : replaced
 }
 
@@ -321,28 +310,43 @@ function redactRequest(request, redactor) {
     queryParams: redactRows(request.queryParams, redactor),
     vars: redactRows(request.vars, redactor),
     url: redactQuery(redactUserinfo(request.url, redactor), redactor),
-    ...(request.method === GRAPHQL_METHOD ? { body: redactGraphqlBody(request.body, redactor), graphqlQuery: redactGraphql(request.graphqlQuery, redactor) } : { body: redactBody(request, redactor) }),
+    ...(request.method === GRAPHQL_METHOD ? { graphqlQuery: redactGraphql(request.graphqlQuery, redactor), body: redactGraphqlBody(request.body, redactor) } : { body: redactBody(request, redactor) }),
     graphqlVariables: redactText(request.graphqlVariables, SHAPE_JSON, redactor),
     examples: redactExamples(request.examples, redactor),
   }
 }
 
-function redactFolder(folder, redactor, blanked) {
-  redactor.ownedBy(folder.name)
-  const variables = tryParse(folder.variables ?? '')
-  const cleared = isPlainObject(variables) ? withoutSecretValues(variables) : null
-  cleared?.blanked.forEach((name) => blanked.add(name))
-  return { ...redactSettings(folder, redactor), ...(cleared?.blanked.length > 0 && { variables: stringifyExact(cleared.values) }) }
+function clearedList(source, marks, blanked) {
+  const values = typeof source === 'string' && source.trim() !== '' ? tryParse(source) : null
+  if (!isPlainObject(values)) return source
+  const cleared = withoutSecretValues(values, marks)
+  cleared.blanked.forEach((name) => blanked.add(name))
+  return cleared.blanked.length > 0 ? goJsonText(cleared.values) : source
 }
 
-export function withoutExportSecrets({ requests, folders, settings, variables }) {
-  const variableNames = [...Object.keys(variables || {}), ...folders.flatMap((folder) => Object.keys(tryParse(folder.variables ?? '') ?? {}))]
+function redactFolder(folder, redactor, blanked) {
+  redactor.ownedBy(folder.name)
+  const marks = folder.collectionVariablesMeta
+  return {
+    ...redactSettings(folder, redactor),
+    ...(folder.variables !== undefined && { variables: clearedList(folder.variables, marks, blanked) }),
+    ...(folder.collectionVariables !== undefined && { collectionVariables: clearedList(folder.collectionVariables, marks, blanked) }),
+  }
+}
+
+const namesIn = (text) => {
+  const values = typeof text === 'string' ? tryParse(text) : null
+  return isPlainObject(values) ? Object.keys(values) : []
+}
+
+export function withoutExportSecrets({ requests, folders, settings, variables, environments = [], collectionVariables }) {
+  const variableNames = [...Object.keys(variables || {}), ...environments.flatMap((environment) => namesIn(environment.variables)), ...folders.flatMap((folder) => namesIn(folder.variables))]
   const redactor = createRedactor(variableNames)
   const blanked = new Set()
   const redactedRequests = requests.map((request) => redactRequest(request, redactor))
   const redactedFolders = folders.map((folder) => redactFolder(folder, redactor, blanked))
   redactor.ownedBy(COLLECTION_OWNER)
-  const cleared = withoutSecretValues(variables || {})
+  const cleared = withoutSecretValues(variables || {}, collectionVariables?.meta)
   cleared.blanked.forEach((name) => blanked.add(name))
   return {
     collection: {
