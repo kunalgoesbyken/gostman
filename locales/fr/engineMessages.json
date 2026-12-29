@@ -36,7 +36,7 @@
     "headersInvalid": "les en-têtes ne sont pas valides : {{detail}}",
     "queryInvalid": "les paramètres de requête ne sont pas valides : {{detail}}",
     "variablesInvalid": "les variables d’environnement ne sont pas du JSON valide : {{detail}}",
-    "bodyTooLarge": "le corps de la requête dépasse 10 Mo",
+    "bodyTooLarge": "le corps de la requête dépasse {{size}} Mo",
     "tooLargeExpanded": "la requête dépasse {{size}} Mo une fois les variables remplacées",
     "variablesTooDeep": "les variables se référencent trop de fois les unes les autres pour être remplacées ; simplifiez les variables qui contiennent {{example}}",
     "redirects": "arrêt après {{count}} redirections",

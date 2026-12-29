@@ -203,5 +203,25 @@
   "name": "whole big nesting fanout",
   "variables": "{\"a\":\"{{b}}{{b}}\",\"b\":\"{{c}}{{c}}\",\"c\":\"{{d}}{{d}}\",\"d\":\"x\"}",
   "text": "{{a}}"
+ },
+ {
+  "name": "prompt answer with a space after the mark",
+  "variables": "{\"?a\": \"ANS\", \"a\": \"plain\"}",
+  "text": "{{? a}} {{ ?a }} {{?a}}"
+ },
+ {
+  "name": "prompt answered by a plain variable",
+  "variables": "{\"a\": \"plain\"}",
+  "text": "{{? a}} {{?a}}"
+ },
+ {
+  "name": "prompt written name wins",
+  "variables": "{\"? a\": \"exact\", \"?a\": \"ANS\"}",
+  "text": "{{? a}} {{?a}}"
+ },
+ {
+  "name": "lone prompt mark",
+  "variables": "{\"?\": \"x\", \"\": \"y\"}",
+  "text": "{{?}} {{? }}"
  }
 ]

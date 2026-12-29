@@ -1,5 +1,6 @@
 {
   "lowestStatus": 100,
   "highestStatus": 599,
-  "longestHost": 253
+  "longestHost": 253,
+  "pastedCurls": 100
 }

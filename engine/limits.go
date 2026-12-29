@@ -13,4 +13,5 @@ var limits = jsonvalue.Embedded[struct {
 	LowestStatus  int `json:"lowestStatus"`
 	HighestStatus int `json:"highestStatus"`
 	LongestHost   int `json:"longestHost"`
+	PastedCurls   int `json:"pastedCurls"`
 }](limitsData)

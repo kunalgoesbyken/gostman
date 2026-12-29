@@ -275,7 +275,7 @@ type CurlPaste struct {
 }
 
 func ReadCurlPaste(text string) (CurlPaste, error) {
-	entries := ParseCurlScript(text, 0)
+	entries := ParseCurlScript(text, limits.PastedCurls)
 	if len(entries) == 0 {
 		return CurlPaste{}, locales.Errorf(locales.EngineCurlNotCurl, nil)
 	}

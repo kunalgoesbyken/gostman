@@ -4,6 +4,7 @@ import { splitFallback } from './callNames'
 import { fillPlaceholders, parseVariableMap, placeholderNames, placeholderSources } from './placeholders'
 import { REQUEST_VARIABLES_TEXT as TEXT } from './requestVariablesText'
 import { isSentRow, parseRows, serializeRows } from '../request/rows'
+import { promptTarget } from './callNames'
 import { PROMPT_PREFIX, isEngineName, isGeneratedName, isPromptName } from './variableNames'
 
 export const TYPE_NONE = ''
@@ -118,7 +119,7 @@ export const sentText = (row) => (typeOf(row) === TYPE_BOOLEAN && valueText(row)
 
 const winnerText = (row, values) => values?.get(row.key) ?? sentText(row)
 
-const answerKey = (name) => PROMPT_PREFIX + name.slice(PROMPT_PREFIX.length).trim()
+const answerKey = (name) => PROMPT_PREFIX + promptTarget(name)
 
 const valueOf = (values, name) => values.get(isPromptName(name) ? answerKey(name) : name)
 

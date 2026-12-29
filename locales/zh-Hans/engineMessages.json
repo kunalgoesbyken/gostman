@@ -34,7 +34,7 @@
     "headersInvalid": "请求头无效：{{detail}}",
     "queryInvalid": "查询参数无效：{{detail}}",
     "variablesInvalid": "环境变量不是有效的 JSON：{{detail}}",
-    "bodyTooLarge": "请求体超过 10 MB",
+    "bodyTooLarge": "请求体超过 {{size}} MB",
     "tooLargeExpanded": "填入变量后，请求超过 {{size}} MB",
     "variablesTooDeep": "变量之间相互引用的次数过多，无法填入；请简化包含 {{example}} 的变量",
     "redirects": "重定向 {{count}} 次后已停止",

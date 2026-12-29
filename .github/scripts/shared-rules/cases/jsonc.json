@@ -118,5 +118,13 @@
  {
   "name": "lf then cr mix",
   "text": "{\"a\": 1 // t\n, \"b\": 2 // u\r, \"c\": 3}"
+ },
+ {
+  "name": "byte order mark and comment",
+  "text": "﻿// c"
+ },
+ {
+  "name": "next line and comment",
+  "text": "// c"
  }
 ]

@@ -16,7 +16,7 @@ const (
 )
 
 var (
-	highestDelayMs = defaults.HighestDelayMs
+	HighestDelayMs = defaults.HighestDelayMs
 	highestPercent = defaults.HighestPercent
 )
 
@@ -52,8 +52,8 @@ func (b Behavior) isZero() bool {
 
 func (b Behavior) validate() error {
 	for _, value := range []int{b.DelayMs, b.DelayMaxMs, b.SlowBodyMs} {
-		if value < 0 || value > highestDelayMs {
-			return fmt.Errorf("delays must be between 0 and %d ms", highestDelayMs)
+		if value < 0 || value > HighestDelayMs {
+			return fmt.Errorf("delays must be between 0 and %d ms", HighestDelayMs)
 		}
 	}
 	if b.DelayMaxMs != 0 && b.DelayMaxMs < b.DelayMs {

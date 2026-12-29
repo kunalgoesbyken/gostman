@@ -24,7 +24,7 @@ const (
 	maxSentBody        = 1 << 20
 )
 
-var errBodyTooLarge = locales.Errorf(locales.EngineRequestBodyTooLarge, nil)
+var errBodyTooLarge = locales.Errorf(locales.EngineRequestBodyTooLarge, locales.Params{"size": maxRequestBody >> 20})
 
 type Policy struct {
 	BlockPrivate      bool

@@ -36,7 +36,7 @@
     "headersInvalid": "gli header non sono validi: {{detail}}",
     "queryInvalid": "i parametri query non sono validi: {{detail}}",
     "variablesInvalid": "le variabili d'ambiente non sono un JSON valido: {{detail}}",
-    "bodyTooLarge": "il corpo della richiesta supera i 10 MB",
+    "bodyTooLarge": "il corpo della richiesta supera i {{size}} MB",
     "tooLargeExpanded": "la richiesta supera i {{size}} MB una volta compilate le variabili",
     "variablesTooDeep": "le variabili si richiamano a vicenda troppe volte per essere compilate; semplifica le variabili che contengono {{example}}",
     "redirects": "interrotto dopo {{count}} reindirizzamenti",

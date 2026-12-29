@@ -68,7 +68,7 @@
     "headersInvalid": "headers are not valid: {{detail}}",
     "queryInvalid": "query params are not valid: {{detail}}",
     "variablesInvalid": "environment variables are not valid JSON: {{detail}}",
-    "bodyTooLarge": "request body is larger than 10 MB",
+    "bodyTooLarge": "request body is larger than {{size}} MB",
     "fileMissing": "the file field \"{{name}}\" has no file. Choose a file for it, or turn the row off",
     "tooLargeExpanded": "the request is larger than {{size}} MB once variables are filled in",
     "variablesTooDeep": "the variables refer to each other too many times to fill in; simplify the variables that contain {{example}}",

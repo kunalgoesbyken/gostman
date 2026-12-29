@@ -3,7 +3,6 @@ import { openZip } from './zipReader'
 
 const MAX_PART_BYTES = 64 * MEGABYTE
 const WORKBOOK_PARTS = 4
-const MAX_WORKBOOK_FILES = 1000
 const MAIN_NAMESPACE = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main'
 const RELATIONSHIP_ATTRIBUTE = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships'
 
@@ -13,7 +12,7 @@ const unreadable = (error) => (error instanceof WorkbookError ? error : new Work
 
 function openWorkbook(buffer) {
   try {
-    return openZip(buffer, { files: MAX_WORKBOOK_FILES, bytes: MAX_PART_BYTES * WORKBOOK_PARTS })
+    return openZip(buffer, { part: MAX_PART_BYTES, bytes: MAX_PART_BYTES * WORKBOOK_PARTS })
   } catch (error) {
     throw unreadable(error)
   }

@@ -19,7 +19,7 @@ const (
 	exchangeTimeout = 30 * time.Second
 )
 
-var responseTimeout = exchangeTimeout + 2*time.Duration(highestDelayMs)*time.Millisecond
+var responseTimeout = exchangeTimeout + 2*time.Duration(HighestDelayMs)*time.Millisecond
 
 type Server struct {
 	listener  net.Listener

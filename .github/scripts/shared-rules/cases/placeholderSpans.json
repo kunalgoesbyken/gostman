@@ -54,5 +54,25 @@
  {
   "name": "none",
   "text": "no placeholders"
+ },
+ {
+  "name": "many openings",
+  "text": "{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{a}}"
+ },
+ {
+  "name": "openings never closed",
+  "text": "{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{}a}}"
+ },
+ {
+  "name": "empty then real",
+  "text": "{{}}a}}{{b}}"
+ },
+ {
+  "name": "single close then real",
+  "text": "{{a}b}} {{c}}"
+ },
+ {
+  "name": "lone surrogate free emoji",
+  "text": "{{😀}}{{😀"
  }
 ]

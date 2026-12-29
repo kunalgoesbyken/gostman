@@ -36,7 +36,7 @@
     "headersInvalid": "antetele nu sunt valide: {{detail}}",
     "queryInvalid": "parametrii query nu sunt valizi: {{detail}}",
     "variablesInvalid": "variabilele mediului nu sunt JSON valid: {{detail}}",
-    "bodyTooLarge": "corpul cererii este mai mare de 10 MB",
+    "bodyTooLarge": "corpul cererii este mai mare de {{size}} MB",
     "tooLargeExpanded": "cererea este mai mare de {{size}} MB după completarea variabilelor",
     "variablesTooDeep": "variabilele se referă una la alta de prea multe ori pentru a fi completate; simplificați variabilele care conțin {{example}}",
     "redirects": "oprit după {{count}} redirecționări",

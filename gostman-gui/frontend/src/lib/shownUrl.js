@@ -2,7 +2,7 @@ import { looksLikeCredential } from './secrets/credentialLook'
 import { redactText } from './secrets/redact'
 import { isSensitiveName } from './secrets/sensitiveNames'
 import { isSecretEntry } from './variables/variableScopes'
-import { ENGINE_PLACEHOLDER } from './variables/placeholders'
+import { replacePlaceholders } from './variables/placeholders'
 
 const TOKEN_LABEL = 'oauth.accessToken'
 const REFRESH_LABEL = 'oauth.refreshToken'
@@ -36,12 +36,12 @@ const tokenSecrets = (oauth2) => [
 
 function maskPlaceholders(address) {
   const originals = []
-  const masked = address.replace(ENGINE_PLACEHOLDER, (placeholder) => `${PLACEHOLDER_TOKEN}${originals.push(placeholder) - 1}x`)
+  const masked = replacePlaceholders(address, (placeholder) => `${PLACEHOLDER_TOKEN}${originals.push(placeholder) - 1}x`)
   const restore = (text) => text.replace(MASKED_PLACEHOLDER, (token, index) => originals[index] ?? token)
   return { masked, restore }
 }
 
-const onlyPlaceholders = (value) => value.replace(ENGINE_PLACEHOLDER, '').trim() === ''
+const onlyPlaceholders = (value) => replacePlaceholders(value, () => '').trim() === ''
 
 function decoded(text) {
   try {

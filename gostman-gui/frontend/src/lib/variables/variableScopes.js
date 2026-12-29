@@ -267,7 +267,7 @@ const promptLayer = (answers) => ({
   entries: Object.entries(answers).map(([name, value]) => ({ name: PROMPT_PREFIX + name, value })),
 })
 
-const withoutPromptPrefix = (name) => (name.startsWith(PROMPT_PREFIX) ? name.slice(PROMPT_PREFIX.length).trim() : name)
+const withoutPromptPrefix = (name) => (name.startsWith(PROMPT_PREFIX) ? promptTarget(name) : name)
 
 export const usedVariableNames = (value) => new Set(collectStrings(value, []).flatMap(placeholderSources).map(withoutPromptPrefix))
 

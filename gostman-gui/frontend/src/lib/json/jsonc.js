@@ -1,4 +1,5 @@
 import { BODY_JSON } from '../request/body'
+import { trimName } from '../variables/callNames'
 
 function scanCommentEnd(text, start) {
   if (text[start + 1] === '/') {
@@ -154,7 +155,7 @@ export function stripJsonComments(text) {
   const withoutComments = stripCommentsOnly(text)
   if (withoutComments === text) return text
   const stripped = dropTrailingCommas(withoutComments)
-  return stripped.trim() === '' ? '' : stripped
+  return trimName(stripped) === '' ? '' : stripped
 }
 
 export const withoutBodyComments = (request) => (

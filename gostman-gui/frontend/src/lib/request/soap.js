@@ -1,5 +1,5 @@
 import { isSentRow, parseRows, serializeRows } from './rows'
-import { ENGINE_PLACEHOLDER, PLACEHOLDER_PATTERN } from '../variables/placeholders'
+import { PLACEHOLDER_PATTERN, replacePlaceholders } from '../variables/placeholders'
 
 export const SOAP_11 = '1.1'
 const SOAP_12 = '1.2'
@@ -139,7 +139,7 @@ function maskPlaceholders(text, quoteUnquoted) {
   const quoted = quoteUnquoted
     ? text.replace(UNQUOTED_VALUE, (_, space, placeholder) => `=${space}"${PLACEHOLDER_TOKEN}u${slot(placeholder)}x"`)
     : text
-  const masked = quoted.replace(ENGINE_PLACEHOLDER, (placeholder) => `${PLACEHOLDER_TOKEN}${slot(placeholder)}x`)
+  const masked = replacePlaceholders(quoted, (placeholder) => `${PLACEHOLDER_TOKEN}${slot(placeholder)}x`)
   const original = (_, index) => originals[index]
   return { masked, restore: (formatted) => formatted.replace(QUOTED_TOKEN_PATTERN, original).replace(TOKEN_PATTERN, original) }
 }

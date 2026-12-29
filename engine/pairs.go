@@ -145,7 +145,7 @@ func (s *substitution) failure() error {
 		return s.err
 	}
 	if s.exceeded {
-		return locales.Errorf(locales.EngineRequestTooLargeExpanded, locales.Params{"size": maxEncodedBody >> 20})
+		return locales.Errorf(locales.EngineRequestTooLargeExpanded, locales.Params{"size": maxRequestBody >> 20})
 	}
 	if s.overworked {
 		return errOverworked
@@ -158,8 +158,11 @@ func (s *substitution) variable(name string) (string, string, bool) {
 		return name, value, true
 	}
 	if asked, isPrompt := PromptName(name); isPrompt {
-		value, ok := s.variables[asked]
-		return asked, value, ok
+		for _, key := range []string{promptPrefix + asked, asked} {
+			if value, ok := s.variables[key]; ok {
+				return key, value, true
+			}
+		}
 	}
 	return "", "", false
 }

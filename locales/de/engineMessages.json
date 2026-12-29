@@ -35,7 +35,7 @@
     "headersInvalid": "die Header sind ungültig: {{detail}}",
     "queryInvalid": "die Query-Parameter sind ungültig: {{detail}}",
     "variablesInvalid": "die Umgebungsvariablen sind kein gültiges JSON: {{detail}}",
-    "bodyTooLarge": "der Body der Anfrage ist größer als 10 MB",
+    "bodyTooLarge": "der Body der Anfrage ist größer als {{size}} MB",
     "tooLargeExpanded": "die Anfrage ist nach dem Einsetzen der Variablen größer als {{size}} MB",
     "variablesTooDeep": "die Variablen verweisen zu oft aufeinander, um sie einzusetzen; vereinfachen Sie die Variablen, die {{example}} enthalten",
     "redirects": "nach {{count}} Weiterleitungen abgebrochen",

@@ -138,6 +138,8 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - Decoded MessagePack and CBOR maps keep every entry, including duplicate and non-text keys.
 - Importing a YAML Gostman export works, and a damaged Excel file now reports a clear error.
 - Variable values with a byte order mark or a lone surrogate preview the same way they send, and the too-large message states the real size limit.
+- A question written with a space, such as {{? name}}, uses the answer you type.
+- Text with very many opening braces no longer slows down the editor.
 
 ### Changed
 
