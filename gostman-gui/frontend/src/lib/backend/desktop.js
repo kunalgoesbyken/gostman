@@ -45,6 +45,7 @@ import {
   RenameWorkspace,
   RevealWorkspace,
   SaveCollectionToFolder,
+  TakeNotice,
   TrustWorkspace,
   WorkspaceStatus,
 } from '../../../wailsjs/go/collection/Workspaces'
@@ -172,7 +173,7 @@ async function load() {
   await storageGate.settled()
   const [data, environment] = await Promise.all([LoadData(), readProcessEnvironment()])
   const network = await readNetworkFailure()
-  return { ...data, ...environment, ...network, notice: [data.notice, environment.notice].filter(Boolean).join('\n') }
+  return { ...data, ...environment, ...network, notice: environment.notice ?? '' }
 }
 
 export const desktopBackend = {
@@ -238,6 +239,7 @@ export const desktopBackend = {
   processEnv: { read: () => ProcessEnvironment(), allow: (names) => AllowProcessVariables(names) },
   storage: {
     status: () => WorkspaceStatus(),
+    takeNotice: () => TakeNotice(),
     pickFolder: () => PickWorkspaceFolder(WORKSPACE_TEXT.pickFolderTitle),
     openFolder: (path) => OpenWorkspace(path),
     saveToFolder: (path) => SaveCollectionToFolder(path),

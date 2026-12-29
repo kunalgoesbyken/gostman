@@ -6,5 +6,7 @@ import (
 )
 
 func (s *Specs) OpenAPI(query openapi.Query) openapi.Reply {
-	return openapi.Handle(s.core.Context(), query, openapi.Options{Policy: s.net.Policy(), AllowFiles: true, MaxBytes: importer.DefaultMaxBytes})
+	options := s.options()
+	options.MaxBytes = importer.DefaultMaxBytes
+	return openapi.Handle(s.core.Context(), query, options)
 }

@@ -12,7 +12,7 @@ import { resolveLinks } from '../request/links'
 import { applyConditionsOverride, CONDITIONS_NONE } from '../conditions/conditions'
 import { iterationCount } from '../run/runData'
 import { messageOf } from '../response/responseError'
-import { readStoredJSON, writeStored } from '../storage/storage'
+import { readStoredJSON, removeStoredUnder, writeStored } from '../storage/storage'
 import { clamp } from '../shell/layout'
 import { useAppStore } from '../../store/appStore'
 import { MODELESS_WINDOWS } from '../shell/dialogWindows'
@@ -68,6 +68,8 @@ const patch = (changes) => useMonitorStore.setState(changes)
 const app = () => useAppStore.getState()
 const scopeOf = () => workspacePathOf(app())
 const keyOf = () => `${STORAGE_PREFIX}${scopeOf()}`
+
+export const forgetMonitors = () => removeStoredUnder(STORAGE_PREFIX)
 const withKey = (table, id, value) => ({ ...table, [id]: value })
 const without = (table, id) => Object.fromEntries(Object.entries(table).filter(([key]) => key !== id))
 

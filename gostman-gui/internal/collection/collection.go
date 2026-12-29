@@ -4,6 +4,7 @@ import (
 	"sync"
 
 	"github.com/kunalgoesbyken/gostman/workspace"
+	"gostman-gui/internal/appdata"
 	"gostman-gui/internal/core"
 	"gostman-gui/internal/secretstore"
 )
@@ -21,6 +22,7 @@ type Collection struct {
 }
 
 func New(app *core.Core, vault *secretstore.Store) *Collection {
+	appdata.SetAnnouncer(app.Announce)
 	c := &Collection{core: app, vault: vault, store: appDataStore{}, watch: &diskWatcher{}}
 	c.watch.folder = c.OpenFolder
 	return c

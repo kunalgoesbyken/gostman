@@ -14,7 +14,6 @@ import (
 )
 
 const (
-	windowThemeFile    = "window-theme"
 	defaultWindowTheme = "dark"
 )
 
@@ -30,7 +29,7 @@ var windowThemes = map[string]windowTheme{
 }
 
 func windowThemePath() string {
-	return filepath.Join(appdata.Dir, windowThemeFile)
+	return filepath.Join(appdata.Dir, appdata.WindowThemeFile)
 }
 
 func savedWindowTheme() windowTheme {

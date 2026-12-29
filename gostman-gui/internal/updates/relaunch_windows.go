@@ -5,38 +5,51 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 
 	"github.com/kunalgoesbyken/gostman/childproc"
 )
 
 const (
-	relaunchWait     = "$ErrorActionPreference = 'SilentlyContinue'; Wait-Process -Id %d -Timeout 120"
-	relaunchInstall  = "try { Start-Process -FilePath %s -ArgumentList %s -Wait } catch {}"
-	relaunchStart    = "Start-Process -FilePath %s"
-	installerOptions = "/S /D=%s"
+	relaunchPid       = "GOSTMAN_RELAUNCH_PID"
+	relaunchTarget    = "GOSTMAN_RELAUNCH_TARGET"
+	relaunchInstaller = "GOSTMAN_RELAUNCH_INSTALLER"
+	relaunchDigest    = "GOSTMAN_RELAUNCH_SHA256"
+	relaunchOptions   = "GOSTMAN_RELAUNCH_OPTIONS"
+	installerOptions  = "/S /D=%s"
 )
 
-func quotedForPowerShell(text string) string {
-	return "'" + strings.ReplaceAll(text, "'", "''") + "'"
-}
+var relaunchScript = strings.Join([]string{
+	"$ErrorActionPreference = 'SilentlyContinue'",
+	fmt.Sprintf("Wait-Process -Id ([int]$env:%s) -Timeout 120", relaunchPid),
+	fmt.Sprintf("if (Get-Process -Id ([int]$env:%s)) { exit }", relaunchPid),
+	fmt.Sprintf("if ($env:%[1]s) { try { $file = [IO.File]::Open($env:%[1]s, 'Open', 'Read', 'Read'); $digest = [BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($file)).Replace('-', ''); if ($digest -eq $env:%[2]s) { Start-Process -FilePath $env:%[1]s -ArgumentList $env:%[3]s -Wait } } catch {} finally { if ($file) { $file.Dispose() } } }", relaunchInstaller, relaunchDigest, relaunchOptions),
+	fmt.Sprintf("Start-Process -FilePath $env:%s", relaunchTarget),
+}, "; ")
 
 func powerShell() string {
 	return filepath.Join(os.Getenv("SystemRoot"), "System32", "WindowsPowerShell", "v1.0", "powershell.exe")
 }
 
-func relaunchScript(plan installPlan, staged string) string {
-	steps := []string{fmt.Sprintf(relaunchWait, os.Getpid())}
-	if plan.Method == methodInstaller {
-		options := fmt.Sprintf(installerOptions, filepath.Dir(plan.Target))
-		steps = append(steps, fmt.Sprintf(relaunchInstall, quotedForPowerShell(staged), quotedForPowerShell(options)))
+func relaunchEnvironment(plan installPlan, staged stagedUpdate) []string {
+	environment := []string{
+		relaunchPid + "=" + strconv.Itoa(os.Getpid()),
+		relaunchTarget + "=" + plan.Target,
 	}
-	steps = append(steps, fmt.Sprintf(relaunchStart, quotedForPowerShell(plan.Target)))
-	return strings.Join(steps, "; ")
+	if plan.Method == methodInstaller && staged.Sha256 != "" {
+		environment = append(environment,
+			relaunchInstaller+"="+stagedPath(staged),
+			relaunchDigest+"="+staged.Sha256,
+			relaunchOptions+"="+fmt.Sprintf(installerOptions, filepath.Dir(plan.Target)),
+		)
+	}
+	return environment
 }
 
-func relaunchAfterExit(plan installPlan, staged string) error {
-	command := exec.Command(powerShell(), "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", relaunchScript(plan, staged))
+func relaunchAfterExit(plan installPlan, staged stagedUpdate) error {
+	command := exec.Command(powerShell(), "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", relaunchScript)
+	command.Env = append(os.Environ(), relaunchEnvironment(plan, staged)...)
 	childproc.NoWindow(command)
 	return command.Start()
 }

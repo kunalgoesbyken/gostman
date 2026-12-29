@@ -25,6 +25,7 @@ func (w *Window) keepsOpenForUnsavedWork(ctx context.Context) bool {
 
 func (w *Window) BeforeClose(ctx context.Context) bool {
 	if w.keepsOpenForUnsavedWork(ctx) {
+		w.core.QuitCancelled()
 		return true
 	}
 	return w.rememberWindow(ctx)

@@ -1,11 +1,13 @@
 package erase
 
 import (
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
-	"path/filepath"
 
 	"gostman-gui/internal/appdata"
+	"gostman-gui/internal/monitors"
 	"gostman-gui/internal/secretconn"
 	"gostman-gui/internal/secretstore"
 )
@@ -17,14 +19,20 @@ func PurgeRequested(args []string) bool {
 }
 
 func purgeData(vault *secretstore.Store) error {
-	if !filepath.IsAbs(appdata.Dir) || filepath.Base(appdata.Dir) != "Gostman" {
-		return fmt.Errorf("refusing to delete %q: it is not the Gostman data folder", appdata.Dir)
-	}
 	return appdata.Exclusive(func() error {
 		if err := secretconn.Forget(vault); err != nil {
 			return err
 		}
-		return os.RemoveAll(appdata.Dir)
+		if err := monitors.ForgetRuns(); err != nil {
+			return err
+		}
+		if err := appdata.Clear(); err != nil {
+			return err
+		}
+		if err := os.Remove(appdata.Dir); !errors.Is(err, fs.ErrNotExist) {
+			return err
+		}
+		return nil
 	})
 }
 

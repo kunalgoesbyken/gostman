@@ -36,7 +36,6 @@
     "forgetMessage": "要从列表中移除 {{name}} 吗？文件夹及其文件仍保留在磁盘上，但会忘记对它的信任以及已保存的令牌。",
     "forgetConfirm": "移除",
     "problems_other": "显示 {{count}} 个无法读取的文件",
-    "alertTitle": "文件夹不可用",
     "noticesTitle": "关于此文件夹",
     "listFailed": "无法读取文件夹列表",
     "openFailed": "无法打开文件夹",

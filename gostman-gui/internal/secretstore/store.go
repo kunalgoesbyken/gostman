@@ -28,7 +28,6 @@ var errSecretNotFound = errors.New("the secret is not stored")
 type Store struct {
 	mu         sync.Mutex
 	directory  string
-	useKeyring bool
 	unreadable map[string]bool
 	stored     map[string]string
 	fellBack   bool
@@ -43,7 +42,7 @@ type File struct {
 }
 
 func New(directory string, announce func(string)) *Store {
-	return &Store{directory: directory, announce: announce, useKeyring: true, unreadable: map[string]bool{}, stored: map[string]string{}}
+	return &Store{directory: directory, announce: announce, unreadable: map[string]bool{}, stored: map[string]string{}}
 }
 
 func (v *Store) path(name string) string {
@@ -73,16 +72,14 @@ func (v *Store) read(key string, file *File) (string, error) {
 		delete(v.stored, key)
 		return value, nil
 	}
-	if v.useKeyring {
-		value, err := keyring.Get(keychainService, key)
-		if err == nil {
-			v.stored[key] = value
-			return value, nil
-		}
-		delete(v.stored, key)
-		if fileErr == nil && !errors.Is(err, keyring.ErrNotFound) {
-			return "", err
-		}
+	value, err := keyring.Get(keychainService, key)
+	if err == nil {
+		v.stored[key] = value
+		return value, nil
+	}
+	delete(v.stored, key)
+	if fileErr == nil && !errors.Is(err, keyring.ErrNotFound) {
+		return "", err
 	}
 	if fileErr != nil {
 		return "", fileErr
@@ -108,17 +105,15 @@ func (v *Store) Set(key, value string) error {
 func (v *Store) store(key, value string, file *File) error {
 	delete(v.unreadable, key)
 	delete(v.stored, key)
-	if v.useKeyring {
-		err := keyring.Set(keychainService, key, value)
-		if err == nil {
-			if err := v.dropFromFile(key, file); err != nil {
-				return err
-			}
-			v.stored[key] = value
-			return nil
+	err := keyring.Set(keychainService, key, value)
+	if err == nil {
+		if dropErr := v.dropFromFile(key, file); dropErr != nil {
+			log.Printf("the old copy of a secret could not be taken out of the secrets file: %v", dropErr)
 		}
-		v.announceFallback(err)
+		v.stored[key] = value
+		return nil
 	}
+	v.announceFallback(err)
 	values, err := v.load(file)
 	if err != nil {
 		return err
@@ -154,9 +149,6 @@ func (v *Store) flush(file *File) error {
 }
 
 func (v *Store) evictShadowed(file *File) {
-	if !v.useKeyring {
-		return
-	}
 	for _, key := range file.shadowed {
 		if _, kept := file.values[key]; !kept {
 			continue
@@ -184,23 +176,22 @@ func (v *Store) Remove(key string) error {
 }
 
 func (v *Store) removeLocked(key string) error {
-	if v.useKeyring {
-		_ = keyring.Delete(keychainService, key)
+	failure := keyring.Delete(keychainService, key)
+	if errors.Is(failure, keyring.ErrNotFound) {
+		failure = nil
 	}
 	delete(v.stored, key)
 	file := &File{}
 	if err := v.dropFromFile(key, file); err != nil {
-		return err
+		return errors.Join(failure, err)
 	}
-	return v.flush(file)
+	return errors.Join(failure, v.flush(file))
 }
 
 func (v *Store) Wipe() error {
 	v.mu.Lock()
 	defer v.mu.Unlock()
-	if v.useKeyring {
-		_ = keyring.DeleteAll(keychainService)
-	}
+	_ = keyring.DeleteAll(keychainService)
 	clear(v.stored)
 	return appdata.RemoveIfPresent(v.path(vaultFileName), v.path(vaultKeyName), v.path(vaultIndexName), v.path(vaultPendingName))
 }

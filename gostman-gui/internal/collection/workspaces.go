@@ -42,7 +42,11 @@ func (w *Workspaces) WorkspaceStatus() (WorkspaceStatus, error) {
 	if err := w.c.core.AwaitReady(); err != nil {
 		return WorkspaceStatus{}, err
 	}
-	return w.c.currentStatus()
+	return w.c.readStatus()
+}
+
+func (w *Workspaces) TakeNotice() string {
+	return w.c.core.TakeNotice()
 }
 
 func (w *Workspaces) PickWorkspaceFolder(title string) (string, error) {

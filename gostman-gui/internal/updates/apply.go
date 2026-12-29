@@ -1,6 +1,8 @@
 package updates
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -19,11 +21,14 @@ const (
 	previousBundle = "previous.app"
 	bundleBinaries = "Contents/MacOS"
 	missingBundle  = "the downloaded archive has no Gostman.app"
+	copyMismatch   = "the file changed while it was being copied"
+	unverified     = ""
+	archiveCopy    = "update.zip"
 	noFreeAside    = "no free name to move %s aside; close the programs that use it and try again"
 	maxAsides      = 64
 )
 
-func copyInto(source, target string) error {
+func copyInto(source, target, digest string) error {
 	from, err := os.Open(source)
 	if err != nil {
 		return err
@@ -33,12 +38,16 @@ func copyInto(source, target string) error {
 	if err != nil {
 		return err
 	}
-	_, err = io.Copy(to, from)
+	hash := sha256.New()
+	_, err = io.Copy(io.MultiWriter(to, hash), from)
 	if err == nil {
 		err = to.Sync()
 	}
 	if closeErr := to.Close(); err == nil {
 		err = closeErr
+	}
+	if err == nil && digest != unverified && hex.EncodeToString(hash.Sum(nil)) != digest {
+		err = errors.New(copyMismatch)
 	}
 	if err != nil {
 		os.Remove(target)
@@ -65,21 +74,21 @@ func freeAside(target string) (string, error) {
 	return "", fmt.Errorf(noFreeAside, target)
 }
 
-func replaceFile(source, target string) error {
+func replaceFile(source, target, digest string) (string, error) {
 	incoming := target + incomingSuffix
-	if err := copyInto(source, incoming); err != nil {
-		return err
+	if err := copyInto(source, incoming, digest); err != nil {
+		return "", err
 	}
 	aside := ""
 	if appdata.Exists(target) {
 		var err error
 		if aside, err = freeAside(target); err != nil {
 			os.Remove(incoming)
-			return err
+			return "", err
 		}
 		if err := os.Rename(target, aside); err != nil {
 			os.Remove(incoming)
-			return err
+			return "", err
 		}
 	}
 	if err := os.Rename(incoming, target); err != nil {
@@ -87,9 +96,16 @@ func replaceFile(source, target string) error {
 			os.Rename(aside, target)
 		}
 		os.Remove(incoming)
-		return err
+		return "", err
 	}
-	return nil
+	return aside, nil
+}
+
+func revertFile(target, aside string) {
+	os.Remove(target)
+	if aside != "" {
+		os.Rename(aside, target)
+	}
 }
 
 func isAsideName(entry, name string) bool {
@@ -104,7 +120,6 @@ func isAsideName(entry, name string) bool {
 
 func discardAsides(target string) {
 	os.Remove(target + incomingSuffix)
-	os.Remove(strings.TrimSuffix(target, filepath.Ext(target)) + replacedSuffix)
 	dir, name := filepath.Split(target)
 	entries, err := os.ReadDir(filepath.Clean(dir))
 	if err != nil {
@@ -123,7 +138,7 @@ func runQuietly(name string, args ...string) error {
 	return command.Run()
 }
 
-func replaceBundle(archive, bundle string) error {
+func replaceBundle(archive, bundle, digest string) error {
 	staging := filepath.Join(filepath.Dir(bundle), bundleStaging)
 	if err := os.RemoveAll(staging); err != nil {
 		return err
@@ -131,7 +146,11 @@ func replaceBundle(archive, bundle string) error {
 	if err := os.MkdirAll(staging, updateFolderMode); err != nil {
 		return err
 	}
-	if err := runQuietly("/usr/bin/ditto", "-x", "-k", archive, staging); err != nil {
+	verified := filepath.Join(staging, archiveCopy)
+	if err := copyInto(archive, verified, digest); err != nil {
+		return err
+	}
+	if err := runQuietly("/usr/bin/ditto", "-x", "-k", verified, staging); err != nil {
 		return err
 	}
 	fresh := filepath.Join(staging, bundleName)

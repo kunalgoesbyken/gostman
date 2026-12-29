@@ -13,6 +13,7 @@ import { EXAMPLE_VARIABLE_NAME } from '../variables/variableExample'
 import { TESTS_PANEL } from '../request/requestSections'
 import { ROW_REQUEST } from '../tree/collectionTree'
 import { DATA_TEXT } from '../dataText'
+import { forgetMonitors } from '../monitors/monitorSession'
 import { markDataDeleted } from '../storage/storage'
 
 const EXPORT_TAB = 'export'
@@ -26,6 +27,7 @@ export function createCommandActions(ctx) {
     await ctx.ai.forgetEverything()
     await ctx.backend.reset()
     forgetLastResponses()
+    forgetMonitors()
     appStore.persist.clearStorage()
     markDataDeleted()
     window.location.reload()

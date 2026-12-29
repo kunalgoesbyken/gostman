@@ -4,6 +4,7 @@ import (
 	"github.com/kunalgoesbyken/gostman/deeplink"
 	"gostman-gui/internal/collection"
 	"gostman-gui/internal/core"
+	"gostman-gui/internal/network"
 )
 
 type Inbox struct {
@@ -19,10 +20,11 @@ func NewInbox(app *core.Core, coll *collection.Collection) *Inbox {
 
 type Links struct {
 	inbox *Inbox
+	net   *network.Network
 }
 
-func NewLinks(inbox *Inbox) *Links {
-	return &Links{inbox: inbox}
+func NewLinks(inbox *Inbox, net *network.Network) *Links {
+	return &Links{inbox: inbox, net: net}
 }
 
 func (l *Links) TakeOpenLinks() []OpenLink {
@@ -30,7 +32,7 @@ func (l *Links) TakeOpenLinks() []OpenLink {
 }
 
 func (l *Links) FetchLink(address string) deeplink.Reply {
-	return deeplink.Fetch(l.inbox.core.Context(), address, deeplink.MaxBytes)
+	return deeplink.Fetch(l.inbox.core.Context(), address, deeplink.MaxBytes, l.net.Policy().Network)
 }
 
 func (l *Links) TakeOpenPaths() []OpenPath {

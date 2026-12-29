@@ -38,7 +38,6 @@
     "problems_one": "Mostrar {{count}} archivo ilegible",
     "problems_many": "Mostrar {{count}} de archivos ilegibles",
     "problems_other": "Mostrar {{count}} archivos ilegibles",
-    "alertTitle": "Carpeta no disponible",
     "noticesTitle": "Acerca de esta carpeta",
     "listFailed": "No se pudo leer la lista de carpetas",
     "openFailed": "No se pudo abrir la carpeta",

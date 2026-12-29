@@ -6,7 +6,6 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/kunalgoesbyken/gostman/openapi"
 	"github.com/kunalgoesbyken/gostman/openapi/lint"
 )
 
@@ -30,5 +29,5 @@ func (s *Specs) LintSpec(query lint.Query) lint.Reply {
 		}
 		query.Config = config
 	}
-	return lint.Handle(s.core.Context(), query, openapi.Options{Policy: s.net.Policy(), AllowFiles: true})
+	return lint.Handle(s.core.Context(), query, s.options())
 }

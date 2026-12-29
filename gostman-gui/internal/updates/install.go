@@ -93,17 +93,22 @@ type Updates struct {
 }
 
 func New(app *core.Core, net *network.Network, version, releaseKey string) *Updates {
-	return &Updates{core: app, net: net, version: version, updater: updater{key: parseKey(releaseKey)}}
+	s := &Updates{core: app, net: net, version: version, updater: updater{key: parseKey(releaseKey), restored: make(chan struct{})}}
+	app.OnQuitCancelled(s.cancelRestart)
+	return s
 }
 
 type updater struct {
-	mu          sync.Mutex
-	state       UpdateState
-	staged      *stagedUpdate
-	cancel      context.CancelFunc
-	autoInstall bool
-	key         ed25519.PublicKey
-	emitted     time.Time
+	mu               sync.Mutex
+	state            UpdateState
+	staged           *stagedUpdate
+	cancel           context.CancelFunc
+	autoInstall      bool
+	restartRequested bool
+	key              ed25519.PublicKey
+	emitted          time.Time
+	restored         chan struct{}
+	restoreOnce      sync.Once
 }
 
 func isBusy(phase string) bool {
@@ -236,6 +241,10 @@ func failed(code string, err error) *updateFailure {
 	return &updateFailure{code: code, err: err}
 }
 
+func (s *Updates) trustedKey() ed25519.PublicKey {
+	return releaseSource(s.key).key
+}
+
 func (s *Updates) resolveUpdate(ctx context.Context) (updateTarget, *updateFailure) {
 	source := releaseSource(s.key)
 	release, err := s.fetchRelease(ctx, source)
@@ -259,7 +268,7 @@ func (s *Updates) resolveUpdate(ctx context.Context) (updateTarget, *updateFailu
 }
 
 func (s *Updates) stageUpdate(ctx context.Context, target updateTarget) (stagedUpdate, *updateFailure) {
-	sums, err := s.fetchSums(ctx, target.client, target.sums, target.key, target.version)
+	sums, signature, err := s.fetchSums(ctx, target.client, target.sums, target.key, target.version)
 	if err != nil {
 		return stagedUpdate{}, failed(failureUnverified, err)
 	}
@@ -288,6 +297,9 @@ func (s *Updates) stageUpdate(ctx context.Context, target updateTarget) (stagedU
 	if err := os.Rename(path+partialSuffix, path); err != nil {
 		return staged, failed(failureStorage, err)
 	}
+	if err := saveSignedSums(staged, sums, signature); err != nil {
+		return staged, failed(failureStorage, err)
+	}
 	if err := writeStaged(staged); err != nil {
 		return staged, failed(failureStorage, err)
 	}
@@ -295,6 +307,12 @@ func (s *Updates) stageUpdate(ctx context.Context, target updateTarget) (stagedU
 }
 
 func (s *Updates) downloadUpdate(ctx context.Context) {
+	select {
+	case <-s.updater.restored:
+	case <-ctx.Done():
+		s.endDownload(ctx, s.updater.snapshot().Version, failed(failureNetwork, ctx.Err()))
+		return
+	}
 	target, failure := s.resolveUpdate(ctx)
 	if failure != nil {
 		s.endDownload(ctx, target.version, failure)
@@ -353,22 +371,22 @@ func (s *Updates) fetchSmall(ctx context.Context, client *http.Client, address s
 	return io.ReadAll(io.LimitReader(response.Body, maxChecksumBytes))
 }
 
-func (s *Updates) fetchSums(ctx context.Context, client *http.Client, checksums releaseChecksums, key ed25519.PublicKey, version string) ([]byte, error) {
+func (s *Updates) fetchSums(ctx context.Context, client *http.Client, checksums releaseChecksums, key ed25519.PublicKey, version string) ([]byte, []byte, error) {
 	sums, err := s.fetchSmall(ctx, client, checksums.sums.URL)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	signature, err := s.fetchSmall(ctx, client, checksums.signature.URL)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if err := verifySigned(key, sums, signature); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if err := verifyVersion(sums, version); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	return sums, nil
+	return sums, signature, nil
 }
 
 func checksumIn(sums []byte, asset string) (string, error) {
@@ -455,10 +473,14 @@ func readStaged() (stagedUpdate, bool) {
 	if err != nil || json.Unmarshal(encoded, &staged) != nil {
 		return staged, false
 	}
-	if staged.Asset != filepath.Base(staged.Asset) || staged.Version != filepath.Base(staged.Version) || staged.Companion != filepath.Base(staged.Companion) {
+	if !isPlainName(staged.Asset) || !isPlainName(staged.Version) || (staged.Companion != "" && !isPlainName(staged.Companion)) {
 		return staged, false
 	}
 	return staged, true
+}
+
+func isPlainName(name string) bool {
+	return name != "." && name != ".." && name == filepath.Base(name)
 }
 
 func fileDigest(path string) (string, error) {
@@ -475,19 +497,11 @@ func fileDigest(path string) (string, error) {
 }
 
 func RestoreOnStart(s *Updates) {
+	defer s.updater.restoreOnce.Do(func() { close(s.updater.restored) })
 	plan := effectiveInstall(s.key)
 	clearReplaced(plan)
 	staged, found := readStaged()
-	if !found {
-		os.RemoveAll(updatesFolder())
-		return
-	}
-	if !versioncheck.Newer(staged.Version, s.version) || staged.Method != plan.Method {
-		os.RemoveAll(updatesFolder())
-		return
-	}
-	digest, err := fileDigest(stagedPath(staged))
-	if err != nil || digest != staged.Sha256 || !companionIntact(staged) {
+	if !found || !versioncheck.Newer(staged.Version, s.version) || verifyStaged(staged, plan, s.trustedKey()) != nil {
 		os.RemoveAll(updatesFolder())
 		return
 	}
@@ -514,73 +528,81 @@ func clearReplaced(plan installPlan) {
 	}
 }
 
-func (u *updater) takeStaged() (stagedUpdate, bool) {
+func (u *updater) requestRestart(plan installPlan) bool {
 	u.mu.Lock()
 	defer u.mu.Unlock()
-	if u.staged == nil || u.state.Phase != phaseReady {
-		return stagedUpdate{}, false
+	if u.staged == nil || u.state.Phase != phaseReady || u.staged.Method != plan.Method {
+		return false
 	}
-	staged := *u.staged
-	u.state = UpdateState{Phase: phaseInstalling, Version: staged.Version}
-	return staged, true
+	u.restartRequested = true
+	u.state = UpdateState{Phase: phaseInstalling, Version: u.staged.Version}
+	return true
 }
 
-func applyStaged(staged stagedUpdate, plan installPlan) error {
-	digest, err := fileDigest(stagedPath(staged))
-	if err != nil {
-		return err
+func (s *Updates) cancelRestart() {
+	u := &s.updater
+	u.mu.Lock()
+	if !u.restartRequested {
+		u.mu.Unlock()
+		return
 	}
-	if digest != staged.Sha256 {
-		return fmt.Errorf(sumMismatch, staged.Sha256, digest)
+	u.restartRequested = false
+	u.state = UpdateState{Phase: phaseReady, Version: u.staged.Version}
+	u.mu.Unlock()
+	s.announceUpdate(true)
+}
+
+func (u *updater) takeForQuit(plan installPlan) (staged stagedUpdate, restart, found bool) {
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	if u.staged == nil || u.staged.Method != plan.Method {
+		return stagedUpdate{}, false, false
 	}
-	if err := applyCompanion(staged, plan); err != nil {
+	switch {
+	case u.restartRequested && u.state.Phase == phaseInstalling:
+		return *u.staged, true, true
+	case u.autoInstall && plan.appliesOnQuit() && u.state.Phase == phaseReady:
+		u.state = UpdateState{Phase: phaseInstalling, Version: u.staged.Version}
+		return *u.staged, false, true
+	}
+	return stagedUpdate{}, false, false
+}
+
+func applyStaged(staged stagedUpdate, plan installPlan, key ed25519.PublicKey) error {
+	if err := verifyStaged(staged, plan, key); err != nil {
 		return err
 	}
 	switch plan.Method {
 	case methodPortable, methodAppImage:
-		return replaceFile(stagedPath(staged), plan.Target)
+		return replaceWithCompanion(staged, plan)
 	case methodBundle:
-		return replaceBundle(stagedPath(staged), plan.Target)
+		return replaceBundle(stagedPath(staged), plan.Target, staged.Sha256)
 	}
 	return nil
 }
 
 func (s *Updates) RestartToUpdate() error {
-	plan := effectiveInstall(s.key)
-	staged, found := s.updater.takeStaged()
-	if !found || staged.Method != plan.Method {
+	if !s.updater.requestRestart(effectiveInstall(s.key)) {
 		return errors.New(notReady)
 	}
 	s.announceUpdate(true)
-	if err := applyStaged(staged, plan); err != nil {
-		s.installFailed(staged, err)
-		return err
-	}
-	if err := relaunchAfterExit(plan, stagedPath(staged)); err != nil {
-		s.installFailed(staged, err)
-		return err
-	}
 	wailsruntime.Quit(s.core.Context())
 	return nil
 }
 
-func (s *Updates) installFailed(staged stagedUpdate, err error) {
-	s.failUpdate(staged.Version, failureInstall, err)
-}
-
 func InstallOnQuit(s *Updates) {
 	plan := effectiveInstall(s.key)
-	s.updater.mu.Lock()
-	auto := s.updater.autoInstall
-	s.updater.mu.Unlock()
-	if !auto || !plan.appliesOnQuit() {
+	staged, restart, found := s.updater.takeForQuit(plan)
+	if !found {
 		return
 	}
-	staged, found := s.updater.takeStaged()
-	if !found || staged.Method != plan.Method {
-		return
-	}
-	if err := applyStaged(staged, plan); err != nil {
+	if err := applyStaged(staged, plan, s.trustedKey()); err != nil {
 		log.Printf(updateFailedLog, staged.Version, failureInstall, err)
+		staged = stagedUpdate{}
+	}
+	if restart {
+		if err := relaunchAfterExit(plan, staged); err != nil {
+			log.Printf(updateFailedLog, staged.Version, failureInstall, err)
+		}
 	}
 }

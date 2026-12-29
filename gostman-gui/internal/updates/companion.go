@@ -29,7 +29,7 @@ func companionAsset(release githubRelease, source updateSource, plan installPlan
 }
 
 func companionPath(staged stagedUpdate) string {
-	return filepath.Join(updatesFolder(), staged.Version, staged.Companion)
+	return filepath.Join(stagedFolder(staged), staged.Companion)
 }
 
 func (s *Updates) stageCompanion(ctx context.Context, target updateTarget, staged *stagedUpdate, sums []byte) *updateFailure {
@@ -53,31 +53,29 @@ func (s *Updates) stageCompanion(ctx context.Context, target updateTarget, stage
 	return nil
 }
 
-func companionIntact(staged stagedUpdate) bool {
-	if staged.Companion == "" {
-		return true
+func replaceWithCompanion(staged stagedUpdate, plan installPlan) error {
+	aside, err := replaceFile(stagedPath(staged), plan.Target, staged.Sha256)
+	if err != nil {
+		return err
 	}
-	digest, err := fileDigest(companionPath(staged))
-	return err == nil && digest == staged.CompanionSha256
+	if err := applyCompanion(staged, plan); err != nil {
+		revertFile(plan.Target, aside)
+		return err
+	}
+	return nil
 }
 
 func applyCompanion(staged stagedUpdate, plan installPlan) error {
 	if staged.Companion == "" || plan.CompanionTarget == "" {
 		return nil
 	}
-	digest, err := fileDigest(companionPath(staged))
-	if err != nil {
-		return err
-	}
-	if digest != staged.CompanionSha256 {
-		return fmt.Errorf(sumMismatch, staged.CompanionSha256, digest)
-	}
-	extracted := filepath.Join(filepath.Dir(companionPath(staged)), versioncheck.WindowsCli)
+	extracted := filepath.Join(stagedFolder(staged), versioncheck.WindowsCli)
 	if err := extractEntry(companionPath(staged), versioncheck.WindowsCli, extracted); err != nil {
 		return err
 	}
 	defer os.Remove(extracted)
-	return replaceFile(extracted, plan.CompanionTarget)
+	_, err := replaceFile(extracted, plan.CompanionTarget, unverified)
+	return err
 }
 
 func extractEntry(archive, name, target string) error {

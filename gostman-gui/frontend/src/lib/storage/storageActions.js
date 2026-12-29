@@ -139,7 +139,8 @@ export function createStorageActions(backend, attempt, holding) {
   const refresh = attempt(TEXT.listFailed, async () => {
     const status = await storage.status()
     adopt(status)
-    if (status.notice) store().showAlert(TEXT.alertTitle, status.notice, DIALOG_TEXT.ok, 'warning')
+    const notice = await storage.takeNotice()
+    if (notice) store().showAlert(TEXT.startNoticeTitle, notice, DIALOG_TEXT.ok, 'warning')
   })
 
   const reopen = attempt(TEXT.openFailed, (path) => switchAndReport(() => storage.openFolder(path)))

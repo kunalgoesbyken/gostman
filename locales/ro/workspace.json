@@ -38,7 +38,6 @@
     "problems_one": "Afișare {{count}} fișier ilizibil",
     "problems_few": "Afișare {{count}} fișiere ilizibile",
     "problems_other": "Afișare {{count}} de fișiere ilizibile",
-    "alertTitle": "Dosar indisponibil",
     "noticesTitle": "Despre acest dosar",
     "listFailed": "Lista dosarelor nu a putut fi citită",
     "openFailed": "Dosarul nu a putut fi deschis",
