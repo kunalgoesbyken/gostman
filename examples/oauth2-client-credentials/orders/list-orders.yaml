@@ -1,0 +1,29 @@
+id: req-list-orders
+name: List orders
+description: Inherits the OAuth 2.0 sign-in of the Orders folder. Gostman fetches a token first, then sends it as a Bearer token.
+order: 1
+method: GET
+url: '{{baseUrl}}/orders'
+auth:
+  type: inherit
+assertions:
+  - expression: res.status
+    operator: eq
+    value: "200"
+  - expression: res.body.orders
+    operator: isArray
+    value: ""
+  - expression: res.body.orders[0].id
+    operator: isNumber
+    value: ""
+examples:
+  - body: '{"error": "missing or invalid token"}'
+    bodyEncoding: utf8
+    contentType: application/json
+    headers:
+      - key: Content-Type
+        value: application/json
+    id: example-unauthorized
+    isDefault: true
+    name: Unauthorized
+    status: 401

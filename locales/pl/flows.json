@@ -237,7 +237,6 @@
     "copyName": "{{name}} – kopia",
     "remove": "Usuń",
     "deleteTitle": "Usuń przepływ",
-    "deleteMessage": "Usunąć przepływ „{{name}}”? Tej operacji nie można cofnąć.",
     "actions": "Akcje: {{name}}",
     "saved": "Zapisano „{{name}}”.",
     "saveFailed": "Nie udało się zapisać przepływu",

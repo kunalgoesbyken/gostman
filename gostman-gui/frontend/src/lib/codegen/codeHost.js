@@ -1,6 +1,8 @@
+import { SCHEME_SEPARATOR } from '../webAddress'
+
 function hostOf(address) {
   const trimmed = String(address ?? '').trim()
-  if (trimmed.includes('://')) {
+  if (trimmed.includes(SCHEME_SEPARATOR)) {
     try {
       return new URL(trimmed).hostname.toLowerCase()
     } catch {

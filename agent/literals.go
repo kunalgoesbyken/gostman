@@ -49,6 +49,13 @@ func withoutLiteralAuth(auth engine.Auth) (engine.Auth, []string) {
 			dropped = append(dropped, strings.TrimPrefix(secretLabel(secret), hiddenPrefix))
 		}
 	}
+	auth.OAuth2 = auth.OAuth2.MapSecretParams(func(name, value string) string {
+		if !isLiteral(value) {
+			return value
+		}
+		dropped = append(dropped, strings.TrimPrefix(paramLabel(name), hiddenPrefix))
+		return ""
+	})
 	return auth, dropped
 }
 

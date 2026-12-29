@@ -9,19 +9,23 @@ const ASTRAL_START = 0x10000
 const isHighSurrogate = (unit) => unit >= SURROGATE_START && unit < LOW_SURROGATE_START
 const isLowSurrogate = (unit) => unit >= LOW_SURROGATE_START && unit <= SURROGATE_END
 
-function codePointsOf(text) {
-  const points = []
+function eachCodePoint(text, visit) {
   for (let index = 0; index < text.length; index += 1) {
     const unit = text.charCodeAt(index)
     const next = text.charCodeAt(index + 1)
     if (isHighSurrogate(unit) && isLowSurrogate(next)) {
-      points.push(ASTRAL_START + ((unit - SURROGATE_START) << 10) + (next - LOW_SURROGATE_START))
+      visit(ASTRAL_START + ((unit - SURROGATE_START) << 10) + (next - LOW_SURROGATE_START))
       index += 1
     } else {
-      points.push(unit >= SURROGATE_START && unit <= SURROGATE_END ? REPLACEMENT : unit)
+      visit(unit >= SURROGATE_START && unit <= SURROGATE_END ? REPLACEMENT : unit)
     }
   }
-  return points
+}
+
+function utf8Size(point) {
+  if (point < 0x80) return 1
+  if (point < 0x800) return 2
+  return point < ASTRAL_START ? 3 : 4
 }
 
 function utf8Of(point) {
@@ -31,7 +35,17 @@ function utf8Of(point) {
   return [0xf0 | (point >> 18), 0x80 | ((point >> 12) & 0x3f), 0x80 | ((point >> 6) & 0x3f), 0x80 | (point & 0x3f)]
 }
 
-export const utf8Encode = (text) => Uint8Array.from(codePointsOf(text).flatMap(utf8Of))
+export function utf8Encode(text) {
+  const bytes = []
+  eachCodePoint(text, (point) => { bytes.push(...utf8Of(point)) })
+  return Uint8Array.from(bytes)
+}
+
+export function utf8Length(text) {
+  let length = 0
+  eachCodePoint(text, (point) => { length += utf8Size(point) })
+  return length
+}
 
 const sequenceLength = (lead) => {
   if (lead < 0x80) return 1

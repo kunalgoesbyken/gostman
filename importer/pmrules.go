@@ -19,12 +19,16 @@ const (
 	globalAccess      = environmentAccess + ".globals"
 	legacyTests       = "tests"
 	responseText      = "(typeof %[1]s.body === 'string' ? %[1]s.body : JSON.stringify(%[1]s.body))"
+	sceneAll          = environmentAccess + ".all()"
+	iterationIndex    = "(Math.max(Number(env.get('iteration')) || 1, 1) - 1)"
+	requestSnapshot   = "{ url: req.url, method: req.method, name: req.name, data: req.getBody(), headers: req.headerList.toObject() }"
 )
 
 type callRule func(args []string) (string, bool)
 
 var (
 	supportedModules = map[string]bool{"lodash": true, "crypto-js": true, "moment": true, "dayjs": true, "uuid": true, "ajv": true, "chai": true}
+	registryPrefixes = []string{"npm:", "jsr:"}
 
 	postmanDialect = &dialect{
 		name: "Postman",
@@ -32,6 +36,16 @@ var (
 		roots: map[string]bool{
 			postmanRoot: true, legacyRoot: true, "tv4": true,
 			"responseBody": true, "responseCode": true, "responseHeaders": true, "responseTime": true,
+			"environment": true, "globals": true, "data": true, "request": true, "iteration": true,
+		},
+		objects: map[string]string{
+			"environment": sceneAll, "globals": globalAccess + ".all()", "data": sceneAll,
+			"request.url": "req.url", "request.method": "req.method", "request.name": "req.name",
+			"request.data": "req.getBody()", "request.headers": "req.headerList.toObject()",
+		},
+		scratch: map[string]string{
+			"environment": sceneAll, "globals": globalAccess + ".all()", "data": sceneAll,
+			"request": requestSnapshot, "iteration": iterationIndex,
 		},
 		response: postmanRoot + ".response",
 		properties: map[string]string{
@@ -43,7 +57,11 @@ var (
 			"pm.info.requestName":    "req.name",
 			"pm.test":                "test",
 			"pm.expect":              "expect",
-			"pm.info.iteration":      "(Math.max(Number(env.get('iteration')) || 1, 1) - 1)",
+			"pm.info.iteration":      iterationIndex,
+			"iteration":              iterationIndex,
+			"environment":            sceneAll,
+			"globals":                globalAccess + ".all()",
+			"data":                   sceneAll,
 			"pm.info.iterationCount": "(Number(env.get('iterationCount')) || 1)",
 			"responseBody":           fmt.Sprintf(responseText, responseRoot),
 			"responseCode.code":      responseRoot + ".status",
@@ -56,12 +74,18 @@ var (
 		implicit: map[string]string{"_": "lodash", "CryptoJS": "crypto-js", "moment": "moment"},
 	}
 
+	postmanImportDialect = withKept(postmanDialect, buildKeptRules())
+
 	postmanScopes = map[string]string{
 		"environment":         environmentAccess,
 		"variables":           sessionAccess,
 		"collectionVariables": collectionAccess,
 		"globals":             globalAccess,
 	}
+	queryMethods   = []string{"has", "all", "count", "idx", "indexOf", "each", "find", "filter", "map", "reduce", "toObject", "toString", "add", "upsert", "remove", "clear"}
+	urlMembers     = []string{"protocol", "host", "port", "path", "hash", "getPathWithQuery", "getRemote"}
+	urlListMembers = []string{"host", "path"}
+	arrayMethods   = []string{"at", "concat", "every", "filter", "find", "forEach", "includes", "indexOf", "join", "map", "pop", "reduce", "reverse", "shift", "slice", "some"}
 	listMethods    = []string{"get", "has", "one", "all", "count", "idx", "indexOf", "each", "find", "filter", "map", "reduce", "toObject", "toString"}
 	editingMethods = []string{"add", "upsert", "remove", "clear"}
 	statusClasses  = map[string][2]int{
@@ -123,6 +147,51 @@ func buildCallRules() map[string]callRule {
 		rules["pm.cookies."+name] = rename("bru.cookies." + name)
 	}
 	return rules
+}
+
+func withKept(source *dialect, kept map[string]keepRule) *dialect {
+	d := *source
+	d.kept = kept
+	return &d
+}
+
+func buildKeptRules() map[string]keepRule {
+	always := func([]ast.Expression) bool { return true }
+	kept := map[string]keepRule{
+		"pm.require":           notFromRegistry,
+		"pm.cookies.jar":       always,
+		"pm.test.skip":         always,
+		"pm.info.eventName":    always,
+		"pm.request.addHeader": always, "pm.request.upsertHeader": always, "pm.request.removeHeader": always, "pm.request.getHeaders": always,
+		"pm.request.body.isEmpty": always,
+		"pm.response.size":        always,
+	}
+	for _, name := range []string{"get", "set", "unset"} {
+		kept["pm.vault."+name] = always
+	}
+	for scope := range postmanScopes {
+		kept["pm."+scope+".toObject"] = always
+	}
+	for _, name := range queryMethods {
+		kept["pm.request.url.query."+name] = always
+	}
+	for _, name := range urlMembers {
+		kept["pm.request.url."+name] = always
+	}
+	for _, list := range urlListMembers {
+		for _, method := range arrayMethods {
+			kept["pm.request.url."+list+"."+method] = always
+		}
+	}
+	return kept
+}
+
+func notFromRegistry(arguments []ast.Expression) bool {
+	if len(arguments) == 0 {
+		return true
+	}
+	name, literal := arguments[0].(*ast.StringLiteral)
+	return !literal || !slices.ContainsFunc(registryPrefixes, func(prefix string) bool { return strings.HasPrefix(string(name.Value), prefix) })
 }
 
 func upTo(limit int, rule callRule) callRule {

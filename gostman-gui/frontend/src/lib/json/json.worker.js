@@ -1,10 +1,8 @@
 import { installFromMessage } from '../i18n/core'
 import { withoutBom } from './bom'
 import { filterJson } from '../response/responseSearch'
-import { parseExact } from './exactJson'
+import { parseExact, plainValue, prettyJson } from './exactJson'
 import { tableEngine } from './jsonTable'
-
-const PRETTY_INDENT = 2
 
 let parsedText = null
 let parsedValue
@@ -28,10 +26,10 @@ function tables(text) {
 }
 
 const TASKS = {
-  format: ({ text }) => ({ text: JSON.stringify(parse(text), null, PRETTY_INDENT) }),
+  format: ({ text }) => ({ text: prettyJson(text) }),
   filter: ({ text, path, withValue }) => {
-    const { value, ...result } = filterJson(parse(text), path)
-    return withValue ? { ...result, value } : result
+    const { value, ...result } = filterJson(parse(text), path, () => parseExact(withoutBom(text)))
+    return withValue ? { ...result, value: plainValue(value) } : result
   },
   tableLists: ({ text }) => ({ lists: tables(text).lists() }),
   tableOpen: ({ text, index }) => ({ table: tables(text).open(index) }),

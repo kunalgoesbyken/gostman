@@ -1,13 +1,11 @@
-const PREFERENCES_KEY = "gostman.preferences"
-const DARK_QUERY = "(prefers-color-scheme: dark)"
-
-export const THEME_CHOICES = ["system", "light", "dark"]
+import { withoutBom } from "../lib/json/bom"
+import { PREFERENCES_KEY, SYSTEM_DARK_QUERY, THEMES } from "../lib/appearance/themeKeys"
 
 const listeners = new Set()
 
 function readPreferences() {
   try {
-    return JSON.parse(localStorage.getItem(PREFERENCES_KEY)) || {}
+    return JSON.parse(withoutBom(localStorage.getItem(PREFERENCES_KEY) ?? "")) || {}
   } catch {
     return {}
   }
@@ -15,12 +13,12 @@ function readPreferences() {
 
 export function readTheme() {
   const { theme } = readPreferences()
-  return THEME_CHOICES.includes(theme) ? theme : "system"
+  return THEMES.includes(theme) ? theme : "system"
 }
 
 export const serverTheme = () => "system"
 
-const isDark = (choice) => choice === "dark" || (choice === "system" && matchMedia(DARK_QUERY).matches)
+const isDark = (choice) => choice === "dark" || (choice === "system" && matchMedia(SYSTEM_DARK_QUERY).matches)
 
 const applyTheme = () => document.documentElement.classList.toggle("dark", isDark(readTheme()))
 
@@ -35,7 +33,7 @@ export function writeTheme(choice) {
 }
 
 export function subscribeTheme(listener) {
-  const media = matchMedia(DARK_QUERY)
+  const media = matchMedia(SYSTEM_DARK_QUERY)
   const onStorage = (event) => {
     if (event.key !== PREFERENCES_KEY) return
     applyTheme()

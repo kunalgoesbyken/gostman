@@ -41,7 +41,7 @@ function useDetectedProtocol(requestId, protocolId) {
 function SendButton({ size, loading, socketStatus, hint, cancelHint, onSend, onCancel, onDisconnect }) {
   if (loading) {
     return (
-      <Button variant="destructive" size={size} onClick={onCancel} title={cancelHint} className="max-sm:flex-1">
+      <Button variant="destructive" size={size} onClick={onCancel} title={cancelHint} className="[@container_address_(max-width:45.99rem)]:flex-1">
         <X />
         {TEXT.cancel}
       </Button>
@@ -49,7 +49,7 @@ function SendButton({ size, loading, socketStatus, hint, cancelHint, onSend, onC
   }
   if (socketStatus !== null && socketStatus !== SOCKET_IDLE) {
     return (
-      <Button variant="outline" size={size} onClick={onDisconnect} className="max-sm:flex-1">
+      <Button variant="outline" size={size} onClick={onDisconnect} className="[@container_address_(max-width:45.99rem)]:flex-1">
         <Unplug />
         {TEXT.disconnect}
       </Button>
@@ -57,7 +57,7 @@ function SendButton({ size, loading, socketStatus, hint, cancelHint, onSend, onC
   }
   const label = socketStatus === null ? TEXT.send : TEXT.connect
   return (
-    <Button size={size} onClick={onSend} title={hint(label)} className="max-sm:flex-1">
+    <Button size={size} onClick={onSend} title={hint(label)} className="[@container_address_(max-width:45.99rem)]:flex-1">
       {socketStatus === null ? <Send className="rtl:-scale-x-100" /> : <Plug />}
       {label}
     </Button>
@@ -168,14 +168,14 @@ export const RequestBar = memo(function RequestBar({
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <div className="flex w-full items-center gap-2 sm:contents">
+        <div className="flex w-full items-center gap-2 [@container_address_(min-width:46rem)]:contents">
           <Select
             value={protocolId}
             onChange={(event) => chooseProtocol(event.target.value)}
             aria-label={TEXT.protocol}
             disabled={socketStatus !== null && socketStatus !== SOCKET_IDLE}
             controlSize="md"
-            className="w-36 max-sm:w-32"
+            className="w-24 [@container_address_(min-width:46rem)]:w-36"
           >
             {REQUEST_PROTOCOLS.map((protocol) => (
               <option key={protocol.id} value={protocol.id}>{TEXT.protocols[protocol.id]}</option>
@@ -190,7 +190,7 @@ export const RequestBar = memo(function RequestBar({
               controlSize="md"
               dir="ltr"
               style={methodStyle(method)}
-              className="w-28 font-mono font-semibold max-sm:w-24"
+              className="w-24 font-mono font-semibold [@container_address_(min-width:46rem)]:w-28"
             >
               {methodOptions(activeRequest.method).map((option) => (
                 <option key={option.value} value={option.value}>{option.label}</option>
@@ -198,7 +198,7 @@ export const RequestBar = memo(function RequestBar({
             </Select>
           )}
 
-          <div className="min-w-0 flex-1 sm:min-w-40">
+          <div className="min-w-0 flex-1 [@container_address_(min-width:46rem)]:min-w-40">
             <VariableInput
               ref={urlRef}
               placeholder={urlPlaceholder}
@@ -215,7 +215,7 @@ export const RequestBar = memo(function RequestBar({
           </div>
         </div>
 
-        <div className="flex w-full items-center gap-2 sm:contents">
+        <div className="flex w-full items-center gap-2 [@container_address_(min-width:46rem)]:contents">
           {sendButton}
           <ActionButton icon={Save} label={TEXT.save} hint={hintWithShortcut(TEXT.save, saveShortcut)} variant="secondary" onClick={onSave} />
           <ActionButton icon={Code} label={TEXT.code} hint={TEXT.codeHint} variant="outline" onClick={onGenerateCode} />

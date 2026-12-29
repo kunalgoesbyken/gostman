@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -16,6 +18,7 @@ import (
 	"github.com/kunalgoesbyken/gostman/loader"
 	"github.com/kunalgoesbyken/gostman/responses"
 	"github.com/kunalgoesbyken/gostman/runner"
+	"github.com/kunalgoesbyken/gostman/runner/report"
 	"github.com/kunalgoesbyken/gostman/workspace"
 )
 
@@ -34,8 +37,43 @@ func (o overrides) Set(pair string) error {
 	return nil
 }
 
+type switchFlag struct {
+	on  bool
+	set bool
+}
+
+func (s *switchFlag) String() string {
+	return strconv.FormatBool(s != nil && s.on)
+}
+
+func (s *switchFlag) IsBoolFlag() bool {
+	return true
+}
+
+func (s *switchFlag) Set(text string) error {
+	on, err := strconv.ParseBool(text)
+	if err != nil {
+		return err
+	}
+	s.on, s.set = on, true
+	return nil
+}
+
+var ciVariables = []string{"CI", "GITHUB_ACTIONS", "GITLAB_CI", "TF_BUILD", "CIRCLECI", "BITBUCKET_BUILD_NUMBER", "BUILDKITE", "JENKINS_URL", "TEAMCITY_VERSION"}
+
+func inCI() bool {
+	for _, name := range ciVariables {
+		switch strings.ToLower(os.Getenv(name)) {
+		case "", "0", "false":
+		default:
+			return true
+		}
+	}
+	return false
+}
+
 type reachFlags struct {
-	files   fileAccess
+	files   localAccess
 	aws     awsAccess
 	network *networkSettings
 }
@@ -60,6 +98,9 @@ type invocation struct {
 	options  runner.Options
 	reports  []reporterSpec
 	redact   bool
+	autoCI   bool
+	strict   bool
+	doubts   []string
 	secrets  map[string]bool
 	extras   runExtras
 	monitor  monitorFlags
@@ -71,10 +112,11 @@ type invocation struct {
 
 type runFlags struct {
 	parsed    invocation
-	delayMs   int
+	delay     time.Duration
 	timeout   timeoutFlag
 	reporters reporterFlags
 	output    string
+	redacting switchFlag
 	signIn    signInFlags
 }
 
@@ -138,14 +180,18 @@ func newRunFlags(name string) (*flag.FlagSet, *runFlags) {
 	parsed.secrets = variableFlags(flags, parsed.options.Variables)
 	parsed.options.Secrets = parsed.secrets
 	flags.BoolVar(&parsed.options.Bail, "bail", false, "")
-	flags.IntVar(&state.delayMs, "delay", 0, "")
+	timeValue(flags, "delay", &state.delay, time.Millisecond)
 	flags.Var(&state.timeout, "timeout", "")
 	flags.BoolVar(&parsed.options.Insecure, "insecure", false, "")
 	parsed.files.register(flags)
 	parsed.aws.register(flags)
 	flags.Var(&state.reporters, "reporter", "")
 	flags.StringVar(&state.output, "output", "", "")
-	flags.BoolVar(&parsed.redact, "redact", false, "")
+	flags.StringVar(&state.output, "out", "", "")
+	jsonFlag(flags, func(format string) { _ = state.reporters.Set(format) })
+	flags.Var(&state.redacting, "redact", "")
+	flags.BoolVar(&parsed.strict, "strict", false, "")
+	flags.IntVar(&parsed.options.Retry, "retry", 0, "")
 	flags.StringVar(&parsed.contract, "contract", "", "")
 	flags.BoolVar(&parsed.options.UpdateSnapshots, "update-snapshots", false, "")
 	flags.BoolVar(&parsed.coverage, "coverage", false, "")
@@ -163,21 +209,19 @@ func newRunFlags(name string) (*flag.FlagSet, *runFlags) {
 func (r *runFlags) usesRunOnlyFlags() bool {
 	options := r.parsed.options
 	return options.Folder != "" || r.parsed.extras.dataFile != "" || options.Iterations > 0 || len(options.Rows) > 0 || options.RowLabel != "" || options.Parallel > 0 ||
-		len(options.Only) > 0 || len(options.Tags) > 0 || len(options.ExcludeTags) > 0 || options.Bail || r.delayMs > 0
+		len(options.Only) > 0 || len(options.Tags) > 0 || len(options.ExcludeTags) > 0 || options.Bail || r.delay > 0 || options.Retry != 0
 }
 
 func (r *runFlags) finish(path string) (invocation, error) {
 	parsed := r.parsed
 	var err error
 	switch {
-	case r.delayMs < 0:
-		return parsed, errors.New("--delay takes a number of milliseconds, zero or more")
 	case parsed.flow != "" && r.usesRunOnlyFlags():
-		return parsed, errors.New("--folder, --data, --iterations, --row, --row-label, --parallel, --only, --tags, --exclude-tags, --bail and --delay do not apply to a flow")
+		return parsed, errors.New("--folder, --data, --iterations, --row, --row-label, --parallel, --only, --tags, --exclude-tags, --bail, --delay and --retry do not apply to a flow")
 	case (parsed.coverage || parsed.minCoverage != 0) && parsed.contract == "":
 		return parsed, errors.New("--coverage and --min-coverage need --contract <spec>, the OpenAPI spec whose operations are counted")
-	case parsed.options.UpdateSnapshots && !isFolder(path):
-		return parsed, errors.New("--update-snapshots rewrites request files, so it needs a workspace folder to run, not an export file")
+	case parsed.options.UpdateSnapshots && !workspace.IsWorkspace(path):
+		return parsed, errors.New("--update-snapshots rewrites request files, so it needs a workspace folder to run, not an export, a Bruno folder or a file that is read in memory")
 	case parsed.options.UpdateSnapshots && parsed.flow != "":
 		return parsed, errors.New("--update-snapshots does not apply to a flow")
 	case parsed.monitor.repeating() && r.timeout == engine.NoTimeoutMs:
@@ -186,6 +230,10 @@ func (r *runFlags) finish(path string) (invocation, error) {
 		return parsed, errors.New("--min-coverage takes a percentage from 0 to 100")
 	case parsed.flow != "" && (parsed.coverage || parsed.minCoverage != 0):
 		return parsed, errors.New("--coverage and --min-coverage do not apply to a flow")
+	}
+	parsed.redact = r.redacting.on
+	if !r.redacting.set && inCI() {
+		parsed.redact, parsed.autoCI = true, true
 	}
 	if err := parsed.monitor.validate(); err != nil {
 		return parsed, err
@@ -227,9 +275,9 @@ func (r *runFlags) finish(path string) (invocation, error) {
 		return parsed, err
 	}
 	parsed.path = path
-	parsed.options.Files = parsed.files.beside(parsed.path)
+	parsed.files.grant(&parsed.options.Access, parsed.path)
 	parsed.options.Kerberos = kerberos.Open
-	parsed.options.Delay = time.Duration(r.delayMs) * time.Millisecond
+	parsed.options.Delay = r.delay
 	parsed.options.Timeout = r.timeout.duration()
 	return parsed, nil
 }
@@ -238,23 +286,29 @@ func parseInvocation(arguments []string) (invocation, error) {
 	flags, state := newRunFlags("run")
 	flags.StringVar(&state.parsed.flow, "flow", "", "")
 	flags.BoolVar(&state.parsed.noPrompt, noPromptFlag, false, "")
+	var named workspaceFlag
+	named.register(flags)
 	positional, err := parseInterspersed(flags, arguments)
+	if err == nil {
+		positional, err = named.join(positional)
+	}
+	positional = inThisFolder(positional)
 	switch {
 	case err != nil:
 		return state.parsed, err
 	case len(positional) != 1:
-		return state.parsed, errors.New("name exactly one export file or workspace folder to run")
+		return state.parsed, errors.New("name exactly one export file or workspace folder to run" + hereHint)
 	}
 	return state.finish(positional[0])
 }
 
 func complain(stderr io.Writer, err error) int {
-	fmt.Fprintf(stderr, "%s: %s\n", programName, err)
+	fmt.Fprintf(stderr, "%s: %s\n", programName, report.Printable(err.Error()))
 	return exitUsage
 }
 
 func outputFailed(stderr io.Writer, err error, code int) int {
-	fmt.Fprintf(stderr, "%s: %s\n", programName, err)
+	fmt.Fprintf(stderr, "%s: %s\n", programName, report.Printable(err.Error()))
 	return max(code, exitFailed)
 }
 
@@ -288,10 +342,18 @@ func (i invocation) launch(stdout, stderr *os.File) int {
 		return complain(stderr, err)
 	}
 	for _, warning := range stored.Warnings {
-		fmt.Fprintf(stderr, "warning: %s\n", warning)
+		fmt.Fprintf(stderr, "warning: %s\n", report.Printable(warning))
 	}
+	for _, doubt := range stored.Doubts {
+		fmt.Fprintf(stderr, "warning: %s\n", oneLine(doubt))
+	}
+	i.doubts = stored.Doubts
 	warnShortData(stderr, i.options)
-	if i.options.Conditions.Set() {
+	if i.autoCI {
+		fmt.Fprintln(stderr, "note: CI was detected, so secret values are replaced with {{name}} in the output; pass --redact=false to show them")
+	}
+	noteDefaultEnvironment(stderr, stored, i.options)
+	if i.options.Conditions.Set() && !i.monitor.repeating() {
 		describeConditions(i.options.Conditions, i.netsimSeed, stderr)
 	}
 	if i.options.Network, err = i.network.network(stored); err != nil {
@@ -349,16 +411,29 @@ func (i invocation) execute(stored runner.Collection, stdout, stderr *os.File) i
 }
 
 func (i invocation) cycle(ctx context.Context, stored runner.Collection, warned map[string]bool, stdout, stderr *os.File) (runner.Report, func(string) string, error) {
+	var recorded *agent.Recorded
+	var scrub func(string) string
+	if i.monitor.keepsText() {
+		folder := i.options.Folder
+		if i.flow != "" {
+			folder = ""
+		}
+		var err error
+		if recorded, err = agent.NewRecorded(stored, folder, i.options, i.redact); err != nil {
+			return runner.Report{}, nil, err
+		}
+		scrub = recorded.Text
+	}
 	var flow workspace.Flow
 	if i.flow != "" {
 		var err error
 		if flow, err = chooseFlow(stored, i.flow); err != nil {
-			return runner.Report{}, nil, err
+			return runner.Report{}, scrub, err
 		}
 	}
 	opened, err := openReports(i.reports, stdout, i.monitor.repeating(), i.coverage)
 	if err != nil {
-		return runner.Report{}, nil, err
+		return runner.Report{}, scrub, err
 	}
 	defer opened.close()
 	reporters := opened.reporters
@@ -368,17 +443,7 @@ func (i invocation) cycle(ctx context.Context, stored runner.Collection, warned 
 		for _, reporter := range reporters {
 			reporter.Request(result)
 		}
-		warnUnresolved(stderr, result.QualifiedName(), firstMentions(warned, result.Unresolved))
-	}
-	var recorded *agent.Recorded
-	if i.monitor.keepsText() {
-		folder := i.options.Folder
-		if i.flow != "" {
-			folder = ""
-		}
-		if recorded, err = agent.NewRecorded(stored, folder, i.options, i.redact); err != nil {
-			return runner.Report{}, nil, err
-		}
+		warnUnresolved(stderr, result.QualifiedName(), firstMentions(warned, result.Unresolved), result.Secret)
 	}
 	var outcome runner.Report
 	if i.flow != "" {
@@ -400,29 +465,52 @@ func (i invocation) cycle(ctx context.Context, stored runner.Collection, warned 
 		}
 	}
 	if err != nil {
-		return runner.Report{}, nil, err
+		return runner.Report{}, scrub, err
 	}
 	outcome.Collection = i.path
 	for _, reporter := range reporters {
 		if err := reporter.Finish(outcome); err != nil {
-			return outcome, nil, deliveryError{err}
+			return outcome, scrub, deliveryError{err}
 		}
 	}
 	if i.options.UpdateSnapshots {
 		updated, err := runner.UpdateSnapshotFiles(i.path, outcome.Results)
 		if err != nil {
-			return outcome, nil, deliveryError{err}
+			return outcome, scrub, deliveryError{err}
 		}
 		fmt.Fprintf(stderr, "updated %s in %s\n", plural(updated, "snapshot"), i.path)
 	}
-	if recorded == nil {
-		return outcome, nil, nil
+	return outcome, scrub, nil
+}
+
+func noteDefaultEnvironment(stderr io.Writer, stored runner.Collection, options runner.Options) {
+	if options.Environment != "" || options.Folder != "" || len(stored.Environments) < 2 {
+		return
 	}
-	return outcome, recorded.Text, nil
+	if chosen, err := stored.ChooseEnvironment("", ""); err == nil && chosen.Name != "" {
+		fmt.Fprintf(stderr, "note: no --env was given, so the environment %q (the first of %d) is used\n", chosen.Name, len(stored.Environments))
+	}
+}
+
+func (i invocation) strictCode(outcome runner.Report, code int, stderr io.Writer) int {
+	problems := append(slices.Clone(i.doubts), outcome.Gaps()...)
+	for _, problem := range problems {
+		fmt.Fprintf(stderr, "%s: strict: %s\n", programName, oneLine(problem))
+	}
+	if len(problems) > 0 && code == exitPassed {
+		return exitFailed
+	}
+	return code
 }
 
 func (i invocation) codeOf(outcome runner.Report, stderr io.Writer) int {
 	code := reportCode(outcome)
+	switch {
+	case i.strict:
+		code = i.strictCode(outcome, code, stderr)
+	case outcome.Summary.Requests == 0:
+		fmt.Fprintln(stderr, "warning: no request ran. The collection has no requests, or the selection matched none")
+	}
 	if i.minCoverage > 0 && outcome.Coverage != nil && !outcome.Coverage.Meets(i.minCoverage) {
 		fmt.Fprintf(stderr, "%s: %s\n", programName, outcome.Coverage.Shortfall(i.minCoverage))
 		if code == exitPassed {

@@ -74,7 +74,7 @@ func parseServing(arguments []string) (serving, error) {
 	if err := loopback.CheckPort(parsed.listen); err != nil {
 		return parsed, fmt.Errorf("--listen: %w", err)
 	}
-	if _, err := mergeEnvFile(envFile, settings.Variables); err != nil {
+	if err := mergeSecretEnvFile(envFile, settings.Variables, settings.Secrets); err != nil {
 		return parsed, err
 	}
 	settings.Timeout = timeout.duration()

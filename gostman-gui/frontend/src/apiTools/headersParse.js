@@ -1,3 +1,5 @@
+import { KILOBYTE } from "../lib/byteUnits"
+
 export const MAX_HEADER_CHARS = 524288
 export const MAX_HEADER_COUNT = 1000
 
@@ -96,7 +98,7 @@ const EMPTY = { kind: KIND_UNKNOWN, status: null, requestLine: null, headers: []
 
 export function parseHeaderBlock(text) {
   const source = String(text ?? "").replace(BYTE_ORDER_MARK, "")
-  if (source.length > MAX_HEADER_CHARS) return { ...EMPTY, error: `That paste is over ${MAX_HEADER_CHARS / 1024} KB. Paste only the header lines.` }
+  if (source.length > MAX_HEADER_CHARS) return { ...EMPTY, error: `That paste is over ${MAX_HEADER_CHARS / KILOBYTE} KB. Paste only the header lines.` }
   const { blocks, ignored } = splitBlocks(source.split(/\r\n|\r|\n/))
   if (blocks.length === 0) return EMPTY
   const chosen = [...blocks].reverse().find((block) => block.start?.type === KIND_RESPONSE) || blocks[blocks.length - 1]

@@ -1,10 +1,11 @@
 import { OAUTH_TEXT } from '../auth/oauthText.js'
+import { MINUTE_MS } from '../time.js'
 
 export const OAUTH_CALLBACK_PATH = '/oauth-callback'
 
 const CHANNEL_NAME = 'gostman-oauth'
 const POPUP_FEATURES = 'popup,width=520,height=680'
-const SIGN_IN_TIMEOUT_MS = 5 * 60 * 1000
+const SIGN_IN_TIMEOUT_MS = 5 * MINUTE_MS
 const TEXT = OAUTH_TEXT.popup
 
 let cancelPending = () => {}

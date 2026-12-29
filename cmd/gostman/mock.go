@@ -1,49 +1,97 @@
 package main
 
 import (
+	"encoding/json"
 	"flag"
 	"fmt"
 	"io"
 	"os"
 	"path/filepath"
+	"time"
 
 	"github.com/kunalgoesbyken/gostman/agent"
 	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/mock"
 	"github.com/kunalgoesbyken/gostman/runner"
+	"github.com/kunalgoesbyken/gostman/runner/report"
 	"github.com/kunalgoesbyken/gostman/workspace"
 )
 
-const emptyVariables = "{}"
+const (
+	emptyVariables  = "{}"
+	noExampleAdvice = "Routes marked no-example have no saved response. Save one in the Gostman app, record real ones with gostman capture --upstream <url> --workspace <folder>, or serve an OpenAPI spec with gostman mock --openapi <spec>."
+)
 
-func variablesOf(collection workspace.Collection, name string) (string, error) {
-	if len(collection.Environments) == 0 {
-		return emptyVariables, nil
+func folderVariables(stored runner.Collection) map[string]string {
+	values := map[string]string{}
+	for _, folder := range stored.Folders {
+		own, err := runner.EnvironmentValues(runner.Environment{Name: folder.Name, Variables: folder.CollectionVariables})
+		if err != nil {
+			continue
+		}
+		for name, value := range own {
+			if _, taken := values[name]; !taken {
+				values[name] = value
+			}
+		}
 	}
-	stored, err := runner.FromWorkspace(collection)
+	return values
+}
+
+func variablesOf(folder *workspace.Workspace, name string) (string, error) {
+	stored, err := runner.FromWorkspace(folder.Collection())
 	if err != nil {
 		return "", err
 	}
-	environment, err := stored.ChooseEnvironment("", name)
+	session, err := runner.NewSession(runner.Options{}.Policy())
 	if err != nil {
 		return "", err
 	}
-	return stored.ResolvedVariables(environment)
+	if err := session.LoadCollectionVariables(runner.WithFolderFiles(stored, folder)); err != nil {
+		return "", err
+	}
+	values := map[string]any{}
+	for key, value := range session.Variables() {
+		values[key] = value
+	}
+	for key, value := range folderVariables(stored) {
+		values[key] = value
+	}
+	if len(stored.Environments) > 0 {
+		environment, err := stored.ChooseEnvironment("", name)
+		if err != nil {
+			return "", err
+		}
+		chosen, err := stored.ResolvedVariables(environment)
+		if err != nil {
+			return "", err
+		}
+		if err := json.Unmarshal([]byte(chosen), &values); err != nil {
+			return "", err
+		}
+	}
+	encoded, err := json.Marshal(values)
+	return string(encoded), err
 }
 
 func printRoutes(stdout io.Writer, routes []mock.Route) {
+	missing := false
 	for _, route := range routes {
 		detail := route.ExampleName
 		if route.Reason != "" {
 			detail = route.Reason
 		}
-		fmt.Fprintf(stdout, "%-10s %-7s %-28s %s  %s\n", route.State, route.Method, route.Path, route.Name, detail)
+		missing = missing || route.State == mock.StateNoExample
+		fmt.Fprintf(stdout, "%-10s %-7s %-28s %s  %s\n", route.State, report.Printable(route.Method), report.Printable(route.Path), report.Printable(route.Name), report.Printable(detail))
+	}
+	if missing {
+		fmt.Fprintf(stdout, "\n%s\n", noExampleAdvice)
 	}
 }
 
 func printEntry(stdout io.Writer, verbose bool) func(mock.Entry) {
 	return func(entry mock.Entry) {
-		fmt.Fprintf(stdout, "%s  %-7s %-28s %d  %d ms%s\n", entry.Time.Format("15:04:05"), entry.Method, entry.Path, entry.Status, entry.DurationMs, annotations(entry))
+		fmt.Fprintf(stdout, "%s  %-7s %-28s %d  %d ms%s\n", entry.Time.Format("15:04:05"), report.Printable(entry.Method), report.Printable(entry.Path), entry.Status, entry.DurationMs, annotations(entry))
 		if verbose {
 			printDetails(stdout, entry)
 		}
@@ -82,7 +130,7 @@ func workspaceInputs(root, environment string) (mockInputs, error) {
 		return mockInputs{}, err
 	}
 	collection := folder.Collection()
-	variables, err := variablesOf(collection, environment)
+	variables, err := variablesOf(folder, environment)
 	if err != nil {
 		return mockInputs{}, err
 	}
@@ -129,15 +177,21 @@ func mockCommand(arguments []string, stdout, stderr *os.File) int {
 	environment := flags.String("env", "", "")
 	specLocation := flags.String("openapi", "", "")
 	port := flags.Int("port", mock.DefaultPort, "")
-	delay := flags.Int("delay", 0, "")
-	delayMax := flags.Int("delay-max", 0, "")
+	var delay, delayMax time.Duration
+	timeValue(flags, "delay", &delay, time.Millisecond)
+	timeValue(flags, "delay-max", &delayMax, time.Millisecond)
 	errorRate := flags.Int("error-rate", 0, "")
 	errorStatus := flags.Int("error-status", 0, "")
 	cors := flags.Bool("cors", false, "")
 	var corsOrigins []string
 	flags.Var(repeated(&corsOrigins, missingOrigin), "cors-origin", "")
 	verbose := flags.Bool("log", false, "")
+	var named workspaceFlag
+	named.register(flags)
 	positional, err := parseInterspersed(flags, arguments)
+	if err == nil {
+		positional, err = named.join(positional)
+	}
 	if err != nil {
 		return misuse(stderr, err.Error())
 	}
@@ -152,8 +206,8 @@ func mockCommand(arguments []string, stdout, stderr *os.File) int {
 		root = currentFolder
 	}
 	settings := mock.Settings{Port: *port, CORS: *cors || len(corsOrigins) > 0, CORSOrigins: corsOrigins, Behavior: mock.Behavior{
-		DelayMs:    *delay,
-		DelayMaxMs: *delayMax,
+		DelayMs:    int(delay / time.Millisecond),
+		DelayMaxMs: int(delayMax / time.Millisecond),
 		Fault:      mock.Fault{Percent: *errorRate, Kind: mock.FaultStatus, Status: *errorStatus},
 	}}
 	if err := serveMock(root, *environment, *specLocation, settings, *verbose, stdout); err != nil {

@@ -1,12 +1,22 @@
 import catalogue from '../../../../../engine/variables.json'
-import { argumentOf, engineName, isPromptName, promptTarget, splitCall, trimName, unencodedName } from './callNames'
-import { ENCODERS, utf8Length } from './encoders'
+import { argumentOf, engineName, isPromptName, promptTarget, sourceName, splitCall, splitFallback, trimName } from './callNames'
+import { ENCODERS } from './encoders'
+import { utf8Length } from '../scripting/encoding'
 import { isPlainObject, parseJSON } from '../dataUtils'
 import { exactText, parseExact } from '../json/exactJson'
 import { withoutBom } from '../json/bom'
 
-const ONE_PLACEHOLDER = /\{\{([^}]+)\}\}/
-const PLACEHOLDER = new RegExp(ONE_PLACEHOLDER.source, 'g')
+export const PLACEHOLDER_OPEN = '{{'
+export const PLACEHOLDER_CLOSE = '}}'
+
+const PLACEHOLDER_BODY = '[^}]+'
+
+export const PLACEHOLDER_PATTERN = `\\{\\{${PLACEHOLDER_BODY}\\}\\}`
+export const PLACEHOLDER_NAMED_PATTERN = `\\{\\{(${PLACEHOLDER_BODY})\\}\\}`
+export const ENGINE_PLACEHOLDER = new RegExp(PLACEHOLDER_NAMED_PATTERN, 'gu')
+
+const ONE_PLACEHOLDER = new RegExp(PLACEHOLDER_NAMED_PATTERN)
+const PLACEHOLDER = new RegExp(PLACEHOLDER_NAMED_PATTERN, 'g')
 
 const { nesting: MAX_NESTING, expansions: MAX_EXPANSIONS, encodedBytes: MAX_BYTES } = catalogue.limits
 
@@ -35,6 +45,8 @@ function readVariableMap(json) {
 
 let lastParsed = { json: null, variables: null }
 
+export const NO_VARIABLES = new Map()
+
 export function parseVariableMap(json) {
   if (json !== lastParsed.json) lastParsed = { json, variables: readVariableMap(json) }
   return lastParsed.variables
@@ -42,10 +54,12 @@ export function parseVariableMap(json) {
 
 const hasPlaceholder = (text) => ONE_PLACEHOLDER.test(text)
 
-const variableLookup = (variables) => (written) => {
+const variableLookup = (variables, draw) => (written) => {
   const name = engineName(written)
   const text = variables.get(name)
   if (text !== undefined) return { key: name, text }
+  const drawn = draw?.(name)
+  if (drawn !== undefined) return { key: name, text: drawn }
   if (!isPromptName(name)) return undefined
   const key = promptTarget(name)
   const asked = variables.get(key)
@@ -68,11 +82,19 @@ function resolve(name, work, filling) {
   const found = work.lookup(name)
   const resolved = found && nested(found.key, found.text, work, filling)
   if (resolved !== undefined) return resolved
+  const written = splitFallback(name)
+  if (written) return withFallback(written, work, filling)
   const call = work.encodes ? splitCall(name) : null
   const encode = call && ENCODERS.get(call.base)
   const argument = call && argumentOf(call)
   if (!encode || argument === '') return undefined
   return encoded(encode, argument, work, filling)
+}
+
+function withFallback({ variable, text }, work, filling) {
+  const found = work.lookup(variable)
+  if (found) return nested(found.key, found.text, work, filling)
+  return work.fallbacks ? text : undefined
 }
 
 function encoded(encode, argument, work, filling) {
@@ -109,12 +131,12 @@ function fill(text, work, filling) {
   return parts.join('')
 }
 
-const expand = (text, lookup, encodes) => fill(text, { lookup, encodes, spent: 0, encoding: 0, exceeded: false }, []) ?? text
+const expand = (text, lookup, { encodes, fallbacks }) => fill(text, { lookup, encodes, fallbacks, spent: 0, encoding: 0, exceeded: false }, []) ?? text
 
-export const fillPlaceholders = (text, valueOf) => expand(text, namedLookup(valueOf), false)
+export const fillPlaceholders = (text, valueOf, { fallbacks = false } = {}) => expand(text, namedLookup(valueOf), { encodes: false, fallbacks })
 
-export const substitutePlaceholders = (text, variables) => expand(text, variableLookup(variables), true)
+export const substitutePlaceholders = (text, variables, draw) => expand(text, variableLookup(variables, draw), { encodes: true, fallbacks: true })
 
 export const placeholderNames = (text) => Array.from(text.matchAll(new RegExp(PLACEHOLDER)), ([, name]) => trimName(name))
 
-export const placeholderSources = (text) => placeholderNames(text).map(unencodedName)
+export const placeholderSources = (text) => placeholderNames(text).map(sourceName)

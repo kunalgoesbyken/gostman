@@ -57,19 +57,19 @@ func stripComments(input string) string {
 
 		if c == '/' && i+1 < len(input) && input[i+1] == '/' {
 			i += 2
-			for i < len(input) && input[i] != '\n' {
+			for i < len(input) && input[i] != '\n' && input[i] != '\r' {
 				i++
 			}
 			if !lineHasCode {
 				out = out[:lineStart]
+				i = advancePastLineBreak(input, i) - 1
 				continue
 			}
 			trimHorizontalSpace(&out, lineStart)
 			if i < len(input) {
-				if input[i-1] == '\r' {
-					out = append(out, '\r')
-				}
-				out = append(out, '\n')
+				lineEnd := advancePastLineBreak(input, i)
+				out = append(out, input[i:lineEnd]...)
+				i = lineEnd - 1
 				lineStart = len(out)
 				lineHasCode = false
 			}
@@ -95,7 +95,7 @@ func stripComments(input string) string {
 		}
 
 		out = append(out, c)
-		if c == '\n' {
+		if c == '\n' || (c == '\r' && (i+1 == len(input) || input[i+1] != '\n')) {
 			lineStart = len(out)
 			lineHasCode = false
 		} else if c != ' ' && c != '\t' && c != '\r' {

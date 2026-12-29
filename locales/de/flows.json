@@ -211,7 +211,6 @@
     "copyName": "{{name}} Kopie",
     "remove": "Löschen",
     "deleteTitle": "Ablauf löschen",
-    "deleteMessage": "Den Ablauf „{{name}}“ löschen? Das lässt sich nicht rückgängig machen.",
     "actions": "Aktionen für {{name}}",
     "saved": "„{{name}}“ wurde gespeichert.",
     "saveFailed": "Der Ablauf konnte nicht gespeichert werden",

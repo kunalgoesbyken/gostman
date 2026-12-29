@@ -6,11 +6,11 @@ import (
 	"io"
 	"os"
 	"strings"
+
+	"github.com/kunalgoesbyken/gostman/workspace"
 )
 
 const markerScanLimit = 1 << 20
-
-var reservedDeviceNames = map[string]bool{"con": true, "prn": true, "aux": true, "nul": true}
 
 var errReservedName = errors.New("that name is reserved by Windows and cannot be used for a branch; choose another")
 
@@ -39,7 +39,7 @@ func (r Repo) HasConflictMarkers(file string) bool {
 	}
 	defer handle.Close()
 	content, err := io.ReadAll(io.LimitReader(handle, markerScanLimit))
-	return err == nil && hasConflictMarkers(string(content))
+	return err == nil && workspace.HasConflictMarkers(string(content))
 }
 
 func (r Repo) refuseUnresolved() error {
@@ -55,13 +55,7 @@ func (r Repo) refuseUnresolved() error {
 
 func isReservedDeviceName(part string) bool {
 	stem, _, _ := strings.Cut(strings.ToLower(part), ".")
-	if reservedDeviceNames[stem] {
-		return true
-	}
-	if len(stem) != 4 || (!strings.HasPrefix(stem, "com") && !strings.HasPrefix(stem, "lpt")) {
-		return false
-	}
-	return stem[3] >= '1' && stem[3] <= '9'
+	return workspace.IsDeviceName(stem)
 }
 
 func validNewBranch(name string) error {

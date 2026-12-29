@@ -1,4 +1,30 @@
-# Development
+# Contributing to Gostman
+
+## Taking an issue
+
+1. Pick an open issue labelled [`help wanted`](https://github.com/kunalgoesbyken/gostman/labels/help%20wanted).
+2. Comment `/take` and a sentence or two on how you would do it. For your first contribution a maintainer reads your plan and assigns you. After your first merged pull request, `/take` assigns you at once.
+3. Open the pull request with `Closes #123` in it. A draft is fine.
+
+The limits, so that everyone finds something to work on:
+
+- Two issues at a time, and four after three merged pull requests. An issue stops counting once your pull request for it is open.
+- Three open pull requests at a time.
+- After a week without news you get a reminder. If there is no reply or pull request for three more days, the issue becomes free again.
+
+Comment `/drop` to give an issue back. On an issue labelled `shared`, such as a translation, several people work at once: say which part or language you take, and write `Part of #123` instead of `Closes #123`.
+
+Want to change something that has no issue yet? Open one first and say what you plan to do.
+
+## What a good pull request looks like
+
+- It solves one issue and changes nothing else.
+- You ran the change yourself and say under "How I checked it" what you ran and what you saw. For a visible change, add a screenshot.
+- You can explain every line in your own words when a reviewer asks.
+
+Use any tools you like, AI included. The rules above stay the same: you read, understood and ran what you send. A pull request that was clearly never run, does not match its issue or answers review questions with pasted output is closed without a full review. Please do not let a bot claim issues or open pull requests for you.
+
+## Development
 
 Requirements: Go 1.26 or newer, Node.js 22 or newer, and the [Wails CLI](https://wails.io/docs/gettingstarted/installation) v2.17.
 
@@ -38,7 +64,7 @@ Checks run by CI:
 ```bash
 go build ./... && go vet ./...                           # repository root
 cd gostman-gui && go build ./... && go vet ./...
-cd gostman-gui/frontend && npm run i18n:check && npm run build && npm run build:web
+cd gostman-gui/frontend && npm run lint && npm run i18n:check && npm run build && npm run build:web
 go generate ./locales ./workspace && git diff --exit-code -- locales workspace/request_defaults.json     # repository root
 ```
 
@@ -69,7 +95,8 @@ Interface text lives in `locales/en/` and is translated in `locales/<language>/`
 | `mcpclient/` | The MCP client used to test MCP servers. |
 | `capture/`, `loopback/` | The forwarding capture and the localhost-only listener it shares with the mock server. |
 | `cmd/gostman/` | The `gostman` command line. |
-| `gostman-gui/` | Wails desktop application: `app.go` (bindings and storage), `websocket.go`, packaging assets in `build/`. |
+| `gostman-gui/` | Wails desktop application: `main.go` and `app.go` wire the services, packaging assets in `build/`. |
+| `gostman-gui/internal/` | The desktop services, one package per topic. Each struct in the `bound` list of `newApp` (`gostman-gui/app.go`) is a Wails binding, and CI checks the generated `wailsjs/go` against that list. `core` holds the shared window context, in-flight requests and notices. |
 | `gostman-gui/frontend/` | React interface used by both targets. `src/App.jsx` is the desktop entry, `src/WebApp.jsx` the web entry. |
 | `gostman-gui/frontend/src/lib/` | Interface logic without JSX, one folder per domain: `request`, `response`, `tree` (collection tree, sidebar, search, trash), `run` (send pipeline, runner, load and negative tests), `data` (import, export, share, scan and lint clients), `specs`, `variables`, `auth`, `secrets`, `json`, `storage`, `shell` (dialogs, windows, shortcuts, platform), `features`, `appearance`, `tabs`, `mcp`, `graphql`, `grpc`, `capture`, `codegen`, `git`, `mock`, `flows`, `monitors`, `realtime`, `ai`, `scripting`, `backend`, `i18n` and `docs`. A `*Text.js` module sits in the folder of the code that uses it. The files left at the top are shared on purpose, for example small helpers (`utils`, `dataUtils`, `base64`, `byteSize`, `constants`, `idle`, `webAddress`, `shownUrl`, `markdown`, `motion`), app-wide modules (`appText`, `appStoreText`, `dataText`, `sizeText`, `workspaceActions`) and the files the site build reads (`siteLinks`, `firstVisit`, `routePrefetch`, `pwa`, `about`, `docs`). |
 | `gostman-gui/frontend/src/components/` | React components in the same domain folders (`request`, `response`, `sidebar`, `shell`, `tools`, `variables`, `data`, `auth`, `mock`, `git`, ...), plus `ui/` for primitives, `landing/` and `docs/` for the site. `Workspace` and the page components (`LandingPage`, `GuidePage`) stay at the top. A new file goes in the folder of its domain, not at the top. |

@@ -6,7 +6,7 @@ import { EmptyState } from "../ui/emptyState"
 import { Input } from "../ui/input"
 import { Notice, SectionLabel, Toolbar } from "../ui/panel"
 import { Select } from "../ui/select"
-import { VirtualList } from "../ui/VirtualList"
+import { LIST_ROW_HEIGHT_PX, VirtualList } from "../ui/VirtualList"
 import { useClipboardCopy } from "../../hooks/useClipboardCopy"
 import { useDebouncedValue } from "../../hooks/useDebouncedValue"
 import { compareText } from "../../lib/i18n/format"
@@ -17,13 +17,12 @@ import {
 import { SSE_TEXT, STATUS_TEXT } from "../../lib/realtime/sseText"
 import { clearEvents, selectSession, useSseStore } from "../../lib/realtime/sseSessions"
 import { RowButton } from "../ui/interactive"
+import { SECOND_MS } from "../../lib/time"
 
-const ROW_HEIGHT_PX = 28
 const PREVIEW_LIMIT = 240
 const DETAIL_LIMIT = 200_000
 const SEARCH_DEBOUNCE_MS = 150
 const ALL_TYPES = ""
-const MS_PER_SECOND = 1000
 
 const firstLine = (data) => data.split("\n", 1)[0].slice(0, PREVIEW_LIMIT)
 
@@ -54,7 +53,7 @@ function EventRow({ event, isSelected, onSelect }) {
       muted={false}
       onClick={() => onSelect(event.index)}
       aria-pressed={isSelected}
-      style={{ height: ROW_HEIGHT_PX }}
+      style={{ height: LIST_ROW_HEIGHT_PX }}
       className="gap-2 px-3 text-xs"
     >
       <span className="w-12 shrink-0 text-end font-mono text-muted-foreground">{event.index}</span>
@@ -87,7 +86,7 @@ function Notices({ session }) {
   return (
     <>
       {session.status === STREAM_RECONNECTING && (
-        <Notice tone="warning">{SSE_TEXT.reconnecting(Math.ceil(session.retryMs / MS_PER_SECOND), session.attempt)}</Notice>
+        <Notice tone="warning">{SSE_TEXT.reconnecting(Math.ceil(session.retryMs / SECOND_MS), session.attempt)}</Notice>
       )}
       {session.status === STREAM_ENDED && <Notice>{endSummary(session)}</Notice>}
       {session.dropped > 0 && <Notice tone="warning">{SSE_TEXT.dropped(session.dropped)}</Notice>}
@@ -102,7 +101,7 @@ function EventList({ events, scrollRef, selected, onSelect, hasEvents }) {
       : <EmptyState icon={Radio} title={SSE_TEXT.noEvents} description={SSE_TEXT.waiting} />
   }
   const renderRow = (event) => <EventRow key={event.index} event={event} isSelected={event.index === selected} onSelect={onSelect} />
-  return <VirtualList scrollRef={scrollRef} items={events} rowHeight={ROW_HEIGHT_PX} renderRow={renderRow} className="h-full py-1" />
+  return <VirtualList scrollRef={scrollRef} items={events} rowHeight={LIST_ROW_HEIGHT_PX} renderRow={renderRow} className="h-full py-1" />
 }
 
 export const SseView = memo(function SseView({ streamId }) {

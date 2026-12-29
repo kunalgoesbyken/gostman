@@ -8,7 +8,9 @@ import { resolvedSecretValues } from '../secrets/resolvedSecrets'
 import { summarize } from '../run/runReport'
 import { entryOf } from '../run/runCompare'
 import { AUTH_INHERIT, inheritedAuthSource, lineageOf } from '../request/inheritance'
-import { isDefined, looksSecret } from '../variables/variables'
+import { isSensitiveName } from '../secrets/sensitiveNames'
+import { isDefined } from '../variables/variables'
+import { webUrl } from '../webAddress'
 import { variableTextFor } from '../../store/appStore'
 
 const RECORD_VERSION = 1
@@ -24,7 +26,6 @@ const MAX_LISTED_FAILURES = 8
 const PASS_RATE_WINDOW = 10
 const SLOW_PERCENTILE = 95
 const EDGE_PUNCTUATION = new Set(['"', "'", '(', ')', '<', '>', ',', ';'])
-const WEB_PROTOCOLS = new Set(['http:', 'https:'])
 
 function collectLabelled(found, values) {
   if (!isPlainObject(values)) return
@@ -39,7 +40,7 @@ function leavesOf(node, key = '') {
   return Object.entries(node).flatMap(([name, child]) => leavesOf(child, name))
 }
 
-const isCredentialField = (key, value) => value !== '' && (looksSecret(key) || looksLikeCredential(key, value))
+const isCredentialField = (key, value) => value !== '' && (isSensitiveName(key) || looksLikeCredential(key, value))
 
 function credentialLeaves(auth, variables) {
   return leavesOf(auth).filter(([key, value]) => isCredentialField(key, value))
@@ -96,9 +97,8 @@ function trimEdges(piece) {
 
 function plainAddress(piece) {
   const core = trimEdges(piece)
-  if (!URL.canParse(core)) return piece
-  const address = new URL(core)
-  if (!WEB_PROTOCOLS.has(address.protocol)) return piece
+  const address = webUrl(core)
+  if (!address) return piece
   Object.assign(address, { search: '', hash: '', username: '', password: '' })
   return piece.replace(core, address.href)
 }

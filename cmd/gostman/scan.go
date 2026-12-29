@@ -46,14 +46,20 @@ func parseScanning(arguments []string) (scanning, error) {
 	flags := flag.NewFlagSet("scan", flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
 	flags.StringVar(&parsed.reporter, "reporter", report.FormatText, "")
+	jsonFlag(flags, func(format string) { parsed.reporter = format })
 	flags.StringVar(&parsed.failOn, "fail-on", "medium", "")
 	flags.BoolVar(&parsed.options.SkipExamples, "skip-examples", false, "")
+	var named workspaceFlag
+	named.register(flags)
 	positional, err := parseInterspersed(flags, arguments)
+	if err == nil {
+		positional, err = named.join(positional)
+	}
 	if err != nil {
 		return parsed, err
 	}
-	if len(positional) != 1 {
-		return parsed, errors.New("name exactly one workspace folder or export file to scan")
+	if positional = inThisFolder(positional); len(positional) != 1 {
+		return parsed, errors.New("name exactly one workspace folder or export file to scan" + hereHint)
 	}
 	if parsed.reporter != report.FormatText && parsed.reporter != report.FormatJSON {
 		return parsed, fmt.Errorf("unknown reporter %q; choose text or json", parsed.reporter)
@@ -104,24 +110,24 @@ func writeScanJSON(out io.Writer, report scan.Report, parsed scanning) error {
 	})
 }
 
-func writeScanText(out io.Writer, report scan.Report, parsed scanning) error {
-	for _, finding := range report.Findings {
+func writeScanText(out io.Writer, outcome scan.Report, parsed scanning) error {
+	for _, finding := range outcome.Findings {
 		_, err := fmt.Fprintf(out, "%-6s %s  %s  %s  %s  fp:%s  %s\n",
-			finding.Severity, finding.Location.Path, finding.Location.Field,
-			finding.Rule, finding.Preview, finding.Fingerprint, finding.Reason)
+			finding.Severity, report.Printable(finding.Location.Path), report.Printable(finding.Location.Field),
+			finding.Rule, report.Printable(finding.Preview), finding.Fingerprint, report.Printable(finding.Reason))
 		if err != nil {
 			return err
 		}
 	}
-	summary := summarize(report)
+	summary := summarize(outcome)
 	_, err := fmt.Fprintf(out, "Scanned %s, %s and %s: %s (%d high, %d medium). Failing on: %s.\n",
-		plural(report.Scanned.Requests, "request"), plural(report.Scanned.Folders, "folder"),
-		plural(report.Scanned.Environments, "environment"), plural(len(report.Findings), "finding"),
+		plural(outcome.Scanned.Requests, "request"), plural(outcome.Scanned.Folders, "folder"),
+		plural(outcome.Scanned.Environments, "environment"), plural(len(outcome.Findings), "finding"),
 		summary.High, summary.Medium, parsed.failOn)
-	if err != nil || report.Truncated == 0 {
+	if err != nil || outcome.Truncated == 0 {
 		return err
 	}
-	_, err = fmt.Fprintf(out, "%s too long to scan in full: only the first 1 MiB of each was checked.\n", plural(report.Truncated, "field"))
+	_, err = fmt.Fprintf(out, "%s too long to scan in full: only the first 1 MiB of each was checked.\n", plural(outcome.Truncated, "field"))
 	return err
 }
 

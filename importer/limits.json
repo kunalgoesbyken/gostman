@@ -1,0 +1,9 @@
+{
+  "maxBytes": 134217728,
+  "maxFiles": 5000,
+  "maxFolderDepth": 32,
+  "maxNameChars": 200,
+  "maxMethodLength": 16,
+  "folderExtensions": [".bru", ".json", ".yml", ".yaml", ".xml", ".wsdl", ".xsd", ".har", ".http", ".rest", ".proto", ".hurl", ".raml", ".apib", ".sh", ".curl"],
+  "singleFileExtensions": [".md", ".txt"]
+}

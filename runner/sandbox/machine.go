@@ -81,6 +81,9 @@ func boot() (*machine, error) {
 	if err := installGlobals(vm); err != nil {
 		return nil, fmt.Errorf("the script runtime does not start: %w", err)
 	}
+	if err := installWeb(vm); err != nil {
+		return nil, fmt.Errorf("the script runtime does not start: %w", err)
+	}
 	if _, err := vm.RunProgram(program); err != nil {
 		return nil, fmt.Errorf("the script runtime does not start: %w", err)
 	}

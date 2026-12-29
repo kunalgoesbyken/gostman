@@ -11,10 +11,13 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# Go 1.27 needs macOS 13, and installed apps update without checking the system, so
+# the Mac builds stay on Go 1.26. They must not set GOEXPERIMENT=jsonv2: Go 1.26
+# has no fix for CVE-2026-97050 in that JSON engine, which 1.27 has by default.
 env:
   WAILS_VERSION: 'v2.17.1'
-  GO_VERSION: '1.26.12'
-  GOEXPERIMENT: jsonv2
+  GO_VERSION: '1.27.5'
+  GO_VERSION_MACOS: '1.26.12'
   NODE_VERSION: '22'
 
 permissions:
@@ -35,7 +38,7 @@ jobs:
       publish: ${{ steps.version.outputs.publish }}
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
@@ -89,18 +92,18 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - name: Setup Go
-        uses: actions/setup-go@v7
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version: ${{ env.GO_VERSION }}
+          go-version: ${{ matrix.name == 'macos' && env.GO_VERSION_MACOS || env.GO_VERSION }}
           cache-dependency-path: gostman-gui/go.sum
 
       - name: Setup Node
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
@@ -255,7 +258,7 @@ jobs:
           done
 
       - name: Upload artifacts
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: gostman-${{ matrix.name }}
           path: |
@@ -263,8 +266,38 @@ jobs:
             gostman-gui/build/bin/gostman-cli-*
           if-no-files-found: error
 
-  release:
+  # One file with the command line for every desktop system, which MCP clients
+  # install in one step. It is built on macOS because lipo joins the two Mac
+  # builds there.
+  mcp-bundle:
     needs: [plan, build]
+    runs-on: macos-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download all artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Build the MCP bundle
+        env:
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: bash scripts/build-mcp-bundle.sh "$VERSION" artifacts
+
+      - name: Upload the MCP bundle
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gostman-mcp
+          path: artifacts/gostman-mcp.mcpb
+          if-no-files-found: error
+
+  release:
+    needs: [plan, build, mcp-bundle]
     if: needs.plan.outputs.publish == 'true'
     runs-on: ubuntu-latest
     permissions:
@@ -272,7 +305,7 @@ jobs:
 
     steps:
       - name: Check out the changelog and the release key
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           sparse-checkout: |
@@ -281,7 +314,7 @@ jobs:
           sparse-checkout-cone-mode: false
 
       - name: Download all artifacts
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: artifacts
           merge-multiple: true
@@ -299,7 +332,13 @@ jobs:
 
       - name: Write the checksums the desktop updater verifies
         working-directory: artifacts
-        run: sha256sum Gostman-* gostman-cli-* > SHA256SUMS
+        env:
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: |
+          {
+            printf '# version %s\n' "$VERSION"
+            sha256sum Gostman-* gostman-cli-* gostman-mcp.mcpb
+          } > SHA256SUMS
 
       - name: Sign the checksums with the release key
         working-directory: artifacts
@@ -321,7 +360,7 @@ jobs:
           openssl pkeyutl -sign -inkey "$key" -rawin -in SHA256SUMS -out SHA256SUMS.sig
 
       - name: Publish release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3.1.0
         with:
           body_path: release-notes.md
           tag_name: v${{ needs.plan.outputs.version }}
@@ -329,8 +368,33 @@ jobs:
           files: |
             artifacts/Gostman-*
             artifacts/gostman-cli-*
+            artifacts/gostman-mcp.mcpb
             artifacts/SHA256SUMS
             artifacts/SHA256SUMS.sig
+
+  provenance:
+    needs: [plan, release]
+    if: needs.plan.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Attest the build provenance of the release files
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            artifacts/Gostman-*
+            artifacts/gostman-cli-*
+            artifacts/gostman-mcp.mcpb
 
   image:
     needs: [plan, release]
@@ -342,7 +406,7 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
@@ -382,6 +446,37 @@ jobs:
             ghcr.io/kunalgoesbyken/gostman-web:${{ needs.plan.outputs.version }}
             ghcr.io/kunalgoesbyken/gostman-web:latest
 
+  mcp-registry:
+    needs: [plan, release]
+    if: needs.plan.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PUBLISHER_VERSION: 1.8.42
+      PUBLISHER_SHA256: f4d61a0bff64fb829bb9be5baaa09e9d1fa3f63ada3f25d2017ce3a4109ba694
+      VERSION: ${{ needs.plan.outputs.version }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Publish this version to the MCP Registry
+        run: |
+          gh release download "v$VERSION" --repo "$GITHUB_REPOSITORY" --pattern SHA256SUMS --dir "$RUNNER_TEMP"
+          bash scripts/mcp-listing.sh "$VERSION" "$RUNNER_TEMP/SHA256SUMS" > "$RUNNER_TEMP/server.json"
+          cd "$RUNNER_TEMP"
+          archive=mcp-publisher_linux_amd64.tar.gz
+          curl -fsSLO "https://github.com/modelcontextprotocol/registry/releases/download/v$PUBLISHER_VERSION/$archive"
+          echo "$PUBLISHER_SHA256  $archive" | sha256sum -c
+          tar -xzf "$archive" mcp-publisher
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish server.json
+
   packages:
     needs: [plan, release]
     if: needs.plan.outputs.publish == 'true'
@@ -393,7 +488,7 @@ jobs:
     steps:
       - name: Checkout code
         if: env.PACKAGE_REPOS_TOKEN != ''
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
@@ -435,7 +530,7 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
@@ -445,7 +540,7 @@ jobs:
           bash scripts/update-winget-manifest.sh "$VERSION" "$RUNNER_TEMP/SHA256SUMS"
 
       - name: Upload the winget manifest
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: winget-manifest
           path: packaging/winget/manifests/k/kunalgoesbyken/Gostman/${{ needs.plan.outputs.version }}

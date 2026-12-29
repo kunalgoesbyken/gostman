@@ -4,10 +4,12 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 
 	"github.com/kunalgoesbyken/gostman/engine/shell"
 	"github.com/kunalgoesbyken/gostman/locales"
+	"github.com/kunalgoesbyken/gostman/loopback"
 )
 
 type row struct {
@@ -65,6 +67,10 @@ var curlSwitches = map[string]string{
 	"-g": "globoff", "--globoff": "globoff",
 	"--http1.1": "http1", "--http2": "http2", "--http2-prior-knowledge": "http2",
 	"--negotiate":       "negotiate",
+	"--digest":          "digest",
+	"--ntlm":            "ntlm",
+	"--basic":           "basic",
+	"--anyauth":         "basic",
 	"--proxy-negotiate": "proxy-negotiate", "--proxy-ntlm": "proxy-ntlm",
 }
 
@@ -93,15 +99,15 @@ var curlOtherValueFlags = wordSet(`
 
 var curlOtherSwitches = wordSet(`
 	-a -q -f -0 -4 -6 -j -l -L -M -n -: -N -Z -# -p -J -O -R -S -i -s -2 -3 -1 -B -v -V -k -h
-	--anyauth --append --basic --ca-native --cert-status --compressed --compressed-ssh --create-dirs
-	--crlf --digest --disable --disable-eprt --disable-epsv --disallow-username-in-url
+	--append --ca-native --cert-status --compressed --compressed-ssh --create-dirs
+	--crlf --disable --disable-eprt --disable-epsv --disallow-username-in-url
 	--doh-cert-status --doh-insecure --dump-ca-embed --fail --fail-early --fail-with-body
 	--false-start --follow --form-escape --ftp-create-dirs --ftp-pasv --ftp-pret --ftp-skip-pasv-ip
 	--ftp-ssl --ftp-ssl-ccc --ftp-ssl-control --haproxy-protocol --help --http0.9 --http1.0
 	--http3 --http3-only --ignore-content-length --include --insecure --ipv4 --ipv6
 	--junk-session-cookies --list-only --location --location-trusted --mail-rcpt-allowfails --manual
 	--metalink --mptcp --netrc --netrc-optional --next --alpn --npn --buffer --clobber
-	--keepalive --progress-meter --sessionid --ntlm --ntlm-wb --out-null --parallel
+	--keepalive --progress-meter --sessionid --ntlm-wb --out-null --parallel
 	--parallel-immediate --path-as-is --post301 --post302 --post303 --progress-bar --proxy-anyauth
 	--proxy-basic --proxy-ca-native --proxy-digest --proxy-http2 --proxy-insecure
 	--proxy-ssl-allow-beast --proxy-ssl-auto-client-cert --proxy-tlsv1 --proxytunnel
@@ -114,9 +120,19 @@ var curlOtherSwitches = wordSet(`
 	--trace-time --use-ascii --verbose --version --xattr
 `)
 
+var curlNotImported = wordSet(`
+	-k --insecure --resolve --connect-to --cacert --capath -E --cert --cert-type --key --key-type --pass
+	--unix-socket -T --upload-file --max-redirs
+`)
+
 type curlOption struct {
 	kind       string
 	takesValue bool
+}
+
+type CurlRead struct {
+	Request Request
+	Notices []locales.Message
 }
 
 type curlCommand struct {
@@ -128,8 +144,9 @@ type curlCommand struct {
 	asQuery   bool
 	uploads   bool
 	globoff   bool
-	negotiate bool
+	scheme    string
 	proxy     curlProxy
+	skipped   []string
 }
 
 var curlGlobEscapes = strings.NewReplacer(`\[`, "[", `\]`, "]", `\{`, "{", `\}`, "}")
@@ -148,17 +165,22 @@ func wordSet(text string) map[string]bool {
 }
 
 func ParseCurl(command string) (Request, error) {
+	read, err := ReadCurl(command)
+	return read.Request, err
+}
+
+func ReadCurl(command string) (CurlRead, error) {
 	tokens, err := splitCommand(command)
 	if err != nil {
-		return Request{}, err
+		return CurlRead{}, err
 	}
 	return parseCurlTokens(tokens)
 }
 
-func parseCurlTokens(tokens []string) (Request, error) {
+func parseCurlTokens(tokens []string) (CurlRead, error) {
 	tokens = withoutPrompt(tokens)
 	if len(tokens) == 0 || !isCurlProgram(tokens[0]) {
-		return Request{}, locales.Errorf(locales.EngineCurlNotCurl, nil)
+		return CurlRead{}, locales.Errorf(locales.EngineCurlNotCurl, nil)
 	}
 
 	parsed := &curlCommand{}
@@ -177,13 +199,13 @@ func parseCurlTokens(tokens []string) (Request, error) {
 		default:
 			i, unknown, err = parsed.readOption(tokens, i)
 			if err != nil {
-				return Request{}, err
+				return CurlRead{}, err
 			}
 		}
 	}
 	if parsed.request.URL == "" {
 		if parsed.request.URL, err = chooseCurlURL(words); err != nil {
-			return Request{}, err
+			return CurlRead{}, err
 		}
 	}
 	return parsed.build()
@@ -222,6 +244,7 @@ func (c *curlCommand) readOption(tokens []string, i int) (int, string, error) {
 	for offset, char := range bundle {
 		name := curlShortFlag + string(char)
 		option, known := lookupCurlOption(name)
+		c.noteNotImported(name)
 		switch {
 		case !known:
 			unknown = token
@@ -241,6 +264,7 @@ func (c *curlCommand) readOption(tokens []string, i int) (int, string, error) {
 func (c *curlCommand) readLongOption(tokens []string, i int) (int, string, error) {
 	name, value, attached := strings.Cut(tokens[i], "=")
 	option, known := lookupCurlOption(name)
+	c.noteNotImported(name)
 	switch {
 	case !known && attached:
 		return i, "", nil
@@ -254,6 +278,12 @@ func (c *curlCommand) readLongOption(tokens []string, i int) (int, string, error
 		return i, "", nil
 	}
 	return c.takeNext(tokens, i, name, option)
+}
+
+func (c *curlCommand) noteNotImported(name string) {
+	if curlNotImported[name] && !slices.Contains(c.skipped, name) {
+		c.skipped = append(c.skipped, name)
+	}
 }
 
 func (c *curlCommand) takeNext(tokens []string, i int, name string, option curlOption) (int, string, error) {
@@ -288,7 +318,7 @@ func chooseCurlURL(words []curlWord) (string, error) {
 }
 
 func looksLikeURL(text string) bool {
-	return strings.Contains(text, "://") || strings.HasPrefix(text, "{{") || strings.ContainsAny(text, "./:") || strings.EqualFold(text, "localhost")
+	return strings.Contains(text, "://") || strings.HasPrefix(text, "{{") || strings.ContainsAny(text, "./:") || strings.EqualFold(text, loopback.LocalName)
 }
 
 func (c *curlCommand) applyValue(kind, value string) {
@@ -309,7 +339,7 @@ func (c *curlCommand) applyValue(kind, value string) {
 		c.data = append(c.data, urlEncodeData(value))
 	case "json":
 		c.data = append(c.data, fileData(value))
-		c.addHeader(headerContentType, contentTypeJSON)
+		c.addHeader(HeaderContentType, ContentTypeJSON)
 	case "form":
 		c.formParts = append(c.formParts, formRow(value))
 	case "form-string":
@@ -350,8 +380,8 @@ func (c *curlCommand) applySwitch(kind string) {
 		c.request.Method = http.MethodHead
 	case "globoff":
 		c.globoff = true
-	case "negotiate":
-		c.negotiate = true
+	case "negotiate", "digest", "ntlm", "basic":
+		c.scheme = kind
 	case "proxy-negotiate", "proxy-ntlm":
 		c.proxy.apply(kind, "")
 	case "http1":
@@ -374,10 +404,10 @@ func (c *curlCommand) header(name string) string {
 	return ""
 }
 
-func (c *curlCommand) build() (Request, error) {
+func (c *curlCommand) build() (CurlRead, error) {
 	request := c.request
 	if request.URL == "" {
-		return Request{}, locales.Errorf(locales.EngineCurlNoUrl, nil)
+		return CurlRead{}, locales.Errorf(locales.EngineCurlNoUrl, nil)
 	}
 
 	if !c.globoff {
@@ -392,18 +422,37 @@ func (c *curlCommand) build() (Request, error) {
 	case c.asQuery && data != "":
 		request.URL = withQuery(request.URL, data)
 	case data != "":
-		request.BodyType, request.Body = classifyData(data, c.header(headerContentType))
+		request.BodyType, request.Body = classifyData(data, c.header(HeaderContentType))
 	}
 
 	if request.Method == "" {
 		request.Method = c.impliedMethod()
 	}
-	if c.negotiate && (request.Auth.Type == "" || request.Auth.Type == AuthBasic) {
-		request.Auth = NegotiateAuth(request.Auth)
-	}
+	request.Auth = c.userAuth(request.Auth)
 	request.Options.Proxy = c.proxy.setting()
 	request.Headers = encodeRows(c.headers)
-	return request, nil
+	return CurlRead{Request: request, Notices: c.notices()}, nil
+}
+
+func (c *curlCommand) notices() []locales.Message {
+	if len(c.skipped) == 0 {
+		return nil
+	}
+	return []locales.Message{locales.New(locales.EngineCurlNotImported, locales.Params{"options": locales.Unit(c.skipped)})}
+}
+
+func (c *curlCommand) userAuth(auth Auth) Auth {
+	switch {
+	case c.scheme == "negotiate" && (auth.Type == "" || auth.Type == AuthBasic):
+		return NegotiateAuth(auth)
+	case auth.Type != AuthBasic:
+		return auth
+	case c.scheme == "digest":
+		auth.Type = AuthDigest
+	case c.scheme == "ntlm":
+		auth.Type = AuthNTLM
+	}
+	return auth
 }
 
 func (c *curlCommand) impliedMethod() string {

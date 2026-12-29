@@ -1,0 +1,6 @@
+id: env-mock
+name: Mock
+order: 1
+variables:
+  baseUrl: http://127.0.0.1:4011
+  clientId: example-client

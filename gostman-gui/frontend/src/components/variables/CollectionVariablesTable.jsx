@@ -9,6 +9,7 @@ import { heldRows, linesOf, rowsFromLines } from "../../lib/variables/variableLi
 import { environmentEntries, withEntries } from "../../lib/variables/variableScopes"
 import { VIEW_TABLE, VIEW_TEXT, rememberVariablesView, rememberedVariablesView } from "../../lib/variables/variablesView"
 import { useAppStore } from "../../store/appStore"
+import { GAP_COLLECTION, GAP_FOLDER, SHARED_LIST_ID, gapNames } from "../../lib/secrets/forgetSecrets"
 
 const FEATURES = { enabled: false, secret: true, details: true, readOnly: false }
 const VIEWS = [
@@ -26,6 +27,7 @@ export function CollectionVariablesTable({ holder, query = "", note }) {
   const [rows, setRows] = useState(() => environmentEntries(listOf(holder, useAppStore.getState())))
   const [view, setView] = useState(rememberedVariablesView)
   const [text, setText] = useState(() => linesOf(rows))
+  const missing = useAppStore((s) => (holder ? gapNames(s.secretGaps, GAP_FOLDER, holder.id) : gapNames(s.secretGaps, GAP_COLLECTION, SHARED_LIST_ID)))
 
   const editRows = (next) => {
     setRows(next)
@@ -68,7 +70,7 @@ export function CollectionVariablesTable({ holder, query = "", note }) {
           {held > 0 && <Notice edge="border-t">{TEXT.heldRows(held)}</Notice>}
         </>
       ) : (
-        <EnvironmentTable rows={rows} query={query} features={FEATURES} onChange={editRows} />
+        <EnvironmentTable rows={rows} query={query} features={FEATURES} missing={missing} onChange={editRows} />
       )}
     </>
   )

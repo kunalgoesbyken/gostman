@@ -224,7 +224,6 @@
     "copyName": "Copia de {{name}}",
     "remove": "Eliminar",
     "deleteTitle": "Eliminar flujo",
-    "deleteMessage": "¿Eliminar el flujo «{{name}}»? Esta acción no se puede deshacer.",
     "actions": "Acciones de {{name}}",
     "saved": "Se guardó «{{name}}».",
     "saveFailed": "No se pudo guardar el flujo",

@@ -73,6 +73,14 @@
     "coverageResponses": "{{total}} 个已记录的响应中覆盖了 {{covered}} 个（{{percent}}%）",
     "coverageNotCalled": "未调用",
     "coverageMissing": "无响应：{{codes}}",
-    "coverageUndocumented": "未记录的状态码：{{codes}}"
+    "coverageUndocumented": "未记录的状态码：{{codes}}",
+    "flow": {
+      "endless": "“{{name}}”中的脚本一直用“{{target}}”继续运行，因此运行已停止。已发送请求数：{{sent}}。计划请求数：{{planned}}。一次运行最多可以比计划多发送 {{limit}} 个请求。循环需要有结束的方式，例如重试次数上限。",
+      "notParallel": "脚本要求继续执行“{{target}}”，但请求是并行运行的，因此无法更改顺序。",
+      "unknown": "脚本要求继续执行“{{target}}”，但本次运行中没有同名的请求。",
+      "skippedJump": "未运行，因为“{{name}}”中的脚本用“{{target}}”继续了运行。",
+      "skippedStop": "未运行，因为“{{name}}”中的脚本停止了运行。",
+      "skippedEnd": "未运行，因为“{{name}}”中的脚本结束了迭代 {{iteration}}。"
+    }
   }
 }

@@ -1,11 +1,10 @@
 import { Suspense, useCallback, useMemo } from "react"
-import { DiskChangeNotice } from "../git/DiskChangeNotice"
 import { LastChangeLine } from "../git/LastChangeLine"
 import { TARGET_REQUEST } from "../../lib/comments/commentsSession"
 import { RequestBar } from "../request/RequestBar"
 import { RequestTabs } from "../request/RequestTabs"
 import { BesideResponse } from "../response/BesideResponse"
-import { ResponsePanel } from "../response/ResponsePanel"
+import { ResponsePanel } from "../response/panel/ResponsePanel"
 import { VariablesView } from "../variables/VariablesView"
 import { ErrorBoundary, SCOPE_PANEL } from "./ErrorBoundary"
 import { AppSkeleton } from "./AppSkeleton"
@@ -104,7 +103,7 @@ export function ActiveTabPane({ backend, actions }) {
       {showsWelcome ? <WelcomePanel actions={actions} relay={backend.relay} onDismiss={hideWelcome} /> : <div className="flex min-h-0 flex-1">
         <div className="response-area flex min-h-0 min-w-0 flex-1">
         <div className="response-split flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overflow-x-hidden">
-          <section aria-label={APP_TEXT.requestSection} data-pane="request" className="flex min-h-[232px] flex-1 flex-col max-sm:min-h-36">
+          <section aria-label={APP_TEXT.requestSection} data-pane="request" className="flex min-h-[7.5rem] flex-1 flex-col">
             {view === VIEW_VARIABLES ? (
               <VariablesView tab={activeTab} onChange={changeFormValue} onReset={resetForm} onSend={actions.send} onOpenEditor={openFullEditor} onOpenVars={openVarsTab} />
             ) : <RequestTabs
@@ -131,6 +130,7 @@ export function ActiveTabPane({ backend, actions }) {
             history={activeTab.responses}
             tests={activeTab.tests}
             loading={isLoading}
+            receiving={activeTab.receiving}
             jsonDepth={activeRequest.jsonDepth}
             method={activeRequest.method}
             onJsonDepthChange={setJsonDepth}

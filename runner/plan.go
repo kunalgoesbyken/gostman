@@ -199,6 +199,9 @@ func prepare(scripts *sandbox.Sandbox, stored Collection, options Options) (plan
 		planned.folderNames[candidate.ID] = candidate.joined()
 	}
 	lineageOf := stored.lineages()
+	for index := range planned.library {
+		planned.library[index].Lineage = lineageOf(planned.library[index].FolderID)
+	}
 	for _, request := range ordered {
 		request.Lineage = lineageOf(request.FolderID)
 		if options.selects(request, planned.folderNames[request.FolderID]) {

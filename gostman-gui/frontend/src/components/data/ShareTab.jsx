@@ -11,6 +11,7 @@ import { SegmentedControl } from "../ui/segmented"
 import { Select } from "../ui/select"
 import { Textarea } from "../ui/textarea"
 import { useSecretScan } from "../../hooks/useSecretScan"
+import { useStateFor } from "../../hooks/useStateFor"
 import { buildCollectionTree, listFolders, ROOT_ID } from "../../lib/tree/collectionTree"
 import { formatBytes } from "../../lib/byteSize"
 import { SCAN_TEXT } from "../../lib/data/scanText"
@@ -45,10 +46,9 @@ const deliveries = () => [
 ]
 
 function useCreatedShare(text, passphrase, isReady) {
-  const [state, setState] = useState(NOTHING)
+  const [state, setState] = useStateFor([text, passphrase, isReady], NOTHING)
 
   useEffect(() => {
-    setState(NOTHING)
     if (!isReady) return undefined
     let isCurrent = true
     const adopt = (next) => {
@@ -63,7 +63,7 @@ function useCreatedShare(text, passphrase, isReady) {
       isCurrent = false
       clearTimeout(timer)
     }
-  }, [text, passphrase, isReady])
+  }, [text, passphrase, isReady, setState])
 
   return state
 }
@@ -111,6 +111,34 @@ function FileOutput({ share, usesPassphrase, onSaveFile }) {
       )}
     </>
   )
+}
+
+function ShareNotes({ selection, includeVariables, folderId, isEmpty, variableNames, collectionVariableNames, literalCount }) {
+  return (
+    <>
+      <p className={`shrink-0 ${NOTE_CLASS}`}>
+        {SHARE_TEXT.summary(selection, includeVariables)}
+      </p>
+      {folderId && !isEmpty && (
+        <p className={`shrink-0 ${NOTE_CLASS}`}>{SHARE_TEXT.sharedVariables(variableNames)}</p>
+      )}
+      {collectionVariableNames.length > 0 && (
+        <p className={`shrink-0 ${NOTE_CLASS}`}>{SHARE_TEXT.sharedCollectionVariables(collectionVariableNames)}</p>
+      )}
+      {literalCount > 0 && (
+        <p className="shrink-0 text-xs text-warning">
+          {SHARE_TEXT.literalCredentials(literalCount)}
+        </p>
+      )}
+    </>
+  )
+}
+
+function ShareOutput({ share, delivery, linkBase, usesPassphrase, onSaveFile }) {
+  if (!share) return null
+  if (delivery === SEND_LINK) return <LinkOutput share={share} linkBase={linkBase} usesPassphrase={usesPassphrase} />
+  if (delivery === SEND_FILE) return <FileOutput share={share} usesPassphrase={usesPassphrase} onSaveFile={onSaveFile} />
+  return null
 }
 
 export function ShareTab({ requests, folders, environments, collectionVariables, settings, sharedOrder, initialFolderId, linkBase, scan, onGoToRequest, onSaveFile }) {
@@ -178,20 +206,15 @@ export function ShareTab({ requests, folders, environments, collectionVariables,
         </div>
       </div>
 
-      <p className={`shrink-0 ${NOTE_CLASS}`}>
-        {SHARE_TEXT.summary(selection, includeVariables)}
-      </p>
-      {folderId && !isEmpty && (
-        <p className={`shrink-0 ${NOTE_CLASS}`}>{SHARE_TEXT.sharedVariables(variableNames)}</p>
-      )}
-      {collectionVariableNames.length > 0 && (
-        <p className={`shrink-0 ${NOTE_CLASS}`}>{SHARE_TEXT.sharedCollectionVariables(collectionVariableNames)}</p>
-      )}
-      {literalCount > 0 && (
-        <p className="shrink-0 text-xs text-warning">
-          {SHARE_TEXT.literalCredentials(literalCount)}
-        </p>
-      )}
+      <ShareNotes
+        selection={selection}
+        includeVariables={includeVariables}
+        folderId={folderId}
+        isEmpty={isEmpty}
+        variableNames={variableNames}
+        collectionVariableNames={collectionVariableNames}
+        literalCount={literalCount}
+      />
 
       <ScanNotice state={scanState} advice={SCAN_TEXT.foundShare} onGoToRequest={onGoToRequest}>
         {isHeld && !scanState.isScanning && (
@@ -200,8 +223,7 @@ export function ShareTab({ requests, folders, environments, collectionVariables,
       </ScanNotice>
       {isEmpty && <p role="status" className={NOTE_CLASS}>{SHARE_TEXT.nothing}</p>}
       {error && <p role="alert" className="text-xs text-destructive [overflow-wrap:anywhere]">{error}</p>}
-      {share && delivery === SEND_LINK && <LinkOutput share={share} linkBase={linkBase} usesPassphrase={usesPassphrase} />}
-      {share && delivery === SEND_FILE && <FileOutput share={share} usesPassphrase={usesPassphrase} onSaveFile={onSaveFile} />}
+      <ShareOutput share={share} delivery={delivery} linkBase={linkBase} usesPassphrase={usesPassphrase} onSaveFile={onSaveFile} />
       <OpenLinkBuilder linkBase={linkBase} />
     </>
   )

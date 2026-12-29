@@ -42,5 +42,11 @@
   "runner.compare.state": "{{from}} and {{to}} are the outcome of a request in the previous and the current run, for example Passed and Failed.",
   "runner.compare.slower": "{{from}} and {{to}} are durations in milliseconds in the previous and the current run.",
   "runner.compare.nowFailing": "{{names}} is a list of the names of checks.",
-  "runner.compare.newRequest": "A request that was not part of the previous run. {{status}} is its HTTP status code and {{duration}} its duration."
+  "runner.compare.newRequest": "A request that was not part of the previous run. {{status}} is its HTTP status code and {{duration}} its duration.",
+  "runner.flow.endless": "Shown when a script keeps sending the run back to a request and the run is stopped. {{name}} is the request whose script did it, {{target}} the request it asked to continue with, {{sent}} the number of requests sent, {{planned}} the number the run holds and {{limit}} the extra number allowed.",
+  "runner.flow.notParallel": "Shown when a script asks to continue with another request while requests run in parallel. {{target}} is the request name or id the script asked for.",
+  "runner.flow.unknown": "Shown when a script asks to continue with a request that is not in the run. {{target}} is the name or id it asked for.",
+  "runner.flow.skippedJump": "Reason shown on a request that was skipped because a script jumped over it. {{name}} is the request whose script jumped, {{target}} the request it continued with.",
+  "runner.flow.skippedStop": "Reason shown on a request that was skipped because a script stopped the run. {{name}} is the request whose script stopped it.",
+  "runner.flow.skippedEnd": "Reason shown on a request that was skipped because a script ended the iteration. {{name}} is the request whose script ended it, {{iteration}} the iteration number."
 }

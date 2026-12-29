@@ -16,9 +16,20 @@ const (
 )
 
 func Decode(data []byte) (any, error) {
+	return decode(data, nil)
+}
+
+func DecodeEntries(data []byte, listed func(owner *yaml.Node, key string) bool) (any, error) {
+	return decode(data, listed)
+}
+
+func decode(data []byte, listed func(owner *yaml.Node, key string) bool) (any, error) {
 	var document yaml.Node
 	if err := yaml.Unmarshal(data, &document); err != nil {
 		return nil, err
+	}
+	if listed != nil {
+		listEntries(&document, listed)
 	}
 	var value any
 	if len(document.Content) == 0 {
@@ -157,4 +168,44 @@ func convertSequence(node *yaml.Node) (any, bool) {
 		result[index] = item
 	}
 	return result, true
+}
+
+func listEntries(node *yaml.Node, listed func(owner *yaml.Node, key string) bool) {
+	for _, child := range node.Content {
+		listEntries(child, listed)
+	}
+	if node.Kind != yaml.MappingNode {
+		return
+	}
+	for index := 0; index+1 < len(node.Content); index += 2 {
+		key, value := node.Content[index], node.Content[index+1]
+		if value.Kind == yaml.MappingNode && key.Kind == yaml.ScalarNode && uniqueKeys(value) && listed(node, key.Value) {
+			node.Content[index+1] = entriesOf(value)
+		}
+	}
+}
+
+func entriesOf(mapping *yaml.Node) *yaml.Node {
+	entries := &yaml.Node{Kind: yaml.SequenceNode, Tag: "!!seq"}
+	for index := 0; index+1 < len(mapping.Content); index += 2 {
+		entries.Content = append(entries.Content, &yaml.Node{Kind: yaml.MappingNode, Tag: "!!map", Content: []*yaml.Node{
+			{Kind: yaml.ScalarNode, Tag: tagString, Value: "key"}, mapping.Content[index],
+			{Kind: yaml.ScalarNode, Tag: tagString, Value: "value"}, mapping.Content[index+1],
+		}})
+	}
+	return entries
+}
+
+func uniqueKeys(mapping *yaml.Node) bool {
+	seen := make(map[string]bool, len(mapping.Content)/2)
+	for index := 0; index < len(mapping.Content); index += 2 {
+		key := mapping.Content[index]
+		if key.Kind == yaml.ScalarNode {
+			if seen[key.Value] {
+				return false
+			}
+			seen[key.Value] = true
+		}
+	}
+	return true
 }

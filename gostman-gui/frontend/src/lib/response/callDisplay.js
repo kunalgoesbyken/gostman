@@ -36,7 +36,9 @@ export const momentText = (time) => formatDateTime(new Date(time), SECOND_OPTION
 
 export const shortMomentText = (time) => formatDateTime(new Date(time), SHORT_SECOND_OPTIONS)
 
-export const requestNameOf = (entry) => (entry.name && entry.name !== TAB_BAR_TEXT.newRequest ? entry.name : entry.url)
+export const customNameOf = (entry) => (entry.name && entry.name !== TAB_BAR_TEXT.newRequest && entry.name !== entry.url ? entry.name : '')
+
+export const requestNameOf = (entry) => customNameOf(entry) || entry.url
 
 export const callLabel = (call) => TEXT.barLabel({ time: momentText(timeOf(call)), status: statusText(call), duration: durationText(call.durationMs), size: sizeText(call.size) })
 

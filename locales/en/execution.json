@@ -4,7 +4,7 @@
     "promptDeclined": "The request was not sent because the values it asks for were not provided.",
     "unusableAddress": "The address cannot be used by a script.",
     "sendLimit": "A script may call sendRequest {{limit}} times.",
-    "hostNotPermitted": "The host \"{{host}}\" is not used by this collection, so scripts may not call it.",
+    "hostNotPermitted": "The host \"{{host}}\" is not used by any request in this collection, so scripts may not call it. Add a request to that host to the collection to allow it.",
     "scriptFileReads": "A script cannot add {{example}} placeholders or files attached from disk to a request. Put them in the request itself.",
     "preRequest": "Pre-request script",
     "postResponse": "Post-response script",

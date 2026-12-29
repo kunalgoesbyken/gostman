@@ -4,9 +4,12 @@ import { createGitActions } from '../git/gitSession'
 import { STORAGE_ACTIONS_TEXT, WORKSPACE_TEXT as TEXT } from './workspaceText'
 import { TREE_TEXT } from '../tree/treeText'
 import { messageOf } from '../response/responseError'
+import { cancelExecution } from '../run/execution'
+import { retrySaves } from './saveHealth'
 import { useAppStore } from '../../store/appStore'
+import { REACH_ASKING, REACH_CHECKING, REACH_IDLE, hasUnsavedEdits, markSaved, skipUnchangedSaves } from './unsavedEdits'
+import { GIT_TEXT } from '../git/gitText'
 
-const CLONE_PLACEHOLDER = 'https://github.com/owner/repository.git'
 const TRUST_DECLINED = 'trust was not granted'
 
 const store = () => useAppStore.getState()
@@ -17,15 +20,22 @@ function showProblems(problems) {
   store().showAlert(title, [STORAGE_ACTIONS_TEXT.skippedNote, ...problems.map(STORAGE_ACTIONS_TEXT.describeProblem)].join('\n'), DIALOG_TEXT.ok, 'warning')
 }
 
-export function createStorageActions(backend, attempt) {
+export function createStorageActions(backend, attempt, holding) {
   const { storage } = backend
   if (!storage) return null
 
+  const cancelSends = () => store().tabs.forEach((tab) => tab.pendingId && cancelExecution(backend, tab.pendingId))
+
   function switchStorage(change) {
+    cancelSends()
     const { folders, environments, activeEnvironmentId } = store()
+    const isHeld = store().workspaceStatus.unreachable || store().reachState !== REACH_IDLE
     const switched = storage.change(async () => {
-      await backend.saveFolders(folders)
-      await backend.saveEnvironments(environments, activeEnvironmentId)
+      store().setReachState(REACH_IDLE)
+      if (!isHeld) {
+        await backend.saveFolders(folders)
+        await backend.saveEnvironments(environments, activeEnvironmentId)
+      }
       const status = await change()
       store().enterWorkspace(status)
       return status
@@ -52,7 +62,7 @@ export function createStorageActions(backend, attempt) {
     if (parent) await switchAndReport(() => storage.git.clone(address.trim(), parent))
   })
 
-  const promptClone = () => store().showPrompt(STORAGE_ACTIONS_TEXT.cloneTitle, STORAGE_ACTIONS_TEXT.cloneMessage, '', CLONE_PLACEHOLDER, (address) => {
+  const promptClone = () => store().showPrompt(STORAGE_ACTIONS_TEXT.cloneTitle, STORAGE_ACTIONS_TEXT.cloneMessage, '', GIT_TEXT.remotePlaceholder, (address) => {
     if (address?.trim()) clone(address)
   }, STORAGE_ACTIONS_TEXT.cloneConfirm)
 
@@ -134,13 +144,101 @@ export function createStorageActions(backend, attempt) {
 
   const reopen = attempt(TEXT.openFailed, (path) => switchAndReport(() => storage.openFolder(path)))
 
-  const adoptDiskChange = attempt(TEXT.reloadFailed, async () => {
-    if (!store().hydrated) return
+  const loadFromDisk = async () => {
     const [data, status] = await Promise.all([backend.load(), storage.status()])
     store().hydrate(data)
     adopt(status)
+    return status
+  }
+
+  const adoptDiskChange = attempt(TEXT.reloadFailed, () => holding(async () => {
+    if (!store().hydrated || store().reachState !== REACH_IDLE) return
+    const status = await loadFromDisk()
     store().showNotice(status.problems.length > 0 ? TEXT.diskReloadedWithProblems(status.problems.length) : TEXT.diskReloaded)
+  }))
+
+  const resave = async () => {
+    const state = store()
+    await Promise.all([
+      backend.saveFolders(state.folders),
+      backend.saveEnvironments(state.environments, state.activeEnvironmentId),
+      backend.saveScopes(state.globalEnvironments, state.activeGlobalEnvironmentId, state.collectionVariables, state.collectionVariablesMeta),
+      backend.saveCollectionSettings(state.collectionSettings),
+    ])
+    markSaved(state)
+  }
+
+  let returnNotices = null
+
+  const finishReturn = async (keepEdits) => {
+    const notices = returnNotices
+    try {
+      if (keepEdits) {
+        await resave()
+      } else {
+        await loadFromDisk()
+        skipUnchangedSaves()
+      }
+      store().showNotice(keepEdits ? notices.saved : notices.loaded)
+    } finally {
+      store().setReachState(REACH_IDLE)
+      if (keepEdits) retrySaves()
+    }
+  }
+
+  const settleReturn = async (notices) => {
+    returnNotices = notices
+    const edited = hasUnsavedEdits(store())
+    if (edited && (await storage.diskChangedWhileAway())) {
+      store().setReachState(REACH_ASKING)
+      return
+    }
+    await finishReturn(edited)
+  }
+
+  const holdWrites = (task) => async (...args) => {
+    store().setReachState(REACH_CHECKING)
+    try {
+      await task(...args)
+    } finally {
+      if (store().reachState === REACH_CHECKING) store().setReachState(REACH_IDLE)
+    }
+  }
+
+  const relocate = holdWrites(async () => {
+    const path = await storage.pickFolder()
+    if (!path) return
+    await storage.change(async () => adopt(await storage.relocate(path)))
+    await settleReturn({ saved: TEXT.located, loaded: TEXT.locatedLoaded })
   })
+
+  const adoptReach = attempt(TEXT.reloadFailed, async () => {
+    if (store().reachState === REACH_CHECKING) return
+    const wasGone = store().workspaceStatus.unreachable
+    if (wasGone) store().setReachState(REACH_CHECKING)
+    try {
+      const status = await storage.status()
+      adopt(status)
+      if (status.unreachable) {
+        store().setReachState(REACH_IDLE)
+        return
+      }
+      if (!wasGone) return
+      await settleReturn({ saved: TEXT.reachable, loaded: TEXT.reachableLoaded })
+    } finally {
+      if (store().reachState === REACH_CHECKING) store().setReachState(REACH_IDLE)
+    }
+  })
+
+  const locate = attempt(TEXT.locateFailed, async () => {
+    try {
+      await relocate()
+    } finally {
+      if (store().workspaceStatus.unreachable) await adoptReach()
+    }
+  })
+
+  const answerReturn = attempt(TEXT.reloadFailed, (keepEdits) => finishReturn(keepEdits))
 
   const cycle = (step) => {
     const reachable = store().workspaceStatus.workspaces.filter((entry) => !entry.missing)
@@ -153,6 +251,10 @@ export function createStorageActions(backend, attempt) {
   return {
     refresh,
     followDisk: () => storage.onDiskChange(adoptDiskChange),
+    followReach: () => storage.onReachChange(adoptReach),
+    locate,
+    keepEdits: () => answerReturn(true),
+    loadFiles: () => answerReturn(false),
     cycle,
     openSwitcher: () => store().setWorkspaceMenuOpen(true),
     confirmTrust,

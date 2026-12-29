@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"bytes"
 	"compress/gzip"
 	"context"
 	"encoding/json"
@@ -14,6 +15,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 
 	"github.com/kunalgoesbyken/gostman/deeplink"
 	"github.com/kunalgoesbyken/gostman/engine"
@@ -31,14 +33,19 @@ import (
 const (
 	maxRequestBytes      = 14 << 20
 	maxProxiedReplyBytes = 3 << 20
-	maxOpenAPIReplyBytes = 4 << 20
+	maxReplyBytes        = 4_400_000
 	maxOpenAPIBytes      = openapi.DefaultMaxBytes
 	maxImportBytes       = 10 << 20
 	maxImportReplyBytes  = 40 << 20
 	gzipReplyFloor       = 1 << 20
 	maxLinkBytes         = 4 << 20
 	maxOpenAPIRefs       = 10
+	base64Block          = 4
 )
+
+const ProxyPath = "/api/proxy"
+
+const replyTooLarge = "the response and its headers are too large for the hosted relay to return; use a local relay or the desktop app to get the full response"
 
 const (
 	maxSendTimeout    = 30 * time.Second
@@ -55,12 +62,6 @@ const (
 	actionToken    = "token"
 	actionDevice   = "device"
 	actionDiscover = "discover"
-	jsonMediaType  = "application/json"
-)
-
-const (
-	SandboxWorkerPrefix = "/assets/sandbox.worker."
-	SandboxPolicy       = "default-src 'none'; script-src 'unsafe-eval'"
 )
 
 func relayNetwork() *engine.Network {
@@ -117,9 +118,10 @@ type curlPayload struct {
 }
 
 type curlResult struct {
-	Request   *engine.Request  `json:"request,omitempty"`
-	Error     string           `json:"error,omitempty"`
-	Localized *locales.Message `json:"localized,omitempty"`
+	Request   *engine.Request   `json:"request,omitempty"`
+	Notices   []locales.Message `json:"notices,omitempty"`
+	Error     string            `json:"error,omitempty"`
+	Localized *locales.Message  `json:"localized,omitempty"`
 }
 
 type linkPayload struct {
@@ -141,9 +143,10 @@ type catalogResult struct {
 }
 
 type server struct {
-	policy engine.Policy
-	admit  func(http.ResponseWriter, *http.Request) bool
-	routes []route
+	policy     engine.Policy
+	admit      func(http.ResponseWriter, *http.Request) bool
+	routes     []route
+	replyLimit int
 }
 
 func NewHandler(policy engine.Policy) http.Handler {
@@ -161,7 +164,9 @@ func admitAll(http.ResponseWriter, *http.Request) bool {
 }
 
 var hosted = sync.OnceValue(func() http.Handler {
-	return newServer(Policy, hostedAdmission(newLimiter(clientRequestsPerWindow, rateWindow)))
+	hostedServer := newServer(Policy, hostedAdmission(newLimiter(clientRequestsPerWindow, rateWindow)))
+	hostedServer.replyLimit = maxReplyBytes
+	return hostedServer
 })
 
 func Handler(w http.ResponseWriter, r *http.Request) {
@@ -191,7 +196,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 func isSameOriginJSON(r *http.Request) bool {
 	mediaType, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
-	if err != nil || mediaType != jsonMediaType {
+	if err != nil || mediaType != engine.ContentTypeJSON {
 		return false
 	}
 	if site := r.Header.Get("Sec-Fetch-Site"); site != "" && site != "same-origin" && site != "none" {
@@ -217,6 +222,18 @@ func (s *server) sendRequest(ctx context.Context, request engine.Request) engine
 }
 
 func (s *server) streamEvents(w http.ResponseWriter, r *http.Request) {
+	s.streamMessages(w, r, func(request engine.Request, write func([]engine.StreamMessage)) engine.Response {
+		return engine.Stream(r.Context(), request, s.policy, write)
+	})
+}
+
+func (s *server) sendLive(w http.ResponseWriter, r *http.Request) {
+	s.streamMessages(w, r, func(request engine.Request, write func([]engine.StreamMessage)) engine.Response {
+		return engine.MarkProxied(engine.SendLive(r.Context(), request, s.policy, write))
+	})
+}
+
+func (s *server) streamMessages(w http.ResponseWriter, r *http.Request, run func(engine.Request, func([]engine.StreamMessage)) engine.Response) {
 	request, err := decode[engine.Request](r)
 	if err != nil {
 		writeJSON(w, unreadable(err))
@@ -236,7 +253,7 @@ func (s *server) streamEvents(w http.ResponseWriter, r *http.Request) {
 		}
 		controller.Flush()
 	}
-	response := engine.Stream(r.Context(), request, s.policy, write)
+	response := run(request, write)
 	write([]engine.StreamMessage{{Kind: engine.StreamResponse, Response: &response}})
 }
 
@@ -261,15 +278,15 @@ func scanSecrets(_ context.Context, query scan.Query) scan.Reply {
 }
 
 func parseCurl(_ context.Context, payload curlPayload) curlResult {
-	request, err := engine.ParseCurl(payload.Command)
+	read, err := engine.ReadCurl(payload.Command)
 	if err != nil {
 		return curlResult{Error: err.Error(), Localized: locales.Whole(err)}
 	}
-	return curlResult{Request: &request}
+	return curlResult{Request: &read.Request, Notices: read.Notices}
 }
 
 func capped[R any](reply, tooLarge R) R {
-	if encoded, err := json.Marshal(reply); err == nil && len(encoded) > maxOpenAPIReplyBytes {
+	if encoded, err := encodeJSON(reply); err == nil && len(encoded) > maxReplyBytes {
 		return tooLarge
 	}
 	return reply
@@ -311,7 +328,7 @@ func (s *server) writeImport(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
 	}
-	w.Header().Set("Content-Type", jsonMediaType)
+	w.Header().Set("Content-Type", engine.ContentTypeJSON)
 	if len(encoded) > gzipReplyFloor && acceptsGzip(r) {
 		w.Header().Set("Content-Encoding", "gzip")
 		w.Header().Add("Vary", "Accept-Encoding")
@@ -435,11 +452,72 @@ func (s *server) discoverMcpAuthorization(ctx context.Context, query mcpclient.A
 	return mcpclient.DiscoverAuthorization(ctx, query, s.policy)
 }
 
+func encodeJSON(payload any) ([]byte, error) {
+	var encoded bytes.Buffer
+	encoder := json.NewEncoder(&encoded)
+	encoder.SetEscapeHTML(false)
+	err := encoder.Encode(payload)
+	return encoded.Bytes(), err
+}
+
 func writeJSON(w http.ResponseWriter, payload any) {
-	w.Header().Set("Content-Type", jsonMediaType)
-	if err := json.NewEncoder(w).Encode(payload); err != nil {
+	encoded, err := encodeJSON(payload)
+	writeEncoded(w, encoded, err)
+}
+
+func writeEncoded(w http.ResponseWriter, encoded []byte, err error) {
+	if err != nil {
+		log.Printf("proxy: failed to encode response: %v", err)
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", engine.ContentTypeJSON)
+	if _, err := w.Write(encoded); err != nil {
 		log.Printf("proxy: failed to write response: %v", err)
 	}
+}
+
+func (s *server) writeReply(w http.ResponseWriter, response engine.Response) {
+	encoded, err := encodeJSON(response)
+	if err == nil && s.replyLimit > 0 && len(encoded) > s.replyLimit {
+		encoded, err = fitReply(response, s.replyLimit)
+	}
+	writeEncoded(w, encoded, err)
+}
+
+func fitReply(response engine.Response, limit int) ([]byte, error) {
+	response = response.Undecoded()
+	for _, candidate := range []engine.Response{response, withoutEchoes(response)} {
+		encoded, err := encodeJSON(candidate)
+		if err != nil || len(encoded) <= limit {
+			return encoded, err
+		}
+		if shorter, err := encodeJSON(withShorterBody(candidate, len(encoded)-limit)); err != nil || len(shorter) <= limit {
+			return shorter, err
+		}
+	}
+	return encodeJSON(engine.Failure(engine.ErrorInternal, replyTooLarge))
+}
+
+func withoutEchoes(response engine.Response) engine.Response {
+	response.Timeline, response.Sent, response.Request = nil, nil, nil
+	return response
+}
+
+func withShorterBody(response engine.Response, excess int) engine.Response {
+	keep := max(0, len(response.Body)-excess)
+	if response.BodyEncoding == engine.EncodingBase64 {
+		keep -= keep % base64Block
+	} else {
+		for keep > 0 && !utf8.RuneStart(response.Body[keep]) {
+			keep--
+		}
+	}
+	response.Body, response.Truncated = response.Body[:keep], true
+	if kept, err := response.BodyBytes(); err == nil {
+		response.Size = int64(len(kept))
+	}
+	return response
 }
 
 type route struct {
@@ -465,6 +543,17 @@ func decode[T any](r *http.Request) (T, error) {
 	return value, err
 }
 
+func serveReply[Q any](s *server, failed func(error) engine.Response, run func(context.Context, Q) engine.Response) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		query, err := decode[Q](r)
+		if err != nil {
+			s.writeReply(w, failed(err))
+			return
+		}
+		s.writeReply(w, run(r.Context(), query))
+	}
+}
+
 func serveJSON[Q, R any](failed func(error) R, run func(context.Context, Q) R) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		query, err := decode[Q](r)
@@ -487,10 +576,11 @@ func prefixed[R any](prefix string, reply func(string) R) func(error) R {
 func (s *server) routeTable() []route {
 	return []route{
 		{param: "sse", serve: s.streamEvents},
+		{param: "live", serve: s.sendLive},
 		{param: "grpc", value: actionDescribe, serve: serveJSON(errorText(func(text string) describeResult { return describeResult{Error: text} }), s.describeGrpc)},
-		{param: "grpc", value: actionInvoke, serve: serveJSON(unreadable, s.invokeGrpc)},
+		{param: "grpc", value: actionInvoke, serve: serveReply(s, unreadable, s.invokeGrpc)},
 		{param: "mcp", value: actionDescribe, serve: serveJSON(errorText(func(text string) catalogResult { return catalogResult{Error: text} }), s.describeMcp)},
-		{param: "mcp", value: actionInvoke, serve: serveJSON(unreadable, s.invokeMcp)},
+		{param: "mcp", value: actionInvoke, serve: serveReply(s, unreadable, s.invokeMcp)},
 		{param: "mcp", value: actionAuth, serve: serveJSON(mcpAuthFailure, s.discoverMcpAuthorization)},
 		{param: "proxytest", serve: serveJSON(prefixed("the proxy test could not be read: ", func(text string) engine.ProxyProbe {
 			return engine.ProxyProbe{Stage: engine.ProbeInvalid, Failed: true, Text: text}
@@ -510,7 +600,7 @@ func (s *server) routeTable() []route {
 			return engine.DeviceAuthorization{Error: text}
 		}), s.startDeviceAuthorization)},
 		{param: "oauth", value: actionDiscover, serve: serveJSON(prefixed("the discovery request could not be read: ", func(text string) engine.Discovery { return engine.Discovery{Error: text} }), s.discoverIssuer)},
-		{serve: serveJSON(unreadable, s.sendRequest)},
+		{serve: serveReply(s, unreadable, s.sendRequest)},
 	}
 }
 
@@ -546,8 +636,14 @@ func (l *limiter) allow(key string) (time.Duration, bool) {
 	}
 	wait := l.windowEnd.Sub(now)
 	count, tracked := l.counts[key]
-	if count >= l.limit || (!tracked && len(l.counts) >= maxTrackedClients) {
+	if count >= l.limit {
 		return wait, false
+	}
+	if !tracked && len(l.counts) >= maxTrackedClients {
+		for evicted := range l.counts {
+			delete(l.counts, evicted)
+			break
+		}
 	}
 	l.counts[key] = count + 1
 	return wait, true

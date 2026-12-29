@@ -1,5 +1,6 @@
 import { bytesToBase64 } from '../base64'
 
+export const UINT32_RANGE = 4294967296
 export const MAX_DEPTH = 64
 export const MAX_BIGNUM_BYTES = 64
 

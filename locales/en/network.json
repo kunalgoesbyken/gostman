@@ -55,6 +55,8 @@
     "collection": "This collection (gostman.yaml)",
     "collectionActive": "Applied on top of the settings above. Its certificates are tried first.",
     "collectionRestricted": "Not applied until you trust this folder: a folder you did not create may not choose a proxy or make Gostman read files.",
+    "globalFailed": "Your saved network settings could not be applied, so requests are sent without your proxy, certificates and host overrides until you fix them and save. {{detail}}",
+    "globalFailedNotice": "Your network settings could not be applied, so requests are sent without your proxy or certificates. Open the network settings to see why.",
     "collectionProxy": "Proxy",
     "collectionBypass": "Bypass",
     "collectionCA": "CA certificate",

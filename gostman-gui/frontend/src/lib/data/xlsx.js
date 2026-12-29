@@ -1,9 +1,11 @@
+import { MEGABYTE } from '../byteUnits'
+
 const END_OF_DIRECTORY = 0x06054b50
 const DIRECTORY_ENTRY = 0x02014b50
 const LOCAL_HEADER = 0x04034b50
 const STORED = 0
 const DEFLATED = 8
-const MAX_PART_BYTES = 64 * 1024 * 1024
+const MAX_PART_BYTES = 64 * MEGABYTE
 const MAIN_NAMESPACE = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main'
 const RELATIONSHIP_ATTRIBUTE = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships'
 

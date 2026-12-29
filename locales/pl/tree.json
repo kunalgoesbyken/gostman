@@ -72,8 +72,6 @@
     "folderCount_few": "{{count}} foldery",
     "folderCount_many": "{{count}} folderów",
     "folderCount_other": "{{count}} folderu",
-    "deleteManyMessage": "Usunąć: {{subject}}? Tej operacji nie można cofnąć.",
-    "deleteManyMessageFolders": "Usunąć: {{subject}}? Wszystko, co jest w usuwanym folderze i nie zostało zaznaczone, przesuwa się o jeden poziom wyżej. Tej operacji nie można cofnąć.",
     "deleteManyFailed": "Nie udało się usunąć zaznaczonych elementów",
     "moreTags": "+{{count}}",
     "more": "Więcej"

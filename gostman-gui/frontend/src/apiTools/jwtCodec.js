@@ -1,4 +1,6 @@
 import { base64ToBytes } from "../lib/base64"
+import { KILOBYTE } from "../lib/byteUnits"
+import { isPlainObject } from "../lib/dataUtils"
 
 export const MAX_TOKEN_CHARS = 102400
 
@@ -21,8 +23,6 @@ export function decodeBase64Url(segment) {
   const standard = normal.replaceAll("-", "+").replaceAll("_", "/")
   return { bytes: base64ToBytes(standard + "=".repeat((4 - (standard.length % 4)) % 4)), strict: normal === segment }
 }
-
-const isObject = (value) => typeof value === "object" && value !== null && !Array.isArray(value)
 
 const decodeJson = (segment, label) => {
   let decoded
@@ -54,13 +54,13 @@ const failure = (error) => ({ status: STATUS_ERROR, error })
 export function parseToken(input) {
   const token = cleanToken(input)
   if (token === "") return { status: STATUS_EMPTY }
-  if (token.length > MAX_TOKEN_CHARS) return failure(`That token is over ${MAX_TOKEN_CHARS / 1024} KB, which is too big for a JWT.`)
+  if (token.length > MAX_TOKEN_CHARS) return failure(`That token is over ${MAX_TOKEN_CHARS / KILOBYTE} KB, which is too big for a JWT.`)
   const parts = token.split(".")
   if (parts.length !== 3 && parts.length !== 5) return failure(`A JWT has 3 parts separated by dots (signed) or 5 (encrypted). This one has ${parts.length}.`)
   try {
     const header = decodeJson(parts[0], "header (first part)")
     const parsedHeader = prettyJson(header.text)
-    if (!parsedHeader || !isObject(parsedHeader.value)) return failure("The header (first part) is not a JSON object.")
+    if (!parsedHeader || !isPlainObject(parsedHeader.value)) return failure("The header (first part) is not a JSON object.")
     const notes = header.strict ? [] : ["The header uses standard base64 characters or padding instead of strict base64url."]
     if (parts.length === 5) return { status: STATUS_JWE, token, header: parsedHeader.value, headerText: parsedHeader.pretty, notes }
     const payload = decodeJson(parts[1], "payload (second part)")
@@ -79,7 +79,7 @@ export function parseToken(input) {
       signingInput: `${parts[0]}.${parts[1]}`,
       header: parsedHeader.value,
       headerText: parsedHeader.pretty,
-      claims: parsedPayload && isObject(parsedPayload.value) ? parsedPayload.value : null,
+      claims: parsedPayload && isPlainObject(parsedPayload.value) ? parsedPayload.value : null,
       payloadText: parsedPayload ? parsedPayload.pretty : payload.text,
       payloadIsJson: parsedPayload !== null,
       signature: signature.bytes,

@@ -18,6 +18,7 @@ const text = messages('data', english, (t) => {
       browserStorageFull: withRoom('data.browserStorageFull'),
       tabsNotStored: withRoom('data.tabsNotStored'),
       damagedDataKept: (key, inDatabase) => t(inDatabase ? 'data.damagedDataKeptDatabase' : 'data.damagedDataKeptLocal', { key }),
+      responsesNotKept: (reason) => t('data.responsesNotKept', { reason }),
       get deletedInBrowser() {
         return itemsOf('deletedInBrowser')
       },

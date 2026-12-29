@@ -25,7 +25,7 @@ Every case started a fresh process. Times are wall-clock time from starting the 
 | Disk | NVMe SSD, Kingston OM8PCP3512F-AI1 |
 | OS | Windows 11 Home Single Language, build 26300 |
 | Power | Balanced plan, on AC |
-| Go | 1.27.1 for these runs. Releases are built with Go 1.26.12 and `GOEXPERIMENT=jsonv2`, which Go 1.27 turns on by default. |
+| Go | 1.27.1 for these runs. Windows and Linux releases are built with Go 1.27, Mac releases with Go 1.26. |
 | Build | commit `f68128e9`, `go build -tags grpcnotrace -trimpath -ldflags "-s -w"` (the flags the release workflow uses), 29.95 MB |
 | Date | 1 December 2026 |
 | Load | Not quiet. A browser, a chat app and the benchmark server were open, and total CPU use read between 27% and 84% in the samples taken before and after each batch. Memory is much less affected by this than time. |
@@ -113,12 +113,11 @@ These need the desktop window, a browser, or both. The machine used for this pag
 
 ## Reproduce
 
-You need Go (the version in `go.mod`), PowerShell on Windows, Node 22 or newer for the test server, and a clone of the repository. Nothing is downloaded or installed by these steps. Use a machine with nothing else open, on AC power, and write down the machine line.
+You need Go 1.27, PowerShell on Windows, Node 22 or newer for the test server, and a clone of the repository. Nothing is downloaded or installed by these steps. Use a machine with nothing else open, on AC power, and write down the machine line.
 
 Build the command line the way releases do, outside the checkout:
 
 ```powershell
-$env:GOEXPERIMENT = 'jsonv2'
 go build -tags grpcnotrace -trimpath -ldflags "-s -w" -o C:\bench\bin\gostman.exe ./cmd/gostman
 go build -o C:\bench\bin\workspacegen.exe ./benchmarks/workspacegen
 ```

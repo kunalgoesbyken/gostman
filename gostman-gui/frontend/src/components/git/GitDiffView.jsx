@@ -3,16 +3,10 @@ import { ShieldAlert } from "lucide-react"
 import { Notice } from "../ui/panel"
 import { SegmentedControl } from "../ui/segmented"
 import { FieldDiff, useFieldChanges } from "./FieldDiff"
+import { LINE_TONES } from "./diffTones"
 import { GIT_TEXT as TEXT } from "../../lib/git/gitText"
 import { unifiedLines } from "../../lib/response/lineDiff"
 import { cn } from "../../lib/utils"
-
-const LINE_TONES = {
-  "+": "bg-success/10 text-success",
-  "-": "bg-destructive/10 text-destructive",
-  "@": "bg-muted text-muted-foreground",
-  "\\": "text-muted-foreground",
-}
 
 const VIEW_FIELDS = "fields"
 const VIEW_LINES = "lines"

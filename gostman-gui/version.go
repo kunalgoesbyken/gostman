@@ -10,6 +10,9 @@ import (
 //go:embed wails.json
 var wailsConfig []byte
 
+//go:embed release-key.pub
+var releaseKeyText string
+
 var currentVersion = productVersion(wailsConfig)
 
 func init() {

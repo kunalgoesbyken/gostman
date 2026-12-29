@@ -9,15 +9,10 @@ import { GIT_TEXT } from '../../lib/git/gitText'
 import { unifiedLines } from '../../lib/response/lineDiff'
 import { LARGE_BODY_CHARS } from '../../lib/response/largeText'
 import { cn } from '../../lib/utils'
+import { LINE_TONES } from '../git/diffTones'
 
 const LINE_HEIGHT_PX = 20
 const LINE_CHARS = 1000
-
-const LINE_TONES = {
-  '+': 'bg-success/10 text-success',
-  '-': 'bg-destructive/10 text-destructive',
-  '@': 'bg-muted text-muted-foreground',
-}
 
 const isLarge = (original, modified) => original.length > LARGE_BODY_CHARS || modified.length > LARGE_BODY_CHARS
 

@@ -14,6 +14,8 @@ const (
 	checkRoot        = "res"
 	pathRootPrefix   = "$."
 	testFunction     = "test"
+	checkOpening     = "%s(%s, () => {\n  "
+	checkClosing     = ";\n});"
 )
 
 type checkRow struct {
@@ -185,12 +187,20 @@ func (row checkRow) title() string {
 }
 
 func checkExpression(expression string) (string, bool) {
-	trimmed := strings.TrimPrefix(strings.TrimSpace(expression), pathRootPrefix)
-	parsed, ok := soleExpression(trimmed)
-	if !ok || !isMemberPath(parsed, checkRoot) {
+	trimmed := checkPath(expression)
+	if !isCheckPath(trimmed) {
 		return "", false
 	}
 	return trimmed, true
+}
+
+func checkPath(expression string) string {
+	return strings.TrimPrefix(strings.TrimSpace(expression), pathRootPrefix)
+}
+
+func isCheckPath(path string) bool {
+	parsed, ok := soleExpression(path)
+	return ok && isMemberPath(parsed, checkRoot)
 }
 
 func isMemberPath(expression ast.Expression, root string) bool {
@@ -209,14 +219,18 @@ func isMemberPath(expression ast.Expression, root string) bool {
 }
 
 func checkCode(target *scriptTarget, row checkRow) (string, string) {
-	rule, known := checkRules[row.operator()]
-	if !known {
+	if _, known := checkRules[row.operator()]; !known {
 		return "", fmt.Sprintf(messageExportCheckOperator, row.operator())
 	}
 	actual, ok := checkExpression(row.Expression)
 	if !ok {
 		return "", fmt.Sprintf(messageExportCheckPath, strings.TrimSpace(row.Expression), target.name)
 	}
+	return checkText(target, row, actual), ""
+}
+
+func checkText(target *scriptTarget, row checkRow, actual string) string {
+	rule := checkRules[row.operator()]
 	expected := readCheckValue(row.Value)
 	assertion := ""
 	if row.operator() == schemaCheck {
@@ -228,7 +242,11 @@ func checkCode(target *scriptTarget, row checkRow) (string, string) {
 	} else {
 		assertion = rule.code(actual, expected)
 	}
-	return fmt.Sprintf("%s(%s, () => {\n  %s;\n});", testCallee(row), jsString(row.title()), assertion), ""
+	return checkHead(testCallee(row), row.title()) + assertion + checkClosing
+}
+
+func checkHead(callee, title string) string {
+	return fmt.Sprintf(checkOpening, callee, jsString(title))
 }
 
 func testCallee(row checkRow) string {

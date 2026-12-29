@@ -1,10 +1,13 @@
 package agent
 
 import (
+	"fmt"
 	"net/http"
 
+	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/importer"
 	"github.com/kunalgoesbyken/gostman/mcp"
+	"github.com/kunalgoesbyken/gostman/mock"
 )
 
 const (
@@ -19,14 +22,14 @@ const Instructions = "Gostman sends HTTP, GraphQL and gRPC requests from the API
 	"and responses come back trimmed with their test results. " +
 	"Write {{name}} wherever a variable's value belongs. Text shown as {{name}} or {{redacted:...}} in a result is a value Gostman hid on purpose; " +
 	"you can keep using {{name}} in later requests, but you cannot read the value. " +
-	"A {{name}} that no variable defines is sent as it is; list_environments shows the defined names, and set_environment chooses the environment. " +
+	"A {{name}} that no variable defines is sent as it is, unless it names a default as in {{name:-default}}; list_environments shows the defined names, and set_environment chooses the environment. " +
 	"Requests reach only localhost, the hosts the person's own requests use, hosts the developer allowed in the Gostman app and hosts allowed with --allow-host; when a host is refused, tell the developer which host and ask them to allow it instead of reaching it another way. " +
 	"A secret is filled in only for an address (scheme, host and port) that one of the developer's own requests sends it to; elsewhere its placeholder is sent as written and listed under withheld. " +
 	"To log in, give the login request an extractor with save_request so its token is kept as {{token}} without appearing in a result. " +
 	"Start with list_requests; import_requests adds requests from a spec or curl command. list_flows and run_flow run saved flows, and history lists the calls sent in this session."
 
 var adHocMethods = []string{
-	http.MethodGet, http.MethodPost, http.MethodPut, http.MethodPatch, http.MethodDelete, http.MethodHead, http.MethodOptions,
+	http.MethodGet, http.MethodPost, http.MethodPut, http.MethodPatch, http.MethodDelete, http.MethodHead, http.MethodOptions, engine.MethodQuery,
 }
 
 var importFormats = []string{
@@ -131,7 +134,7 @@ var environmentInput = object(map[string]schema{
 }, "name")
 
 var mockInput = object(map[string]schema{
-	"port":     whole("The localhost port to listen on. Defaults to 4010.", lowestPort, highestPort),
+	"port":     whole(fmt.Sprintf("The localhost port to listen on. Defaults to %d.", mock.DefaultPort), lowestPort, highestPort),
 	"delay_ms": whole("Wait this long before every answer.", 0, highestDelay),
 })
 
@@ -197,7 +200,7 @@ func (d *Desk) Tools() []mcp.Tool {
 				"Saved requests also run their scripts, extraction rules and assertions. " +
 				"Returns two parts: a JSON summary (status, duration, size, content type, the address as sent in resolvedUrl with variable values shown as {{name}}, test results, script console output, names of cookies and variables that were set, " +
 				"and body.bytes, body.returnedBytes, body.truncated) followed by the response body as text. " +
-				"When body.truncated is true, narrow the answer with select or raise max_body_bytes. failed is true when the request could not be sent or a test did not pass. " +
+				"When body.truncated is true, narrow the answer with select or raise max_body_bytes. failed is true when the request could not be sent, the body did not arrive in full or a test did not pass. incomplete says what happened when the server answered but the connection closed, timed out or was cancelled before the body ended: the status, the headers and the part of the body that arrived are still returned. " +
 				"unresolved lists placeholders that have no value; withheld lists secrets that were not filled in because none of the developer's requests sends them to this address.",
 			InputSchema: sendInput,
 			Hints:       sending,

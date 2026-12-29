@@ -7,6 +7,9 @@ import (
 )
 
 func graftComments(previous, content []byte) []byte {
+	if len(previous) == 0 {
+		return content
+	}
 	var before, after yaml.Node
 	if yaml.Unmarshal(previous, &before) != nil || yaml.Unmarshal(content, &after) != nil {
 		return content

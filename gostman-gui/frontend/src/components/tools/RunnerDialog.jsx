@@ -1,6 +1,7 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
-import { CalendarClock, Check, ChevronDown, ChevronRight, Download, ListChecks, Minus, Play, RotateCw, Square, Upload, X } from "lucide-react"
+import { AlertTriangle, CalendarClock, Check, ChevronDown, ChevronRight, Download, ListChecks, Minus, Play, RotateCw, Square, Upload, X } from "lucide-react"
 import { Badge } from "../ui/badge"
+import { DisclosureSummary } from "../ui/disclosure"
 import { Button } from "../ui/button"
 import { Checkbox } from "../ui/checkbox"
 import { CopyTextButton } from "../request/CopyTextButton"
@@ -24,7 +25,7 @@ import { ROOT_ID, buildCollectionTree, listFolders } from "../../lib/tree/collec
 import { DATA_ACCEPT, DATA_FILE_ERROR, dataColumns, iterationCount, MAX_ITERATIONS, readDataFile } from "../../lib/run/runData"
 import { parseJsonBody, statusVariant } from "../../lib/response/response"
 import { shownMethod } from "../../lib/request/methodLabel"
-import { requestsInScope } from "../../lib/run/runner"
+import { changesData, isGet, requestsInScope } from "../../lib/run/runner"
 import { compareRuns } from "../../lib/run/runCompare"
 import { NO_CONDITIONS } from "../../lib/conditions/conditions"
 import { CONDITIONS_TEXT } from "../../lib/conditions/conditionsText"
@@ -33,18 +34,18 @@ import { REPORT_FORMAT_IDS } from "../../lib/run/runReportFormats"
 import { isDesktopApp } from "../../lib/shell/platform"
 import { folderChain } from "../../lib/variables/variableScopes"
 import { RUNNER_TEXT } from "../../lib/run/runnerText"
-import { summarize } from "../../lib/run/runReport"
+import { hasExtractMisses, isBadWithoutChecks, needsAttention, summarize } from "../../lib/run/runReport"
 import { collectTags } from "../../lib/request/tags"
 import { endSummary } from "../../lib/realtime/sse"
 import { cn } from "../../lib/utils"
 import { useAppStore } from "../../store/appStore"
+import { useStateFor } from "../../hooks/useStateFor"
 import { HOVER_FILL, HOVER_FILL_ENABLED } from "../ui/interactive"
+import { wholeNumber } from "../../lib/wholeNumber"
 
 const PATH_SEPARATOR = " / "
 const CHOICE_HEIGHT_PX = 36
 const RESULT_PAGE = 200
-
-const toCount = (text) => Math.max(0, Math.trunc(Number(text)) || 0)
 
 function NumberField({ label, className, ...props }) {
   return (
@@ -65,6 +66,7 @@ function TagFilterField({ label, ...props }) {
 }
 
 function outcomeIcon(result) {
+  if (isBadWithoutChecks(result)) return { Icon: AlertTriangle, tone: "text-warning", label: RUNNER_TEXT.outcomes.unchecked }
   if (result.skipped) return { Icon: Minus, tone: "text-muted-foreground", label: RUNNER_TEXT.outcomes.skipped }
   if (result.handled) return { Icon: RotateCw, tone: "text-warning", label: RUNNER_TEXT.outcomes.handled }
   return result.hasFailed
@@ -152,6 +154,9 @@ export const ResultRow = memo(function ResultRow({ result }) {
           </p>
         )}
         {streamNote && <p className="pb-1.5 ps-[1.375rem] text-xs text-muted-foreground">{streamNote}</p>}
+        {hasExtractMisses(result) && result.extractMisses.map((miss) => (
+          <p key={miss.name} className="pb-1.5 ps-[1.375rem] text-xs text-warning">{RUNNER_TEXT.extractNote(miss)}</p>
+        ))}
         {failures.length > 0 && (
           <ul className="pb-1.5 ps-[1.375rem]">
             {failures.map((test, index) => <TestRow key={index} result={test} />)}
@@ -163,14 +168,16 @@ export const ResultRow = memo(function ResultRow({ result }) {
   )
 })
 
-function ResultList({ results }) {
+function ResultList({ results, onlyProblems }) {
   const [shown, setShown] = useState(RESULT_PAGE)
-  const hidden = results.length - shown
+  const listed = useMemo(() => results.flatMap((result, index) => (!onlyProblems || needsAttention(result) ? [{ result, index }] : [])), [results, onlyProblems])
+  const hidden = listed.length - shown
   return (
     <>
       <ul aria-label={RUNNER_TEXT.results}>
-        {results.slice(0, shown).map((result, index) => <ResultRow key={index} result={result} />)}
+        {listed.slice(0, shown).map(({ result, index }) => <ResultRow key={index} result={result} />)}
       </ul>
+      {listed.length === 0 && <p className="px-4 py-3 text-xs text-muted-foreground">{RUNNER_TEXT.noProblems}</p>}
       {hidden > 0 && (
         <div className="flex justify-center py-2">
           <Button variant="ghost" size="sm" onClick={() => setShown(shown + RESULT_PAGE)}>{RUNNER_TEXT.showMore(hidden)}</Button>
@@ -188,8 +195,8 @@ function idleTitle(isRunning, total) {
 function describeRun(results, { selected, scoped }, isRunning, iterations) {
   const total = selected * iterations
   if (results.length === 0) return RUNNER_TEXT.inScope(selected, scoped, iterations)
-  const { passed, failed, skipped } = summarize(results, total)
-  return RUNNER_TEXT.progress({ isRunning, done: passed + failed, total, passed, failed, skipped })
+  const { passed, failed, skipped, badStatusNoChecks, extractMisses } = summarize(results, total)
+  return RUNNER_TEXT.progress({ isRunning, done: passed + failed, total, passed, failed, skipped, unchecked: badStatusNoChecks, extractMisses })
 }
 
 function RequestChoice({ request, index, path, isChecked, onToggle }) {
@@ -206,25 +213,25 @@ ${request.url}`} className="min-w-0 truncate text-xs text-foreground">{request.n
   )
 }
 
-function useFolderPaths(folders) {
-  return useMemo(() => {
-    const paths = new Map()
-    return (folderId) => {
-      if (!paths.has(folderId)) paths.set(folderId, folderChain(folders, folderId).map((folder) => folder.name).join(PATH_SEPARATOR))
-      return paths.get(folderId)
-    }
-  }, [folders])
+const folderPathCaches = new WeakMap()
+
+function folderPathOf(folders, folderId) {
+  if (!folderPathCaches.has(folders)) folderPathCaches.set(folders, new Map())
+  const paths = folderPathCaches.get(folders)
+  if (!paths.has(folderId)) paths.set(folderId, folderChain(folders, folderId).map((folder) => folder.name).join(PATH_SEPARATOR))
+  return paths.get(folderId)
 }
 
 function RequestChoices({ scoped, folders, excluded, selected, onChange }) {
   const scopedIds = useMemo(() => new Set(scoped.map((request) => request.id)), [scoped])
   const indexById = useMemo(() => new Map(scoped.map((request, index) => [request.id, index])), [scoped])
-  const pathOf = useFolderPaths(folders)
   const listRef = useRef(null)
   const [focusTarget, setFocusTarget] = useState(null)
+  const changing = useMemo(() => scoped.filter((request) => !excluded.has(request.id) && changesData(request)).length, [scoped, excluded])
+  const isGetOnly = scoped.every((request) => excluded.has(request.id) === !isGet(request))
   const toggle = (id) => onChange(excluded.has(id) ? [...excluded].filter((other) => other !== id) : [...excluded, id])
   const renderRow = (request) => (
-    <RequestChoice key={request.id} request={request} index={indexById.get(request.id)} path={pathOf(request.folderId)} isChecked={!excluded.has(request.id)} onToggle={() => toggle(request.id)} />
+    <RequestChoice key={request.id} request={request} index={indexById.get(request.id)} path={folderPathOf(folders, request.folderId)} isChecked={!excluded.has(request.id)} onToggle={() => toggle(request.id)} />
   )
 
   useLayoutEffect(() => {
@@ -245,9 +252,11 @@ function RequestChoices({ scoped, folders, excluded, selected, onChange }) {
     <div className="flex min-h-0 flex-1 flex-col [overflow-wrap:anywhere]">
       <div className="flex h-8 shrink-0 items-center gap-1 border-b border-border bg-background ps-4 pe-2">
         <p role="status" className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{RUNNER_TEXT.selected(selected, scoped.length)}</p>
+        <Button variant="ghost" size="sm" disabled={isGetOnly} onClick={() => onChange([...[...excluded].filter((id) => !scopedIds.has(id)), ...scoped.filter((request) => !isGet(request)).map((request) => request.id)])}>{RUNNER_TEXT.onlyGet}</Button>
         <Button variant="ghost" size="sm" disabled={selected === scoped.length} onClick={() => onChange([...excluded].filter((id) => !scopedIds.has(id)))}>{RUNNER_TEXT.selectAll}</Button>
         <Button variant="ghost" size="sm" disabled={selected === 0} onClick={() => onChange([...new Set([...excluded, ...scopedIds])])}>{RUNNER_TEXT.selectNone}</Button>
       </div>
+      {changing > 0 && <p className="shrink-0 border-b border-border px-4 py-1 text-xs text-warning">{RUNNER_TEXT.changing(changing)}</p>}
       <VirtualList role="list" aria-label={RUNNER_TEXT.selection} items={scoped} rowHeight={CHOICE_HEIGHT_PX} renderRow={renderRow} scrollRef={listRef} onKeyDown={moveFocus} className="min-h-0 flex-1" />
     </div>
   )
@@ -281,6 +290,64 @@ function CoverageSection({ coverage }) {
   )
 }
 
+function RunResults({ results, isRunning, total, coverage, finished, comparison, starts, onlyProblems }) {
+  if (results.length === 0) {
+    const isNothingToRun = total === 0 && !isRunning
+    return (
+      <FeatureEmpty
+        surface={isNothingToRun ? "runner" : undefined}
+        icon={ListChecks}
+        title={idleTitle(isRunning, total)}
+        description={isNothingToRun ? RUNNER_TEXT.nothingToRunHint : RUNNER_TEXT.idle}
+      />
+    )
+  }
+  return (
+    <>
+      {coverage && <CoverageSection coverage={coverage} />}
+      {finished && <RunComparison comparison={comparison} />}
+      <ResultList key={`${starts}-${onlyProblems}`} results={results} onlyProblems={onlyProblems} />
+    </>
+  )
+}
+
+function ResultControls({ hasResults, isRunning, isChoosing, onlyProblems, onOnlyProblemsChange, showChoices, onToggleChoices }) {
+  if (!hasResults) return null
+  return (
+    <>
+      {!isChoosing && (
+        <Checkbox checked={onlyProblems} title={RUNNER_TEXT.problemsOnlyHint} onChange={(event) => onOnlyProblemsChange(event.target.checked)}>
+          {RUNNER_TEXT.problemsOnly}
+        </Checkbox>
+      )}
+      <Button variant="ghost" size="sm" disabled={isRunning} onClick={onToggleChoices}>
+        {showChoices ? RUNNER_TEXT.showResults : RUNNER_TEXT.chooseRequests}
+      </Button>
+    </>
+  )
+}
+
+function TerminalSection({ commands }) {
+  return (
+    <details className="group shrink-0 border-t border-border text-xs text-muted-foreground">
+      <DisclosureSummary className={`min-h-8 py-1 ps-4 pe-2 font-medium text-foreground ${HOVER_FILL}`}>{RUNNER_TEXT.terminalTitle}</DisclosureSummary>
+      <div className="flex max-h-40 flex-col gap-1.5 overflow-y-auto py-1.5 ps-4 pe-2">
+        <span>{RUNNER_TEXT.cliLine}</span>
+        {commands === null ? (
+          <p>{RUNNER_TEXT.cliUnsafe}</p>
+        ) : commands.map(({ shell, command }) => (
+          <div key={shell} className="flex items-start gap-2">
+            <span className="w-28 shrink-0">{RUNNER_TEXT.shells[shell]}</span>
+            <code dir="ltr" className="min-w-0 flex-1 whitespace-pre-wrap break-all font-mono">{command}</code>
+            <CopyTextButton text={command} />
+          </div>
+        ))}
+        <CliInstallHint lead={FEATURES_TEXT.cliInstallLead} />
+      </div>
+    </details>
+  )
+}
+
 const RUNNER_WINDOW = MODELESS_WINDOWS.runner
 
 export function RunnerDialog({ folders, requests, actions }) {
@@ -305,6 +372,7 @@ export function RunnerDialog({ folders, requests, actions }) {
   const excludedIds = useAppStore((s) => s.runExclusions[folderId])
   const setRunExclusions = useAppStore((s) => s.setRunExclusions)
   const [showChoices, setShowChoices] = useState(true)
+  const [onlyProblems, setOnlyProblems] = useState(false)
   const [reportFormat, setReportFormat] = useState(REPORT_FORMAT_IDS[0])
   const scoped = useMemo(() => requestsInScope({ folders, requests, sharedOrder }, folderId, tagFilter), [folders, requests, sharedOrder, folderId, tagFilter])
   const excluded = useMemo(() => new Set(excludedIds), [excludedIds])
@@ -316,15 +384,15 @@ export function RunnerDialog({ folders, requests, actions }) {
     if (!previous || latest?.finished !== finished) return null
     return compareRuns(previous, latest)
   }, [runHistory, finished])
-  const [coverage, setCoverage] = useState(null)
   const hasOperations = !isRunning && results.some((result) => result.operation)
+  const [coverage, setCoverage] = useStateFor([hasOperations, results], null)
 
   useEffect(() => {
+    if (!hasOperations) return undefined
     let isCurrent = true
-    setCoverage(null)
-    if (hasOperations) actions.runCoverage(results).then((found) => isCurrent && setCoverage(found))
+    actions.runCoverage(results).then((found) => isCurrent && setCoverage(found))
     return () => { isCurrent = false }
-  }, [hasOperations, results])
+  }, [hasOperations, results, actions, setCoverage])
   const iterations = iterationCount(rows, iterationLimit)
   const columns = useMemo(() => dataColumns(rows), [rows])
   const total = requestCount * iterations
@@ -373,7 +441,7 @@ export function RunnerDialog({ folders, requests, actions }) {
           value={delayMs || ""}
           placeholder="0"
           disabled={isRunning}
-          onChange={(event) => setDelayMs(toCount(event.target.value))}
+          onChange={(event) => setDelayMs(wholeNumber(event.target.value))}
         />
         <Checkbox checked={stopOnFailure} disabled={isRunning} onChange={(event) => setStopOnFailure(event.target.checked)}>
           {RUNNER_TEXT.stopOnFailure}
@@ -385,7 +453,7 @@ export function RunnerDialog({ folders, requests, actions }) {
               {RUNNER_TEXT.stop}
             </Button>
           ) : (
-            <Button size="sm" disabled={total === 0} onClick={() => { setShowChoices(false); actions.startRun({ folderId, delayMs, stopOnFailure, parallel, rows, iterations: iterationLimit, tagFilter, conditions }) }}>
+            <Button size="sm" disabled={total === 0} onClick={() => { setShowChoices(false); setOnlyProblems(false); actions.startRun({ folderId, delayMs, stopOnFailure, parallel, rows, iterations: iterationLimit, tagFilter, conditions }) }}>
               <Play />
               {RUNNER_TEXT.run}
             </Button>
@@ -412,7 +480,7 @@ export function RunnerDialog({ folders, requests, actions }) {
             value={iterationLimit || ""}
             placeholder={String(iterationCount(rows, 0))}
             disabled={isRunning}
-            onChange={(event) => setIterationLimit(Math.min(MAX_ITERATIONS, toCount(event.target.value)))}
+            onChange={(event) => setIterationLimit(wholeNumber(event.target.value, 0, MAX_ITERATIONS))}
           />
           <NumberField
             label={RUNNER_TEXT.parallel}
@@ -420,11 +488,9 @@ export function RunnerDialog({ folders, requests, actions }) {
             value={parallel > 1 ? parallel : ""}
             placeholder="1"
             disabled={isRunning}
-            onChange={(event) => setParallel(Math.max(1, toCount(event.target.value)))}
+            onChange={(event) => setParallel(wholeNumber(event.target.value, 1))}
           />
         </div>
-      </Toolbar>
-      <Toolbar className="h-auto flex-wrap py-1.5">
         <ConditionsBar value={conditions} unsetLabel={CONDITIONS_TEXT.saved} label={CONDITIONS_TEXT.runLabel} disabled={isRunning} onChange={setConditions} />
       </Toolbar>
       {knownTags.length > 0 && (
@@ -439,31 +505,22 @@ export function RunnerDialog({ folders, requests, actions }) {
         <RequestChoices scoped={scoped} folders={folders} excluded={excluded} selected={requestCount} onChange={(ids) => setRunExclusions(folderId, ids)} />
       ) : (
         <div className="min-h-0 flex-1 overflow-y-auto [overflow-wrap:anywhere]">
-          {results.length === 0 ? (
-            <FeatureEmpty
-              surface={total === 0 && !isRunning ? "runner" : undefined}
-              icon={ListChecks}
-              title={idleTitle(isRunning, total)}
-              description={total === 0 && !isRunning ? RUNNER_TEXT.nothingToRunHint : RUNNER_TEXT.idle}
-            />
-          ) : (
-            <>
-              {coverage && <CoverageSection coverage={coverage} />}
-              {finished && <RunComparison comparison={comparison} />}
-              <ResultList key={starts} results={results} />
-            </>
-          )}
+          <RunResults results={results} isRunning={isRunning} total={total} coverage={coverage} finished={finished} comparison={comparison} starts={starts} onlyProblems={onlyProblems} />
         </div>
       )}
       <div className="flex shrink-0 flex-wrap items-center justify-end gap-x-2 gap-y-1 border-t border-border py-1 ps-4 pe-2">
         <p role="status" className="min-w-0 flex-1 basis-56 text-xs text-muted-foreground">
           {describeRun(results, { selected: requestCount, scoped: scoped.length }, isRunning, iterations)}
         </p>
-        {results.length > 0 && (
-          <Button variant="ghost" size="sm" disabled={isRunning} onClick={() => setShowChoices(!showChoices)}>
-            {showChoices ? RUNNER_TEXT.showResults : RUNNER_TEXT.chooseRequests}
-          </Button>
-        )}
+        <ResultControls
+          hasResults={results.length > 0}
+          isRunning={isRunning}
+          isChoosing={isChoosing}
+          onlyProblems={onlyProblems}
+          onOnlyProblemsChange={setOnlyProblems}
+          showChoices={showChoices}
+          onToggleChoices={() => setShowChoices(!showChoices)}
+        />
         <Button variant="ghost" size="sm" onClick={() => actions.scheduleRun(folderId, { name: dataName, rows: dataName ? rows : undefined })}>
           <CalendarClock />
           {RUNNER_TEXT.schedule}
@@ -478,21 +535,7 @@ export function RunnerDialog({ folders, requests, actions }) {
           {RUNNER_TEXT.report}
         </Button>
       </div>
-      {showsTerminal && (
-        <div className="flex max-h-40 shrink-0 flex-col gap-1.5 overflow-y-auto border-t border-border py-1.5 ps-4 pe-2 text-xs text-muted-foreground">
-          <span>{RUNNER_TEXT.cliLine}</span>
-          {terminalCommands === null ? (
-            <p>{RUNNER_TEXT.cliUnsafe}</p>
-          ) : terminalCommands.map(({ shell, command }) => (
-            <div key={shell} className="flex items-start gap-2">
-              <span className="w-28 shrink-0">{RUNNER_TEXT.shells[shell]}</span>
-              <code dir="ltr" className="min-w-0 flex-1 whitespace-pre-wrap break-all font-mono">{command}</code>
-              <CopyTextButton text={command} />
-            </div>
-          ))}
-          <CliInstallHint lead={FEATURES_TEXT.cliInstallLead} />
-        </div>
-      )}
+      {showsTerminal && <TerminalSection commands={terminalCommands} />}
     </Dialog>
   )
 }

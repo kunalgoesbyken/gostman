@@ -92,6 +92,7 @@ func newApp(config Config) (app, error) {
 		request:      newRequestPane(config.Editable, config.Root),
 		response:     newResponsePane(),
 		git:          newGitPane(config.Root, !config.TrustGit),
+		history:      newHistory(config.HistoryEntries),
 	}
 	a.request = a.request.withScope(variableScope(session))
 	session.AllowProtected(config.AllowProtected)

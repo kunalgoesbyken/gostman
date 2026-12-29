@@ -14,6 +14,10 @@ import (
 const (
 	AuthHawk = "hawk"
 
+	hawkScheme   = "Hawk"
+	hawkLabelID  = "Hawk Auth ID"
+	hawkLabelKey = "Hawk Auth Key"
+
 	hawkHeaderPrefix  = "hawk.1.header"
 	hawkPayloadPrefix = "hawk.1.payload"
 	hawkSHA1          = "sha1"
@@ -33,10 +37,10 @@ type HawkAuth struct {
 	PayloadHash string `json:"payloadHash"`
 }
 
-func signHawk(config HawkAuth, substitute func(string) string, method string, target *url.URL, headers []pair, body []byte) []pair {
+func signHawk(config HawkAuth, substitute func(string) string, method string, target *url.URL, headers []pair, body []byte) ([]pair, error) {
 	id, key := strings.TrimSpace(substitute(config.ID)), substitute(config.Key)
-	if id == "" || key == "" {
-		return headers
+	if proceed, err := checkSigning(hawkScheme, []pair{{hawkLabelID, id}, {hawkLabelKey, key}}); !proceed {
+		return headers, err
 	}
 	newHash := sha256.New
 	if strings.EqualFold(strings.TrimSpace(config.Algorithm), hawkSHA1) {
@@ -53,7 +57,7 @@ func signHawk(config HawkAuth, substitute func(string) string, method string, ta
 	ext, app, dlg := substitute(config.Ext), strings.TrimSpace(substitute(config.App)), strings.TrimSpace(substitute(config.Dlg))
 	payloadHash := ""
 	if config.PayloadHash == hawkIncludeHash {
-		payloadHash = hawkPayload(newHash, headerValue(headers, headerContentType), body)
+		payloadHash = hawkPayload(newHash, headerValue(headers, HeaderContentType), body)
 	}
 
 	normalized := []string{hawkHeaderPrefix, timestamp, nonce, strings.ToUpper(method), target.RequestURI(), strings.ToLower(target.Hostname()), hawkPort(target), payloadHash, hawkEscape(ext)}
@@ -81,7 +85,7 @@ func signHawk(config HawkAuth, substitute func(string) string, method string, ta
 	for i, attribute := range attributes {
 		parts[i] = attribute.key + `="` + hawkQuote(attribute.value) + `"`
 	}
-	return setHeader(headers, headerAuthorization, "Hawk "+strings.Join(parts, ", "))
+	return setHeader(headers, headerAuthorization, "Hawk "+strings.Join(parts, ", ")), nil
 }
 
 func hawkPayload(newHash func() hash.Hash, contentType string, body []byte) string {

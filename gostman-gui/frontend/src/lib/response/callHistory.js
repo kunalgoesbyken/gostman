@@ -1,9 +1,12 @@
 import { REASONS, REASON_NAMES, REASON_UNKNOWN, noResponseReason } from './noResponse'
+import { FAMILY_CLIENT_ERROR, FAMILY_REDIRECT, FAMILY_SERVER_ERROR, FAMILY_SUCCESS, statusFamily } from '../request/httpStatus'
+import { MINUTE_MS } from '../time'
+import { HOST_LIMIT, QUERY_LIMIT } from './sentUrl'
 
-export const CLASS_SUCCESS = 'success'
-export const CLASS_REDIRECT = 'redirect'
-export const CLASS_CLIENT_ERROR = 'clientError'
-export const CLASS_SERVER_ERROR = 'serverError'
+export const CLASS_SUCCESS = FAMILY_SUCCESS
+export const CLASS_REDIRECT = FAMILY_REDIRECT
+export const CLASS_CLIENT_ERROR = FAMILY_CLIENT_ERROR
+export const CLASS_SERVER_ERROR = FAMILY_SERVER_ERROR
 export const CLASS_OTHER = 'other'
 export const CLASS_NONE = 'none'
 export const STATUS_CLASSES = [CLASS_SUCCESS, CLASS_REDIRECT, CLASS_CLIENT_ERROR, CLASS_SERVER_ERROR, CLASS_OTHER, CLASS_NONE]
@@ -21,8 +24,6 @@ export const SOURCE_APP = 'app'
 export const SOURCE_KINDS = [SOURCE_APP, 'cli', 'mcp']
 const RESPONSE_ID = /^[0-9]{8}T[0-9]{9}Z-[0-9a-z]{8}(-[0-9a-f]{8})?$/
 const SOURCE_NAME_LIMIT = 80
-const HOST_LIMIT = 253
-const QUERY_LIMIT = 120
 
 const textOf = (value, limit) => (typeof value === 'string' ? value.slice(0, limit) : '')
 
@@ -96,8 +97,7 @@ export function compactCall({ at, statusCode, noResponse, reason, durationMs, si
 
 export function statusClassOf(call) {
   if (call.noResponse) return CLASS_NONE
-  const hundreds = Math.floor(call.statusCode / 100)
-  return [null, null, CLASS_SUCCESS, CLASS_REDIRECT, CLASS_CLIENT_ERROR, CLASS_SERVER_ERROR][hundreds] || CLASS_OTHER
+  return statusFamily(call.statusCode) ?? CLASS_OTHER
 }
 
 export const timeOf = (call) => Date.parse(call.at)
@@ -162,7 +162,7 @@ export function timeSpan(calls) {
   return { from: Math.min(...times), to: Math.max(...times) }
 }
 
-export function paddedSpan(span, minimumMs = 60 * 1000) {
+export function paddedSpan(span, minimumMs = MINUTE_MS) {
   const width = span.to - span.from
   if (width >= minimumMs) return { from: span.from - width * 0.02, to: span.to + width * 0.02 }
   const middle = (span.from + span.to) / 2

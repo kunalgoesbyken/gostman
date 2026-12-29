@@ -1,4 +1,5 @@
 import { bytesToBase64 } from '../base64'
+import { utf8ByteLength } from '../byteUnits'
 
 const SCRUB_LABEL = 'secret'
 const MIN_SECRET_LENGTH = 3
@@ -72,12 +73,10 @@ function base64Encoded(value) {
 
 const isSecret = (value) => value.length >= MIN_SECRET_LENGTH && !LITERALS.has(value.toLowerCase())
 
-const byteLength = (text) => encoder.encode(text).length
-
-const isWholeToken = (form) => byteLength(form) < WHOLE_TOKEN_BELOW
+const isWholeToken = (form) => utf8ByteLength(form) < WHOLE_TOKEN_BELOW
 
 const variants = (value) => [value, ...percentEncoded(value), ...jsonEscaped(value), ...base64Encoded(value)]
-  .filter((form) => byteLength(form) >= (form === value ? MIN_SECRET_LENGTH : WHOLE_TOKEN_BELOW))
+  .filter((form) => utf8ByteLength(form) >= (form === value ? MIN_SECRET_LENGTH : WHOLE_TOKEN_BELOW))
 
 const marker = (label) => `{{${label}}}`
 

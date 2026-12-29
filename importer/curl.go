@@ -7,17 +7,17 @@ import (
 
 	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/locales"
+	"github.com/kunalgoesbyken/gostman/loopback"
 )
 
 const (
-	FormatCurl       = "curl"
-	shellExtension   = ".sh"
-	curlExtension    = ".curl"
-	textExtension    = ".txt"
-	maxCurlSkips     = 20
-	maxLeadLines     = 1000
-	maxLeadBytes     = 512
-	localhostAddress = "localhost"
+	FormatCurl     = "curl"
+	shellExtension = ".sh"
+	curlExtension  = ".curl"
+	textExtension  = ".txt"
+	maxCurlSkips   = 20
+	maxLeadLines   = 1000
+	maxLeadBytes   = 512
 )
 
 func looksLikeCurl(name, source string, explicit bool) bool {
@@ -50,7 +50,7 @@ func plausibleAddress(address string) bool {
 	switch {
 	case strings.Contains(address, "://"), strings.Contains(address, variableOpen):
 		return true
-	case address == localhostAddress, strings.HasPrefix(address, localhostAddress+":"), strings.HasPrefix(address, localhostAddress+"/"):
+	case address == loopback.LocalName, strings.HasPrefix(address, loopback.LocalName+":"), strings.HasPrefix(address, loopback.LocalName+"/"):
 		return true
 	}
 	dot := strings.Index(address, ".")
@@ -86,6 +86,9 @@ func (c *collector) readCurl(doc document) {
 }
 
 func (c *collector) curlRequest(entry engine.CurlScriptEntry) {
+	for _, said := range entry.Notices {
+		c.warnOnce(FormatCurl, said)
+	}
 	parsed := entry.Request
 	request := parts{
 		name:     cleanName(entry.Name, curlRequestName(parsed)),

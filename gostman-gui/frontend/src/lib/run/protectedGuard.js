@@ -1,11 +1,14 @@
 import { isProtectedEnvironment } from '../variables/environmentChain'
 import { ENVIRONMENT_TEXT as TEXT } from '../variables/environmentText'
+import { workspacePathOf } from '../storage/workspacePath'
 import { environmentFor, useAppStore } from '../../store/appStore'
 
 const approved = new Set()
 let asking = null
 
 const store = () => useAppStore.getState()
+
+const approvalKey = (environmentId) => JSON.stringify([workspacePathOf(store()), environmentId])
 
 export function protectedFor(state, requests) {
   const found = new Map()
@@ -16,11 +19,11 @@ export function protectedFor(state, requests) {
   return [...found.values()]
 }
 
-export const unapprovedFor = (state, requests) => protectedFor(state, requests).filter((environment) => !approved.has(environment.id))
+export const unapprovedFor = (state, requests) => protectedFor(state, requests).filter((environment) => !approved.has(approvalKey(environment.id)))
 
-export const approveProtected = (environments) => environments.forEach((environment) => approved.add(environment.id))
+export const approveProtected = (environments) => environments.forEach((environment) => approved.add(approvalKey(environment.id)))
 
-export const forgetApproval = (environmentId) => approved.delete(environmentId)
+export const forgetApproval = (environmentId) => approved.delete(approvalKey(environmentId))
 
 export function confirmProtected(requests) {
   const waiting = unapprovedFor(store(), requests)

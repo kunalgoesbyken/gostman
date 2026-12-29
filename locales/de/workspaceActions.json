@@ -25,7 +25,6 @@
     "renameRequest": "Anfrage umbenennen",
     "requestName": "Name der Anfrage",
     "deleteRequest": "Anfrage löschen",
-    "deleteRequestMessage": "„{{name}}“ löschen? Das lässt sich nicht rückgängig machen.",
     "deleteFolder": "Ordner löschen",
     "deleteFolderEmpty": "Ordner „{{name}}“ löschen? Er ist leer.",
     "deleteFolderToTop": "Ordner „{{name}}“ löschen? Seine {{requests}} und {{subfolders}} wandern auf die oberste Ebene.",

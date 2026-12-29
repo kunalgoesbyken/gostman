@@ -7,6 +7,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"math"
 	"net/http"
 	"net/url"
 	"strings"
@@ -34,6 +35,8 @@ const (
 	responseTypeCode    = "code"
 	responseTypeToken   = "token"
 	randomTokenBytes    = 32
+
+	longestExpirySeconds = float64(math.MaxInt64 / int64(time.Second))
 )
 
 type Authorization struct {
@@ -128,6 +131,9 @@ func StartAuthorization(config OAuth2, variables string) (Authorization, error) 
 		query.Set("code_challenge", base64.RawURLEncoding.EncodeToString(challenge[:]))
 		query.Set("code_challenge_method", challengeMethodS256)
 	}
+	if err := addAuthorizeParams(query, config, substitute); err != nil {
+		return Authorization{}, err
+	}
 	target.RawQuery = query.Encode()
 	started.URL = target.String()
 	return started, nil
@@ -138,9 +144,13 @@ func FetchToken(ctx context.Context, exchange TokenExchange, policy Policy) Toke
 	if err != nil {
 		return Token{Error: err.Error()}
 	}
-	response := Send(ctx, tokenRequest(exchange, fields), policy)
-	if response.Error != "" {
-		return Token{Error: response.Body, Localized: response.blockedMessage()}
+	request, err := tokenRequest(exchange, fields)
+	if err != nil {
+		return Token{Error: err.Error()}
+	}
+	response := Send(ctx, request, policy)
+	if problem, failed := response.problem(); failed {
+		return Token{Error: problem, Localized: response.blockedMessage()}
 	}
 	token := readToken(response, time.Now())
 	if token.RefreshToken == "" {
@@ -190,7 +200,7 @@ func grantFields(exchange TokenExchange) ([]row, error) {
 	}
 }
 
-func tokenRequest(exchange TokenExchange, fields []row) Request {
+func tokenRequest(exchange TokenExchange, fields []row) (Request, error) {
 	config := exchange.Config
 	isRefresh := fields[0].Value == grantRefreshToken
 	if config.Scope != "" && !isRefresh && config.Grant != GrantAuthorizationCode && config.Grant != GrantDeviceCode {
@@ -199,19 +209,23 @@ func tokenRequest(exchange TokenExchange, fields []row) Request {
 	if config.Resource != "" {
 		fields = append(fields, field("resource", config.Resource))
 	}
-	return clientRequest(exchange, config.TokenURL, fields)
+	kind := kindToken
+	if isRefresh {
+		kind = kindRefresh
+	}
+	return clientRequest(exchange, config.TokenURL, fields, kind)
 }
 
-func clientRequest(exchange TokenExchange, address string, fields []row) Request {
+func clientRequest(exchange TokenExchange, address string, fields []row, kind requestKind) (Request, error) {
 	config := exchange.Config
 	request := Request{
 		Method:    http.MethodPost,
 		URL:       address,
-		Headers:   encodeRows([]row{field("Accept", contentTypeJSON)}),
 		BodyType:  BodyForm,
 		Variables: exchange.Variables,
 		Options:   exchange.Options.withProxyFrom(exchange.Inherited),
 	}
+	headers := []row{field(headerAccept, ContentTypeJSON)}
 	if config.CredentialsIn == credentialsInBody || config.ClientSecret == "" {
 		fields = append(fields, field("client_id", config.ClientID))
 		if config.ClientSecret != "" {
@@ -220,8 +234,13 @@ func clientRequest(exchange TokenExchange, address string, fields []row) Request
 	} else {
 		request.Auth = Auth{Type: AuthBasic, Username: config.ClientID, Password: config.ClientSecret}
 	}
+	fields, headers, err := withExtraParams(exchange, kind, fields, headers, request.Auth.Type == AuthBasic)
+	if err != nil {
+		return Request{}, err
+	}
 	request.Body = encodeRows(fields)
-	return request
+	request.Headers = encodeRows(headers)
+	return request, nil
 }
 
 func readToken(response Response, now time.Time) Token {
@@ -245,7 +264,7 @@ func expiryAt(now time.Time, expiresIn json.Number) int64 {
 	if err != nil || seconds <= 0 {
 		return 0
 	}
-	return now.Add(time.Duration(seconds * float64(time.Second))).UnixMilli()
+	return now.Add(time.Duration(min(seconds, longestExpirySeconds) * float64(time.Second))).UnixMilli()
 }
 
 func decodeTokenPayload(body string) tokenPayload {
@@ -276,6 +295,10 @@ func tokenFailure(response Response, payload tokenPayload) string {
 	default:
 		return fmt.Sprintf("the token endpoint answered %s without an access token", response.Status)
 	}
+}
+
+func (c OAuth2) NeedsSignIn() bool {
+	return c.Grant == GrantAuthorizationCode || c.Grant == GrantDeviceCode || c.Grant == GrantImplicit
 }
 
 func (c OAuth2) WithoutTokens() OAuth2 {

@@ -89,7 +89,6 @@
   "unitTestTarget": "Der Unit-Test „{{suite}}“ / „{{name}}“ hat im Import keine Anfrage und wurde ausgelassen.",
   "bufReflection": "{{names}} lädt seine Services aus einer Buf Schema Registry, was Gostman nicht kann; fügen Sie die .proto-Dateien hinzu oder nutzen Sie Server Reflection.",
   "socketIoArguments": "{{names}} hat Socket.IO-Nachrichten mit mehr als einem Argument. Gostman sendet ein Argument, daher wurde nur das erste behalten.",
-  "oauthAudience": "{{names}} legt eine OAuth-2.0-Audience fest, die Gostman nicht sendet. Fügen Sie sie bei Bedarf bei Ihrem Provider als Parameter der Token-Anfrage hinzu.",
   "andMore_one": "{{names}} und {{count}} weitere",
   "andMore_other": "{{names}} und {{count}} weitere",
   "insomniaCertificates_one": "„{{name}}“ listet {{count}} Pfad zu einem CA-Zertifikat auf, der nicht importiert wurde. Fügen Sie ihn unter „Netzwerkeinstellungen“ hinzu oder übergeben Sie --cacert an gostman run.",

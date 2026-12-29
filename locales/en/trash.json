@@ -2,7 +2,7 @@
   "trash": {
     "title": "Recently deleted",
     "command": "Recently deleted",
-    "commandDescription": "Restore a request, folder or environment you deleted",
+    "commandDescription": "Restore a request, folder, environment, flow or API spec you deleted",
     "commandKeywords": "trash bin restore undo recover",
     "empty": "Nothing was deleted recently.",
     "note_one": "Deleted items are kept for {{count}} day. Secret values are not kept; restored secret variables come back empty.",
@@ -11,7 +11,9 @@
     "kinds": {
       "request": "Request",
       "folder": "Folder",
-      "environment": "Environment"
+      "environment": "Environment",
+      "flow": "Flow",
+      "spec": "API spec"
     },
     "daysLeft_one": "{{count}} day left",
     "daysLeft_other": "{{count}} days left",
@@ -23,7 +25,13 @@
     "emptyBinMessage": "Everything in the bin is deleted for good.",
     "emptyBinConfirm": "Empty bin",
     "readFailed": "The bin could not be read: {{detail}}",
-    "saveFailed": "The deleted item could not be kept in the bin: {{detail}}",
+    "saveFailed": "The bin could not be updated: {{detail}}",
+    "keepFailed": "Nothing was deleted, because it could not be moved to the bin: {{detail}}",
+    "keepTooMany": "Nothing was deleted. The bin holds at most {{limit}} items, so delete fewer at once.",
+    "movedToBin_one": "Moved {{count}} item to the bin.",
+    "movedToBin_other": "Moved {{count}} items to the bin.",
+    "restoredMany_one": "Restored {{count}} item.",
+    "restoredMany_other": "Restored {{count}} items.",
     "restoreFailed": "The item could not be restored: {{detail}}",
     "unnamed": "Unnamed"
   }

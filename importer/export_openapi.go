@@ -281,7 +281,7 @@ func openAPIBody(request workspace.Request) map[string]any {
 
 func declaredContentType(request workspace.Request) string {
 	for _, candidate := range enabledRows(readRows(request.Headers)) {
-		if strings.EqualFold(candidate.Key, contentTypeHeader) {
+		if strings.EqualFold(candidate.Key, engine.HeaderContentType) {
 			mime, _, _ := strings.Cut(candidate.Value, ";")
 			return strings.TrimSpace(mime)
 		}

@@ -43,15 +43,18 @@ type exportedBody struct {
 func exportHTTP(collection workspace.Collection, options Options) []File {
 	tree := buildTree(collection)
 	shared := variableValues(collection.Variables)
+	render := func(variables map[string]string, requests []workspace.Request) string {
+		return httpFileText(variables, requests, options.IncludeSecrets)
+	}
 	var files []File
 	if requests := tree.requests[""]; len(requests) > 0 {
-		files = append(files, File{Name: httpRootStem + httpExtension, Text: httpFileText(shared, requests)})
+		files = append(files, File{Name: httpRootStem + httpExtension, Text: render(shared, requests)})
 	}
 	used := map[string]bool{httpRootStem: true}
-	files = append(files, folderFiles(tree, "", "", httpExtension, shared, used, 0, httpScope, httpFileText)...)
+	files = append(files, folderFiles(tree, "", "", httpExtension, shared, used, 0, httpScope, render)...)
 	files = append(files, httpEnvironmentFiles(collection.Environments, options.IncludeSecrets)...)
 	if len(files) == 0 {
-		return []File{{Name: httpRootStem + httpExtension, Text: httpFileText(shared, nil)}}
+		return []File{{Name: httpRootStem + httpExtension, Text: render(shared, nil)}}
 	}
 	return files
 }
@@ -83,10 +86,10 @@ func mergedValues(outer, inner map[string]string) map[string]string {
 	return merged
 }
 
-func httpFileText(variables map[string]string, requests []workspace.Request) string {
+func httpFileText(variables map[string]string, requests []workspace.Request, includeSecrets bool) string {
 	var out strings.Builder
 	for _, name := range jsonvalue.SortedKeys(variables) {
-		if line, ok := fileVariableLine(name, variables[name]); ok {
+		if line, ok := fileVariableLine(name, variables[name], includeSecrets); ok {
 			out.WriteString(line + "\n")
 		}
 	}
@@ -101,8 +104,8 @@ func httpFileText(variables map[string]string, requests []workspace.Request) str
 	return out.String()
 }
 
-func fileVariableLine(name, value string) (string, bool) {
-	if value == "" || redact.IsSensitiveName(name) || strings.ContainsAny(value, "\r\n") || !validVariableName(name) {
+func fileVariableLine(name, value string, includeSecrets bool) (string, bool) {
+	if value == "" || (!includeSecrets && redact.IsSensitiveName(name)) || strings.ContainsAny(value, "\r\n") || !validVariableName(name) {
 		return "", false
 	}
 	return directiveMark + name + " = " + mapPlaceholders(value, restClientPlaceholder), true
@@ -136,7 +139,7 @@ func restClientVariable(inner string) string {
 	if replacement, found := restClientAliases[inner]; found {
 		return replacement
 	}
-	if name, found := strings.CutPrefix(inner, processPrefix); found {
+	if name, found := strings.CutPrefix(inner, workspace.ProcessEnvironmentPrefix); found {
 		return dotenvReader + " " + name
 	}
 	if low, high, found := randomBounds(inner); found {
@@ -296,11 +299,11 @@ func graphQLText(request workspace.Request) string {
 
 func withContentType(headers []row, contentType string, replace bool) []row {
 	for _, header := range headers {
-		if strings.EqualFold(header.Key, contentTypeHeader) && !replace {
+		if strings.EqualFold(header.Key, engine.HeaderContentType) && !replace {
 			return headers
 		}
 	}
-	return append(withoutContentType(headers), row{Key: contentTypeHeader, Value: contentType, Enabled: true})
+	return append(withoutContentType(headers), row{Key: engine.HeaderContentType, Value: contentType, Enabled: true})
 }
 
 func httpAuthorization(auth engine.Auth, headers []row, address string) ([]row, string, string) {
@@ -384,7 +387,7 @@ func multipartText(rows []row) exportedBody {
 		name := attachedName(candidate.FileName)
 		lines = append(lines, disposition+"; filename="+quotedParameter(name))
 		if candidate.ContentType != "" {
-			lines = append(lines, contentTypeHeader+": "+singleLine(candidate.ContentType))
+			lines = append(lines, engine.HeaderContentType+": "+singleLine(candidate.ContentType))
 		}
 		lines = append(lines, "", "< ./"+name)
 	}

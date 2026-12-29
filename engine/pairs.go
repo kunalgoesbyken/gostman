@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/kunalgoesbyken/gostman/engine/dynamic"
+	"github.com/kunalgoesbyken/gostman/engine/fallback"
 	"github.com/kunalgoesbyken/gostman/locales"
 )
 
@@ -216,6 +217,9 @@ func (s *substitution) value(name string, readsFiles bool, at slot) (string, boo
 	if value, ok := s.resolve(name); ok {
 		return value, true
 	}
+	if variable, text, found := fallback.Split(name); found {
+		return s.orFallback(variable, text)
+	}
 	if invocation, isCall := dynamic.ParseCall(name); isCall {
 		if encode, isEncoder := encoders[invocation.Name]; isEncoder {
 			return s.encoded(encode, name, strings.TrimSpace(invocation.Argument), readsFiles, at)
@@ -231,6 +235,13 @@ func (s *substitution) value(name string, readsFiles bool, at slot) (string, boo
 		return "", false
 	}
 	return s.generate(name, at)
+}
+
+func (s *substitution) orFallback(variable, text string) (string, bool) {
+	if _, _, defined := s.variable(variable); defined {
+		return s.resolve(variable)
+	}
+	return text, true
 }
 
 func (s *substitution) encoded(encode func(string) string, name, argument string, readsFiles bool, at slot) (string, bool) {
@@ -345,7 +356,7 @@ func (s *substitution) noteMissing(name string) {
 }
 
 func (s *substitution) isUndefined(name string) bool {
-	if name == "" || strings.HasPrefix(name, dynamicPrefix) {
+	if name == "" || strings.HasPrefix(name, dynamicPrefix) || fallback.Has(name) {
 		return false
 	}
 	if _, isPrompt := PromptName(name); isPrompt {

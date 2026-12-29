@@ -52,6 +52,8 @@
     "collection": "Ta kolekcja (gostman.yaml)",
     "collectionActive": "Stosowane na wierzchu ustawień powyżej. Jej certyfikaty są sprawdzane w pierwszej kolejności.",
     "collectionRestricted": "Nie jest stosowane, dopóki ten folder nie zostanie uznany za zaufany: folder, którego użytkownik nie utworzył, nie może wybierać proxy ani sprawiać, że Gostman odczytuje pliki.",
+    "globalFailed": "Nie udało się zastosować zapisanych ustawień sieci, więc żądania są wysyłane bez Twojego proxy, certyfikatów i nadpisań hostów, dopóki ich nie poprawisz i nie zapiszesz. {{detail}}",
+    "globalFailedNotice": "Nie udało się zastosować ustawień sieci, więc żądania są wysyłane bez Twojego proxy i certyfikatów. Otwórz ustawienia sieci, aby zobaczyć powód.",
     "collectionProxy": "Proxy",
     "collectionBypass": "Pomijanie",
     "collectionCA": "Certyfikat CA",

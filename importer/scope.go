@@ -45,9 +45,7 @@ func (c *collector) addScopedFolder(name, parentID string, settings scope) strin
 	}
 	c.scoped[id] = scopedFolder{parent: parentID, auth: settings.auth}
 	c.flagScripts(folder.Name, folder.PreScript, folder.PostScript)
-	if folder.Auth.Type == engine.AuthOAuth2 {
-		c.flag(locales.ImporterOauth, folder.Name)
-	}
+	c.flagOAuth(folder.Auth, folder.Name)
 	return id
 }
 
@@ -148,7 +146,7 @@ func (c *collector) requestAuth(own *engine.Auth, folderID string) engine.Auth {
 }
 
 func (c *collector) inheritsAuth(folderID string) bool {
-	for depth := 0; depth <= maxFolderDepth; depth++ {
+	for depth := 0; depth <= limits.MaxFolderDepth; depth++ {
 		folder, scoped := c.scoped[folderID]
 		switch {
 		case !scoped:
@@ -187,7 +185,7 @@ func callsForeignAPI(script string) bool {
 	read, ok := readScript(script)
 	return ok && read.reaches(func(path chain) bool {
 		_, native := brunoDialect.nativePath(path)
-		return foreignRoots[path.root] && !native
+		return foreignRoots[path.root] && !native && !postmanImportDialect.keepsPath(path)
 	})
 }
 

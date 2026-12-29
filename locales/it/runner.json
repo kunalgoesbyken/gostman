@@ -85,6 +85,14 @@
     "coverageResponses": "{{covered}} di {{total}} risposte documentate ({{percent}}%)",
     "coverageNotCalled": "non chiamata",
     "coverageMissing": "nessuna risposta: {{codes}}",
-    "coverageUndocumented": "stato non documentato: {{codes}}"
+    "coverageUndocumented": "stato non documentato: {{codes}}",
+    "flow": {
+      "endless": "Lo script in “{{name}}” ha continuato l’esecuzione con “{{target}}” senza fermarsi, quindi l’esecuzione è stata interrotta. Richieste inviate: {{sent}}. Richieste previste: {{planned}}. Un’esecuzione può inviarne al massimo {{limit}} in più rispetto a quelle previste. Il ciclo deve avere un modo per terminare, ad esempio un numero massimo di tentativi.",
+      "notParallel": "Lo script ha chiesto di continuare con “{{target}}”, ma le richieste vengono eseguite in parallelo, quindi l’ordine non può essere cambiato.",
+      "unknown": "Lo script ha chiesto di continuare con “{{target}}”, ma nessuna richiesta di questa esecuzione ha quel nome.",
+      "skippedJump": "Non eseguita perché uno script in “{{name}}” ha continuato l’esecuzione con “{{target}}”.",
+      "skippedStop": "Non eseguita perché uno script in “{{name}}” ha interrotto l’esecuzione.",
+      "skippedEnd": "Non eseguita perché uno script in “{{name}}” ha terminato l’iterazione {{iteration}}."
+    }
   }
 }

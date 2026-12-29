@@ -28,6 +28,10 @@
     "deletedCalls_one": "Deleted {{count}} call",
     "deletedCalls_other": "Deleted {{count}} calls",
     "clear": "Clear history",
+    "kept": "{{count}} of {{limit}} requests kept. The oldest one is removed when the history is full.",
+    "fullByCount": "History is full at {{limit}} requests. Sending a new request removes the oldest one.",
+    "fullBySize": "History is nearly full at {{size}}. Sending a new request removes the oldest ones.",
+    "changeLimit": "Change the limit",
     "noResponse": "No response",
     "sentAgo": {
       "now": "now",

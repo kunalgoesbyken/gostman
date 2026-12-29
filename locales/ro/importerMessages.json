@@ -96,7 +96,6 @@
   "unitTestTarget": "Testul unitar „{{suite}}” / „{{name}}” nu are nicio cerere în import și a fost omis.",
   "bufReflection": "{{names}} își încarcă serviciile dintr-un registru de scheme Buf, lucru pe care Gostman nu îl face; adăugați fișierele .proto sau folosiți server reflection.",
   "socketIoArguments": "{{names}} are mesaje Socket.IO cu mai multe argumente. Gostman trimite un singur argument, deci a fost păstrat doar primul.",
-  "oauthAudience": "{{names}} setează un audience OAuth 2.0, pe care Gostman nu îl trimite. Adăugați-l ca parametru al cererii de token la furnizorul dvs., dacă are nevoie de unul.",
   "andMore_one": "{{names}} și încă {{count}}",
   "andMore_few": "{{names}} și încă {{count}}",
   "andMore_other": "{{names}} și încă {{count}}",

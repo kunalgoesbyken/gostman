@@ -11,6 +11,7 @@ import { localizedText } from '../data/localized'
 import { hasProxySetting, isProxyNotable, socketRoute } from '../proxy/proxy'
 import { confirmProtected } from '../run/protectedGuard'
 import { ENTRY_ERROR, ENTRY_INFO, ENTRY_RECEIVED, ENTRY_SENT, ENTRY_WARNING, binaryEntry, createSessionLog, textEntry } from './sessionLog'
+import { SECOND_MS } from '../time'
 
 export { isSocketAddress } from './socketUrl'
 
@@ -23,6 +24,7 @@ export const SOCKET_PANEL = 'websocket'
 
 const SUBPROTOCOL_HEADER = 'Sec-WebSocket-Protocol'
 const DYNAMIC_PREFIX = '$'
+const RECONNECT_DELAY_MS = 3000
 
 const socketLog = createSessionLog({ status: SOCKET_IDLE, autoReconnect: false, draft: '', draftTarget: '', filter: '', unsentHeaders: null, proxy: null })
 
@@ -108,7 +110,7 @@ export function createSocketActions(backend) {
       return
     }
     setStatus(tabId, SOCKET_WAITING)
-    log(tabId, { kind: ENTRY_INFO, text: TEXT.reconnecting(RECONNECT_DELAY_MS / 1000) })
+    log(tabId, { kind: ENTRY_INFO, text: TEXT.reconnecting(RECONNECT_DELAY_MS / SECOND_MS) })
     retryTimers.set(tabId, setTimeout(() => connect(tabId), RECONNECT_DELAY_MS))
   }
 

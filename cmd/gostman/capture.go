@@ -12,6 +12,7 @@ import (
 
 	"github.com/kunalgoesbyken/gostman/capture"
 	"github.com/kunalgoesbyken/gostman/engine"
+	"github.com/kunalgoesbyken/gostman/runner/report"
 	"github.com/kunalgoesbyken/gostman/workspace"
 )
 
@@ -116,7 +117,7 @@ func (c *collector) record(exchange capture.Exchange) {
 	c.captured++
 	c.journal.Add(exchange)
 	fmt.Fprintf(c.stdout, "%s  %-7s %-28s %3d  %d ms  %d B  %s\n",
-		exchange.Time.Format("15:04:05"), exchange.Method, exchange.Path, exchange.Status,
+		exchange.Time.Format("15:04:05"), report.Printable(exchange.Method), report.Printable(exchange.Path), exchange.Status,
 		exchange.DurationMs, exchange.Response.Size, c.keep(exchange)+firedNote(exchange))
 }
 
@@ -136,7 +137,7 @@ func (c *collector) writeHAR(path string) error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(path, data, 0o644)
+	return os.WriteFile(path, data, privateFilePerm)
 }
 
 func serveCapture(settings capture.Settings, collecting *collector, harPath string, stdout io.Writer) error {

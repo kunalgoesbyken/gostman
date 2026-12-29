@@ -18,6 +18,7 @@
     "found_other": "Znaleziono {{count}} możliwego sekretu",
     "foundShare": "Pozostają one w tworzonym linku lub pliku. Najpierw zastąp je przez {{example}} albo udostępnij mimo to.",
     "foundExport": "Są one zapisywane w eksporcie. Jeśli plik będzie udostępniany lub zatwierdzany, najpierw zastąp je przez {{example}}.",
+    "foundExportPlaceholders": "Wiele z nich jest w eksporcie zastępowanych symbolami zastępczymi, ale tokeny w dowolnym tekście, skryptach i zapisanych wiadomościach nie, więc mogą zostać w pliku. Jeśli plik będzie udostępniany lub zatwierdzany, najpierw zastąp je przez {{example}}.",
     "severity": {
       "high": "Wysoka",
       "medium": "Średnia"

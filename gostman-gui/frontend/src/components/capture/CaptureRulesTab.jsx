@@ -16,9 +16,10 @@ import {
 } from "../../lib/capture/captureRules"
 import { CAPTURE_RULES_TEXT as TEXT } from "../../lib/capture/captureText"
 import {
-  FAULT_EMPTY, FAULT_RESET, FAULT_STATUS, FIELD_HEADER, FIELD_QUERY, OP_CONTAINS, OP_EQUALS, OP_EXISTS,
+  EXAMPLE_FAULT_STATUS, FAULT_EMPTY, FAULT_RESET, FAULT_STATUS, FIELD_HEADER, FIELD_QUERY, OP_CONTAINS, OP_EQUALS, OP_EXISTS,
   emptyCondition, headersToText, textToHeaders, toDelayMs, toPercent, toStatus,
 } from "../../lib/mock/mockServer"
+import { ENCODING_BASE64 } from "../../lib/base64"
 
 const CONDITION_FIELDS = [FIELD_QUERY, FIELD_HEADER]
 const OPS = [OP_EQUALS, OP_CONTAINS, OP_EXISTS]
@@ -157,7 +158,7 @@ function AnswerSection({ rule, onChange }) {
             </Field>
           </div>
           <TextBlock label={TEXT.answerHeaders} value={answer.headers} toText={headersToText} fromText={textToHeaders} onCommit={(headers) => set({ headers })} />
-          {answer.bodyEncoding === "base64" ? (
+          {answer.bodyEncoding === ENCODING_BASE64 ? (
             <Notice>{TEXT.binaryAnswer}</Notice>
           ) : (
             <Textarea rows={5} value={answer.body} aria-label={TEXT.answerBody} onChange={(event) => set({ body: event.target.value })} className="font-mono" />
@@ -194,7 +195,7 @@ function TimingSection({ rule, onChange }) {
           </Select>
         </Field>
         {fault.kind === FAULT_STATUS && (
-          <Field label={TEXT.faultStatus}><NumberInput label={TEXT.faultStatus} value={fault.status} convert={toStatus} placeholder="500" onChange={(status) => setFault({ status })} /></Field>
+          <Field label={TEXT.faultStatus}><NumberInput label={TEXT.faultStatus} value={fault.status} convert={toStatus} placeholder={EXAMPLE_FAULT_STATUS} onChange={(status) => setFault({ status })} /></Field>
         )}
       </div>
     </div>

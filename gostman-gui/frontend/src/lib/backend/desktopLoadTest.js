@@ -1,4 +1,4 @@
-import { RunLoadTest, StopLoadTest } from '../../../wailsjs/go/main/App'
+import { RunLoadTest, StopLoadTest } from '../../../wailsjs/go/servers/LoadTest'
 import { EventsOn } from '../../../wailsjs/runtime/runtime'
 import { withPreferredTimeout } from '../appearance/preferences'
 import { toEngineRequest } from '../request/request'

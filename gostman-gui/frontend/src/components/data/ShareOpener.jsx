@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { Button } from "../ui/button"
 import { CodeText } from "../ui/ConfirmDialog"
 import { Input } from "../ui/input"
@@ -10,7 +10,7 @@ import { SHARE_OPEN_TEXT } from "../../lib/data/shareText"
 import { messageOf } from "../../lib/response/responseError"
 
 const IDLE = { status: "idle" }
-const OPENING = { status: "opening" }
+const OPENING = "opening"
 const READY = "ready"
 const FAILED = "failed"
 
@@ -24,23 +24,34 @@ function readReference(reference) {
   }
 }
 
-function useOpenedShare(share) {
-  const [state, setState] = useState(IDLE)
+async function readOpened(share, credential) {
+  try {
+    const imported = await readShared(await openShare(share, credential))
+    return { status: READY, imported, summary: describeShared(imported) }
+  } catch (error) {
+    return { status: FAILED, error: messageOf(error) }
+  }
+}
 
-  const open = useCallback(async (credential) => {
-    setState(OPENING)
-    try {
-      const imported = await readShared(await openShare(share, credential))
-      setState({ status: READY, imported, summary: describeShared(imported) })
-    } catch (error) {
-      setState({ status: FAILED, error: messageOf(error) })
-    }
-  }, [share])
+function useOpenedShare(share) {
+  const [settled, setSettled] = useState(IDLE)
+  const opensItself = Boolean(share) && !credentialNeeded(share)
 
   useEffect(() => {
-    if (share && !credentialNeeded(share)) open("")
-  }, [share, open])
+    if (!opensItself) return undefined
+    let isCurrent = true
+    readOpened(share, "").then((next) => isCurrent && setSettled({ ...next, share }))
+    return () => {
+      isCurrent = false
+    }
+  }, [share, opensItself])
 
+  const open = async (credential) => {
+    setSettled({ status: OPENING, share })
+    setSettled({ ...(await readOpened(share, credential)), share })
+  }
+
+  const state = settled.share === share ? settled : { status: opensItself ? OPENING : IDLE.status }
   return { state, open }
 }
 
@@ -126,7 +137,7 @@ export function ShareOpener({ reference, onImport, onCancel, onDone }) {
   if (error) return <Failure>{error}</Failure>
 
   const kind = credentialNeeded(share)
-  const isOpening = state === OPENING
+  const isOpening = state.status === OPENING
 
   const confirm = async () => {
     if (await onImport(state.imported)) onDone()

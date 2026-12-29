@@ -1,12 +1,14 @@
 package engine
 
 import (
+	"context"
 	"encoding/base64"
 	"io"
 	"net"
 	"net/http"
 	"net/url"
 	"strings"
+	"sync"
 
 	"github.com/kunalgoesbyken/gostman/locales"
 )
@@ -44,6 +46,61 @@ type KerberosSession interface {
 }
 
 type KerberosProvider func(KerberosSpec) (KerberosSession, error)
+
+type contextSession struct {
+	KerberosSession
+	ctx     context.Context
+	running sync.WaitGroup
+}
+
+func openKerberos(ctx context.Context, provider KerberosProvider, spec KerberosSpec) (KerberosSession, error) {
+	session, err := untilDone(ctx, func() (KerberosSession, error) { return provider(spec) }, KerberosSession.Close)
+	if err != nil {
+		return nil, err
+	}
+	return &contextSession{KerberosSession: session, ctx: ctx}, nil
+}
+
+func (s *contextSession) Step(token []byte) ([]byte, error) {
+	s.running.Add(1)
+	return untilDone(s.ctx, func() ([]byte, error) {
+		defer s.running.Done()
+		return s.KerberosSession.Step(token)
+	}, nil)
+}
+
+func (s *contextSession) Close() {
+	go func() {
+		s.running.Wait()
+		s.KerberosSession.Close()
+	}()
+}
+
+func untilDone[T any](ctx context.Context, call func() (T, error), release func(T)) (T, error) {
+	type outcome struct {
+		value T
+		err   error
+	}
+	done := make(chan outcome, 1)
+	go func() {
+		value, err := call()
+		done <- outcome{value, err}
+	}()
+	select {
+	case finished := <-done:
+		return finished.value, finished.err
+	case <-ctx.Done():
+		if release != nil {
+			go func() {
+				if finished := <-done; finished.err == nil {
+					release(finished.value)
+				}
+			}()
+		}
+		var none T
+		return none, context.Cause(ctx)
+	}
+}
 
 var (
 	errKerberosUnavailable = MarkUnavailable(locales.Errorf(locales.EngineKerberosUnavailable, nil))
@@ -112,7 +169,7 @@ func (t negotiateRoundTripper) RoundTrip(req *http.Request) (*http.Response, err
 	if _, offered := negotiateChallenge(response.Header.Values(headerWWWAuthenticate)); !offered {
 		return response, nil
 	}
-	session, err := t.open(req.URL)
+	session, err := t.open(req.Context(), req.URL)
 	if err != nil {
 		response.Body.Close()
 		return nil, err
@@ -121,7 +178,7 @@ func (t negotiateRoundTripper) RoundTrip(req *http.Request) (*http.Response, err
 	return t.negotiate(req, response, session)
 }
 
-func (t negotiateRoundTripper) open(target *url.URL) (KerberosSession, error) {
+func (t negotiateRoundTripper) open(ctx context.Context, target *url.URL) (KerberosSession, error) {
 	spn, err := negotiateSPN(t.config.SPN, target)
 	if err != nil {
 		return nil, err
@@ -133,7 +190,7 @@ func (t negotiateRoundTripper) open(target *url.URL) (KerberosSession, error) {
 	if err != nil {
 		return nil, err
 	}
-	session, err := t.policy.Kerberos(KerberosSpec{SPN: spn, Username: t.config.Username, Password: t.config.Password, Realm: t.config.Realm, Keytab: keytab})
+	session, err := openKerberos(ctx, t.policy.Kerberos, KerberosSpec{SPN: spn, Username: t.config.Username, Password: t.config.Password, Realm: t.config.Realm, Keytab: keytab})
 	if err != nil {
 		return nil, negotiateCause(err)
 	}

@@ -1,5 +1,5 @@
 import { isSentRow, parseRows, serializeRows } from './rows'
-import { ENGINE_PLACEHOLDER } from '../variables/variables'
+import { ENGINE_PLACEHOLDER, PLACEHOLDER_PATTERN } from '../variables/placeholders'
 
 export const SOAP_11 = '1.1'
 const SOAP_12 = '1.2'
@@ -25,12 +25,12 @@ const DECLARATION_END = '?>'
 const PARSER_ERROR = 'parsererror'
 const FAILURE_DETAIL = 'div'
 const XML_TYPE = 'application/xml'
-const LEADING_PLACEHOLDERS = /^(?:\s*\{\{[^}]+\}\})+/
-const TRAILING_PLACEHOLDERS = /(?:\{\{[^}]+\}\}\s*)+$/
+const LEADING_PLACEHOLDERS = new RegExp(`^(?:\\s*${PLACEHOLDER_PATTERN})+`)
+const TRAILING_PLACEHOLDERS = new RegExp(`(?:${PLACEHOLDER_PATTERN}\\s*)+$`)
 const PLACEHOLDER_TOKEN = 'gostmanph'
 const TOKEN_PATTERN = /gostmanph(\d+)x/g
 const QUOTED_TOKEN_PATTERN = /"gostmanphu(\d+)x"/g
-const UNQUOTED_VALUE = /=(\s*)(\{\{[^}]+\}\})/g
+const UNQUOTED_VALUE = new RegExp(`=(\\s*)(${PLACEHOLDER_PATTERN})`, 'g')
 
 const ELEMENT = 1
 const TEXT = 3

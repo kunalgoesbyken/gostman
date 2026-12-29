@@ -30,6 +30,7 @@ const (
 	HeaderName      = "Mcp-Name"
 	HeaderSession   = "Mcp-Session-Id"
 	requestScope    = "request-"
+	connectionScope = "connection-"
 )
 
 var namedMethods = []string{MethodCallTool, "resources/read", "prompts/get"}
@@ -48,7 +49,7 @@ func (g *Gateway) scopeOf(r *http.Request, stateless bool) string {
 	case stateless:
 		return requestScope + strconv.FormatUint(g.requests.Add(1), 10)
 	}
-	return ""
+	return connectionScope + r.RemoteAddr
 }
 
 func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {

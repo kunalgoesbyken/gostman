@@ -6,13 +6,9 @@ import (
 )
 
 const (
-	Anthropic  = "anthropic"
-	OpenAI     = "openai"
-	Gemini     = "gemini"
-	OpenRouter = "openrouter"
-	Ollama     = "ollama"
-	LMStudio   = "lmstudio"
-	Custom     = "custom"
+	wireAnthropic = "anthropic"
+	wireGemini    = "gemini"
+	wireChat      = "chat"
 )
 
 type Config struct {
@@ -52,20 +48,22 @@ type Preset struct {
 	Provider    func(client *http.Client) Provider
 }
 
-func chatWire(tokenField string) func(*http.Client) Provider {
-	return func(client *http.Client) Provider { return openAIWire{client: client, tokenField: tokenField} }
+var presets = loadPresets()
+
+func wireOf(rule providerRule) func(*http.Client) Provider {
+	switch rule.Wire {
+	case wireAnthropic:
+		return func(client *http.Client) Provider { return anthropicWire{client} }
+	case wireGemini:
+		return func(client *http.Client) Provider { return geminiWire{client} }
+	}
+	return func(client *http.Client) Provider { return openAIWire{client: client, tokenField: rule.TokenField} }
 }
 
-func presets() map[string]Preset {
-	return map[string]Preset{
-		Anthropic: {BaseURL: "https://api.anthropic.com", KeyRequired: true, Provider: func(client *http.Client) Provider {
-			return anthropicWire{client}
-		}},
-		OpenAI:     {BaseURL: "https://api.openai.com/v1", KeyRequired: true, Provider: chatWire("max_completion_tokens")},
-		Gemini:     {BaseURL: "https://generativelanguage.googleapis.com", KeyRequired: true, Provider: func(client *http.Client) Provider { return geminiWire{client} }},
-		OpenRouter: {BaseURL: "https://openrouter.ai/api/v1", KeyRequired: true, Provider: chatWire("max_tokens")},
-		Ollama:     {BaseURL: "http://localhost:11434/v1", Provider: chatWire("max_tokens")},
-		LMStudio:   {BaseURL: "http://localhost:1234/v1", Provider: chatWire("max_tokens")},
-		Custom:     {Provider: chatWire("max_tokens")},
+func loadPresets() map[string]Preset {
+	loaded := make(map[string]Preset, len(rules.Providers))
+	for _, rule := range rules.Providers {
+		loaded[rule.ID] = Preset{BaseURL: rule.BaseURL, KeyRequired: rule.KeyRequired, Provider: wireOf(rule)}
 	}
+	return loaded
 }

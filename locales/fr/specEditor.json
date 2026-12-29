@@ -11,7 +11,6 @@
     "renameTitle": "Renommer la spécification d’API",
     "nameLabel": "Nom",
     "deleteTitle": "Supprimer la spécification d’API",
-    "deleteMessage": "Supprimer la spécification d’API « {{name}} » ? Cette action est irréversible.",
     "closeTitle": "Fermer la spécification d’API",
     "closeMessage": "« {{name}} » contient des modifications non enregistrées. Les enregistrer avant de fermer ?",
     "dontSave": "Ne pas enregistrer",

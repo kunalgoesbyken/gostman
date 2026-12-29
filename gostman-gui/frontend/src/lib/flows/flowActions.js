@@ -9,6 +9,7 @@ import { requestsOfFlow } from './flowRequests'
 import { createFlowRunner, runResults, useFlowRunStore } from './flowRunner'
 import { compactFlow, normalizeFlow, slugOf } from './model'
 import { buildReportPage } from '../run/runReport'
+import { forgetKept, keepFlow, offerUndo } from '../tree/trashSession'
 import { findActiveEnvironment, useAppStore } from '../../store/appStore'
 
 const DESTRUCTIVE = 'destructive'
@@ -66,25 +67,45 @@ export function createFlowActions(backend, { attempt, execute, promptForName }) 
   })
 
   const removeNow = attempt(FLOW_TEXT.deleteFailed, async (flowId) => {
+    const flow = flowById(flowId)
+    if (!flow) return
+    const kept = await keepFlow(flow)
     const tabs = store().tabs.filter((tab) => tab.flowId === flowId)
+    try {
+      await persist(store().flows.filter((candidate) => candidate.id !== flowId))
+    } catch (error) {
+      await forgetKept([kept])
+      throw error
+    }
     tabs.forEach((tab) => runner.discard(tab.id))
-    await persist(store().flows.filter((flow) => flow.id !== flowId))
     store().closeTabs(tabs.map((tab) => tab.id))
+    offerUndo([kept])
   })
+
+  const restore = (flow) => {
+    const flows = store().flows
+    const name = uniqueFlowName(flow.name, flows)
+    return persist([...flows, flows.some((candidate) => candidate.id === flow.id) ? copiedFlow(flow, name) : { ...normalizeFlow(flow), name }])
+  }
 
   const remove = (flowId) => {
     const flow = flowById(flowId)
     if (flow) store().showConfirm(FLOW_TEXT.deleteTitle, FLOW_TEXT.deleteMessage(flow.name), () => removeNow(flowId), null, DESTRUCTIVE)
   }
 
-  async function saveTab(tabId) {
+  async function writeTab(tabId) {
     const tab = tabById(tabId)
-    if (!tab?.flowId) return
+    if (!tab?.flowId) return null
     const saved = named({ ...tab.flowDraft, id: tab.flowId })
     const exists = store().flows.some((flow) => flow.id === saved.id)
     await persist(exists ? store().flows.map((flow) => (flow.id === saved.id ? saved : flow)) : [...store().flows, saved])
     store().updateFlowDraft(tabId, saved)
-    store().showNotice(FLOW_TEXT.saved(saved.name))
+    return saved
+  }
+
+  async function saveTab(tabId) {
+    const saved = await writeTab(tabId)
+    if (saved) store().showNotice(FLOW_TEXT.saved(saved.name))
   }
 
   const save = attempt(FLOW_TEXT.saveFailed, saveTab)
@@ -136,7 +157,9 @@ export function createFlowActions(backend, { attempt, execute, promptForName }) 
     rename,
     duplicate,
     remove,
+    restore,
     save,
+    write: writeTab,
     addImported,
     close,
     isDirty,

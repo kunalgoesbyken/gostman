@@ -69,7 +69,7 @@ func isCredentialWord(word string) bool {
 	return length >= mixedLength && strings.ContainsFunc(word, unicode.IsLetter) && strings.ContainsFunc(word, unicode.IsDigit)
 }
 
-func looksLikeCredential(value string) bool {
+func LooksLikeCredential(value string) bool {
 	for _, word := range strings.Fields(value) {
 		if isCredentialWord(word) {
 			return true

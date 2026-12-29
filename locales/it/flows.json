@@ -224,7 +224,6 @@
     "copyName": "Copia di {{name}}",
     "remove": "Elimina",
     "deleteTitle": "Elimina flusso",
-    "deleteMessage": "Eliminare il flusso \"{{name}}\"? L'operazione non può essere annullata.",
     "actions": "Azioni per {{name}}",
     "saved": "\"{{name}}\" è stato salvato.",
     "saveFailed": "Impossibile salvare il flusso",

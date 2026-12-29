@@ -9,13 +9,13 @@ const { activateTesting } = require("./testing");
 const { createSender } = require("./sendPanel");
 const { activateRequestsView } = require("./requestsView");
 const { activateOutput } = require("./output");
-const { COMMANDS } = require("./constants");
+const { COMMANDS, IMPORT_FOLDER } = require("./constants");
 
 const DOCS_URL = "https://gostman.com/docs";
 
-async function ask(prompt, placeHolder) {
-  const value = await vscode.window.showInputBox({ prompt, placeHolder, ignoreFocusOut: true });
-  return value?.trim() || undefined;
+async function ask(prompt, placeHolder, value) {
+  const answer = await vscode.window.showInputBox({ prompt, placeHolder, value, ignoreFocusOut: true });
+  return answer?.trim() || undefined;
 }
 
 function inCollection(collection, args) {
@@ -78,6 +78,31 @@ async function initCollection() {
   execute(["init", "."], { cwd: folder.uri.fsPath, scope: folder });
 }
 
+async function pickImportSource() {
+  const kind = await vscode.window.showQuickPick(
+    [
+      { label: vscode.l10n.t("A file"), description: vscode.l10n.t("Postman, Insomnia, OpenAPI, HAR, .http, Hurl or curl"), folder: false },
+      { label: vscode.l10n.t("A folder"), description: vscode.l10n.t("Bruno, Hurl files or .http files"), folder: true },
+    ],
+    { placeHolder: vscode.l10n.t("What do you want to import?") },
+  );
+  if (!kind) return undefined;
+  const picked = await vscode.window.showOpenDialog({ canSelectFiles: !kind.folder, canSelectFolders: kind.folder, canSelectMany: false, openLabel: vscode.l10n.t("Import") });
+  return picked?.[0]?.fsPath;
+}
+
+async function importCollection() {
+  const folder = await pickFolder();
+  if (!folder) {
+    vscode.window.showWarningMessage(vscode.l10n.t("Open a folder first."));
+    return;
+  }
+  const source = await pickImportSource();
+  if (!source) return;
+  const target = await ask(vscode.l10n.t("Folder to import into, new or empty"), IMPORT_FOLDER, IMPORT_FOLDER);
+  if (target) execute(["import", source, "--out", target], { cwd: folder.uri.fsPath, scope: folder, name: vscode.l10n.t("Gostman: Import") });
+}
+
 function openDocs() {
   vscode.env.openExternal(vscode.Uri.parse(DOCS_URL));
 }
@@ -90,6 +115,7 @@ const HANDLERS = {
   [COMMANDS.lint]: lintSpec,
   [COMMANDS.scan]: scanCollection,
   [COMMANDS.init]: initCollection,
+  [COMMANDS.import]: importCollection,
   [COMMANDS.docs]: openDocs,
 };
 

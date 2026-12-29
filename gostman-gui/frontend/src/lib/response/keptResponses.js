@@ -1,13 +1,17 @@
 import { getPreferences } from '../appearance/preferences'
+import { MEGABYTE } from '../byteUnits'
+import { DATA_TEXT } from '../dataText'
+import { omit } from '../dataUtils'
 import { normalizeRequest } from '../request/request'
 import { withoutActiveContent } from '../secrets/activeContent'
 import { useAppStore } from '../../store/appStore'
 import { shownUrl } from '../shownUrl'
 import { callFromResponse, keptResponseIds } from './callHistory'
+import { HISTORY_BYTES, KEPT_BODY_BYTES } from './historyBudget'
 import { httpStatusOf } from './response'
+import { messageOf } from './responseError'
 import { targetOf } from './sentUrl'
 
-const MEGABYTE = 1024 * 1024
 const PRUNE_DELAY_MS = 2000
 const COLLECT_INTERVAL_MS = 5000
 const READ_CACHE_SIZE = 8
@@ -21,7 +25,7 @@ export function keptLimits() {
 
 export function historyLimits() {
   const { historyEntries, historyCalls, keptResponses } = getPreferences()
-  return { entries: historyEntries, calls: historyCalls, responses: keptResponses }
+  return { entries: historyEntries, calls: historyCalls, responses: keptResponses, bytes: HISTORY_BYTES, keptBytes: KEPT_BODY_BYTES }
 }
 
 const NO_VARIABLES = new Map()
@@ -33,9 +37,9 @@ export const historyCallOf = (response, at, kept) => (
 )
 
 function keptRecordOf(response, request, limits) {
-  const { sent, timeline, ...kept } = response
+  const kept = omit(response, 'sent', 'timeline')
   const bodyOmitted = (kept.body || '').length > limits.bodyBytes
-  return { request: { ...request, examples: '' }, response: bodyOmitted ? { ...kept, body: '' } : kept, bodyOmitted }
+  return { request: { ...request, examples: '' }, response: bodyOmitted ? { ...omit(kept, 'original'), body: '' } : kept, bodyOmitted }
 }
 
 export function createKeptResponses(backend, heldIds) {
@@ -43,13 +47,21 @@ export function createKeptResponses(backend, heldIds) {
   const reads = new Map()
   let pruneTimer = 0
   let collecting = null
+  let isFailureShown = false
+
+  function reportFailure(error) {
+    if (isFailureShown) return
+    isFailureShown = true
+    store().showNotice(DATA_TEXT.responsesNotKept(messageOf(error)), null, null, true)
+  }
 
   async function keep(response, request) {
     if (!archive || !getPreferences().keepResponses) return ''
     const limits = keptLimits()
     try {
       return await archive.keep(keptRecordOf(response, request, limits), limits)
-    } catch {
+    } catch (error) {
+      reportFailure(error)
       return ''
     }
   }
@@ -78,7 +90,7 @@ export function createKeptResponses(backend, heldIds) {
   }
 
   async function adoptCollected() {
-    const records = await archive.collect(keptLimits()).catch(() => [])
+    const records = await archive.collect(keptLimits()).catch(reportFailure)
     const limits = historyLimits()
     for (const record of records || []) {
       const request = withoutActiveContent(normalizeRequest(record.request))

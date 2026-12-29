@@ -6,10 +6,14 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/importer"
+	"github.com/kunalgoesbyken/gostman/openapi"
 	"github.com/kunalgoesbyken/gostman/runner"
 	"github.com/kunalgoesbyken/gostman/workspace"
 )
+
+var memoryConfig = importer.Config{OpenAPI: openapi.Options{Policy: engine.Policy{BlockPrivate: true}}}
 
 var brunoMarkers = []string{"bruno.json", "opencollection.yml", "opencollection.yaml"}
 
@@ -27,22 +31,26 @@ func loadBruno(root string) (runner.Collection, error) {
 	if err != nil {
 		return runner.Collection{}, fmt.Errorf("cannot read the Bruno collection: %w", err)
 	}
-	result, err := importer.Import(context.Background(), files, importer.FormatBruno, importer.Options{InPlace: true}, importer.Config{})
+	return convert(files, importer.FormatBruno, folderDotEnv(root), "the Bruno collection")
+}
+
+func convert(files []importer.File, format string, dotEnv map[string]string, label string) (runner.Collection, error) {
+	result, err := importer.Import(context.Background(), files, format, importer.Options{InPlace: true}, memoryConfig)
 	if err != nil {
-		return runner.Collection{}, fmt.Errorf("cannot read the Bruno collection: %w", err)
+		return runner.Collection{}, fmt.Errorf("cannot read %s: %w", label, err)
 	}
 	stored, err := result.Collection()
 	if err != nil {
 		return runner.Collection{}, err
 	}
 	collection, err := runner.FromWorkspace(stored)
-	collection.DotEnv = brunoDotEnv(root)
+	collection.DotEnv = dotEnv
 	collection.Warnings = append(result.Warnings, result.Skipped...)
 	return collection, err
 }
 
-func brunoDotEnv(root string) map[string]string {
-	content, err := os.ReadFile(filepath.Join(root, workspace.DotEnvName))
+func folderDotEnv(folder string) map[string]string {
+	content, err := os.ReadFile(filepath.Join(folder, workspace.DotEnvName))
 	if err != nil {
 		return map[string]string{}
 	}

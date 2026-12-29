@@ -62,9 +62,7 @@ func (c *collector) build(p parts, folderID string) {
 		request.Id = p.id
 	}
 	c.flagScripts(request.Name, request.PreScript, request.PostScript)
-	if request.Auth.Type == engine.AuthOAuth2 {
-		c.flag(locales.ImporterOauth, request.Name)
-	}
+	c.flagOAuth(request.Auth, request.Name)
 	if p.needsFiles {
 		c.flag(locales.ImporterFiles, request.Name)
 	}

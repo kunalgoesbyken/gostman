@@ -46,6 +46,11 @@ const text = messages('command', english, (t) => ({
           return TAB_TEXT.closeSaved
         },
       },
+      saveAll: {
+        get label() {
+          return TAB_TEXT.saveAll
+        },
+      },
       toggleSidebar: {
         get label() {
           return SIDEBAR_TEXT.toggle

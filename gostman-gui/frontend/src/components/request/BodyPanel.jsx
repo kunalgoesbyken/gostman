@@ -33,11 +33,10 @@ import { addJsonRpcCall, canAddJsonRpcCall } from "../../lib/json/jsonRpc"
 import { useDebouncedValue } from "../../hooks/useDebouncedValue"
 import { parseRows, serializeRows } from "../../lib/request/rows"
 import { SOAP_11, soapTemplate } from "../../lib/request/soap"
+import { BODILESS_METHODS } from "../../lib/request/httpMethods"
 
 const PLAIN_TEXT_LANGUAGE = "plaintext"
 const EDITOR_LANGUAGES = { [BODY_JSON]: "jsonc", [BODY_XML]: "xml", [BODY_SOAP]: "xml" }
-
-const BODILESS_METHODS = ["GET", "HEAD"]
 
 function RowsBody({ body, typed, onChange }) {
   const rows = useMemo(() => parseRows(body), [body])

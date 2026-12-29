@@ -9,12 +9,14 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+
+	"github.com/kunalgoesbyken/gostman/versioncheck"
 )
 
 const (
 	ciFilePerm   = 0o644
 	ciFolderPerm = 0o755
-	releaseURL   = "https://github.com/kunalgoesbyken/gostman/releases/latest/download/gostman-cli-linux-amd64.tar.gz"
+	releaseURL   = versioncheck.LatestDownload + "gostman-cli-linux-amd64.tar.gz"
 	installSteps = "curl -fsSL -o gostman.tar.gz " + releaseURL + " && tar -xzf gostman.tar.gz"
 )
 
@@ -36,11 +38,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: kunalgoesbyken/gostman@main
+      - uses: ` + versioncheck.Repository + `@main
         with:
           collection: %[1]s
           reporter: junit
           output: report.xml
+          strict: true
           comment: true
       - uses: actions/upload-artifact@v4
         if: always()
@@ -54,7 +57,7 @@ jobs:
     - apk add --no-cache curl
     - ` + installSteps + `
   script:
-    - ./gostman run %[1]s --reporter junit --output report.xml
+    - ./gostman run %[1]s --redact --strict --reporter junit --output report.xml
   artifacts:
     when: always
     reports:
@@ -69,7 +72,7 @@ pool:
 steps:
   - script: ` + installSteps + `
     displayName: Install Gostman
-  - script: ./gostman run %[1]s --reporter junit --output report.xml
+  - script: ./gostman run %[1]s --redact --strict --reporter junit --output report.xml
     displayName: Run collection
   - task: PublishTestResults@2
     condition: always()
@@ -90,7 +93,7 @@ jobs:
           command: ` + installSteps + `
       - run:
           name: Run collection
-          command: ./gostman run %[1]s --reporter junit --output test-results/gostman/report.xml
+          command: ./gostman run %[1]s --redact --strict --reporter junit --output test-results/gostman/report.xml
       - store_test_results:
           path: test-results
 
@@ -108,7 +111,7 @@ pipelines:
         script:
           - apk add --no-cache curl
           - ` + installSteps + `
-          - ./gostman run %[1]s --reporter junit --output test-results/report.xml
+          - ./gostman run %[1]s --redact --strict --reporter junit --output test-results/report.xml
 `},
 }
 
@@ -158,6 +161,6 @@ func writeCI(provider, workspaceRoot string, stdout io.Writer) error {
 	if _, err := fmt.Fprintf(file, template.text, filepath.ToSlash(relative)); err != nil {
 		return err
 	}
-	fmt.Fprintf(stdout, "Wrote %s, which runs %s on every push. Set secrets as CI variables and pass them with --var-from-env.\n", template.path, filepath.ToSlash(relative))
+	fmt.Fprintf(stdout, "Wrote %s, which runs %s on every push with --strict (it fails on undefined variables, error statuses without checks and an empty run) and with secret values hidden in its output. Set secrets as CI variables and pass them with --var-from-env.\n", template.path, filepath.ToSlash(relative))
 	return nil
 }

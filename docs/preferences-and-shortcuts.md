@@ -24,6 +24,7 @@ Open it with Ctrl+K, or with the **Commands** button in the header (shown on wid
 | **Cancel request** | Stop the request that is being sent | Esc |
 | **New request** | Open a new empty tab | Ctrl+N (Alt+N on the web) |
 | **Save request** | Save the request in the current tab | Ctrl+S |
+| **Save all** | Save every open tab that is already in the collection; see [Save all](collections-and-git.md#save-all) | Ctrl+Shift+S |
 | **Duplicate request** | Save a copy of the current request | |
 | **Copy request** | Copy the saved request to paste it into a folder | |
 | **Paste request** | Paste the copied request or folder next to the current request | |
@@ -111,15 +112,17 @@ Preferences is a window you can move and resize inside the app. Its sections, in
 | Fonts | **Editor keys** | **Default**, **Vim**; see [Vim keys in the code editors](#vim-keys-in-the-code-editors) | **Default** |
 | Requests | **Default timeout** | A whole number of seconds from 0 to 3600 | 0 |
 | Requests | **No timeout** | On or off | Off |
-| Requests | **Requests kept in history** | A whole number from 10 to 1000 | 50 |
+| Requests | **Requests kept in history** | A whole number from 10 to 10000 | 1000 |
 | Requests | **Calls kept per request** | A whole number from 1 to 10000 | 500 |
+| Requests | **Save changes to saved requests automatically when I stop typing or switch tabs** | On or off | Off |
 | Requests | **Ask before discarding unsaved changes when closing a tab** | On or off | On |
 | Language | **Language** | **Same as the system**, **English** and every language that is listed | **Same as the system** |
 | AI | **AI** | Consent, on or off, provider, base URL, API key and model; see [AI features](ai.md) | Off |
 
+- **Save changes to saved requests automatically when I stop typing or switch tabs** is off until you turn it on. When it is on, a request that is already in your collection is saved about a second after you stop typing, and when you switch to another tab, with no notice. A request that was never saved, a tab that shows an older call from History, a tab that asks whether to keep your version or the one on disk, a request whose secret was not kept after a restart, and flows and API specs are never saved this way. Nothing is saved while the collection is loading, a workspace folder cannot be reached, or the workspace is restricted. When a save fails, the tab keeps its unsaved dot, the status bar shows **Not saved** with **Retry**, and Gostman tries again. A request that has not changed is not saved, so a workspace file you edited by hand is not rewritten. Gostman takes a few seconds to notice a file that another program changed; if you are typing in that same request during those seconds, your version is the one that is kept. Closing a tab or several tabs first saves what is waiting, so the **Ask before discarding unsaved changes when closing a tab** prompt only appears for what could not be saved.
 - **Default timeout** applies to requests that set no timeout of their own. 0 uses the built-in limit of 30 seconds. See [Settings](requests-and-responses.md#settings) for request settings.
 - **No timeout** makes every request that sets no timeout of its own wait until the server answers, and greys out **Default timeout**. A request's own timeout, or its own **No timeout**, still wins. In the web app it works with a [local relay](cli.md#local-relay-for-the-web-app) and not with the hosted relay, which ends every request after 30 seconds; with the hosted relay the box is disabled and says so.
-- **Requests kept in history** and **Calls kept per request** limit the [History](requests-and-responses.md#history) tab and the [calls](requests-and-responses.md#calls) of each entry. A lower value applies at the next send.
+- **Requests kept in history** and **Calls kept per request** limit the [History](requests-and-responses.md#history) tab and the [calls](requests-and-responses.md#calls) of each entry. A lower value applies at the next send. History also keeps to 3 MB of stored entries, and all kept responses together to 128 MB, whichever limit is reached first; the oldest go first.
 - A number field only takes effect while the value is a whole number inside the range. Otherwise the field is marked invalid, and it goes back to the saved value when you leave it.
 - **Language** starts with **Same as the system**, which follows the browser or operating system language and uses English when that language is not listed. After it come English and the other languages, each by its own name. A language is listed once at least half of the interface is translated; the rest of its text appears in English. Choosing a different language shows **Switch language**, and clicking it reloads Gostman in that language. Open tabs and unsaved drafts are kept, and responses shown in tabs are cleared. Some translations are drafts that native speakers still review. To ask for a language or report a wrong translation, use the link under the list, which opens [issue #15](https://github.com/kunalgoesbyken/gostman/issues/15). Translations are edited on [Weblate](https://hosted.weblate.org/engage/gostman/). See [Translating Gostman](translating.md). The command line, the documentation and exported files stay in English.
 - **Use the system title bar** appears in the desktop app on Windows and Linux, under Appearance. It replaces Gostman's own title bar and window buttons with your desktop's, and takes effect the next time Gostman starts. It is saved with the app's data rather than these preferences, so **Reset to defaults** leaves it unchanged. On macOS the system title bar is always used.
@@ -203,7 +206,7 @@ The last swatch, marked with a plus, picks a custom accent. Gostman keeps your c
 - Borders, secondary text and highlights of each part are worked out from its two colours, so they stay readable. A dark part in the light theme, or a light part in the dark theme, uses the method, status and syntax colours made for its own background.
 - The reset button at the end of a row clears that part; **Reset light colours** or **Reset dark colours** clears them all for that version.
 
-**Method colours** set the colour of each request method (GET, POST, PUT, DELETE, PATCH, HEAD, OPTIONS, GRAPHQL, GRPC and MCP) in the sidebar, tabs, history, runner and the method menu of the address bar. Each method has a **Text** colour and a **Background**; with a background, the method is shown as a badge. They work like custom colours: **Light** and **Dark** choose the version you edit, **Contrast** warns below 4.5:1, and the reset buttons clear one method or all of them.
+**Method colours** set the colour of each request method (GET, POST, PUT, DELETE, PATCH, HEAD, OPTIONS, QUERY, GRAPHQL, GRPC and MCP) in the sidebar, tabs, history, runner and the method menu of the address bar. Each method has a **Text** colour and a **Background**; with a background, the method is shown as a badge. They work like custom colours: **Light** and **Dark** choose the version you edit, **Contrast** warns below 4.5:1, and the reset buttons clear one method or all of them.
 
 ![Method colours with white text on green, amber, blue, red and purple backgrounds for GET, POST, PUT, DELETE and PATCH, each with its contrast ratio](../screenshots/method-colours.webp)
 
@@ -235,7 +238,7 @@ The AI section holds the consent line, the switch to turn AI on, the provider, b
 
 ### Data
 
-**Where it is saved** says where your collection is kept: in this browser, in the app's data, or in the open workspace folder. In the web version, the collection and the open tabs are in this browser's IndexedDB, and preferences in its local storage; see [Where your data is kept](getting-started.md#where-your-data-is-kept).
+**Where it is saved** says where your collection is kept: in this browser, in the app's data, or in the open workspace folder. In the web version, the collection and the open tabs are in this browser's IndexedDB, and preferences in its local storage; tabs of the same browser share the collection, and each keeps its own open tabs; see [Where your data is kept](getting-started.md#where-your-data-is-kept).
 
 **Backups** lists the automatic copies of your data; see [Backups](#backups) below.
 
@@ -263,6 +266,10 @@ Gostman copies your data before a new version first touches it and at most once 
 | Where | A `backups` folder next to `gostman.json`, readable by you only. **Open folder** shows it. | In this browser's IndexedDB. Clearing the site data deletes the copies as well, so export now and then. |
 | Not copied | Secret values, which are stored apart from it (in the system keychain when there is one), and workspace folders | Preferences |
 
+A copy is made only from a data file that can be read, so a damaged file never replaces a good copy. The last 10 **Automatic** copies and the last 10 **Before a restore** copies are kept apart.
+
+If the app cannot read `gostman.json` at start (a cut-short copy, a cleaner or another program changed it), it keeps the file as it is and shows **Restore the newest good backup** and **Open the data folder** next to **Try again**. Restoring skips damaged copies, keeps the damaged file next to the data as `gostman.json.corrupt-` and the time, and loads the newest copy that reads. A byte order mark at the start of the file, which some editors add, is ignored.
+
 **Restore** asks first and says what is replaced. Before it replaces anything it makes one more copy of the current data, listed as **Before a restore**, so a restore can be undone the same way. Open tabs with unsaved changes keep them; when a request changed under such a tab, the tab offers **Keep my edits** or **Load from disk**.
 
 A workspace folder is plain files, so it is not copied: commit it to Git to keep its history. **Delete all data** deletes the backups as well, because they hold history, cookies and OAuth 2.0 tokens. Export first if you want a copy.
@@ -275,7 +282,7 @@ The desktop app has an **Updates** section; the web version is always current, s
 
 **Check for new versions** is on unless you switch it off. At most once a day, the app reads the latest release from `api.github.com` (through your proxy settings) and, when it is newer, shows it in the status bar. With **Install updates automatically** off, nothing is downloaded until you choose to update.
 
-**Update Gostman**, in the status bar or in this section, downloads the new version from the release on GitHub with a progress bar, and checks it against the `SHA256SUMS` file published with the release, which must carry a valid signature from the Gostman release key built into the app. A download that does not match, or a release without a signed checksum for it, is never installed; the section says why and links to the release page. When it is ready, **Restart to update** asks first, then closes Gostman and opens the new version. Open tabs and unsaved drafts are kept. The × hides the notice until the next version.
+**Update Gostman**, in the status bar or in this section, downloads the new version from the release on GitHub with a progress bar, and checks it against the `SHA256SUMS` file published with the release, which must carry a valid signature from the Gostman release key built into the app and must be signed for that same version. A download that does not match, or a release without a signed checksum for it, is never installed; the section says why and links to the release page. When it is ready, **Restart to update** asks first, then closes Gostman and opens the new version. Open tabs and unsaved drafts are kept. The × hides the notice until the next version.
 
 **Install updates automatically** is on unless you switch it off; it needs the check, so switching the check off switches it off too. New versions are downloaded and checked in the background, and installed the next time Gostman closes or restarts. The Windows installer needs permission from Windows, so with it Gostman waits for you to choose **Restart now**. Switch it off to decide each time with **Update Gostman**.
 
@@ -318,6 +325,7 @@ Open the Keyboard shortcuts dialog with Ctrl+/, with the **Keyboard shortcuts** 
 | General | AI: explain the response | Ctrl+Shift+X | Alt+Shift+X |
 | Request | New request | Ctrl+N | Alt+N |
 | Request | Save request | Ctrl+S | Ctrl+S |
+| Request | Save all | Ctrl+Shift+S | Ctrl+Shift+S |
 | Request | Send request | Ctrl+Enter | Ctrl+Enter |
 | Request | Cancel request | Esc | Esc |
 | Tabs | Close tab | Ctrl+W | Alt+W |

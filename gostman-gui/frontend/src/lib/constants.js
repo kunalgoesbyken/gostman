@@ -1,4 +1,4 @@
-export const WEB_APP_URL = __SITE_URL__
+import { HTTP_VERBS } from "./request/httpMethods"
 
-export const HTTP_METHODS = ["GET", "POST", "PUT", "DELETE", "PATCH", "HEAD", "OPTIONS", "GRAPHQL", "GRPC", "MCP", "TCP", "UDP", "NATS"]
+export const HTTP_METHODS = [...HTTP_VERBS, "GRAPHQL", "GRPC", "MCP", "TCP", "UDP", "NATS"]
 

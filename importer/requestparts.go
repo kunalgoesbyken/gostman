@@ -7,6 +7,7 @@ import (
 
 	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/locales"
+	"github.com/kunalgoesbyken/gostman/workspace"
 )
 
 const (
@@ -163,7 +164,7 @@ func (c *collector) noteDotEnv(collection string, since importMark) {
 		return
 	}
 	encoded, err := json.Marshal([]any{c.Requests[since.requests:], c.Folders[since.folders:], c.Variables})
-	if err == nil && strings.Contains(string(encoded), processPrefix) {
-		c.lead(locales.New(locales.ImporterDotEnv, locales.Params{"name": collection, "example": "{{process.env.NAME}}"}))
+	if err == nil && strings.Contains(string(encoded), workspace.ProcessEnvironmentPrefix) {
+		c.lead(locales.New(locales.ImporterDotEnv, locales.Params{"name": collection, "example": processExample}))
 	}
 }

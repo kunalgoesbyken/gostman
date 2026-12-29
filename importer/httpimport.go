@@ -13,7 +13,6 @@ import (
 
 const (
 	requestTypeHeader   = "X-Request-Type"
-	contentTypeHeader   = "Content-Type"
 	authorizationHeader = "Authorization"
 	graphQLRequest      = "graphql"
 	promptPrefix        = "?"
@@ -47,7 +46,7 @@ func (c *collector) httpFolder(stem string, folders map[string]string) (string, 
 	if id, found := folders[stem]; found {
 		return id, true
 	}
-	if strings.Count(stem, "/")+1 > maxFolderDepth {
+	if strings.Count(stem, "/")+1 > limits.MaxFolderDepth {
 		return "", false
 	}
 	parentID := ""
@@ -131,7 +130,7 @@ func (c *collector) httpRequest(section httpSection, label string, variables map
 				request.auth = &auth
 				continue
 			}
-		case strings.EqualFold(header.Key, contentTypeHeader):
+		case strings.EqualFold(header.Key, engine.HeaderContentType):
 			contentType = resolveVariables(header.Value, variables)
 		}
 		request.headers = append(request.headers, header)
@@ -175,7 +174,19 @@ func (c *collector) httpBody(request *parts, body, contentType string, graphQL b
 	if body == "" {
 		return
 	}
-	if reference, isFile := fileReferencePath(body); isFile {
+	reference, isFile := fileReferencePath(body)
+	call := fileCall
+	if strings.HasPrefix(strings.TrimSpace(body), "<@") {
+		call = templateCall
+	}
+	if text, readable := c.fileBody(call, reference); isFile && readable {
+		request.body, request.bodyType = text, inlineBodyType(httpBodyType(text, contentType))
+		if strings.EqualFold(strings.TrimSpace(contentType), engine.DefaultContentTypes[request.bodyType]) {
+			request.headers = withoutContentType(request.headers)
+		}
+		return
+	}
+	if isFile {
 		request.body = objectJSON(map[string]string{"fileName": baseName(reference)})
 		request.bodyType, request.needsFiles = engine.BodyBinary, true
 		return
@@ -225,7 +236,7 @@ func httpBodyType(body, contentType string) string {
 func withoutContentType(headers []row) []row {
 	var kept []row
 	for _, header := range headers {
-		if !strings.EqualFold(header.Key, contentTypeHeader) {
+		if !strings.EqualFold(header.Key, engine.HeaderContentType) {
 			kept = append(kept, header)
 		}
 	}

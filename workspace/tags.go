@@ -4,10 +4,11 @@ import (
 	"strings"
 
 	"golang.org/x/text/cases"
+	"golang.org/x/text/language"
 )
 
 func foldTag(tag string) string {
-	return cases.Fold().String(tag)
+	return cases.Lower(language.Und).String(cases.Upper(language.Und).String(tag))
 }
 
 func NormalizeTags(tags []string) []string {

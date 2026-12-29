@@ -4,7 +4,7 @@ import {
   NotifyMonitor,
   SaveMonitorRun,
   SaveMonitorWebhook,
-} from '../../../wailsjs/go/main/App'
+} from '../../../wailsjs/go/monitors/Monitors'
 
 export const desktopMonitors = {
   runs: async (scope) => (await MonitorRuns(scope)) || [],

@@ -10,11 +10,12 @@ import (
 
 	"github.com/kunalgoesbyken/gostman/atomicfile"
 	"github.com/kunalgoesbyken/gostman/engine"
+	"github.com/kunalgoesbyken/gostman/workspace"
 	"gopkg.in/yaml.v3"
 )
 
 const (
-	ConfigFileName = ".gostman/mock.yaml"
+	ConfigFileName = workspace.AgentDirectory + "/mock.yaml"
 	maxConfigBytes = 64 << 20
 
 	configMode       = 0o600
@@ -71,36 +72,47 @@ func (c Config) apply(source Source) Source {
 
 func LoadConfig(path string) (Config, error) {
 	config := DefaultConfig()
-	file, err := os.Open(path)
-	if errors.Is(err, fs.ErrNotExist) {
-		return config, nil
-	}
-	if err != nil {
-		return config, err
-	}
-	defer file.Close()
-	data, err := io.ReadAll(io.LimitReader(file, maxConfigBytes+1))
-	if err != nil {
-		return config, err
-	}
-	if len(data) > maxConfigBytes {
-		return config, fmt.Errorf("the mock configuration is larger than %d MB", maxConfigBytes>>20)
-	}
-	if err := FromYAML(data, &config); err != nil {
-		return DefaultConfig(), fmt.Errorf("the mock configuration is not valid: %w", err)
+	if err := ReadYAMLFile(path, "the mock configuration", &config); err != nil {
+		return DefaultConfig(), err
 	}
 	return config, nil
 }
 
 func SaveConfig(path string, config Config) error {
+	return WriteYAMLFile(path, "the mock configuration", "mock-*.tmp", config)
+}
+
+func ReadYAMLFile(path, subject string, config any) error {
+	file, err := os.Open(path)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	defer file.Close()
+	data, err := io.ReadAll(io.LimitReader(file, maxConfigBytes+1))
+	if err != nil {
+		return err
+	}
+	if len(data) > maxConfigBytes {
+		return fmt.Errorf("%s is larger than %d MB", subject, maxConfigBytes>>20)
+	}
+	if err := FromYAML(data, config); err != nil {
+		return fmt.Errorf("%s is not valid: %w", subject, err)
+	}
+	return nil
+}
+
+func WriteYAMLFile(path, subject, pattern string, config any) error {
 	data, err := ToYAML(config)
 	if err != nil {
 		return err
 	}
 	if len(data) > maxConfigBytes {
-		return fmt.Errorf("the mock configuration is larger than %d MB", maxConfigBytes>>20)
+		return fmt.Errorf("%s is larger than %d MB", subject, maxConfigBytes>>20)
 	}
-	return atomicfile.Write(path, data, atomicfile.Options{Mode: configMode, Folder: configFolderMode, Pattern: "mock-*.tmp"})
+	return atomicfile.Write(path, data, atomicfile.Options{Mode: configMode, Folder: configFolderMode, Pattern: pattern})
 }
 
 func ToYAML(config any) ([]byte, error) {

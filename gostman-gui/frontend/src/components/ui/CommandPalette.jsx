@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react"
 import {
-  ChevronsDownUp, ClipboardPaste, Clock, Compass, MonitorDown, Info, Hand, Folder, FolderOpen, Code, Copy, FileText, FolderPlus, Globe, History, Keyboard, PanelLeft, Pin, Plus, Save, Search, Send,
+  ChevronsDownUp, ClipboardPaste, Clock, Compass, MonitorDown, Info, Hand, Folder, FolderOpen, Code, Copy, GitCompare, FileText, FolderPlus, Globe, History, Keyboard, PanelLeft, Pin, Plus, Save, Search, Send,
   Bot, Eye, EyeOff, Settings, Settings2, Newspaper, Trash2, Undo2, Workflow, X,
 } from "lucide-react"
 import { MethodTag } from "../request/MethodTag"
@@ -52,10 +52,12 @@ const requestCommands = () => [
   command("cancel-request", COMMAND_TEXT.commands.cancelRequest, "cancelRequest", { icon: X, shortcutId: "cancelRequest" }),
   command("new-request", COMMAND_TEXT.commands.newRequest, "newRequest", { icon: Plus, shortcutId: "newRequest" }),
   command("save-request", COMMAND_TEXT.commands.saveRequest, "saveRequest", { icon: Save, shortcutId: "saveRequest" }),
+  command("save-all", COMMAND_TEXT.commands.saveAll, "saveAll", { icon: Save, shortcutId: "saveAll" }),
   command("duplicate-request", COMMAND_TEXT.commands.duplicateRequest, "duplicateRequest", { icon: Copy }),
   command("copy-request", COMMAND_TEXT.commands.copyRequest, "copyRequest", { icon: Copy }),
   command("paste-request", COMMAND_TEXT.commands.pasteRequest, "pasteRequest", { icon: ClipboardPaste }),
   command("generate-code", COMMAND_TEXT.commands.generateCode, "generateCode", { icon: Code }),
+  command("compare-responses", COMMAND_TEXT.commands.compareResponses, "compareResponses", { icon: GitCompare }),
 ]
 
 const allCollectionsCommands = (holdsCollections) => (

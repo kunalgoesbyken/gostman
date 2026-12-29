@@ -4,13 +4,12 @@ import { readStored, writeStored } from '../storage/storage'
 import { PROXY_NONE } from '../auth/network'
 import { NO_TIMEOUT_MS } from '../request/timeout'
 import { DEFAULT_PART_TYPE, formContentType, formSegments, isContentType, uploadOf } from '../request/uploadParts'
+import { SECOND_MS } from '../time'
 
-const CONTENT_TYPE = 'content-type'
 const CURL_GLOB_CHARACTERS = /[[\]{}]/
 const CURL_WEB_ADDRESS = /^https?:\/\//i
 const CURL_NEGOTIATE = '--negotiate -u :'
 const CURL_NO_PROXY_ALL = '*'
-const MS_PER_SECOND = 1000
 
 const FIRST_PRINTABLE = 0x20
 const C_ESCAPES = { '"': '\\"', '\\': '\\\\', '\n': '\\n', '\r': '\\r', '\t': '\\t' }
@@ -53,11 +52,9 @@ const sendsBody = ({ body, file, parts }) => Boolean(body) || Boolean(file) || B
 
 const withFormType = (headers) => [...headers, { key: 'Content-Type', value: formContentType() }]
 
-const hasHeader = (headers, name) => headers.some((header) => header.key.toLowerCase() === name)
-
 function curlHeaderLines(headers, body) {
   const lines = headers.map(({ key, value }) => (value === '' ? `${key};` : `${key}: ${value}`))
-  return body && !hasHeader(headers, CONTENT_TYPE) ? [...lines, 'Content-Type:'] : lines
+  return body && !headers.some(isContentType) ? [...lines, 'Content-Type:'] : lines
 }
 
 const CURL_FILE_SYNTAX = /[",;\\]/
@@ -90,7 +87,7 @@ function curlVersionFlag(httpVersion, url) {
 
 function curlMaxTime(timeoutMs) {
   if (timeoutMs === NO_TIMEOUT_MS) return ' --max-time 0'
-  return timeoutMs > 0 ? ` --max-time ${Math.ceil(timeoutMs / MS_PER_SECOND)}` : ''
+  return timeoutMs > 0 ? ` --max-time ${Math.ceil(timeoutMs / SECOND_MS)}` : ''
 }
 
 const CURL_PROXY_AUTH = { negotiate: '--proxy-negotiate --proxy-user :', ntlm: '--proxy-ntlm' }
@@ -572,7 +569,7 @@ function powershellBody({ body, file, parts }, lines, call) {
 function generatePowerShell(request) {
   const { method, url, headers } = request
   const merged = mergeRepeatedHeaders(headers)
-  const contentType = merged.find(({ key }) => key.toLowerCase() === CONTENT_TYPE)
+  const contentType = merged.find(isContentType)
   const others = merged.filter((header) => header !== contentType)
   const lines = []
   const call = [`-Uri ${powershellQuote(url)}`, `-Method ${powershellQuote(method)}`, '-UseBasicParsing']

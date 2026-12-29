@@ -3,6 +3,7 @@ import { Input } from "../ui/input"
 import { Select } from "../ui/select"
 import { CONDITIONS_CUSTOM, CONDITIONS_INHERIT, CONDITIONS_LIMITS, CONDITIONS_NONE, conditionsChoices, conditionsSummary, normalizeNetworkConditions, profileOf, withPreset } from "../../lib/conditions/conditions"
 import { CONDITIONS_TEXT as TEXT } from "../../lib/conditions/conditionsText"
+import { wholeNumber } from "../../lib/wholeNumber"
 
 const NUMBER_FIELDS = [
   { name: "latencyMs", limit: CONDITIONS_LIMITS.latencyMs, get label() { return TEXT.latency } },
@@ -10,8 +11,6 @@ const NUMBER_FIELDS = [
   { name: "upKbps", limit: CONDITIONS_LIMITS.kbps, get label() { return TEXT.upload } },
   { name: "dropRate", limit: CONDITIONS_LIMITS.dropRate, get label() { return TEXT.dropRate } },
 ]
-
-const toWholeNumber = (text) => Math.max(0, Math.trunc(Number(text)) || 0)
 
 const RUN_FIELD_CLASS = "w-24 font-mono"
 
@@ -41,7 +40,7 @@ export function ConditionsBar({ value, unsetLabel, label, disabled, onChange }) 
             value={conditions[name] || ""}
             placeholder="0"
             disabled={disabled}
-            onChange={(event) => onChange(normalizeNetworkConditions({ ...conditions, [name]: toWholeNumber(event.target.value) }))}
+            onChange={(event) => onChange(normalizeNetworkConditions({ ...conditions, [name]: wholeNumber(event.target.value) }))}
             dir="ltr"
             className={RUN_FIELD_CLASS}
           />
@@ -74,7 +73,7 @@ export function ConditionsFields({ value, unsetLabel, label = TEXT.label, onChan
             max={limit}
             value={conditions[name] || ""}
             placeholder="0"
-            onChange={(event) => onChange(normalizeNetworkConditions({ ...conditions, [name]: toWholeNumber(event.target.value) }))}
+            onChange={(event) => onChange(normalizeNetworkConditions({ ...conditions, [name]: wholeNumber(event.target.value) }))}
             dir="ltr"
             className="font-mono"
           />

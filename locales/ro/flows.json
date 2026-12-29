@@ -224,7 +224,6 @@
     "copyName": "Copie {{name}}",
     "remove": "Ștergere",
     "deleteTitle": "Ștergere flux",
-    "deleteMessage": "Ștergeți fluxul „{{name}}”? Această acțiune nu poate fi anulată.",
     "actions": "Acțiuni pentru {{name}}",
     "saved": "„{{name}}” a fost salvat.",
     "saveFailed": "Fluxul nu a putut fi salvat",

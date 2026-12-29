@@ -10,6 +10,7 @@ import { NODE_RUNNING, RUN_RUNNING } from "../../lib/flows/flowRunner"
 import { layoutFlow, travelled } from "../../lib/flows/layout"
 import { BRANCH_KINDS, STEP_KINDS, STEP_PARALLEL, indexSteps } from "../../lib/flows/model"
 import { isRemoveKey } from "../../lib/shell/shortcuts"
+import { useLatest } from "../../hooks/useLatest"
 import { cn } from "../../lib/utils"
 
 const VERTICAL_KEYS = { ArrowUp: -1, ArrowDown: 1 }
@@ -137,9 +138,11 @@ export function FlowCanvas({ flow, viewKey, context, run, problems, selected, on
   const runningId = Object.keys(nodes).find((id) => nodes[id].state === NODE_RUNNING)
   const followedId = runningId || selected
 
+  const follow = useLatest({ boxes, reveal })
+
   useEffect(() => {
-    if (followedId) reveal(boxes.get(followedId))
-  }, [followedId])
+    if (followedId) follow.current.reveal(follow.current.boxes.get(followedId))
+  }, [followedId, follow])
 
   const onNodeFocus = useCallback((id, noted) => {
     reveal(boxes.get(id))

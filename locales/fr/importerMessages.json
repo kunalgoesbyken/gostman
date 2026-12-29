@@ -96,7 +96,6 @@
   "unitTestTarget": "Le test unitaire « {{suite}} » / « {{name}} » n’a aucune requête dans l’import et a été exclu.",
   "bufReflection": "{{names}} charge ses services depuis un registre de schémas Buf, ce que Gostman ne fait pas ; ajoutez les fichiers .proto ou utilisez la réflexion du serveur.",
   "socketIoArguments": "{{names}} contient des messages Socket.IO avec plus d’un argument. Gostman envoie un seul argument : seul le premier a été conservé.",
-  "oauthAudience": "{{names}} définit une audience OAuth 2.0, que Gostman n’envoie pas. Ajoutez-la comme paramètre de requête de jeton chez votre fournisseur s’il en a besoin.",
   "andMore_one": "{{names}} et {{count}} de plus",
   "andMore_other": "{{names}} et {{count}} de plus",
   "andMore_many": "{{names}} et {{count}} de plus",

@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { parseJSON } from '../dataUtils'
 import { rememberPrompts } from '../run/execution'
 import { folderPathOf, runResult, sessionGiver, skipped } from '../run/runner'
+import { keepingToken } from '../run/keepToken'
 import { withRunStreamBudget } from '../run/runStream'
 import { flowAllowance } from '../scripting/limits'
 import { flowTurnInSandbox, sizeSandboxPool } from '../scripting/sandbox'
@@ -156,6 +157,7 @@ const forgetRun = (tabId) => useFlowRunStore.setState((state) => {
 
 export function createFlowRunner(execute, cancel, state) {
   const folderPath = folderPathOf(state)
+  const executeKeepingToken = keepingToken(execute, state)
   const active = new Map()
 
   function pause(run, scope, milliseconds) {
@@ -217,7 +219,7 @@ export function createFlowRunner(execute, cancel, state) {
     const began = Date.now()
     const outcome = isSocketAddress(outgoing.url, variableTextFor(state(), outgoing))
       ? { skipped: RUNNER_TEXT.socketSkipped }
-      : await execute(withRunStreamBudget(outgoing), sendId, run.prompts)
+      : await executeKeepingToken(withRunStreamBudget(outgoing), sendId, run.prompts)
     measure(tabId, run, scope, { step: action.step, ms: Date.now() - began, sent: sentBytes(outcome.response), received: outcome.response?.size || 0, send: !outcome.skipped })
     if (!scope.concurrent) overlaid(run, sendId, null)
     run.sendIds.delete(sendId)

@@ -46,13 +46,14 @@ func parseLoading(arguments []string) (loading, error) {
 	flags.StringVar(&parsed.request, "request", "", "")
 	flags.StringVar(&parsed.workspace, "workspace", "", "")
 	flags.IntVar(&parsed.config.Concurrency, "concurrency", loadtest.DefaultConcurrency, "")
-	flags.DurationVar(&parsed.duration, "duration", 0, "")
+	timeValue(flags, "duration", &parsed.duration, time.Second)
 	flags.IntVar(&parsed.config.Requests, "requests", 0, "")
 	flags.IntVar(&parsed.config.RatePerSecond, "rps", 0, "")
-	flags.DurationVar(&parsed.ramp, "ramp", 0, "")
+	timeValue(flags, "ramp", &parsed.ramp, time.Second)
 	flags.IntVar(&parsed.config.FailureStatus, "fail-status", loadtest.DefaultFailureFrom, "")
 	flags.StringVar(&parsed.reporter, "reporter", report.FormatText, "")
-	flags.DurationVar(&parsed.maxP95, "max-p95", 0, "")
+	jsonFlag(flags, func(format string) { parsed.reporter = format })
+	timeValue(flags, "max-p95", &parsed.maxP95, time.Millisecond)
 	flags.StringVar(&parsed.maxErrors, "max-error-rate", "", "")
 	flags.StringVar(&parsed.stages, "stages", "", "")
 	flags.Var(repeated(&parsed.thresholds, "give a value"), "threshold", "")
@@ -64,6 +65,21 @@ func parseLoading(arguments []string) (loading, error) {
 	parsed.positional = positional
 	parsed.given = map[string]bool{}
 	flags.Visit(func(set *flag.Flag) { parsed.given[set.Name] = true })
+
+	if parsed.workspace != "" {
+		switch len(parsed.positional) {
+		case 0:
+			parsed.positional = []string{parsed.workspace}
+		case adHocArguments:
+			return parsed, errors.New("--workspace names a workspace folder; do not also give a method and a url")
+		default:
+			return parsed, errors.New("name the workspace once, either first or with --workspace")
+		}
+	}
+	if parsed.request != "" {
+		parsed.positional = inThisFolder(parsed.positional)
+	}
+
 	return parsed, parsed.validate()
 }
 
@@ -110,7 +126,7 @@ func (l *loading) checkTarget() error {
 	case len(l.positional) == workspaceArgument && l.describesRequest():
 		return errors.New("--header and --data belong to a request given as a method and a url")
 	case len(l.positional) != workspaceArgument:
-		return errors.New("give a workspace folder or export file with --request, or a method and a url")
+		return errors.New("give a workspace folder or export file with --request, or a method and a url" + hereHint)
 	}
 	return nil
 }

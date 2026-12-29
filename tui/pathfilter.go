@@ -6,8 +6,6 @@ import (
 	"github.com/kunalgoesbyken/gostman/engine"
 )
 
-const jsonContentType = "application/json"
-
 type pathFilter struct {
 	text    string
 	rows    []string
@@ -22,7 +20,7 @@ func newPathFilter(text string, body rawBody) pathFilter {
 	if err != nil {
 		return pathFilter{text: text, problem: err.Error()}
 	}
-	return pathFilter{text: text, rows: bodyRows(engine.Response{Body: result, ContentType: jsonContentType})}
+	return pathFilter{text: text, rows: bodyRows(engine.Response{Body: result, ContentType: engine.ContentTypeJSON})}
 }
 
 func (f pathFilter) apply(rows []string) stageResult {

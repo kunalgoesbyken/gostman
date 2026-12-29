@@ -1,4 +1,5 @@
 import { docPath } from "../docs/manifest.js"
+import { GO_INSTALL_COMMAND } from "../lib/storage/cliInstall.js"
 
 const agentsDoc = (anchor) => `${docPath("agents")}#${anchor}`
 
@@ -30,7 +31,7 @@ export const agentsPage = {
     lead: "The same collection you use in the app, as tools.",
     items: [
       { icon: "book", title: "Read your collection", text: "Saved requests and environments, with every credential masked.", tools: ["list_requests", "get_request"] },
-      { icon: "send", title: "Send and run", text: "One request or a whole folder, with its scripts and checks.", tools: ["send_request", "run_folder", "run_flow"] },
+      { icon: "send", title: "Send and run", text: "One request or a whole folder, with its scripts and checks.", tools: ["send_request", "run_folder", "list_flows", "run_flow"] },
       { icon: "pen", title: "Save requests", text: "New requests and checks land as YAML files you review in git diff.", tools: ["save_request"] },
       { icon: "upload", title: "Import specs", text: "OpenAPI, Postman, Insomnia, Bruno, HAR or a curl command.", tools: ["import_requests"] },
       { icon: "server", title: "Mock and load test", text: "Serve saved examples on localhost, or send one request repeatedly.", tools: ["start_mock", "load_test"] },
@@ -53,7 +54,7 @@ export const agentsPage = {
   },
   closing: {
     title: "Try it on a collection you already have",
-    code: ["go install github.com/kunalgoesbyken/gostman/cmd/gostman@latest", "gostman init --skill"],
+    code: [GO_INSTALL_COMMAND, "gostman init --skill"],
     link: { label: "Use Gostman from a coding agent", href: docPath("agents") },
   },
 }

@@ -1,14 +1,15 @@
 import { lookup } from '../dataUtils'
 import { formatBytes } from '../byteSize'
+import { MEGABYTE } from '../byteUnits'
 import { compareText, formatTime as formatMoment } from '../i18n/format'
-import { withoutBom } from '../json/bom'
+import { prettyJson as formatJson } from '../json/exactJson'
 import { shortMomentText } from './callDisplay'
 import { ERROR_TITLES, textBody } from './response'
 import { RESPONSE_TEXT } from './responseText'
 import { requestText, sentViewOf } from './sentView'
 
 const RESPONSE_HISTORY_LIMIT = 10
-const MAX_KEPT_BODY = 2 * 1024 * 1024
+const MAX_KEPT_BODY = 2 * MEGABYTE
 
 export function rememberResponse(history = [], response, at, request = null) {
   if (!response || (response.body || '').length > MAX_KEPT_BODY) return history
@@ -29,7 +30,8 @@ export function sourceText(source) {
 export function describeResponse({ at, response, source }) {
   const outcome = response.error ? lookup(ERROR_TITLES, response.error) || response.error : response.status
   const details = response.error ? [] : [RESPONSE_TEXT.milliseconds(response.durationMs), formatBytes(response.size)]
-  return [formatTime(at), outcome, ...details, sourceText(source)].filter(Boolean).join(' · ')
+  const cutOff = response.incomplete ? RESPONSE_TEXT.history.incomplete : ''
+  return [formatTime(at), outcome, ...details, cutOff, sourceText(source)].filter(Boolean).join(' · ')
 }
 
 const LANGUAGE_JSON = 'json'
@@ -37,7 +39,7 @@ const LANGUAGE_TEXT = 'plaintext'
 
 function prettyJson(response) {
   try {
-    return JSON.stringify(JSON.parse(withoutBom(textBody(response))), null, 2)
+    return formatJson(textBody(response))
   } catch {
     return null
   }

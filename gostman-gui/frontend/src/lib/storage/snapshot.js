@@ -1,6 +1,6 @@
 import { SNAPSHOT_TEXT } from '../request/checksText'
 import { isPlainObject, parseJSON } from '../dataUtils'
-import { queryPointers } from '../json/jsonPath'
+import { pointerTokens, queryPointers } from '../json/jsonPath'
 import { looksLikeCredential } from '../secrets/credentialLook'
 import { isSensitiveName } from '../secrets/sensitiveNames'
 
@@ -13,10 +13,6 @@ const ROOT = '$'
 const VOLATILE_HEADERS = ['date', 'etag', 'last-modified', 'age', 'expires', 'content-length', 'x-request-id', 'x-correlation-id', 'x-trace-id', 'server-timing', 'cf-ray']
 const IDENTIFIER = /^[A-Za-z_][A-Za-z0-9_]*$/
 const BLOCKED_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
-
-const unescapeToken = (token) => token.split('~1').join('/').split('~0').join('~')
-
-const pointerTokens = (pointer) => (pointer === '' ? [] : pointer.slice(1).split('/').map(unescapeToken))
 
 function replaceAt(root, tokens, replacement) {
   if (tokens.length === 0) return replacement

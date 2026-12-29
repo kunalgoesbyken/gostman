@@ -11,7 +11,7 @@ import { FORM_COLUMN, Notice, Panel, PanelBody, Toolbar } from "../ui/panel"
 import { NotesPanel } from "../request/NotesPanel"
 import { CommentsPanel } from "../comments/CommentsPanel"
 import { LastChangeLine } from "../git/LastChangeLine"
-import { TARGET_FOLDER, useCommentsStore, useOpenThreadCount } from "../../lib/comments/commentsSession"
+import { TARGET_FOLDER, useCommentsStore } from "../../lib/comments/commentsSession"
 import { SegmentedControl } from "../ui/segmented"
 import { OverflowTabsList, Tabs, TabsContent } from "../ui/tabs"
 import { AuthPanel } from "../auth/AuthPanel"
@@ -28,7 +28,7 @@ import { ENVIRONMENT_TEXT } from "../../lib/variables/environmentText"
 import { hasCollectionLists, holdsCollections, isCollectionFolder, ownsCollectionVariables } from "../../lib/variables/environmentScope"
 import { CONDITIONS_TEXT } from "../../lib/conditions/conditionsText"
 import { FOLDER_SETTINGS_TEXT as TEXT } from "../../lib/request/folderSettingsText"
-import { AUTH_INHERIT, AUTH_NONE, ROOT_SETTINGS_ID, hasActiveSettings, inheritedAuthLayer, normalizeScopeSettings, settingsTitle } from "../../lib/request/inheritance"
+import { AUTH_INHERIT, AUTH_NONE, ROOT_SETTINGS_ID, SETTINGS_AUTH_TAB, hasActiveSettings, inheritedAuthLayer, normalizeScopeSettings, settingsTitle } from "../../lib/request/inheritance"
 import { cancelSignIn, clearToken, discoverIssuer, obtainToken } from "../../lib/auth/oauth"
 import { OAUTH_TEXT } from "../../lib/auth/oauthText"
 import { parseRows, serializeRows } from "../../lib/request/rows"
@@ -38,9 +38,10 @@ import { failureState } from "../../lib/response/responseError"
 import { MAX_TIMEOUT_MS, MIN_TIMEOUT_MS, TIMEOUT_MS } from "../../lib/scripting/limits"
 import { environmentEntries, withEntries } from "../../lib/variables/variableScopes"
 import { environmentForFolder, useAppStore, variableTextFor } from "../../store/appStore"
+import { SECOND_MS } from "../../lib/time"
 
 const TAB_HEADERS = "headers"
-const TAB_AUTH = "auth"
+const TAB_AUTH = SETTINGS_AUTH_TAB
 const TAB_VARS = "vars"
 const TAB_PROTOBUF = "protobuf"
 const TAB_SCRIPT = "script"
@@ -164,9 +165,7 @@ function VarsTab({ folder, isCollection, rootNote, onChange }) {
   return <Panel><FolderVariables variables={folder.variables} onChange={(variables) => onChange({ variables })} /></Panel>
 }
 
-const MS_PER_SECOND = 1000
-
-const timeLimitOf = (text) => Math.min(Math.round(Number(text) * MS_PER_SECOND) || 0, MAX_TIMEOUT_MS)
+const timeLimitOf = (text) => Math.min(Math.round(Number(text) * SECOND_MS) || 0, MAX_TIMEOUT_MS)
 
 function TimeLimitField({ value, onChange }) {
   return (
@@ -174,10 +173,10 @@ function TimeLimitField({ value, onChange }) {
       <span className="max-sm:sr-only">{TEXT.timeLimit}</span>
       <Input
         type="number"
-        min={MIN_TIMEOUT_MS / MS_PER_SECOND}
-        max={MAX_TIMEOUT_MS / MS_PER_SECOND}
-        value={value ? value / MS_PER_SECOND : ""}
-        placeholder={String(TIMEOUT_MS / MS_PER_SECOND)}
+        min={MIN_TIMEOUT_MS / SECOND_MS}
+        max={MAX_TIMEOUT_MS / SECOND_MS}
+        value={value ? value / SECOND_MS : ""}
+        placeholder={String(TIMEOUT_MS / SECOND_MS)}
         aria-label={TEXT.timeLimit}
         onChange={(event) => onChange({ scriptTimeoutMs: timeLimitOf(event.target.value) })}
         className="w-20"
@@ -304,7 +303,7 @@ function tabNote(tab) {
 const SETTINGS_WINDOW = toolWindow("folder-settings")
 
 export function FolderSettings({ backend, onTestProxy, git, comments, scope, EditorComponent, onClose }) {
-  const [tab, setTab] = useState(TAB_HEADERS)
+  const [tab, setTab] = useState(scope.tab ?? TAB_HEADERS)
   const { source, folder, isCollection, ownsCollectionList, rootNote, parentSource, parentSourceType, title } = useScope(scope)
   const isRestricted = useAppStore((state) => state.isRestricted)
   const update = useAppStore((state) => state.updateScopeSettings)
@@ -313,7 +312,6 @@ export function FolderSettings({ backend, onTestProxy, git, comments, scope, Edi
   const note = tabNote(tab)
   const isSupported = useCommentsStore((state) => state.supported)
   const hasComments = isSupported && Boolean(comments) && Boolean(scope.folderId)
-  const openThreads = useOpenThreadCount(TARGET_FOLDER, scope.folderId)
 
   useEffect(() => {
     if (!source) onClose()

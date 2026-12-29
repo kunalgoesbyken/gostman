@@ -2,7 +2,7 @@
 
 Postman and Gostman are both API clients with a runner, scripts, mock servers and a command line. They differ in where your work lives: Postman keeps collections in cloud workspaces tied to an account, with Git as an option; Gostman keeps them on your computer as plain files, with Git as the way to share. This page lists the differences, including the ones that favour Postman, so you can decide which fits. To move a collection, see [Coming from Postman](coming-from-postman.md).
 
-Checked on 26 October 2026. Plans and limits change often, so read the current [Postman pricing](https://www.postman.com/pricing/) before you decide.
+Checked on 24 December 2026. Plans and limits change often, so read the current [Postman pricing](https://www.postman.com/pricing/) before you decide.
 
 ## Who each tool suits
 
@@ -21,7 +21,7 @@ Checked on 26 October 2026. Plans and limits change often, so read the current [
 | Collaboration and sync | Through Git, or an [encrypted link or file](sharing-and-docs.md). No live sync. | Shared workspaces. Team and Enterprise plans include unlimited users; role-based access control is basic on Team and advanced on Enterprise; audit logs are on Enterprise. |
 | Secrets | Secret variables in the system keychain, and HashiCorp Vault, AWS, Azure, Google Cloud, KeePassXC, 1Password and Bitwarden, all free. See [Secrets and network](secrets-and-network.md). | Local Vault on every plan, Shared Vault from Solo, vault integrations on Enterprise (Advanced Security add-on). |
 | Mock, load and scan | A local mock server, load test and secret scanner, in the app and the CLI. See [Running, load testing and scanning](runner-load-and-scan.md) and [Folders, mock server and capture](workspaces-and-mock.md). | Cloud-hosted mock servers for HTTP requests. Local performance testing on every plan; cloud performance testing is billed per virtual-user hour. Hosted monitors with monthly request quotas. |
-| AI and agents | Off by default, your own key. `gostman mcp` serves a workspace to coding agents with secret redaction and a host allowlist. See [AI features](ai.md) and [Use from a coding agent](agents.md). | Agent Mode and AI credits per plan (50 a month on Free). A Postman MCP server for AI agents. |
+| AI and agents | Off by default, your own key. `gostman mcp` serves a workspace to coding agents with secret redaction and a host allowlist. See [AI features](ai.md) and [Use from a coding agent](agents.md). | Agent Mode and AI credits per plan (100 a month on Free). A Postman MCP server for AI agents. |
 | Platforms | Windows, macOS, Linux, a web app and a CLI. | Windows, macOS, Linux, a web app, a VS Code extension (needs a Postman account) and a CLI. |
 | Licence and price | MIT licence. No paid tier. | Free and Solo include one user. Solo is $9 a month and Team is $19 per user a month, both billed annually. Enterprise is by quote. |
 

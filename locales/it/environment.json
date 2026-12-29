@@ -59,7 +59,6 @@
     "precedence": "Precedenza dalla più bassa alla più alta: Globali, Variabili di raccolta (prima condivise, poi quelle proprie della raccolta), Ambiente (prima quelle ereditate), Cartella, Richiesta, Sessione.",
     "secretNote": "I valori segreti sono conservati nel portachiavi di sistema o in un file cifrato su questo computer, mai nella cartella della raccolta né negli export.",
     "secretNoteWeb": "I valori segreti restano in questo browser e non vengono inclusi negli export.",
-    "confirmDelete": "Eliminare \"{{name}}\" e le sue variabili? L'operazione non può essere annullata.",
     "promptTitle": "Servono dei valori",
     "promptMessage": "Inserisci un valore per ogni variabile richiesta prima dell'invio della richiesta.",
     "promptRunMessage": "Inserisci un valore per ogni variabile richiesta. Questi valori vengono usati per ogni richiesta di questa esecuzione.",

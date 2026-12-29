@@ -9,41 +9,58 @@ import (
 	"github.com/kunalgoesbyken/gostman/secrets"
 )
 
-type secretsFile struct{}
+type secretSources struct {
+	process bool
+	file    map[string]string
+}
+
+func (s *secretSources) lookup(name string) (string, bool) {
+	if s.file == nil {
+		return os.LookupEnv(name)
+	}
+	if value, found := os.LookupEnv(name); found && value != "" {
+		return value, true
+	}
+	value, found := s.file[name]
+	return value, found
+}
+
+func (s *secretSources) use() {
+	if s.process || s.file != nil {
+		runner.UseResolver(secrets.NewResolver(secrets.Environment(s.lookup).Lookup()))
+	}
+}
+
+type secretsFile struct {
+	sources *secretSources
+}
 
 func (secretsFile) String() string {
 	return ""
 }
 
-func (secretsFile) Set(path string) error {
+func (f secretsFile) Set(path string) error {
 	values, err := readEnvFile(path)
 	if err != nil {
 		return err
 	}
-	useSecretEnvironment(func(name string) (string, bool) {
-		if value, found := os.LookupEnv(name); found && value != "" {
-			return value, true
-		}
-		value, found := values[name]
-		return value, found
-	})
+	f.sources.file = values
+	f.sources.use()
 	return nil
 }
 
-func useSecretEnvironment(lookup secrets.Environment) {
-	runner.UseResolver(secrets.NewResolver(lookup.Lookup()))
-}
-
 func secretFlags(flags *flag.FlagSet) {
+	sources := &secretSources{}
 	flags.BoolFunc("secrets", "", func(value string) error {
 		enabled, err := strconv.ParseBool(value)
 		if err != nil {
 			return err
 		}
 		if enabled {
-			useSecretEnvironment(os.LookupEnv)
+			sources.process = true
+			sources.use()
 		}
 		return nil
 	})
-	flags.Var(secretsFile{}, "secrets-env-file", "")
+	flags.Var(secretsFile{sources: sources}, "secrets-env-file", "")
 }

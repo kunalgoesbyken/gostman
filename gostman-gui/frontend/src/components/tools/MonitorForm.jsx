@@ -9,12 +9,12 @@ import { ROOT_ID, buildCollectionTree, listFolders } from "../../lib/tree/collec
 import { KIND_FLOW, KIND_FOLDER } from "../../lib/monitors/monitorRecord"
 import { INTERVALS, MAX_INTERVAL_MINUTES, MIN_INTERVAL_MINUTES } from "../../lib/monitors/monitorSession"
 import { MONITORS_TEXT as TEXT } from "../../lib/monitors/monitorsText"
+import { isWebAddress } from "../../lib/webAddress"
 import { DATA_ACCEPT, DATA_FILE_ERROR, readDataFile } from "../../lib/run/runData"
 import { useAppStore } from "../../store/appStore"
 
 const CUSTOM = "custom"
 const PATH_SEPARATOR = " / "
-const WEB_PROTOCOLS = new Set(["http:", "https:"])
 
 const targetValue = (draft) => `${draft.kind}:${draft.targetId}`
 
@@ -26,8 +26,6 @@ function targetOptions(folders, flows) {
     ...flows.map((flow) => ({ value: `${KIND_FLOW}:${flow.id}`, label: TEXT.form.targetFlow(flow.name) })),
   ]
 }
-
-const isWebAddress = (text) => URL.canParse(text) && WEB_PROTOCOLS.has(new URL(text).protocol)
 
 const isKnownInterval = (minutes) => minutes >= MIN_INTERVAL_MINUTES && minutes <= MAX_INTERVAL_MINUTES
 

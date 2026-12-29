@@ -21,10 +21,10 @@ The request bar sits above the request tabs.
 | --- | --- |
 | Request name | A text field that shows "Untitled request" until you name the request. |
 | Protocol | HTTP, GraphQL, gRPC, WebSocket, Server-Sent Events, Socket.IO, MQTT, SOAP, MCP, SignalR, TCP or UDP. Choosing one rewrites the request for it, for example the address scheme and the method. A "Detected" chip appears when the protocol changes because of what you typed or pasted rather than your choice. TCP and UDP can be chosen in the web app, which explains that only the desktop app sends them. |
-| HTTP method | Shown for HTTP, Server-Sent Events and SOAP: GET, POST, PUT, DELETE, PATCH, HEAD or OPTIONS. |
+| HTTP method | Shown for HTTP, Server-Sent Events and SOAP: GET, POST, PUT, DELETE, PATCH, HEAD, OPTIONS or QUERY. |
 | Request URL | Accepts `{{variables}}`. Pasting a curl command fills the request from it, see [Pasting curl commands](#pasting-curl-commands). Press Enter to send. |
 | Send | Sends the request. While a request is running the button becomes Cancel. |
-| Save | Saves the request. |
+| Save | Saves the request. A new request that still has the name New request is named from its method and path when you first save it, for example `GET /api/item/7`; a name you typed stays. |
 | Code | Opens the code generator. See [Code generation](#code-generation). |
 | Load test | Desktop app only, and not shown for gRPC and MCP requests. Opens the Load test dialog for this request. See [Load test](runner-load-and-scan.md#load-test). |
 
@@ -71,7 +71,7 @@ The bookmark button at the right end of the tab row opens the saved [examples](#
 
 Params and Headers use a table with a checkbox, a name and a value for each row. Clear the checkbox ("Send this row") to keep a row without sending it. The remove button deletes a row, and the empty row at the bottom adds a new one. Names and values accept `{{variables}}`.
 
-- The Params rows mirror the query string in the URL. Unchecked rows are kept in the table but not sent.
+- The Params rows mirror the query string in the URL. Unchecked rows are kept in the table but not sent. The query you typed in the URL is sent exactly as written, in the same order: a row replaces the parameter of the same name where it stands, and a row with a new name is added at the end. Parts that other tools read differently, such as `a=1;b=2`, are not changed.
 - Header names and values suggest as you type. Click a header name field, or start typing, and a list shows the usual request headers with the best match first: names that start with what you typed, then names that contain it, each group with the common ones on top. For a well-known header the value field suggests values too: media types for `Content-Type`, `Accept` values, `Cache-Control` directives, `Authorization` schemes (`Bearer `, `Basic `), `Accept-Encoding` and more. Use the arrow keys with Enter or Tab to pick one, and Esc to close the list; anything you type that is not in the list stays as you wrote it. The list also works in folder and collection headers, and typing `{{` in a value still lists your variables.
 
   ![The Headers table with "con" typed in the first row and a list of Content-Type, Content-Length, Connection and other matching header names under it](../screenshots/header-suggestions.webp)
@@ -134,7 +134,7 @@ Details:
 The Type list in the Auth tab holds these choices:
 
 - Inherit, which uses the auth of the folder or collection. See [Folder and collection settings](folder-settings.md).
-- No auth. A request set to No auth is sent without authentication. New requests start with No auth.
+- No auth. A request set to No auth is sent without authentication. New requests start with No auth, or with Inherit when the folder they are created in (or the collection) sets an auth; see [Folder settings](folder-settings.md).
 - Basic: Username and Password.
 - Bearer token: Token.
 - API key: Key, Value and Add to (Header or Query params).
@@ -149,6 +149,8 @@ The Type list in the Auth tab holds these choices:
 - JWT Bearer: Gostman signs a token from Payload (JSON) for every request. HS256, HS384 and HS512 use a Secret, plain or Base64; the RS, PS and ES algorithms use a Private key, as PEM (PKCS#8, PKCS#1 or SEC1) or as a JSON Web Key with the private part (`kty` RSA or EC). An EC key needs `x`, `y` and `d`, and `x` and `y` must be the public half of `d`; a key whose public part is missing or does not match is refused with a message. A `kid` in the JWK is added to the token header. Extra header fields such as `kid` are optional. **Expires after** (seconds, or a duration such as `15m`) adds `iat` and `exp` to the payload unless the payload already sets them. Add to puts the token in the Authorization header after Header prefix (default `Bearer`) or in a query parameter (default `token`). A payload that is not a JSON object stops the send with a message.
 - ASAP (Atlassian): Issuer, Audience, Key ID and Private key are required; Subject, Additional claims and Expires after (default `1h`) are optional. Each request gets a new token with `iat`, `exp` and `jti`, sent as a Bearer token.
 - Hawk: Hawk Auth ID and Hawk Auth Key, with the Algorithm `sha256` or `sha1`. Payload hash set to Include adds a hash of the body. Extra data, App ID and Delegation are optional; Nonce and Timestamp are generated when empty.
+
+A signing method (AWS Signature V4, OAuth 1.0, Akamai EdgeGrid, Hawk) that has some of its required fields filled in and others empty stops the request before it is sent and names the empty fields, so it is never sent unsigned without a word. With every field empty, the request is sent as it is. OAuth 1.0 also stops with the reason when it cannot sign, for example with a private key that is not an RSA key.
 
 JWT Bearer and ASAP also apply to WebSocket and gRPC connections, because they do not depend on the body.
 
@@ -167,6 +169,8 @@ The code snippets of cURL (`--negotiate -u :`) and PowerShell (`-UseDefaultCrede
 
 ![The Auth tab set to JWT Bearer with HS256, a masked secret, a JSON payload that uses {{user_id}} and {{$timestamp}}, a kid header field and the Authorization header placement](../screenshots/auth-jwt.webp)
 
+A password, token or secret that you type into a request that is not saved is not written to the open-tabs record, so it is gone after you reload the page or restart the app. The Auth tab then says that it was not kept; save the request to keep it (a saved request keeps its secrets, and a value you pasted into a saved request but did not save comes back as the saved one).
+
 Password, token and secret fields accept `{{variables}}` like other fields, with the same suggestions and colours. A value made only of placeholders, such as `{{token}}`, stays readable; a value with typed text in it is masked, and the eye button shows it. Auth overrides a header or parameter of the same name.
 
 OAuth 2.0 has these fields:
@@ -179,15 +183,32 @@ OAuth 2.0 has these fields:
 - Username and Password, for the Password grant only.
 - Send credentials in: Basic auth header or Request body, for every grant except Implicit.
 - Use PKCE, for Authorization code only.
+- Resource: the address of the API the token is for ([RFC 8707](https://www.rfc-editor.org/rfc/rfc8707)). It goes on the authorization request and on every request to the token endpoint.
+- Extra parameters: rows of name, value and **Send in** for the values a provider asks for besides the standard ones, such as `audience` on Auth0, Azure AD, Okta or Keycloak. **Add audience** adds a row with that name. See below.
 - Header prefix.
 - Send the ID token instead of the access token: sends the OpenID Connect ID token the provider returned, for APIs that expect it. The provider returns one when the scope includes `openid`.
 - Access token, or ID token when the option above is on.
+
+Each extra parameter row has a name, a value and a place to send it in. The value accepts `{{variables}}` like the other fields, a row can be switched off with its checkbox, and an empty value is sent as an empty value.
+
+| Send in | What it does |
+| --- | --- |
+| Authorization URL | A query parameter of the sign-in address. For Authorization code and Implicit. A new row starts here for those grants. |
+| Token request body | A field of the form body of the request that asks for a token: client credentials, password, the code exchange, the device authorization request and its polling. A new row starts here for the other grants. |
+| Token request header | A header on every request to the token endpoint, including renewals. |
+| Refresh request body | A field of the form body of the request that renews a token with a refresh token. |
+
+A row for a request the grant never makes is ignored. Each parameter name may appear once in a request (RFC 6749 sections 3.1 and 3.2), so a row whose name Gostman already sends in the same request, such as `state`, `redirect_uri`, `code_challenge`, `client_id` in the body, `grant_type`, or `scope` and `resource` when their own fields are filled in, is refused with a message before anything is sent. Remove the row, or clear the matching field. Two rows with the same name are refused too, except `resource`, which RFC 8707 allows to repeat. A name written as a variable is compared after it is filled in, and a parameter typed into the Authorization URL counts too. A header row cannot replace `Accept`, `Content-Type` or the `Authorization` header that carries the client credentials, and a header name or value with a line break or other control character is refused. Two requests that differ in an extra parameter keep separate tokens, so two requests with different audiences never share one.
+
+A row whose name looks like a credential, such as `client_secret` or `api_key`, is treated like a secret header: the secret scan flags a typed value, exports and shares replace or warn about it, and agents never see it. Put it in a secret variable and use `{{name}}`.
 
 Get token requests a token and Clear token removes it. The panel shows whether a token exists and when it expires. For Authorization code and Implicit, the panel waits for you to finish signing in in your browser, and Cancel stops the wait. In the web version the sign-in opens in a pop-up; if you close it before you finish, choose Cancel. For Device code, the panel shows a code and a link to the provider's sign-in page; open it on any device, enter the code, and the token arrives when you finish. Cancel stops the wait. For the callback address to register with your provider, see [Scripts and checks](scripting-and-settings.md#oauth-20-callback).
 
 The Implicit grant (`response_type=token`) takes the access token straight from the sign-in answer, so it has no token URL, client secret, PKCE or refresh token. Gostman checks that the answer carries the `state` it sent, keeps the token until the `expires_in` the provider reported (no expiry is shown when it reports none), and asks you to choose Get token again after that. The provider returns the token in the part of the address after `#`, which a browser never sends to a server: the desktop app opens its sign-in page in your browser, and a small page on `localhost` reads that part and hands it to the app; the web version reads it in the pop-up. Register the same Callback URL as for Authorization code. OAuth 2.1 drops this grant, so use Authorization code with PKCE when the provider offers it.
 
-A token belongs to the environment that was active when it was fetched or typed in. After you switch environments it is not sent: the panel says so, a client credentials or password token is fetched again for the new environment, and the other grants ask you to choose Get token. Tokens saved by an earlier version of Gostman have no environment, so they are treated the same way once.
+A token belongs to the environment that was active when it was fetched or typed in. After you switch to another environment, it is not sent: the panel says so, a client credentials or password token is fetched again for the new environment, and the other grants ask you to choose Get token. The default environment keeps the same identity when you reload or restart, so its tokens stay. A token saved by an earlier version, which gave the unsaved default environment a new identity at every start, needs one more sign-in.
+
+A token is renewed before it is sent when it has expired, using the refresh token when there is one. When a server still answers `401` to a token that looked valid (revoked early, or a provider that reports no expiry), Gostman asks for a new token once and sends the request again, in the app, in the Runner and in `gostman run`. Requests that change data (`POST`, `PATCH`, GraphQL) are sent again only when the `401` carries a `WWW-Authenticate` header, which is how a server says it refused the request for its credentials; `GET`, `HEAD`, `OPTIONS`, `QUERY`, `PUT` and `DELETE` are sent again either way. A second `401` is shown as it is, and requests that run together share one renewal, so a refresh token that works only once is not used twice. When the provider refuses to renew, the response says the sign-in has ended and the **Open Auth** button goes to the place where Get token is.
 
 ### AWS profiles
 
@@ -295,7 +316,15 @@ The response panel sits below the request. Drag its top edge to resize it and do
 
 ![A PNG image response shown in the Body tab of the response panel](../screenshots/response-image.webp)
 
-Before the first send the panel reads "No response yet". While a request runs it shows placeholder lines.
+Before the first send the panel reads "No response yet". While a request runs it shows placeholder lines until the server answers.
+
+### A response that arrives slowly or stops halfway
+
+As soon as the server sends its status and headers, the panel shows them with the part of the body that has arrived, and a line above the body says how much has come in so far. Text keeps appearing as it arrives, so an event stream, a stream of JSON lines or a slow download can be read while it runs. **Cancel** stops the request and keeps everything that arrived: the status, the headers, the cookies and the text so far. Only the first 1 MB of text is shown while the response is still arriving; the full body replaces it when the response ends.
+
+When the body does not arrive in full, because the server closed the connection, the request timed out or you pressed Cancel, the response keeps the status, the headers, the cookies and the bytes received, and says what happened, for example "The server answered 502, then the connection closed after 28 of 1000 bytes." The panel marks it **Incomplete** and offers **Try again**. Only a request whose server never sent a status line shows an error title such as **Request timed out**.
+
+An incomplete response counts as a failed request, whatever its status: a run, a flow, a monitor, `gostman send` (exit code 1) and the MCP `send_request` tool report it as failed, with the same sentence. Checks still run on what arrived, so a check can read the status, the headers or the part of the body that came in. Extract rules and post-response scripts do not run, because values read from a cut body can be wrong. For the same reason, a script that calls `sendRequest` gets an error instead of a cut answer. An incomplete response cannot be saved as an example, and the history of the request lists it as cut off.
 
 ### Summary and toolbar
 
@@ -316,11 +345,11 @@ Responses are limited to 50 MB in the desktop app, the CLI and the [local relay]
 
 ### Earlier responses and comparing
 
-Gostman keeps the responses of each request in its [history](#history), so they are still there after a restart: the status, headers, cookies, body and timing of the last 10 sends of each request by default, with the request as it was sent. A request opened with no response of its own shows its latest kept response, and selecting a call in History or **Show response** in the Calls tab shows that call's response. The desktop app keeps them in its data folder, never in a workspace folder, and the web app in the browser's storage. In **Preferences > Requests**, turn **Keep responses in history** off, change **Responses kept per request** (1 to 100), or change **Largest body kept** (1 to 50 MB; a larger response keeps its status, headers and timing without the body). Older responses are deleted while their calls stay in History, a deleted History entry takes its responses with it, and **Clear history** deletes them all. With **Keep responses in history** off, nothing new is kept, including from the CLI and agents.
+Gostman keeps the responses of each request in its [history](#history), so they are still there after a restart: the status, headers, cookies, body and timing of the last 10 sends of each request by default, with the request as it was sent. A request opened with no response of its own shows its latest kept response, and selecting a call in History or **Show response** in the Calls tab shows that call's response. The desktop app keeps them in its data folder, never in a workspace folder, and the web app in the browser's storage. In **Preferences > Requests**, turn **Keep responses in history** off, change **Responses kept per request** (1 to 100), or change **Largest body kept** (1 to 50 MB; a larger response keeps its status, headers and timing without the body). Older responses are deleted while their calls stay in History, and so are the oldest ones once all kept responses together pass 128 MB, a deleted History entry takes its responses with it, and **Clear history** deletes them all. With **Keep responses in history** off, nothing new is kept, including from the CLI and agents.
 
 1. Select **Earlier responses** in the toolbar and pick one. The list shows the time (with the date for an earlier day), the host and the start of the query string of the address that send used, the status, the duration, the size and, for a response sent by the CLI or an agent, its source. The host and query are what tell two sends of the same request apart when only a parameter or the environment changed.
 2. The panel shows that response with its headers, cookies and timeline, under the notice "Showing the response from" and its time. Download body, Save as example and Add checks from this response are hidden while it is shown. The request editor above switches to the request from that send: its method, address, parameters, headers, body, authentication and variables, as you wrote them, so `{{server}}` stays `{{server}}`. The **Request** tab shows the same request with every variable resolved. The name, scripts, checks and saved position of the tab stay as they are. Your own edits are set aside, not lost: going back to the latest response puts them back, and the tab is not marked unsaved just because you are looking at an earlier send. **Open the request as it was sent** opens a copy of that request in a new tab instead.
-3. Select **Compare with the latest** to open the two side by side. **Body** compares the bodies, with JSON formatted first so that only real changes stand out; **Headers** compares the headers sorted by name; **Request sent** compares the two requests: address, environment, authentication, parameters, headers and body.
+3. Select **Compare with the latest** to open the two side by side. The same action is **Compare with the previous response** in the **Earlier responses** list (and in the command palette) when the newest response is shown, so two responses are one click apart, and it still works after a restart because it reads the kept responses. **Body** compares the bodies, with JSON formatted first so that only real changes stand out; **Headers** compares the headers sorted by name; **Request sent** compares the two requests: address, environment, authentication, parameters, headers and body.
 4. Select **Back to the latest**, or **Latest response** in the list, to return to the newest response and your own edits. If you edit the earlier request first, your edits stay in the editor. To keep working from the earlier request, edit it, send it or save it: sending or saving makes it the request in the editor.
 5. **Delete this response** removes the response shown; **Clear this request's history** removes the request from History with its calls and responses, and can be undone from the notice.
 6. **Export as HAR**, at the end of the same list, saves the responses of this tab as a HAR 1.2 file. Each entry holds the request that was sent: its method, the address with its query string, the headers, and the body (`postData`, with the fields and file names of a multipart body, never the file contents). `Authorization`, `Cookie`, `Proxy-Authorization` and `Set-Cookie` values and secret values show as `***`. Responses that failed without an answer are left out.
@@ -347,6 +376,14 @@ Gostman keeps the responses of each request in its [history](#history), so they 
 | Visualize | A script called `visualize()` | See [Visualize](#visualize). |
 | Calls | A response is shown, or the request has calls | The summary, chart, filters and list of every send of the request, with a count. Always the last tab. See [Calls](#calls). |
 
+### Hints under the tabs
+
+A note with a button appears above the body when the answer points to its likely cause. It is shown only for these answers:
+
+- **401.** The server refused the request for lack of valid credentials. The note quotes the `WWW-Authenticate` header when there is one, and **Open Auth** goes to the Auth tab, or to the Auth settings of the folder the request inherits from. When an OAuth 2.0 token had just been renewed, it says the server refused the new token too.
+- **415.** The server does not accept the content type the request sent. The note names the `Content-Type` that was sent (or says there was none), adds what the server accepts when it names that in `Accept-Post`, `Accept-Patch` or `Accept`, and **Open Body** goes to the Body tab.
+- **A redirect to a sign-in page.** The request was redirected to an address such as `/login` or `/signin`, or to a page with a password field, and the answer is that page. **Open Auth** goes to the Auth tab and **Show redirects** to the Timeline tab. A request that itself asks for a sign-in address gets no note.
+
 ### Body views
 
 The Body tab chooses a view from the response body and its `Content-Type`.
@@ -354,6 +391,7 @@ The Body tab chooses a view from the response body and its `Content-Type`.
 | Response | Views |
 | --- | --- |
 | JSON | Pretty, Raw and Hex, plus Table when the body holds a list of objects |
+| JSON Lines | The same views as JSON, with the lines shown as a list. See [JSON Lines](#json-lines) |
 | XML | Pretty (indented), Raw and Hex |
 | HTML | Raw, Preview and Hex |
 | Other text | Raw and Hex |
@@ -362,6 +400,8 @@ The Body tab chooses a view from the response body and its `Content-Type`.
 | No body | "Empty response body" with the status. |
 
 - A body that is a valid JSON object or array is shown as JSON, with the JSONPath filter, whatever the `Content-Type` says: servers often label JSON as `text/html`, `text/plain` or `application/octet-stream`, or send no type at all. A byte order mark or blank lines before the JSON do not matter, and that holds in scripts (`pm.response.json()` too) and in the response text sent to an AI provider. A bare value such as `123`, `"abc"` or `true`, a page that only contains JSON-looking text, and a body above 500,000 characters keep what the `Content-Type` says (a large body labelled as JSON still offers **Format anyway**), and an image, PDF, audio or video type and a binary body are never shown as JSON.
+- A text response in another character set, such as Shift_JIS, windows-1252 or GBK, is shown as text when its `Content-Type` names the set (`charset=`) and the set is one Gostman knows. A body that is not text in that set, a set Gostman does not know and a response without a `charset` stay binary.
+- In a window shorter than 700 px the JSONPath filter row is folded away to leave the body more room. A **Filter with JSONPath** button in the response toolbar shows it, and it stays visible while a filter is set. The splitter between the request and the response can be dragged until the request holds about 7.5 rem, and a response panel you have not resized takes at least about 18 rem when the window is short. In a window shorter than 560 px that is wide enough, the two panes sit side by side, as with **Preferences > Response panel > Right**.
 - **View as** next to the Body view switch overrides the detected type with JSON, XML, HTML or Text for the response on screen, for example to read a mislabelled XML body as XML or to see a JSON body as plain text. If the body cannot be read as the chosen type, a notice says so and the body stays plain text. The choice applies to that response only; the next response is detected again. It is not offered for binary bodies, images, PDFs, audio, video or an empty body.
 - Hex lists the body as offset, sixteen bytes in hexadecimal and the same bytes as text, with `.` for bytes that are not printable. Only the rows on screen are drawn, so a body of many megabytes scrolls smoothly.
 - MessagePack and CBOR decode the bytes to JSON text, which you can search and copy like Raw. Binary strings show as `{"$binary": "<base64>"}`, MessagePack extension values as `{"$extension": type, "data": "<base64>"}`, CBOR tags other than dates and big numbers as `{"$tag": n, "value": ...}`, and integers beyond 2^53 as strings. Decoding runs in a background worker and is stopped after 5 seconds. A body over 16 MB is not decoded, nesting deeper than 64 levels and lengths larger than the data are refused, and a `Content-Type` that names MessagePack or CBOR opens the decoded view first only for bodies up to 256 KB; for larger ones, choose the view yourself. A body that is not valid shows the reason.
@@ -369,6 +409,16 @@ The Body tab chooses a view from the response body and its `Content-Type`.
 - Table shows a list of objects as rows and columns. See [Table view](#table-view).
 - The HTML preview runs in a sandboxed frame without scripts, forms or navigation. Images, styles and fonts from other addresses are blocked, so a page cannot reveal your IP address or make the desktop app reach devices on your network; images and fonts written into the page as `data:` addresses still show. **Load remote content** in the notice above the preview loads them for that response only, and **Block again** switches them off. The next response starts blocked again.
 - A body over 500,000 characters is shown whole as plain text, without the tree or colours, so the window stays responsive. Only the lines on screen are drawn, and long lines are wrapped to the width of the panel. For JSON, **Format anyway** in the notice above the body pretty-prints it in the background and then offers Pretty and Raw; the rest of the app keeps working while it formats. Table is offered for a large JSON list too, as soon as the background reading finds it.
+
+### JSON Lines
+
+A body with one JSON value on each line (NDJSON, JSON Lines, `application/json-seq`) is shown as a list, so Pretty, Table, the JSONPath filter and **Format anyway** work on it. Pretty shows the lines as the items of one list, and Raw shows the body as received.
+
+- The type is taken from the `Content-Type`: `application/x-ndjson`, `application/ndjson`, `application/jsonl`, `application/x-jsonl`, `application/jsonlines`, `application/x-jsonlines`, `application/json-seq`, `application/stream+json`, or a type that ends in one of these after a plus sign. A body with a single line of that type is a list of one.
+- For any other type, such as `text/plain`, a body counts as JSON Lines only when it has at least two lines, every line except the last one is a JSON object, and the last one starts like an object. Ordinary text is left alone, and so is a body that is one JSON document.
+- Empty lines are ignored, and `\r\n` line ends work. A line that is not valid JSON, for example one cut off at the end, is left out of Pretty and Table, and a notice names the first such line. Raw still shows every line. If most lines are not valid JSON, the body is shown as text.
+- The JSONPath filter works on the list, for example `$[?(@.level=='error')]` keeps the lines whose `level` is `error`.
+- Scripts and checks still read the body of a JSON Lines response as text.
 
 ### Table view
 
@@ -468,7 +518,7 @@ The History tab at the top of the sidebar keeps what you sent. The switch under 
 
 ### Journal
 
-The journal lists every send on its own row, newest first. Each row has two lines: the time of the send, to the second, the method and the name of the request (its address when it has no name of its own), then the status, with the reason when the send got no response, the duration and the size. A heading above each day stays in view while you scroll and gives the date, with Today or Yesterday where it applies, and the number of calls of that day, for example "Today · Fri 14 Nov".
+The journal lists every send on its own row, newest first. Each row has two lines: the time of the send, to the second, and the address that was sent, then the method, the status, with the reason when the send got no response, the duration, the size and, when the request has a name of its own, that name. Two sends from one tab to different addresses therefore never look alike. A long address is shortened in the middle so that its end stays visible, and the tooltip and screen readers get the whole address and the name. A heading above each day stays in view while you scroll and gives the date, with Today or Yesterday where it applies, and the number of calls of that day, for example "Today · Fri 14 Nov".
 
 - Click a row to open its request as a tab.
 - Search, the date range, the status filter and the folder and tag filters apply to the calls, so `404` finds the calls that got one. While one of them is on, the journal says how many calls match, for example "12 of 24 calls".
@@ -488,7 +538,8 @@ Every row, in both views, has one actions button (**…**), dimmed until you hov
 
 - Delete takes effect at once, and a notice offers **Undo** for a few seconds. In By request it deletes the entry with all its calls ("Deleted 1 entry"); in the Journal it deletes only that call ("Deleted 1 call"), and the request goes when its last call does. The Delete key on a focused row does the same, once per press (holding it does not repeat), and focus moves to the row that takes its place (the one above when the last row went). Deleting again while the notice shows adds to it ("Deleted 3 calls"), and **Undo**, or Ctrl+Z (Cmd+Z on macOS) with the focus in the list, brings back everything it counts, each in its place by time.
 - **Clear history** asks first and says how many requests and calls it deletes.
-- The app keeps 50 requests and 500 calls per request by default. Change both under **Requests** in [Preferences](preferences-and-shortcuts.md#preferences); the oldest request or call is dropped first.
+- The app keeps 1000 requests and 500 calls per request by default. Change both under **Requests** in [Preferences](preferences-and-shortcuts.md#preferences); the oldest request or call is dropped first. History also stops at 3 MB of stored entries, which only a request with a very large body can reach. Nothing is removed when you open the app: a history that is longer than the limit stays until the next send.
+- Under the list, a line says how many requests are kept out of how many fit. When the list is full, by count or by size, the line says so. When it is full by count and the limit is below 10,000, a **Change the limit** button opens Preferences; it is not shown when the size is what is full, because a higher count would not help.
 
 ### Calls
 

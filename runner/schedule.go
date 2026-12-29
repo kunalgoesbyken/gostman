@@ -4,9 +4,15 @@ import (
 	"context"
 	"sync"
 	"sync/atomic"
+	"time"
 
 	"github.com/kunalgoesbyken/gostman/runner/sandbox"
 	"github.com/kunalgoesbyken/gostman/wait"
+)
+
+const (
+	MaxRetries = 10
+	retryPause = 500 * time.Millisecond
 )
 
 type unit struct {
@@ -79,6 +85,24 @@ func (c *schedule) record(position int, result Result) {
 	c.observe(result)
 }
 
+func (c *schedule) send(ctx context.Context, worker *session, request Request) Result {
+	folder := c.planned.folderNames[request.FolderID]
+	result := worker.attempt(ctx, request, folder, c.options.Capture)
+	tries := 1
+	for tries <= c.options.Retry && result.retryable() && wait.For(ctx, retryPause*time.Duration(tries)) {
+		result = worker.attempt(ctx, request, folder, c.options.Capture)
+		tries++
+	}
+	if tries > 1 {
+		result.Tries = tries
+	}
+	return result
+}
+
+func (r Result) retryable() bool {
+	return r.Failed && !r.IsSkipped() && r.flow.Action == "" && len(r.Unresolved) == 0
+}
+
 func (c *schedule) work(ctx context.Context, worker *session, queue <-chan int) {
 	repeats := worker.scripts.Limits().FlowSteps
 	for position := range queue {
@@ -90,7 +114,7 @@ func (c *schedule) work(ctx context.Context, worker *session, queue <-chan int) 
 		progress := newProgress(len(current.indexes))
 		for cursor := 0; cursor < len(current.indexes); {
 			request := c.planned.requests[current.indexes[cursor]]
-			result := worker.attempt(ctx, request, c.planned.folderNames[request.FolderID], c.options.Capture)
+			result := c.send(ctx, worker, request)
 			worker.common.publish(worker.scoped(request).plain())
 			c.number(&result, current)
 			sent++

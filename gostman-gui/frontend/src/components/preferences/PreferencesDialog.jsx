@@ -8,6 +8,7 @@ import { Dialog, DialogFooter, DialogHeader, DialogTitle } from "../ui/dialog"
 import { CONTROL_BASE, CONTROL_SIZES, Input } from "../ui/input"
 import { GHOST_AT_EDGE, ResizablePane, SPLIT_LIST, SPLIT_PANES } from "../ui/panel"
 import { EDGE_END } from "../../hooks/usePaneResize"
+import { useStateFor } from "../../hooks/useStateFor"
 import { PREFERENCES_PANE } from "../../lib/shell/layout"
 import { INTERFACE_MODES } from "../../lib/appearance/interfaceModes"
 import { Select } from "../ui/select"
@@ -23,7 +24,9 @@ import { RichText } from "../ui/richText"
 import { useAppStore } from "../../store/appStore"
 import { awaitsRestart, useWindowFrame } from "../../hooks/useWindowFrame"
 import { isFontInstalled, sortedFamilies } from "../../lib/appearance/fonts"
+import { formatBytes } from "../../lib/byteSize"
 import { formatNumber, formatPercent } from "../../lib/i18n/format"
+import { HISTORY_BYTES, KEPT_BODY_BYTES } from "../../lib/response/historyBudget"
 import { SYSTEM_LANGUAGE, languageChoices, languageName, resolveLanguage } from "../../lib/i18n/languages"
 import { switchLanguage } from "../../lib/i18n/switchLanguage"
 import { openExternal } from "../../lib/about"
@@ -47,10 +50,8 @@ const SECTION_KEYS = { selector: "[role=tab]", orientation: ORIENTATION.both, ac
 
 function FontRow({ label, hint, name, isCode, suggestions, preferences }) {
   const saved = preferences[name]
-  const [draft, setDraft] = useState(saved)
+  const [draft, setDraft] = useStateFor([saved], saved)
   const isMissing = saved !== "" && !isFontInstalled(saved)
-
-  useEffect(() => setDraft(saved), [saved])
 
   const change = (event) => {
     setDraft(event.target.value)
@@ -100,10 +101,8 @@ const digitsOnly = (text) => {
 const NUMBER_FIELD = "flex w-36 items-center gap-1.5 focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-ring focus-within:[outline-style:solid]"
 
 function NumberRow({ label, hint, suffix, range, value, disabled = false, onCommit }) {
-  const [draft, setDraft] = useState(String(value))
+  const [draft, setDraft] = useStateFor([value], String(value))
   const isValid = draft !== "" && isWithin(range, Number(draft))
-
-  useEffect(() => setDraft(String(value)), [value])
 
   const change = (event) => {
     const digits = digitsOnly(event.target.value)
@@ -242,7 +241,7 @@ function RequestsSection({ preferences }) {
       <NoTimeoutToggle checked={preferences.noRequestTimeout} onChange={(noRequestTimeout) => updatePreferences({ noRequestTimeout })} />
       <NumberRow
         label={fields.historyEntries}
-        hint={PREFERENCES_TEXT.historyEntriesHint}
+        hint={PREFERENCES_TEXT.historyEntriesHint(formatBytes(HISTORY_BYTES))}
         suffix={PREFERENCES_TEXT.requests}
         range={HISTORY_ENTRIES}
         value={preferences.historyEntries}
@@ -261,7 +260,7 @@ function RequestsSection({ preferences }) {
         <>
           <NumberRow
             label={fields.keptResponses}
-            hint={PREFERENCES_TEXT.keptResponsesHint}
+            hint={PREFERENCES_TEXT.keptResponsesHint(formatBytes(KEPT_BODY_BYTES))}
             suffix={PREFERENCES_TEXT.responses}
             range={KEPT_RESPONSES}
             value={preferences.keptResponses}
@@ -277,6 +276,7 @@ function RequestsSection({ preferences }) {
           />
         </>
       )}
+      <FlagRow label={fields.autoSave} name="autoSave" preferences={preferences} />
       <FlagRow label={fields.confirmCloseTab} name="confirmCloseTab" preferences={preferences} />
     </>
   )

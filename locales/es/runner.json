@@ -85,6 +85,14 @@
     "coverageResponses": "{{covered}} de {{total}} respuestas documentadas ({{percent}} %)",
     "coverageNotCalled": "no llamada",
     "coverageMissing": "sin respuesta: {{codes}}",
-    "coverageUndocumented": "estado no documentado: {{codes}}"
+    "coverageUndocumented": "estado no documentado: {{codes}}",
+    "flow": {
+      "endless": "El script de “{{name}}” siguió continuando la ejecución con “{{target}}”, así que la ejecución se detuvo. Solicitudes enviadas: {{sent}}. Solicitudes previstas: {{planned}}. Una ejecución puede enviar como máximo {{limit}} más de las previstas. El bucle necesita una forma de terminar, por ejemplo un número máximo de reintentos.",
+      "notParallel": "El script pidió continuar con “{{target}}”, pero las solicitudes se ejecutan en paralelo y no se puede cambiar el orden.",
+      "unknown": "El script pidió continuar con “{{target}}”, pero ninguna solicitud de esta ejecución tiene ese nombre.",
+      "skippedJump": "No se ejecutó porque un script de “{{name}}” continuó la ejecución con “{{target}}”.",
+      "skippedStop": "No se ejecutó porque un script de “{{name}}” detuvo la ejecución.",
+      "skippedEnd": "No se ejecutó porque un script de “{{name}}” terminó la iteración {{iteration}}."
+    }
   }
 }

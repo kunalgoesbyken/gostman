@@ -1,9 +1,8 @@
 import { parseInline } from './inline'
-import { CODE_BLOCK, HEADING, LIST, PARAGRAPH, QUOTE, RULE, TABLE } from './nodes'
+import { CODE_BLOCK, HEADING, LIST, MAX_HEADING, PARAGRAPH, QUOTE, RULE, TABLE } from './nodes'
 
 const MAX_BLOCK_DEPTH = 8
 const MAX_INDENT = 3
-const MAX_HEADING = 6
 const MAX_NUMBER_DIGITS = 9
 const FENCE_MARKS = ['`', '~']
 const MIN_FENCE = 3
