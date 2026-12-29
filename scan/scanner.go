@@ -154,6 +154,8 @@ func (s *scanner) settings(at site, settings workspace.Settings) {
 	s.rows(at, "header", settings.Headers)
 	s.auth(at, settings.Auth)
 	s.scripts(at, settings.PreScript, settings.PostScript)
+	s.examine(at, "description", settings.Description, nil)
+	s.examine(at, "notes", settings.Notes, nil)
 }
 
 func (s *scanner) examples(at site, raw string) {

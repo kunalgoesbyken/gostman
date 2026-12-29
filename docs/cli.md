@@ -345,7 +345,7 @@ gostman load --concurrency 50 --requests 5000 GET https://example.com/health
 
 ## Secret scanner
 
-`gostman scan <workspace | export.json>` looks for credentials typed into requests, environments, scripts and saved examples: well-known token formats (AWS, GitHub, Slack, Stripe, Google, private keys, JWTs), random-looking values in fields named like a credential, and literal passwords or tokens in auth settings. Values written as `{{variables}}` and placeholders are ignored.
+`gostman scan <workspace | export.json>` looks for credentials typed into requests, folders, collections, environments, scripts, descriptions, notes and saved examples: well-known token formats (AWS, GitHub, Slack, Stripe, Google, private keys, JWTs), random-looking values in fields named like a credential, and literal passwords or tokens in auth settings. Values written as `{{variables}}` and placeholders are ignored.
 
 ```bash
 gostman scan orders-api --fail-on high

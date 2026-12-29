@@ -121,6 +121,8 @@ func (s *scanner) request(at site, request workspace.Request) {
 	s.structured(at, socketMessages, request.SocketMessages)
 	s.variables(at, "request variable", request.Vars)
 	s.scripts(at, request.PreScript, request.PostScript)
+	s.examine(at, "description", request.Description, nil)
+	s.examine(at, "notes", request.Notes, nil)
 	s.auth(at, request.Auth)
 	if !s.options.SkipExamples {
 		s.examples(at, request.Examples)

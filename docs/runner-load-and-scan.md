@@ -156,7 +156,7 @@ The Scan for secrets dialog looks through your collection for credentials that w
 
 ![The Scan for secrets dialog with one medium finding: a JSON Web Token in the token variable of the Local environment, shown only as eyJh****](../screenshots/scan.webp)
 
-It looks for well-known token formats, random-looking values in credential fields and passwords typed into auth settings. Values written as `{{variables}}` are not reported. Nothing leaves the window except the check itself, and only a few characters of a value are ever shown.
+It looks for well-known token formats, random-looking values in credential fields and passwords typed into auth settings. Request, folder and collection descriptions and notes are checked for well-known token formats and private key blocks. Values written as `{{variables}}` are not reported. Nothing leaves the window except the check itself, and only a few characters of a value are ever shown.
 
 The scanner is a heuristic. A clean result is not proof that nothing is exposed; see [Secret scanner](cli.md#secret-scanner) for what it can miss.
 
