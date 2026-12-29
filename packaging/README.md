@@ -9,4 +9,18 @@
 
 The Homebrew and Scoop files used to be copied into this folder. The copies were never bumped, so they were removed: the tap and the bucket are the only source for those two.
 
-If the `packages` job fails, the release run turns red and its summary says what to do, while the release and the container images stay published. Fix the cause and run `scripts/update-package-repos.sh <version> <tap clone> <bucket clone>` by hand.
+If the `packages` job fails, the release run turns red and its summary says what to do, while the release and the container images stay published. Fix the cause and run `scripts/update-package-repos.sh <version> <tap clone> <bucket clone> <SHA256SUMS file>` by hand, with the `SHA256SUMS` of that release; the hashes come from it and the script stops when one is missing.
+
+## Release files and the signing key
+
+`release-assets.txt` is the list of every file a release holds. The `release` job uploads the release as a draft and publishes it only when the draft holds exactly these files, so a published release is a complete one. The desktop updater (`gostman-gui/internal/updates/plan.go`), the install scripts, `scripts/update-package-repos.sh`, the winget and MCP files and the download buttons name some of them; CI (`.github/scripts/release-assets-check.sh`) fails when one of those names is not in the list. A new release file is added to the list in the same change that produces it.
+
+`gostman-gui/release-key.pub` holds the public key that every installed app, `scripts/install.sh`, `scripts/install.ps1` and `action.yml` trust; the private key is the repository secret `RELEASE_SIGNING_KEY`. Keep an offline copy of the private key: losing it ends automatic updates the same way a leak does. Today the file holds one key, one base64 line, and the apps read exactly one line. The release job accepts a secret that matches any line of the file, and CI compares the installers with the first line, so the file may later hold one key per line with the signing key first.
+
+A key cannot be replaced yet for apps that are already installed: they reject releases signed with another key and their users must install by hand. Rotation therefore starts with a change that is not made: the apps (`parseKey` and `verifySigned` in `gostman-gui/internal/updates/signature.go`, and the install code that passes the key around) must accept every line of `release-key.pub`. After a release with that change has reached the installed apps:
+
+1. Add the new public key on a second line and release, still signed with the old key.
+2. When most installed apps have updated, move the new key to the first line, put the new private key into `RELEASE_SIGNING_KEY`, and update the PEM in `scripts/install.sh`, `scripts/install.ps1` and `action.yml` to the first line (CI checks this).
+3. Remove the old line in a later release.
+
+Do not add a second line before the change to the apps has shipped: an app built with two lines cannot read the file and refuses every update.

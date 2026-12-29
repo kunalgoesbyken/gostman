@@ -94,12 +94,17 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - gostman run --update-snapshots is refused with several iterations or data rows, where only the last response would have been saved.
 - The JUnit report from the app now has the same layout as the one from the CLI.
 - Reloading a folder or copying as curl in the terminal UI no longer races with a send running in the background.
+- A release is now published only after every file it should hold is uploaded, so a failed build can no longer leave a half-finished release that the installers and the desktop updater already see as the latest one.
+- The Homebrew tap and Scoop bucket update now takes every hash from the signed checksum file and stops when one is missing, instead of writing the hash of an empty download. The Linux arm64 Homebrew hash is now updated as well.
+- `gostman init --ci` and the CI recipes in the docs now install the command line with the verifying install script, pinned to the version that wrote the file, instead of an unchecked download.
+- The macOS app now states macOS 12 as its minimum version, so older systems show the system's own message instead of a crash at launch.
 
 ### Changed
 
 - The install scripts and the GitHub Action stop when the signed list of checksums is for another version than the one they install. Releases before 1.36.0 do not name their version and still install when you ask for one by number.
 - --allow-files also lets a request attach a file from the workspace folder, and the new --allow-sockets lets run, send, load and tui use raw TCP, UDP and NATS requests. Both stay off by default.
 - In an untrusted folder, the Git panel no longer looks inside submodules for changes. It still shows when a submodule points at a different commit.
+- The web backend moved out of the `api/` folder into `webapi/`; `api/` holds only the Vercel functions. Behaviour is unchanged.
 
 ## [1.36.0] - 2026-12-26
 

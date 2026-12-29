@@ -6,9 +6,9 @@ import (
 	"net/http"
 	"os"
 
-	handler "github.com/kunalgoesbyken/gostman/api"
 	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/loopback"
+	"github.com/kunalgoesbyken/gostman/webapi"
 )
 
 func main() {
@@ -18,7 +18,7 @@ func main() {
 	}
 
 	mux := http.NewServeMux()
-	mux.Handle(handler.ProxyPath, loopbackOnly(handler.NewHandler(engine.Policy{RecordBody: true, ProxyOverrides: true})))
+	mux.Handle(webapi.ProxyPath, loopbackOnly(webapi.NewHandler(engine.Policy{RecordBody: true, ProxyOverrides: true})))
 
 	addr := "127.0.0.1:" + port
 	srv := &http.Server{
@@ -27,7 +27,7 @@ func main() {
 		ReadHeaderTimeout: loopback.ReadHeaderTimeout,
 	}
 
-	log.Printf("Starting local proxy server on http://%s%s", addr, handler.ProxyPath)
+	log.Printf("Starting local proxy server on http://%s%s", addr, webapi.ProxyPath)
 	if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		log.Fatalf("Server failed: %v", err)
 	}

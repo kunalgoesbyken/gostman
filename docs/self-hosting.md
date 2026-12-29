@@ -66,12 +66,12 @@ or straight from Git:
 docker build -f Dockerfile.web --build-arg SITE_URL=https://api-client.example.com -t gostman-web https://github.com/kunalgoesbyken/gostman.git
 ```
 
-**Keep it running.** `docker run` does not bring the container back after a crash or a reboot. A Docker Compose file does, with `restart: unless-stopped`. Save this as `compose.yaml` and use the name people reach the server by in place of `api-client.example.com`:
+**Keep it running.** `docker run` does not bring the container back after a crash or a reboot. A Docker Compose file does, with `restart: unless-stopped`. Save this as `compose.yaml` and use the name people reach the server by in place of `api-client.example.com`, and a release number from the [releases page](https://github.com/kunalgoesbyken/gostman/releases) (without the `v`) in place of `<version>`:
 
 ```yaml
 services:
   gostman-web:
-    image: ghcr.io/kunalgoesbyken/gostman-web:1.36.0
+    image: ghcr.io/kunalgoesbyken/gostman-web:<version>
     restart: unless-stopped
     ports:
       - "127.0.0.1:8080:8080"

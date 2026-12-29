@@ -188,12 +188,13 @@ jobs:
 
 Pull requests from forks get a read-only token, so the comment is skipped with a warning and the job summary still shows the results. Both need gostman 1.14.0 or later; with `version` set to an older release they are skipped. Names, statuses and check messages appear as written, so keep `redact` on, which is the default.
 
-Without the action:
+Without the action, install the CLI with the install script, which checks the download against the signed `SHA256SUMS` of the release. `GOSTMAN_INSTALL_DIR=.` puts `gostman` in the current folder, so the later `./gostman` lines work in a job that has no `sudo` and whose `PATH` does not include `~/.local/bin`. Set `GOSTMAN_VERSION=<version>` in front of it to pin a release, as `gostman init --ci` does. The signature is checked only when `openssl` 3 or later is installed (the Alpine recipes add it), and the script says so when it is not.
+
 
 ```yaml
       - run: |
-          curl -fsSL -o gostman.tar.gz https://github.com/kunalgoesbyken/gostman/releases/latest/download/gostman-cli-linux-amd64.tar.gz
-          tar -xzf gostman.tar.gz
+          curl -fsSL -o install.sh https://gostman.com/install.sh
+          GOSTMAN_INSTALL_DIR=. sh install.sh
           ./gostman run api --env CI --var-from-env API_TOKEN --reporter junit --output report.xml
         env:
           API_TOKEN: ${{ secrets.API_TOKEN }}
@@ -205,8 +206,8 @@ To run the collection without reaching the real API, serve its saved examples wi
 
 ```yaml
       - run: |
-          curl -fsSL -o gostman.tar.gz https://github.com/kunalgoesbyken/gostman/releases/latest/download/gostman-cli-linux-amd64.tar.gz
-          tar -xzf gostman.tar.gz
+          curl -fsSL -o install.sh https://gostman.com/install.sh
+          GOSTMAN_INSTALL_DIR=. sh install.sh
           ./gostman mock examples/todo-api --port 4010 > mock.log 2>&1 &
           curl --silent --fail --retry 20 --retry-connrefused --retry-delay 1 -o /dev/null http://127.0.0.1:4010/todos/1
           ./gostman run examples/todo-api --env Mock --reporter junit --output report.xml
@@ -241,9 +242,9 @@ Run it under whatever restarts it, such as a systemd unit or `docker run --resta
 api-tests:
   image: alpine:3.20
   before_script:
-    - apk add --no-cache curl
-    - curl -fsSL -o gostman.tar.gz https://github.com/kunalgoesbyken/gostman/releases/latest/download/gostman-cli-linux-amd64.tar.gz
-    - tar -xzf gostman.tar.gz
+    - apk add --no-cache curl openssl
+    - curl -fsSL -o install.sh https://gostman.com/install.sh
+    - GOSTMAN_INSTALL_DIR=. sh install.sh
   script:
     - ./gostman run api --env CI --var-from-env API_TOKEN --reporter junit --output report.xml
   artifacts:
@@ -276,8 +277,8 @@ pool:
 
 steps:
   - script: |
-      curl -fsSL -o gostman.tar.gz https://github.com/kunalgoesbyken/gostman/releases/latest/download/gostman-cli-linux-amd64.tar.gz
-      tar -xzf gostman.tar.gz
+      curl -fsSL -o install.sh https://gostman.com/install.sh
+      GOSTMAN_INSTALL_DIR=. sh install.sh
     displayName: Install Gostman
   - script: ./gostman run api --env CI --var-from-env API_TOKEN --reporter junit --output report.xml
     displayName: Run collection
@@ -306,8 +307,8 @@ jobs:
       - run:
           name: Install Gostman
           command: |
-            curl -fsSL -o gostman.tar.gz https://github.com/kunalgoesbyken/gostman/releases/latest/download/gostman-cli-linux-amd64.tar.gz
-            tar -xzf gostman.tar.gz
+            curl -fsSL -o install.sh https://gostman.com/install.sh
+            GOSTMAN_INSTALL_DIR=. sh install.sh
       - run:
           name: Run collection
           command: ./gostman run api --env CI --var-from-env API_TOKEN --reporter junit --output test-results/gostman/report.xml
@@ -332,9 +333,9 @@ pipelines:
     - step:
         name: Gostman
         script:
-          - apk add --no-cache curl
-          - curl -fsSL -o gostman.tar.gz https://github.com/kunalgoesbyken/gostman/releases/latest/download/gostman-cli-linux-amd64.tar.gz
-          - tar -xzf gostman.tar.gz
+          - apk add --no-cache curl openssl
+          - curl -fsSL -o install.sh https://gostman.com/install.sh
+          - GOSTMAN_INSTALL_DIR=. sh install.sh
           - ./gostman run api --env CI --var-from-env API_TOKEN --reporter junit --output test-results/report.xml
 ```
 
@@ -346,8 +347,8 @@ Add `API_TOKEN` as a secured repository variable. Bitbucket reads JUnit files un
 GOSTMAN ?= ./gostman
 
 gostman:
-	curl -fsSL -o gostman.tar.gz https://github.com/kunalgoesbyken/gostman/releases/latest/download/gostman-cli-linux-amd64.tar.gz
-	tar -xzf gostman.tar.gz
+	curl -fsSL -o install.sh https://gostman.com/install.sh
+	GOSTMAN_INSTALL_DIR=. sh install.sh
 
 api-test: gostman
 	$(GOSTMAN) run api --env CI --var-from-env API_TOKEN --reporter junit --output report.xml
@@ -389,8 +390,8 @@ pipeline {
     stage('API tests') {
       steps {
         sh '''
-          curl -fsSL -o gostman.tar.gz https://github.com/kunalgoesbyken/gostman/releases/latest/download/gostman-cli-linux-amd64.tar.gz
-          tar -xzf gostman.tar.gz
+          curl -fsSL -o install.sh https://gostman.com/install.sh
+          GOSTMAN_INSTALL_DIR=. sh install.sh
           ./gostman run api --env CI --var-from-env API_TOKEN --reporter junit --output report.xml
         '''
       }
