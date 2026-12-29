@@ -105,10 +105,49 @@ func harQuery(address string) []harPair {
 	if err != nil {
 		return pairs
 	}
-	for name, values := range parsed.Query() {
-		for _, value := range values {
-			pairs = append(pairs, harPair{Name: name, Value: value})
+	for _, part := range strings.Split(parsed.RawQuery, "&") {
+		if part == "" {
+			continue
 		}
+		name, value, _ := strings.Cut(part, "=")
+		name, nameErr := url.QueryUnescape(name)
+		value, valueErr := url.QueryUnescape(value)
+		if nameErr != nil || valueErr != nil {
+			continue
+		}
+		pairs = append(pairs, harPair{Name: name, Value: value})
+	}
+	return pairs
+}
+
+func harRequestCookies(headers []engine.HeaderEntry) []harPair {
+	pairs := []harPair{}
+	for _, header := range headers {
+		if !strings.EqualFold(header.Key, "Cookie") {
+			continue
+		}
+		cookies, err := http.ParseCookie(header.Value)
+		if err != nil {
+			continue
+		}
+		for _, cookie := range cookies {
+			pairs = append(pairs, harPair{Name: cookie.Name, Value: harMasked})
+		}
+	}
+	return pairs
+}
+
+func harResponseCookies(headers []engine.HeaderEntry) []harPair {
+	pairs := []harPair{}
+	for _, header := range headers {
+		if !strings.EqualFold(header.Key, "Set-Cookie") {
+			continue
+		}
+		cookie, err := http.ParseSetCookie(header.Value)
+		if err != nil {
+			continue
+		}
+		pairs = append(pairs, harPair{Name: cookie.Name, Value: harMasked})
 	}
 	return pairs
 }
@@ -127,7 +166,7 @@ func (e Exchange) harRequest() harRequest {
 		Method:      e.Method,
 		URL:         e.URL,
 		HTTPVersion: harHTTPVersion,
-		Cookies:     []harPair{},
+		Cookies:     harRequestCookies(e.Request.Headers),
 		Headers:     harPairs(e.Request.Headers),
 		QueryString: harQuery(e.URL),
 		HeadersSize: harNoSize,
@@ -148,7 +187,7 @@ func (e Exchange) harResponse() harResponse {
 		Status:      e.Status,
 		StatusText:  http.StatusText(e.Status),
 		HTTPVersion: harHTTPVersion,
-		Cookies:     []harPair{},
+		Cookies:     harResponseCookies(e.Response.Headers),
 		Headers:     harPairs(e.Response.Headers),
 		Content:     content,
 		RedirectURL: harRedirect(e.Response.Headers),
