@@ -22,6 +22,7 @@ import { useElementWidth } from "../../hooks/useElementWidth"
 import { textWidth } from "../../hooks/useFittingText"
 import { HIGHLIGHT, LINK_BUTTON } from "../ui/interactive"
 import { PRIMARY_BUTTON } from "../../hooks/usePointerDrag"
+import { isImeEvent } from "../../lib/shell/imeEvent"
 
 const TEXT = HISTORY_TEXT.calls
 const HEIGHT = 200
@@ -235,7 +236,7 @@ function CallsChart({ calls, view, label, plotRef, onZoom, onOpen }) {
     onOpen(clicked)
   }
   const handleKeyDown = (event) => {
-    if (hasModifier(event)) return
+    if (hasModifier(event) || isImeEvent(event)) return
     if (event.key === "Escape" && active) {
       event.preventDefault()
       setChosen(null)

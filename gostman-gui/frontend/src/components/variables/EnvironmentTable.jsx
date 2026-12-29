@@ -21,6 +21,7 @@ import { entryProblem } from "../../lib/variables/variableEntryChecks"
 import { REFERENCE_TEXT } from "../../lib/secrets/secretsText"
 import { asText } from "../../lib/variables/variableScopes"
 import { cn } from "../../lib/utils"
+import { isImeEvent } from "../../lib/shell/imeEvent"
 import { lazyDialog } from "../../lib/shell/lazyNamed"
 
 const VariableValueDialog = lazyDialog(() => import("./VariableValueDialog"), "VariableValueDialog")
@@ -127,7 +128,7 @@ function ValueInput({ row, isRevealed, readOnly, autoFocus, onBlur, onChange }) 
   if (readOnly || (isHidden && hasLines)) return <ReadOnlyText text={isHidden ? TEXT.hiddenValue : text} label={TEXT.value} />
   if (!isHidden && (hasLines || isGrown)) return <MultilineValue text={text} autoFocus={addedLine} onBlur={onBlur} onChange={onChange} />
   const addLine = (event) => {
-    if (event.key !== "Enter" || !event.shiftKey || isHidden || row.name.trim() === "") return
+    if (event.key !== "Enter" || !event.shiftKey || isImeEvent(event) || isHidden || row.name.trim() === "") return
     event.preventDefault()
     setAddedLine(true)
     setIsGrown(true)
@@ -393,6 +394,7 @@ export function EnvironmentTable({ rows, query, features, secrets, draftName = "
   }
 
   const edit = (index, patch) => onChange(rows.map((row, at) => (at === index ? { ...row, ...patch } : row)))
+  const forgetReveal = (index) => setRevealed((current) => new Set([...current].filter((at) => at !== index).map((at) => (at > index ? at - 1 : at))))
   const toggleReveal = (index) => setRevealed((current) => {
     const next = new Set(current)
     if (!next.delete(index)) next.add(index)
@@ -433,6 +435,7 @@ export function EnvironmentTable({ rows, query, features, secrets, draftName = "
           onChange={(patch) => edit(index, patch)}
           onRemove={() => {
             setOpenAt(NONE_OPEN)
+            forgetReveal(index)
             onChange(rows.filter((_, at) => at !== index))
           }}
           onToggleReveal={() => toggleReveal(index)}

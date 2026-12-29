@@ -188,10 +188,13 @@ function OverflowTabsList({ className, label, items, moreLabel, moreHint, compac
   )
 }
 
-function TabsContent({ className, value, children }) {
+function TabsContent({ className, value, keepMounted = false, children }) {
   const { value: currentValue, idOf } = React.useContext(TabsContext)
-  if (currentValue !== value) return null
-  return <div role="tabpanel" id={idOf("panel", value)} aria-labelledby={idOf("tab", value)} className={className}>{children}</div>
+  const isActive = currentValue === value
+  const [wasActive, setWasActive] = React.useState(isActive)
+  if (isActive && !wasActive) setWasActive(true)
+  if (!isActive && !(keepMounted && wasActive)) return null
+  return <div role="tabpanel" hidden={!isActive} id={idOf("panel", value)} aria-labelledby={idOf("tab", value)} className={cn(className, !isActive && "hidden")}>{children}</div>
 }
 
 const COUNT_TONES = {

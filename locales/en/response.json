@@ -14,8 +14,8 @@
   },
   "preview": {
     "blocked": "Images, styles and fonts from other addresses are blocked, so this page cannot reveal your IP address or reach devices on your network.",
-    "loaded": "Images, styles and fonts from other addresses are loaded for this response. Scripts and forms stay blocked.",
-    "load": "Load remote content",
+    "loaded": "Images from https addresses are loaded for this response. Styles, fonts, audio, video, scripts and forms stay blocked.",
+    "load": "Load remote images",
     "block": "Block again"
   },
   "errorTitles": {

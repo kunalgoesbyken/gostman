@@ -1,3 +1,4 @@
+import { copyToClipboard } from '../../hooks/useClipboardCopy'
 import { isAiEnabledNow } from '../ai/session'
 import { openLink } from '../about'
 import { CLI_DOWNLOADS_URL } from '../storage/cliInstall'
@@ -38,10 +39,9 @@ export function createFeatureActions({ backend, commands, monitors, mock, captur
   }
 
   async function copyCommand(command) {
-    try {
-      await navigator.clipboard.writeText(command)
+    if (await copyToClipboard(command)) {
       store().showNotice(FEATURES_TEXT.copied(command), null, { label: FEATURES_TEXT.installCli, run: () => openLink(CLI_DOWNLOADS_URL) })
-    } catch {
+    } else {
       store().showNotice(FEATURES_TEXT.copyFailed(command), null, null, true)
     }
   }

@@ -1,3 +1,4 @@
+import { copyToClipboard } from '../../hooks/useClipboardCopy'
 import { isGrpcRequest } from '../grpc/grpc'
 import { requestAfterPast } from '../response/pastRequest'
 import { withInheritance } from '../request/inheritance'
@@ -53,10 +54,9 @@ export function createTabActions(backend, attempt, cancelTab, flows, specs, save
 
   async function copyCurlOf(request) {
     if (!canCopyCurl(request)) throw new Error(TAB_TEXT.noCurl)
-    if (!navigator.clipboard) throw new Error(TAB_TEXT.noClipboard)
     const prepared = await backend.prepare(withInheritance(store(), request), variableTextFor(store(), request))
     const { curlOptionsOf, generateAllSnippets } = await import('../codegen/codeGenerator')
-    await navigator.clipboard.writeText(generateAllSnippets(prepared, curlOptionsOf(request)).curl)
+    if (!(await copyToClipboard(generateAllSnippets(prepared, curlOptionsOf(request)).curl))) throw new Error(TAB_TEXT.noClipboard)
     store().showNotice(TAB_TEXT.curlCopied)
   }
 

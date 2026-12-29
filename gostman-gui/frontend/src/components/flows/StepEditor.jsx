@@ -1,3 +1,4 @@
+import { useState } from "react"
 import { ArrowDown, ArrowUp, Copy, ExternalLink, Plus, Trash2, Workflow, X } from "lucide-react"
 import { Button, IconButton } from "../ui/button"
 import { Field } from "../ui/field"
@@ -27,6 +28,7 @@ import { SOURCE_CALL, SOURCE_LOOP, SOURCE_SEND } from "../../lib/flows/outputs"
 import { caseLabel, kindText, resolveFlow, resolveRequest, stepTitle } from "../../lib/flows/validate"
 import { SCOPE_SESSION } from "../../lib/scripting/scopes"
 import { hasActiveCondition } from "../../lib/flows/conditions"
+import { isImeEvent } from "../../lib/shell/imeEvent"
 import { cn } from "../../lib/utils"
 import { wholeNumber } from "../../lib/wholeNumber"
 
@@ -83,15 +85,37 @@ function NumberInput({ value, lowest, highest, label, onChange }) {
   )
 }
 
+const isNamed = ([name]) => name.trim() !== ""
+
+const isKept = (row) => isNamed(row) || row[1] !== ""
+
+const sameVariables = (first, second) => {
+  const names = Object.keys(first)
+  return names.length === Object.keys(second).length && names.every((name) => Object.hasOwn(second, name) && second[name] === first[name])
+}
+
+const variablesOf = (rows) => {
+  const named = rows.filter(isNamed)
+  return new Set(named.map(([name]) => name)).size === named.length ? Object.fromEntries(named) : null
+}
+
 function VariableRows({ variables, onChange }) {
-  const rows = [...Object.entries(variables), ["", ""]]
-  const commit = (next) => onChange(Object.fromEntries(next.filter(([name]) => name.trim() !== "")))
+  const [held, setHeld] = useState({ saved: variables, rows: Object.entries(variables) })
+  const current = sameVariables(held.saved, variables) ? held : { saved: variables, rows: Object.entries(variables) }
+  const rows = [...current.rows, ["", ""]]
+  const commit = (next) => {
+    const kept = next.filter(isKept)
+    const saved = variablesOf(kept)
+    setHeld({ saved: saved ?? current.saved, rows: kept })
+    if (saved && !sameVariables(saved, variables)) onChange(saved)
+  }
   const patch = (position, entry) => commit(rows.map((row, at) => (at === position ? entry : row)))
+  const isDuplicate = (name) => name.trim() !== "" && rows.filter(([other]) => other === name).length > 1
   return (
     <div className="flex flex-col gap-1">
       {rows.map(([name, value], position) => (
         <div key={position} className="grid grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)_1.75rem] items-center gap-2">
-          <Input value={name} placeholder={TEXT.variableName} aria-label={TEXT.variableName} spellCheck={false} onChange={(event) => patch(position, [event.target.value, value])} className="font-mono" />
+          <Input value={name} placeholder={TEXT.variableName} aria-label={TEXT.variableName} aria-invalid={isDuplicate(name)} spellCheck={false} onChange={(event) => patch(position, [event.target.value, value])} className={cn("font-mono", isDuplicate(name) && "border-destructive")} />
           <VariableInput value={value} placeholder={TEXT.variableValue} aria-label={TEXT.variableValue} spellCheck={false} onChange={(event) => patch(position, [name, event.target.value])} className="font-mono" />
           <IconButton label={TEXT.removeRow} icon={X} onClick={() => commit(rows.filter((_, at) => at !== position))} className={cn(position === rows.length - 1 && "invisible")} />
         </div>
@@ -508,7 +532,7 @@ function StepIdField({ id, onRename }) {
         spellCheck={false}
         onChange={(event) => setDraft(event.target.value)}
         onBlur={commit}
-        onKeyDown={(event) => event.key === "Enter" && commit()}
+        onKeyDown={(event) => event.key === "Enter" && !isImeEvent(event) && commit()}
         className="font-mono"
       />
     </Field>

@@ -1,9 +1,9 @@
 import { isPlainObject } from '../dataUtils.js'
+import { isImeEvent } from './imeEvent.js'
 import { SHORTCUT_TEXT } from './shortcutText.js'
 
 const { keys: KEY_TEXT } = SHORTCUT_TEXT
 
-const IME_KEY_CODE = 229
 const MAX_IDENTITY_LENGTH = 32
 const MODIFIER_NAMES = ['mod', 'ctrl', 'alt', 'shift']
 const MODIFIER_KEYS = ['Control', 'Shift', 'Alt', 'AltGraph', 'Meta', 'OS']
@@ -57,8 +57,6 @@ const pressedKey = (event) => (event.key === SPACE_KEY ? SPACE_NAME : event.key.
 const impliesShift = (chord) => !chord.shift && chord.key?.length === 1 && !LATIN_LETTER.test(chord.key)
 
 const compact = (flags) => Object.fromEntries(Object.entries(flags).filter(([, isOn]) => isOn))
-
-const isImeEvent = (event) => Boolean(event.isComposing) || event.keyCode === IME_KEY_CODE
 
 function keyMatches(chord, event) {
   if (chord.code) return event.code === chord.code

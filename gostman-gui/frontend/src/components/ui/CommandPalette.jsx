@@ -26,6 +26,7 @@ import { useShortcutLabel } from "../../hooks/useShortcuts"
 import { useIsBasicInterface } from "../../lib/appearance/preferences"
 import { cn } from "../../lib/utils"
 import { HIGHLIGHT, HOVER_FILL, MUTED_LINK } from "./interactive"
+import { isImeEvent } from "../../lib/shell/imeEvent"
 import { SHORTCUT_TEXT } from "../../lib/shell/shortcutText"
 
 const SHORTCUT_KEYS = SHORTCUT_TEXT.keys.names
@@ -372,6 +373,7 @@ function OpenCommandPalette({ mode, environments, activeEnvironmentId, workspace
   }
 
   const handleKeyDown = (event) => {
+    if (isImeEvent(event)) return
     if (event.key === "Escape") {
       onClose()
       return

@@ -1,11 +1,12 @@
 import { webUrl } from '../webAddress'
 import { escapeMarkup } from '../docs/markup'
 
-const WEB_SOURCES = 'http: https:'
+const SECURE_WEB_SOURCES = 'https:'
 const LOCAL_SOURCES = 'data:'
 const LOCKED = "default-src 'none'; form-action 'none'; base-uri 'none'"
-const STRICT_POLICY = `${LOCKED}; style-src 'unsafe-inline'; img-src ${LOCAL_SOURCES}; font-src ${LOCAL_SOURCES}; media-src ${LOCAL_SOURCES}`
-const REMOTE_POLICY = `${LOCKED}; style-src 'unsafe-inline' ${WEB_SOURCES}; img-src ${LOCAL_SOURCES} ${WEB_SOURCES}; font-src ${LOCAL_SOURCES} ${WEB_SOURCES}; media-src ${LOCAL_SOURCES} ${WEB_SOURCES}`
+const policyFor = (imageSources) => `${LOCKED}; style-src 'unsafe-inline'; img-src ${imageSources}; font-src ${LOCAL_SOURCES}; media-src ${LOCAL_SOURCES}`
+const STRICT_POLICY = policyFor(LOCAL_SOURCES)
+const REMOTE_POLICY = policyFor(`${LOCAL_SOURCES} ${SECURE_WEB_SOURCES}`)
 const DOCTYPE = '<!doctype'
 const DOCTYPE_END = '>'
 const REFRESH_DIRECTIVE = 'refresh'

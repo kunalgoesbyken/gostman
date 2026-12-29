@@ -17,6 +17,10 @@ export class ErrorBoundary extends React.Component {
     return { error }
   }
 
+  componentDidCatch(error, info) {
+    console.error(error, info.componentStack)
+  }
+
   render() {
     const { error } = this.state
     if (!error) return this.props.children

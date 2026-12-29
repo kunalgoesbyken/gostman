@@ -50,10 +50,10 @@ export function ImportExportDialog({
           </TabsList>
         </ToolDialogHeader>
 
-        <TabsContent value="import" className={TAB_CLASS}>
+        <TabsContent value="import" keepMounted className={TAB_CLASS}>
           <ImportTab openapi={openapi} importer={importer} onPickSpecFile={onPickSpecFile} onImport={onImport} onImportShared={onImportShared} onClose={onClose} />
         </TabsContent>
-        <TabsContent value="export" className={`${TAB_CLASS} overflow-y-auto`}>
+        <TabsContent value="export" keepMounted className={`${TAB_CLASS} overflow-y-auto`}>
           <ExportTab
             requests={requests}
             folders={folders}
@@ -72,7 +72,7 @@ export function ImportExportDialog({
             onSaveBase64={onSaveBase64}
           />
         </TabsContent>
-        <TabsContent value="share" className={TAB_CLASS}>
+        <TabsContent value="share" keepMounted className={TAB_CLASS}>
           <ShareTab
             requests={requests}
             folders={folders}
