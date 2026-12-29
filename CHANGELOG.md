@@ -64,6 +64,10 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - Tags that differ only in the capital sharp s are now compared the same way in the app and on the command line.
 - A request or environment file that cannot be read, for example one with Git conflict markers in it, is no longer overwritten by a save: the save says which file to fix.
 - gostman init adds the merge rule for the list of agent-made requests to an existing .gitattributes too.
+- A HAR file from capture now hides every header and query value that Gostman treats as a secret (an API key header, a token in the address), not only Authorization and cookies. Saved capture requests leave out the same headers and say which ones.
+- Scan for secrets and `gostman scan --fail-on` now check the description, notes, extract rules, checks and Socket.IO auth of a request, the description, notes and checks of a folder or collection, proxy addresses with a password, and flow variables. Before, a token typed there was shown to agents as hidden but never reported.
+- The desktop app tells you when kept responses cannot be written to its archive, instead of silently collecting nothing.
+- The VS Code response panel shows JSON exactly as the server sent it: large integers, numbers such as 1.10, key order and repeated keys are no longer changed, and very deep or large bodies no longer fail to show.
 
 ### Changed
 

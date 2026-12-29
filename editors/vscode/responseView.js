@@ -10,7 +10,14 @@ const ICONS = {
   file: '<path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>',
 };
 const JSON_INDENT = "  ";
-const BARE_KEY = /^[A-Za-z_$][\w$]*$/;
+const MAX_INDENT_DEPTH = 64;
+const INDENTS = ["\n"];
+const WHITESPACE = new Set([9, 10, 13, 32]);
+const SCALAR_END = new Set([9, 10, 13, 32, 44, 93, 125]);
+const [OPEN_OBJECT, CLOSE_OBJECT, OPEN_ARRAY, CLOSE_ARRAY, QUOTE, BACKSLASH, COMMA, COLON] = [..."{}[]\"\\,:"].map((char) => char.charCodeAt(0));
+const HTML_ESCAPES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+const HTML_SPECIAL = new RegExp(`[${Object.keys(HTML_ESCAPES).join("")}]`, "g");
+const TEXT_SPECIAL = /[&<>]/;
 const BYTE_UNITS = [
   (size) => vscode.l10n.t("{0} B", size),
   (size) => vscode.l10n.t("{0} KB", size),
@@ -19,7 +26,7 @@ const BYTE_UNITS = [
 ];
 
 function escapeHtml(text) {
-  return String(text).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;");
+  return String(text).replace(HTML_SPECIAL, (char) => HTML_ESCAPES[char]);
 }
 
 function icon(name, tone) {
@@ -39,39 +46,90 @@ function formatBytes(bytes) {
 }
 
 function token(kind, text) {
-  return `<span class="syntax-${kind}">${escapeHtml(text)}</span>`;
+  return `<span class="syntax-${kind}">${TEXT_SPECIAL.test(text) ? escapeHtml(text) : text}</span>`;
 }
 
-function jsonScalar(value) {
-  if (value === null) return token("null", "null");
-  if (typeof value === "string") return token("string", JSON.stringify(value));
-  if (typeof value === "number") return token("number", String(value));
-  return token("boolean", String(value));
+function skipSpace(text, from) {
+  let at = from;
+  while (WHITESPACE.has(text.charCodeAt(at))) at++;
+  return at;
 }
 
-function jsonEntries(entries, depth, open, close) {
-  if (entries.length === 0) return token("punctuation", `${open}${close}`);
-  const inner = JSON_INDENT.repeat(depth + 1);
-  const lines = entries.map((entry, index) => `${inner}${entry}${index < entries.length - 1 ? token("punctuation", ",") : ""}`);
-  return `${token("punctuation", open)}\n${lines.join("\n")}\n${JSON_INDENT.repeat(depth)}${token("punctuation", close)}`;
+function stringEnd(text, from) {
+  let at = from + 1;
+  while (text.charCodeAt(at) !== QUOTE) at += text.charCodeAt(at) === BACKSLASH ? 2 : 1;
+  return at + 1;
 }
 
-function jsonHtml(value, depth = 0) {
-  if (Array.isArray(value)) return jsonEntries(value.map((item) => jsonHtml(item, depth + 1)), depth, "[", "]");
-  if (value && typeof value === "object") {
-    const entries = Object.entries(value).map(([key, item]) => `${token("key", BARE_KEY.test(key) ? key : JSON.stringify(key))}${token("punctuation", ":")} ${jsonHtml(item, depth + 1)}`);
-    return jsonEntries(entries, depth, "{", "}");
+function scalarEnd(text, from) {
+  let at = from;
+  while (at < text.length && !SCALAR_END.has(text.charCodeAt(at))) at++;
+  return at;
+}
+
+function scalarKind(scalar) {
+  if (scalar === "null") return "null";
+  return scalar === "true" || scalar === "false" ? "boolean" : "number";
+}
+
+function lineBreak(depth) {
+  const level = Math.min(depth, MAX_INDENT_DEPTH);
+  while (INDENTS.length <= level) INDENTS.push(INDENTS[INDENTS.length - 1] + JSON_INDENT);
+  return INDENTS[level];
+}
+
+function jsonHtml(text) {
+  const parts = [];
+  let depth = 0;
+  let at = 0;
+  while (at < text.length) {
+    const code = text.charCodeAt(at);
+    if (code === OPEN_OBJECT || code === OPEN_ARRAY) {
+      const next = skipSpace(text, at + 1);
+      const closing = code === OPEN_OBJECT ? CLOSE_OBJECT : CLOSE_ARRAY;
+      if (text.charCodeAt(next) === closing) {
+        parts.push(text[at], text[next]);
+        at = next + 1;
+      } else {
+        depth++;
+        parts.push(text[at], lineBreak(depth));
+        at++;
+      }
+    } else if (code === CLOSE_OBJECT || code === CLOSE_ARRAY) {
+      depth--;
+      parts.push(lineBreak(depth), text[at]);
+      at++;
+    } else if (code === COMMA) {
+      parts.push(",", lineBreak(depth));
+      at++;
+    } else if (code === COLON) {
+      parts.push(": ");
+      at++;
+    } else if (WHITESPACE.has(code)) {
+      at++;
+    } else if (code === QUOTE) {
+      const end = stringEnd(text, at);
+      const isKey = text.charCodeAt(skipSpace(text, end)) === COLON;
+      parts.push(token(isKey ? "key" : "string", text.slice(at, end)));
+      at = end;
+    } else {
+      const end = scalarEnd(text, at);
+      const scalar = text.slice(at, end);
+      parts.push(token(scalarKind(scalar), scalar));
+      at = end;
+    }
   }
-  return jsonScalar(value);
+  return parts.join("");
 }
 
-function parsedJson(text) {
+function isJson(text) {
   const start = text.trimStart()[0];
-  if (start !== "{" && start !== "[") return undefined;
+  if (start !== "{" && start !== "[") return false;
   try {
-    return JSON.parse(text);
+    JSON.parse(text);
+    return true;
   } catch {
-    return undefined;
+    return false;
   }
 }
 
@@ -90,8 +148,7 @@ function bodyPanel(outcome) {
   if (body.bytes === 0) return emptyState("file", vscode.l10n.t("Empty response body"), vscode.l10n.t("The server answered {0} without a body.", outcome.status));
   if (body.encoding === "base64") return emptyState("file", vscode.l10n.t("Binary response, {0}", formatBytes(outcome.sizeBytes)), outcome.contentType);
   const text = body.text ?? "";
-  const json = parsedJson(text);
-  return `<pre class="code">${json === undefined ? escapeHtml(text) : jsonHtml(json)}</pre>`;
+  return `<pre class="code">${isJson(text) ? jsonHtml(text) : escapeHtml(text)}</pre>`;
 }
 
 function headersPanel(outcome) {

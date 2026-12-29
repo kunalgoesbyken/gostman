@@ -37,7 +37,11 @@ func (s *Archive) CollectResponses(limits responses.Limits) ([]responses.Record,
 	if err := responses.SaveLimits(archive.Dir, limits); err != nil {
 		return nil, err
 	}
-	return responses.Collect(responses.Store{Dir: responses.InboxIn(appdata.Dir)}, archive, limits, collectBatch)
+	records, err := responses.Collect(responses.Store{Dir: responses.InboxIn(appdata.Dir)}, archive, limits, collectBatch)
+	if len(records) > 0 {
+		return records, nil
+	}
+	return nil, err
 }
 
 func (s *Archive) PruneResponses(kept []string, everything bool) error {
