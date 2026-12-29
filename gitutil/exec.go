@@ -10,7 +10,6 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/kunalgoesbyken/gostman/childproc"
@@ -21,7 +20,6 @@ const (
 	networkTimeout  = 3 * time.Minute
 	outputLimit     = 8 << 20
 	configFlag      = "-c"
-	filterSection   = "filter"
 	installHint     = "Git was not found on this computer. Install it from https://git-scm.com/downloads and restart Gostman."
 	credentialsHint = "Git could not authenticate. Gostman never asks for passwords: sign in through your git credential helper or add your SSH key to the ssh-agent, then try again."
 )
@@ -29,6 +27,7 @@ const (
 var (
 	ErrNotInstalled = errors.New(installHint)
 	ErrRestricted   = errors.New("this folder is not trusted yet, so Git can only be read. Trust the folder to change anything")
+	ErrUnchecked    = errors.New("this folder is not trusted yet and Git could not check its settings, so Git was not run. Trust the folder to use Git here")
 	ErrNoIdentity   = errors.New("Git does not know who you are. Set user.name and user.email (git config --global user.name \"Your Name\", git config --global user.email you@example.com), then commit again")
 	userinfo        = regexp.MustCompile(`(?i)([a-z][a-z0-9+.-]*://)[^/@\s]+@`)
 	authFailures    = []string{
@@ -49,13 +48,7 @@ type Repo struct {
 	Scope      string
 	Restricted bool
 	index      string
-	filters    *filterCache
-}
-
-type filterCache struct {
-	mu        sync.Mutex
-	overrides []string
-	known     bool
+	settings   *settingsCache
 }
 
 type Error struct {
@@ -73,14 +66,18 @@ func Redact(text string) string {
 	return userinfo.ReplaceAllString(text, "${1}")
 }
 
-func environment() []string {
+func environment(restricted bool) []string {
+	protocols := "file:git:http:https:ssh"
+	if restricted {
+		protocols = ""
+	}
 	return append(os.Environ(),
 		"GIT_TERMINAL_PROMPT=0",
 		"GIT_OPTIONAL_LOCKS=0",
 		"GIT_EDITOR=true",
 		"GIT_PAGER=cat",
 		"GCM_INTERACTIVE=never",
-		"GIT_ALLOW_PROTOCOL=file:git:http:https:ssh",
+		"GIT_ALLOW_PROTOCOL="+protocols,
 		"LC_ALL=C",
 		"LANGUAGE=C",
 	)
@@ -103,49 +100,19 @@ func describeFailure(stderr, stdout string, runErr error) error {
 	return &Error{Message: text}
 }
 
-func (r Repo) hardening() []string {
-	args := []string{"--literal-pathspecs", "--no-pager", configFlag, "core.quotepath=off", configFlag, "core.fsmonitor=false", configFlag, "protocol.ext.allow=never", configFlag, "protocol.fd.allow=never"}
+func (r Repo) hardened(literal bool, args []string) ([]string, error) {
+	prefix := []string{"--no-pager", configFlag, "core.quotepath=off", configFlag, "core.fsmonitor=false", configFlag, "protocol.ext.allow=never", configFlag, "protocol.fd.allow=never"}
+	if literal {
+		prefix = append([]string{"--literal-pathspecs"}, prefix...)
+	}
 	if !r.Restricted {
-		return args
+		return append(prefix, args...), nil
 	}
-	return append(args, r.filterOverrides()...)
-}
-
-func (r Repo) filterOverrides() []string {
-	if r.filters == nil {
-		overrides, _ := r.disabledFilters()
-		return overrides
-	}
-	r.filters.mu.Lock()
-	defer r.filters.mu.Unlock()
-	if !r.filters.known {
-		r.filters.overrides, r.filters.known = r.disabledFilters()
-	}
-	return r.filters.overrides
-}
-
-func (r Repo) disabledFilters() ([]string, bool) {
-	out, err := r.exec(context.Background(), localTimeout, nil, "config", "--local", "--name-only", "--list")
+	settings, err := r.restrictedSettings()
 	if err != nil {
-		return nil, false
+		return nil, err
 	}
-	var overrides []string
-	seen := map[string]bool{}
-	for _, key := range strings.Fields(out) {
-		parts := strings.Split(key, ".")
-		if len(parts) < 3 || parts[0] != filterSection {
-			continue
-		}
-		driver := strings.Join(parts[1:len(parts)-1], ".")
-		if seen[driver] {
-			continue
-		}
-		seen[driver] = true
-		for _, hook := range []string{"clean", "smudge", "process"} {
-			overrides = append(overrides, configFlag, "filter."+driver+"."+hook+"=")
-		}
-	}
-	return overrides, true
+	return append(append(prefix, settings...), restrictedArgs(args)...), nil
 }
 
 func subcommand(args []string) string {
@@ -160,19 +127,24 @@ func subcommand(args []string) string {
 	return ""
 }
 
+func (r Repo) command(ctx context.Context, args []string) *exec.Cmd {
+	command := exec.CommandContext(ctx, "git", args...)
+	command.Dir = r.Dir
+	childproc.NoWindow(command)
+	command.Env = environment(r.Restricted)
+	if r.index != "" {
+		command.Env = append(command.Env, "GIT_INDEX_FILE="+r.index)
+	}
+	return command
+}
+
 func (r Repo) exec(ctx context.Context, timeout time.Duration, stdin []byte, args ...string) (string, error) {
 	if !Installed() {
 		return "", ErrNotInstalled
 	}
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
-	command := exec.CommandContext(ctx, "git", args...)
-	command.Dir = r.Dir
-	childproc.NoWindow(command)
-	command.Env = environment()
-	if r.index != "" {
-		command.Env = append(command.Env, "GIT_INDEX_FILE="+r.index)
-	}
+	command := r.command(ctx, args)
 	if stdin != nil {
 		command.Stdin = bytes.NewReader(stdin)
 	}
@@ -191,15 +163,23 @@ func (r Repo) exec(ctx context.Context, timeout time.Duration, stdin []byte, arg
 	return stdout.String(), nil
 }
 
+func (r Repo) guarded(timeout time.Duration, stdin []byte, literal bool, args ...string) (string, error) {
+	hardened, err := r.hardened(literal, args)
+	if err != nil {
+		return "", err
+	}
+	return r.exec(context.Background(), timeout, stdin, hardened...)
+}
+
 func (r Repo) run(args ...string) (string, error) {
-	return r.exec(context.Background(), localTimeout, nil, append(r.hardening(), args...)...)
+	return r.guarded(localTimeout, nil, true, args...)
 }
 
 func (r Repo) runNetwork(args ...string) (string, error) {
 	if r.Restricted {
 		return "", ErrRestricted
 	}
-	return r.exec(context.Background(), networkTimeout, nil, append(r.hardening(), args...)...)
+	return r.guarded(networkTimeout, nil, true, args...)
 }
 
 func (r Repo) runWrite(args ...string) (string, error) {
@@ -213,18 +193,19 @@ func (r Repo) runWritePlain(args ...string) (string, error) {
 	if r.Restricted {
 		return "", ErrRestricted
 	}
-	return r.exec(context.Background(), localTimeout, nil, append(r.hardening()[1:], args...)...)
+	return r.guarded(localTimeout, nil, false, args...)
 }
 
 func (r Repo) runWriteInput(stdin []byte, args ...string) (string, error) {
 	if r.Restricted {
 		return "", ErrRestricted
 	}
-	return r.exec(context.Background(), localTimeout, stdin, append(r.hardening(), args...)...)
+	return r.guarded(localTimeout, stdin, true, args...)
 }
 
 func Open(dir string, restricted bool) (Repo, error) {
-	out, err := Repo{Dir: dir}.run("rev-parse", "--show-toplevel", "--show-prefix")
+	repo := Repo{Dir: dir, Restricted: restricted, settings: &settingsCache{}}
+	out, err := repo.run("rev-parse", "--show-toplevel", "--show-prefix")
 	if err != nil {
 		return Repo{}, err
 	}
@@ -232,9 +213,9 @@ func Open(dir string, restricted bool) (Repo, error) {
 	if len(lines) < 2 {
 		return Repo{}, &Error{Message: "git did not report where the repository starts"}
 	}
-	top := filepath.Clean(strings.TrimSpace(lines[0]))
-	scope := strings.TrimSuffix(strings.TrimRight(lines[1], "\r"), "/")
-	return Repo{Dir: top, Scope: scope, Restricted: restricted, filters: &filterCache{}}, nil
+	repo.Dir = filepath.Clean(strings.TrimSpace(lines[0]))
+	repo.Scope = strings.TrimSuffix(strings.TrimRight(lines[1], "\r"), "/")
+	return repo, nil
 }
 
 func (r Repo) scoped(args ...string) []string {

@@ -263,7 +263,7 @@ The first time Gostman saves a file you wrote by hand, it changes only the lines
 
 ### Trust
 
-A folder you did not create opens as restricted. In a restricted folder, scripts, OAuth 2.0 settings, local MCP commands and [file reads](variables.md#reading-files) are switched off and the Git panel is read-only. **Trust this folder** asks for confirmation, explains that requests can carry scripts, OAuth 2.0 settings, local MCP commands and file reads that run when a request is sent and can read your variables, and that the folder's `network` section and [secret references](secrets-and-network.md) apply once it is trusted, and then lifts the restriction.
+A folder you did not create opens as restricted. In a restricted folder, scripts, OAuth 2.0 settings, local MCP commands and [file reads](variables.md#reading-files) are switched off and the Git panel is read-only. Git runs there without the commands, filters and hooks the repository sets for itself, never contacts a remote, and shows a submodule only when it points at a different commit, not when files inside it changed. This needs Git 2.26 or newer. **Trust this folder** asks for confirmation, explains that requests can carry scripts, OAuth 2.0 settings, local MCP commands and file reads that run when a request is sent and can read your variables, and that the folder's `network` section and [secret references](secrets-and-network.md) apply once it is trusted, and then lifts the restriction.
 
 Opening a restricted folder shows a notice that says so. A request that is stopped because the folder is restricted shows a **Trust this folder** button in the response pane.
 

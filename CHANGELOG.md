@@ -68,11 +68,15 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - Scan for secrets and `gostman scan --fail-on` now check the description, notes, extract rules, checks and Socket.IO auth of a request, the description, notes and checks of a folder or collection, proxy addresses with a password, and flow variables. Before, a token typed there was shown to agents as hidden but never reported.
 - The desktop app tells you when kept responses cannot be written to its archive, instead of silently collecting nothing.
 - The VS Code response panel shows JSON exactly as the server sent it: large integers, numbers such as 1.10, key order and repeated keys are no longer changed, and very deep or large bodies no longer fail to show.
+- Git in a folder you have not trusted no longer runs commands that the repository defines for itself: filters, hooks, signature checks, sub-repositories or settings pulled in from other config files.
+- Git in an untrusted folder no longer fails on a repository whose filter is marked required, and it says so when it cannot check the folder's settings instead of running anyway.
+- Open pull request no longer crashes on a remote address such as github.com:org/repo@v2.git.
 
 ### Changed
 
 - The install scripts and the GitHub Action stop when the signed list of checksums is for another version than the one they install. Releases before 1.36.0 do not name their version and still install when you ask for one by number.
 - --allow-files also lets a request attach a file from the workspace folder, and the new --allow-sockets lets run, send, load and tui use raw TCP, UDP and NATS requests. Both stay off by default.
+- In an untrusted folder, the Git panel no longer looks inside submodules for changes. It still shows when a submodule points at a different commit.
 
 ## [1.36.0] - 2026-12-26
 

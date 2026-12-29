@@ -45,6 +45,9 @@ func (g *Git) currentRepo() (gitutil.Repo, error) {
 		return gitutil.Repo{}, gitutil.ErrNotInstalled
 	}
 	repo, err := gitutil.Open(root, restricted)
+	if errors.Is(err, gitutil.ErrUnchecked) {
+		return gitutil.Repo{}, err
+	}
 	if err != nil {
 		return gitutil.Repo{}, errors.New(notARepository)
 	}

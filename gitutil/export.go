@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 
@@ -51,11 +50,11 @@ func (r Repo) streamArchive(commit string, output io.Writer) error {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), networkTimeout)
 	defer cancel()
-	args := append(r.hardening(), "archive", "--format=tar", tree)
-	command := exec.CommandContext(ctx, "git", args...)
-	command.Dir = r.Dir
-	childproc.NoWindow(command)
-	command.Env = environment()
+	args, err := r.hardened(true, []string{"archive", "--format=tar", tree})
+	if err != nil {
+		return err
+	}
+	command := r.command(ctx, args)
 	stderr := childproc.Capped(outputLimit)
 	command.Stdout, command.Stderr = output, stderr
 	if err := command.Run(); err != nil {
