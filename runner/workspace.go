@@ -8,13 +8,15 @@ import (
 	"github.com/kunalgoesbyken/gostman/workspace"
 )
 
+const SetupHint = `create one with "gostman init", or import a collection with "gostman import <file> --out <folder>"`
+
 func LoadWorkspace(root string) (Collection, error) {
 	state, err := workspace.Inspect(root)
 	if err != nil {
 		return Collection{}, fmt.Errorf("cannot read the workspace: %w", err)
 	}
 	if state != workspace.Existing {
-		return Collection{}, fmt.Errorf("%s is not a Gostman workspace: it has no %s", root, workspace.ManifestName)
+		return Collection{}, fmt.Errorf("%w; %s", workspace.NotWorkspace(root), SetupHint)
 	}
 	files, err := workspace.Open(root)
 	if err != nil {

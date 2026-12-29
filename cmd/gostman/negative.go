@@ -3,7 +3,6 @@ package main
 import (
 	"encoding/json"
 	"errors"
-	"flag"
 	"fmt"
 	"io"
 	"os"
@@ -59,8 +58,7 @@ type negating struct {
 
 func parseNegating(arguments []string) (negating, error) {
 	parsed := negating{variables: map[string]string{}, notes: &unsentNotes{}}
-	flags := flag.NewFlagSet("negative", flag.ContinueOnError)
-	flags.SetOutput(io.Discard)
+	flags := newFlagSet("negative")
 	flags.StringVar(&parsed.environment, "env", "", "")
 	flags.BoolVar(&parsed.allowProtected, "allow-protected", false, "")
 	flags.StringVar(&parsed.folder, "folder", "", "")

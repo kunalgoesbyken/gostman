@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"strconv"
 	"strings"
@@ -31,6 +32,9 @@ func Load(path string) (runner.Collection, error) {
 		return runner.LoadWorkspace(path)
 	}
 	content, err := datafile.ReadText(path)
+	if errors.Is(err, fs.ErrNotExist) {
+		return runner.Collection{}, workspace.NotWorkspace(path)
+	}
 	if err != nil {
 		return runner.Collection{}, fmt.Errorf("cannot read the collection: %w", err)
 	}

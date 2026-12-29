@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"flag"
 	"fmt"
 	"io"
 	"os"
@@ -43,8 +42,7 @@ type scanDocument struct {
 
 func parseScanning(arguments []string) (scanning, error) {
 	parsed := scanning{}
-	flags := flag.NewFlagSet("scan", flag.ContinueOnError)
-	flags.SetOutput(io.Discard)
+	flags := newFlagSet("scan")
 	flags.StringVar(&parsed.reporter, "reporter", report.FormatText, "")
 	jsonFlag(flags, func(format string) { parsed.reporter = format })
 	flags.StringVar(&parsed.failOn, "fail-on", "medium", "")

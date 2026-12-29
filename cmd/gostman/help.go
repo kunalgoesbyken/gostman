@@ -19,6 +19,7 @@ import (
 const (
 	usageHeading     = "Usage:"
 	exitCodesHeading = "Exit codes:"
+	everyFlagHeading = "Flags of every command:"
 	everyCommandHint = `Run "gostman help <command>" for one command ("gostman help run" for the
 flags that say "as for run"), or "gostman help" for every command.`
 )
@@ -47,6 +48,12 @@ var commandSummaries = []struct{ name, summary string }{
 	{"import", "turn a file from another tool into a workspace"},
 	{"export", "write a workspace in another tool's format"},
 	{"version", "print the version"},
+}
+
+func isCommand(name string) bool {
+	return slices.ContainsFunc(commandSummaries, func(command struct{ name, summary string }) bool {
+		return command.name == name
+	})
 }
 
 func commandList() string {
@@ -114,6 +121,7 @@ func helpFor(command string) string {
 	parts := []string{
 		strings.Join(usageLinesOf(lines, command), "\n"),
 		strings.TrimRight(strings.Join(described, "\n"), "\n"),
+		strings.TrimRight(strings.Join(section(lines, everyFlagHeading), "\n"), "\n"),
 		strings.TrimRight(strings.Join(section(lines, exitCodesHeading), "\n"), "\n"),
 		everyCommandHint,
 	}

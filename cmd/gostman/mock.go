@@ -2,7 +2,6 @@ package main
 
 import (
 	"encoding/json"
-	"flag"
 	"fmt"
 	"io"
 	"os"
@@ -172,8 +171,7 @@ func serveMock(root, environment, specLocation string, settings mock.Settings, v
 }
 
 func mockCommand(arguments []string, stdout, stderr *os.File) int {
-	flags := flag.NewFlagSet("mock", flag.ContinueOnError)
-	flags.SetOutput(io.Discard)
+	flags := newFlagSet("mock")
 	environment := flags.String("env", "", "")
 	specLocation := flags.String("openapi", "", "")
 	port := flags.Int("port", mock.DefaultPort, "")

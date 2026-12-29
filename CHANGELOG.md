@@ -14,6 +14,9 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - Flags that take a time accept a bare number or a duration such as 500ms, 10s or 2m, each keeping its own default unit.
 - --workspace works on every command that takes a workspace, --out and --output are the same flag, and --json is --reporter json.
 - gostman init mentions gostman tui, and gostman mock says how to get an example for a route that has none.
+- Every command takes --color auto|always|never and --no-color, which win over FORCE_COLOR and NO_COLOR.
+- gostman send --fail exits 1 when the server answers 400 or higher, or a gRPC call does not end with OK.
+- --latency accepts durations such as 500ms or 1s, and --allow-secret-managers is another name for --secrets.
 
 ### Fixed
 
@@ -156,6 +159,10 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - Texts that were wrong or gave no next step are corrected: raw socket requests also work from the command line, history is limited in size, the update check is named in the privacy note, and many errors now say what to do next.
 - The deleted-items toast, errors and buttons all call the place Recently deleted, and the runner label says Network simulation.
 - The comparison pages with Postman, Bruno and Insomnia are written in plain, varied sentences.
+- Command line errors now point at the help of the command you ran instead of the whole help, and gostman help with a name that is not a command exits with status 2.
+- gostman init now says how to add requests without the desktop app, and the flow list, scan, serve and history help use the same words as the rest of the product.
+- When no request matches --only or --tags, the error lists the requests that exist, and pointing a command at a missing or ordinary folder says which it is and how to set one up.
+- --secrets=false turns secret managers off again when an earlier flag turned them on.
 
 ### Changed
 
@@ -163,6 +170,7 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - --allow-files also lets a request attach a file from the workspace folder, and the new --allow-sockets lets run, send, load and tui use raw TCP, UDP and NATS requests. Both stay off by default.
 - In an untrusted folder, the Git panel no longer looks inside submodules for changes. It still shows when a submodule points at a different commit.
 - The web backend moved out of the `api/` folder into `webapi/`; `api/` holds only the Vercel functions. Behaviour is unchanged.
+- On a terminal, the summary that gostman send prints to standard error no longer includes internal message codes. Redirected output and --json are unchanged.
 
 ## [1.36.0] - 2026-12-26
 

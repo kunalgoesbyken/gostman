@@ -2,15 +2,20 @@ package runner
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/kunalgoesbyken/gostman/runner/sandbox"
 	"github.com/kunalgoesbyken/gostman/workspace"
 )
 
-const pathSeparator = "/"
+const (
+	pathSeparator  = "/"
+	maxListedNames = 10
+)
 
 type folderPath struct {
 	ID   string   `json:"id"`
@@ -209,12 +214,27 @@ func prepare(scripts *sandbox.Sandbox, stored Collection, options Options) (plan
 		}
 	}
 	if filters := options.filters(); len(filters) > 0 && len(planned.requests) == 0 {
-		return plan{}, fmt.Errorf("no request matches: %s", strings.Join(filters, "; "))
+		return plan{}, noMatch(filters, "; ", ordered)
 	}
 	if unmatched := options.unmatchedNames(ordered, planned.folderNames); len(unmatched) > 0 {
-		return plan{}, fmt.Errorf("no request matches: %s", strings.Join(unmatched, ", "))
+		return plan{}, noMatch(unmatched, ", ", ordered)
 	}
 	return planned, nil
+}
+
+func noMatch(wanted []string, separator string, requests []Request) error {
+	message := "no request matches: " + strings.Join(wanted, separator)
+	if len(requests) == 0 {
+		return errors.New(message + "; there are no requests here")
+	}
+	names := make([]string, 0, maxListedNames)
+	for _, request := range requests[:min(len(requests), maxListedNames)] {
+		names = append(names, strconv.Quote(request.Name))
+	}
+	if hidden := len(requests) - len(names); hidden > 0 {
+		return fmt.Errorf("%s; the requests here are %s and %d more", message, strings.Join(names, ", "), hidden)
+	}
+	return fmt.Errorf("%s; the requests here are %s", message, strings.Join(names, ", "))
 }
 
 func (o Options) filters() []string {

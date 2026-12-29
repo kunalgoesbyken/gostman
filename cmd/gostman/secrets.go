@@ -26,9 +26,11 @@ func (s *secretSources) lookup(name string) (string, bool) {
 }
 
 func (s *secretSources) use() {
-	if s.process || s.file != nil {
-		runner.UseResolver(secrets.NewResolver(secrets.Environment(s.lookup).Lookup()))
+	if !s.process && s.file == nil {
+		runner.UseResolver(nil)
+		return
 	}
+	runner.UseResolver(secrets.NewResolver(secrets.Environment(s.lookup).Lookup()))
 }
 
 type secretsFile struct {
@@ -51,16 +53,16 @@ func (f secretsFile) Set(path string) error {
 
 func secretFlags(flags *flag.FlagSet) {
 	sources := &secretSources{}
-	flags.BoolFunc("secrets", "", func(value string) error {
+	allow := func(value string) error {
 		enabled, err := strconv.ParseBool(value)
 		if err != nil {
 			return err
 		}
-		if enabled {
-			sources.process = true
-			sources.use()
-		}
+		sources.process = enabled
+		sources.use()
 		return nil
-	})
+	}
+	flags.BoolFunc("secrets", "", allow)
+	flags.BoolFunc("allow-secret-managers", "", allow)
 	flags.Var(secretsFile{sources: sources}, "secrets-env-file", "")
 }

@@ -8,11 +8,11 @@ import (
 
 	"github.com/charmbracelet/lipgloss"
 	"github.com/kunalgoesbyken/gostman/engine"
+	"github.com/kunalgoesbyken/gostman/runner/report"
 )
 
 const (
 	themeEnv         = "GOSTMAN_THEME"
-	noColorEnv       = "NO_COLOR"
 	defaultThemeName = "gostman"
 	monoThemeName    = "mono"
 )
@@ -172,7 +172,7 @@ func pickTheme(flagValue string) (int, error) {
 			return 0, fmt.Errorf("%s: %w", themeEnv, err)
 		}
 		return index, nil
-	case os.Getenv(noColorEnv) != "":
+	case os.Getenv(report.NoColorVariable) != "":
 		return themeIndex(monoThemeName)
 	}
 	return themeIndex(defaultThemeName)

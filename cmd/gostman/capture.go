@@ -2,7 +2,6 @@ package main
 
 import (
 	"crypto/rand"
-	"flag"
 	"fmt"
 	"io"
 	"os"
@@ -182,8 +181,7 @@ func breaksAnywhere(rules []capture.Rule) bool {
 }
 
 func captureCommand(arguments []string, stdout, stderr *os.File) int {
-	flags := flag.NewFlagSet("capture", flag.ContinueOnError)
-	flags.SetOutput(io.Discard)
+	flags := newFlagSet("capture")
 	upstream := flags.String("upstream", "", "")
 	port := flags.Int("port", capture.DefaultPort, "")
 	root := flags.String("workspace", "", "")

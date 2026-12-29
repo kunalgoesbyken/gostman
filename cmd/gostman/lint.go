@@ -3,9 +3,7 @@ package main
 import (
 	"context"
 	"errors"
-	"flag"
 	"fmt"
-	"io"
 	"os"
 
 	"github.com/kunalgoesbyken/gostman/engine"
@@ -22,8 +20,7 @@ type linting struct {
 func parseLinting(arguments []string) (linting, error) {
 	var parsed linting
 	var failOn string
-	flags := flag.NewFlagSet("lint", flag.ContinueOnError)
-	flags.SetOutput(io.Discard)
+	flags := newFlagSet("lint")
 	flags.StringVar(&parsed.config, "config", "", "")
 	flags.StringVar(&parsed.reporter, "reporter", lint.FormatText, "")
 	jsonFlag(flags, func(format string) { parsed.reporter = format })

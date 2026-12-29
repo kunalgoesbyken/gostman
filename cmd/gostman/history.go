@@ -1,7 +1,6 @@
 package main
 
 import (
-	"flag"
 	"fmt"
 	"io"
 	"os"
@@ -22,8 +21,7 @@ type historyReport struct {
 }
 
 func historyCommand(arguments []string, stdout, stderr *os.File) int {
-	flags := flag.NewFlagSet("history", flag.ContinueOnError)
-	flags.SetOutput(io.Discard)
+	flags := newFlagSet("history")
 	target := flags.String("target", "", "")
 	limit := flags.Int("limit", 0, "")
 	asJSON := flags.Bool("json", false, "")
