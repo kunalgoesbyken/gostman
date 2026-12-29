@@ -267,7 +267,7 @@ func (r resolver) collect(side *openapi.Resolver, schema any, view *schemaView, 
 	if bound, ok := openapi.UpperBound(object); ok && (view.upper == nil || bound.Tighter(*view.upper, false)) {
 		view.upper = &bound
 	}
-	if _, isNumber := openapi.Number(object["multipleOf"]); isNumber {
+	if step, isNumber := openapi.Number(object["multipleOf"]); isNumber && step.Sign() > 0 {
 		view.multiple = object["multipleOf"]
 	}
 	if object["uniqueItems"] == true {
