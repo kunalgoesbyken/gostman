@@ -5,10 +5,12 @@ import (
 	"fmt"
 	"path"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/jsonvalue"
+	"github.com/kunalgoesbyken/gostman/locales"
 	"github.com/kunalgoesbyken/gostman/workspace"
 )
 
@@ -31,17 +33,17 @@ type brunoTop struct {
 	variables map[string]string
 }
 
-func exportBruno(collection workspace.Collection, tests map[string]string) []File {
+func exportBruno(collection workspace.Collection, tests map[string]string, left *flagSet) []File {
 	tree := buildTree(collection)
 	tree.tests = tests
 	root := brunoRootOf(collection, tree)
 	config, _ := json.MarshalIndent(map[string]any{"version": brunoVersion, "name": root.name, "type": "collection", "ignore": brunoIgnored}, "", "  ")
 	files := []File{{Name: "bruno.json", Text: string(config) + "\n"}}
-	if text := brunoScopeText(nil, root.settings, authNone, root.variables, tests[root.id]); text != "" {
+	if text := brunoScopeText(left, root.name, nil, root.settings, authNone, root.variables, tests[root.id]); text != "" {
 		files = append(files, File{Name: brunoCollectionFile, Text: text})
 	}
-	files = append(files, brunoFolder(tree, root.id)...)
-	return append(files, brunoEnvironments(collection.Environments)...)
+	files = append(files, brunoFolder(tree, root.id, left)...)
+	return append(files, brunoEnvironments(collection.Environments, left)...)
 }
 
 func brunoRootOf(collection workspace.Collection, tree exportTree) brunoTop {
@@ -67,13 +69,14 @@ func inherits(auth engine.Auth) bool {
 	return auth.Type == "" || auth.Type == engine.AuthInherit
 }
 
-func brunoScopeText(meta []bruEntry, settings workspace.Settings, unset string, variables map[string]string, tests string) string {
-	w := &bruWriter{}
+func brunoScopeText(left *flagSet, owner string, meta []bruEntry, settings workspace.Settings, unset string, variables map[string]string, tests string) string {
+	w := &bruWriter{left: left}
 	w.dict("meta", meta)
 	w.dict("headers", rowsToEntries(readRows(settings.Headers)))
 	mode := unset
 	if !inherits(settings.Auth) {
 		mode = brunoAuthMode(settings.Auth)
+		flagUnwrittenAuth(left, owner, settings.Auth, mode)
 	}
 	if meta != nil || mode != authNone {
 		w.dict("auth", []bruEntry{{Key: "mode", Value: mode, Enabled: true}})
@@ -139,16 +142,16 @@ func brunoItems(tree exportTree, id, directory string, depth int) []brunoItem {
 	return items
 }
 
-func brunoFolder(tree exportTree, id string) []File {
+func brunoFolder(tree exportTree, id string, left *flagSet) []File {
 	var files []File
 	for _, item := range brunoItems(tree, id, "", 0) {
 		if folder := item.folder; folder != nil {
 			meta := []bruEntry{{Key: "name", Value: oneLine(folder.Name), Enabled: true}, {Key: "seq", Value: fmt.Sprint(item.sequence), Enabled: true}}
-			text := brunoScopeText(meta, folder.Settings, engine.AuthInherit, variableValues(folder.Variables), tree.tests[folder.Id])
+			text := brunoScopeText(left, folder.Name, meta, folder.Settings, engine.AuthInherit, variableValues(folder.Variables), tree.tests[folder.Id])
 			files = append(files, File{Name: path.Join(item.location, brunoFolderFile), Text: text})
 			continue
 		}
-		files = append(files, File{Name: item.location, Text: brunoRequest(*item.request, item.sequence, tree.tests[item.request.Id])})
+		files = append(files, File{Name: item.location, Text: brunoRequest(*item.request, item.sequence, tree.tests[item.request.Id], left)})
 	}
 	return files
 }
@@ -190,13 +193,13 @@ func brunoRequestPaths(collection workspace.Collection, tests map[string]string)
 	return paths
 }
 
-func brunoRequest(request workspace.Request, sequence int, tests string) string {
-	w := &bruWriter{}
+func brunoRequest(request workspace.Request, sequence int, tests string, left *flagSet) string {
+	w := &bruWriter{left: left}
 	kind := "http"
 	if request.Method == methodGraphQL {
 		kind = "graphql"
 	}
-	w.section("meta", dictLines([]bruEntry{
+	w.section("meta", w.dictLines([]bruEntry{
 		{Key: "name", Value: oneLine(request.Name), Enabled: true},
 		{Key: "type", Value: kind, Enabled: true},
 		{Key: "seq", Value: fmt.Sprint(sequence), Enabled: true},
@@ -206,6 +209,7 @@ func brunoRequest(request workspace.Request, sequence int, tests string) string 
 		method = "post"
 	}
 	mode := brunoAuthMode(request.Auth)
+	flagUnwrittenAuth(left, request.Name, request.Auth, mode)
 	body := brunoBodyMode(request)
 	fields := []bruEntry{{Key: "url", Value: request.URL, Enabled: true}}
 	if body != "" {
@@ -220,11 +224,29 @@ func brunoRequest(request workspace.Request, sequence int, tests string) string 
 	w.dict("vars:pre-request", rowsToEntries(readRows(request.Vars)))
 	w.dict("vars:post-response", extractorEntries(request.Extractors))
 	w.dict("assert", assertionEntries(request.Assertions))
+	w.dict("settings", brunoSettings(request.Options))
 	w.block("script:pre-request", request.PreScript)
 	w.block("script:post-response", request.PostScript)
 	w.block("tests", tests)
 	w.block("docs", request.Description)
 	return w.String()
+}
+
+func brunoSettings(options engine.Options) []bruEntry {
+	var entries []bruEntry
+	if timeout, set := exportedTimeoutMs(options); set {
+		entries = append(entries, bruEntry{Key: "timeout", Value: strconv.Itoa(timeout), Enabled: true})
+	}
+	if options.NoFollowRedirects {
+		entries = append(entries, bruEntry{Key: "followRedirects", Value: "false", Enabled: true})
+	}
+	return entries
+}
+
+func flagUnwrittenAuth(left *flagSet, owner string, auth engine.Auth, mode string) {
+	if mode == authNone && hasSignIn(auth) {
+		left.flag(locales.ImporterExportAuthLeft, owner)
+	}
 }
 
 func disabledOnly(rows []row) []row {
@@ -322,6 +344,9 @@ func multipartEntries(rows []row) []bruEntry {
 		if candidate.Type == rowTypeFile {
 			value = "@file(" + candidate.FileName + ")"
 		}
+		if candidate.ContentType != "" {
+			value += " " + contentTypeMark + candidate.ContentType + ")"
+		}
 		entries[index] = bruEntry{Key: candidate.Key, Value: value, Enabled: candidate.Enabled}
 	}
 	return entries
@@ -362,7 +387,7 @@ func assertionEntries(source string) []bruEntry {
 
 const defaultEnvironmentName = "Default"
 
-func brunoEnvironments(environments []workspace.Environment) []File {
+func brunoEnvironments(environments []workspace.Environment, left *flagSet) []File {
 	var files []File
 	used := map[string]bool{}
 	for _, environment := range environments {
@@ -370,7 +395,7 @@ func brunoEnvironments(environments []workspace.Environment) []File {
 		if len(variables) == 0 && len(secrets) == 0 && environment.Name == defaultEnvironmentName {
 			continue
 		}
-		w := &bruWriter{}
+		w := &bruWriter{left: left}
 		w.dict("vars", variables)
 		w.names("vars:secret", secrets)
 		name := uniqueName(used, safeStem(environment.Name, "environment"), brunoExtension)

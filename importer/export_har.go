@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/kunalgoesbyken/gostman/engine"
+	"github.com/kunalgoesbyken/gostman/locales"
 	"github.com/kunalgoesbyken/gostman/workspace"
 )
 
@@ -78,11 +79,11 @@ type harEntry struct {
 	Timings  harTimings  `json:"timings"`
 }
 
-func exportHAR(collection workspace.Collection) ([]File, error) {
+func exportHAR(collection workspace.Collection, left *flagSet) ([]File, error) {
 	started := time.Now().UTC().Format(time.RFC3339)
 	entries := []harEntry{}
 	for _, request := range orderedRequests(collection) {
-		entries = append(entries, harEntryOf(request, started))
+		entries = append(entries, harEntryOf(request, started, left))
 	}
 	document := map[string]any{"log": map[string]any{
 		"version": harVersion,
@@ -96,12 +97,16 @@ func exportHAR(collection workspace.Collection) ([]File, error) {
 	return []File{{Name: "requests.har", Text: string(encoded) + "\n"}}, nil
 }
 
-func harEntryOf(request workspace.Request, started string) harEntry {
+func harEntryOf(request workspace.Request, started string, left *flagSet) harEntry {
 	method := request.Method
 	if method == methodGraphQL {
 		method = "POST"
 	}
-	headers := harPairs(enabledRows(readRows(request.Headers)))
+	signed, address, note := httpAuthorization(request.Auth, enabledRows(readRows(request.Headers)), request.URL)
+	if note != "" {
+		left.flag(locales.ImporterExportAuthLeft, request.Name)
+	}
+	headers := harPairs(signed)
 	post := harPostOf(request)
 	if post != nil && !hasHeader(headers, "content-type") {
 		headers = append(headers, harPair{Name: "Content-Type", Value: post.MimeType})
@@ -109,8 +114,8 @@ func harEntryOf(request workspace.Request, started string) harEntry {
 	return harEntry{
 		Started: started,
 		Request: harRequest{
-			Method: method, URL: request.URL, HTTPVersion: httpVersion, Cookies: []harPair{}, Headers: headers,
-			QueryString: harQuery(request.URL), PostData: post, HeadersSize: -1, BodySize: -1,
+			Method: method, URL: address, HTTPVersion: httpVersion, Cookies: []harPair{}, Headers: headers,
+			QueryString: harQuery(address), PostData: post, HeadersSize: -1, BodySize: -1,
 		},
 		Response: harResponse{
 			HTTPVersion: httpVersion, Cookies: []harPair{}, Headers: []harPair{},

@@ -3,6 +3,7 @@ package importer
 import (
 	"encoding/json"
 	"strings"
+	"time"
 
 	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/locales"
@@ -174,6 +175,10 @@ func (c *collector) flagScripts(name, pre, post string) {
 		return
 	}
 	c.flag(locales.ImporterScripts, name)
+	if c.overBudget() {
+		return
+	}
+	defer c.charge(time.Now())
 	if callsForeignAPI(pre) || callsForeignAPI(post) {
 		c.flag(locales.ImporterForeignCalls, name)
 	}

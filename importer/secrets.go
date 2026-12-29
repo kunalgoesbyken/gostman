@@ -199,22 +199,24 @@ func quotePlaceholders(source string) (string, *strings.Replacer) {
 	var quoted strings.Builder
 	var restored []string
 	inString := false
+	spans := engine.PlaceholderSpans(source)
 	for at := 0; at < len(source); {
 		size := 1
+		for len(spans) > 0 && spans[0][0] < at {
+			spans = spans[1:]
+		}
 		switch {
 		case inString && source[at] == '\\' && at+1 < len(source):
 			size = 2
 		case source[at] == '"':
 			inString = !inString
-		case !inString && strings.HasPrefix(source[at:], variableOpen):
-			if inner, _, closed := strings.Cut(source[at:], variableClose); closed {
-				held := inner + variableClose
-				mark := `"` + heldMark + strconv.Itoa(len(restored)/2) + heldMark + `"`
-				restored = append(restored, mark, held)
-				quoted.WriteString(mark)
-				at += len(held)
-				continue
-			}
+		case !inString && len(spans) > 0 && spans[0][0] == at:
+			held := source[at:spans[0][1]]
+			mark := `"` + heldMark + strconv.Itoa(len(restored)/2) + heldMark + `"`
+			restored = append(restored, mark, held)
+			quoted.WriteString(mark)
+			at += len(held)
+			continue
 		}
 		quoted.WriteString(source[at : at+size])
 		at += size

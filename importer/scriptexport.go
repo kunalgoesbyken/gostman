@@ -66,6 +66,9 @@ type adaptedScript struct {
 }
 
 func readScript(source string) (scriptRead, bool) {
+	if len(source) > maxScriptBytes {
+		return scriptRead{}, false
+	}
 	program, err := parser.ParseFile(nil, "", scriptPrefix+source+scriptSuffix, 0)
 	if err != nil {
 		return scriptRead{}, false

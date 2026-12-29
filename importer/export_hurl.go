@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/kunalgoesbyken/gostman/engine"
+	"github.com/kunalgoesbyken/gostman/locales"
 	"github.com/kunalgoesbyken/gostman/workspace"
 )
 
@@ -19,6 +20,8 @@ const (
 	hurlJSONRoot       = "$"
 	hurlBodyRoot       = "res.body"
 	hurlHeaderPrefix   = "res.headers"
+	hurlNoteProtocol   = "This %s request has no Hurl form and was left out."
+	hurlNoteAuth       = "The %s authentication of this request is not written to Hurl files."
 	hurlNoteBody       = "left out, the body has a ``` line that Hurl files cannot hold"
 	hurlNoteAssertLeft = "left out, no Hurl form: %s %s %s"
 	hurlNoteCapture    = "left out, no Hurl form: capture %s"
@@ -34,14 +37,15 @@ var hurlUnaryOperators = map[string]string{
 	"isString": "isString", "isNumber": "isNumber", "isBoolean": "isBoolean", "isArray": "isCollection",
 }
 
-func exportHurl(collection workspace.Collection) []File {
+func exportHurl(collection workspace.Collection, left *flagSet) []File {
 	tree := buildTree(collection)
 	var files []File
 	if requests := tree.requests[""]; len(requests) > 0 {
-		files = append(files, File{Name: hurlRootStem + hurlExtension, Text: hurlFileText(requests)})
+		files = append(files, File{Name: hurlRootStem + hurlExtension, Text: hurlFileText(requests, left)})
 	}
 	used := map[string]bool{hurlRootStem: true}
-	files = append(files, folderFiles(tree, "", "", hurlExtension, struct{}{}, used, 0, hurlScope, hurlFolderText)...)
+	render := func(_ struct{}, requests []workspace.Request) string { return hurlFileText(requests, left) }
+	files = append(files, folderFiles(tree, "", "", hurlExtension, struct{}{}, used, 0, hurlScope, render)...)
 	if len(files) == 0 {
 		return []File{{Name: hurlRootStem + hurlExtension}}
 	}
@@ -52,14 +56,10 @@ func hurlScope(_ workspace.Folder, scope struct{}) struct{} {
 	return scope
 }
 
-func hurlFolderText(_ struct{}, requests []workspace.Request) string {
-	return hurlFileText(requests)
-}
-
-func hurlFileText(requests []workspace.Request) string {
+func hurlFileText(requests []workspace.Request, left *flagSet) string {
 	entries := make([]string, 0, len(requests))
 	for _, request := range requests {
-		entries = append(entries, hurlEntryText(request))
+		entries = append(entries, hurlEntryText(request, left))
 	}
 	return strings.Join(entries, "\n")
 }
@@ -87,16 +87,17 @@ var hurlHeaderToken = regexp.MustCompile(`^[A-Za-z0-9!#$%&'*+.^_|~-]+$`)
 
 var hurlCaptureName = regexp.MustCompile(`^[A-Za-z0-9_-]+$`)
 
-func hurlEntryText(request workspace.Request) string {
+func hurlEntryText(request workspace.Request, left *flagSet) string {
 	lines := []string{hurlComment(request.Name)}
 	if protocol := unwrittenProtocol(request); protocol != "" {
-		return strings.Join(append(lines, hurlComment(fmt.Sprintf(noteLeftOut, protocol))), "\n") + "\n"
+		return strings.Join(append(lines, hurlComment(fmt.Sprintf(hurlNoteProtocol, protocol))), "\n") + "\n"
 	}
 	method, address, headers, _, note := httpRequestText(request)
 	if note != "" && request.Auth.Type != engine.AuthKerberos {
-		lines = append(lines, hurlComment(note))
+		lines = append(lines, hurlComment(fmt.Sprintf(hurlNoteAuth, request.Auth.Type)))
+		left.flag(locales.ImporterExportAuthLeft, request.Name)
 	}
-	body, bodyNote := hurlBody(request)
+	body, bodyNote := hurlBody(request, left)
 	if bodyNote != "" {
 		lines = append(lines, hurlComment(bodyNote))
 	}
@@ -106,6 +107,7 @@ func hurlEntryText(request workspace.Request) string {
 	lines = append(lines, method+" "+hurlLine(address))
 	for _, header := range headers {
 		if !hurlHeaderToken.MatchString(header.Key) {
+			left.flagUnique(locales.ImporterExportKeysLeft, header.Key)
 			continue
 		}
 		lines = append(lines, header.Key+": "+hurlLine(header.Value))
@@ -115,8 +117,8 @@ func hurlEntryText(request workspace.Request) string {
 	if body.text != "" {
 		lines = append(lines, body.text)
 	}
-	assertions, left := hurlAssertLines(request.Assertions)
-	captures, skipped := hurlCaptureLines(request.Extractors)
+	assertions, unwritten := hurlAssertLines(request.Assertions)
+	captures, skipped := hurlCaptureLines(request.Extractors, left)
 	if len(assertions) > 0 || len(captures) > 0 {
 		lines = append(lines, "", hurlAnyStatus)
 	}
@@ -128,7 +130,7 @@ func hurlEntryText(request workspace.Request) string {
 		lines = append(lines, "[Captures]")
 		lines = append(lines, captures...)
 	}
-	for _, comment := range append(left, skipped...) {
+	for _, comment := range append(unwritten, skipped...) {
 		lines = append(lines, hurlComment(comment))
 	}
 	return strings.Join(lines, "\n") + "\n"
@@ -156,12 +158,12 @@ type hurlBodyParts struct {
 	text     string
 }
 
-func hurlBody(request workspace.Request) (hurlBodyParts, string) {
+func hurlBody(request workspace.Request, left *flagSet) (hurlBodyParts, string) {
 	switch request.BodyType {
 	case engine.BodyForm:
-		return hurlBodyParts{sections: hurlPairLines("[Form]", enabledRows(readRows(request.Body)), false)}, ""
+		return hurlBodyParts{sections: hurlPairLines("[Form]", enabledRows(readRows(request.Body)), false, left)}, ""
 	case engine.BodyMultipart:
-		return hurlBodyParts{sections: hurlPairLines("[MultipartFormData]", enabledRows(readRows(request.Body)), true)}, ""
+		return hurlBodyParts{sections: hurlPairLines("[MultipartFormData]", enabledRows(readRows(request.Body)), true, left)}, ""
 	case engine.BodyJSON, engine.BodyText, engine.BodyXML:
 		text := strings.TrimSpace(normalizeNewlines(request.Body))
 		if text == "" {
@@ -187,7 +189,7 @@ func hurlBodyText(text, bodyType string) (string, bool) {
 	return "```\n" + text + "\n```", true
 }
 
-func hurlPairLines(section string, rows []row, files bool) []string {
+func hurlPairLines(section string, rows []row, files bool, left *flagSet) []string {
 	if len(rows) == 0 {
 		return nil
 	}
@@ -197,6 +199,7 @@ func hurlPairLines(section string, rows []row, files bool) []string {
 		if files && candidate.Type == rowTypeFile {
 			value = "file," + hurlLine(attachedName(candidate.FileName)) + ";"
 		} else if strings.HasPrefix(strings.TrimSpace(value), "file,") || strings.HasPrefix(strings.TrimSpace(value), "base64,") {
+			left.flagUnique(locales.ImporterExportKeysLeft, candidate.Key)
 			continue
 		}
 		lines = append(lines, hurlLine(candidate.Key)+": "+value)
@@ -292,14 +295,18 @@ func hurlLiteral(value string, bare bool) string {
 	return strings.TrimSpace(out.String())
 }
 
-func hurlCaptureLines(source string) ([]string, []string) {
+func hurlCaptureLines(source string, left *flagSet) ([]string, []string) {
 	var rules []extractor
 	if source == "" || json.Unmarshal([]byte(source), &rules) != nil {
 		return nil, nil
 	}
 	var lines, skipped []string
 	for _, rule := range rules {
-		if !rule.Enabled || !hurlCaptureName.MatchString(rule.Name) {
+		if !rule.Enabled {
+			continue
+		}
+		if !hurlCaptureName.MatchString(rule.Name) {
+			left.flagUnique(locales.ImporterExportKeysLeft, rule.Name)
 			continue
 		}
 		var query string

@@ -4,6 +4,7 @@ import (
 	"context"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/kunalgoesbyken/gostman/locales"
 	"github.com/kunalgoesbyken/gostman/loopback"
@@ -137,6 +138,11 @@ func (c *collector) translated(d *dialect, source string, peel peelKind) scriptT
 	if held, ok := c.translations[key]; ok {
 		return held
 	}
+	if c.overBudget() {
+		c.warnOnce(RemarkScripts, locales.New(locales.ImporterScriptBudget, locales.Params{"seconds": int(importBudget / time.Second)}))
+		return scriptTranslation{text: source}
+	}
+	defer c.charge(time.Now())
 	translation := translatePeeled(d, source, peeler(d, peel))
 	translation.rules, translation.rows = slices.Clip(translation.rules), slices.Clip(translation.rows)
 	if c.translations == nil {
@@ -144,6 +150,14 @@ func (c *collector) translated(d *dialect, source string, peel peelKind) scriptT
 	}
 	c.translations[key] = translation
 	return translation
+}
+
+func (c *collector) overBudget() bool {
+	return c.scriptTime >= importBudget
+}
+
+func (c *collector) charge(since time.Time) {
+	c.scriptTime += time.Since(since)
 }
 
 func stageName(listen string) string {

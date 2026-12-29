@@ -3,7 +3,6 @@ package importer
 import (
 	"bytes"
 	"encoding/json"
-	"regexp"
 	"strings"
 
 	"github.com/kunalgoesbyken/gostman/engine"
@@ -11,8 +10,6 @@ import (
 	"github.com/kunalgoesbyken/gostman/locales"
 	"github.com/kunalgoesbyken/gostman/workspace"
 )
-
-var placeholderPattern = regexp.MustCompile(`{{([^}]+)}}`)
 
 type fallbackExport struct {
 	defined map[string]bool
@@ -67,22 +64,23 @@ func (e *fallbackExport) rewrite(text string) string {
 	if !strings.Contains(text, fallback.Separator) {
 		return text
 	}
-	return placeholderPattern.ReplaceAllStringFunc(text, e.placeholder)
+	var out strings.Builder
+	walkPlaceholders(text, func(literal string) { out.WriteString(literal) }, func(raw, inner string) { out.WriteString(e.placeholder(raw, inner)) })
+	return out.String()
 }
 
-func (e *fallbackExport) placeholder(match string) string {
-	inner := match[len(variableOpen) : len(match)-len(variableClose)]
-	source := engine.UnencodedName(strings.TrimSpace(inner))
+func (e *fallbackExport) placeholder(match, inner string) string {
+	source := engine.UnencodedName(inner)
 	variable, value, found := fallback.Split(source)
 	if !found {
 		return match
 	}
-	if source == strings.TrimSpace(inner) && !e.defined[variable] {
+	if source == inner && !e.defined[variable] {
 		e.inlined = appendUnique(e.inlined, variable)
 		return value
 	}
 	e.kept = appendUnique(e.kept, variable)
-	return variableOpen + strings.Replace(strings.TrimSpace(inner), source, variable, 1) + variableClose
+	return variableOpen + strings.Replace(inner, source, variable, 1) + variableClose
 }
 
 func definedVariables(collection workspace.Collection) map[string]bool {

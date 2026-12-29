@@ -4,11 +4,14 @@ import (
 	"path"
 	"sort"
 	"strings"
+
+	"github.com/kunalgoesbyken/gostman/locales"
 )
 
 const (
 	protoExtension  = ".proto"
 	maxProtoImports = 200
+	maxProtoBytes   = 32 << 20
 	protoImport     = "import"
 )
 
@@ -30,6 +33,19 @@ func splitProtoFiles(files []File) ([]File, map[string]string) {
 		kept = append(kept, file)
 	}
 	return kept, protos
+}
+
+func (c *collector) attachProtos(request *parts, files []protoFile) {
+	size := 0
+	for _, file := range files {
+		size += len(file.Name) + len(file.Content)
+	}
+	if c.protoBytes+size > maxProtoBytes {
+		c.flag(locales.ImporterProtosTooBig, request.name)
+		return
+	}
+	c.protoBytes += size
+	request.grpcProtos = jsonList(files)
 }
 
 func (c *collector) protoSet(root, entry string) ([]protoFile, bool) {

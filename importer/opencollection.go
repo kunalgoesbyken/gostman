@@ -36,7 +36,7 @@ func (c *collector) readOpenTree(doc document, root string) {
 		ids, translation := runTargets(paths)
 		ctx := treeContext{root: root, dialect: translation, ids: ids}
 		since := c.mark()
-		rootID := c.addScopedFolder(name, "", c.collectionScope(c.openScope(ctx, data, placeLabel(labelCollection, name))))
+		rootID := c.addScopedFolder(name, "", c.collectionScope(c.openScope(ctx, data, name, placeLabel(labelCollection, name))))
 		c.openItems(ctx, list(data["items"]), rootID, "", 0)
 		var drafts []environmentDraft
 		for _, environment := range objects(data["environments"]) {
@@ -82,7 +82,7 @@ func (c *collector) openItems(ctx treeContext, items []any, folderID, prefix str
 		info := object(item["info"])
 		name := cleanName(text(info["name"]), untitledRequest)
 		if text(info["type"]) == itemFolder {
-			id := c.addScopedFolder(text(info["name"]), folderID, c.openScope(ctx, item, placeLabel(labelFolder, name)))
+			id := c.addScopedFolder(text(info["name"]), folderID, c.openScope(ctx, item, name, placeLabel(labelFolder, name)))
 			c.openItems(ctx, list(item["items"]), id, path.Join(prefix, name), depth+1)
 			continue
 		}
@@ -90,15 +90,14 @@ func (c *collector) openItems(ctx treeContext, items []any, folderID, prefix str
 	}
 }
 
-func (c *collector) openScope(ctx treeContext, item map[string]any, label locales.Message) scope {
+func (c *collector) openScope(ctx treeContext, item map[string]any, name string, label locales.Message) scope {
 	inherited := scope{description: describedText(item["docs"])}
 	described := object(item["request"])
 	inherited.headers = openRows(described["headers"])
 	inherited.vars = openRows(described["variables"])
-	if auth := described["auth"]; auth != nil {
-		if converted, ok := c.openAuth(auth, label.String()); ok {
-			inherited.auth = &converted
-		}
+	if auth := described["auth"]; auth != nil && text(auth) != engine.AuthInherit {
+		converted, supported := c.openAuth(auth, name)
+		inherited.auth = c.checkedAuth(name, converted, supported)
 	}
 	inherited.pre, inherited.post = c.openScripts(ctx.dialect, append(objects(described["scripts"]), runtimeScripts(item)...), label)
 	return inherited

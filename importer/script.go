@@ -22,6 +22,7 @@ const (
 
 	maxScriptBytes  = 64 << 10
 	translateBudget = 3 * time.Second
+	importBudget    = 30 * time.Second
 	maxTreeDepth    = 1500
 
 	statementBreak   = ";"

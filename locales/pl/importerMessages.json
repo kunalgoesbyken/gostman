@@ -17,7 +17,6 @@
   "referencesDropped_many": "Usunięto odwołania do menedżera sekretów w: {{names}}, ponieważ zaimportowany plik mógłby ich użyć do odczytania sekretów. Wybierz połączenie i ścieżkę ponownie za pomocą ikony klucza w każdym wierszu.",
   "referencesDropped_other": "Usunięto odwołania do menedżera sekretów w: {{names}}, ponieważ zaimportowany plik mógłby ich użyć do odczytania sekretów. Wybierz połączenie i ścieżkę ponownie za pomocą ikony klucza w każdym wierszu.",
   "assertOff": "{{where}}: pominięto wyłączoną asercję „{{assertion}}”, ponieważ tylko test może zachować jej znaczenie, a testu nie można wyłączyć",
-  "tlsKept": "Weryfikacja TLS była wyłączona w Postmanie dla: {{names}}; pozostawiono ją włączoną. Wyłącz ją na karcie Ustawienia żądania, jeśli ufasz tym hostom.",
   "postmanBehavior": "Ustawienia Postmana dla „{{name}}” nie mają odpowiednika w Gostmanie i zostały pominięte: {{settings}}.",
   "partContentType": "Pola tekstowe multipart w {{names}} ustawiają typ zawartości, który Gostman wysyła tylko dla pól plikowych.",
   "tooManyExamples": "Dla {{names}} zaimportowano tylko pierwsze 20 zapisanych przykładów.",

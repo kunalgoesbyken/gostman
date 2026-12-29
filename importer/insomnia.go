@@ -215,6 +215,7 @@ func v4Nodes(byParent map[string][]map[string]any, parentID string, depth int) [
 
 func v4Protos(byID map[string]map[string]any, byParent map[string][]map[string]any) map[string][]protoFile {
 	sets := map[string][]protoFile{}
+	trees := map[string][]protoFile{}
 	for id, resource := range byID {
 		if text(resource["_type"]) != insomniaProtoFile {
 			continue
@@ -231,7 +232,10 @@ func v4Protos(byID map[string]map[string]any, byParent map[string][]map[string]a
 			sets[id] = []protoFile{{Name: text(resource["name"]), Content: text(resource["protoText"])}}
 			continue
 		}
-		sets[id] = protoTree(byParent, top, "", 0)
+		if _, built := trees[top]; !built {
+			trees[top] = protoTree(byParent, top, "", 0)
+		}
+		sets[id] = trees[top]
 	}
 	return sets
 }
@@ -629,7 +633,7 @@ func (s *insomniaImport) grpcRequest(fields map[string]any, request *parts) {
 		s.c.flag(locales.ImporterProtoMissing, request.name)
 		return
 	}
-	request.grpcProtos = jsonList(files)
+	s.c.attachProtos(request, files)
 }
 
 func (s *insomniaImport) socketRequest(fields map[string]any, payloads []map[string]any, request *parts) {
