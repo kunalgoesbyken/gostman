@@ -603,6 +603,12 @@
   },
   "flowScript": {
     "skipped": "Ignoré par un script.",
-    "stopped": "Non envoyé car un script a arrêté l’exécution."
+    "stopped": "Non envoyé car un script a arrêté l’exécution.",
+    "endlessJumps": "Le script de « {{name}} » a continué l’exécution avec « {{target}} » en boucle, l’exécution a donc été arrêtée. Requêtes envoyées : {{sent}}. Requêtes prévues : {{planned}}. Une exécution peut en envoyer au plus {{limit}} de plus que prévu. La boucle doit pouvoir se terminer, par exemple avec un nombre maximal de tentatives.",
+    "notParallel": "Le script a demandé de continuer avec « {{target}} », mais les requêtes s’exécutent en parallèle, l’ordre ne peut donc pas être modifié.",
+    "unknown": "Le script a demandé de continuer avec « {{target}} », mais aucune requête de cette exécution ne porte ce nom.",
+    "passedByJump": "Non exécutée, car un script de « {{name}} » a poursuivi l’exécution avec « {{target}} ».",
+    "passedByStop": "Non exécutée, car un script de « {{name}} » a arrêté l’exécution.",
+    "passedByEnd": "Non exécutée, car un script de « {{name}} » a terminé l’itération {{iteration}}."
   }
 }

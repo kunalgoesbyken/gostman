@@ -85,7 +85,7 @@
     "budget_other": "The flow reached its limit of {{count}} requests and was stopped. Give loops a way to end, or raise the limit in the flow settings (at most {{cap}}).",
     "budgetOf_one": "The flow \"{{name}}\" reached its limit of {{count}} request, so the run was stopped. Give its loops a way to end, or raise the limit in the settings of \"{{name}}\" (at most {{cap}}).",
     "budgetOf_other": "The flow \"{{name}}\" reached its limit of {{count}} requests, so the run was stopped. Give its loops a way to end, or raise the limit in the settings of \"{{name}}\" (at most {{cap}}).",
-        "budgetAbove": "The run reached the request limit of a flow that runs this one, so it was stopped.",
+    "budgetAbove": "The run reached the request limit of a flow that runs this one, so it was stopped.",
     "endless_one": "The flow went through {{count}} step without sending a request and was stopped. Check where its steps go next.",
     "endless_other": "The flow went through {{count}} steps without sending a request and was stopped. Check where its steps go next.",
     "timedOut": "Choosing the next step took longer than {{seconds}} s, so the flow was stopped.",
@@ -575,6 +575,12 @@
   },
   "flowScript": {
     "skipped": "Skipped by a script.",
-    "stopped": "Not sent because a script stopped the run."
+    "stopped": "Not sent because a script stopped the run.",
+    "endlessJumps": "The script in \"{{name}}\" kept continuing the run with \"{{target}}\", so the run was stopped. Requests sent: {{sent}}. Requests planned: {{planned}}. A run may send at most {{limit}} more than planned. Give the loop a way to end, such as a retry count.",
+    "notParallel": "The script asked to continue with \"{{target}}\", but requests run in parallel so the order cannot be changed.",
+    "unknown": "The script asked to continue with \"{{target}}\", but no request in this run has that name.",
+    "passedByJump": "Not run because a script in \"{{name}}\" continued the run with \"{{target}}\".",
+    "passedByStop": "Not run because a script in \"{{name}}\" stopped the run.",
+    "passedByEnd": "Not run because a script in \"{{name}}\" ended iteration {{iteration}}."
   }
 }
