@@ -131,6 +131,13 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - A crash caught by an error screen is now written to the console with the component trace.
 - The desktop build no longer waits for a GitHub request to read the star count.
 - Reveal in tree opens the Collections view first, so it also works from Tabs, Search or History.
+- Pasting a curl command now tells you which options were not imported, and handles several commands, comments and blank lines the same way in the web app and the desktop app.
+- Repeated Cookie headers are joined with a semicolon in code snippets, and OkHttp snippets keep every repeated header.
+- HTTPie snippets no longer write form field names that HTTPie would read as syntax.
+- Big whole numbers such as 9007199254740993 keep their exact value when encoded as MessagePack or CBOR, and numbers that do not fit in 64 bits are refused.
+- Decoded MessagePack and CBOR maps keep every entry, including duplicate and non-text keys.
+- Importing a YAML Gostman export works, and a damaged Excel file now reports a clear error.
+- Variable values with a byte order mark or a lone surrogate preview the same way they send, and the too-large message states the real size limit.
 
 ### Changed
 

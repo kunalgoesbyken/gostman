@@ -1,5 +1,6 @@
-const RUN_STREAM_SECONDS = 10
-const RUN_STREAM_EVENTS = 100
+import RUN_LIMITS from '../../../../../runner/limits.json'
+
+const { streamSeconds: RUN_STREAM_SECONDS, streamEvents: RUN_STREAM_EVENTS } = RUN_LIMITS
 
 export function withRunStreamBudget(request) {
   if (!request.options?.stream) return request

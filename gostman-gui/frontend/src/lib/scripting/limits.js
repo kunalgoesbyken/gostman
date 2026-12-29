@@ -1,3 +1,4 @@
+import WORKSPACE_LIMITS from '../../../../../workspace/limits.json'
 import { CHECK_RUN_TEXT, CONTRACT_TEXT, JSON_PATH_TEXT } from '../request/checksText'
 import { FLOW_ENGINE_TEXT } from '../flows/flowsText'
 import { SECOND_MS } from '../time'
@@ -11,8 +12,7 @@ export const MAX_FLOW_STEPS = 1_000
 export const MAX_LOG_ENTRIES = 500
 export const MAX_LOG_CHARS = 10_000
 export const MAX_VISUAL_CHARS = 1_000_000
-export const MAX_MODULE_FILES = 200
-export const MAX_MODULE_BYTES = 1_000_000
+export const { moduleFiles: MAX_MODULE_FILES, moduleBytes: MAX_MODULE_BYTES } = WORKSPACE_LIMITS
 export const MAX_MODULE_DEPTH = 32
 export const PATTERN_TIMEOUT_MS = 1_000
 
