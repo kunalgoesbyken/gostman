@@ -11,10 +11,13 @@ import (
 )
 
 const (
-	highestDelayMs = 60_000
-	highestPercent = 100
-	defaultFault   = http.StatusInternalServerError
-	slowChunks     = 10
+	defaultFault = http.StatusInternalServerError
+	slowChunks   = 10
+)
+
+var (
+	highestDelayMs = defaults.HighestDelayMs
+	highestPercent = defaults.HighestPercent
 )
 
 type chance struct {

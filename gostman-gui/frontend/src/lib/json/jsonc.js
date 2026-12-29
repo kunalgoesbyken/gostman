@@ -81,20 +81,21 @@ function stripCommentsOnly(text) {
     if (ch === '/') {
       const hit = scanCommentEnd(text, at)
       if (hit?.kind === 'line') {
-        const after = text[hit.end] === '\r' && text[hit.end + 1] === '\n' ? hit.end + 1 : hit.end
         if (!lineHasCode) {
           out.length = lineStart
-          at = after
+          at = advancePastLineBreak(text, hit.end) - 1
           continue
         }
         trimTrailingSpacesOnLine(out, lineStart)
-        if (after < text.length && text[after] === '\n') {
-          if (text[after - 1] === '\r') out.push('\r')
-          out.push('\n')
+        if (hit.end < text.length) {
+          const lineEnd = advancePastLineBreak(text, hit.end)
+          out.push(text.slice(hit.end, lineEnd))
           lineStart = out.length
           lineHasCode = false
+          at = lineEnd - 1
+        } else {
+          at = hit.end
         }
-        at = after
         continue
       }
       if (hit?.kind === 'block') {
@@ -112,7 +113,7 @@ function stripCommentsOnly(text) {
     }
 
     out.push(ch)
-    if (ch === '\n') {
+    if (ch === '\n' || (ch === '\r' && text[at + 1] !== '\n')) {
       lineStart = out.length
       lineHasCode = false
     } else if (ch !== ' ' && ch !== '\t' && ch !== '\r') {

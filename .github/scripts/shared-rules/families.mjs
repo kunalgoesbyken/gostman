@@ -2,6 +2,7 @@ import { SCHEME_SECRET_PATHS, SECRET_PATHS, secretPlaceholder } from '../../../g
 import { scrubText } from '../../../gostman-gui/frontend/src/lib/secrets/redact.js'
 import { looksLikeCredential } from '../../../gostman-gui/frontend/src/lib/secrets/credentialLook.js'
 import { withoutExportSecrets } from '../../../gostman-gui/frontend/src/lib/secrets/exportRedaction.js'
+import { requestFamilies } from './requestFamilies.mjs'
 
 const NOTE_HEADER = 'X-Note'
 
@@ -56,4 +57,5 @@ export const families = {
     unlistedSchemeFields: SCHEME_SECRET_PATHS.filter((path) => !SECRET_PATHS.includes(path)),
   }),
   exportRedaction,
+  ...requestFamilies,
 }

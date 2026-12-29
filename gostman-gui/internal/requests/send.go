@@ -34,6 +34,6 @@ func (r *Requests) ExpandTexts(texts []string, variables string) ([]string, erro
 	return engine.ExpandTexts(texts, variables)
 }
 
-func (r *Requests) ParseCurl(command string) (engine.Request, error) {
-	return engine.ParseCurl(command)
+func (r *Requests) ParseCurl(command string) (engine.CurlPaste, error) {
+	return engine.ReadCurlPaste(command)
 }

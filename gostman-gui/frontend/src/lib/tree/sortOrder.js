@@ -1,3 +1,5 @@
+import WORKSPACE_LIMITS from '../../../../../workspace/limits.json'
+
 export const cleanOrder = (value) => (Number.isSafeInteger(value) && value > 0 ? value : 0)
 
 export function compareOrder(first, second) {
@@ -9,7 +11,7 @@ export function compareOrder(first, second) {
   return firstOrder - secondOrder
 }
 
-export const ORDER_STEP = 1000
+export const ORDER_STEP = WORKSPACE_LIMITS.orderStep
 
 export const stepOrder = (index) => (index + 1) * ORDER_STEP
 

@@ -1,4 +1,5 @@
-import { BinaryValue, ExtensionValue, MAX_DEPTH, UINT32_RANGE, checkCount, readBigInt } from './values'
+import { BinaryValue, ExtensionValue, MAX_DEPTH, UINT32_RANGE, checkCount, collectMap, isoTime, readBigInt } from './values'
+import { exactEntries } from '../json/exactJson'
 import { SECOND_MS } from '../time'
 
 const TIMESTAMP_EXTENSION = -1
@@ -39,20 +40,24 @@ function readExtension(reader, size) {
   return new ExtensionValue(type, data)
 }
 
-function timestamp(data) {
+function timestampTime(data) {
   const view = new DataView(data.buffer, data.byteOffset, data.byteLength)
-  if (data.length === 4) return new Date(view.getUint32(0) * SECOND_MS).toISOString()
+  if (data.length === 4) return view.getUint32(0) * SECOND_MS
   if (data.length === 8) {
     const packed = view.getBigUint64(0)
     const nanos = Number(packed >> 34n)
     const seconds = Number(packed & 0x3ffffffffn)
-    return new Date(seconds * SECOND_MS + Math.floor(nanos / NANOS_PER_MS)).toISOString()
+    return seconds * SECOND_MS + Math.floor(nanos / NANOS_PER_MS)
   }
   if (data.length === 12) {
     const seconds = Number(view.getBigInt64(4))
-    return new Date(seconds * SECOND_MS + Math.floor(view.getUint32(0) / NANOS_PER_MS)).toISOString()
+    return seconds * SECOND_MS + Math.floor(view.getUint32(0) / NANOS_PER_MS)
   }
-  return new ExtensionValue(TIMESTAMP_EXTENSION, data)
+  return NaN
+}
+
+function timestamp(data) {
+  return isoTime(timestampTime(data)) ?? new ExtensionValue(TIMESTAMP_EXTENSION, data)
 }
 
 function readArray(reader, count, depth) {
@@ -63,13 +68,13 @@ function readArray(reader, count, depth) {
 }
 
 function readMap(reader, count, depth) {
-  const entries = {}
+  const entries = []
   checkCount(count, reader.bytes.length - reader.at, 2)
   for (let index = 0; index < count; index += 1) {
     const key = readValue(reader, depth + 1)
-    entries[typeof key === 'string' ? key : String(key)] = readValue(reader, depth + 1)
+    entries.push([key, readValue(reader, depth + 1)])
   }
-  return entries
+  return collectMap(entries)
 }
 
 function readFixed(reader, code, depth) {
@@ -193,20 +198,24 @@ function writeSized(writer, count, fixBase, fixLimit, codes) {
   else writer.head(codes[2], 4, count)
 }
 
+function writeWideInteger(writer, value) {
+  const bytes = new Uint8Array(9)
+  const view = new DataView(bytes.buffer)
+  if (value >= 0) view.setBigUint64(1, BigInt(value))
+  else view.setBigInt64(1, BigInt(value))
+  bytes[0] = value >= 0 ? 0xcf : 0xd3
+  return writer.push(bytes)
+}
+
 function writeInteger(writer, value) {
   if (value >= 0 && value < 128) return writer.push(Uint8Array.of(value))
   if (value < 0 && value >= -32) return writer.push(Uint8Array.of(value + 0x100))
-  const bytes = new Uint8Array(9)
-  const view = new DataView(bytes.buffer)
   if (value >= 0 && value < UINT32_RANGE) {
     if (value < 256) return writer.head(0xcc, 1, value)
     if (value < 65536) return writer.head(0xcd, 2, value)
     return writer.head(0xce, 4, value)
   }
-  if (value >= 0) view.setBigUint64(1, BigInt(value))
-  else view.setBigInt64(1, BigInt(value))
-  bytes[0] = value >= 0 ? 0xcf : 0xd3
-  return writer.push(bytes)
+  return writeWideInteger(writer, value)
 }
 
 function writeNumber(writer, value) {
@@ -227,16 +236,17 @@ function writeValue(writer, value) {
   if (value === null || value === undefined) return writer.push(Uint8Array.of(0xc0))
   if (typeof value === 'boolean') return writer.push(Uint8Array.of(value ? 0xc3 : 0xc2))
   if (typeof value === 'number') return writeNumber(writer, value)
+  if (typeof value === 'bigint') return writeWideInteger(writer, value)
   if (typeof value === 'string') return writeString(writer, value)
   if (Array.isArray(value)) {
     writeSized(writer, value.length, 0x90, 15, [0, 0xdc, 0xdd])
     return value.forEach((item) => writeValue(writer, item))
   }
-  const keys = Object.keys(value)
-  writeSized(writer, keys.length, 0x80, 15, [0, 0xde, 0xdf])
-  return keys.forEach((key) => {
+  const entries = exactEntries(value)
+  writeSized(writer, entries.length, 0x80, 15, [0, 0xde, 0xdf])
+  return entries.forEach(([key, member]) => {
     writeString(writer, key)
-    writeValue(writer, value[key])
+    writeValue(writer, member)
   })
 }
 

@@ -1,4 +1,5 @@
-import { BinaryValue, MAX_BIGNUM_BYTES, MAX_DEPTH, TaggedValue, UINT32_RANGE, checkCount } from './values'
+import { BinaryValue, MAX_BIGNUM_BYTES, MAX_DEPTH, TaggedValue, UINT32_RANGE, checkCount, collectMap, isoTime } from './values'
+import { exactEntries } from '../json/exactJson'
 import { SECOND_MS } from '../time'
 
 const BREAK = Symbol('break')
@@ -91,23 +92,20 @@ function readArray(reader, count, depth) {
 }
 
 function readMap(reader, count, depth) {
-  const result = {}
+  const entries = []
   if (count !== null) checkCount(count, reader.bytes.length - reader.at, 2)
-  const store = (key, value) => {
-    result[typeof key === 'string' ? key : String(key)] = value
-  }
   if (count === null) {
     for (;;) {
       const key = readItem(reader, depth + 1)
-      if (key === BREAK) return result
-      store(key, readItem(reader, depth + 1))
+      if (key === BREAK) return collectMap(entries)
+      entries.push([key, readItem(reader, depth + 1)])
     }
   }
   for (let index = 0; index < count; index += 1) {
     const key = readItem(reader, depth + 1)
-    store(key, readItem(reader, depth + 1))
+    entries.push([key, readItem(reader, depth + 1)])
   }
-  return result
+  return collectMap(entries)
 }
 
 function bignum(bytes, negative) {
@@ -120,7 +118,8 @@ function bignum(bytes, negative) {
 function tagged(tag, value) {
   if (tag === TAG_SELF_DESCRIBE) return value
   if (tag === TAG_DATE_TEXT && typeof value === 'string') return value
-  if (tag === TAG_DATE_EPOCH && typeof value === 'number') return new Date(value * SECOND_MS).toISOString()
+  const epoch = tag === TAG_DATE_EPOCH && typeof value === 'number' ? isoTime(value * SECOND_MS) : null
+  if (epoch !== null) return epoch
   const small = value instanceof BinaryValue && value.bytes.length <= MAX_BIGNUM_BYTES
   if (tag === TAG_POSITIVE_BIGNUM && small) return bignum(value.bytes, false)
   if (tag === TAG_NEGATIVE_BIGNUM && small) return bignum(value.bytes, true)
@@ -179,6 +178,10 @@ function head(major, value, out) {
   return out.push(bytes)
 }
 
+function writeBigInteger(value, out) {
+  return value >= 0n ? head(0, value, out) : head(1, -1n - value, out)
+}
+
 function writeNumber(value, out) {
   if (Number.isSafeInteger(value)) return value >= 0 ? head(0, value, out) : head(1, -1 - value, out)
   const bytes = new Uint8Array(9)
@@ -191,6 +194,7 @@ function writeItem(value, out) {
   if (value === null || value === undefined) return out.push(Uint8Array.of(0xf6))
   if (typeof value === 'boolean') return out.push(Uint8Array.of(value ? 0xf5 : 0xf4))
   if (typeof value === 'number') return writeNumber(value, out)
+  if (typeof value === 'bigint') return writeBigInteger(value, out)
   if (typeof value === 'string') {
     const encoded = new TextEncoder().encode(value)
     head(3, encoded.length, out)
@@ -200,11 +204,11 @@ function writeItem(value, out) {
     head(4, value.length, out)
     return value.forEach((item) => writeItem(item, out))
   }
-  const keys = Object.keys(value)
-  head(5, keys.length, out)
-  return keys.forEach((key) => {
+  const entries = exactEntries(value)
+  head(5, entries.length, out)
+  return entries.forEach(([key, member]) => {
     writeItem(key, out)
-    writeItem(value[key], out)
+    writeItem(member, out)
   })
 }
 

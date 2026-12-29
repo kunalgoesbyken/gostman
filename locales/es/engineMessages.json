@@ -37,7 +37,7 @@
     "queryInvalid": "los parámetros de consulta no son válidos: {{detail}}",
     "variablesInvalid": "las variables de entorno no son JSON válido: {{detail}}",
     "bodyTooLarge": "el cuerpo de la solicitud supera los 10 MB",
-    "tooLargeExpanded": "la solicitud supera los 10 MB una vez rellenadas las variables",
+    "tooLargeExpanded": "la solicitud supera los {{size}} MB una vez rellenadas las variables",
     "variablesTooDeep": "las variables se refieren unas a otras demasiadas veces para rellenarse; simplifica las variables que contienen {{example}}",
     "redirects": "se detuvo tras {{count}} redirecciones",
     "trailingJson": "texto inesperado después del valor JSON",

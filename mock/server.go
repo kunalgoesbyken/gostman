@@ -17,8 +17,9 @@ import (
 const (
 	maxRequestBody  = 10 << 20
 	exchangeTimeout = 30 * time.Second
-	responseTimeout = exchangeTimeout + 2*highestDelayMs*time.Millisecond
 )
+
+var responseTimeout = exchangeTimeout + 2*time.Duration(highestDelayMs)*time.Millisecond
 
 type Server struct {
 	listener  net.Listener

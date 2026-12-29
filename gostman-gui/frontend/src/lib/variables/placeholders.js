@@ -1,5 +1,5 @@
 import catalogue from '../../../../../engine/variables.json'
-import { argumentOf, engineName, isPromptName, promptTarget, sourceName, splitCall, splitFallback, trimName } from './callNames'
+import { argumentOf, engineText, isPromptName, promptTarget, sourceName, splitCall, splitFallback, trimName } from './callNames'
 import { ENCODERS } from './encoders'
 import { utf8Length } from '../scripting/encoding'
 import { isPlainObject, parseJSON } from '../dataUtils'
@@ -25,11 +25,11 @@ const asText = (value) => (typeof value === 'object' ? JSON.stringify(value) : S
 const isDefined = (value) => value !== null && value !== undefined
 
 export const variableMap = (variables) => new Map(
-  Object.entries(variables).filter(([, value]) => isDefined(value)).map(([name, value]) => [engineName(name), asText(value)])
+  Object.entries(variables).filter(([, value]) => isDefined(value)).map(([name, value]) => [engineText(name), engineText(asText(value))])
 )
 
 const writtenVariableMap = (json) => new Map(
-  Object.entries(parseExact(withoutBom(json))).filter(([, value]) => isDefined(value)).map(([name, value]) => [engineName(name), exactText(value)])
+  Object.entries(parseExact(withoutBom(json))).filter(([, value]) => isDefined(value)).map(([name, value]) => [engineText(name), engineText(exactText(value))])
 )
 
 function readVariableMap(json) {
@@ -55,7 +55,7 @@ export function parseVariableMap(json) {
 const hasPlaceholder = (text) => ONE_PLACEHOLDER.test(text)
 
 const variableLookup = (variables, draw) => (written) => {
-  const name = engineName(written)
+  const name = engineText(written)
   const text = variables.get(name)
   if (text !== undefined) return { key: name, text }
   const drawn = draw?.(name)

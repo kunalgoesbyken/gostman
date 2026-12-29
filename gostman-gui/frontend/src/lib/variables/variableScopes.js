@@ -1,6 +1,6 @@
 import { isPlainObject, parseJSON } from '../dataUtils'
 import { JSON_INDENT, exactEntries, exactObject, plainValue, stringifyExact } from '../json/exactJson'
-import { placeholderSources } from './placeholders'
+import { placeholderNames, placeholderSources } from './placeholders'
 import { declaredValues, isDeclared, sentText } from './requestVariables'
 import { isSentRow, parseRows } from '../request/rows'
 import { connectionDirectory } from '../secrets/secretOrigins'
@@ -9,13 +9,12 @@ import { environmentChain, resolveChain } from './environmentChain'
 import { detailsOf, markOf } from './variableDetails'
 import { chosenEnvironment, variableHolders } from './environmentScope'
 import { parseExactVariables } from './variableMerge'
+import { promptTarget } from './callNames'
 import { PROCESS_PREFIX, PROMPT_PREFIX, isPromptName } from './variableNames'
 
 import { SCOPE_COLLECTION, SCOPE_ENVIRONMENT, SCOPE_FOLDER, SCOPE_GLOBAL, SCOPE_REQUEST, SCOPE_SESSION } from '../scripting/scopes'
 
 export { SCOPE_COLLECTION, SCOPE_GLOBAL }
-
-const PROMPT_TOKEN = /\{\{\s*\?([^{}]*?)\s*\}\}/gu
 
 export const isSecretEntry = (name, entry) => entry.secret === true || isSensitiveName(name)
 
@@ -258,7 +257,7 @@ function collectStrings(value, found) {
 export function promptNames(request) {
   const names = new Set()
   for (const text of collectStrings(request, [])) {
-    for (const match of text.matchAll(PROMPT_TOKEN)) names.add(match[1])
+    for (const name of placeholderNames(text).filter(isPromptName)) names.add(promptTarget(name))
   }
   return Array.from(names).filter((name) => name !== '')
 }

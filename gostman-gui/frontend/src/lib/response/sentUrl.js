@@ -1,5 +1,7 @@
+import LIMITS from '../../../../../engine/limits.json'
+
 const SCHEME_AND_SLASHES = /^[a-z][a-z0-9+.-]*:\/\//i
-export const HOST_LIMIT = 253
+export const HOST_LIMIT = LIMITS.longestHost
 export const QUERY_LIMIT = 120
 
 const withoutFragment = (address) => address.split('#')[0]

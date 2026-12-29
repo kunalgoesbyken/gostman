@@ -27,8 +27,7 @@ const (
 	RecordResolve = "resolve"
 	RecordReopen  = "reopen"
 
-	CommentTextLimit   = 8000
-	CommentAuthorLimit = 80
+	CommentTextLimit = 8000
 
 	commentFileLimit  = 5000
 	commentFileBytes  = 64 << 10

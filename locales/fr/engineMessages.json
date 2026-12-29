@@ -37,7 +37,7 @@
     "queryInvalid": "les paramètres de requête ne sont pas valides : {{detail}}",
     "variablesInvalid": "les variables d’environnement ne sont pas du JSON valide : {{detail}}",
     "bodyTooLarge": "le corps de la requête dépasse 10 Mo",
-    "tooLargeExpanded": "la requête dépasse 10 Mo une fois les variables remplacées",
+    "tooLargeExpanded": "la requête dépasse {{size}} Mo une fois les variables remplacées",
     "variablesTooDeep": "les variables se référencent trop de fois les unes les autres pour être remplacées ; simplifiez les variables qui contiennent {{example}}",
     "redirects": "arrêt après {{count}} redirections",
     "trailingJson": "texte inattendu après la valeur JSON",

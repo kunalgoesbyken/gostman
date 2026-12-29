@@ -5,9 +5,8 @@ import { colorTriplet } from "../appearance/swatches.js"
 import { VARIABLE_TEXT } from "./variablesText.js"
 import { mapText, someText, textsIn } from "../request/textValues.js"
 import { DYNAMIC_PREFIX, DYNAMIC_VARIABLES, FAKER_VARIABLES, callsFile, describeDynamic, isDynamicName, isEngineName, isFakerQuery, isFileName, isPromptName } from "./variableNames.js"
-import { splitFallback, unencodedName } from "./callNames.js"
+import { splitFallback, trimName, unencodedName } from "./callNames.js"
 
-const TOKEN = /\{\{\s*([^{}]*?)\s*\}\}/gu
 const OPEN_REFERENCE = /\{\{\s*([\p{L}\p{N}_.$?-]*)$/u
 const WORD_BEFORE_CARET = /[\p{L}\p{N}_.$]*$/u
 export const CLOSING_REFERENCE = /^\s*\}\}/
@@ -17,8 +16,8 @@ const MASKED_VALUE = "••••••••"
 const MAX_SUGGESTIONS = 50
 
 export function findReferences(text) {
-  return Array.from(text.matchAll(new RegExp(TOKEN)), (match) => ({
-    name: match[1],
+  return Array.from(text.matchAll(new RegExp(ENGINE_PLACEHOLDER)), (match) => ({
+    name: trimName(match[1]),
     start: match.index,
     end: match.index + match[0].length,
   }))
@@ -37,7 +36,7 @@ function parsedJSON(text) {
 
 const callsFileDirectly = (text) => Array.from(text.matchAll(new RegExp(ENGINE_PLACEHOLDER)), ([, inner]) => inner).some(callsFile)
 
-export const holdsOnlyReferences = (text) => text.replace(TOKEN, '').replace(OPEN_REFERENCE, '').trim() === ''
+export const holdsOnlyReferences = (text) => text.replace(ENGINE_PLACEHOLDER, '').replace(OPEN_REFERENCE, '').trim() === ''
 
 export function hasFileReference(text) {
   if (!text.includes("{{") && !text.includes("\\")) return false

@@ -15,7 +15,7 @@ export function trimName(text) {
   return text.slice(start, end)
 }
 
-export const engineName = (name) => name.replace(LONE_SURROGATE, REPLACEMENT)
+export const engineText = (text) => text.replace(LONE_SURROGATE, REPLACEMENT)
 
 export const PROMPT_PREFIX = '?'
 

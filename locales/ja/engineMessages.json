@@ -35,7 +35,7 @@
     "queryInvalid": "クエリパラメーターが無効です：{{detail}}",
     "variablesInvalid": "環境変数が有効なJSONではありません：{{detail}}",
     "bodyTooLarge": "リクエストボディが10 MBを超えています",
-    "tooLargeExpanded": "変数を展開すると、リクエストが10 MBを超えます",
+    "tooLargeExpanded": "変数を展開すると、リクエストが{{size}} MBを超えます",
     "variablesTooDeep": "変数が互いを何度も参照しているため展開できません。{{example}}を含む変数を単純にしてください",
     "redirects": "{{count}}回のリダイレクトで停止しました",
     "trailingJson": "JSON値の後ろに予期しないテキストがあります",

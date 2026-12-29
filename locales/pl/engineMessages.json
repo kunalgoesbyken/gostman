@@ -38,7 +38,7 @@
     "queryInvalid": "parametry zapytania są nieprawidłowe: {{detail}}",
     "variablesInvalid": "zmienne środowiska nie są poprawnym JSON-em: {{detail}}",
     "bodyTooLarge": "treść żądania jest większa niż 10 MB",
-    "tooLargeExpanded": "żądanie jest większe niż 10 MB po wstawieniu zmiennych",
+    "tooLargeExpanded": "żądanie jest większe niż {{size}} MB po wstawieniu zmiennych",
     "variablesTooDeep": "zmienne odwołują się do siebie zbyt wiele razy, aby je wstawić; uprość zmienne zawierające {{example}}",
     "redirects": "zatrzymano po liczbie przekierowań: {{count}}",
     "trailingJson": "nieoczekiwany tekst po wartości JSON",

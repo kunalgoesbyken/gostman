@@ -75,6 +75,7 @@ func variableText(value any, raw json.RawMessage) string {
 }
 
 func parseVariables(raw string) (map[string]string, error) {
+	raw = strings.TrimPrefix(raw, string(byteOrderMark))
 	if strings.TrimSpace(raw) == "" {
 		return nil, nil
 	}
@@ -96,8 +97,6 @@ func parseVariables(raw string) (map[string]string, error) {
 	}
 	return variables, nil
 }
-
-const maxRequestExpansions = 100000
 
 var maxEncodedBody = builtIns.limits.EncodedBytes
 
@@ -146,7 +145,7 @@ func (s *substitution) failure() error {
 		return s.err
 	}
 	if s.exceeded {
-		return locales.Errorf(locales.EngineRequestTooLargeExpanded, nil)
+		return locales.Errorf(locales.EngineRequestTooLargeExpanded, locales.Params{"size": maxEncodedBody >> 20})
 	}
 	if s.overworked {
 		return errOverworked
@@ -186,7 +185,7 @@ func (s *substitution) nested(name, value string) (string, bool) {
 }
 
 func (s *substitution) spend() bool {
-	s.overworked = s.overworked || s.total >= maxRequestExpansions
+	s.overworked = s.overworked || s.total >= builtIns.limits.RequestExpansions
 	if s.exceeded || s.overworked || s.expansions >= builtIns.limits.Expansions {
 		return false
 	}

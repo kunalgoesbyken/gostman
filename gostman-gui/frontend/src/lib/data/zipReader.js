@@ -74,16 +74,24 @@ async function extract(entry, view, bytes, limits, remaining) {
   throw new Error(ZIP_TEXT.unsupported)
 }
 
-export async function readZip(buffer, limits) {
+export function openZip(buffer, limits) {
   const bytes = new Uint8Array(buffer)
   const view = new DataView(buffer)
-  const files = []
   let remaining = limits.bytes
-  for (const entry of listEntries(view, bytes, limits)) {
-    if (entry.name.endsWith('/') || !isSafeName(entry.name)) continue
-    const blob = await extract(entry, view, bytes, limits, remaining)
-    remaining -= blob.size
-    files.push({ name: entry.name, file: new File([blob], entry.name) })
-  }
+  return listEntries(view, bytes, limits)
+    .filter((entry) => !entry.name.endsWith('/') && isSafeName(entry.name))
+    .map((entry) => ({
+      name: entry.name,
+      async read() {
+        const blob = await extract(entry, view, bytes, limits, remaining)
+        remaining -= blob.size
+        return blob
+      },
+    }))
+}
+
+export async function readZip(buffer, limits) {
+  const files = []
+  for (const entry of openZip(buffer, limits)) files.push({ name: entry.name, file: new File([await entry.read()], entry.name) })
   return files
 }

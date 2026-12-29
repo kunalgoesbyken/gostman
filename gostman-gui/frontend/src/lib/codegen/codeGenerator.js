@@ -146,12 +146,17 @@ function generateJavaScript(request) {
   ].join('\n')
 }
 
+const COOKIE_HEADER = 'cookie'
+const HEADER_VALUE_JOIN = ', '
+const COOKIE_PAIR_JOIN = '; '
+
 function mergeRepeatedHeaders(headers) {
   const merged = new Map()
   for (const { key, value } of headers) {
     const name = key.toLowerCase()
     const existing = merged.get(name)
-    merged.set(name, existing ? { key: existing.key, value: `${existing.value}, ${value}` } : { key, value })
+    const join = name === COOKIE_HEADER ? COOKIE_PAIR_JOIN : HEADER_VALUE_JOIN
+    merged.set(name, existing ? { key: existing.key, value: `${existing.value}${join}${value}` } : { key, value })
   }
   return Array.from(merged.values())
 }
@@ -686,7 +691,7 @@ function generateOkHttp(request) {
     ...okhttpBody(request),
     '        Request request = new Request.Builder()',
     `            .url(${quote(url)})`,
-    ...headers.map(({ key, value }) => `            .header(${quote(key)}, ${quote(value)})`),
+    ...headers.map(({ key, value }) => `            .addHeader(${quote(key)}, ${quote(value)})`),
     `            .method(${quote(method)}, body)`,
     '            .build();',
     '',
@@ -768,12 +773,15 @@ const httpiePart = (part) => (part.file === undefined
   ? shellQuote(`${part.name}=${part.value}`)
   : shellQuote(`${part.name}@${part.file};type=${part.contentType}`))
 
-const HTTPIE_CANNOT_WRITE = '# HTTPie reads a file when a value starts with @ or <, or when a file name contains ;, so this request cannot be written as an HTTPie command.'
+const HTTPIE_CANNOT_WRITE = '# HTTPie reads a file when a value starts with @ or <, when a file name contains ;, and treats : ; = @ and a backslash in a form field name as syntax, so this request cannot be written as an HTTPie command.'
+
+const HTTPIE_ITEM_SYNTAX = /[:;=@\\]/
 
 const textPartValues = (parts = []) => parts.filter((part) => part.file === undefined).map((part) => part.value)
 
 const httpieReadsFile = ({ headers, parts = [] }) => (
-  [...headers.map(({ value }) => value), ...textPartValues(parts)].some(readsFromFile) || parts.some((part) => part.file?.includes(';'))
+  [...headers.map(({ value }) => value), ...textPartValues(parts)].some(readsFromFile)
+  || parts.some((part) => part.file?.includes(';') || HTTPIE_ITEM_SYNTAX.test(part.name))
 )
 
 function generateHttpie(request) {

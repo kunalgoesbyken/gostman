@@ -120,6 +120,7 @@ type curlPayload struct {
 type curlResult struct {
 	Request   *engine.Request   `json:"request,omitempty"`
 	Notices   []locales.Message `json:"notices,omitempty"`
+	Others    int               `json:"others,omitempty"`
 	Error     string            `json:"error,omitempty"`
 	Localized *locales.Message  `json:"localized,omitempty"`
 }
@@ -274,11 +275,11 @@ func scanSecrets(_ context.Context, query scan.Query) scan.Reply {
 }
 
 func parseCurl(_ context.Context, payload curlPayload) curlResult {
-	read, err := engine.ReadCurl(payload.Command)
+	pasted, err := engine.ReadCurlPaste(payload.Command)
 	if err != nil {
 		return curlResult{Error: err.Error(), Localized: locales.Whole(err)}
 	}
-	return curlResult{Request: &read.Request, Notices: read.Notices}
+	return curlResult{Request: &pasted.Request, Notices: pasted.Notices, Others: pasted.Others}
 }
 
 func capped[R any](reply, tooLarge R) R {
