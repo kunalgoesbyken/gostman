@@ -1,6 +1,8 @@
 package runner
 
 import (
+	"sync"
+
 	"github.com/kunalgoesbyken/gostman/runner/sandbox"
 )
 
@@ -21,25 +23,31 @@ type extractionSettled struct {
 	Clears  scopedWrites   `json:"clears"`
 }
 
-func (v *values) resetExtractions() {
-	v.mu.Lock()
-	defer v.mu.Unlock()
-	v.extracted, v.iteration = map[string]int{}, 0
+type extractionLedger struct {
+	mu        sync.Mutex
+	extracted map[string]int
+	iteration int
 }
 
-func (v *values) startIteration(iteration int) {
-	v.mu.Lock()
-	defer v.mu.Unlock()
-	v.iteration = iteration
+func (l *extractionLedger) reset() {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.extracted, l.iteration = map[string]int{}, 0
 }
 
-func (v *values) settleExtraction(scripts *sandbox.Sandbox, found extraction) (scopedWrites, error) {
-	v.mu.Lock()
-	defer v.mu.Unlock()
+func (l *extractionLedger) startIteration(iteration int) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.iteration = iteration
+}
+
+func (l *extractionLedger) settle(scripts *sandbox.Sandbox, found extraction) (scopedWrites, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
 	var settled extractionSettled
-	if err := scripts.Call(sandbox.SettleExtraction, &settled, v.extracted, found, v.iteration); err != nil {
+	if err := scripts.Call(sandbox.SettleExtraction, &settled, l.extracted, found, l.iteration); err != nil {
 		return nil, err
 	}
-	v.extracted = settled.History
+	l.extracted = settled.History
 	return settled.Clears, nil
 }

@@ -198,14 +198,14 @@ func (s *session) runAll(ctx context.Context, planned plan, options Options, obs
 	run := &schedule{planned: planned, options: options, units: units, outputs: make([][]Result, len(units)), observe: observe}
 	crew := s.crew(ctx, min(max(options.Parallel, 1), max(len(planned.requests), 1)))
 	give := s.values.giver()
-	s.values.resetExtractions()
-	defer s.values.resetExtractions()
+	s.values.extractions.reset()
+	defer s.values.extractions.reset()
 	defer give(nil)
 	for iteration, wave := range waves {
 		if run.halted.Load() || ctx.Err() != nil {
 			break
 		}
-		s.values.startIteration(iteration)
+		s.values.extractions.startIteration(iteration)
 		give(options.givenFor(iteration))
 		run.perform(ctx, crew[:min(len(crew), max(len(wave), 1))], wave)
 	}

@@ -2,7 +2,6 @@ package main
 
 import (
 	"bufio"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -15,7 +14,6 @@ import (
 	"golang.org/x/term"
 
 	"github.com/kunalgoesbyken/gostman/agent"
-	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/redact"
 	"github.com/kunalgoesbyken/gostman/runner"
 	"github.com/kunalgoesbyken/gostman/runner/report"
@@ -31,16 +29,6 @@ var (
 	errNoAnswer    = errors.New("no answer was given, so nothing was sent; pass the value with --var name=value, or use --no-prompt to leave the placeholder as written")
 	errPromptEnded = errors.New("the prompt was interrupted, so nothing was sent")
 )
-
-type promptedName struct {
-	name string
-	vars []string
-}
-
-type variableRow struct {
-	Key   string          `json:"key"`
-	Value json.RawMessage `json:"value"`
-}
 
 type prompter struct {
 	in       *os.File
@@ -98,130 +86,19 @@ func newPrompter(stdout *os.File, isSecret func(string) bool) *prompter {
 	return &prompter{in: os.Stdin, out: stdout, lines: bufio.NewReader(os.Stdin), isSecret: isSecret}
 }
 
-func promptsIn(text string) []string {
-	var names []string
-	for _, span := range engine.PlaceholderSpans(text) {
-		inner := engine.UnencodedName(strings.TrimSpace(text[span[0]+2 : span[1]-2]))
-		if name, prompted := engine.PromptName(inner); prompted {
-			names = append(names, name)
+func (p *prompter) sandbox() (*sandbox.Sandbox, error) {
+	if p.box == nil {
+		box, err := sandbox.New()
+		if err != nil {
+			return nil, err
 		}
+		p.box = box
 	}
-	return names
+	return p.box, nil
 }
 
-type switchedRow struct {
-	Enabled *bool `json:"enabled"`
-}
-
-func enabledRows(text string) string {
-	var rows []json.RawMessage
-	if json.Unmarshal([]byte(text), &rows) != nil {
-		return text
-	}
-	var kept []json.RawMessage
-	for _, raw := range rows {
-		var row switchedRow
-		if json.Unmarshal(raw, &row) != nil || row.Enabled == nil || *row.Enabled {
-			kept = append(kept, raw)
-		}
-	}
-	encoded, err := json.Marshal(kept)
-	if err != nil {
-		return text
-	}
-	return string(encoded)
-}
-
-func bodyText(request runner.Request) string {
-	if request.BodyType == engine.BodyForm || request.BodyType == engine.BodyMultipart {
-		return enabledRows(request.Body)
-	}
-	return request.Body
-}
-
-func promptTexts(request runner.Request) []string {
-	auth, _ := json.Marshal(request.Auth)
-	texts := []string{
-		request.URL, enabledRows(request.QueryParams), enabledRows(request.Headers), string(auth), bodyText(request), request.GraphqlQuery, request.GraphqlVariables,
-		request.GrpcMessage, request.McpArguments, request.SocketMessages, enabledRows(request.Vars),
-	}
-	for _, folder := range request.Lineage {
-		inherited, _ := json.Marshal(folder.Auth)
-		texts = append(texts, enabledRows(folder.Headers), string(inherited))
-	}
-	return texts
-}
-
-func promptedNames(requests []runner.Request, given func(string) bool) []promptedName {
-	var vars []string
-	for _, request := range requests {
-		vars = append(vars, request.Vars)
-	}
-	var asked []promptedName
-	var seen []string
-	for _, request := range requests {
-		for _, text := range promptTexts(request) {
-			for _, name := range promptsIn(text) {
-				if !given(name) && !slices.Contains(seen, name) {
-					seen = append(seen, name)
-					asked = append(asked, promptedName{name: name, vars: vars})
-				}
-			}
-		}
-	}
-	return asked
-}
-
-func relatedRows(vars, name string) (string, bool) {
-	var rows []json.RawMessage
-	if json.Unmarshal([]byte(vars), &rows) != nil {
-		return "", false
-	}
-	var related []json.RawMessage
-	for _, raw := range rows {
-		var row variableRow
-		if json.Unmarshal(raw, &row) != nil {
-			continue
-		}
-		var text string
-		if json.Unmarshal(row.Value, &text) != nil {
-			text = string(row.Value)
-		}
-		if row.Key == name || slices.Contains(promptsIn(text), name) {
-			related = append(related, raw)
-		}
-	}
-	if len(related) == 0 {
-		return "", false
-	}
-	encoded, err := json.Marshal(related)
-	return string(encoded), err == nil
-}
-
-func (p *prompter) problem(asked promptedName, answers map[string]string) (string, error) {
-	known, err := json.Marshal(answers)
-	if err != nil {
-		return "", err
-	}
-	for _, vars := range asked.vars {
-		rows, related := relatedRows(vars, asked.name)
-		if !related {
-			continue
-		}
-		if p.box == nil {
-			if p.box, err = sandbox.New(); err != nil {
-				return "", err
-			}
-		}
-		var message string
-		if err := p.box.Call(sandbox.VariableMessage, &message, rows, string(known)); err != nil {
-			return "", err
-		}
-		if message != "" {
-			return message, nil
-		}
-	}
-	return "", nil
+func (p *prompter) problem(asked runner.Prompt, answers map[string]string) (string, error) {
+	return asked.Problem(p.sandbox, answers)
 }
 
 func (p *prompter) read(hidden bool) (string, error) {
@@ -260,9 +137,9 @@ func (p *prompter) read(hidden bool) (string, error) {
 	}
 }
 
-func (p *prompter) answer(asked promptedName, answers map[string]string) (string, error) {
-	hidden := p.isSecret(asked.name)
-	label := report.Printable(asked.name)
+func (p *prompter) answer(asked runner.Prompt, answers map[string]string) (string, error) {
+	hidden := p.isSecret(asked.Name)
+	label := report.Printable(asked.Name)
 	if hidden {
 		label += hiddenInputNote
 	}
@@ -272,7 +149,7 @@ func (p *prompter) answer(asked promptedName, answers map[string]string) (string
 		if err != nil {
 			return "", err
 		}
-		message, err := p.problem(asked, withAnswer(answers, asked.name, text))
+		message, err := p.problem(asked, withAnswer(answers, asked.Name, text))
 		if err != nil {
 			return "", err
 		}
@@ -291,13 +168,13 @@ func withAnswer(answers map[string]string, name, text string) map[string]string 
 
 func (p *prompter) ask(requests []runner.Request, given func(string) bool) (map[string]string, error) {
 	answers := map[string]string{}
-	for _, asked := range promptedNames(requests, given) {
+	for _, asked := range runner.Prompts(requests, given) {
 		text, err := p.answer(asked, answers)
 		if err != nil {
 			return nil, err
 		}
 		if text != "" {
-			answers[asked.name] = text
+			answers[asked.Name] = text
 		}
 	}
 	return answers, nil

@@ -48,13 +48,6 @@ func (b rawBody) data() ([]byte, error) {
 	return []byte(b.text), nil
 }
 
-func (b rawBody) jsonText() string {
-	if b.binary {
-		return ""
-	}
-	return engine.TrimBOM(b.text)
-}
-
 func (b rawBody) extension() string {
 	if b.binary {
 		return binaryExtension

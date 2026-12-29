@@ -219,7 +219,9 @@ gostman tui export.json
 
 The argument is a Gostman workspace folder, a Bruno or OpenCollection folder (the one with `opencollection.yml` or `bruno.json`) or an export file, and defaults to the current folder. In a Gostman workspace you can edit requests, and saving writes the YAML files of the workspace. A Bruno folder or an export file is read-only: you can browse and send its requests, but nothing is written to it. The Git tab shows "not a git repository" when the folder is not in a repository. Like an untrusted folder in the app, Git is read-only (status and diffs) until you start with `--trust`, because a repository can carry filters and hooks that run commands when you stage or commit.
 
-`--env name` picks the starting environment (default: the first one), `--theme name` picks a colour theme, `--trust` allows the Git tab to stage, discard, commit and sync, `--var` and `--var-from-env` set variables, and `--allow-protected` allows a protected environment. `--allow-files`, `--allow-aws-profiles`, `--secrets`, `--secrets-env-file` and the network flags `--cacert`, `--client-cert`, `--client-key`, `--client-cert-pass-env`, `--proxy`, `--noproxy`, `--resolve`, `-4` and `-6` work as for `run`; see [Flags for run and send](#flags-for-run-and-send).
+`--env name` picks the starting environment (default: the first one), `--theme name` picks a colour theme, `--trust` allows the Git tab to stage, discard, commit and sync (git writes only), `--var` and `--var-from-env` set variables, and `--allow-protected` allows a protected environment. `--allow-files`, `--allow-aws-profiles`, `--secrets`, `--secrets-env-file`, `--oauth-token-env`, `--oauth-refresh-token-env` and the network flags `--cacert`, `--client-cert`, `--client-key`, `--client-cert-pass-env`, `--proxy`, `--noproxy`, `--resolve`, `-4` and `-6` work as for `run`; see [Flags for run and send](#flags-for-run-and-send). `--data`, `--iterations`, `--row`, `--row-label`, `--bail`, `--retry`, `--delay`, `--tags` and `--exclude-tags` shape the folder run started with `R` the way they do for `gostman run`. `--keep-responses` hands every response to the desktop app, as for `run` and `send`; without it nothing is kept.
+
+A request that holds a `{{?name}}` placeholder asks for the value in a small box before it is sent (`esc` sends nothing, a secret-looking name is hidden as you type, and a name is asked once per session, an empty answer included). Secret manager values (`--secrets`) are read in the background when you switch environment with `E`, so the app keeps responding; `esc` cancels the lookup and the old environment stays. `f` on the Body tab filters the JSON body with a JSONPath, the same one `send --select` uses; it runs in the background, so the app keeps responding while the label says `working`, and clearing the filter or showing another response stops it, and a body over 2 MB is not filtered here (use `send --select`). An empty workspace shows how to add a request, and `ctrl+c` and `esc` ask before they drop unsaved edits.
 
 Keys anywhere in the app:
 
@@ -229,7 +231,7 @@ Keys anywhere in the app:
 | `tab`, `shift+tab` | Move focus between the tree, the request and the response |
 | `1`, `2` or `F1`, `F2` | Open the Collections tab or the Git tab (while the response pane has focus, `1` and `2` pick a response tab, so use `F1` and `F2`) |
 | `enter` | Send the selected request |
-| `esc` | Cancel a request that is being sent |
+| `esc` | Cancel a request that is being sent, or a secret manager lookup that is running |
 | `E` | Switch to the next environment |
 | `H` | History of this session's sends, newest first; `enter` opens a past response. It keeps as many sends as the desktop app's History setting (1,000 when the app has never run) and drops the oldest first, also when the kept bodies pass 128 MB |
 | `V` | Variables of the environment; secrets are hidden until you press `r` |
@@ -244,9 +246,12 @@ In the tree:
 | Key | Action |
 | --- | --- |
 | `/` | Filter the requests as you type, by name, method, URL or folder; `enter` keeps the filter, `esc` clears it |
-| `R` | Run every request in the folder of the selected request, in order, with each result and failed check shown as it arrives; `esc` stops the run, `enter` opens a response |
+| `R` | Run every request in the folder of the selected request, in order, with each result and failed check shown as it arrives; it uses the same runner as `gostman run`, so data files, iterations, `--bail`, `--retry` and scripts that choose the next request work; `esc` stops the run, `enter` opens a response |
 | `y` | Copy the request as a curl command, with variables and auth filled in as they would be sent |
-| `e` | Edit the selected request (Gostman workspaces only); `ctrl+e` opens the headers or body in `$EDITOR` |
+| `e` | Edit the selected request (Gostman workspaces only); `ctrl+e` opens the headers or body in `$EDITOR`, `ctrl+s` saves and only the fields you changed are written |
+| `n` | New request in the folder of the selected row (Gostman workspaces only; also in an empty workspace) |
+| `r` | Rename the selected request |
+| `x` | Delete the selected request after you confirm with `y` |
 
 ![gostman tui after running the Todos folder: three requests passed](../screenshots/term-tui-run.webp)
 
@@ -254,10 +259,10 @@ In the response pane:
 
 | Key | Action |
 | --- | --- |
-| `1`, `2`, `3` or `[`, `]` | Body, Headers and Info tabs |
+| `1`, `2`, `3` or `[`, `]` | Body, Headers and Summary tabs |
 | `j`, `k`, `pgup`, `pgdn`, `g`, `G` | Scroll |
 | `/`, then `n`, `N` | Search the tab and jump between matches |
-| `f` | Filter a JSON body with a path such as `.items[0].name`, `.items[].id` or `.["a.b"]` |
+| `f` | Filter a JSON body with a JSONPath, the same one `send --select` takes, such as `$.items[0].name`, `$.items[*].id` or `$..id` (a path that starts with `.` or `[` gets the leading `$` for you, in `send --select` too) |
 | `c` | Copy the body |
 | `s` | Save the body to a file in the current folder; an existing file is never overwritten |
 
@@ -281,6 +286,8 @@ Keys in the Git tab:
 | `P` | Push |
 | `b` | Show the branches |
 | `r` | Refresh the list |
+
+Without `--trust` the Git tab is read-only: the keys that write (`space`, `a`, `d`, `c`, `f`, `p`, `P`, switching or creating a branch) say so at once instead of opening a prompt.
 
 ![The Git tab of gostman tui with one changed request file and its URL change shown beside it](../screenshots/term-tui-git.webp)
 

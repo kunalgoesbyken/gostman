@@ -438,8 +438,12 @@ tui
                         gruvbox-dark, tokyo-night or mono (also GOSTMAN_THEME;
                         NO_COLOR starts mono); T switches theme in the app
   --var, --var-from-env, --allow-protected, --allow-files,
-  --allow-aws-profiles, --secrets, --secrets-env-file
+  --allow-aws-profiles, --secrets, --secrets-env-file, --oauth-token-env,
+  --oauth-refresh-token-env
                         as for run
+  --data, --iterations, --row, --row-label, --bail, --retry, --delay, --tags,
+  --exclude-tags        as for run, for the folder run started with R
+  --keep-responses      hand every response to the desktop app, as for run
   --cacert, --client-cert, --client-key, --client-cert-pass-env, --proxy,
   --noproxy, --resolve, -4, -6
                         as for run

@@ -91,17 +91,21 @@ type runExtras struct {
 	streamTimeout time.Duration
 }
 
-func (e *runExtras) register(flags *flag.FlagSet, options *runner.Options) {
+func (e *runExtras) registerRows(flags *flag.FlagSet, options *runner.Options) {
 	flags.StringVar(&e.dataFile, "data", "", "")
 	flags.IntVar(&options.Iterations, "iterations", 0, "")
 	flags.Var((*rowFlag)(&options.Rows), "row", "")
 	flags.StringVar(&options.RowLabel, "row-label", "", "")
+	flags.Var((*tagFlag)(&options.Tags), "tags", "")
+	flags.Var((*tagFlag)(&options.ExcludeTags), "exclude-tags", "")
+}
+
+func (e *runExtras) register(flags *flag.FlagSet, options *runner.Options) {
+	e.registerRows(flags, options)
 	flags.IntVar(&options.Parallel, "parallel", 0, "")
 	timeValue(flags, "stream-timeout", &e.streamTimeout, time.Second)
 	flags.StringVar(&e.envFile, "env-file", "", "")
 	flags.Var(repeated(&options.Only, missingRequest), "only", "")
-	flags.Var((*tagFlag)(&options.Tags), "tags", "")
-	flags.Var((*tagFlag)(&options.ExcludeTags), "exclude-tags", "")
 }
 
 func (e runExtras) validate(options runner.Options) error {
@@ -111,13 +115,21 @@ func (e runExtras) validate(options runner.Options) error {
 	return nil
 }
 
+func (e runExtras) loadData(options *runner.Options) error {
+	if e.dataFile == "" {
+		return nil
+	}
+	rows, err := datafile.Load(e.dataFile)
+	if err != nil {
+		return err
+	}
+	options.Data = rows
+	return nil
+}
+
 func (e runExtras) apply(options *runner.Options, capture bool, secrets map[string]bool) error {
-	if e.dataFile != "" {
-		rows, err := datafile.Load(e.dataFile)
-		if err != nil {
-			return err
-		}
-		options.Data = rows
+	if err := e.loadData(options); err != nil {
+		return err
 	}
 	if err := mergeSecretEnvFile(e.envFile, options.Variables, secrets); err != nil {
 		return err
@@ -127,9 +139,16 @@ func (e runExtras) apply(options *runner.Options, capture bool, secrets map[stri
 	return nil
 }
 
-func warnShortData(stderr io.Writer, options runner.Options) {
+func shortDataNotice(options runner.Options) string {
 	if rows := len(options.Data); rows > 0 && options.Iterations > rows {
-		fmt.Fprintf(stderr, "warning: --iterations %d asks for more iterations than the data file has rows, so the run has %d, one per row\n", options.Iterations, rows)
+		return fmt.Sprintf("--iterations %d asks for more iterations than the data file has rows, so the run has %d, one per row", options.Iterations, rows)
+	}
+	return ""
+}
+
+func warnShortData(stderr io.Writer, options runner.Options) {
+	if notice := shortDataNotice(options); notice != "" {
+		fmt.Fprintf(stderr, "warning: %s\n", notice)
 	}
 }
 

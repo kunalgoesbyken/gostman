@@ -137,6 +137,9 @@ func (g gitPane) keys() string {
 	case g.mode == gitModeNewBranch:
 		return "enter create · esc cancel"
 	}
+	if g.restricted {
+		return "j/k move · b branches · r refresh · ctrl+d/u scroll · --trust (git writes) to stage, commit and sync"
+	}
 	return "j/k move · space stage · a all · d discard · c commit · f fetch · p pull · P push · b branches · r refresh · ctrl+d/u scroll"
 }
 

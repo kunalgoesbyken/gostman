@@ -49,8 +49,7 @@ type values struct {
 	primary      string
 	session      variables
 	focus        []Folder
-	extracted    map[string]int
-	iteration    int
+	extractions  extractionLedger
 }
 
 func newValues() *values {
@@ -62,7 +61,7 @@ func newValues() *values {
 		environments: map[string]*environmentSlot{"": {inherited: variables{}, own: variables{}}},
 		chosen:       map[string]string{},
 		session:      variables{},
-		extracted:    map[string]int{},
+		extractions:  extractionLedger{extracted: map[string]int{}},
 	}
 }
 

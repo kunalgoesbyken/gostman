@@ -482,7 +482,7 @@ func (r *flowRun) send(ctx context.Context, action flowAction, filled Request) (
 	if err != nil {
 		exchanged.stop(err.Error())
 	}
-	r.session.common.keep(request, exchanged)
+	r.session.keep(request, &exchanged)
 	result := r.session.describe(request, folder, exchanged)
 	result.ResolvedURL = r.session.shownURL(request, exchanged.response.URL)
 	if r.options.Capture && !result.IsSkipped() {

@@ -2,6 +2,8 @@ package runner
 
 import (
 	"encoding/json"
+	"maps"
+	"reflect"
 
 	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/workspace"
@@ -74,4 +76,11 @@ type Request struct {
 	LinkedTo         string         `json:"linkedTo"`
 	LinkProblem      string         `json:"linkProblem,omitempty"`
 	Lineage          []Folder       `json:"-"`
+}
+
+func (c Collection) SameScopes(other Collection) bool {
+	return reflect.DeepEqual(
+		[]any{c.Folders, c.Environments, c.Globals, c.Variables, c.VariablesMeta, c.DotEnv},
+		[]any{other.Folders, other.Environments, other.Globals, other.Variables, other.VariablesMeta, other.DotEnv},
+	) && maps.Equal(signInProviders(c), signInProviders(other))
 }

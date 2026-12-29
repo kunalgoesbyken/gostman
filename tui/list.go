@@ -85,9 +85,10 @@ func renderRows(rows []resultRow, cursor, width, height int) []string {
 }
 
 func outcomeStatus(outcome runner.Outcome) string {
+	code := max(outcome.Response.StatusCode, outcome.Result.StatusCode)
 	switch {
-	case outcome.Response.StatusCode > 0:
-		return statusStyle(outcome.Response.StatusCode).Render(strconv.Itoa(outcome.Response.StatusCode))
+	case code > 0:
+		return statusStyle(code).Render(strconv.Itoa(code))
 	case outcome.Result.IsSkipped():
 		return warn.Render("skip")
 	}

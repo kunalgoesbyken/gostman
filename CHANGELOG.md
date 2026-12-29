@@ -17,6 +17,9 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - Every command takes --color auto|always|never and --no-color, which win over FORCE_COLOR and NO_COLOR.
 - gostman send --fail exits 1 when the server answers 400 or higher, or a gRPC call does not end with OK.
 - --latency accepts durations such as 500ms or 1s, and --allow-secret-managers is another name for --secrets.
+- The terminal app accepts --oauth-token-env, --oauth-refresh-token-env, --keep-responses, --data, --iterations, --row, --row-label, --bail, --retry, --delay, --tags and --exclude-tags, with the same meaning as for gostman run.
+- New (n), rename (r) and delete (x) for requests in the terminal app, so an empty workspace can be filled from the terminal.
+- The terminal app marks a response that came from another environment than the current one.
 
 ### Fixed
 
@@ -182,6 +185,23 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - gostman scan no longer flags headers such as Sort_Key as secrets.
 - A duplicated environment gets its name in your language.
 - Clearing an environment's name brings the old name back when you leave the field.
+- Values a request extracted (such as a login token) are no longer lost when you save another request in the terminal app.
+- The help and quit keys stay visible in the footer of a narrow terminal, and the help screen, error text and empty-workspace text wrap instead of being cut.
+- The Git tab of the terminal app says at once that Git is read-only, instead of opening a commit prompt or a discard question it will refuse.
+- The terminal app no longer freezes while secret manager values are read after you switch environment; the lookup runs in the background, esc cancels it and ctrl+c quits at once.
+- Saving a request in the terminal app only writes the fields you changed, so a body edit no longer puts back an older method or URL.
+- The terminal app asks for the value of a {{?name}} placeholder before it sends, instead of sending the placeholder as written.
+- The folder run in the terminal app now uses the same runner as gostman run, so data files, iterations, bail, retry and scripts that choose the next request work.
+- The response filter in the terminal app takes the same JSONPath as send --select, such as $.data[0].id.
+- ctrl+c and esc in the terminal app ask before they drop unsaved request edits.
+- The terminal app no longer stalls while it filters a large JSON body: the filter runs on its own script engine, so keys, reloads and runs are not held up, and clearing the filter or showing another response stops it.
+- Redirect lines in the Summary tab of the terminal app no longer show a value you typed for a {{?name}} prompt of a secret-looking name.
+- esc cancels a request that is being sent, or an environment switch, while the Git tab of the terminal app is open.
+- V in the terminal app keeps values masked for any variable marked secret in the workspace, not only secret manager references and secret-looking names.
+- Warnings about kept responses are no longer lost when the terminal app closes, and no longer print over the screen when many arrive at once.
+- After you add or rename a request in the terminal app and the reload fails, the cursor no longer jumps to that request on a later, unrelated reload.
+- send --select, and the select option of the agent tools, accept a path that starts with . or [ (such as .items[0].id), the same as the terminal app.
+- Reading variables no longer waits for a script that is extracting values from a response.
 
 ### Changed
 
@@ -191,6 +211,9 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - The web backend moved out of the `api/` folder into `webapi/`; `api/` holds only the Vercel functions. Behaviour is unchanged.
 - On a terminal, the summary that gostman send prints to standard error no longer includes internal message codes. Redirected output and --json are unchanged.
 - Idempotency-Key, Access-Control-Allow-Credentials and sort_key headers are no longer hidden in the request timeline, the mock log, the AI context and exports, because they are not secrets.
+- The response tab called Info in the terminal app is now called Summary, like in the app.
+- The response filter in the terminal app does not filter a body over 2 MB; it says so, and send --select still works on it.
+- Requests created in the terminal app get a UUID as id, the same as requests made in the desktop app and by import.
 
 ## [1.36.0] - 2026-12-26
 
