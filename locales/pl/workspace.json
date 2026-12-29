@@ -3,7 +3,6 @@
     "localLabel": "Ten komputer",
     "localHint": "Kolekcja jest zapisana w danych aplikacji na tym komputerze",
     "browserLabel": "Ta przeglądarka",
-    "browserHint": "Kolekcja jest zapisana w tej przeglądarce. Przechowywanie jej jako plików w folderze wymaga aplikacji desktopowej.",
     "restrictedHint": "Skrypty, ustawienia OAuth 2.0, lokalne polecenia MCP i odczyty plików w tym folderze są wyłączone, dopóki nie zostanie uznany za zaufany",
     "trusted": "Ten folder jest teraz zaufany. Jego skrypty, ustawienia OAuth 2.0, lokalne polecenia MCP i odczyty plików są włączone.",
     "restrictedOpened": "Ten folder nie jest jeszcze zaufany. Jego skrypty, ustawienia OAuth 2.0, lokalne polecenia MCP i odczyty plików pozostają wyłączone, dopóki w menu obszaru roboczego nie zostanie wybrane Zaufaj temu folderowi.",

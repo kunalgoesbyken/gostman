@@ -72,7 +72,6 @@
       "informational_other": "{{count}} cambios informativos"
     },
     "lintClean": "No se encontraron problemas.",
-    "lintNoSpec": "Aún no se ha importado ninguna especificación OpenAPI. Importa una desde un archivo o una dirección con Importar datos y vuelve a ejecutar Lint de la especificación de la API.",
     "lintCount": {
       "error_one": "{{count}} error",
       "error_many": "{{count}} de errores",
@@ -107,7 +106,6 @@
     "syncTitle": "Error al sincronizar la especificación",
     "applied": "Solicitudes añadidas: {{added}}, actualizadas: {{changed}} y eliminadas: {{removed}}.",
     "appliedTitle": "Especificación sincronizada",
-    "lintTitle": "Lint de la especificación de la API",
     "importFailed": "Error al importar"
   }
 }

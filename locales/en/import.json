@@ -11,7 +11,7 @@
     "bruno": "Bruno collection",
     "postman": "Postman file",
     "openapi": "OpenAPI spec",
-    "gostman": "Gostman export",
+    "gostman": "Gostman backup",
     "http": ".http file",
     "hoppscotch": "Hoppscotch collection",
     "thunder": "Thunder Client collection",
@@ -26,7 +26,9 @@
     "chooseFiles": "Choose files",
     "importButton": "Import",
     "chooseFolder": "Choose folder",
-    "dropHint": "Drop files, a folder or a .zip here, or paste content below. Insomnia, HAR, WSDL, Bruno, Postman, Hoppscotch, Thunder Client, Firecamp, HTTPie collections, OpenAPI and Swagger, RAML, API Blueprint, .http files (REST Client, JetBrains HTTP Client), Hurl files, curl commands, Gostman exports and share links. You can also paste the address of a file published online.",
+    "dropHint": "Drop files, a folder or a .zip here, or paste below.",
+    "options": "Options",
+    "optionsWith": "Options: {{format}}",
     "formatLabel": "Format",
     "pastePlaceholder": "Paste a collection, a spec, a capture, curl commands, a share link or a web address",
     "pasteLabel": "Content to import",
@@ -79,7 +81,7 @@
     "changedHeading": "What changed for {{tool}}",
     "formats": {
       "gostman": {
-        "label": "Gostman",
+        "label": "Gostman backup",
         "description": "Full backup: requests, folders, flows, every environment, the global variables and the collection variables, without secret values"
       },
       "postman": {
@@ -137,6 +139,7 @@
   },
   "transfer": {
     "title": "Import, export and share",
+    "headerButton": "Import / Export",
     "tabsLabel": "Import or export",
     "tabs": {
       "import": "Import",
@@ -160,7 +163,8 @@
     "variable_one": "{{count}} collection variable",
     "variable_other": "{{count}} collection variables",
     "holding": "{{collections}} with {{inside}}",
-    "settingsFor": "settings for {{owners}}"
+    "settings": "settings",
+    "settingsFor": "{{kinds}} on {{owners}}"
   },
   "importResult": {
     "quoted": "\"{{name}}\"",
@@ -251,6 +255,10 @@
       "description": "description",
       "notes": "notes",
       "assertions": "checks",
+      "scriptTimeout": "script time limit",
+      "conditions": "network simulation",
+      "proxy": "proxy",
+      "grpc": "gRPC settings",
       "collectionSettings": "scripts, sign-in settings or headers",
       "address": "address"
     },

@@ -57,7 +57,7 @@ Open it with Ctrl+K, or with the **Commands** button in the header (shown on wid
 | **Preferences** | Theme, colours, fonts, text size, editor, layout and defaults | Ctrl+, (desktop app) |
 | **Network settings** | Proxy and certificates | |
 | **Import data** | Import Postman, Insomnia, Bruno, OpenAPI, HAR and other files | |
-| **Lint API spec** | Check the imported OpenAPI spec for problems | |
+| **OpenAPI linter** | Check the active API spec, or the latest imported one, for problems | |
 | **Export data** | Export collections and environments | |
 | **Share collection** | Create an encrypted link or file, no account needed | |
 | **AI settings** | Turn AI on or off, provider, model and key; opens the AI section of Preferences | |
@@ -131,7 +131,7 @@ Preferences is a window you can move and resize inside the app. Its sections, in
 At the bottom of the window:
 
 - **Keyboard shortcuts** opens the Keyboard shortcuts dialog over Preferences; closing it returns to Preferences.
-- **Reset to defaults** restores every setting in the table, including the palette, custom colours and method colours. It keeps the shortcuts you changed (reset those in the Keyboard shortcuts dialog) and your tag colours.
+- **Reset to defaults** asks first, then restores every setting in the table, including the palette, custom colours and method colours. It keeps the shortcuts you changed (reset those in the Keyboard shortcuts dialog) and your tag colours.
 - **Done** closes the window.
 
 ### Basic and Full interface
@@ -244,6 +244,8 @@ The AI section holds the consent line, the switch to turn AI on, the provider, b
 
 **Export data** opens the Export tab of the import dialog; see [Import, export and specs](import-export-and-specs.md).
 
+**Open Recently deleted** opens the list of deleted requests, folders, environments, flows and specs you can still restore; see [Recently deleted](collections-and-git.md#recently-deleted).
+
 **Delete all data** opens a confirmation that lists exactly what is deleted and what is kept. It warns at the top that the automatic backups are deleted too, so they cannot bring the data back. The delete button stays off until you type the word it asks for; **Export first** opens the export instead. The command palette's **Delete all data** opens the same confirmation.
 
 ![The Delete all data confirmation listing what is deleted and what is kept, with a field to type "delete", and Cancel, Export first and Delete all data buttons](../screenshots/delete-all-data.webp)
@@ -274,7 +276,7 @@ If the app cannot read `gostman.json` at start (a cut-short copy, a cleaner or a
 
 A workspace folder is plain files, so it is not copied: commit it to Git to keep its history. **Delete all data** deletes the backups as well, because they hold history, cookies and OAuth 2.0 tokens. Export first if you want a copy.
 
-In the web version, when the collection has 50 requests or more and nothing was exported as a **Gostman** file for 30 days, the status bar shows **Export a copy**. It opens the export; the × hides it for another 30 days.
+In the web version, when the collection has 50 requests or more and nothing was exported as a **Gostman backup** file for 30 days, the status bar shows **Export a copy**. It opens the export; the × hides it for another 30 days.
 
 ### Updates
 
@@ -452,7 +454,7 @@ Inside a dialog or a tool window the app's shortcuts are off, so Vim keeps all i
 **Explore features** is a searchable list of what Gostman can do. Open it from the **Explore** item at the left of the status bar, from the **Help** menu (the question mark in the header), from **Explore features** in the command palette or from the welcome panel. It is also the sixth step of **Get started**.
 
 - Type in the search box to find a feature by name, by what it does or by the name another tool gives it, for example `snapshot`, `mock`, `newman` or `oasdiff`. The group buttons under the box narrow the list.
-- **Try it** opens the feature, or adds a small sample so you can use it at once. The sample collection (four requests to `sample.gostman.test`, one of them with a CBOR response) needs no network access: the app answers those requests from their saved examples. A feature with no **Try it** button has nothing in the app to open (it is a command line feature, for example), or needs the desktop app.
+- **Try it** opens the feature, or adds a small sample so you can use it at once. The sample collection (four requests to `sample.gostman.test`, one of them with a CBOR response) needs no network access: the app answers those requests from their saved examples. A feature with no **Try it** button has nothing in the app to open (it is a command line feature, for example), or needs the desktop app; choosing it in the web app opens a small window with its name that says what needs the desktop app or the command line. **Flows** in the Tools menu opens the Flows list of the sidebar, and shows that tab again if you hid it; **Try it** on Flows in Explore features or What's new adds the sample flow.
 - **Learn more** opens the matching page of these docs.
 - Empty panels, such as the runner before any request is saved, an empty history or the response area before the first send, show the same **Try it** and **Learn more** buttons. Above the Vars, Extract, Checks and Settings sections of a request, a one-line hint says what the section is for; the **x** hides it for good.
 

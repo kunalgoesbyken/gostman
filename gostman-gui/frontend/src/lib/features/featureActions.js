@@ -9,7 +9,7 @@ import { focusAddressSoon } from '../shell/panes'
 import { isDesktopApp } from '../shell/platform'
 import { AUTH_PANEL, EXTRACT_PANEL, NOTES_PANEL, SETTINGS_PANEL, TESTS_PANEL, VARS_PANEL } from '../request/requestSections'
 import { SAMPLE_FOLDER_ID, protocolRequest, sampleBinaryRequest, sampleCollection, sampleFlow, sampleScanRequest } from './samples'
-import { VIEW_HISTORY, VIEW_TABS } from '../tree/sidebarViews'
+import { VIEW_FLOWS, VIEW_HISTORY, VIEW_TABS } from '../tree/sidebarViews'
 import { useAppStore } from '../../store/appStore'
 
 const CLI_INIT = 'gostman init'
@@ -126,6 +126,7 @@ export function createFeatureActions({ backend, commands, monitors, mock, captur
     notes: showPanel(NOTES_PANEL),
     history: showSidebarView(VIEW_HISTORY),
     openTabs: showSidebarView(VIEW_TABS),
+    flows: showSidebarView(VIEW_FLOWS),
   }
 
   const copies = {
@@ -162,5 +163,10 @@ export function createFeatureActions({ backend, commands, monitors, mock, captur
     await handlerOf(featureById(id), preferSample).run()
   }
 
-  return { canTry, open }
+  const tryIt = (id) => {
+    const feature = featureById(id)
+    return open(id, feature?.action?.type === 'tab' && Boolean(feature.sample))
+  }
+
+  return { canTry, open, tryIt }
 }

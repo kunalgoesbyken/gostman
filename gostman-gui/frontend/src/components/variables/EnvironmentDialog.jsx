@@ -1,4 +1,4 @@
-import { Fragment, useMemo, useState } from "react"
+import { Fragment, useEffect, useMemo, useRef, useState } from "react"
 import { Braces, Check, Copy, FileText, KeyRound, Plus, ShieldAlert, Terminal, Timer, Trash2 } from "lucide-react"
 import { Button, IconButton } from "../ui/button"
 import { ColorDot, ColorPicker } from "../ui/colorPicker"
@@ -122,7 +122,19 @@ function EnvironmentEditor({ git, scope, environment, environments, isActive, sc
   const [rows, setRows] = useState(() => environmentEntries(environment))
   const [name, setName] = useState(environment.name)
   const [query, setQuery] = useState("")
+  const wantsFocus = useRef(false)
+  const statusRef = useRef(null)
   const patch = (changes) => updateEnvironment(scope, environment.id, changes)
+  const activate = () => {
+    wantsFocus.current = true
+    setActiveEnvironmentIn(scope, environment.id)
+  }
+
+  useEffect(() => {
+    if (!wantsFocus.current || !isActive) return
+    statusRef.current?.focus()
+    wantsFocus.current = false
+  }, [isActive])
   const isOffered = !scoping || scoping.offered.some((candidate) => candidate.id === environment.id)
   const owner = scoping?.folders.find((folder) => folder.id === environment.folderId)
   const folders = scoping?.folders
@@ -164,14 +176,16 @@ function EnvironmentEditor({ git, scope, environment, environments, isActive, sc
         {scope === SCOPE_COLLECTION && <ProtectedToggle environment={environment} onChange={(isProtected) => patch({ protected: isProtected })} />}
         <div className="ms-auto flex items-center gap-1">
           {isOffered ? (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setActiveEnvironmentIn(scope, isActive && scope === SCOPE_GLOBAL ? "" : environment.id)}
-              disabled={isActive && scope !== SCOPE_GLOBAL}
-            >
-              {isActive ? (scope === SCOPE_GLOBAL ? TEXT.stopUsing : TEXT.isActive) : TEXT.makeActive}
-            </Button>
+            isActive && scope !== SCOPE_GLOBAL ? (
+              <span ref={statusRef} role="status" tabIndex={-1} className="inline-flex items-center gap-1 px-2 text-xs text-muted-foreground">
+                <Check aria-hidden="true" className="h-3.5 w-3.5" />
+                {TEXT.isActive}
+              </span>
+            ) : (
+              <Button variant="outline" size="sm" onClick={isActive ? () => setActiveEnvironmentIn(scope, "") : activate}>
+                {isActive ? TEXT.stopUsing : TEXT.makeActive}
+              </Button>
+            )
           ) : (
             <span className="px-2 text-xs text-muted-foreground">{TEXT.otherCollection(owner?.name || "")}</span>
           )}
@@ -179,6 +193,7 @@ function EnvironmentEditor({ git, scope, environment, environments, isActive, sc
           <IconButton label={TEXT.remove} icon={Trash2} onClick={remove} disabled={!canDelete} />
         </div>
       </div>
+      <p className="border-b border-border px-4 py-1.5 text-2xs text-muted-foreground">{scope === SCOPE_GLOBAL ? TEXT.useForGlobal : TEXT.useForEnvironment}</p>
       {scope === SCOPE_COLLECTION && <LastChangeLine git={git} kind="environment" id={environment.id} className="border-b border-border px-4 py-1" />}
       <SearchField value={query} onChange={setQuery} placeholder={TEXT.search} />
       {problem && <Notice edge="border-b" tone="warning" role="status">{TEXT.describeProblem(problem)}</Notice>}

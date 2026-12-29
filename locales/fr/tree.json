@@ -68,7 +68,9 @@
     "folderCount_many": "{{count}} de dossiers",
     "deleteManyFailed": "Impossible de supprimer les éléments sélectionnés",
     "moreTags": "+{{count}}",
-    "more": "Plus"
+    "more": "Plus",
+    "undone": "Annulé",
+    "redo": "Rétablir"
   },
   "label": {
     "folderTitle": "Couleur et tags : {{name}}",

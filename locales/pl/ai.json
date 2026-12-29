@@ -35,7 +35,6 @@
     "cutOff": "Odpowiedź została ucięta, ponieważ osiągnęła limit długości. Spróbuj ponownie z mniejszą zawartością albo wybierz model, który pisze krótsze odpowiedzi.",
     "connected": "Połączono",
     "cancelled": "Anulowano",
-    "tooLarge": "Tekst ma {{size}}; limit to {{limit}}. Wklej mniejszą część albo zaimportuj kompletny dokument OpenAPI lub Swagger przez Importuj dane w nagłówku.",
     "searchLimited": "Kolekcja zawiera żądań: {{total}}. Wysyłane są tylko pierwsze {{sent}}, więc kolejnych nie można znaleźć.",
     "tasks": {
       "request": {

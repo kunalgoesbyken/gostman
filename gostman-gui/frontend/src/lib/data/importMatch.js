@@ -369,10 +369,11 @@ export function withoutMatched(data, plans, existingFlows) {
   }
 }
 
-export function baselinesOf(data) {
-  const groups = groupsOf(buildCollectionTree(data.folders, data.requests))
-  return Object.fromEntries(groups.map((group) => [group.root, Object.fromEntries(group.requests.map((item) => [item.key, contentHash(item.request)]))]))
-}
+const incomingGroups = (data) => groupsOf(buildCollectionTree(data.folders, data.requests))
+
+export const baselinesOf = (data) => Object.fromEntries(incomingGroups(data).map((group) => [group.root, Object.fromEntries(group.requests.map((item) => [item.key, contentHash(item.request)]))]))
+
+export const baselineOwnersOf = (data) => incomingGroups(data).flatMap((group) => group.requests.map((item) => ({ requestId: item.request.id, collection: group.root, key: item.key, after: contentHash(item.request) })))
 
 export function appliedPlan(plan, includeHeld) {
   const patches = plan.changes

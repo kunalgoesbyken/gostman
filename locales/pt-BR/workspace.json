@@ -3,7 +3,6 @@
     "localLabel": "Este computador",
     "localHint": "A coleção é salva nos dados do app neste computador",
     "browserLabel": "Este navegador",
-    "browserHint": "A coleção é salva neste navegador. Mantê-la como arquivos em uma pasta exige o app para desktop.",
     "restrictedHint": "Scripts, configurações de OAuth 2.0, comandos MCP locais e leituras de arquivos desta pasta ficam desativados até você confiar nela",
     "trusted": "Esta pasta agora é confiável. Seus scripts, configurações de OAuth 2.0, comandos MCP locais e leituras de arquivos estão ativados.",
     "restrictedOpened": "Esta pasta ainda não é confiável. Seus scripts, configurações de OAuth 2.0, comandos MCP locais e leituras de arquivos continuam desativados até você escolher Confiar nesta pasta no menu do espaço de trabalho.",

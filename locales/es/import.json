@@ -10,7 +10,6 @@
     "bruno": "Colección de Bruno",
     "postman": "Archivo de Postman",
     "openapi": "Especificación OpenAPI",
-    "gostman": "Exportación de Gostman",
     "http": "Archivo .http",
     "hoppscotch": "Colección de Hoppscotch",
     "thunder": "Colección de Thunder Client",
@@ -23,7 +22,6 @@
     "chooseFiles": "Elegir archivos",
     "importButton": "Importar",
     "chooseFolder": "Elegir carpeta",
-    "dropHint": "Suelta aquí archivos, una carpeta o un .zip, o pega contenido abajo. Insomnia, HAR, WSDL, Bruno, Postman, OpenAPI y Swagger, archivos .http (REST Client, JetBrains HTTP Client), exportaciones de Gostman y enlaces para compartir.",
     "formatLabel": "Formato",
     "pastePlaceholder": "Pega una colección, una especificación, una captura o un enlace para compartir",
     "pasteLabel": "Contenido que importar",
@@ -65,7 +63,6 @@
     "changedHeading": "Qué cambió para {{tool}}",
     "formats": {
       "gostman": {
-        "label": "Gostman",
         "description": "Copia de seguridad completa: solicitudes, carpetas, todos los entornos, las variables globales y las variables de colección, sin valores secretos"
       },
       "postman": {
@@ -153,7 +150,8 @@
     "variable_many": "{{count}} de variables de colección",
     "variable_other": "{{count}} variables de colección",
     "holding": "{{collections}} con {{inside}}",
-    "settingsFor": "ajustes de {{owners}}"
+    "settingsFor": "{{kinds}} en {{owners}}",
+    "settings": "ajustes"
   },
   "importResult": {
     "quoted": "«{{name}}»",

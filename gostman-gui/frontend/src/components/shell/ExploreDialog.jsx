@@ -9,7 +9,7 @@ import { LearnMore } from "../features/LearnMore"
 import { SearchField } from "../sidebar/SearchField"
 import { GHOST_AT_EDGE } from "../ui/panel"
 import { useFeatureAccess } from "../../lib/features/featureAccess"
-import { featureBlurb, featureTitle, groupTitle, isMissingHere, isNewFeature, platformLabel, searchFeatures, shownFeatures } from "../../lib/features/featureIndex"
+import { featureBlurb, featureById, featureTitle, featureToolLabel, groupTitle, isMissingHere, isNewFeature, platformLabel, searchFeatures, shownFeatures } from "../../lib/features/featureIndex"
 import { featureIcon } from "../../lib/features/featureIcons"
 import { FEATURES_TEXT as TEXT } from "../../lib/features/featuresText"
 import { GROUPS } from "../../lib/features/featureCatalog"
@@ -33,13 +33,13 @@ function GroupTabs({ group, onChange }) {
   )
 }
 
-function FeatureRow({ feature, icon: Icon, isFocused, scrollsToFocus, seenVersion, canTry, onTry }) {
+function FeatureRow({ feature, icon: Icon, isFocused, seenVersion, canTry, onTry }) {
   const ref = useRef(null)
   const tag = platformLabel(feature)
   const title = featureTitle(feature)
   useEffect(() => {
-    if (isFocused && scrollsToFocus) ref.current?.scrollIntoView({ block: "center" })
-  }, [isFocused, scrollsToFocus])
+    if (isFocused) ref.current?.scrollIntoView({ block: "center" })
+  }, [isFocused])
   return (
     <li ref={ref} data-feature={feature.id} className={cn("flex items-center gap-3 rounded-md border border-transparent px-2 py-2", isFocused && cn("border-border", HIGHLIGHT))}>
       <Icon aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
@@ -61,19 +61,34 @@ function FeatureRow({ feature, icon: Icon, isFocused, scrollsToFocus, seenVersio
   )
 }
 
-export function ExploreDialog({ onClose }) {
+function DesktopOnlyWindow({ feature, onClose }) {
+  const title = featureToolLabel(feature)
+  return (
+    <Dialog label={title} size="sm" onClose={onClose}>
+      <DialogHeader onClose={onClose}>
+        <DialogTitle>{title}</DialogTitle>
+      </DialogHeader>
+      <DialogBody className="flex items-center justify-center">
+        <DesktopOnlyDetails featureId={feature.id} showsPurpose />
+      </DialogBody>
+      <DialogFooter>
+        <Button onClick={onClose}>{TEXT.close}</Button>
+      </DialogFooter>
+    </Dialog>
+  )
+}
+
+function ExploreList({ onClose }) {
   const initialQuery = useAppStore((s) => s.exploreQuery)
   const focusId = useAppStore((s) => s.exploreFocus)
   const seenVersion = useAppStore((s) => s.seenVersion)
   const openWhatsNew = useAppStore((s) => s.openWhatsNew)
   const canTry = useFeatureAccess((s) => s.canTry)
-  const open = useFeatureAccess((s) => s.open)
+  const tryIt = useFeatureAccess((s) => s.tryIt)
   const [query, setQuery] = useState(initialQuery)
   const [group, setGroup] = useState("")
   const features = useMemo(() => searchFeatures(query, group), [query, group])
   const focused = useMemo(() => shownFeatures().find((feature) => feature.id === focusId) ?? null, [focusId])
-  const isDesktop = isDesktopApp()
-  const showsNotice = focused !== null && isMissingHere(focused, isDesktop)
 
   return (
     <Dialog label={TEXT.title} size="lg" floating={EXPLORE_WINDOW} onClose={onClose}>
@@ -83,14 +98,13 @@ export function ExploreDialog({ onClose }) {
       <SearchField value={query} onChange={setQuery} placeholder={TEXT.searchPlaceholder} />
       <GroupTabs group={group} onChange={setGroup} />
       <DialogBody>
-        {showsNotice && <div className="mb-3 border-b border-border pb-3"><DesktopOnlyDetails featureId={focused.id} showsPurpose isStart /></div>}
-        {!showsNotice && query === "" && !focused && <p className="mb-3 text-xs text-muted-foreground">{TEXT.intro}</p>}
+        {query === "" && !focused && <p className="mb-3 text-xs text-muted-foreground">{TEXT.intro}</p>}
         {features.length === 0 ? (
           <p className="py-6 text-center text-xs text-muted-foreground">{TEXT.nothingMatches(query)}</p>
         ) : (
           <ul className="-mx-2 flex flex-col gap-0.5">
             {features.map((feature) => (
-              <FeatureRow key={feature.id} feature={feature} icon={featureIcon(feature)} isFocused={feature.id === focusId} scrollsToFocus={!showsNotice} seenVersion={seenVersion} canTry={canTry(feature.id)} onTry={open} />
+              <FeatureRow key={feature.id} feature={feature} icon={featureIcon(feature)} isFocused={feature.id === focusId} seenVersion={seenVersion} canTry={canTry(feature.id)} onTry={tryIt} />
             ))}
           </ul>
         )}
@@ -105,4 +119,11 @@ export function ExploreDialog({ onClose }) {
       </DialogFooter>
     </Dialog>
   )
+}
+
+export function ExploreDialog({ onClose }) {
+  const focusId = useAppStore((s) => s.exploreFocus)
+  const focused = featureById(focusId)
+  if (focused && isMissingHere(focused, isDesktopApp())) return <DesktopOnlyWindow feature={focused} onClose={onClose} />
+  return <ExploreList onClose={onClose} />
 }

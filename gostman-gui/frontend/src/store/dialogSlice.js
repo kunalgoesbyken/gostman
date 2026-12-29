@@ -3,8 +3,8 @@ import { APP_STORE_TEXT } from '../lib/appStoreText'
 import { DIALOG_TEXT } from '../lib/shell/dialogText'
 import { writeSeenVersion } from '../lib/storage/storage'
 import { ROOT_SETTINGS_ID } from '../lib/request/inheritance'
+import { IMPORT_TAB } from '../lib/data/transferTabs'
 
-const IMPORT_TAB = 'import'
 const CLOSED_ALERT = { isOpen: false, title: '', message: '', confirmText: '', variant: 'default' }
 const CLOSED_CONFIRM = { isOpen: false, title: '', message: '', confirmText: '', variant: 'default', onConfirm: null, onCancel: null, alternative: null }
 const CLOSED_DEPENDENCY_GRAPH = { isOpen: false, folderId: '' }

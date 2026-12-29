@@ -15,9 +15,7 @@ import { ROW_REQUEST } from '../tree/collectionTree'
 import { DATA_TEXT } from '../dataText'
 import { forgetMonitors } from '../monitors/monitorSession'
 import { markDataDeleted } from '../storage/storage'
-
-const EXPORT_TAB = 'export'
-const SHARE_TAB = 'share'
+import { EXPORT_TAB, SHARE_TAB } from '../data/transferTabs'
 
 export function createCommandActions(ctx) {
   const { store, appStore, activeTab, attempt } = ctx

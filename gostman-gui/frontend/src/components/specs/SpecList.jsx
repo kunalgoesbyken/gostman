@@ -1,5 +1,5 @@
 import { memo, useRef, useState } from "react"
-import { Copy, FileCode, FileUp, Import, Link, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react"
+import { Copy, FileCode, FileUp, Link, MoreHorizontal, Pencil, Plus, Trash2, Upload } from "lucide-react"
 import { Button, IconButton } from "../ui/button"
 import { ContextMenu } from "../ui/ContextMenu"
 import { Toolbar } from "../ui/panel"
@@ -110,7 +110,7 @@ export const SpecList = memo(function SpecList({ actions }) {
                 {TEXT.newSpec}
               </Button>
               <Button size="sm" variant="outline" aria-haspopup="menu" aria-expanded={Boolean(addPosition)} onClick={openAddMenu}>
-                <Import />
+                <Upload />
                 {TEXT.importSpec}
               </Button>
             </>

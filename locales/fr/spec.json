@@ -72,7 +72,6 @@
       "informational_other": "{{count}} changements informatifs"
     },
     "lintClean": "Aucun problème trouvé.",
-    "lintNoSpec": "Aucune spécification OpenAPI n’a encore été importée. Importez-en une depuis un fichier ou une adresse avec Importer des données, puis relancez Analyser la spécification d’API.",
     "lintCount": {
       "error_one": "{{count}} erreur",
       "error_other": "{{count}} erreurs",
@@ -107,7 +106,6 @@
     "syncTitle": "Échec de la synchronisation de la spécification",
     "applied": "{{added}} requêtes ajoutées, {{changed}} mises à jour et {{removed}} supprimées.",
     "appliedTitle": "Spécification synchronisée",
-    "lintTitle": "Analyser la spécification d’API",
     "importFailed": "Échec de l’import"
   }
 }

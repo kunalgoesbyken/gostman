@@ -17,7 +17,7 @@ To export one collection, open its menu in the project view and choose **Export*
 
 ## Import
 
-1. In Gostman, choose **Import** in the header and drop the file, or choose **Choose files**.
+1. In Gostman, choose **Import / Export** in the header and drop the file, or choose **Choose files**.
 2. Read the summary. It counts the requests, folders and environments, and lists the template tags, script lines and settings that need a look.
 3. Choose **Import**. When the collection carries scripts, OAuth 2.0 settings or file tags, Gostman asks before keeping them.
 

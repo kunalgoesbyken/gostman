@@ -11,7 +11,6 @@
     "scope": "Requisições a servir",
     "allRequests": "Todas as requisições",
     "port": "Porta",
-    "portTitle": "Porta em 127.0.0.1",
     "start": "Iniciar",
     "stop": "Parar",
     "tabs": {

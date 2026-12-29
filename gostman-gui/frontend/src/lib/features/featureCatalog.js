@@ -8,7 +8,7 @@ export const ACTIONS = {
   dialog: ['monitors', 'environments', 'cookies', 'network', 'mock', 'capture', 'agentActivity', 'loadTest', 'runner', 'scan', 'negative', 'import', 'export', 'share', 'preferences', 'shortcuts', 'examples', 'folderSettings', 'git', 'trash'],
   command: ['newRequest', 'newFolder', 'newSpec', 'generateCode', 'sendSample', 'lintSpec', 'diffSpecs', 'commandPalette', 'globalSearch', 'dependencyGraph', 'workspaceSwitcher', 'aiSettings', 'aiMock'],
   sample: ['collection', 'flow', 'send', 'scan', 'graphql', 'grpc', 'websocket', 'mcp', 'curl', 'binary', 'jwt'],
-  tab: ['auth', 'vars', 'extract', 'tests', 'settings', 'notes', 'history', 'openTabs'],
+  tab: ['auth', 'vars', 'extract', 'tests', 'settings', 'notes', 'history', 'openTabs', 'flows'],
   copy: ['cliInit', 'ciInit'],
 }
 
@@ -93,7 +93,7 @@ export const FEATURES = [
   { id: 'spec-sync', group: 'testing', docs: 'import-export-and-specs#spec-sync', icon: 'refresh-cw' },
   { id: 'openapi-diff', group: 'testing', since: '1.9.0', docs: 'import-export-and-specs#comparing-specs', action: { type: 'command', id: 'diffSpecs' }, icon: 'git-compare', palette: true },
   { id: 'runner', group: 'automation', docs: 'runner-load-and-scan#run-requests', action: { type: 'dialog', id: 'runner' }, icon: 'list-checks', palette: true, empty: ['runner'], sample: 'collection', landing: { group: 'automate', order: 1 }, tool: { group: 'test', order: 1 } },
-  { id: 'flows', group: 'automation', docs: 'flows', action: { type: 'sample', id: 'flow' }, icon: 'workflow', palette: true, empty: ['flows'], sample: 'flow', tool: { group: 'automate', order: 1 } },
+  { id: 'flows', group: 'automation', docs: 'flows', action: { type: 'tab', id: 'flows' }, icon: 'workflow', palette: true, empty: ['flows'], sample: 'flow', tool: { group: 'automate', order: 1 } },
   { id: 'flow-canvas', group: 'automation', since: '1.13.0', docs: 'flows#draw-a-flow', action: { type: 'sample', id: 'flow' }, icon: 'workflow' },
   { id: 'flow-switch', group: 'automation', since: '1.13.0', docs: 'flows#kinds-of-steps', action: { type: 'sample', id: 'flow' }, icon: 'workflow' },
   { id: 'flow-repeat', group: 'automation', since: '1.13.0', docs: 'flows#kinds-of-steps', action: { type: 'sample', id: 'flow' }, icon: 'workflow' },

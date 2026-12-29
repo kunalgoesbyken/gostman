@@ -6,7 +6,7 @@
     "newMonitor": "New monitor",
     "list": "Monitors",
     "emptyTitle": "No monitors yet",
-    "emptyDescription": "A monitor runs a folder or flow on a timer and keeps the results.",
+    "emptyDescription": "Pick a folder or a flow and how often it should run.",
     "emptyAction": "Create a monitor",
     "desktopNote": "Monitors run while Gostman is open. Results are kept on this computer.",
     "webNote": "Monitors run only while this browser tab is open. Results are kept in this browser.",

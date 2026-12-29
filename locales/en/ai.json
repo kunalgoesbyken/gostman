@@ -35,7 +35,7 @@
     "cutOff": "The answer was cut off because it reached the length limit. Try again with less content, or pick a model that writes shorter answers.",
     "connected": "Connected",
     "cancelled": "Cancelled",
-    "tooLarge": "The text is {{size}}; the limit is {{limit}}. Paste a smaller part, or import the complete OpenAPI or Swagger document with Import in the header.",
+    "tooLarge": "The text is {{size}}; the limit is {{limit}}. Paste a smaller part, or import the complete OpenAPI or Swagger document with Import / Export in the header.",
     "searchLimited": "Your collection has {{total}} requests. Only the first {{sent}} are sent, so requests after them cannot be found.",
     "tasks": {
       "request": {

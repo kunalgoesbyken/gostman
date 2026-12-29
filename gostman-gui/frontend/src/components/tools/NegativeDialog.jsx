@@ -128,7 +128,7 @@ export function NegativeDialog({ folders, actions }) {
       </Toolbar>
       <div className="min-h-0 flex-1 overflow-y-auto">
         {plan.length === 0 || variantCount(plan) === 0 ? (
-          <FeatureEmpty surface="negative" />
+          <FeatureEmpty surface="negative" title={TEXT.emptyTitle} description={TEXT.emptyHint} />
         ) : (
           <>
             <div className="flex flex-col gap-2 border-b border-border px-4 py-3">

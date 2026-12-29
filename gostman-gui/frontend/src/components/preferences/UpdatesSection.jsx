@@ -1,7 +1,7 @@
 import { useEffect } from "react"
 import { AlertTriangle, ArrowUpCircle, CheckCircle2, RotateCw } from "lucide-react"
 import { Button } from "../ui/button"
-import { Switch } from "../ui/switch"
+import { CheckboxWithHint } from "../ui/checkbox"
 import { PreferenceRow } from "./PreferenceRows"
 import { openExternal } from "../../lib/about"
 import { ALL_RELEASES_URL } from "../../lib/siteLinks"
@@ -154,9 +154,7 @@ function AutoInstallRow() {
   const hint = !installs ? TEXT.manualHint(progress.manager) : progress.asksPermission ? TEXT.autoHintInstaller : TEXT.autoHint
 
   return (
-    <PreferenceRow label={TEXT.autoLabel} hint={hint}>
-      <Switch checked={autoInstall && installs} disabled={!installs} label={TEXT.autoLabel} onCheckedChange={setAutoInstall} />
-    </PreferenceRow>
+    <CheckboxWithHint label={TEXT.autoLabel} hint={hint} checked={autoInstall && installs} disabled={!installs} onChange={setAutoInstall} />
   )
 }
 
@@ -168,9 +166,7 @@ export function UpdatesSection({ updates }) {
       <VersionRow updates={updates} />
       <CommandLineRow updates={updates} />
       <UpdateCard updates={updates} />
-      <PreferenceRow label={TEXT.checksLabel} hint={TEXT.checksHint}>
-        <Switch checked={enabled} label={TEXT.checksLabel} onCheckedChange={setUpdateChecks} />
-      </PreferenceRow>
+      <CheckboxWithHint label={TEXT.checksLabel} hint={TEXT.checksHint} checked={enabled} onChange={setUpdateChecks} />
       <AutoInstallRow />
     </>
   )

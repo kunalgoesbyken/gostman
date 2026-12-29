@@ -6,9 +6,10 @@ const fractionDigits = (digits) => ({ minimumFractionDigits: digits, maximumFrac
 
 const exactBytes = (bytes) => SIZE_TEXT.bytes({ value: formatNumber(bytes) })
 
-export function formatBytes(bytes) {
+export function formatBytes(bytes, { trimsZeros = false } = {}) {
   const { divisor, digits, key } = byteScale(bytes)
-  return SIZE_TEXT[key]({ value: formatNumber(bytes / divisor, digits === 0 ? undefined : fractionDigits(digits)) })
+  const options = trimsZeros ? { maximumFractionDigits: digits } : digits === 0 ? undefined : fractionDigits(digits)
+  return SIZE_TEXT[key]({ value: formatNumber(bytes / divisor, options) })
 }
 
 export function formatSizeAndLimit(size, limit) {

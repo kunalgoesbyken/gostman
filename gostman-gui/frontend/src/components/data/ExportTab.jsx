@@ -12,6 +12,7 @@ import { useSecretScan } from "../../hooks/useSecretScan"
 import { BACKUP_FORMAT, ENVIRONMENT_FORMATS, ZIP_MIME, allFormats, exportFileName, fileStem } from "../../lib/data/exportFormats"
 import { SCAN_TEXT } from "../../lib/data/scanText"
 import { EXPORT_TEXT } from "../../lib/data/importText"
+import { collectionCounts } from "../../lib/data/importCounts"
 import { noteExport } from "../../lib/data/exportReminder"
 import { collectionFolders } from "../../lib/variables/environmentScope"
 import { collectionSelection } from "../../lib/data/shareContent"
@@ -68,11 +69,11 @@ function CollectionPicker({ collections, value, onChange }) {
   )
 }
 
-export function ExportTab({ requests, folders, environments, globals, collectionVariables, variables, variablesFor, settings, sharedOrder, flows = [], importer, scan, onGoToRequest, onSaveFile, onSaveBase64 }) {
+export function ExportTab({ initialCollectionId, requests, folders, environments, globals, collectionVariables, variables, variablesFor, settings, sharedOrder, flows = [], importer, scan, onGoToRequest, onSaveFile, onSaveBase64 }) {
   const formats = useMemo(() => allFormats(), [])
   const [formatId, setFormatId] = useState(BACKUP_FORMAT)
-  const [collectionId, setCollectionId] = useState(ALL_COLLECTIONS)
   const collections = useMemo(() => collectionFolders(folders), [folders])
+  const [collectionId, setCollectionId] = useState(() => (collections.some((candidate) => candidate.id === initialCollectionId) ? initialCollectionId : ALL_COLLECTIONS))
   const collection = collections.find((candidate) => candidate.id === collectionId)
   const scoped = useMemo(() => collectionSelection({ requests, folders, environments }, collectionId), [requests, folders, environments, collectionId])
   const scanned = useMemo(
@@ -128,7 +129,7 @@ export function ExportTab({ requests, folders, environments, globals, collection
       {format.hasDocsOptions && <DocsOptions options={docsOptions} onChange={setDocsOptions} />}
 
       <p className="shrink-0 text-xs text-muted-foreground">
-        {EXPORT_TEXT.summary(format.description, { ...scoped, environments: ENVIRONMENT_FORMATS.includes(format.value) ? scoped.environments : null, flows: isBackup ? data.flows : null }, collection?.name)}
+        {EXPORT_TEXT.summary(format.description, collectionCounts({ ...scoped, environments: ENVIRONMENT_FORMATS.includes(format.value) ? scoped.environments : null, flows: isBackup ? data.flows : null }, { named: Boolean(collection) }), collection?.name)}
       </p>
 
       <ExportReport notes={notes} warnings={allWarnings} tool={format.label} />

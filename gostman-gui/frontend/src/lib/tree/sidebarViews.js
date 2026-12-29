@@ -34,6 +34,8 @@ export const canHideView = (views, id) => visibleViews(views).some((other) => ot
 
 export const withViewVisible = (views, id, visible) => views.map((view) => (view.id === id ? { ...view, visible } : view))
 
+export const withViewRevealed = (views, id) => (views.some((view) => view.id === id && !view.visible) ? withViewVisible(views, id, true) : views)
+
 export function withViewMoved(views, id, offset) {
   const from = views.findIndex((view) => view.id === id)
   const to = from + offset

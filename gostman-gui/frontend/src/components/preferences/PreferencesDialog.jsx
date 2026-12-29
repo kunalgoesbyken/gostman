@@ -17,7 +17,7 @@ import { DataSection } from "./DataSection"
 import { PrivacySection } from "./PrivacySection"
 import { NoTimeoutToggle } from "../request/NoTimeoutToggle"
 import { UpdatesSection } from "./UpdatesSection"
-import { ChoiceRow, PreferenceRow, optionsOf } from "./PreferenceRows"
+import { ChoiceRow, PreferenceGroup, PreferenceRow, optionsOf } from "./PreferenceRows"
 import { ThemeSection } from "./ThemeSection"
 import { SidebarViewsGroup } from "./SidebarViewsGroup"
 import { RichText } from "../ui/richText"
@@ -36,14 +36,14 @@ import {
   BUILT_IN_TIMEOUT_SECONDS, DENSITIES, EDITOR_FONT_SIZES, EDITOR_KEYS, FONT_NAME_LENGTH, HISTORY_CALLS, HISTORY_ENTRIES, KEPT_RESPONSE_MEGABYTES, KEPT_RESPONSES, REQUEST_TIMEOUT_SECONDS,
   RESPONSE_LAYOUTS, TAB_PLACEMENTS, TEXT_SCALES, resetPreferences, updatePreferences, usePreferences,
 } from "../../lib/appearance/preferences"
-import { SECTION_AI, SECTION_PRIVACY, SECTION_UPDATES, selectPreferencesSection, usePreferencesSection } from "../../lib/appearance/preferencesSection"
+import { SECTION_AI, SECTION_APPEARANCE, SECTION_DATA, SECTION_FONTS, SECTION_LANGUAGE, SECTION_PRIVACY, SECTION_REQUESTS, SECTION_THEME, SECTION_UPDATES, selectPreferencesSection, usePreferencesSection } from "../../lib/appearance/preferencesSection"
 import { AUTHOR_LIMIT } from "../../lib/request/notes"
 import { PREFERENCES_TEXT } from "../../lib/appearance/preferencesText"
 import { TRANSLATE_URL, TRANSLATIONS_ISSUE_URL } from "../../lib/siteLinks"
 import { cn } from "../../lib/utils"
 import { TEXT_LINK, rowClass } from "../ui/interactive"
 
-const { fields, sections } = PREFERENCES_TEXT
+const { fields, groups, sections } = PREFERENCES_TEXT
 
 const PREFERENCES_WINDOW = toolWindow("preferences")
 const SECTION_KEYS = { selector: "[role=tab]", orientation: ORIENTATION.both, activate: true }
@@ -228,56 +228,64 @@ function AuthorRow({ value }) {
 function RequestsSection({ preferences }) {
   return (
     <>
-      <AuthorRow value={preferences.authorName} />
-      <NumberRow
-        label={fields.requestTimeout}
-        hint={PREFERENCES_TEXT.timeoutHint(BUILT_IN_TIMEOUT_SECONDS)}
-        suffix={PREFERENCES_TEXT.seconds}
-        range={REQUEST_TIMEOUT_SECONDS}
-        value={preferences.requestTimeoutSeconds}
-        disabled={preferences.noRequestTimeout}
-        onCommit={(requestTimeoutSeconds) => updatePreferences({ requestTimeoutSeconds })}
-      />
-      <NoTimeoutToggle checked={preferences.noRequestTimeout} onChange={(noRequestTimeout) => updatePreferences({ noRequestTimeout })} />
-      <NumberRow
-        label={fields.historyEntries}
-        hint={PREFERENCES_TEXT.historyEntriesHint(formatBytes(HISTORY_BYTES))}
-        suffix={PREFERENCES_TEXT.requests}
-        range={HISTORY_ENTRIES}
-        value={preferences.historyEntries}
-        onCommit={(historyEntries) => updatePreferences({ historyEntries })}
-      />
-      <NumberRow
-        label={fields.historyCalls}
-        hint={PREFERENCES_TEXT.historyCallsHint}
-        suffix={PREFERENCES_TEXT.calls}
-        range={HISTORY_CALLS}
-        value={preferences.historyCalls}
-        onCommit={(historyCalls) => updatePreferences({ historyCalls })}
-      />
-      <FlagRow label={fields.keepResponses} name="keepResponses" preferences={preferences} />
-      {preferences.keepResponses && (
-        <>
-          <NumberRow
-            label={fields.keptResponses}
-            hint={PREFERENCES_TEXT.keptResponsesHint(formatBytes(KEPT_BODY_BYTES))}
-            suffix={PREFERENCES_TEXT.responses}
-            range={KEPT_RESPONSES}
-            value={preferences.keptResponses}
-            onCommit={(keptResponses) => updatePreferences({ keptResponses })}
-          />
-          <NumberRow
-            label={fields.keptResponseMegabytes}
-            hint={PREFERENCES_TEXT.keptResponseMegabytesHint}
-            suffix={PREFERENCES_TEXT.megabytes}
-            range={KEPT_RESPONSE_MEGABYTES}
-            value={preferences.keptResponseMegabytes}
-            onCommit={(keptResponseMegabytes) => updatePreferences({ keptResponseMegabytes })}
-          />
-        </>
-      )}
-      <FlagRow label={fields.autoSave} name="autoSave" preferences={preferences} />
-      <FlagRow label={fields.confirmCloseTab} name="confirmCloseTab" preferences={preferences} />
+      <PreferenceGroup title={groups.sending}>
+        <NumberRow
+          label={fields.requestTimeout}
+          hint={PREFERENCES_TEXT.timeoutHint(BUILT_IN_TIMEOUT_SECONDS)}
+          suffix={PREFERENCES_TEXT.seconds}
+          range={REQUEST_TIMEOUT_SECONDS}
+          value={preferences.requestTimeoutSeconds}
+          disabled={preferences.noRequestTimeout}
+          onCommit={(requestTimeoutSeconds) => updatePreferences({ requestTimeoutSeconds })}
+        />
+        <NoTimeoutToggle checked={preferences.noRequestTimeout} onChange={(noRequestTimeout) => updatePreferences({ noRequestTimeout })} />
+      </PreferenceGroup>
+      <PreferenceGroup title={groups.saving}>
+        <FlagRow label={fields.autoSave} name="autoSave" preferences={preferences} />
+        <FlagRow label={fields.confirmCloseTab} name="confirmCloseTab" preferences={preferences} />
+      </PreferenceGroup>
+      <PreferenceGroup title={groups.history} hint={PREFERENCES_TEXT.historyGroupHint}>
+        <NumberRow
+          label={fields.historyEntries}
+          hint={PREFERENCES_TEXT.historyEntriesHint(formatBytes(HISTORY_BYTES, { trimsZeros: true }))}
+          suffix={PREFERENCES_TEXT.requests}
+          range={HISTORY_ENTRIES}
+          value={preferences.historyEntries}
+          onCommit={(historyEntries) => updatePreferences({ historyEntries })}
+        />
+        <NumberRow
+          label={fields.historyCalls}
+          hint={PREFERENCES_TEXT.historyCallsHint}
+          suffix={PREFERENCES_TEXT.calls}
+          range={HISTORY_CALLS}
+          value={preferences.historyCalls}
+          onCommit={(historyCalls) => updatePreferences({ historyCalls })}
+        />
+        <FlagRow label={fields.keepResponses} name="keepResponses" preferences={preferences} />
+        {preferences.keepResponses && (
+          <>
+            <NumberRow
+              label={fields.keptResponses}
+              hint={PREFERENCES_TEXT.keptResponsesHint(formatBytes(KEPT_BODY_BYTES, { trimsZeros: true }))}
+              suffix={PREFERENCES_TEXT.responses}
+              range={KEPT_RESPONSES}
+              value={preferences.keptResponses}
+              onCommit={(keptResponses) => updatePreferences({ keptResponses })}
+            />
+            <NumberRow
+              label={fields.keptResponseMegabytes}
+              hint={PREFERENCES_TEXT.keptResponseMegabytesHint}
+              suffix={PREFERENCES_TEXT.megabytes}
+              range={KEPT_RESPONSE_MEGABYTES}
+              value={preferences.keptResponseMegabytes}
+              onCommit={(keptResponseMegabytes) => updatePreferences({ keptResponseMegabytes })}
+            />
+          </>
+        )}
+      </PreferenceGroup>
+      <PreferenceGroup title={groups.notes}>
+        <AuthorRow value={preferences.authorName} />
+      </PreferenceGroup>
     </>
   )
 }
@@ -341,15 +349,15 @@ const section = (id, render, shows = () => true) => ({
 })
 
 const SECTIONS = [
-  section("appearance", (context) => <AppearanceSection {...context} />),
-  section("theme", (context) => <ThemeSection {...context} />),
-  section("fonts", (context) => <FontsSection {...context} />),
-  section("requests", (context) => <RequestsSection {...context} />),
-  section("language", (context) => <LanguageSection {...context} />),
+  section(SECTION_APPEARANCE, (context) => <AppearanceSection {...context} />),
+  section(SECTION_THEME, (context) => <ThemeSection {...context} />),
+  section(SECTION_FONTS, (context) => <FontsSection {...context} />),
+  section(SECTION_REQUESTS, (context) => <RequestsSection {...context} />),
+  section(SECTION_LANGUAGE, (context) => <LanguageSection {...context} />),
   section(SECTION_AI, (context) => <AiSection actions={context.ai} />),
   section(SECTION_PRIVACY, (context) => <PrivacySection {...context} />),
   section(SECTION_UPDATES, (context) => <UpdatesSection updates={context.updates} />, (context) => Boolean(context.updates)),
-  section("data", (context) => <DataSection {...context} />),
+  section(SECTION_DATA, (context) => <DataSection {...context} />),
 ]
 
 const sectionsFor = (context) => SECTIONS.filter((section) => section.shows(context))
@@ -387,6 +395,8 @@ export function PreferencesDialog({ listFonts, windowFrame, onCommand, backups, 
   const preferences = usePreferences()
   const installedFonts = useInstalledFonts(listFonts)
   const openShortcuts = useAppStore((state) => state.openShortcutsDialog)
+  const showConfirm = useAppStore((state) => state.showConfirm)
+  const confirmReset = () => showConfirm(PREFERENCES_TEXT.resetTitle, PREFERENCES_TEXT.resetMessage, resetPreferences, null, "destructive", PREFERENCES_TEXT.resetConfirm)
   const shown = sectionsFor({ updates })
   const selected = sectionById(shown, usePreferencesSection((state) => state.id))
   const baseId = useId()
@@ -435,7 +445,7 @@ export function PreferencesDialog({ listFonts, windowFrame, onCommand, backups, 
           <Keyboard />
           <span className="max-sm:sr-only">{PREFERENCES_TEXT.shortcuts}</span>
         </Button>
-        <Button variant="outline" onClick={resetPreferences}>{PREFERENCES_TEXT.reset}</Button>
+        <Button variant="outline" onClick={confirmReset}>{PREFERENCES_TEXT.reset}</Button>
         <Button onClick={onClose}>{PREFERENCES_TEXT.close}</Button>
       </DialogFooter>
     </Dialog>

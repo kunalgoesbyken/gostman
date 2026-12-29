@@ -62,7 +62,9 @@
     "folderCount_other": "{{count}} Ordner",
     "deleteManyFailed": "Die ausgewählten Elemente konnten nicht gelöscht werden",
     "moreTags": "+{{count}}",
-    "more": "Mehr"
+    "more": "Mehr",
+    "undone": "Rückgängig gemacht",
+    "redo": "Wiederholen"
   },
   "label": {
     "folderTitle": "Farbe und Tags: {{name}}",

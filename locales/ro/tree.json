@@ -68,7 +68,9 @@
     "folderCount_other": "{{count}} de dosare",
     "deleteManyFailed": "Elementele selectate nu au putut fi șterse",
     "moreTags": "+{{count}}",
-    "more": "Mai multe"
+    "more": "Mai multe",
+    "undone": "Anulat",
+    "redo": "Reface"
   },
   "label": {
     "folderTitle": "Culoare și etichete: {{name}}",

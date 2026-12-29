@@ -11,7 +11,8 @@
     "scope": "Requests to serve",
     "allRequests": "All requests",
     "port": "Port",
-    "portTitle": "Port on 127.0.0.1",
+    "portTitle": "Port on 127.0.0.1. Leave it empty to let the system pick a free one.",
+    "portAuto": "auto",
     "start": "Start",
     "stop": "Stop",
     "tabs": {

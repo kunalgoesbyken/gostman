@@ -35,7 +35,6 @@
     "cutOff": "回答因达到长度上限而被截断。请减少内容后重试，或选择回答更简短的模型。",
     "connected": "已连接",
     "cancelled": "已取消",
-    "tooLarge": "文本大小为 {{size}}，上限为 {{limit}}。请粘贴较小的部分，或通过标题栏中的“导入数据”导入完整的 OpenAPI 或 Swagger 文档。",
     "searchLimited": "你的集合中有 {{total}} 个请求。只发送前 {{sent}} 个，因此其后的请求无法被找到。",
     "tasks": {
       "request": {

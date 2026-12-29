@@ -68,7 +68,9 @@
     "folderCount_other": "{{count}} cartelle",
     "deleteManyFailed": "Impossibile eliminare gli elementi selezionati",
     "moreTags": "+{{count}}",
-    "more": "Altro"
+    "more": "Altro",
+    "undone": "Annullato",
+    "redo": "Ripeti"
   },
   "label": {
     "folderTitle": "Colore e tag: {{name}}",

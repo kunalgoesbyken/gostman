@@ -1,7 +1,8 @@
 import english from '../../../../../locales/en/share.json'
 import { messages } from '../i18n/core'
 import { formatList } from '../i18n/format'
-import { collectionCounts, listedKinds } from './importText'
+import { collectionCounts } from './importCounts'
+import { listedKinds } from './importText'
 
 const text = messages('share', english, (t) => ({
   share: {

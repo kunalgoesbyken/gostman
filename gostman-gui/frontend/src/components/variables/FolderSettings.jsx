@@ -324,7 +324,7 @@ export function FolderSettings({ backend, onTestProxy, git, comments, scope, Edi
     <Dialog label={title} size="lg" floating={SETTINGS_WINDOW} onClose={onClose}>
       <Tabs value={tab} onValueChange={setTab} className="flex min-h-0 flex-1 flex-col">
         <DialogHeader onClose={onClose}>
-          <DialogTitle>{title}</DialogTitle>
+          <DialogTitle className="max-w-[50%] shrink-0 max-sm:max-w-full">{title}</DialogTitle>
           <span className="size-7 shrink-0 max-sm:empty:hidden">{note && <InfoTip text={note} />}</span>
           <OverflowTabsList label={title} items={tabItems(hasComments)} moreLabel={TEXT.more} moreHint={TEXT.moreHint} className="ms-4 max-sm:ms-0" />
         </DialogHeader>

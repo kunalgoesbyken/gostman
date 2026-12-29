@@ -1,5 +1,5 @@
 import { useId, useState } from "react"
-import { Copy, Import } from "lucide-react"
+import { Copy, Upload } from "lucide-react"
 import { PreferenceGroup } from "./PreferenceRows"
 import { Button } from "../ui/button"
 import { Textarea } from "../ui/textarea"
@@ -84,7 +84,7 @@ export function ThemeTransfer({ preferences }) {
             {TEXT.copy}
           </Button>
           <Button variant="outline" size="sm" onClick={startImport}>
-            <Import />
+            <Upload />
             {TEXT.import}
           </Button>
         </div>

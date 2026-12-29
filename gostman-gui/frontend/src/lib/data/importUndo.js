@@ -116,7 +116,9 @@ export async function moveChanges({ backend, store, appStore }, changes, toBefor
     for (const change of savedChanges) change[to] = stored.get(change.id)
   }
   if (doomedRequests.size > 0) {
+    const openTabs = store().tabs.filter((tab) => doomedRequests.has(tab.request?.id)).map((tab) => tab.id)
     await backend.deleteRequests([...doomedRequests])
+    store().closeTabs(openTabs)
     store().removeRequests([...doomedRequests])
   }
   if (doomedFolders.size > 0) store().removeFolders([...doomedFolders])

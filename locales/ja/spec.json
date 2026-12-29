@@ -64,7 +64,6 @@
       "informational_other": "{{count}}件の情報としての変更"
     },
     "lintClean": "問題は見つかりませんでした。",
-    "lintNoSpec": "OpenAPI仕様がまだインポートされていません。「データをインポート」でファイルまたはアドレスからインポートしてから、もう一度「API仕様をLint」を実行してください。",
     "lintCount": {
       "error_other": "エラー {{count}}",
       "warning_other": "警告 {{count}}",
@@ -85,7 +84,6 @@
     "syncTitle": "仕様を同期できませんでした",
     "applied": "{{added}}件のリクエストを追加、{{changed}}件を更新、{{removed}}件を削除しました。",
     "appliedTitle": "仕様を同期しました",
-    "lintTitle": "API仕様をLint",
     "importFailed": "インポートできませんでした"
   }
 }

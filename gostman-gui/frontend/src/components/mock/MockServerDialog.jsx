@@ -70,6 +70,7 @@ function ServerControls({ mock, scopes, actions }) {
         <NumberField
           min={1}
           value={config.settings.port}
+          placeholder={MOCK_TEXT.portAuto}
           disabled={isRunning}
           onCommit={(port) => actions.setSettings({ port: toPort(port) })}
           className="w-20"

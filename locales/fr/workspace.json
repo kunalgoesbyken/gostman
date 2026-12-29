@@ -3,7 +3,6 @@
     "localLabel": "Cet ordinateur",
     "localHint": "La collection est enregistrée dans les données de l’application sur cet ordinateur",
     "browserLabel": "Ce navigateur",
-    "browserHint": "La collection est enregistrée dans ce navigateur. La conserver sous forme de fichiers dans un dossier nécessite l’application de bureau.",
     "restrictedHint": "Les scripts, paramètres OAuth 2.0, commandes MCP locales et lectures de fichiers de ce dossier sont désactivés tant que vous ne l’approuvez pas",
     "trusted": "Ce dossier est désormais approuvé. Ses scripts, paramètres OAuth 2.0, commandes MCP locales et lectures de fichiers sont activés.",
     "restrictedOpened": "Ce dossier n’est pas encore approuvé. Ses scripts, paramètres OAuth 2.0, commandes MCP locales et lectures de fichiers restent désactivés tant que vous ne choisissez pas Approuver ce dossier dans le menu de l’espace de travail.",

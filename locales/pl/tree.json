@@ -74,7 +74,9 @@
     "folderCount_other": "{{count}} folderu",
     "deleteManyFailed": "Nie udało się usunąć zaznaczonych elementów",
     "moreTags": "+{{count}}",
-    "more": "Więcej"
+    "more": "Więcej",
+    "undone": "Cofnięto",
+    "redo": "Ponów"
   },
   "label": {
     "folderTitle": "Kolor i tagi: {{name}}",

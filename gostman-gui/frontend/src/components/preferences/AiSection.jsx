@@ -144,31 +144,6 @@ export function AiSection({ actions }) {
   return (
     <>
       <p className="text-xs text-muted-foreground">{introOf(settings, needsKey)} {TEXT.previewNote}</p>
-      <div className="space-y-1">
-        <Checkbox
-          checked={hasConsent(settings)}
-          onChange={(event) => actions.saveSettings({ consented: event.target.checked, enabled: event.target.checked && settings.enabled })}
-          className={CHECKBOX_CLASS}
-        >
-          {TEXT.consent(hostOf(settings))}
-        </Checkbox>
-        <Checkbox
-          checked={settings.enabled}
-          disabled={!hasConsent(settings)}
-          onChange={(event) => actions.saveSettings({ enabled: event.target.checked })}
-          className={CHECKBOX_CLASS}
-        >
-          {hasConsent(settings) ? TEXT.enable : TEXT.enableAfterConsent}
-        </Checkbox>
-        <Checkbox
-          checked={settings.inlineCompletion}
-          disabled={!isAiEnabled(settings)}
-          onChange={(event) => actions.saveSettings({ inlineCompletion: event.target.checked })}
-          className={CHECKBOX_CLASS}
-        >
-          {TEXT.inlineCompletion(hostOf(settings))}
-        </Checkbox>
-      </div>
       <Field label={TEXT.provider}>
         <Select value={settings.provider} onChange={(event) => actions.selectProvider(event.target.value)} aria-label={TEXT.provider}>
           {PROVIDERS.map((option) => <option key={option.id} value={option.id} icon={<BrandIcon brand={option.id} />}>{option.label}</option>)}
@@ -203,6 +178,31 @@ export function AiSection({ actions }) {
         </Field>
       </div>
       <ConnectionTest test={test} onRun={actions.testConnection} disabled={needsKey || !settings.model.trim()} />
+      <div className="space-y-1">
+        <Checkbox
+          checked={hasConsent(settings)}
+          onChange={(event) => actions.saveSettings({ consented: event.target.checked, enabled: event.target.checked && settings.enabled })}
+          className={CHECKBOX_CLASS}
+        >
+          {TEXT.consent(hostOf(settings))}
+        </Checkbox>
+        <Checkbox
+          checked={settings.enabled}
+          disabled={!hasConsent(settings)}
+          onChange={(event) => actions.saveSettings({ enabled: event.target.checked })}
+          className={CHECKBOX_CLASS}
+        >
+          {hasConsent(settings) ? TEXT.enable : TEXT.enableAfterConsent}
+        </Checkbox>
+        <Checkbox
+          checked={settings.inlineCompletion}
+          disabled={!isAiEnabled(settings)}
+          onChange={(event) => actions.saveSettings({ inlineCompletion: event.target.checked })}
+          className={CHECKBOX_CLASS}
+        >
+          {TEXT.inlineCompletion(hostOf(settings))}
+        </Checkbox>
+      </div>
       <SkippedPreviews settings={settings} onReset={actions.askBeforeEveryAction} />
       <p className="text-2xs text-muted-foreground">{actions.holdsKeyOnDevice ? TEXT.browserNote : TEXT.desktopNote}</p>
       <ForgetButton settings={settings} keyStored={keyStored} onForget={actions.forgetEverything} />

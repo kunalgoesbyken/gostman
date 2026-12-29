@@ -1,6 +1,8 @@
 {
   "negative": {
     "title": "Negative tests",
+    "emptyTitle": "Nothing to test yet",
+    "emptyHint": "Save a request in a collection first, then start the run.",
     "intro": "Sends altered copies of your saved requests: missing or invalid credentials, bad bodies, boundary values and injection strings. This is a basic checker, not a penetration testing tool. Run it against a test or staging environment.",
     "scope": "Requests to test",
     "allRequests": "All requests",

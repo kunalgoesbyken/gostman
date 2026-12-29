@@ -35,7 +35,6 @@
     "cutOff": "A resposta foi cortada por ter atingido o limite de tamanho. Tente novamente com menos conteúdo ou escolha um modelo que escreva respostas mais curtas.",
     "connected": "Conectado",
     "cancelled": "Cancelado",
-    "tooLarge": "O texto tem {{size}}; o limite é {{limit}}. Cole uma parte menor ou importe o documento OpenAPI ou Swagger completo com Importar, no cabeçalho.",
     "searchLimited": "Sua coleção tem {{total}} requisições. Apenas as primeiras {{sent}} são enviadas, então as requisições seguintes não podem ser encontradas.",
     "tasks": {
       "request": {

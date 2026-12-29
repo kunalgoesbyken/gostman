@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 
-const NOTHING = { open: () => {}, canTry: () => false }
+const NOTHING = { open: () => {}, tryIt: () => {}, canTry: () => false }
 
 export const useFeatureAccess = create(() => NOTHING)
 
