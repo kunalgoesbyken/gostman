@@ -14,8 +14,6 @@
   },
   "preview": {
     "blocked": "Imaginile, stilurile și fonturile de la alte adrese sunt blocate, deci această pagină nu vă poate dezvălui adresa IP și nu poate ajunge la dispozitive din rețeaua dvs.",
-    "loaded": "Imaginile, stilurile și fonturile de la alte adrese sunt încărcate pentru acest răspuns. Scripturile și formularele rămân blocate.",
-    "load": "Încărcare conținut extern",
     "block": "Blocare din nou"
   },
   "errorTitles": {

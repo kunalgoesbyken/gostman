@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 
 const COPIED_NOTICE_MS = 2000
 
@@ -30,11 +30,15 @@ export async function copyToClipboard(text) {
 
 export function useClipboardCopy(text) {
   const [copied, setCopied] = useState(false)
+  const timer = useRef(0)
+
+  useEffect(() => () => clearTimeout(timer.current), [])
 
   const copy = useCallback(async () => {
     if (!(await copyToClipboard(await (typeof text === "function" ? text() : text)))) return
     setCopied(true)
-    setTimeout(() => setCopied(false), COPIED_NOTICE_MS)
+    clearTimeout(timer.current)
+    timer.current = setTimeout(() => setCopied(false), COPIED_NOTICE_MS)
   }, [text])
 
   return { copied, copy }

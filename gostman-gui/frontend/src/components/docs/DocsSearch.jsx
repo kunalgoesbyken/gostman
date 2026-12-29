@@ -5,6 +5,7 @@ import { DOCS_TEXT } from "../../lib/docsText"
 import { classes } from "../../docs/classes"
 import { highlight, prepareIndex, searchIndex, snippet, termsOf } from "../../docs/search"
 import { HIGHLIGHT, HOVER } from "../ui/interactive"
+import { isImeEvent } from "../../lib/shell/imeEvent"
 
 let indexRequest = null
 
@@ -113,6 +114,7 @@ export default function DocsSearch({ url, nav, onClose }) {
   }
 
   const onKeyDown = (event) => {
+    if (isImeEvent(event)) return
     const step = { ArrowDown: 1, ArrowUp: -1 }[event.key]
     if (step && results.length) {
       event.preventDefault()

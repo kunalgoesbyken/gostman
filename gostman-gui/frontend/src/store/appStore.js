@@ -668,9 +668,10 @@ export const useAppStore = create(
           return {
             isSidebarOpen: true,
             folders: state.folders.map((folder) => (ancestors.has(folder.id) && !folder.isOpen ? { ...folder, isOpen: true } : folder)),
-            revealTarget: { requestId, nonce: createId('reveal') },
+            revealTarget: { requestId },
           }
         }),
+        clearRevealTarget: () => set({ revealTarget: null }),
         toggleFolder: (folderId) => set((state) => ({
           folders: state.folders.map((folder) => (folder.id === folderId ? { ...folder, isOpen: !folder.isOpen } : folder)),
         })),

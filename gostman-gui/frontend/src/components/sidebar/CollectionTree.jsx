@@ -135,19 +135,22 @@ function TreeEmptyState({ isSearching, hasClipboard, actions }) {
   )
 }
 
-function useRevealRow(rows, scrollRef, clearQuery) {
+function useRevealRow(rows, isSearching, scrollRef, clearQuery) {
   const revealTarget = useAppStore((s) => s.revealTarget)
-  const handled = useRef(null)
+  const clearRevealTarget = useAppStore((s) => s.clearRevealTarget)
 
   useEffect(() => {
-    if (!revealTarget || handled.current === revealTarget.nonce) return
-    clearQuery()
+    if (!revealTarget) return
     const index = rows.findIndex((row) => row.request?.id === revealTarget.requestId)
-    if (index < 0 || !scrollRef.current) return
-    handled.current = revealTarget.nonce
+    if (index < 0 && isSearching) {
+      clearQuery()
+      return
+    }
+    clearRevealTarget()
+    if (index < 0) return
     const { clientHeight } = scrollRef.current
     scrollRef.current.scrollTop = Math.max(0, index * LIST_ROW_HEIGHT_PX - (clientHeight - LIST_ROW_HEIGHT_PX) / 2)
-  }, [revealTarget, rows, scrollRef, clearQuery])
+  }, [revealTarget, rows, isSearching, scrollRef, clearQuery, clearRevealTarget])
 }
 
 function useExpandOnHover(drag, toggleFolder, folders) {
@@ -204,7 +207,7 @@ export const CollectionTree = memo(function CollectionTree({ folders, requests, 
   if (!hasSelection && isPicking) setIsPicking(false)
 
   const clearQuery = useCallback(() => setQuery(""), [])
-  useRevealRow(rows, scrollRef, clearQuery)
+  useRevealRow(rows, isSearching, scrollRef, clearQuery)
 
   const resolveDrop = useCallback((element, point, source) => {
     const rowElement = element.closest("[data-row-key]")

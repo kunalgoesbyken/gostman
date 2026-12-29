@@ -14,8 +14,6 @@
   },
   "preview": {
     "blocked": "Immagini, stili e font da altri indirizzi sono bloccati, così questa pagina non può rivelare il tuo indirizzo IP né raggiungere dispositivi della tua rete.",
-    "loaded": "Immagini, stili e font da altri indirizzi sono caricati per questa risposta. Script e moduli restano bloccati.",
-    "load": "Carica contenuti remoti",
     "block": "Blocca di nuovo"
   },
   "errorTitles": {

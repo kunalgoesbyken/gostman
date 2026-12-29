@@ -14,8 +14,6 @@
   },
   "preview": {
     "blocked": "Las imágenes, los estilos y las fuentes de otras direcciones están bloqueados, así que esta página no puede revelar tu dirección IP ni acceder a dispositivos de tu red.",
-    "loaded": "Se cargan las imágenes, los estilos y las fuentes de otras direcciones para esta respuesta. Los scripts y los formularios siguen bloqueados.",
-    "load": "Cargar contenido remoto",
     "block": "Bloquear de nuevo"
   },
   "errorTitles": {

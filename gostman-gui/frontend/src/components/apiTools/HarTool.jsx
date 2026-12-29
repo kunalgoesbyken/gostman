@@ -1,5 +1,5 @@
 import { useDeferredValue, useMemo, useRef, useState } from "react"
-import { Check, Copy, FileUp, RotateCcw } from "lucide-react"
+import { FileUp, RotateCcw } from "lucide-react"
 import { Badge } from "../ui/badge"
 import { Button } from "../ui/button"
 import { Checkbox } from "../ui/checkbox"
@@ -10,7 +10,7 @@ import { curlCommand, curlScript, harCollection, hostGroups, postmanCollection }
 import { sanitizeHar, sanitizedText } from "../../apiTools/harSanitize"
 import { SENSITIVE_EXACT_NAMES, SENSITIVE_WORDS } from "../../lib/secrets/sensitiveNames"
 import { downloadText } from "../../apiTools/openInGostman"
-import { CodeBlock, COPIED_MS, CopyButton, DownloadButton, ErrorNote, Note, OpenInGostmanButton, TOOL_INPUT, TOOL_TEXTAREA, ToolPanel } from "./toolKit"
+import { CodeBlock, CopyButton, DownloadButton, ErrorNote, Note, OpenInGostmanButton, TOOL_INPUT, TOOL_TEXTAREA, ToolPanel } from "./toolKit"
 import { FAMILY_SERVER_ERROR, statusFamily } from "../../lib/request/httpStatus"
 import { plainBytes } from "../../lib/byteUnits"
 
@@ -264,21 +264,6 @@ function SanitizePanel({ source }) {
   )
 }
 
-function LazyCopyButton({ text, label, disabled }) {
-  const [copied, setCopied] = useState(false)
-  const copy = async () => {
-    await navigator.clipboard.writeText(text())
-    setCopied(true)
-    setTimeout(() => setCopied(false), COPIED_MS)
-  }
-  return (
-    <Button variant="outline" size="sm" onClick={copy} disabled={disabled}>
-      {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
-      {copied ? "Copied" : label}
-    </Button>
-  )
-}
-
 function CurlPanel({ rows, options, base }) {
   const shown = useMemo(() => rows.slice(0, CURL_PREVIEW).map((row) => ({ row, command: curlCommand(row, options) })), [rows, options])
   const script = () => `#!/bin/sh\n\n${curlScript(rows, options)}\n`
@@ -287,7 +272,7 @@ function CurlPanel({ rows, options, base }) {
       title={`${formatCount(rows.length)} curl ${rows.length === 1 ? "command" : "commands"}`}
       actions={(
         <>
-          <LazyCopyButton text={script} label="Copy all as a script" disabled={rows.length === 0} />
+          <CopyButton text={script} label="Copy all as a script" disabled={rows.length === 0} />
           <DownloadButton onDownload={() => downloadText(`${base}.curl.sh`, script(), "text/x-shellscript")} label="Download .sh" disabled={rows.length === 0} />
         </>
       )}

@@ -14,8 +14,6 @@
   },
   "preview": {
     "blocked": "Bilder, Styles und Schriften von anderen Adressen sind gesperrt, damit diese Seite Ihre IP-Adresse nicht preisgeben und keine Geräte in Ihrem Netzwerk erreichen kann.",
-    "loaded": "Bilder, Styles und Schriften von anderen Adressen werden für diese Antwort geladen. Skripte und Formulare bleiben gesperrt.",
-    "load": "Externe Inhalte laden",
     "block": "Wieder sperren"
   },
   "errorTitles": {

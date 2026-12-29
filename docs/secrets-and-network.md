@@ -216,7 +216,7 @@ Network settings are desktop only. In the web version the dialog shows `Availabl
 
 Change the settings, then select **Save**. If something is invalid, the dialog shows the error and stays open; **Cancel** discards your changes.
 
-Gostman connects only where you send a request. An HTML response in Preview loads no images, styles or fonts from other addresses until you choose **Load remote content**, so a page cannot reveal your IP address or reach devices on your network (see [Body views](requests-and-responses.md#body-views)). `{{$file(...)}}` and file attachments never read from network shares, so a collection cannot make Windows send your sign-in to another computer (see [Reading files](variables.md#reading-files)).
+Gostman connects only where you send a request. An HTML response in Preview loads no images, styles or fonts from other addresses until you choose **Load remote images**, which loads images from `https` addresses only, so a page cannot reveal your IP address or reach devices on your network (see [Body views](requests-and-responses.md#body-views)). `{{$file(...)}}` and file attachments never read from network shares, so a collection cannot make Windows send your sign-in to another computer (see [Reading files](variables.md#reading-files)).
 
 ### Proxy
 

@@ -350,8 +350,8 @@ async function fetchGitHubStars() {
   }
 }
 
-const githubStars = await fetchGitHubStars()
+export const siteDefine = { __SITE_URL__: JSON.stringify(siteUrl), __APP_VERSION__: JSON.stringify(appVersion) }
 
-export const siteDefine = { __SITE_URL__: JSON.stringify(siteUrl), __GITHUB_STARS__: JSON.stringify(githubStars), __APP_VERSION__: JSON.stringify(appVersion) }
+export const webDefine = async () => ({ ...siteDefine, __GITHUB_STARS__: JSON.stringify(await fetchGitHubStars()) })
 
 export const workerOptions = { rollupOptions: { output: { entryFileNames: 'assets/[name].[hash].js' } } }

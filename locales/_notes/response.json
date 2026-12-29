@@ -4,7 +4,7 @@
   "console.emptyDescription": "console.log() is code and stays as written.",
   "visualize.frameTitle": "Title of the frame that shows output a script draws, for example a chart.",
   "preview.blocked": "Notice above a rendered HTML response. Remote content is blocked for privacy.",
-  "preview.load": "Button that allows images, styles and fonts from other addresses in the preview.",
+  "preview.load": "Button that allows images from https addresses in the preview.",
   "preview.block": "Button that blocks remote content again.",
   "errorTitles": "Titles shown when a request could not produce a response.",
   "errorTitles.restricted": "The request was refused because the folder it belongs to is not trusted yet.",

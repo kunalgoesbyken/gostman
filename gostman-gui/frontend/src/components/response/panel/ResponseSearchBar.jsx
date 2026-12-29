@@ -4,6 +4,7 @@ import { IconButton } from '../../ui/button'
 import { Input } from '../../ui/input'
 import { Toolbar } from '../../ui/panel'
 import { RESPONSE_TEXT as TEXT } from '../../../lib/response/responseText'
+import { isImeEvent } from '../../../lib/shell/imeEvent'
 import { cn } from '../../../lib/utils'
 
 function statusText(query, index, count, capped, isCounting) {
@@ -21,6 +22,7 @@ export function SearchBar({ query, onQueryChange, index, count, capped, isCounti
   }, [])
 
   const handleKeyDown = (event) => {
+    if (isImeEvent(event)) return
     if (event.key === 'Escape') {
       event.preventDefault()
       onClose()

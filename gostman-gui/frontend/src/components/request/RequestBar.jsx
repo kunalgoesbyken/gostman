@@ -19,6 +19,7 @@ import { VIEW_FULL, VIEW_VARIABLES } from "../../lib/request/requestView"
 import { VARIABLES_VIEW_TEXT } from "../../lib/variables/variablesPanelText"
 import { isCurlPaste } from "../../lib/request/curlPaste"
 import { HOVER_FILL } from "../ui/interactive"
+import { isImeEvent } from "../../lib/shell/imeEvent"
 
 const asOption = (method) => ({ value: method, label: method })
 
@@ -121,7 +122,7 @@ export const RequestBar = memo(function RequestBar({
   }
 
   const handleUrlKeyDown = (event) => {
-    if (event.key !== "Enter" || event.nativeEvent.isComposing) return
+    if (event.key !== "Enter" || isImeEvent(event)) return
     if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return
     event.preventDefault()
     if (!loading) onSend()

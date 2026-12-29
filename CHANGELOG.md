@@ -121,6 +121,15 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - A Bruno file with several method blocks always uses the first and says so; an unreadable auth type on a Bruno or OpenCollection folder is now reported.
 - A backup that had TLS verification turned off now says that it was kept on.
 - Importing very many or very large proto files, Insomnia protos, WSDL operations or scripts is bounded in size and time, with a message when a limit is reached.
+- Text you typed or pasted in Import and share is kept when you look at another tab of the dialog and come back.
+- Revealing a request in the collection tree no longer leaves the tree search box unusable later.
+- Flow step variables keep a row and its value while you retype the name, accept a value typed before the name, and mark two rows with the same name instead of merging them.
+- Pressing Enter to confirm an input method candidate no longer runs the highlighted command, adds a tag or steps the search in Safari and the macOS app.
+- Deleting a variable in the environment table no longer shows another secret in clear text.
+- The HTML preview now says it loads images from https addresses only, which is what Load remote images does.
+- Copy buttons in the API tools, the message log, theme sharing, tab menu and docs pages use the same clipboard fallback and report a failure.
+- A crash caught by an error screen is now written to the console with the component trace.
+- The desktop build no longer waits for a GitHub request to read the star count.
 
 ### Changed
 
