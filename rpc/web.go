@@ -404,6 +404,9 @@ func (w *webCall) readConnect(response *http.Response, raw []byte, result *excha
 	if response.StatusCode == http.StatusOK {
 		var compact bytes.Buffer
 		if err := json.Compact(&compact, raw); err != nil {
+			if result.truncated {
+				return nil
+			}
 			return fmt.Errorf("the response is not JSON: %w", err)
 		}
 		result.messages = [][]byte{compact.Bytes()}
@@ -423,6 +426,9 @@ func readEnvelopes(raw []byte, result *exchange) error {
 		flag := raw[0]
 		size := int(binary.BigEndian.Uint32(raw[1:frameHeaderSize]))
 		if frameHeaderSize+size > len(raw) {
+			if result.truncated {
+				break
+			}
 			return locales.Errorf(locales.EngineGrpcIncompleteFrame, nil)
 		}
 		payload := raw[frameHeaderSize : frameHeaderSize+size]

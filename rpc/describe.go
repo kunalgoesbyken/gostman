@@ -14,8 +14,10 @@ import (
 )
 
 const (
-	emptyMessage     = "{}"
-	maxSkeletonDepth = 6
+	emptyMessage      = "{}"
+	maxSkeletonDepth  = 6
+	maxSkeletonFields = 2000
+	maxSchemaFields   = 500 * maxSkeletonFields
 )
 
 func Describe(ctx context.Context, target Target, policy engine.Policy) (Schema, error) {
@@ -56,19 +58,24 @@ func describe(ctx context.Context, target Target, policy engine.Policy) (Schema,
 }
 
 func describeServices(files *protoregistry.Files) []Service {
-	services := []Service{}
+	declared := []protoreflect.ServiceDescriptor{}
 	files.RangeFiles(func(file protoreflect.FileDescriptor) bool {
-		declared := file.Services()
-		for i := 0; i < declared.Len(); i++ {
-			services = append(services, describeService(declared.Get(i)))
+		for i := 0; i < file.Services().Len(); i++ {
+			declared = append(declared, file.Services().Get(i))
 		}
 		return true
 	})
-	sort.Slice(services, func(i, j int) bool { return services[i].Name < services[j].Name })
+	sort.Slice(declared, func(i, j int) bool { return declared[i].FullName() < declared[j].FullName() })
+
+	remaining := maxSchemaFields
+	services := make([]Service, 0, len(declared))
+	for _, service := range declared {
+		services = append(services, describeService(service, &remaining))
+	}
 	return services
 }
 
-func describeService(service protoreflect.ServiceDescriptor) Service {
+func describeService(service protoreflect.ServiceDescriptor, remaining *int) Service {
 	described := Service{Name: string(service.FullName()), Methods: []Method{}}
 	methods := service.Methods()
 	for i := 0; i < methods.Len(); i++ {
@@ -80,15 +87,21 @@ func describeService(service protoreflect.ServiceDescriptor) Service {
 			OutputType:      string(method.Output().FullName()),
 			ClientStreaming: method.IsStreamingClient(),
 			ServerStreaming: method.IsStreamingServer(),
-			Skeleton:        skeleton(method.Input()),
+			Skeleton:        skeleton(method.Input(), remaining),
 		})
 	}
 	return described
 }
 
-func skeleton(descriptor protoreflect.MessageDescriptor) string {
+func skeleton(descriptor protoreflect.MessageDescriptor, remaining *int) string {
+	if descriptor.Fields().Len() > *remaining {
+		return emptyMessage
+	}
 	message := dynamicpb.NewMessage(descriptor)
-	populate(message, map[protoreflect.FullName]bool{})
+	allowed := min(maxSkeletonFields, *remaining)
+	budget := allowed
+	populate(message, map[protoreflect.FullName]bool{}, &budget)
+	*remaining -= allowed - budget
 
 	encoded, err := protojson.MarshalOptions{EmitUnpopulated: true, AllowPartial: true}.Marshal(message)
 	if err != nil {
@@ -101,12 +114,13 @@ func skeleton(descriptor protoreflect.MessageDescriptor) string {
 	return indented.String()
 }
 
-func populate(message protoreflect.Message, ancestors map[protoreflect.FullName]bool) {
+func populate(message protoreflect.Message, ancestors map[protoreflect.FullName]bool, budget *int) {
 	name := message.Descriptor().FullName()
 	ancestors[name] = true
 	defer delete(ancestors, name)
 
 	fields := message.Descriptor().Fields()
+	*budget -= fields.Len()
 	for i := 0; i < fields.Len(); i++ {
 		field := fields.Get(i)
 		if !isFirstOfOneof(field) {
@@ -115,15 +129,15 @@ func populate(message protoreflect.Message, ancestors map[protoreflect.FullName]
 		switch {
 		case field.IsMap():
 		case field.IsList():
-			if canExpand(field, ancestors) {
+			if canExpand(field, ancestors, *budget) {
 				list := message.Mutable(field).List()
 				element := list.NewElement()
-				populate(element.Message(), ancestors)
+				populate(element.Message(), ancestors, budget)
 				list.Append(element)
 			}
 		case field.Message() != nil:
-			if canExpand(field, ancestors) {
-				populate(message.Mutable(field).Message(), ancestors)
+			if canExpand(field, ancestors, *budget) {
+				populate(message.Mutable(field).Message(), ancestors, budget)
 			}
 		case field.HasPresence():
 			message.Set(field, message.Get(field))
@@ -131,9 +145,9 @@ func populate(message protoreflect.Message, ancestors map[protoreflect.FullName]
 	}
 }
 
-func canExpand(field protoreflect.FieldDescriptor, ancestors map[protoreflect.FullName]bool) bool {
+func canExpand(field protoreflect.FieldDescriptor, ancestors map[protoreflect.FullName]bool, budget int) bool {
 	nested := field.Message()
-	return nested != nil && !nested.IsPlaceholder() && !ancestors[nested.FullName()] && len(ancestors) < maxSkeletonDepth
+	return nested != nil && !nested.IsPlaceholder() && !ancestors[nested.FullName()] && len(ancestors) < maxSkeletonDepth && nested.Fields().Len() <= budget
 }
 
 func isFirstOfOneof(field protoreflect.FieldDescriptor) bool {
