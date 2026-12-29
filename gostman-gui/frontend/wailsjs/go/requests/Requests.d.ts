@@ -7,7 +7,7 @@ export function CancelRequest(arg1:string):Promise<void>;
 
 export function ExpandTexts(arg1:Array<string>,arg2:string):Promise<Array<string>>;
 
-export function ParseCurl(arg1:string):Promise<engine.Request>;
+export function ParseCurl(arg1:string):Promise<engine.CurlPaste>;
 
 export function PrepareRequest(arg1:engine.Request):Promise<engine.Prepared>;
 

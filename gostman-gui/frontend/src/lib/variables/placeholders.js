@@ -1,5 +1,5 @@
 import catalogue from '../../../../../engine/variables.json'
-import { argumentOf, engineName, isPromptName, promptTarget, sourceName, splitCall, splitFallback, trimName } from './callNames'
+import { PROMPT_PREFIX, argumentOf, engineText, isPromptName, promptTarget, sourceName, splitCall, splitFallback, trimName } from './callNames'
 import { ENCODERS } from './encoders'
 import { utf8Length } from '../scripting/encoding'
 import { isPlainObject, parseJSON } from '../dataUtils'
@@ -13,10 +13,29 @@ const PLACEHOLDER_BODY = '[^}]+'
 
 export const PLACEHOLDER_PATTERN = `\\{\\{${PLACEHOLDER_BODY}\\}\\}`
 export const PLACEHOLDER_NAMED_PATTERN = `\\{\\{(${PLACEHOLDER_BODY})\\}\\}`
-export const ENGINE_PLACEHOLDER = new RegExp(PLACEHOLDER_NAMED_PATTERN, 'gu')
 
-const ONE_PLACEHOLDER = new RegExp(PLACEHOLDER_NAMED_PATTERN)
-const PLACEHOLDER = new RegExp(PLACEHOLDER_NAMED_PATTERN, 'g')
+export function* placeholdersIn(text) {
+  let start = text.indexOf(PLACEHOLDER_OPEN)
+  while (start !== -1) {
+    const nameStart = start + PLACEHOLDER_OPEN.length
+    const nameEnd = text.indexOf(PLACEHOLDER_CLOSE[0], nameStart)
+    if (nameEnd === -1) return
+    const isClosed = nameEnd > nameStart && text.startsWith(PLACEHOLDER_CLOSE, nameEnd)
+    const end = nameEnd + (isClosed ? PLACEHOLDER_CLOSE.length : 1)
+    if (isClosed) yield { whole: text.slice(start, end), inner: text.slice(nameStart, nameEnd), start, end }
+    start = text.indexOf(PLACEHOLDER_OPEN, end)
+  }
+}
+
+export function replacePlaceholders(text, replacement) {
+  const parts = []
+  let last = 0
+  for (const { whole, inner, start, end } of placeholdersIn(text)) {
+    parts.push(text.slice(last, start), replacement(whole, inner))
+    last = end
+  }
+  return last === 0 ? text : parts.join('') + text.slice(last)
+}
 
 const { nesting: MAX_NESTING, expansions: MAX_EXPANSIONS, encodedBytes: MAX_BYTES } = catalogue.limits
 
@@ -25,11 +44,11 @@ const asText = (value) => (typeof value === 'object' ? JSON.stringify(value) : S
 const isDefined = (value) => value !== null && value !== undefined
 
 export const variableMap = (variables) => new Map(
-  Object.entries(variables).filter(([, value]) => isDefined(value)).map(([name, value]) => [engineName(name), asText(value)])
+  Object.entries(variables).filter(([, value]) => isDefined(value)).map(([name, value]) => [engineText(name), engineText(asText(value))])
 )
 
 const writtenVariableMap = (json) => new Map(
-  Object.entries(parseExact(withoutBom(json))).filter(([, value]) => isDefined(value)).map(([name, value]) => [engineName(name), exactText(value)])
+  Object.entries(parseExact(withoutBom(json))).filter(([, value]) => isDefined(value)).map(([name, value]) => [engineText(name), engineText(exactText(value))])
 )
 
 function readVariableMap(json) {
@@ -52,18 +71,18 @@ export function parseVariableMap(json) {
   return lastParsed.variables
 }
 
-const hasPlaceholder = (text) => ONE_PLACEHOLDER.test(text)
+const hasPlaceholder = (text) => !placeholdersIn(text).next().done
 
 const variableLookup = (variables, draw) => (written) => {
-  const name = engineName(written)
+  const name = engineText(written)
   const text = variables.get(name)
   if (text !== undefined) return { key: name, text }
   const drawn = draw?.(name)
   if (drawn !== undefined) return { key: name, text: drawn }
   if (!isPromptName(name)) return undefined
-  const key = promptTarget(name)
-  const asked = variables.get(key)
-  return asked === undefined ? undefined : { key, text: asked }
+  const target = promptTarget(name)
+  const key = [PROMPT_PREFIX + target, target].find((candidate) => variables.has(candidate))
+  return key === undefined ? undefined : { key, text: variables.get(key) }
 }
 
 const namedLookup = (valueOf) => (name) => {
@@ -117,10 +136,10 @@ function fill(text, work, filling) {
     parts.push(part)
     size += utf8Length(part)
   }
-  for (const match of text.matchAll(PLACEHOLDER)) {
-    add(text.slice(last, match.index))
-    add(resolve(trimName(match[1]), work, filling) ?? match[0])
-    last = match.index + match[0].length
+  for (const { whole, inner, start, end } of placeholdersIn(text)) {
+    add(text.slice(last, start))
+    add(resolve(trimName(inner), work, filling) ?? whole)
+    last = end
     if (size > MAX_BYTES) break
   }
   if (size <= MAX_BYTES) add(text.slice(last))
@@ -137,6 +156,6 @@ export const fillPlaceholders = (text, valueOf, { fallbacks = false } = {}) => e
 
 export const substitutePlaceholders = (text, variables, draw) => expand(text, variableLookup(variables, draw), { encodes: true, fallbacks: true })
 
-export const placeholderNames = (text) => Array.from(text.matchAll(new RegExp(PLACEHOLDER)), ([, name]) => trimName(name))
+export const placeholderNames = (text) => Array.from(placeholdersIn(text), ({ inner }) => trimName(inner))
 
 export const placeholderSources = (text) => placeholderNames(text).map(sourceName)

@@ -11,9 +11,14 @@ import (
 //go:embed defaults.json
 var defaultsJSON []byte
 
-var DefaultPort = jsonvalue.Embedded[struct {
-	Port int `json:"port"`
-}](defaultsJSON).Port
+var defaults = jsonvalue.Embedded[struct {
+	Port           int `json:"port"`
+	HighestDelayMs int `json:"highestDelayMs"`
+	HighestPercent int `json:"highestPercent"`
+	LogCapacity    int `json:"logCapacity"`
+}](defaultsJSON)
+
+var DefaultPort = defaults.Port
 
 const (
 	StateServed    = "served"

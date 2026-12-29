@@ -32,9 +32,13 @@ func (o Options) DataValues() map[string]string {
 //go:embed limits.json
 var limitsJSON []byte
 
-var MaxIterations = jsonvalue.Embedded[struct {
+var limits = jsonvalue.Embedded[struct {
 	MaxIterations int `json:"maxIterations"`
-}](limitsJSON).MaxIterations
+	StreamSeconds int `json:"streamSeconds"`
+	StreamEvents  int `json:"streamEvents"`
+}](limitsJSON)
+
+var MaxIterations = limits.MaxIterations
 
 func (o Options) CheckIterations() error {
 	if o.Retry < 0 || o.Retry > MaxRetries {

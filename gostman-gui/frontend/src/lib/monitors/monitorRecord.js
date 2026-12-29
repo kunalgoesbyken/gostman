@@ -1,3 +1,4 @@
+import MONITOR_LIMITS from '../../../../../monitor/limits.json'
 import { looksLikeCredential } from '../secrets/credentialLook'
 import { isPlainObject, parseJSON } from '../dataUtils'
 import { MONITORS_TEXT } from './monitorsText'
@@ -21,7 +22,7 @@ export const EVENT_PASSED = 'run.passed'
 const EVENT_RECOVERED = 'run.recovered'
 
 const RESOLVED_SECRET = 'secret'
-const MAX_TEXT_LENGTH = 300
+const { maxTextLength: MAX_TEXT_LENGTH } = MONITOR_LIMITS
 const MAX_LISTED_FAILURES = 8
 const PASS_RATE_WINDOW = 10
 const SLOW_PERCENTILE = 95

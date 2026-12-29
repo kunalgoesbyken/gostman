@@ -1,13 +1,12 @@
-import { ENGINE_PLACEHOLDER, fillPlaceholders } from "./placeholders.js"
+import { fillPlaceholders, placeholdersIn, replacePlaceholders } from "./placeholders.js"
 import { isSensitiveName } from "../secrets/sensitiveNames.js"
 import { ORIGIN_UNKNOWN, secretOrigin } from "../secrets/secretOrigins.js"
 import { colorTriplet } from "../appearance/swatches.js"
 import { VARIABLE_TEXT } from "./variablesText.js"
 import { mapText, someText, textsIn } from "../request/textValues.js"
 import { DYNAMIC_PREFIX, DYNAMIC_VARIABLES, FAKER_VARIABLES, callsFile, describeDynamic, isDynamicName, isEngineName, isFakerQuery, isFileName, isPromptName } from "./variableNames.js"
-import { splitFallback, unencodedName } from "./callNames.js"
+import { splitFallback, trimName, unencodedName } from "./callNames.js"
 
-const TOKEN = /\{\{\s*([^{}]*?)\s*\}\}/gu
 const OPEN_REFERENCE = /\{\{\s*([\p{L}\p{N}_.$?-]*)$/u
 const WORD_BEFORE_CARET = /[\p{L}\p{N}_.$]*$/u
 export const CLOSING_REFERENCE = /^\s*\}\}/
@@ -17,11 +16,7 @@ const MASKED_VALUE = "••••••••"
 const MAX_SUGGESTIONS = 50
 
 export function findReferences(text) {
-  return Array.from(text.matchAll(new RegExp(TOKEN)), (match) => ({
-    name: match[1],
-    start: match.index,
-    end: match.index + match[0].length,
-  }))
+  return Array.from(placeholdersIn(text), ({ inner, start, end }) => ({ name: trimName(inner), start, end }))
 }
 
 const STRUCTURE_STARTS = new Set(["{", "[", '"'])
@@ -35,9 +30,9 @@ function parsedJSON(text) {
   }
 }
 
-const callsFileDirectly = (text) => Array.from(text.matchAll(new RegExp(ENGINE_PLACEHOLDER)), ([, inner]) => inner).some(callsFile)
+const callsFileDirectly = (text) => Array.from(placeholdersIn(text)).some(({ inner }) => callsFile(inner))
 
-export const holdsOnlyReferences = (text) => text.replace(TOKEN, '').replace(OPEN_REFERENCE, '').trim() === ''
+export const holdsOnlyReferences = (text) => replacePlaceholders(text, () => '').replace(OPEN_REFERENCE, '').trim() === ''
 
 export function hasFileReference(text) {
   if (!text.includes("{{") && !text.includes("\\")) return false
@@ -47,13 +42,13 @@ export function hasFileReference(text) {
 }
 
 export function fileReferencesIn(text) {
-  const direct = Array.from(text.matchAll(new RegExp(ENGINE_PLACEHOLDER)), ([, inner]) => inner.trim()).filter(callsFile)
+  const direct = Array.from(placeholdersIn(text), ({ inner }) => inner.trim()).filter(callsFile)
   const parsed = parsedJSON(text)
   return parsed ? [...direct, ...textsIn(parsed.value).flatMap(fileReferencesIn)] : direct
 }
 
 export function withoutFileReferences(text) {
-  const stripped = text.replace(ENGINE_PLACEHOLDER, (match, inner) => (callsFile(inner) ? "" : match))
+  const stripped = replacePlaceholders(text, (match, inner) => (callsFile(inner) ? "" : match))
   if (!hasFileReference(stripped)) return stripped
   return JSON.stringify(mapText(parsedJSON(stripped).value, withoutFileReferences))
 }

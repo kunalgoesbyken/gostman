@@ -267,3 +267,21 @@ func firstField(text string) string {
 	}
 	return fields[0]
 }
+
+type CurlPaste struct {
+	Request Request           `json:"request"`
+	Notices []locales.Message `json:"notices,omitempty"`
+	Others  int               `json:"others"`
+}
+
+func ReadCurlPaste(text string) (CurlPaste, error) {
+	entries := ParseCurlScript(text, limits.PastedCurls)
+	if len(entries) == 0 {
+		return CurlPaste{}, locales.Errorf(locales.EngineCurlNotCurl, nil)
+	}
+	chosen := slices.IndexFunc(entries, func(entry CurlScriptEntry) bool { return entry.Err == nil })
+	if chosen < 0 {
+		return CurlPaste{}, entries[0].Err
+	}
+	return CurlPaste{Request: entries[chosen].Request, Notices: entries[chosen].Notices, Others: len(entries) - 1}, nil
+}

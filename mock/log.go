@@ -12,8 +12,9 @@ import (
 	"github.com/kunalgoesbyken/gostman/redact"
 )
 
+var logCapacity = defaults.LogCapacity
+
 const (
-	logCapacity   = 500
 	maxLoggedBody = 4 << 10
 	queryJoin     = "&"
 	queryAssign   = "="

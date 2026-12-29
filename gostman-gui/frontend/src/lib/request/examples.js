@@ -1,12 +1,13 @@
+import IMPORT_LIMITS from '../../../../../importer/limits.json'
 import { ENCODING_BASE64, ENCODING_UTF8, base64ByteLength } from '../base64'
 import { isPlainObject, parseJSON, stringOr } from '../dataUtils'
 import { formatBytes } from '../byteSize'
 import { EXAMPLES_TEXT } from './examplesText'
 import { MEGABYTE, utf8ByteLength } from '../byteUnits'
 
-export const MAX_EXAMPLES = 20
+export const { maxExamples: MAX_EXAMPLES } = IMPORT_LIMITS
 const MAX_BODY_BYTES = 2 * MEGABYTE
-const MAX_NAME_LENGTH = 120
+const { maxExampleNameChars: MAX_NAME_LENGTH } = IMPORT_LIMITS
 const DEFAULT_STATUS = 200
 const UNSAVED_HEADERS = ['set-cookie', 'authorization', 'proxy-authenticate', 'www-authenticate']
 

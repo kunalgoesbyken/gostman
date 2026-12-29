@@ -9,7 +9,6 @@ import (
 
 const (
 	sharedOrderKey = "sharedOrder"
-	OrderStep      = 1000
 )
 
 type Sibling struct {

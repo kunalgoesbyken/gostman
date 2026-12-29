@@ -28,6 +28,8 @@ type inputLimits struct {
 	MaxFolderDepth       int      `json:"maxFolderDepth"`
 	MaxNameChars         int      `json:"maxNameChars"`
 	MaxMethodLength      int      `json:"maxMethodLength"`
+	MaxExamples          int      `json:"maxExamples"`
+	MaxExampleNameChars  int      `json:"maxExampleNameChars"`
 	FolderExtensions     []string `json:"folderExtensions"`
 	SingleFileExtensions []string `json:"singleFileExtensions"`
 }

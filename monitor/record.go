@@ -15,7 +15,6 @@ const (
 	KindRun       = "run"
 	KindFlow      = "flow"
 	passedCode    = 0
-	maxText       = 300
 	edgeSymbols   = "\"'()<>,;"
 )
 

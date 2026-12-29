@@ -264,6 +264,12 @@ async function postForResult(query, payload, field) {
   return result[field]
 }
 
+async function readCurl(command) {
+  const result = await postJSON('curl=1', { command })
+  if (result.error) throw resultFailure(result)
+  return result
+}
+
 async function exchange(query, id, payload) {
   const controller = register(id)
   try {
@@ -468,7 +474,7 @@ export const webBackend = {
   cancel,
   prepare: (request, variables) => postForResult('prepare=1', toEngineRequest(request, variables), 'prepared'),
   expand: (texts, variables) => postForResult(EXPAND, { texts, variables }, 'texts'),
-  parseCurl: (command) => postForResult('curl=1', { command }, 'request'),
+  parseCurl: readCurl,
   testProxy: (proxy, target, variables) => postJSON('proxytest=1', { proxy, target, variables }),
   openapi: (query) => postJSON('openapi=1', query),
   lint: (query) => postJSON('lint=1', query),

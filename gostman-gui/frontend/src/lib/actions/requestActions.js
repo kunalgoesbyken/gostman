@@ -9,7 +9,7 @@ import { focusAddressSoon } from '../shell/panes'
 import { filePathsIn, withoutActiveContent } from '../secrets/activeContent'
 import { CURL_FILES_TEXT } from '../request/requestBarText'
 import { fileReadsParts } from '../data/importText'
-import { curlCommands } from '../request/curlPaste'
+import { localizedText } from '../data/localized'
 import { DIALOG_TEXT } from '../shell/dialogText'
 import { WORKSPACE_ACTIONS_TEXT as TEXT } from '../workspaceActionsText'
 import { joinedNotes, linkNote } from './deletionNotes'
@@ -103,34 +103,37 @@ export function createRequestActions(ctx) {
     else store().showNotice(TEXT.curlUndoStale)
   }
 
-  const fillFromCurl = (tabId, parsed, leftOut) => {
+  const curlNotes = (notices) => notices.map((notice) => localizedText(notice, ''))
+
+  const fillFromCurl = (tabId, parsed, leftOut, notices) => {
     const tab = tabById(tabId)
     if (!tab) return
     const { id, name, folderId, extractors, examples: kept } = tab.request
     const replaced = { request: tab.request, isPreview: tab.isPreview, formValues: tab.formValues }
     store().updateTabRequest(tabId, { ...parsed, id, name, folderId, extractors, examples: kept })
     const undo = undoCurl(tabId, replaced, tabById(tabId).request)
-    if (leftOut > 0) store().showNotice(TEXT.curlMore(leftOut), undo, { label: TEXT.curlImportAll, run: () => store().openImportDialog() })
-    else store().showNotice(TEXT.curlReplaced, undo)
+    const notes = curlNotes(notices)
+    if (leftOut > 0) store().showNotice(joinedNotes(TEXT.curlMore(leftOut), ...notes), undo, { label: TEXT.curlImportAll, run: () => store().openImportDialog() })
+    else store().showNotice(joinedNotes(TEXT.curlReplaced, ...notes), undo)
   }
 
-  const askAboutCurlFiles = (tabId, parsed, paths, leftOut) => store().showConfirm(
+  const askAboutCurlFiles = (tabId, parsed, paths, leftOut, notices) => store().showConfirm(
     CURL_FILES_TEXT.title,
     [CURL_FILES_TEXT.message, ...fileReadsParts(paths)],
-    () => fillFromCurl(tabId, parsed, leftOut),
+    () => fillFromCurl(tabId, parsed, leftOut, notices),
     null,
     'outline',
     CURL_FILES_TEXT.withThem,
-    { text: CURL_FILES_TEXT.withoutThem, run: () => fillFromCurl(tabId, withoutActiveContent(parsed), leftOut) },
+    { text: CURL_FILES_TEXT.withoutThem, run: () => fillFromCurl(tabId, withoutActiveContent(parsed), leftOut, notices) },
   )
 
   const pasteCurl = attempt(TEXT.curlFailed, async (text) => {
     const tabId = activeTab().id
-    const [command, ...others] = curlCommands(text)
-    const parsed = normalizeRequest(await backend.parseCurl(command ?? text))
+    const { request, notices = [], others = 0 } = await backend.parseCurl(text)
+    const parsed = normalizeRequest(request)
     const paths = filePathsIn([parsed])
-    if (paths.length > 0) askAboutCurlFiles(tabId, parsed, paths, others.length)
-    else fillFromCurl(tabId, parsed, others.length)
+    if (paths.length > 0) askAboutCurlFiles(tabId, parsed, paths, others, notices)
+    else fillFromCurl(tabId, parsed, others, notices)
   })
 
   const openNewRequest = (folderId = '') => {

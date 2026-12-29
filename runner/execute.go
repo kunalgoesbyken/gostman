@@ -249,7 +249,7 @@ func (s *session) transmit(ctx context.Context, request Request) (engine.Respons
 		return engine.Response{}, err
 	}
 	if prepared.Options.Stream {
-		prepared.Options = withStreamBudget(prepared.Options, defaultStreamSeconds)
+		prepared.Options = withStreamBudget(prepared.Options, limits.StreamSeconds)
 		return s.collectStream(ctx, prepared), nil
 	}
 	return engine.Send(ctx, prepared, s.policy), nil

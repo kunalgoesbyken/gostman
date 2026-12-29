@@ -10,11 +10,7 @@ import (
 	"github.com/kunalgoesbyken/gostman/redact"
 )
 
-const (
-	maxExamples     = 20
-	maxExampleName  = 120
-	exampleEncoding = "utf8"
-)
+const exampleEncoding = "utf8"
 
 var (
 	previewContentTypes = map[string]string{"json": "application/json", "xml": "application/xml", "html": "text/html", "text": "text/plain"}
@@ -31,7 +27,7 @@ type exampleDraft struct {
 func (c *collector) savedExamples(requestName string, drafts []exampleDraft) string {
 	var examples []openapi.Example
 	for _, draft := range drafts {
-		if len(examples) == maxExamples {
+		if len(examples) == limits.MaxExamples {
 			c.flag(locales.ImporterTooManyExamples, requestName)
 			break
 		}
@@ -58,7 +54,7 @@ func savedExample(draft exampleDraft, isDefault bool) openapi.Example {
 	}
 	return openapi.Example{
 		ID:           newID(),
-		Name:         clip(cleanName(draft.name, strconv.Itoa(status)), maxExampleName),
+		Name:         clip(cleanName(draft.name, strconv.Itoa(status)), limits.MaxExampleNameChars),
 		Status:       status,
 		Headers:      headers,
 		Body:         draft.body,

@@ -19,7 +19,6 @@ const (
 	maxEdits        = 50
 	maxConditions   = 20
 	maxPatternBytes = 1 << 10
-	maxDelayMs      = 60_000
 	maxKBps         = 1_000_000
 	maxAnswerBytes  = 10 << 20
 )
@@ -124,8 +123,8 @@ func splitMethods(text string) []string {
 
 func (r Rule) validateLimits() error {
 	for _, value := range []int{r.DelayMs, r.DelayMaxMs, r.Throttle.LatencyMs} {
-		if value < 0 || value > maxDelayMs {
-			return fmt.Errorf("delays must be between 0 and %d ms", maxDelayMs)
+		if value < 0 || value > mock.HighestDelayMs {
+			return fmt.Errorf("delays must be between 0 and %d ms", mock.HighestDelayMs)
 		}
 	}
 	if r.DelayMaxMs != 0 && r.DelayMaxMs < r.DelayMs {

@@ -43,9 +43,9 @@ export const OP_EXISTS = 'exists'
 
 const DEFAULT_PORT = MOCK_DEFAULTS.port
 const HIGHEST_PORT = 65535
-const HIGHEST_DELAY_MS = 60_000
-const HIGHEST_PERCENT = 100
-export const LOG_LIMIT = 500
+const HIGHEST_DELAY_MS = MOCK_DEFAULTS.highestDelayMs
+const HIGHEST_PERCENT = MOCK_DEFAULTS.highestPercent
+export const LOG_LIMIT = MOCK_DEFAULTS.logCapacity
 const REFRESH_DELAY_MS = 250
 export const SAVE_DELAY_MS = 400
 const HEADER_SEPARATOR = ':'

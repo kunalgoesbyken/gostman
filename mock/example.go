@@ -14,8 +14,9 @@ import (
 const (
 	encodingBase64 = "base64"
 	lowestStatus   = 200
-	highestStatus  = 599
 )
+
+var highestStatus = engine.HighestStatus
 
 var unservedHeaders = unservedHeaderSet()
 

@@ -1,5 +1,7 @@
-export const STATUS_MIN = 100
-export const STATUS_MAX = 599
+import LIMITS from '../../../../../engine/limits.json'
+
+export const STATUS_MIN = LIMITS.lowestStatus
+export const STATUS_MAX = LIMITS.highestStatus
 export const STATUS_UNAUTHORIZED = 401
 
 export const FAMILY_SUCCESS = 'success'

@@ -14,9 +14,10 @@ type catalogueFile struct {
 }
 
 type expansionLimits struct {
-	Nesting      int `json:"nesting"`
-	Expansions   int `json:"expansions"`
-	EncodedBytes int `json:"encodedBytes"`
+	Nesting           int `json:"nesting"`
+	Expansions        int `json:"expansions"`
+	RequestExpansions int `json:"requestExpansions"`
+	EncodedBytes      int `json:"encodedBytes"`
 }
 
 type catalogue struct {

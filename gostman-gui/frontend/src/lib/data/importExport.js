@@ -135,29 +135,28 @@ function parseStructuredText(text) {
   }
 }
 
-async function detectImportFormat(text) {
-  let data
+async function readStructured(text) {
   try {
-    data = await parseStructuredText(text)
+    return await parseStructuredText(text)
   } catch {
-    return 'unknown'
+    return null
   }
-  if (!isPlainObject(data)) return 'unknown'
-  if (data.gostman) return 'gostman'
-  return 'unknown'
 }
 
+const detectImportFormat = (data) => (isPlainObject(data) && data.gostman ? 'gostman' : 'unknown')
+
 const IMPORT_READERS = new Map([
-  ['gostman', { get label() { return IMPORT_EXPORT_TEXT.gostmanExport }, read: (text) => importGostman(JSON.parse(text)) }],
+  ['gostman', { get label() { return IMPORT_EXPORT_TEXT.gostmanExport }, read: importGostman }],
 ])
 
 const importFailure = (error) => ({ success: false, error })
 
 export async function parseImport(text) {
-  const reader = IMPORT_READERS.get(await detectImportFormat(text))
+  const data = await readStructured(text)
+  const reader = IMPORT_READERS.get(detectImportFormat(data))
   if (!reader) return importFailure(IMPORT_EXPORT_TEXT.undetected)
   try {
-    const result = await reader.read(text)
+    const result = reader.read(data)
     if (!result.success) return result
     if (result.requests.length === 0 && result.folders.length === 0) {
       return importFailure(IMPORT_EXPORT_TEXT.noRequests)

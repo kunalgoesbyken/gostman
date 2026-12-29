@@ -11,9 +11,8 @@ import (
 )
 
 const (
-	lowestPort   = 1024
-	highestPort  = 65535
-	highestDelay = 60000
+	lowestPort  = 1024
+	highestPort = 65535
 )
 
 const Instructions = "Gostman sends HTTP, GraphQL and gRPC requests from the API collection kept in this workspace, the same one the developer uses in the Gostman app. " +
@@ -135,7 +134,7 @@ var environmentInput = object(map[string]schema{
 
 var mockInput = object(map[string]schema{
 	"port":     whole(fmt.Sprintf("The localhost port to listen on. Defaults to %d.", mock.DefaultPort), lowestPort, highestPort),
-	"delay_ms": whole("Wait this long before every answer.", 0, highestDelay),
+	"delay_ms": whole("Wait this long before every answer.", 0, mock.HighestDelayMs),
 })
 
 var responseInput = object(map[string]schema{

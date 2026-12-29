@@ -75,6 +75,7 @@ func variableText(value any, raw json.RawMessage) string {
 }
 
 func parseVariables(raw string) (map[string]string, error) {
+	raw = strings.TrimPrefix(raw, string(byteOrderMark))
 	if strings.TrimSpace(raw) == "" {
 		return nil, nil
 	}
@@ -96,8 +97,6 @@ func parseVariables(raw string) (map[string]string, error) {
 	}
 	return variables, nil
 }
-
-const maxRequestExpansions = 100000
 
 var maxEncodedBody = builtIns.limits.EncodedBytes
 
@@ -146,7 +145,7 @@ func (s *substitution) failure() error {
 		return s.err
 	}
 	if s.exceeded {
-		return locales.Errorf(locales.EngineRequestTooLargeExpanded, nil)
+		return locales.Errorf(locales.EngineRequestTooLargeExpanded, locales.Params{"size": maxRequestBody >> 20})
 	}
 	if s.overworked {
 		return errOverworked
@@ -159,8 +158,11 @@ func (s *substitution) variable(name string) (string, string, bool) {
 		return name, value, true
 	}
 	if asked, isPrompt := PromptName(name); isPrompt {
-		value, ok := s.variables[asked]
-		return asked, value, ok
+		for _, key := range []string{promptPrefix + asked, asked} {
+			if value, ok := s.variables[key]; ok {
+				return key, value, true
+			}
+		}
 	}
 	return "", "", false
 }
@@ -186,7 +188,7 @@ func (s *substitution) nested(name, value string) (string, bool) {
 }
 
 func (s *substitution) spend() bool {
-	s.overworked = s.overworked || s.total >= maxRequestExpansions
+	s.overworked = s.overworked || s.total >= builtIns.limits.RequestExpansions
 	if s.exceeded || s.overworked || s.expansions >= builtIns.limits.Expansions {
 		return false
 	}
