@@ -203,8 +203,9 @@ func (w *sectionWriter) text(request workspace.Request) string {
 		lines = append(lines, "# "+fmt.Sprintf(noteLeftOut, protocol))
 		return strings.Join(lines, "\n") + "\n"
 	}
-	method, address, headers, body, note := httpRequestText(request)
+	method, address, headers, body, note := httpRequestText(request, restClientCredentials)
 	if body.instructions {
+		w.left.flag(locales.ImporterExportInstructionsLeft, request.Name)
 		lines = append(lines, "# "+noteInstructions)
 		return strings.Join(lines, "\n") + "\n"
 	}
@@ -248,22 +249,18 @@ func unwrittenProtocol(request workspace.Request) string {
 	return ""
 }
 
-func httpRequestText(request workspace.Request) (string, string, []row, exportedBody, string) {
-	headers, address, note := httpAuthorization(request.Auth, enabledRows(readRows(request.Headers)), request.URL)
+func httpRequestText(request workspace.Request, credentials credentialWriter) (string, string, []row, exportedBody, string) {
+	headers, address, note := authorization(request.Auth, enabledRows(readRows(request.Headers)), request.URL, credentials)
 	if request.Method == methodGraphQL {
 		headers = append(headers, row{Key: requestTypeHeader, Value: graphQLHeaderValue, Enabled: true})
 		query := graphQLText(request)
 		return "POST", address, withContentType(headers, engine.DefaultContentTypes[engine.BodyJSON], false), exportedBody{text: query, instructions: readsAsInstructions(query)}, note
 	}
-	method := request.Method
-	if !validMethod(method) {
-		method = defaultMethod
-	}
 	body := httpBodyText(request)
 	if body.contentType != "" {
 		headers = withContentType(headers, body.contentType, request.BodyType == engine.BodyMultipart)
 	}
-	return method, address, headers, body, note
+	return request.Method, address, headers, body, note
 }
 
 func isLineBreak(r rune) bool {
@@ -319,35 +316,64 @@ func withContentType(headers []row, contentType string, replace bool) []row {
 	return append(withoutContentType(headers), row{Key: engine.HeaderContentType, Value: contentType, Enabled: true})
 }
 
-func httpAuthorization(auth engine.Auth, headers []row, address string) ([]row, string, string) {
-	header := func(value string) []row {
-		return append(headers, row{Key: authorizationHeader, Value: value, Enabled: true})
+type credentialWriter func(auth engine.Auth) (string, bool)
+
+func restClientCredentials(auth engine.Auth) (string, bool) {
+	if auth.Type == engine.AuthDigest {
+		return "Digest " + auth.Username + " " + auth.Password, true
 	}
+	return "Basic " + restClientToken(auth.Username, auth.Password), true
+}
+
+func standardCredentials(auth engine.Auth) (string, bool) {
+	if auth.Type != engine.AuthBasic {
+		return "", false
+	}
+	return "Basic " + basicToken(auth.Username, auth.Password), true
+}
+
+func withoutHeader(headers []row, key string) []row {
+	kept := make([]row, 0, len(headers))
+	for _, header := range headers {
+		if !strings.EqualFold(header.Key, key) {
+			kept = append(kept, header)
+		}
+	}
+	return kept
+}
+
+func withHeader(headers []row, key, value string) []row {
+	return append(withoutHeader(headers, key), row{Key: key, Value: value, Enabled: true})
+}
+
+func authorization(auth engine.Auth, headers []row, address string, credentials credentialWriter) ([]row, string, string) {
 	switch auth.Type {
 	case "", authNone, engine.AuthInherit:
 		return headers, address, ""
-	case engine.AuthBasic:
-		return header("Basic " + basicCredentials(auth.Username, auth.Password)), address, ""
-	case engine.AuthDigest:
-		return header("Digest " + auth.Username + " " + auth.Password), address, ""
-	case engine.AuthBearer:
-		return header("Bearer " + auth.Token), address, ""
-	case engine.AuthAPIKey:
-		key := row{Key: auth.Key, Value: auth.Value, Enabled: true}
-		if auth.In == inQuery {
-			return headers, appendQuery(address, []row{key}), ""
+	case engine.AuthBasic, engine.AuthDigest:
+		if value, written := credentials(auth); written {
+			return withHeader(headers, authorizationHeader, value), address, ""
 		}
-		return append(headers, key), address, ""
+	case engine.AuthBearer:
+		return withHeader(headers, authorizationHeader, "Bearer "+auth.Token), address, ""
+	case engine.AuthAPIKey:
+		if auth.In == inQuery {
+			return headers, appendQuery(address, []row{{Key: auth.Key, Value: auth.Value, Enabled: true}}), ""
+		}
+		return withHeader(headers, auth.Key, auth.Value), address, ""
 	}
 	return headers, address, fmt.Sprintf(noteAuth, auth.Type)
 }
 
-func basicCredentials(username, password string) string {
-	plain := username != "" && password != "" && !strings.ContainsFunc(username+password, unicode.IsSpace)
-	switch {
-	case plain:
+func restClientToken(username, password string) string {
+	if username != "" && password != "" && !strings.ContainsFunc(username+password, unicode.IsSpace) {
 		return username + " " + password
-	case strings.Contains(username+password, variableOpen):
+	}
+	return basicToken(username, password)
+}
+
+func basicToken(username, password string) string {
+	if strings.Contains(username+password, variableOpen) {
 		return username + ":" + password
 	}
 	return base64.StdEncoding.EncodeToString([]byte(username + ":" + password))

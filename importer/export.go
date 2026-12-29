@@ -59,6 +59,7 @@ func Export(format string, collection workspace.Collection, options Options) ([]
 	var problems []workspace.LinkProblem
 	collection.Requests, problems = workspace.ResolveLinks(collection.Requests)
 	collection.Requests = withoutUnwritable(format, collection.Requests, &left)
+	collection.Requests = withWritableMethods(format, collection.Requests, &left)
 	flagUnwrittenParts(format, collection.Requests, &left)
 	if foldersWithoutSettings[format] {
 		var inlined int

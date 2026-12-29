@@ -168,7 +168,7 @@ func hasScheme(value string) bool {
 }
 
 func isCredentialValue(value string) bool {
-	if hasScheme(value) || slices.ContainsFunc(strings.Fields(value), hasCredentialPrefix) {
+	if hasScheme(value) || HasCredentialPrefix(value) {
 		return true
 	}
 	return !isPlainValue(value) && (strings.Contains(value, urlSeparator) || LooksLikeCredential(value))

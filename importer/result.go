@@ -20,6 +20,7 @@ const (
 	untitledEnvironment = "Environment"
 	defaultMethod       = "GET"
 	shownNames          = 5
+	tokenCharacters     = "!#$%&'*+-.^_`|~"
 )
 
 type Source struct {
@@ -78,6 +79,7 @@ type collector struct {
 
 	scriptHosts []scriptHost
 	scriptTime  time.Duration
+	budgetSaid  bool
 
 	translations map[translationKey]scriptTranslation
 
@@ -85,6 +87,9 @@ type collector struct {
 	scoped       map[string]scopedFolder
 	protos       map[string]string
 	protoBytes   int
+	protoCarried int
+	protoSets    map[*protoFile]attachedProtos
+	protoBuilt   map[protoKey][]protoFile
 	places       map[string]int64
 
 	postmanRoots        []string
@@ -196,15 +201,32 @@ func defaultRequestName(method, address string) string {
 	return strings.TrimSpace(method + " " + addressWithoutSecrets(address))
 }
 
+func validMethod(method string) bool {
+	if method == "" || method != strings.ToUpper(method) || method[0] < 'A' || method[0] > 'Z' {
+		return false
+	}
+	for _, r := range method {
+		if !strings.ContainsRune(tokenCharacters, r) && (r < 'A' || r > 'Z') && (r < '0' || r > '9') {
+			return false
+		}
+	}
+	return true
+}
+
+func (c *collector) flagMethod(name, authored, kept string) {
+	if upper := strings.ToUpper(strings.TrimSpace(authored)); upper != "" && upper != kept {
+		c.flag(locales.ImporterMethodReplaced, name)
+	}
+}
+
+func isMethod(token string) bool {
+	return len(token) <= limits.MaxMethodLength && validMethod(token)
+}
+
 func cleanMethod(method string) string {
 	upper := strings.ToUpper(strings.TrimSpace(method))
-	if upper == "" || len(upper) > limits.MaxMethodLength {
+	if !isMethod(upper) {
 		return defaultMethod
-	}
-	for _, r := range upper {
-		if r < 'A' || r > 'Z' {
-			return defaultMethod
-		}
 	}
 	return upper
 }

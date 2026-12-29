@@ -16,6 +16,7 @@ const PRIVATE_KEY_OPENING = '-----BEGIN '
 const PRIVATE_KEY_CLOSING = 'PRIVATE KEY-----'
 const LOOSE_REFERENCE = /\{\{([^}]*)\}\}/gu
 const SEPARATORS = /[\s;,]+/u
+const WHITESPACE = /\s+/u
 const WRAPPERS = { '<': '>', '[': ']', '(': ')' }
 
 const CHARSETS = {
@@ -74,6 +75,8 @@ function matchesFormat(token, format) {
     && Array.from(body).every((char) => allowed.some((has) => has(char)))
     && hasSegments(token, format.segments)
 }
+
+export const hasCredentialPrefix = (value) => value.split(WHITESPACE).some((word) => TOKEN_FORMATS.some((format) => format.prefixes.some((prefix) => word.startsWith(prefix))))
 
 const isKnownToken = (piece) => !isRepetition(piece) && TOKEN_FORMATS.some((format) => matchesFormat(piece, format))
 

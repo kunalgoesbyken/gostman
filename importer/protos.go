@@ -12,6 +12,7 @@ const (
 	protoExtension  = ".proto"
 	maxProtoImports = 200
 	maxProtoBytes   = 32 << 20
+	maxProtoCarried = 64 << 20
 	protoImport     = "import"
 )
 
@@ -35,17 +36,41 @@ func splitProtoFiles(files []File) ([]File, map[string]string) {
 	return kept, protos
 }
 
+type protoKey struct {
+	root  string
+	entry string
+}
+
+type attachedProtos struct {
+	encoded  string
+	size     int
+	attached bool
+}
+
 func (c *collector) attachProtos(request *parts, files []protoFile) {
-	size := 0
-	for _, file := range files {
-		size += len(file.Name) + len(file.Content)
+	if len(files) == 0 {
+		return
 	}
-	if c.protoBytes+size > maxProtoBytes {
+	set, known := c.protoSets[&files[0]]
+	if !known {
+		for _, file := range files {
+			set.size += len(file.Name) + len(file.Content)
+		}
+		if set.attached = c.protoBytes+set.size <= maxProtoBytes; set.attached {
+			c.protoBytes += set.size
+			set.encoded = jsonList(files)
+		}
+		if c.protoSets == nil {
+			c.protoSets = map[*protoFile]attachedProtos{}
+		}
+		c.protoSets[&files[0]] = set
+	}
+	if !set.attached || c.protoCarried+set.size > maxProtoCarried {
 		c.flag(locales.ImporterProtosTooBig, request.name)
 		return
 	}
-	c.protoBytes += size
-	request.grpcProtos = jsonList(files)
+	c.protoCarried += set.size
+	request.grpcProtos = set.encoded
 }
 
 func (c *collector) protoSet(root, entry string) ([]protoFile, bool) {
@@ -56,6 +81,10 @@ func (c *collector) protoSet(root, entry string) ([]protoFile, bool) {
 	content, found := c.protos[start]
 	if !found {
 		return nil, false
+	}
+	key := protoKey{root: root, entry: entry}
+	if held, built := c.protoBuilt[key]; built {
+		return held, true
 	}
 	files := []protoFile{{Name: path.Base(start), Content: content}}
 	seen := map[string]bool{start: true}
@@ -72,6 +101,10 @@ func (c *collector) protoSet(root, entry string) ([]protoFile, bool) {
 		}
 		queue = queue[1:]
 	}
+	if c.protoBuilt == nil {
+		c.protoBuilt = map[protoKey][]protoFile{}
+	}
+	c.protoBuilt[key] = files
 	return files, true
 }
 

@@ -17,8 +17,6 @@ import (
 
 const curlFormSyntax = `=@<;"`
 
-const tokenCharacters = "!#$%&'*+-.^_`|~"
-
 const curlHeaderLine = "#!/bin/sh\n"
 
 type curlScript struct {
@@ -170,11 +168,14 @@ func (s *curlScript) command(request workspace.Request) string {
 	if method == methodGraphQL {
 		method = "POST"
 	}
-	if !validMethod(method) {
-		method = defaultMethod
-	}
 	address, extra, authHeaders := s.authorization(request)
 	headers := enabledRows(readRows(request.Headers))
+	for _, header := range authHeaders {
+		headers = withoutHeader(headers, header.Key)
+	}
+	if request.Auth.Type == engine.AuthBasic {
+		headers = withoutHeader(headers, authorizationHeader)
+	}
 	sent := make([]engine.HeaderEntry, 0, len(headers)+len(authHeaders)+1)
 	for _, header := range headers {
 		if !writableHeader(header.Key) {
@@ -219,7 +220,11 @@ func (s *curlScript) authorization(request workspace.Request) (string, []string,
 	switch auth.Type {
 	case engine.AuthBasic, engine.AuthDigest, engine.AuthNTLM:
 		flagName := map[string]string{engine.AuthBasic: "-u", engine.AuthDigest: "--digest -u", engine.AuthNTLM: "--ntlm -u"}[auth.Type]
-		credentials := auth.Username + ":" + s.secret("PASSWORD", auth.Password)
+		user := auth.Username
+		if namesCredential(auth) {
+			user = s.secret(usernameField, user)
+		}
+		credentials := user + ":" + s.secret("PASSWORD", auth.Password)
 		return address, []string{flagName + " " + s.quote(credentials)}, nil
 	case engine.AuthKerberos:
 		credentials := auth.Kerberos.Username + ":" + s.secret("PASSWORD", auth.Kerberos.Password)
@@ -248,18 +253,6 @@ func (s *curlScript) authorization(request workspace.Request) (string, []string,
 
 func (s *curlScript) headerEntry(key, value string) engine.HeaderEntry {
 	return engine.HeaderEntry{Key: strings.TrimLeft(key, "@"), Value: value}
-}
-
-func validMethod(method string) bool {
-	if method == "" || method != strings.ToUpper(method) {
-		return false
-	}
-	for _, r := range method {
-		if !strings.ContainsRune(tokenCharacters, r) && (r < 'A' || r > 'Z') && (r < '0' || r > '9') {
-			return false
-		}
-	}
-	return true
 }
 
 func (s *curlScript) headerValue(header row) string {

@@ -71,10 +71,6 @@ func hurlPlaceholder(inner string) string {
 	return variableOpen + inner + variableClose
 }
 
-func hurlLine(text string) string {
-	return mapPlaceholders(singleLine(text), hurlPlaceholder)
-}
-
 func hurlComment(text string) string {
 	return hurlCommentMark + oneLine(text)
 }
@@ -92,13 +88,19 @@ func hurlEntryText(request workspace.Request, left *flagSet) string {
 	if protocol := unwrittenProtocol(request); protocol != "" {
 		return strings.Join(append(lines, hurlComment(fmt.Sprintf(hurlNoteProtocol, protocol))), "\n") + "\n"
 	}
-	method, address, headers, _, note := httpRequestText(request)
+	basic, basicWritten := hurlBasicAuth(request.Auth)
+	if basicWritten {
+		request.Auth = engine.Auth{}
+		request.Headers = jsonList(withoutHeader(readRows(request.Headers), authorizationHeader))
+	}
+	method, address, headers, _, note := httpRequestText(request, standardCredentials)
 	if note != "" && request.Auth.Type != engine.AuthKerberos {
 		lines = append(lines, hurlComment(fmt.Sprintf(hurlNoteAuth, request.Auth.Type)))
 		left.flag(locales.ImporterExportAuthLeft, request.Name)
 	}
 	body, bodyNote := hurlBody(request, left)
 	if bodyNote != "" {
+		left.flag(locales.ImporterExportFenceLeft, request.Name)
 		lines = append(lines, hurlComment(bodyNote))
 	}
 	if request.BodyType == engine.BodyMultipart || request.BodyType == engine.BodyForm {
@@ -110,14 +112,15 @@ func hurlEntryText(request workspace.Request, left *flagSet) string {
 			left.flagUnique(locales.ImporterExportKeysLeft, header.Key)
 			continue
 		}
-		lines = append(lines, header.Key+": "+hurlLine(header.Value))
+		lines = append(lines, hurlKeyValue(header.Key, hurlLine(header.Value)))
 	}
+	lines = append(lines, basic...)
 	lines = append(lines, hurlOptionLines(request)...)
 	lines = append(lines, body.sections...)
 	if body.text != "" {
 		lines = append(lines, body.text)
 	}
-	assertions, unwritten := hurlAssertLines(request.Assertions)
+	assertions, unwritten := hurlAssertLines(request.Assertions, left)
 	captures, skipped := hurlCaptureLines(request.Extractors, left)
 	if len(assertions) > 0 || len(captures) > 0 {
 		lines = append(lines, "", hurlAnyStatus)
@@ -134,6 +137,13 @@ func hurlEntryText(request workspace.Request, left *flagSet) string {
 		lines = append(lines, hurlComment(comment))
 	}
 	return strings.Join(lines, "\n") + "\n"
+}
+
+func hurlBasicAuth(auth engine.Auth) ([]string, bool) {
+	if auth.Type != engine.AuthBasic || !hurlBareKey(auth.Username) {
+		return nil, false
+	}
+	return []string{"[BasicAuth]", hurlKeyValue(auth.Username, hurlLine(auth.Password))}, true
 }
 
 func hurlOptionLines(request workspace.Request) []string {
@@ -197,34 +207,35 @@ func hurlPairLines(section string, rows []row, files bool, left *flagSet) []stri
 	for _, candidate := range rows {
 		value := hurlLine(candidate.Value)
 		if files && candidate.Type == rowTypeFile {
-			value = "file," + hurlLine(attachedName(candidate.FileName)) + ";"
+			value = "file," + hurlFileName(attachedName(candidate.FileName)) + ";"
 		} else if strings.HasPrefix(strings.TrimSpace(value), "file,") || strings.HasPrefix(strings.TrimSpace(value), "base64,") {
 			left.flagUnique(locales.ImporterExportKeysLeft, candidate.Key)
 			continue
 		}
-		lines = append(lines, hurlLine(candidate.Key)+": "+value)
+		lines = append(lines, hurlKeyValue(candidate.Key, value))
 	}
 	return lines
 }
 
-func hurlAssertLines(source string) ([]string, []string) {
+func hurlAssertLines(source string, left *flagSet) ([]string, []string) {
 	var rows []assertion
 	if source == "" || json.Unmarshal([]byte(source), &rows) != nil {
 		return nil, nil
 	}
-	var lines, left []string
+	var lines, unwritten []string
 	for _, candidate := range rows {
-		if !candidate.Enabled {
+		if !candidate.Enabled || strings.TrimSpace(candidate.Expression) == "" {
 			continue
 		}
 		line, ok := hurlAssertLine(candidate)
 		if !ok {
-			left = append(left, fmt.Sprintf(hurlNoteAssertLeft, candidate.Expression, candidate.Operator, candidate.Value))
+			left.flagUnique(locales.ImporterExportKeysLeft, candidate.Expression)
+			unwritten = append(unwritten, fmt.Sprintf(hurlNoteAssertLeft, candidate.Expression, candidate.Operator, candidate.Value))
 			continue
 		}
 		lines = append(lines, line)
 	}
-	return lines, left
+	return lines, unwritten
 }
 
 func hurlQueryOf(expression string) (string, bool, bool) {
@@ -320,6 +331,7 @@ func hurlCaptureLines(source string, left *flagSet) ([]string, []string) {
 		case rule.Source == sourceStatus:
 			query = "status"
 		default:
+			left.flagUnique(locales.ImporterExportKeysLeft, rule.Name)
 			skipped = append(skipped, fmt.Sprintf(hurlNoteCapture, rule.Name))
 			continue
 		}

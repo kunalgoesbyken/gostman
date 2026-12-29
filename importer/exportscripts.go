@@ -108,6 +108,8 @@ func (e *scriptExport) script(place exportPlace, stage, source string, counted b
 	switch {
 	case adapted.unread:
 		e.warn(place, stage, 0, messageExportUnread)
+	case adapted.tooBig:
+		e.warn(place, stage, 0, fmt.Sprintf(messageExportTooBig, maxScriptBytes>>10))
 	case !counted:
 	case len(adapted.defined) > 0:
 		e.adapted++

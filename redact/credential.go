@@ -3,6 +3,7 @@ package redact
 import (
 	_ "embed"
 	"encoding/json"
+	"slices"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -47,6 +48,10 @@ func RandomValueLimits() RandomValue {
 		panic("redact: random_value.json is invalid: " + err.Error())
 	}
 	return limits
+}
+
+func HasCredentialPrefix(value string) bool {
+	return slices.ContainsFunc(strings.Fields(value), hasCredentialPrefix)
 }
 
 func hasCredentialPrefix(word string) bool {

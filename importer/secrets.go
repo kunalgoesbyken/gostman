@@ -19,6 +19,7 @@ import (
 
 const (
 	userinfoField      = "password"
+	usernameField      = "USERNAME"
 	userinfoSeparator  = ":"
 	secretsEnvironment = "Secrets"
 	collectionOwner    = "Collection"
@@ -367,7 +368,18 @@ func (r *redactor) userinfo(address string) string {
 	return head + user + userinfoSeparator + r.value(userinfoField, password) + userinfoMark + tail
 }
 
+func namesCredential(auth engine.Auth) bool {
+	switch auth.Type {
+	case engine.AuthBasic, engine.AuthDigest, engine.AuthNTLM:
+		return auth.Username != "" && (auth.Password == "" || redact.HasCredentialPrefix(auth.Username))
+	}
+	return false
+}
+
 func (r *redactor) auth(auth engine.Auth) engine.Auth {
+	if namesCredential(auth) {
+		auth.Username = r.value(usernameField, auth.Username)
+	}
 	auth.OAuth2 = auth.OAuth2.WithoutTokens()
 	for _, secret := range auth.Secrets() {
 		*secret.Value = r.value(secret.Placeholder, *secret.Value)

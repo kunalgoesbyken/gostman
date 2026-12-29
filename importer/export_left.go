@@ -29,6 +29,33 @@ func withoutUnwritable(format string, requests []workspace.Request, left *flagSe
 	return kept
 }
 
+func writableMethod(format, method string) bool {
+	switch format {
+	case ExportOpenAPI, ExportOpenAPIYAML:
+		return true
+	case ExportHurl:
+		return !strings.ContainsFunc(method, func(r rune) bool { return r < 'A' || r > 'Z' })
+	}
+	return validMethod(method)
+}
+
+func withWritableMethods(format string, requests []workspace.Request, left *flagSet) []workspace.Request {
+	written := make([]workspace.Request, len(requests))
+	for index, request := range requests {
+		method := strings.ToUpper(strings.TrimSpace(request.Method))
+		switch {
+		case method == "":
+			method = defaultMethod
+		case !writableMethod(format, method):
+			left.flag(locales.ImporterExportMethodLeft, request.Name)
+			method = defaultMethod
+		}
+		request.Method = method
+		written[index] = request
+	}
+	return written
+}
+
 func writableHeader(key string) bool {
 	return !strings.Contains(key, ":")
 }

@@ -63,6 +63,7 @@ type adaptedScript struct {
 	from    []string
 	notes   []scriptNote
 	unread  bool
+	tooBig  bool
 }
 
 func readScript(source string) (scriptRead, bool) {
@@ -354,6 +355,9 @@ func (target *scriptTarget) wanted(r scriptRead, uses []scriptUse) (map[string]b
 func adaptScript(target *scriptTarget, source string) adaptedScript {
 	if strings.TrimSpace(source) == "" {
 		return adaptedScript{text: source}
+	}
+	if len(source) > maxScriptBytes {
+		return adaptedScript{text: source, tooBig: true}
 	}
 	r, ok := readScript(source)
 	if !ok {
