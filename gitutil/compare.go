@@ -20,12 +20,12 @@ func parseLocation(raw string) (location, error) {
 		}
 		return location{host: strings.ToLower(parsed.Hostname()), repo: cleanRepo(parsed.Path)}, nil
 	}
-	at := strings.Index(trimmed, "@")
 	colon := strings.Index(trimmed, ":")
 	if colon < 0 {
 		return location{}, errors.New("the remote address could not be read")
 	}
-	host := trimmed[at+1 : colon]
+	host := trimmed[:colon]
+	host = host[strings.Index(host, "@")+1:]
 	return location{host: strings.ToLower(host), repo: cleanRepo(trimmed[colon+1:])}, nil
 }
 
