@@ -16,7 +16,7 @@ const (
 	passwordMarker = ":"
 	maxFieldBytes  = 1 << 20
 
-	urlCredentialsField = "url credentials"
+	credentialsSuffix = " credentials"
 )
 
 type site struct {
@@ -123,10 +123,10 @@ func (s *scanner) body(at site, bodyType, raw string) {
 	s.structured(at, "body", raw)
 }
 
-func (s *scanner) address(at site, target string) {
+func (s *scanner) address(at site, label, target string) {
 	base, query, _ := strings.Cut(target, "?")
-	s.credentials(at, urlCredentialsField, base)
-	s.examine(at, "url", base, nil)
+	s.credentials(at, label+credentialsSuffix, base)
+	s.examine(at, label, base, nil)
 	for _, pair := range queryPairs(query) {
 		s.examine(at, labelled("query", pair.key), pair.value, named(pair.key))
 	}
@@ -148,15 +148,9 @@ func (s *scanner) credentials(at site, field, base string) {
 	}
 }
 
-func (s *scanner) scripts(at site, pre, post string) {
-	s.examine(at, "pre-request script", pre, nil)
-	s.examine(at, "post-response script", post, nil)
-}
-
 func (s *scanner) settings(at site, settings workspace.Settings) {
-	s.rows(at, "header", settings.Headers)
+	scanFields(s, at, settings, settingsFields, "")
 	s.auth(at, settings.Auth)
-	s.scripts(at, settings.PreScript, settings.PostScript)
 }
 
 func (s *scanner) examples(at site, raw string) {

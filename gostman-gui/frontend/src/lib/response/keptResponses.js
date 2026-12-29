@@ -1,5 +1,6 @@
 import { getPreferences } from '../appearance/preferences'
 import { MEGABYTE } from '../byteUnits'
+import { DATA_TEXT } from '../dataText'
 import { omit } from '../dataUtils'
 import { normalizeRequest } from '../request/request'
 import { withoutActiveContent } from '../secrets/activeContent'
@@ -8,6 +9,7 @@ import { shownUrl } from '../shownUrl'
 import { callFromResponse, keptResponseIds } from './callHistory'
 import { HISTORY_BYTES, KEPT_BODY_BYTES } from './historyBudget'
 import { httpStatusOf } from './response'
+import { messageOf } from './responseError'
 import { targetOf } from './sentUrl'
 
 const PRUNE_DELAY_MS = 2000
@@ -45,13 +47,21 @@ export function createKeptResponses(backend, heldIds) {
   const reads = new Map()
   let pruneTimer = 0
   let collecting = null
+  let isFailureShown = false
+
+  function reportFailure(error) {
+    if (isFailureShown) return
+    isFailureShown = true
+    store().showNotice(DATA_TEXT.responsesNotKept(messageOf(error)), null, null, true)
+  }
 
   async function keep(response, request) {
     if (!archive || !getPreferences().keepResponses) return ''
     const limits = keptLimits()
     try {
       return await archive.keep(keptRecordOf(response, request, limits), limits)
-    } catch {
+    } catch (error) {
+      reportFailure(error)
       return ''
     }
   }
@@ -80,7 +90,7 @@ export function createKeptResponses(backend, heldIds) {
   }
 
   async function adoptCollected() {
-    const records = await archive.collect(keptLimits()).catch(() => [])
+    const records = await archive.collect(keptLimits()).catch(reportFailure)
     const limits = historyLimits()
     for (const record of records || []) {
       const request = withoutActiveContent(normalizeRequest(record.request))

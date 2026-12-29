@@ -233,51 +233,21 @@ func concealAuth(auth engine.Auth) engine.Auth {
 	return auth
 }
 
-func concealRequestOptions(options engine.Options) engine.Options {
-	options.SocketIOAuth = concealJSON(options.SocketIOAuth, nil)
-	return options
-}
-
 func concealSettings(settings workspace.Settings) workspace.Settings {
-	settings.Headers = concealJSON(settings.Headers, nil)
+	concealFields(&settings, settingsFields, "", nil)
 	settings.Auth = concealAuth(settings.Auth)
-	settings.PreScript = concealTokens(settings.PreScript)
-	settings.PostScript = concealTokens(settings.PostScript)
-	settings.Assertions = concealJSON(settings.Assertions, nil)
-	settings.Description = concealTokens(settings.Description)
-	settings.Notes = concealTokens(settings.Notes)
 	return settings
 }
 
 func ConcealRequest(request workspace.Request) workspace.Request {
-	request.URL = concealURL(request.URL)
-	request.Headers = concealJSON(request.Headers, nil)
-	request.QueryParams = concealJSON(request.QueryParams, nil)
-	request.Vars = concealJSON(request.Vars, nil)
+	concealFields(&request, requestFields, request.BodyType, nil)
 	request.Auth = concealAuth(request.Auth)
-	request.Options = concealRequestOptions(request.Options)
-	if request.BodyType != engine.BodyBinary {
-		request.Body = concealJSON(request.Body, nil)
-	}
-	request.GraphqlQuery = concealTokens(request.GraphqlQuery)
-	request.GraphqlVariables = concealJSON(request.GraphqlVariables, nil)
-	request.GrpcMessage = concealJSON(request.GrpcMessage, nil)
-	request.McpArguments = concealJSON(request.McpArguments, nil)
-	request.SocketMessages = concealJSON(request.SocketMessages, nil)
-	request.Extractors = concealJSON(request.Extractors, nil)
-	request.Assertions = concealJSON(request.Assertions, nil)
-	request.Examples = concealJSON(request.Examples, nil)
-	request.PreScript = concealTokens(request.PreScript)
-	request.PostScript = concealTokens(request.PostScript)
-	request.Description = concealTokens(request.Description)
-	request.Notes = concealTokens(request.Notes)
 	return request
 }
 
 func ConcealFolder(folder workspace.Folder) workspace.Folder {
 	folder.Settings = concealSettings(folder.Settings)
-	folder.Variables = concealJSON(folder.Variables, workspace.SecretNames(folder.CollectionVariablesMeta))
-	folder.CollectionVariables = concealJSON(folder.CollectionVariables, workspace.SecretNames(folder.CollectionVariablesMeta))
+	concealFields(&folder, folderFields, "", workspace.SecretNames(folder.CollectionVariablesMeta))
 	return folder
 }
 

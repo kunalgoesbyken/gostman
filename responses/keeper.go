@@ -134,8 +134,8 @@ func Collect(inbox, archive Store, limits Limits, batch int) ([]Record, error) {
 			continue
 		}
 		record.Fit(limits)
-		if archive.Write(record) != nil {
-			break
+		if err := archive.Write(record); err != nil {
+			return collected, err
 		}
 		_ = inbox.Delete(id)
 		record.Response.Body = ""

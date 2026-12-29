@@ -40,7 +40,7 @@ When an app already talks to an API but nobody wrote the requests down:
 gostman capture --upstream https://api.example.com --workspace api
 ```
 
-Point the app at `http://127.0.0.1:4020`. Each new method and path is saved as a request with its response as an example. `Authorization` and `Cookie` headers are not saved; check bodies for tokens before sharing.
+Point the app at `http://127.0.0.1:4020`. Each new method and path is saved as a request with its response as an example. `Authorization`, `Cookie` and other secret headers, such as an API key header, are not saved, and the output names them; check bodies for tokens before sharing.
 
 Reference: [Capture](workspaces-and-mock.md#capture-desktop-and-cli).
 

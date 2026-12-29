@@ -15,7 +15,6 @@ const (
 	harVersion     = "1.2"
 	harCreator     = "Gostman"
 	harHTTPVersion = "HTTP/1.1"
-	harMasked      = "***"
 	harNoSize      = -1
 )
 
@@ -91,8 +90,8 @@ func harPairs(headers []engine.HeaderEntry) []harPair {
 	pairs := make([]harPair, 0, len(headers))
 	for _, header := range headers {
 		value := header.Value
-		if redact.IsCredentialHeader(header.Key) {
-			value = harMasked
+		if isSecretHeader(header) {
+			value = redact.Masked
 		}
 		pairs = append(pairs, harPair{Name: header.Key, Value: value})
 	}
@@ -105,10 +104,12 @@ func harQuery(address string) []harPair {
 	if err != nil {
 		return pairs
 	}
-	for name, values := range parsed.Query() {
-		for _, value := range values {
-			pairs = append(pairs, harPair{Name: name, Value: value})
+	for _, field := range strings.Split(parsed.RawQuery, fieldDivider) {
+		if field == "" {
+			continue
 		}
+		name, value, _ := strings.Cut(field, valueDivider)
+		pairs = append(pairs, harPair{Name: unescaped(name), Value: unescaped(value)})
 	}
 	return pairs
 }
@@ -123,13 +124,14 @@ func harRedirect(headers []engine.HeaderEntry) string {
 }
 
 func (e Exchange) harRequest() harRequest {
+	address := redact.MaskURL(e.URL)
 	request := harRequest{
 		Method:      e.Method,
-		URL:         e.URL,
+		URL:         address,
 		HTTPVersion: harHTTPVersion,
 		Cookies:     []harPair{},
 		Headers:     harPairs(e.Request.Headers),
-		QueryString: harQuery(e.URL),
+		QueryString: harQuery(address),
 		HeadersSize: harNoSize,
 		BodySize:    e.Request.Size,
 	}
