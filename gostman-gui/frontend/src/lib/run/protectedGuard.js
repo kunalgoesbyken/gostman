@@ -1,5 +1,6 @@
 import { isProtectedEnvironment } from '../variables/environmentChain'
 import { ENVIRONMENT_TEXT as TEXT } from '../variables/environmentText'
+import { watchForLeaving } from '../storage/leaveWorkspace'
 import { workspacePathOf } from '../storage/workspacePath'
 import { environmentFor, useAppStore } from '../../store/appStore'
 
@@ -29,13 +30,15 @@ export function confirmProtected(requests) {
   const waiting = unapprovedFor(store(), requests)
   if (waiting.length === 0) return Promise.resolve(true)
   const key = waiting.map((environment) => environment.id).join('\n')
-  if (asking) return key === asking.key ? asking.answer : asking.answer.then(() => confirmProtected(requests))
+  const hasLeft = watchForLeaving()
+  if (asking) return key === asking.key ? asking.answer : asking.answer.then(() => !hasLeft() && confirmProtected(requests))
   const names = waiting.map((environment) => environment.name)
   const answer = new Promise((resolve) => {
     const settle = (allowed, remember) => {
       asking = null
-      if (allowed && remember) approveProtected(waiting)
-      resolve(allowed)
+      const isAllowed = allowed && !hasLeft()
+      if (isAllowed && remember) approveProtected(waiting)
+      resolve(isAllowed)
     }
     store().showConfirm(
       TEXT.sendTitle(names),

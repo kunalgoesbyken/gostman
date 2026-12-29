@@ -8,6 +8,7 @@ import { SOCKET_TEXT } from "../lib/realtime/socketText"
 import { STREAM_CONNECTING, STREAM_OPEN, STREAM_RECONNECTING } from "../lib/realtime/sse"
 import { useSseStore } from "../lib/realtime/sseSessions"
 import { STATUS_TEXT } from "../lib/realtime/sseText"
+import { sessionKeyOf, statusesByTab } from "../lib/storage/sessionKey"
 import { useAppStore } from "../store/appStore"
 
 export const KIND_SOCKET = "socket"
@@ -47,18 +48,18 @@ const statusesOf = (records) => Object.fromEntries(Object.entries(records).map((
 export const statusLabel = (activity) => STATUS_WORDS[activity.kind]()[activity.status]
 
 export function useTabActivity(tab) {
-  const socket = useSocketStore((state) => state.sessions[tab.id]?.status)
+  const socket = useSocketStore((state) => state.sessions[sessionKeyOf(tab.id)]?.status)
   const stream = useSseStore((state) => (tab.pendingId ? state.sessions[tab.pendingId]?.status : undefined))
   const flow = useFlowRunStore((state) => state.runs[tab.id]?.status)
-  const grpc = useGrpcStreamStore((state) => state.sessions[tab.id]?.status)
+  const grpc = useGrpcStreamStore((state) => state.sessions[sessionKeyOf(tab.id)]?.status)
   return activityOf({ socket, stream, flow, grpc })
 }
 
 export function useLiveActivities() {
-  const sockets = useSocketStore(useShallow((state) => statusesOf(state.sessions)))
+  const sockets = useSocketStore(useShallow((state) => statusesByTab(state.sessions)))
   const streams = useSseStore(useShallow((state) => statusesOf(state.sessions)))
   const flows = useFlowRunStore(useShallow((state) => statusesOf(state.runs)))
-  const grpcStreams = useGrpcStreamStore(useShallow((state) => statusesOf(state.sessions)))
+  const grpcStreams = useGrpcStreamStore(useShallow((state) => statusesByTab(state.sessions)))
   const pending = useAppStore(useShallow((state) => Object.fromEntries(state.tabs.map((tab) => [tab.id, tab.pendingId]))))
 
   const activities = new Map()

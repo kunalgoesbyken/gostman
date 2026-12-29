@@ -360,6 +360,9 @@ export function createFlowRunner(execute, cancel, state) {
       isStopped: false, sendIds: new Set(), prompts: rememberPrompts(), giveSession: sessionGiver(state, state().sessionVariables), overlays: new Map(), sends: 0, wakers: new Set(),
       index: stepIndexOf(flow), meter: emptyMeter(), began: Date.now(), written: {},
     }
+    run.finished = new Promise((resolve) => {
+      run.finish = resolve
+    })
     active.set(tabId, run)
     sizeSandboxPool(1)
     useFlowRunStore.setState((state) => ({
@@ -379,6 +382,7 @@ export function createFlowRunner(execute, cancel, state) {
     } finally {
       publish(tabId, run)
       if (active.get(tabId) === run) active.delete(tabId)
+      run.finish()
     }
   }
 
@@ -402,7 +406,13 @@ export function createFlowRunner(execute, cancel, state) {
 
   const isRunning = (tabId) => active.has(tabId)
 
-  return { start, stop, discard, isRunning }
+  function stopAll() {
+    const runs = [...active]
+    runs.forEach(([tabId]) => stop(tabId))
+    return Promise.all(runs.map(([, run]) => run.finished))
+  }
+
+  return { start, stop, stopAll, discard, isRunning }
 }
 
 export const runResults = (run) => (run?.entries || []).filter((entry) => entry.result).map((entry) => entry.result)

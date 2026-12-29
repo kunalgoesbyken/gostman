@@ -6,6 +6,9 @@ import { TREE_TEXT } from '../tree/treeText'
 import { messageOf } from '../response/responseError'
 import { cancelExecution } from '../run/execution'
 import { retrySaves } from './saveHealth'
+import { saveEdits } from './saveEdits'
+import { whenHydrated } from './otherTabs'
+import { leaveWorkspaceThen, onLeaveWorkspace } from './leaveWorkspace'
 import { useAppStore } from '../../store/appStore'
 import { REACH_ASKING, REACH_CHECKING, REACH_IDLE, hasUnsavedEdits, markSaved, skipUnchangedSaves } from './unsavedEdits'
 import { GIT_TEXT } from '../git/gitText'
@@ -24,23 +27,35 @@ export function createStorageActions(backend, attempt, holding) {
   const { storage } = backend
   if (!storage) return null
 
-  const cancelSends = () => store().tabs.forEach((tab) => tab.pendingId && cancelExecution(backend, tab.pendingId))
+  const isSending = (state) => state.tabs.some((tab) => tab.pendingId)
+
+  const cancelSends = () => new Promise((resolve) => {
+    store().tabs.forEach((tab) => tab.pendingId && cancelExecution(backend, tab.pendingId))
+    if (store().variablePrompt.isOpen) store().answerVariables(null)
+    if (!isSending(store())) {
+      resolve()
+      return
+    }
+    const stopWaiting = useAppStore.subscribe((state) => {
+      if (isSending(state)) return
+      stopWaiting()
+      resolve()
+    })
+  })
+
+  const watchLeaving = () => onLeaveWorkspace({ stop: cancelSends, save: saveEdits })
+
+  let switching = Promise.resolve()
 
   function switchStorage(change) {
-    cancelSends()
-    const { folders, environments, activeEnvironmentId } = store()
-    const isHeld = store().workspaceStatus.unreachable || store().reachState !== REACH_IDLE
-    const switched = storage.change(async () => {
+    const switched = switching.then(() => storage.change(() => leaveWorkspaceThen(async () => {
+      store().suspendPersistence()
       store().setReachState(REACH_IDLE)
-      if (!isHeld) {
-        await backend.saveFolders(folders)
-        await backend.saveEnvironments(environments, activeEnvironmentId)
-      }
       const status = await change()
       store().enterWorkspace(status)
       return status
-    })
-    store().suspendPersistence()
+    })))
+    switching = switched.catch(() => {}).then(whenHydrated)
     return switched
   }
 
@@ -250,6 +265,7 @@ export function createStorageActions(backend, attempt, holding) {
   }
 
   return {
+    watchLeaving,
     refresh,
     followDisk: () => storage.onDiskChange(adoptDiskChange),
     followReach: () => storage.onReachChange(adoptReach),

@@ -43,6 +43,7 @@ import { APP_TEXT } from "../lib/appText"
 import { WORKSPACE_TEXT } from "../lib/storage/workspaceText"
 import { NETWORK_TEXT } from "../lib/auth/networkText"
 import { takeDataDeleted } from "../lib/storage/storage"
+import { SAVE } from "../lib/storage/saveHealth"
 import { messageOf } from "../lib/response/responseError"
 import { watchRemovedSecrets } from "../lib/secrets/forgetSecrets"
 import { REACH_IDLE, isUnchanged, markSaved, watchLoads } from "../lib/storage/unsavedEdits"
@@ -280,12 +281,12 @@ function usePersistence(backend) {
 
   const saveCollectionSettings = useCallback((value) => persist(() => backend.saveCollectionSettings(value), true, { collectionSettings: value }), [backend, persist])
 
-  useAutoSave("folders", folders, saveFolders, DATA_SAVE_DELAY_MS)
-  useAutoSave("history", requestHistory, saveHistory, DATA_SAVE_DELAY_MS)
-  useAutoSave("cookies", cookies, saveCookies, DATA_SAVE_DELAY_MS)
-  useAutoSave("environments", environmentState, saveEnvironments, DATA_SAVE_DELAY_MS)
-  useAutoSave("scopes", scopeState, saveScopes, DATA_SAVE_DELAY_MS)
-  useAutoSave("collectionSettings", collectionSettings, saveCollectionSettings, DATA_SAVE_DELAY_MS)
+  useAutoSave(SAVE.folders, folders, saveFolders, DATA_SAVE_DELAY_MS)
+  useAutoSave(SAVE.history, requestHistory, saveHistory, DATA_SAVE_DELAY_MS)
+  useAutoSave(SAVE.cookies, cookies, saveCookies, DATA_SAVE_DELAY_MS)
+  useAutoSave(SAVE.environments, environmentState, saveEnvironments, DATA_SAVE_DELAY_MS)
+  useAutoSave(SAVE.scopes, scopeState, saveScopes, DATA_SAVE_DELAY_MS)
+  useAutoSave(SAVE.collectionSettings, collectionSettings, saveCollectionSettings, DATA_SAVE_DELAY_MS)
   useUnsavedReporting(backend)
 }
 

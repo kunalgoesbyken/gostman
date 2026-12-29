@@ -11,6 +11,10 @@ const RETRY_LAST_MS = MINUTE_MS
 
 export const RETRY_AFTER_CHANGE_MS = 2000
 
+export const SAVE = { folders: 'folders', history: 'history', cookies: 'cookies', environments: 'environments', scopes: 'scopes', collectionSettings: 'collectionSettings' }
+
+const FOLDER_SAVES = [SAVE.folders, SAVE.environments, SAVE.scopes, SAVE.collectionSettings]
+
 export const retryDelay = (failures) => Math.min(RETRY_LAST_MS, RETRY_FIRST_MS * 2 ** (failures - 1))
 
 export const selectUnsaved = (state) => Object.keys(state.failures).length > 0
@@ -20,6 +24,11 @@ export const selectFirstReason = (state) => Object.values(state.failures)[0] ?? 
 export const hasSaveFailure = (key) => Object.hasOwn(useSaveHealth.getState().failures, key)
 
 export const isUnsaved = () => selectUnsaved(useSaveHealth.getState())
+
+export const failedFolderSave = () => {
+  const { failures } = useSaveHealth.getState()
+  return FOLDER_SAVES.map((key) => failures[key]).find((reason) => reason !== undefined)
+}
 
 export function reportSaveFailure(key, reason) {
   const { failures } = useSaveHealth.getState()
@@ -43,8 +52,13 @@ export const retrySaves = () => retries.forEach((retry) => retry())
 
 export const settleSaves = () => Promise.all([...retries.values()].map((retry) => retry()))
 
-window.addEventListener('beforeunload', (event) => {
+function warnBeforeUnload(event) {
   if (!isUnsaved()) return
   event.preventDefault()
   event.returnValue = ''
-})
+}
+
+export function warnOfUnsavedOnLeave() {
+  window.addEventListener('beforeunload', warnBeforeUnload)
+  return () => window.removeEventListener('beforeunload', warnBeforeUnload)
+}

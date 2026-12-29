@@ -87,6 +87,7 @@ const refreshDocumentTabs = ({ isTab, idOf, draftKey, lookup, isDirty }) => (tab
   const current = isTab(tab) && lookup(after, idOf(tab))
   if (!current) return tab
   const previous = lookup(before, idOf(tab))
+  if (!previous) return tab
   if (!isDirty(tab[draftKey], previous)) return { ...tab, [draftKey]: current, diskChange: null }
   const changedUnderDraft = isDirty(current, previous)
   return { ...tab, diskChange: isDirty(tab[draftKey], current) && (changedUnderDraft || tab.diskChange) ? current : null }
@@ -370,8 +371,11 @@ function placedByTime(history, entry) {
 }
 
 const WRITE_DELAY_MS = 400
+const WRITE_MAX_WAIT_MS = 5000
+const DAMAGED_SUFFIX = '.damaged'
 const pendingWrites = new Map()
 let writeTimer = 0
+let oldestWriteAt = 0
 
 let draftSource = null
 let draftsRestored = null
@@ -408,6 +412,7 @@ const savedWrite = () => clearSaveFailure(DRAFTS_SAVE_KEY)
 function flushWrites() {
   flushPendingEdits()
   clearTimeout(writeTimer)
+  oldestWriteAt = 0
   const writes = [...pendingWrites].map(([name, value]) => draftSource.write(name, serialize(value)).then(savedWrite, failedWrite))
   pendingWrites.clear()
   return Promise.all(writes)
@@ -421,19 +426,26 @@ document.addEventListener('visibilitychange', () => {
 })
 
 const guardedStorage = {
-  getItem: async (name) => parseJSON(await draftSource.read(name) ?? '', null),
+  getItem: async (name) => {
+    const text = await draftSource.read(name)
+    const parsed = parseJSON(text ?? '', null)
+    if (parsed === null && text) await draftSource.write(`${name}${DAMAGED_SUFFIX}`, text).catch(reportStorageFailure)
+    return parsed
+  },
   setItem: (name, value) => {
     if (isDiscarded || !useAppStore.persist.hasHydrated() || value.state === queuedState) return
     queuedState = value.state
     pendingWrites.set(name, value)
+    const now = Date.now()
+    oldestWriteAt ||= now
     clearTimeout(writeTimer)
-    writeTimer = setTimeout(flushWrites, WRITE_DELAY_MS)
+    writeTimer = setTimeout(flushWrites, Math.min(WRITE_DELAY_MS, oldestWriteAt + WRITE_MAX_WAIT_MS - now))
   },
   removeItem: (name) => {
     isDiscarded = true
     queuedState = null
     pendingWrites.delete(name)
-    draftSource?.remove(name).catch(reportStorageFailure)
+    for (const key of [name, `${name}${DAMAGED_SUFFIX}`]) draftSource?.remove(key).catch(reportStorageFailure)
   },
 }
 

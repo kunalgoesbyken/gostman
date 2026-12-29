@@ -98,6 +98,15 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - The Homebrew tap and Scoop bucket update now takes every hash from the signed checksum file and stops when one is missing, instead of writing the hash of an empty download. The Linux arm64 Homebrew hash is now updated as well.
 - `gostman init --ci` and the CI recipes in the docs now install the command line with the verifying install script, pinned to the version that wrote the file, instead of an unchecked download.
 - The macOS app now states macOS 12 as its minimum version, so older systems show the system's own message instead of a crash at launch.
+- Switching workspace now stops collection runs, flow runs, load tests, negative test runs, monitor runs, WebSocket and gRPC streams of the old workspace first, so nothing is sent or saved against the new one.
+- Switching workspace now saves every pending edit (globals, collection variables, collection settings, mock and capture rules, open tabs) and stays in the old workspace with the error if a save fails.
+- A monitor that needs a value typed in (a prompt variable) now fails that check with a clear reason instead of opening a dialog nobody sees and stalling every other monitor.
+- A monitor run that cannot be saved or started now tells you, and run ids of the collection runner no longer collide with monitor runs.
+- Git actions that rewrite files now save pending edits and hold autosave before they start.
+- No more false "changed on disk" banner on flow and spec tabs with unsaved changes after a restart or a workspace round trip.
+- Settings that cannot be stored because the browser storage is full now show a warning, unreadable open-tab data is kept under a .damaged copy, open-tab drafts are written at most 5 seconds late, workspaces with unsaved edits are no longer dropped from the session list, and changes from another tab are no longer skipped silently.
+- Reloading the current workspace no longer leaves monitors stopped.
+- Answering "Send to production?" after the workspace changed underneath no longer sends anything. Deleting all data in the desktop app also removes the kept copy of unreadable tab drafts.
 
 ### Changed
 

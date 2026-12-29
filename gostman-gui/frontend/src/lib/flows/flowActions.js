@@ -10,6 +10,8 @@ import { createFlowRunner, runResults, useFlowRunStore } from './flowRunner'
 import { compactFlow, normalizeFlow, slugOf } from './model'
 import { buildReportPage } from '../run/runReport'
 import { forgetKept, keepFlow, offerUndo } from '../tree/trashSession'
+import { onLeaveWorkspace } from '../storage/leaveWorkspace'
+import { forgetAllHistory } from './history'
 import { findActiveEnvironment, useAppStore } from '../../store/appStore'
 
 const DESTRUCTIVE = 'destructive'
@@ -150,7 +152,16 @@ export function createFlowActions(backend, { attempt, execute, promptForName }) 
     await backend.saveFile(reportName(flowRun.flowName), textToBase64(page), REPORT_TYPE)
   })
 
+  const watch = () => onLeaveWorkspace({
+    stop: runner.stopAll,
+    clear: () => {
+      useFlowRunStore.setState({ runs: {} })
+      forgetAllHistory()
+    },
+  })
+
   return {
+    watch,
     create,
     addSample,
     open,
