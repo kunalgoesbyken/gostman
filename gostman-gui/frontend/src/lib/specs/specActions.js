@@ -10,10 +10,12 @@ import { reportingProgress } from '../data/importProgress'
 import { mapInSlices } from '../data/importSlices'
 import { IMPORT_TEXT } from '../data/importText'
 import { createSpecClient } from './openapiSpec'
+import { specSource } from './specDocument'
 import { normalizeRequest } from '../request/request'
 import { canSyncOperations, createLink, diffSpec, keptSnapshot, linkEntry, selectedChanges, specPatch, syncLimitParams, upgradedLink } from './specSync'
 import { SPEC_ALERTS, SPEC_TEXT } from './specText'
 import { selectActiveVariables, useAppStore } from '../../store/appStore'
+import { selectActiveTab } from '../../store/selectors'
 
 const store = () => useAppStore.getState()
 const idsOf = (items) => items.map((item) => item.id)
@@ -38,7 +40,7 @@ function folderForTag(tag, rootId, created) {
   return folder.id
 }
 
-export function createSpecActions({ backend, attempt, addImported }) {
+export function createSpecActions({ backend, attempt, addImported, amendHistory }) {
   const client = createSpecClient(backend)
 
   const importSpec = attempt(SPEC_ALERTS.importFailed, async (result) => {
@@ -53,6 +55,7 @@ export function createSpecActions({ backend, attempt, addImported }) {
     const imported = await addImported(data)
     if (!imported || imported === UPDATED || !source) return
     const folderId = data.folders[0].id
+    linkFollowsHistory(folderId)
     if (!canSync) {
       store().setSpecLink(folderId, { ...createLink(source, hash, []), sync: false, ...(specId && { specId }) })
       return
@@ -65,6 +68,21 @@ export function createSpecActions({ backend, attempt, addImported }) {
     store().setSpecLink(folderId, { ...createLink(source, hash, entries), ...(specId && { specId }) })
     await rememberSnapshot(folderId, source)
   })
+
+  function linkFollowsHistory(folderId) {
+    let removed = null
+    amendHistory({
+      undo: () => {
+        if (store().folders.some((folder) => folder.id === folderId)) return
+        removed = store().specLinks[folderId] ?? null
+        store().removeSpecLink(folderId)
+      },
+      redo: () => {
+        if (removed) store().setSpecLink(folderId, removed)
+        removed = null
+      },
+    })
+  }
 
   const fetchSnapshot = async (source) => keptSnapshot(await client.text(source).catch(() => undefined))
 
@@ -178,6 +196,11 @@ export function createSpecActions({ backend, attempt, addImported }) {
   const browseFolder = (folderId) => browse(store().specLinks[folderId].source)
 
   const lintLatest = () => {
+    const active = selectActiveTab(store())
+    if (active?.specId) {
+      store().openSpecDialog({ mode: 'view', source: specSource(active.specDraft), tab: 'lint' })
+      return
+    }
     const linked = Object.values(store().specLinks).filter((link) => link.source)
     if (linked.length === 0) {
       store().showAlert(SPEC_ALERTS.lintTitle, SPEC_TEXT.lintNoSpec)

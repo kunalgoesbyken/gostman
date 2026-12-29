@@ -68,7 +68,9 @@
     "folderCount_other": "{{count}} carpetas",
     "deleteManyFailed": "No se pudieron eliminar los elementos seleccionados",
     "moreTags": "+{{count}}",
-    "more": "Más"
+    "more": "Más",
+    "undone": "Deshecho",
+    "redo": "Rehacer"
   },
   "label": {
     "folderTitle": "Color y etiquetas: {{name}}",

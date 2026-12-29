@@ -35,7 +35,6 @@
     "cutOff": "Die Antwort wurde abgeschnitten, weil sie die Längengrenze erreicht hat. Versuchen Sie es mit weniger Inhalt erneut oder wählen Sie ein Modell, das kürzere Antworten schreibt.",
     "connected": "Verbunden",
     "cancelled": "Abgebrochen",
-    "tooLarge": "Der Text ist {{size}} groß; die Grenze liegt bei {{limit}}. Fügen Sie einen kleineren Teil ein oder importieren Sie das vollständige OpenAPI- oder Swagger-Dokument mit „Daten importieren“ in der Kopfzeile.",
     "searchLimited": "Ihre Sammlung hat {{total}} Anfragen. Nur die ersten {{sent}} werden gesendet, spätere Anfragen können daher nicht gefunden werden.",
     "tasks": {
       "request": {

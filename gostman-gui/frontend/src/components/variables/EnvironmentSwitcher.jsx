@@ -39,7 +39,7 @@ export function EnvironmentSwitcher() {
   const label = active && collectionName ? TEXT.inCollection(active.name, collectionName) : active?.name || TEXT.noEnvironment
 
   return (
-    <div className="flex min-w-0 items-center gap-1 sm:min-w-24">
+    <div className="flex items-center gap-1 max-sm:shrink-0 sm:min-w-24">
       {active && <ColorDot color={active.color} />}
       <Select
         value={active?.id || ""}
@@ -48,7 +48,7 @@ export function EnvironmentSwitcher() {
         aria-label={TEXT.active}
         title={label}
         controlSize="md"
-        className={cn("w-full max-w-32 max-sm:max-w-20 max-[379px]:max-w-16 transition-colors duration-500 sm:w-28 sm:max-w-full md:w-44", followed && "border-primary")}
+        className={cn("w-full max-w-32 max-sm:min-w-10 max-sm:max-w-20 max-[379px]:max-w-12 transition-colors duration-500 sm:w-28 sm:max-w-full md:w-44", followed && "border-primary")}
       >
         {!active && <option value="">{TEXT.noEnvironment}</option>}
         {own.length === 0 ? options(shared) : (

@@ -10,6 +10,7 @@ import { normalizeTags } from './tags.js'
 import { folderChain } from '../variables/variableScopes'
 import { collectionIdOf, holdsCollections, isCollectionRoot } from '../variables/environmentScope'
 import { stringOr } from '../dataUtils'
+import { SCOPE_SETTING_KINDS } from './scopeSettingKinds'
 
 export { AUTH_INHERIT }
 export const SETTINGS_AUTH_TAB = 'auth'
@@ -112,7 +113,16 @@ export function updatedScope(state, folderId, patch) {
   return { folders: state.folders.map((folder) => (folder.id === folderId ? { ...folder, ...patch } : folder)) }
 }
 
-export const isBlankScope = (settings) => JSON.stringify(normalizeScopeSettings(settings)) === JSON.stringify(normalizeScopeSettings())
+const BLANK_SETTINGS = normalizeScopeSettings()
+
+const setsField = (settings, field) => JSON.stringify(settings[field]) !== JSON.stringify(BLANK_SETTINGS[field])
+
+export const settingKindsOf = (raw) => {
+  const settings = normalizeScopeSettings(raw)
+  return Object.keys(SCOPE_SETTING_KINDS).filter((kind) => SCOPE_SETTING_KINDS[kind].some((field) => setsField(settings, field)))
+}
+
+export const isBlankScope = (settings) => settingKindsOf(settings).length === 0
 
 export const hasActiveSettings =(raw) => hasActiveContent(normalizeScopeSettings(raw)) || Boolean(normalizeScopeSettings(raw).grpcImportRoots.trim())
 

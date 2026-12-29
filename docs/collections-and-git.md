@@ -105,7 +105,7 @@ A link must point at a real request. If its source was deleted, or points at ano
 
 Deleting a request that has links asks you first and says how many links point at it. The links stay and report that their source is missing until you restore the request from **Recently deleted** or delete the links. Deleting a folder moves its requests up a level, so it never breaks a link.
 
-Exports keep your data usable elsewhere. The Gostman format keeps links when their source is in the same export; for a single request, a shared folder or a collection that leaves the source outside, the link is written as a full copy of the request. Every other format (Postman, OpenAPI, Markdown, curl, HAR, `.http`, Hurl, Bruno, the documentation page) writes each link as a full copy under the link's name; a link that cannot be resolved is left out and the export says so. Importing a Gostman export brings links back with their new ids; a link whose source is not in the file is left out and reported.
+Exports keep your data usable elsewhere. The Gostman backup format keeps links when their source is in the same export; for a single request, a shared folder or a collection that leaves the source outside, the link is written as a full copy of the request. Every other format (Postman, OpenAPI, Markdown, curl, HAR, `.http`, Hurl, Bruno, the documentation page) writes each link as a full copy under the link's name; a link that cannot be resolved is left out and the export says so. Importing a Gostman export brings links back with their new ids; a link whose source is not in the file is left out and reported.
 
 ### Context menu
 
@@ -124,17 +124,16 @@ A link has **Open source request**, **Rename**, the move and copy entries and **
 
 **Move to folder** lists **Top level** and every folder as a target. The current location and folders that would nest a folder inside itself are disabled.
 
-For a folder, the menu adds these entries before the move and copy entries:
+A folder has, in this order:
 
-- **New request** and **New subfolder** inside the folder
-- **Run folder**
+- **New request** inside the folder, **Rename**, **Duplicate** and **Run folder**
 - **Share folder**, which opens the Share tab, see [Sharing and documentation](sharing-and-docs.md)
-- **Check for spec updates**, **Browse API spec** and **Check responses against the spec** (or **Stop checking responses against the spec**), only for a folder linked to an OpenAPI spec (**Check for spec updates** only when the spec has an address to sync from); any other folder has **Check responses against a spec…**, which links one. See [Import, export and OpenAPI specs](import-export-and-specs.md)
+- **Export collection**, on a top-level folder only. It opens the Export tab with that collection already chosen
 - **Settings**, the folder settings described in [Folder and collection settings](folder-settings.md); on a top-level folder in the app's own storage it is **Collection settings**, because that folder is a collection
-- **Colour and tags…**, see [Folder colours and tags](#folder-colours-and-tags)
-- **Sort A to Z** and **Sort Z to A**, see [Sort A to Z](#sort-a-to-z)
+- **More**, which holds **New subfolder**, **Monitor**, the variable dependencies, **Negative tests**, **Colour and tags…** (see [Folder colours and tags](#folder-colours-and-tags)), **Sort A to Z** and **Sort Z to A** (see [Sort A to Z](#sort-a-to-z)), the spec entries, and the select, move, cut, copy and paste entries
+- **Delete**, always the last entry
 
-A folder also has **Rename** and **Delete**.
+The spec entries in **More** are **Check for spec updates**, **Browse API spec** and **Check responses against the spec** (or **Stop checking responses against the spec**), only for a folder linked to an OpenAPI spec (**Check for spec updates** only when the spec has an address to sync from); any other folder has **Check responses against a spec…**, which links one. See [Import, export and OpenAPI specs](import-export-and-specs.md)
 
 ### Folder colours and tags
 
@@ -216,7 +215,7 @@ On a wider window, **Keyboard shortcuts** lists the main shortcuts.
 
 The button in the header shows where the collection lives.
 
-- **Web app:** the button reads **This browser**. Selecting it explains that the collection is saved in the browser and that keeping it as files in a folder needs the desktop app.
+- **Web app:** the button reads **This browser**. Selecting it opens a short menu that explains the collection is saved in the browser, so clearing the site data deletes it, and offers **Back up to a file** and **Get the desktop app**, which keeps the collection as files in a folder.
 - **Desktop app:** the button reads **This computer** until you open a folder, then it shows the folder name. A warning icon marks a restricted folder and another marks unreadable files.
 
 Folder storage and the Git panel exist only in the desktop app.
@@ -380,7 +379,7 @@ That is what makes them safe to merge: two people who comment on the same reques
 
 ## Recently deleted
 
-Deleting a request, a folder, an environment, a flow or an API spec keeps a copy in **Recently deleted**, opened from the command palette. This holds for every item of a multiple selection and when two deletes happen at the same time. If Recently deleted cannot be written, for example because the disk is full, nothing is deleted and a message says why. After a delete, a short message offers **Undo**, which restores what was just deleted. Recently deleted keeps at most 500 items, so one delete of more items than that is refused. Each row shows what it was, when it was deleted and how many days are left; **Restore** puts it back (a request goes back into its folder if that folder still exists, a folder takes back the requests and subfolders it held when they are still where it left them) and the trash button removes it for good. **Delete all permanently** removes everything. Items are purged 30 days after deletion, the next time Recently deleted is read or written.
+Deleting a request, a folder, an environment, a flow or an API spec keeps a copy in **Recently deleted**, opened from the **+** menu of the sidebar, from **Data** in Preferences or from the command palette. This holds for every item of a multiple selection and when two deletes happen at the same time. If Recently deleted cannot be written, for example because the disk is full, nothing is deleted and a message says why. After a delete, a short message offers **Undo**, which restores what was just deleted. Recently deleted keeps at most 500 items, so one delete of more items than that is refused. Each row shows what it was, when it was deleted and how many days are left; **Restore** puts it back (a request goes back into its folder if that folder still exists, a folder takes back the requests and subfolders it held when they are still where it left them) and the trash button removes it for good. **Delete all permanently** removes everything. Items are purged 30 days after deletion, the next time Recently deleted is read or written.
 
 Recently deleted belongs to the storage you are using: the app data folder, a folder workspace (kept in `.gostman/trash/`, which has its own `.gitignore` so it never reaches Git) or the browser. Secret values are never copied into it. They stay in the keychain for 30 days after you delete the environment, so a restored environment finds its secret values again on this computer within that time; after that, or on another computer, a restored secret variable keeps its secret mark and comes back with no value. Deleting everything with **Delete all data** also clears Recently deleted.
 

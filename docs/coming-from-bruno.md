@@ -35,7 +35,7 @@ Gostman reads:
 - environments exported from Bruno as JSON, one per file or several in one file;
 - a `.zip` of any of these folders.
 
-1. Choose **Import** in the header, then **Choose folder** and pick the collection or workspace folder. You can also drop the folder or a `.zip` on the drop area.
+1. Choose **Import / Export** in the header, then **Choose folder** and pick the collection or workspace folder. You can also drop the folder or a `.zip` on the drop area.
 2. Read the summary. It counts the requests, folders and environments, and lists what was left out, the script lines that need rewriting and the secret variables to fill in.
 3. Choose **Import**. When the collection carries scripts or OAuth 2.0 settings, Gostman asks before keeping them.
 

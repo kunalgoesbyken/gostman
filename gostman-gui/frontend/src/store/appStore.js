@@ -817,6 +817,7 @@ export const useAppStore = create(
         settleResponseJump: (jump) => set((state) => (state.responseJump === jump ? { responseJump: null } : state)),
         closeSidebar: () => set({ isSidebarOpen: false }),
         setSpecLink: (folderId, link) => set((state) => ({ specLinks: { ...state.specLinks, [folderId]: link } })),
+        removeSpecLink: (folderId) => set((state) => ({ specLinks: Object.fromEntries(Object.entries(state.specLinks).filter(([id]) => id !== folderId)) })),
 
         setActiveEnvironment: (id) => set((state) => choiceFor(state, contextFolderId(state), id)),
         updateEnvironment: (scope, id, patch) => set((state) => {

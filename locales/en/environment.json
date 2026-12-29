@@ -74,6 +74,8 @@
     "unnamedRows": "A value without a variable name is not saved. Name the variable, or delete the row.",
     "makeActive": "Use this environment",
     "isActive": "In use",
+    "useForEnvironment": "Use for values that change per server or stage, such as baseUrl or a token.",
+    "useForGlobal": "Use for values every collection shares, such as your name or a common header value.",
     "stopUsing": "Stop using",
     "emptyGlobal": "Global environments are shared by every collection. Create one to define values once.",
     "dotEnvNote": "Read from the .env file next to gostman.yaml. Use these as process.env.NAME. They are never written back or exported.",

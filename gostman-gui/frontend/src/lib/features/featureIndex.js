@@ -41,6 +41,11 @@ const isDesktopOnly = (feature) => Boolean(feature.platforms) && !feature.platfo
 
 export const isMissingHere = (feature, isDesktop) => isDesktopOnly(feature) && feature.platforms.includes('desktop') && !isDesktop
 
+export function platformTag(feature, isDesktop) {
+  if (isMissingHere(feature, isDesktop)) return FEATURES_TEXT.platformDesktop
+  return feature.action ? '' : FEATURES_TEXT.platformCli
+}
+
 export const isNewFeature = (feature, seenVersion) => Boolean(feature.since) && seenVersion !== '' && isNewerVersion(feature.since, seenVersion)
 
 function wordScore(feature, word) {

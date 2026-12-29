@@ -35,7 +35,6 @@
     "cutOff": "Răspunsul a fost întrerupt deoarece a atins limita de lungime. Încercați din nou cu mai puțin conținut sau alegeți un model care scrie răspunsuri mai scurte.",
     "connected": "Conectat",
     "cancelled": "Anulat",
-    "tooLarge": "Textul are {{size}}; limita este {{limit}}. Lipiți o parte mai mică sau importați documentul OpenAPI sau Swagger complet cu Import din antet.",
     "searchLimited": "Colecția dvs. are {{total}} cereri. Doar primele {{sent}} sunt trimise, deci cererile de după ele nu pot fi găsite.",
     "tasks": {
       "request": {

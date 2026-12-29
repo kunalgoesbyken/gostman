@@ -6,7 +6,6 @@
     "newMonitor": "新建监控",
     "list": "监控",
     "emptyTitle": "还没有监控",
-    "emptyDescription": "监控会按定时运行文件夹或流程，并保留结果。",
     "emptyAction": "创建监控",
     "desktopNote": "监控在 Gostman 打开期间运行。结果保存在这台计算机上。",
     "webNote": "监控仅在此浏览器标签页打开期间运行。结果保存在此浏览器中。",

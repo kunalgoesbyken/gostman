@@ -4,9 +4,9 @@ This page covers the Import and Export dialog, what an import does and does not 
 
 ## The Import and Export dialog
 
-Open the dialog with the **Import** button in the header or the **Import data**, **Export data** and **Share collection** commands in the command palette. It has three tabs: **Import**, **Export** and **Share**. The Share tab is covered in [Sharing and documentation](sharing-and-docs.md).
+Open the dialog with the **Import / Export** button in the header or the **Import data**, **Export data** and **Share collection** commands in the command palette. It has three tabs: **Import**, **Export** and **Share**. The Share tab is covered in [Sharing and documentation](sharing-and-docs.md).
 
-![The Import tab with Choose files and Choose folder, the format list, an OpenAPI address field and a box to paste content](../screenshots/import.webp)
+![The Import tab with Choose files and Choose folder, the format options and a box to paste content](../screenshots/import.webp)
 
 ## Importing
 
@@ -15,7 +15,7 @@ You can bring data in four ways:
 - **Choose files** or **Choose folder**.
 - Drop files, a folder or a `.zip` on the drop area.
 - Paste content into the text box (**Content to import**).
-- Enter the address of an OpenAPI spec and choose **Load**, or choose **Open spec file** to pick a spec on disk. **Open spec file** is available in the desktop app only.
+- Paste a web address, such as the address of an OpenAPI spec, into the same box; Gostman fetches it. Choose **Open spec file** to pick a spec on disk (desktop app only).
 
 Gostman reads the content after a short pause and shows a summary before anything is added. Nothing changes until you choose **Import**.
 
@@ -170,7 +170,7 @@ Pasting a share link, or choosing a share file, shows a preview with the request
 
 The **Export** tab previews the content, shows how many requests, folders and environments the collection has, and offers a copy button and **Save file**. With more than one collection, **Collection** exports one of them, with its own and the shared environments, or all of them; the file is named after the collection. A secret scan runs on the collection and shows a notice when it finds credentials; it does not block the export, see [Notices in Share and Export](runner-load-and-scan.md#notices-in-share-and-export). The preview shows the first 20,000 characters; the saved file is complete.
 
-![The Export tab with All collections and the Gostman format selected, Copy and Save file buttons, a note that secret values are left out, and the export preview](../screenshots/export.webp)
+![The Export tab with All collections and the Gostman backup format selected, Copy and Save file buttons, a note that secret values are left out, and the export preview](../screenshots/export.webp)
 
 | Format | What you get |
 | --- | --- |
@@ -186,7 +186,7 @@ The **Export** tab previews the content, shows how many requests, folders and en
 | .http files | Requests for VS Code REST Client and JetBrains HTTP Client, one file per folder, with environments in `http-client.env.json` |
 | Hurl files | One `.hurl` file per folder. Assertion rows become `[Asserts]` after `HTTP *`, extract rules become `[Captures]`, forms and multipart bodies use `[Form]` and `[MultipartFormData]`, a request that follows redirects gets `location: true`, and Kerberos (Negotiate) auth gets `negotiate: true` (its username and password are not written); an `[Options]` entry `negotiate: true` imports as Kerberos (Negotiate) auth. Basic auth becomes a `[BasicAuth]` section, which Hurl sends as a real Basic header, when the user name uses only letters, digits, `_ - . [ ] @ $` and `{{variables}}` and does not start with `[`; any other user name is written as an `Authorization: Basic` header instead. Digest auth is named in the summary as left out, because the Hurl pages do not say which version reads `digest: true` in an `[Options]` section. Values are written with Hurl's escapes (`\#`, `\\`, `\n`, `\t`, `\u{20}` for a space at either end), and the same escapes are read back. Scripts, environments and rows Hurl cannot express are left out, with a comment for each left-out row, and the summary names the checks, extract rules and bodies among them |
 
-[Linked requests](collections-and-git.md#link-a-request-in-another-place) are written as links only by the Gostman format, and only when their source is in the same export. Every other format, and a Gostman export of one request, a shared folder or a collection that leaves the source outside, writes the link as a full copy of the source request under the link's name. A link whose source is missing is left out, and the export names it.
+[Linked requests](collections-and-git.md#link-a-request-in-another-place) are written as links only by the Gostman backup format, and only when their source is in the same export. Every other format, and a Gostman export of one request, a shared folder or a collection that leaves the source outside, writes the link as a full copy of the source request under the link's name. A link whose source is missing is left out, and the export names it.
 
 The extra parameters of OAuth 2.0 are kept by the Gostman, Postman and Bruno exports (`authRequestParams`, `tokenRequestParams` and `refreshRequestParams` in Postman, the `additional_params` blocks in Bruno). A row sent as a token request header is written for both the token and the refresh request.
 
@@ -360,7 +360,7 @@ After a run in the Runner that sent requests of a linked folder, an **OpenAPI co
 
 The **Lint** tab checks the spec and lists findings in three severities: errors, warnings and info. The buttons at the top show the count for each severity and toggle whether it is listed. A finding shows its message, the rule and the operation or path. Selecting a finding that belongs to an operation opens that operation in the **Operations** tab. A clean spec shows **No problems found.**
 
-The **Lint API spec** command in the command palette opens the viewer on the Lint tab for the most recently synced linked spec. If no spec was imported from an address or a file, it tells you to import one first.
+The **OpenAPI linter** command in the command palette, and **Spec lint** in the Tools menu, open the viewer on the Lint tab. They lint the spec in the active API spec tab; with no spec tab active, they lint the most recently synced linked spec. If there is neither, they tell you to open or import a spec first.
 
 On the command line, `gostman lint` runs the same kind of check with report formats, a failure threshold and a rules file. See [Linting an OpenAPI spec](cli.md#linting-an-openapi-spec).
 

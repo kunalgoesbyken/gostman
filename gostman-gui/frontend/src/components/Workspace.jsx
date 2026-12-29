@@ -49,7 +49,8 @@ import { watchRemovedSecrets } from "../lib/secrets/forgetSecrets"
 import { REACH_IDLE, isUnchanged, markSaved, watchLoads } from "../lib/storage/unsavedEdits"
 
 const DATA_SAVE_DELAY_MS = 400
-const CORNER_STACK = "pointer-events-none fixed inset-x-4 bottom-10 z-[60] flex flex-col gap-2 max-sm:contents sm:inset-x-auto sm:end-4 sm:items-end [&>*]:pointer-events-auto"
+const CORNER_ANCHOR = "relative z-[60] h-0 shrink-0 max-sm:contents"
+const CORNER_STACK = "pointer-events-none absolute inset-x-4 bottom-4 flex flex-col gap-2 max-sm:contents sm:inset-x-auto sm:end-4 sm:items-end [&>*]:pointer-events-auto"
 
 const store = () => useAppStore.getState()
 
@@ -397,6 +398,11 @@ export function LoadedWorkspace({ backend, onBack }) {
       <WorkspaceDialogs backend={backend} actions={actions} />
 
       {isFrameless && <WindowEdges />}
+      <div className={CORNER_ANCHOR}>
+        <div className={CORNER_STACK}>
+          <NoticeToast />
+        </div>
+      </div>
       <TourCard isHidden={isDialogOpen} />
       <StatusBar
         showsResizeGrip={showsResizeGrip}
@@ -405,10 +411,6 @@ export function LoadedWorkspace({ backend, onBack }) {
         remindsExport={actions.backups?.remindsExport}
         onExport={exportWorkspace}
       />
-
-      <div className={CORNER_STACK}>
-        <NoticeToast />
-      </div>
 
       <AppDialogs onCommand={actions.runCommand} git={actions.storage?.git} secrets={actions.secrets} processEnv={actions.processEnv} listFonts={backend.listInstalledFonts} windowFrame={backend.windowFrame} hasWorkspaces={Boolean(actions.storage)} isAiOn={isAiOn} ai={actions.ai} trash={actions.trash} backups={actions.backups} relay={backend.relay} updates={backend.updates} />
     </div>

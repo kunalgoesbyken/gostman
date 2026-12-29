@@ -1,23 +1,17 @@
 import { IMPORT_TEXT } from './importText'
-import { SCHEME_SEPARATOR, webUrl } from '../webAddress'
+import { addressUrl, withScheme } from '../webAddress'
 
 const AUTO_FORMAT = 'auto'
 const SPEC_FORMAT = 'openapi'
-const LINE_FORMATS = ['http', 'curl']
 const HTML_STARTS = ['<!doctype html', '<html']
 const MARKUP_START = '<'
 const HTML_SNIFF_LENGTH = 2048
 const WHITESPACE = /\s/
 
-const withScheme = (address) => {
-  const trimmed = address.trim()
-  return trimmed.includes(SCHEME_SEPARATOR) ? trimmed : `https://${trimmed}`
-}
-
-export const bareAddress = (text, format) => {
+export const bareAddress = (text) => {
   const trimmed = text.trim()
-  if (trimmed === '' || WHITESPACE.test(trimmed) || LINE_FORMATS.includes(format)) return ''
-  return webUrl(trimmed) ? trimmed : ''
+  if (trimmed === '' || WHITESPACE.test(trimmed)) return ''
+  return addressUrl(trimmed) ? trimmed : ''
 }
 
 const isWebPage = (text) => {

@@ -137,7 +137,7 @@ export function describeShared(imported) {
   const data = sanitizeImport(imported, NOTHING_EXISTING)
   return {
     requests: data.requests.map(({ id, name, method, url }) => ({ id, name, method, url })),
-    folders: data.folders.map(({ id, name }) => ({ id, name })),
+    folders: data.folders.map(({ id, name, parentId }) => ({ id, name, parentId })),
     environments: data.environments.map(describeEnvironment),
     activeCount: countActiveRequests(data),
     activeKinds: activeKindsOf(data),

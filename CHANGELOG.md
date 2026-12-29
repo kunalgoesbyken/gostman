@@ -202,6 +202,36 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - After you add or rename a request in the terminal app and the reload fails, the cursor no longer jumps to that request on a later, unrelated reload.
 - send --select, and the select option of the agent tools, accept a path that starts with . or [ (such as .items[0].id), the same as the terminal app.
 - Reading variables no longer waits for a script that is extracting values from a response.
+- Tools > Flows now opens the Flows list instead of adding a sample flow to your collection.
+- Desktop-only tools opened from the Tools menu or the palette now show a small window titled with the tool name, and the palette tags tools that need the desktop app or the command line.
+- The header button now reads Import / Export, the dialog subtitle and Learn more link follow the tab you are on, and every import entry uses the same icon.
+- Export collection is now in a collection's right-click menu and opens the Export tab with that collection chosen; the Export summary names the collection and counts what is in it the same way the import summary does.
+- The import summary now names the kinds of settings it found, such as headers and sign-in settings, instead of just saying settings.
+- The Import tab no longer has a separate address row. Paste a web address into the box, or open the Options section to pick a format.
+- Importing a file with notes now shows a toast with Details instead of a blocking dialog, and every import can be undone from the toast or with Undo.
+- Recently deleted can now be opened from the sidebar + menu and from Preferences > Data.
+- Reset to defaults in Preferences now asks first and says what it resets and what it keeps.
+- Preferences > Requests is grouped into Sending, Saving, History and Notes, and the byte sizes in its hints no longer show trailing zeros.
+- Preferences > Theme folds the custom and method colours, Preferences > AI lists the provider settings before the consent boxes, and Updates uses plain checkboxes with a hint under each.
+- Spec lint now checks the API spec open in your tab instead of saying there is no spec.
+- The Negative tests, Monitors and other tool windows no longer repeat their description in the empty state.
+- The This browser menu in the web app now explains that clearing site data deletes your collection and offers Back up to a file and Get the desktop app.
+- The Environments dialog shows In use as a status instead of a button, and says what Use this environment does.
+- The folder right-click menu is shorter: Rename and Duplicate are at the top, the rarely used entries are under More, and Delete is always last.
+- The Mock server port field shows auto when it is empty, and long collection names are no longer cut off in the Collection settings title.
+- A web address pasted into the Import box works again without https://, such as example.com/openapi.json or localhost:8080/openapi.json, also when you picked a format first.
+- The preview of a share link now lists nested folders as folders, not as collections.
+- Undo of a spec import now also removes the link to the spec, and the toast after Undo has a Redo button that puts everything back.
+- Undoing an import keeps the change-tracking of requests you kept, and closes the tabs of removed requests you had not edited.
+- An import that comes with warnings can be undone too, and a fast double click on Undo no longer undoes two steps.
+- Tools > Flows, and every other tool that opens a sidebar tab, shows that tab again when you had hidden it in Preferences.
+- Try it on Flows in Explore features and What's new adds the sample flow, as the docs say.
+- Choosing Detect automatically no longer closes the Options section of the Import tab.
+- The Reset to defaults question now lists everything it resets.
+- After Use this environment, keyboard focus stays on the In use status.
+- Export collection is also in the menu of top-level folders in a folder workspace.
+- An address on your own computer pasted into the Import box without http://, such as localhost:8080/openapi.json, is read over http, the same as in the request bar.
+- A short message in the corner no longer covers the Next button of the tour.
 
 ### Changed
 
@@ -214,6 +244,8 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - The response tab called Info in the terminal app is now called Summary, like in the app.
 - The response filter in the terminal app does not filter a body over 2 MB; it says so, and send --select still works on it.
 - Requests created in the terminal app get a UUID as id, the same as requests made in the desktop app and by import.
+- The format list in the Import tab says Gostman backup, as the Export tab does, and the docs name the header button Import / Export.
+- The import summary names every kind of settings it finds, including proxy, conditions, script timeout and gRPC settings.
 
 ## [1.36.0] - 2026-12-26
 

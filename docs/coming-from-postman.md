@@ -29,7 +29,7 @@ For how the two tools differ and where Postman is stronger, see [Gostman vs Post
 ## Import a collection
 
 1. In Postman, export the collection as **Collection v2.1** and each environment you need. Export the globals from **Environments**, **Globals**, if you use them. The JSON file of **Settings**, **Data**, **Export data** works too, and so does a `.zip` or folder holding several of these files. If your workspace is connected to a Git folder (Postman 12 local mode, Native Git), you do not need to export: [import the folder as it is](#postman-v3-folders).
-2. In Gostman, choose **Import** in the header and drop the files, or choose **Choose files** or **Choose folder**.
+2. In Gostman, choose **Import / Export** in the header and drop the files, or choose **Choose files** or **Choose folder**.
 3. Read the summary. It counts the collections with their folders and requests, the environments, global environments and collection variables, and the collections and folders that carry their own settings, says how many `pm.*` uses were rewritten, and lists the script lines that need rewriting by hand and the settings that were left out.
 4. Choose **Import**. When the collection carries scripts or OAuth 2.0 settings, Gostman asks before keeping them.
 
@@ -81,7 +81,7 @@ gostman import "postman/collections/Shop API" --out shop
 gostman run shop --env Local
 ```
 
-- In the app, choose **Import**, then **Choose folder**, or drop the folder. Pick one collection folder, the `postman` folder or the whole repository: every folder that holds requests becomes a collection, and the environments and globals files come along. A `.zip` of the folder works too. The `.postman` and `.git` folders are never read.
+- In the app, choose **Import / Export**, then **Choose folder**, or drop the folder. Pick one collection folder, the `postman` folder or the whole repository: every folder that holds requests becomes a collection, and the environments and globals files come along. A `.zip` of the folder works too. The `.postman` and `.git` folders are never read.
 - A single v3 file imports too: one `*.request.yaml` file, or a whole collection written as one document (`$kind: collection` with `items`) in JSON or YAML.
 - The folder is read by the same code as a v2.1 file, so the tables on this page apply unchanged: auth, variables, scripts, bodies, saved examples, descriptions and settings come across the same way and raise the same warnings. Requests and folders keep the order of the `order` field in their files; a file without one comes after them, by name. A collection without a `definition.yaml` is named after its folder, or "Postman collection" when `gostman import` is given that folder itself.
 - A collection variable marked `secret` comes across empty and marked secret. Gostman does not read the vault it points to.

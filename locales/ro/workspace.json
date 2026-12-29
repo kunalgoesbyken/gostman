@@ -3,7 +3,6 @@
     "localLabel": "Acest computer",
     "localHint": "Colecția este salvată în datele aplicației, pe acest computer",
     "browserLabel": "Acest browser",
-    "browserHint": "Colecția este salvată în acest browser. Păstrarea ei ca fișiere într-un dosar necesită aplicația desktop.",
     "restrictedHint": "Scripturile, setările OAuth 2.0, comenzile MCP locale și citirile de fișiere din acest dosar sunt dezactivate până îi acordați încredere",
     "trusted": "Acest dosar este acum de încredere. Scripturile, setările OAuth 2.0, comenzile MCP locale și citirile de fișiere ale sale sunt activate.",
     "restrictedOpened": "Acest dosar nu este încă de încredere. Scripturile, setările OAuth 2.0, comenzile MCP locale și citirile de fișiere ale sale rămân dezactivate până alegeți Acordare încredere acestui dosar din meniul spațiului de lucru.",

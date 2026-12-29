@@ -1,5 +1,6 @@
 import english from '../../../../../locales/en/import.json'
 import { messages } from '../i18n/core'
+import { SCOPE_SETTING_KINDS } from '../request/scopeSettingKinds'
 import { formatList } from '../i18n/format'
 import { localizedText } from './localized'
 
@@ -16,19 +17,12 @@ const text = messages('import', english, (t) => {
   const forNames = (key) => (names) => t(key, { count: names.length, names: formatList(quoted(names)) })
   const listedKinds = (kinds) => formatList(ACTIVE_KINDS.filter((kind) => kinds.includes(kind)).map((kind) => t(`activeImport.kindLabels.${kind}`)))
   const choice = (oneKey, manyKey) => (kinds) => (kinds.length === 1 ? t(`${oneKey}.${kinds[0]}`) : t(manyKey, { kinds: listedKinds(kinds) }))
-  const countedItems = (counts) => [
-    t('importCount.request', { count: counts.requests.length }),
-    t('importCount.folder', { count: counts.folders.length }),
-    ...(counts.environments ? [t('importCount.environment', { count: counts.environments.length })] : []),
-    ...(counts.flows?.length > 0 ? [t('importCount.flow', { count: counts.flows.length })] : []),
-  ]
-  const collectionSummary = (collection) => formatList(countedItems(collection))
   const named = (plan) => plan.name || t('reimport.topLevel')
   const ASKED = 'asked'
   const APPLIED = 'applied'
   const LEFT = 'left'
   const CHANGE_KINDS = ['added', 'replaced', 'heldRequests', 'keptYours', 'conflicts', 'differs', 'notInFile', 'deleted']
-  const FIELD_ORDER = ['variables', 'headers', 'auth', 'scripts', 'address', 'description', 'notes', 'assertions']
+  const FIELD_ORDER = ['variables', ...Object.keys(SCOPE_SETTING_KINDS), 'address']
   const fieldList = (fields) => formatList(FIELD_ORDER.filter((field) => fields.includes(field)).map((field) => t(`reimport.fields.${field}`)))
   const folderLabel = (name, fields) => t('reimport.folderWith', { name, fields: fieldList(fields) })
   const shown = (items) => {
@@ -81,13 +75,14 @@ const text = messages('import', english, (t) => {
     import: {
       tooLarge: (name, size, limit) => t('import.tooLarge', { name, size, limit }),
       tooLargeForWeb: (size) => t('import.tooLargeForWeb', { size, limit: WEB_LIMIT }),
+      optionsWith: (format) => t('import.optionsWith', { format }),
       sourceLine: (source, label, counts) => t('import.sourceLine', { source, label, counts }),
     },
     export: {
       get secretsNote() {
         return t('export.secretsNote', { placeholder: SECRET_EXAMPLE })
       },
-      summary: (description, collection, name) => t(name ? 'export.summaryNamed' : 'export.summaryAll', { description, name, counts: collectionSummary(collection) }),
+      summary: (description, counts, name) => t(name ? 'export.summaryNamed' : 'export.summaryAll', { description, name, counts }),
       blankedVariables: forNames('export.blankedVariables'),
       uncheckedBodies: forNames('export.uncheckedBodies'),
       placeholderVariables: (names) => localizedText({ code: PLACEHOLDERS_CODE, params: { names: quoted(names), count: names.length } }),
@@ -103,8 +98,8 @@ const text = messages('import', english, (t) => {
     },
     importCount: {
       separator: COUNT_SEPARATOR,
-      summary: collectionSummary,
       list: (items) => formatList(items),
+      settingsFor: (kinds, owners) => t('importCount.settingsFor', { kinds: kinds.length > 0 ? fieldList(kinds) : t('importCount.settings'), owners }),
       holding: (collections, inside) => t('importCount.holding', { collections, inside }),
     },
     importResult: {
@@ -165,10 +160,8 @@ export const IMPORT_FORMATS = [
   { value: 'raml', label: 'RAML' },
   { value: 'blueprint', label: 'API Blueprint' },
   { value: 'wsdl', label: 'WSDL' },
-  { value: 'gostman', label: 'Gostman' },
+  { value: 'gostman', get label() { return text.export.formats.gostman.label } },
 ]
-
-export const collectionCounts = (collection) => IMPORT_COUNT_TEXT.summary(collection)
 
 export const listedKinds = (kinds) => ACTIVE_IMPORT_TEXT.kinds(kinds)
 

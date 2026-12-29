@@ -8,7 +8,7 @@ Not sure where a feature is? **Explore features** in the app searches all of the
 
 ## Move a collection from Postman, Insomnia, Bruno or .http files
 
-In the app, choose **Import** in the header (or on the welcome panel) and drop the export file or folder. From the command line:
+In the app, choose **Import / Export** in the header (or **Import** on the welcome panel) and drop the export file or folder. From the command line:
 
 ```bash
 gostman import postman_collection.json --out api

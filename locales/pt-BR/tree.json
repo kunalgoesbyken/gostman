@@ -68,7 +68,9 @@
     "folderCount_other": "{{count}} pastas",
     "deleteManyFailed": "Não foi possível excluir os itens selecionados",
     "moreTags": "+{{count}}",
-    "more": "Mais"
+    "more": "Mais",
+    "undone": "Desfeito",
+    "redo": "Refazer"
   },
   "label": {
     "folderTitle": "Cor e tags: {{name}}",

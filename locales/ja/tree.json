@@ -56,7 +56,9 @@
     "folderCount_other": "{{count}}個のフォルダー",
     "deleteManyFailed": "選択した項目を削除できませんでした",
     "moreTags": "+{{count}}",
-    "more": "その他"
+    "more": "その他",
+    "undone": "元に戻しました",
+    "redo": "やり直す"
   },
   "label": {
     "folderTitle": "色とタグ：{{name}}",

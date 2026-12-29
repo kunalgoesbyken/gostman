@@ -39,8 +39,7 @@ import { createFileActions } from './actions/fileActions'
 import { createRunActions } from './actions/runActions'
 import { createHistoryActions } from './actions/historyActions'
 import { createCommandActions } from './actions/commandActions'
-
-const SHARE_TAB = 'share'
+import { EXPORT_TAB, SHARE_TAB } from './data/transferTabs'
 
 export function createWorkspaceActions(backend, appStore) {
   const ctx = createActionContext(backend, appStore)
@@ -77,7 +76,7 @@ export function createWorkspaceActions(backend, appStore) {
   ctx.onStart(loadTest.watch)
   ctx.onStart(negative.watch)
 
-  ctx.openapi = createSpecActions({ backend, attempt, addImported: ctx.imports.addReviewed })
+  ctx.openapi = createSpecActions({ backend, attempt, addImported: ctx.imports.addReviewed, amendHistory: (step) => ctx.tree.amendLatest(step) })
   ctx.specs = createSpecEditorActions(backend, { attempt, promptForName, openapi: ctx.openapi, mock })
 
   const importer = createImporterClient(backend)
@@ -187,6 +186,7 @@ export function createWorkspaceActions(backend, appStore) {
       const request = store().requests.find((candidate) => candidate.id === requestId)
       if (request) store().openRequestTab(request)
     },
+    exportFolder: (folderId) => store().openImportDialog(EXPORT_TAB, folderId),
     shareFolder: (folderId) => store().openImportDialog(SHARE_TAB, folderId),
     shareRequest: (requestId) => store().openImportDialog(SHARE_TAB, requestId),
     shareLinkBase: clientUrl(backend.webAppUrl),

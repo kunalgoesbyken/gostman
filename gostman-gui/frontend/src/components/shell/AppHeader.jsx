@@ -1,5 +1,5 @@
 import { memo, useRef, useState } from "react"
-import { ArrowLeft, CircleHelp, Compass, Download, Hand, Import, Info, Keyboard, Route, PanelLeft, Search, Newspaper, Settings } from "lucide-react"
+import { ArrowLeft, ArrowLeftRight, CircleHelp, Compass, Download, Hand, Info, Keyboard, Route, PanelLeft, Search, Newspaper, Settings } from "lucide-react"
 import { Button, ICON_ONLY_BELOW_LG, ICON_ONLY_BELOW_XL, IconButton } from "../ui/button"
 import { EnvironmentSwitcher } from "../variables/EnvironmentSwitcher"
 import { StorageMenu } from "../sidebar/StorageMenu"
@@ -18,7 +18,7 @@ import { ABOUT_TEXT } from "../../lib/aboutText"
 import { FEATURES_TEXT } from "../../lib/features/featuresText"
 import { SHORTCUT_TEXT } from "../../lib/shell/shortcutText"
 import { WELCOME_TEXT } from "../../lib/features/welcomeText"
-import { IMPORT_TEXT } from "../../lib/data/importText"
+import { TRANSFER_TEXT } from "../../lib/data/importText"
 import { hintWithShortcut } from "../../lib/shell/shortcuts"
 import { useShortcutLabel } from "../../hooks/useShortcuts"
 import { useWindowFrame } from "../../hooks/useWindowFrame"
@@ -71,7 +71,7 @@ export const AppHeader = memo(function AppHeader({ storage, windowFrame, onImpor
   const isBasic = useIsBasicInterface()
 
   return (
-    <header className="relative flex h-12 shrink-0 select-none items-center gap-3 border-b border-border bg-background px-3 max-sm:gap-2" style={drawsTitleBar ? DRAG : undefined} onDoubleClick={drawsTitleBar ? toggleMaximiseOnDragRegion : undefined}>
+    <header className="relative flex h-12 shrink-0 select-none items-center gap-3 border-b border-border bg-background px-3 max-sm:gap-1 max-sm:px-2" style={drawsTitleBar ? DRAG : undefined} onDoubleClick={drawsTitleBar ? toggleMaximiseOnDragRegion : undefined}>
       <IconButton label={hintWithShortcut(SIDEBAR_TEXT.toggle, sidebarShortcut)} icon={PanelLeft} mirrored size="icon" aria-expanded={isSidebarOpen} onClick={onToggleSidebar} style={drawsTitleBar ? NO_DRAG : undefined} />
       {onBack && <IconButton label={APP_TEXT.backToLanding} icon={ArrowLeft} mirrored size="icon" onClick={onBack} className="max-sm:hidden" />}
 
@@ -88,7 +88,7 @@ export const AppHeader = memo(function AppHeader({ storage, windowFrame, onImpor
         <StorageMenu storage={storage} />
       </div>
 
-      <div className="ms-auto flex min-w-0 items-center gap-3 max-sm:gap-2" style={drawsTitleBar ? NO_DRAG : undefined}>
+      <div className="ms-auto flex min-w-0 items-center gap-3 max-sm:gap-1 max-sm:overflow-x-auto max-sm:scrollbar-none" style={drawsTitleBar ? NO_DRAG : undefined}>
         <Button variant="ghost" onClick={onOpenCommands} className="hidden lg:inline-flex">
           <Search />
           {COMMAND_TEXT.heading}
@@ -107,8 +107,8 @@ export const AppHeader = memo(function AppHeader({ storage, windowFrame, onImpor
           </Button>
         )}
         <Button variant="outline" onClick={onImport} className={cn("max-sm:hidden", ICON_ONLY_BELOW_LG)}>
-          <Import />
-          <span className="max-lg:sr-only">{IMPORT_TEXT.importButton}</span>
+          <ArrowLeftRight />
+          <span className="max-lg:sr-only">{TRANSFER_TEXT.headerButton}</span>
         </Button>
       </div>
       {drawsTitleBar && <WindowControls />}

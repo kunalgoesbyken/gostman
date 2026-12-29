@@ -10,7 +10,6 @@
     "bruno": "Bruno 集合",
     "postman": "Postman 文件",
     "openapi": "OpenAPI 规范",
-    "gostman": "Gostman 导出文件",
     "http": ".http 文件",
     "hoppscotch": "Hoppscotch 集合",
     "thunder": "Thunder Client 集合",
@@ -23,7 +22,6 @@
     "chooseFiles": "选择文件",
     "importButton": "导入",
     "chooseFolder": "选择文件夹",
-    "dropHint": "将文件、文件夹或 .zip 拖放到这里，或在下方粘贴内容。支持 Insomnia、HAR、WSDL、Bruno、Postman、OpenAPI 和 Swagger、.http 文件（REST Client、JetBrains HTTP Client）、Gostman 导出文件和分享链接。",
     "formatLabel": "格式",
     "pastePlaceholder": "粘贴集合、规范、抓包文件或分享链接",
     "pasteLabel": "要导入的内容",
@@ -61,7 +59,6 @@
     "changedHeading": "针对 {{tool}} 所做的更改",
     "formats": {
       "gostman": {
-        "label": "Gostman",
         "description": "完整备份：请求、文件夹、所有环境、全局变量和集合变量，不含机密值"
       },
       "postman": {
@@ -135,7 +132,8 @@
     "global_other": "{{count}} 个全局环境",
     "variable_other": "{{count}} 个集合变量",
     "holding": "{{collections}}，含 {{inside}}",
-    "settingsFor": "{{owners}}的设置"
+    "settingsFor": "{{owners}}的{{kinds}}",
+    "settings": "设置"
   },
   "importResult": {
     "quoted": "“{{name}}”",

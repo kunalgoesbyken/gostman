@@ -1,4 +1,4 @@
-import { ChevronRight, Compass, FolderOpen, FolderPlus, Import, Terminal, X } from "lucide-react"
+import { ChevronRight, Compass, FolderOpen, FolderPlus, Terminal, Upload, X } from "lucide-react"
 import { GettingStartedChecklist, useOnboardingProgress } from "./GettingStarted"
 import { Button } from "../ui/button"
 import { DisclosureSummary } from "../ui/disclosure"
@@ -51,7 +51,7 @@ function OtherWays({ actions }) {
     <Section title={TEXT.otherTitle}>
       <ul className="-mx-2 flex flex-col gap-0.5">
         <ActionRow icon={Compass} title={TEXT.exploreTitle} hint={FEATURES_TEXT.exploreHint(shownFeatures().length)} onClick={() => openExplore()} />
-        <ActionRow icon={Import} title={TEXT.importTitle} hint={TEXT.importHint} onClick={actions.openImport} />
+        <ActionRow icon={Upload} title={TEXT.importTitle} hint={TEXT.importHint} onClick={actions.openImport} />
         {actions.storage && (
           <ActionRow icon={FolderOpen} title={TEXT.folderTitle} hint={TEXT.folderHint} onClick={actions.storage.openFolder} />
         )}

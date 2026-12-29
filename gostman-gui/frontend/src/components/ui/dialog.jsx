@@ -264,8 +264,8 @@ export function DialogHeader({ onClose, divider = true, children }) {
   )
 }
 
-export function DialogTitle({ children }) {
-  return <h2 className="truncate text-sm font-semibold max-sm:basis-full" title={children}>{children}</h2>
+export function DialogTitle({ children, className }) {
+  return <h2 className={cn("truncate text-sm font-semibold max-sm:basis-full", className)} title={children}>{children}</h2>
 }
 
 export function DialogNote({ icon: Icon, className, children }) {

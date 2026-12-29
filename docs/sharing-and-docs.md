@@ -8,7 +8,7 @@ The **Share** tab of the import dialog encrypts a request, a folder or the whole
 - A link carries up to 32 KB; larger selections go as a file.
 - A secret scan runs on the selection. When it finds credentials, no link or file is made until you choose **Share anyway**.
 
-Open it with the **Import** button in the header and the **Share** tab, with the **Share collection** command in the command palette, or by right-clicking a folder or a request and choosing **Share folder** or **Share request**, which selects it for you. The tab has these settings:
+Open it with the **Import / Export** button in the header and the **Share** tab, with the **Share collection** command in the command palette, or by right-clicking a folder or a request and choosing **Share folder** or **Share request**, which selects it for you. The tab has these settings:
 
 | Setting | What it does |
 | --- | --- |

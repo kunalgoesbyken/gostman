@@ -6,7 +6,6 @@
     "newMonitor": "Neuer Monitor",
     "list": "Monitore",
     "emptyTitle": "Noch keine Monitore",
-    "emptyDescription": "Ein Monitor führt einen Ordner oder Ablauf nach Zeitplan aus und bewahrt die Ergebnisse auf.",
     "emptyAction": "Monitor erstellen",
     "desktopNote": "Monitore laufen, solange Gostman geöffnet ist. Die Ergebnisse bleiben auf diesem Computer.",
     "webNote": "Monitore laufen nur, solange dieser Browser-Tab geöffnet ist. Die Ergebnisse bleiben in diesem Browser.",

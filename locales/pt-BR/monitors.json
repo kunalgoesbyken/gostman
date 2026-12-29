@@ -6,7 +6,6 @@
     "newMonitor": "Novo monitor",
     "list": "Monitores",
     "emptyTitle": "Nenhum monitor ainda",
-    "emptyDescription": "Um monitor executa uma pasta ou um fluxo em intervalos e guarda os resultados.",
     "emptyAction": "Criar um monitor",
     "desktopNote": "Os monitores são executados enquanto o Gostman está aberto. Os resultados ficam neste computador.",
     "webNote": "Os monitores são executados somente enquanto esta aba do navegador está aberta. Os resultados ficam neste navegador.",

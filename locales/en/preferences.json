@@ -95,6 +95,16 @@
     "fontsDenied": "The installed fonts could not be read.",
     "shortcuts": "Keyboard shortcuts",
     "reset": "Reset to defaults",
+    "groups": {
+      "sending": "Sending",
+      "saving": "Saving",
+      "history": "History",
+      "notes": "Notes"
+    },
+    "historyGroupHint": "How much of what you send Gostman remembers. When a limit is reached, the oldest entries go first.",
+    "resetTitle": "Reset all preferences?",
+    "resetMessage": "Everything in Preferences goes back to its default: interface mode, density and layout, theme and colours, fonts and text size, editor, request timeout, history and its view, saved responses, closing tabs, auto-save, inherited variables, language, your name on notes, the sidebar tabs and your place in the tour. Your keyboard shortcuts and label colours are kept.",
+    "resetConfirm": "Reset preferences",
     "close": "Done",
     "statusLabel": "Preferences",
     "commandDescription": "Theme, colours, fonts, text size, editor, layout and defaults",
@@ -108,6 +118,7 @@
       }
     },
     "theme": {
+      "customColours": "Custom and method colours",
       "palette": "Palette",
       "paletteHint": "Each palette has a light and a dark version. Your own colours are applied on top.",
       "palettes": {

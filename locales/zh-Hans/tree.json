@@ -56,7 +56,9 @@
     "folderCount_other": "{{count}} 个文件夹",
     "deleteManyFailed": "无法删除所选项目",
     "moreTags": "+{{count}}",
-    "more": "更多"
+    "more": "更多",
+    "undone": "已撤销",
+    "redo": "重做"
   },
   "label": {
     "folderTitle": "颜色和标签：{{name}}",

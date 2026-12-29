@@ -6,7 +6,6 @@
     "newMonitor": "Nowy monitor",
     "list": "Monitory",
     "emptyTitle": "Brak monitorów",
-    "emptyDescription": "Monitor uruchamia folder lub przepływ według harmonogramu i zachowuje wyniki.",
     "emptyAction": "Utwórz monitor",
     "desktopNote": "Monitory działają, gdy Gostman jest otwarty. Wyniki są przechowywane na tym komputerze.",
     "webNote": "Monitory działają tylko wtedy, gdy ta karta przeglądarki jest otwarta. Wyniki są przechowywane w tej przeglądarce.",

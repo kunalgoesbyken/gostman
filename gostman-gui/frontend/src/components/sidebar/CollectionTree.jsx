@@ -9,7 +9,7 @@ import { EmptyRow, TreeRow } from "./TreeRow"
 import { LabelDialog } from "../request/LabelDialog"
 import { SearchField } from "./SearchField"
 import { useAppStore } from "../../store/appStore"
-import { isCollectionRoot } from "../../lib/variables/environmentScope"
+import { isCollectionFolder, isCollectionRoot } from "../../lib/variables/environmentScope"
 import { inlineStart, isRtl } from "../../lib/shell/direction"
 import { usePointerDrag } from "../../hooks/usePointerDrag"
 import { useStableCallback } from "../../hooks/useStableCallback"
@@ -390,6 +390,7 @@ export const CollectionTree = memo(function CollectionTree({ folders, requests, 
       entries: selectedEntries, clearSelection, selectRow,
       isLinked: Boolean(folder) && Boolean(specLinks[folder.id]),
       isCollection: Boolean(folder) && isCollectionRoot(folders, folder.id, workspacePath),
+      canExport: Boolean(folder) && isCollectionFolder(folders, folder.id),
       checksContract: Boolean(folder) && checksContract(specLinks[folder.id]),
       syncsSpec: Boolean(folder) && syncsSpec(specLinks[folder.id]),
       watchesSpec: Boolean(folder) && watchesSpec(specLinks[folder.id]),

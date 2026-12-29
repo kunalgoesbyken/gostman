@@ -35,13 +35,13 @@ export function WhatsNewDialog({ onClose }) {
   const seenVersion = useAppStore((s) => s.seenVersion)
   const openExplore = useAppStore((s) => s.openExplore)
   const canTry = useFeatureAccess((s) => s.canTry)
-  const open = useFeatureAccess((s) => s.open)
+  const tryIt = useFeatureAccess((s) => s.tryIt)
   const unseen = releasesBetween(seenVersion, APP_VERSION)
   const releases = unseen.length > 0 ? unseen : [latestRelease()]
 
   const tryFeature = (id) => {
     onClose()
-    open(id)
+    tryIt(id)
   }
   const exploreAll = () => {
     onClose()

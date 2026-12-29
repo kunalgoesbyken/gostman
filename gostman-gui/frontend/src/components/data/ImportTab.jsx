@@ -3,7 +3,7 @@ import { FileText, FolderOpen, Upload } from "lucide-react"
 import { BrandIcon } from "../ui/brandIcon"
 import { Button } from "../ui/button"
 import { Field } from "../ui/field"
-import { Input } from "../ui/input"
+import { DisclosureSummary } from "../ui/disclosure"
 import { Select } from "../ui/select"
 import { Textarea } from "../ui/textarea"
 import { ShareOpener } from "./ShareOpener"
@@ -113,49 +113,25 @@ function ImportFailure({ error, openUrl, onOpenRequest }) {
   )
 }
 
-function AddressRow({ address, onChange, onLoad, onPickFile }) {
-  const submit = (event) => {
-    event.preventDefault()
-    onLoad()
-  }
-  return (
-    <form onSubmit={submit} className="flex shrink-0 items-center gap-2">
-      <Input
-        type="text"
-        inputMode="url"
-        dir="ltr"
-        value={address}
-        onChange={(event) => onChange(event.target.value)}
-        placeholder={SPEC_TEXT.importAddressPlaceholder}
-        aria-label={SPEC_TEXT.importAddressLabel}
-        spellCheck={false}
-      />
-      <Button type="submit" variant="outline" size="sm" disabled={address.trim() === ""}>{SPEC_TEXT.load}</Button>
-      {onPickFile && (
-        <Button variant="outline" size="sm" onClick={onPickFile}>
-          <FileText />
-          {SPEC_TEXT.chooseSpecFile}
-        </Button>
-      )}
-    </form>
-  )
-}
-
 function FormatRow({ format, onFormat, showStatic, skipStatic, onSkipStatic }) {
+  const [isOpen, setIsOpen] = useState(false)
   return (
-    <Field label={IMPORT_TEXT.formatLabel} grouped>
-      <div className="flex min-w-0 flex-col gap-1.5">
-        <Select value={format} onChange={(event) => onFormat(event.target.value)} aria-label={IMPORT_TEXT.formatLabel}>
-          {IMPORT_FORMATS.map((option) => <option key={option.value} value={option.value} icon={<BrandIcon brand={option.value} fallback={FileText} />}>{option.label}</option>)}
-        </Select>
-        {showStatic && (
-          <label className="flex items-center gap-2 text-xs text-muted-foreground">
-            <input type="checkbox" checked={skipStatic} onChange={(event) => onSkipStatic(event.target.checked)} />
-            {IMPORT_TEXT.skipStatic}
-          </label>
-        )}
-      </div>
-    </Field>
+    <details open={isOpen || showStatic} onToggle={(event) => setIsOpen(event.currentTarget.open)} className="group shrink-0">
+      <DisclosureSummary className="py-1 text-xs font-medium text-muted-foreground">{format === AUTO_FORMAT ? IMPORT_TEXT.options : IMPORT_TEXT.optionsWith(IMPORT_FORMATS.find((option) => option.value === format).label)}</DisclosureSummary>
+      <Field label={IMPORT_TEXT.formatLabel} grouped>
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <Select value={format} onChange={(event) => onFormat(event.target.value)} aria-label={IMPORT_TEXT.formatLabel}>
+            {IMPORT_FORMATS.map((option) => <option key={option.value} value={option.value} icon={<BrandIcon brand={option.value} fallback={FileText} />}>{option.label}</option>)}
+          </Select>
+          {showStatic && (
+            <label className="flex items-center gap-2 text-xs text-muted-foreground">
+              <input type="checkbox" checked={skipStatic} onChange={(event) => onSkipStatic(event.target.checked)} />
+              {IMPORT_TEXT.skipStatic}
+            </label>
+          )}
+        </div>
+      </Field>
+    </details>
   )
 }
 
@@ -163,7 +139,6 @@ export function ImportTab({ openapi, importer, onPickSpecFile, onImport, onImpor
   const [text, setText] = useState("")
   const [fileName, setFileName] = useState("")
   const [files, setFiles] = useState([])
-  const [address, setAddress] = useState("")
   const [remote, setRemote] = useState(null)
   const [fileFailure, setFileFailure] = useState(null)
   const [format, setFormat] = useState(AUTO_FORMAT)
@@ -176,18 +151,17 @@ export function ImportTab({ openapi, importer, onPickSpecFile, onImport, onImpor
   const source = useMemo(() => {
     if (remote) return { remote }
     if (files.length > 0) return { files }
-    if (sharedReference === null && text.trim() !== "") return { text, name: fileName || IMPORT_TEXT.pastedName, delay: bareAddress(text, format) ? ADDRESS_DELAY_MS : undefined }
+    if (sharedReference === null && text.trim() !== "") return { text, name: fileName || IMPORT_TEXT.pastedName, delay: bareAddress(text) ? ADDRESS_DELAY_MS : undefined }
     return null
-  }, [remote, files, sharedReference, text, fileName, format])
+  }, [remote, files, sharedReference, text, fileName])
 
   const options = useMemo(() => ({ format, skipStatic }), [format, skipStatic])
 
   const readSource = useCallback(async (input, chosen) => {
     const importOptions = { skipStatic: chosen.skipStatic }
-    if (input.remote?.url) return readAddress({ openapi, importer }, input.remote.url, chosen.format, importOptions)
     if (input.remote) return openapi.read(input.remote)
     if (input.files) return importer.read(input.files, chosen.format, importOptions)
-    const address = bareAddress(input.text, chosen.format)
+    const address = bareAddress(input.text)
     if (address) return readAddress({ openapi, importer }, address, chosen.format, importOptions)
     const mayUseSpec = chosen.format === AUTO_FORMAT || chosen.format === SPEC_FORMAT
     if (mayUseSpec && mayBeSpec(input.text)) return openapi.read({ text: input.text })
@@ -211,11 +185,6 @@ export function ImportTab({ openapi, importer, onPickSpecFile, onImport, onImpor
   const updateText = (next) => {
     reset()
     setText(next)
-  }
-
-  const loadAddress = () => {
-    updateText("")
-    setRemote({ url: address.trim() })
   }
 
   const pickSpecFile = async () => {
@@ -295,6 +264,12 @@ export function ImportTab({ openapi, importer, onPickSpecFile, onImport, onImpor
             <FolderOpen />
             {IMPORT_TEXT.chooseFolder}
           </Button>
+          {onPickSpecFile && (
+            <Button variant="outline" size="sm" title={SPEC_TEXT.syncNote} onClick={pickSpecFile}>
+              <FileText />
+              {SPEC_TEXT.chooseSpecFile}
+            </Button>
+          )}
         </div>
         <p className="min-w-0 flex-1 text-xs text-muted-foreground [overflow-wrap:anywhere]">
           {files.length > 0 ? IMPORT_TEXT.filesSelected(files.length) : fileName || IMPORT_TEXT.dropHint}
@@ -306,7 +281,6 @@ export function ImportTab({ openapi, importer, onPickSpecFile, onImport, onImpor
 
       {!fromFiles && (
         <>
-          <AddressRow address={address} onChange={setAddress} onLoad={loadAddress} onPickFile={onPickSpecFile ? pickSpecFile : null} />
           <Textarea
             value={text}
             onChange={(event) => updateText(event.target.value)}

@@ -1,8 +1,9 @@
-import { Download, Trash2 } from "lucide-react"
+import { Download, Trash2, Undo2 } from "lucide-react"
 import { Button } from "../ui/button"
 import { BackupsGroup } from "./BackupsGroup"
 import { PreferenceRow } from "./PreferenceRows"
 import { DATA_TEXT as TEXT } from "../../lib/dataText"
+import { TRASH_TEXT } from "../../lib/tree/trashText"
 import { isDesktopShell } from "../../lib/shell/windowControls"
 import { useAppStore } from "../../store/appStore"
 
@@ -24,6 +25,12 @@ export function DataSection({ onCommand, backups }) {
           note={folderPath ? TEXT.folderBackupsNote : ""}
         />
       )}
+      <PreferenceRow label={TRASH_TEXT.title} hint={TRASH_TEXT.commandDescription}>
+        <Button variant="outline" onClick={() => onCommand("recentlyDeleted")}>
+          <Undo2 />
+          {TEXT.trashAction}
+        </Button>
+      </PreferenceRow>
       <PreferenceRow label={TEXT.exportLabel} hint={TEXT.exportHint}>
         <Button variant="outline" onClick={() => onCommand("export")}>
           <Download />

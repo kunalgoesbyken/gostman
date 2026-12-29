@@ -47,6 +47,7 @@
     "exportAction": "Export data…",
     "deleteLabel": "Delete",
     "deleteHint": "Shows what is deleted and what is kept, then asks you to confirm.",
+    "trashAction": "Open Recently deleted",
     "deleteAction": "Delete all data…",
     "commandTitle": "Delete all data",
     "commandDescription": "See what is deleted and what is kept, then confirm",

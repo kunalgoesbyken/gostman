@@ -4,7 +4,7 @@ import { ownedVariableCount, scopedFolderNames, scopedImport } from '../variable
 import { describeCounts } from '../data/importCounts'
 import { ACTIVE_IMPORT_TEXT, IMPORT_RESULT_TEXT, IMPORT_TEXT, REIMPORT_TEXT, fileReadsParts } from '../data/importText'
 import { readBaselines, withBaselines, writeBaselines } from '../data/importBaseline'
-import { appliedPlan, baselinesOf, planReimport, splitCollectionLevel, withoutMatched } from '../data/importMatch'
+import { appliedPlan, baselineOwnersOf, baselinesOf, planReimport, splitCollectionLevel, withoutMatched } from '../data/importMatch'
 import { newHostsOf, outcomeShifts, reachOf } from '../data/importReach'
 import { isRequestDirty } from '../request/requestChanges'
 import { requestAfterPast } from '../response/pastRequest'
@@ -111,15 +111,61 @@ export function createImportActions(ctx) {
     return { summary: TEXT.imported(describeCounts(merged)), notes: [...scopedNote(data), ...notesIn(data.remarks), ...warnings], hasWarnings: warnings.length > 0, first: requests[0], isEmpty: requests.length + folders.length === 0 }
   }
 
-  const present = ({ summary, notes, hasWarnings, first }) => {
-    if (notes.length === 0 && first) {
-      store().showNotice(summary, null, { label: TEXT.openFirstRequest, run: () => store().openRequestTab(first) })
-      return
+  const dirtyFlowIds = () => new Set(store().tabs.filter((tab) => isFlowTab(tab) && isFlowDirty(tab.flowDraft, store().flows.find((flow) => flow.id === tab.flowId))).map((tab) => tab.flowId))
+
+  const dirty = () => ({ requests: dirtyRequestIds(), flows: dirtyFlowIds() })
+
+  const reversible = (changes, moveBaselines) => {
+    let applied = changes
+    let reverted = []
+    const undo = async () => {
+      const result = await moveChanges(ctx, applied, true, dirty())
+      reverted = [...reverted, ...result.moved]
+      applied = applied.filter((change) => !result.moved.includes(change))
+      moveBaselines(result.moved, true)
+      return result.kept > 0 ? REIMPORT_TEXT.undoKept(result.kept) : null
     }
-    store().showAlert(TEXT.importComplete, [summary, ...notes].join('\n'), DIALOG_TEXT.ok, hasWarnings ? 'warning' : 'success')
+    const redo = async () => {
+      const result = await moveChanges(ctx, reverted, false, dirty())
+      applied = [...applied, ...result.moved]
+      reverted = reverted.filter((change) => !result.moved.includes(change))
+      moveBaselines(result.moved, false)
+    }
+    return { undo, redo }
   }
 
-  const dirtyFlowIds = () => new Set(store().tabs.filter((tab) => isFlowTab(tab) && isFlowDirty(tab.flowDraft, store().flows.find((flow) => flow.id === tab.flowId))).map((tab) => tab.flowId))
+  const ownersByRequest = (entries) => {
+    const owners = new Map()
+    for (const entry of entries) owners.set(entry.requestId, [...(owners.get(entry.requestId) ?? []), entry])
+    return owners
+  }
+
+  const baselineMover = (owners, redone = {}) => (moved, toBefore) => {
+    const all = toBefore ? readBaselines() : withBaselines(readBaselines(), redone)
+    const groups = new Map()
+    for (const change of moved.filter((item) => item.kind === 'request')) {
+      for (const { collection, key, before, after } of owners.get(change.id) ?? []) {
+        if (!groups.has(collection)) groups.set(collection, { ...all[collection] })
+        const hash = toBefore ? before : after
+        if (hash === undefined) delete groups.get(collection)[key]
+        else groups.get(collection)[key] = hash
+      }
+    }
+    writeBaselines({ ...all, ...Object.fromEntries(groups) }, store().folders)
+  }
+
+  const present = ({ summary, notes, hasWarnings, first }, step) => {
+    ctx.tree.record({ message: summary, ...step })
+    if (hasWarnings) {
+      store().showAlert(TEXT.importComplete, [summary, ...notes].join('\n'), DIALOG_TEXT.ok, 'warning')
+      return
+    }
+    if (notes.length > 0) {
+      store().showNotice(summary, ctx.tree.undo, { label: TEXT.importDetails, run: () => store().showAlert(TEXT.importComplete, [summary, ...notes].join('\n'), DIALOG_TEXT.ok, 'success') })
+      return
+    }
+    if (first) store().showNotice(summary, ctx.tree.undo, { label: TEXT.openFirstRequest, run: () => store().openRequestTab(first) })
+  }
 
   const updateCollections = async (plans, collection, remainder) => {
     const hasHeld = plans.some(REIMPORT_TEXT.hasHeld) || collection.isHeld
@@ -135,13 +181,7 @@ export function createImportActions(ctx) {
     const written = [...chosen.flatMap((plan) => plan.replacements.map(({ next }) => next)), ...chosen.flatMap((plan) => plan.additions)]
     const groupBaselines = baselinesOf(rest)
     const baselines = withBaselines(withBaselines(readBaselines(), Object.fromEntries(chosen.map((plan) => [plan.candidate, plan.baseline]))), groupBaselines)
-    const owners = new Map()
-    for (const plan of chosen) {
-      for (const { key, requestId } of plan.owners) {
-        const entry = { collection: plan.candidate, key, before: earlier[plan.candidate]?.[key], after: plan.baseline[key] }
-        owners.set(requestId, [...(owners.get(requestId) ?? []), entry])
-      }
-    }
+    const owners = ownersByRequest(chosen.flatMap((plan) => plan.owners.map(({ key, requestId }) => ({ requestId, collection: plan.candidate, key, before: earlier[plan.candidate]?.[key], after: plan.baseline[key] }))))
 
     store().addFolders(created)
     store().patchFolders(patches.map(({ id, patch }) => ({ id, ...patch })))
@@ -150,36 +190,7 @@ export function createImportActions(ctx) {
     await backend.saveFolders(store().folders)
     writeBaselines(baselines, store().folders)
 
-    let applied = changesBetween(before, snapshotOf(store()))
-    let reverted = []
-    const moveBaselines = (moved, toBefore) => {
-      const all = toBefore ? readBaselines() : withBaselines(readBaselines(), groupBaselines)
-      const groups = new Map()
-      for (const change of moved.filter((item) => item.kind === 'request')) {
-        for (const { collection: owner, key, before: earlierHash, after: laterHash } of owners.get(change.id) ?? []) {
-          if (!groups.has(owner)) groups.set(owner, { ...all[owner] })
-          const hash = toBefore ? earlierHash : laterHash
-          if (hash === undefined) delete groups.get(owner)[key]
-          else groups.get(owner)[key] = hash
-        }
-      }
-      writeBaselines({ ...all, ...Object.fromEntries(groups) }, store().folders)
-    }
-    const dirty = () => ({ requests: dirtyRequestIds(), flows: dirtyFlowIds() })
-
-    const undo = async () => {
-      const result = await moveChanges(ctx, applied, true, dirty())
-      reverted = [...reverted, ...result.moved]
-      applied = applied.filter((change) => !result.moved.includes(change))
-      moveBaselines(result.moved, true)
-      return result.kept > 0 ? REIMPORT_TEXT.undoKept(result.kept) : null
-    }
-    const redo = async () => {
-      const result = await moveChanges(ctx, reverted, false, dirty())
-      applied = [...applied, ...result.moved]
-      reverted = reverted.filter((change) => !result.moved.includes(change))
-      moveBaselines(result.moved, false)
-    }
+    const { undo, redo } = reversible(changesBetween(before, snapshotOf(store())), baselineMover(owners, groupBaselines))
 
     const message = [REIMPORT_TEXT.done(chosen, includeHeld), ...(added.isEmpty ? [] : [added.summary])].join(' ')
     ctx.tree.record({ message, undo, redo })
@@ -215,8 +226,13 @@ export function createImportActions(ctx) {
       if (answer === ANSWER_CANCEL) return false
       if (answer === ANSWER_UPDATE) return updateCollections(plans, collection, remainder)
     }
-    present(await addData(data))
-    writeBaselines(withBaselines(readBaselines(), baselinesOf(data)), store().folders)
+    const earlierBaselines = readBaselines()
+    const importedBaselines = withBaselines(earlierBaselines, baselinesOf(data))
+    const owners = ownersByRequest(baselineOwnersOf(data).map((owner) => ({ ...owner, before: earlierBaselines[owner.collection]?.[owner.key] })))
+    const before = snapshotOf(store())
+    const added = await addData(data)
+    writeBaselines(importedBaselines, store().folders)
+    present(added, reversible(changesBetween(before, snapshotOf(store())), baselineMover(owners)))
     return true
   })
 

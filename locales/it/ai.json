@@ -35,7 +35,6 @@
     "cutOff": "La risposta è stata troncata perché ha raggiunto il limite di lunghezza. Riprova con meno contenuto, oppure scegli un modello che scriva risposte più brevi.",
     "connected": "Connesso",
     "cancelled": "Annullato",
-    "tooLarge": "Il testo è di {{size}}; il limite è {{limit}}. Incolla una parte più piccola, oppure importa il documento OpenAPI o Swagger completo con Importa nell'intestazione.",
     "searchLimited": "La tua raccolta contiene {{total}} richieste. Vengono inviate solo le prime {{sent}}, quindi quelle successive non possono essere trovate.",
     "tasks": {
       "request": {

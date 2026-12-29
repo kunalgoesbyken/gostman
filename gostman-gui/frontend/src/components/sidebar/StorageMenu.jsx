@@ -1,11 +1,15 @@
-import { Suspense, useCallback, useEffect, useRef } from "react"
-import { AlertTriangle, ChevronDown, Folder, HardDrive, ShieldAlert } from "lucide-react"
+import { Suspense, useCallback, useEffect, useRef, useState } from "react"
+import { AlertTriangle, ChevronDown, Download, Folder, HardDrive, MonitorDown, ShieldAlert } from "lucide-react"
 import { Button, ICON_ONLY_BELOW_MD } from "../ui/button"
+import { ContextMenu } from "../ui/ContextMenu"
 import { DialogPending } from "../ui/dialog"
 import { WorkspaceMenu } from "./WorkspaceMenu"
 import { useShortcutLabel } from "../../hooks/useShortcuts"
 import { hintWithShortcut } from "../../lib/shell/shortcuts"
 import { APP_TEXT } from "../../lib/appText"
+import { openLink } from "../../lib/about"
+import { EXPORT_TAB } from "../../lib/data/transferTabs"
+import { RELEASES_URL } from "../../lib/siteLinks"
 import { WORKSPACE_TEXT as TEXT } from "../../lib/storage/workspaceText"
 import { useAppStore } from "../../store/appStore"
 import { useGitStore } from "../../lib/git/gitSession"
@@ -41,12 +45,27 @@ function useGitState(git, path) {
 }
 
 function BrowserStorage() {
-  const showAlert = useAppStore((s) => s.showAlert)
+  const openImportDialog = useAppStore((s) => s.openImportDialog)
+  const [anchor, setAnchor] = useState(null)
+  const buttonRef = useRef(null)
+  const toggle = () => {
+    const rect = buttonRef.current.getBoundingClientRect()
+    setAnchor(anchor ? null : { x: rect.left, y: rect.bottom })
+  }
+  const items = [
+    { id: "backup", label: TEXT.browserBackup, icon: Download, onSelect: () => openImportDialog(EXPORT_TAB) },
+    { id: "desktop", label: TEXT.browserDesktop, icon: MonitorDown, onSelect: () => openLink(RELEASES_URL) },
+    { id: "browser-note", note: true, label: TEXT.browserHint },
+  ]
   return (
-    <Button variant="ghost" title={TEXT.browserHint} onClick={() => showAlert(TEXT.browserLabel, TEXT.browserHint)} className={cn(BUTTON_CLASS, ICON_ONLY_BELOW_MD)}>
-      <HardDrive />
-      <span className="truncate max-md:sr-only">{TEXT.browserLabel}</span>
-    </Button>
+    <>
+      <Button ref={buttonRef} variant="ghost" aria-haspopup="menu" aria-expanded={Boolean(anchor)} title={TEXT.browserHint} onClick={toggle} className={cn(BUTTON_CLASS, ICON_ONLY_BELOW_MD)}>
+        <HardDrive />
+        <span className="truncate max-md:sr-only">{TEXT.browserLabel}</span>
+        <ChevronDown />
+      </Button>
+      {anchor && <ContextMenu position={anchor} title={TEXT.browserLabel} items={items} onClose={() => setAnchor(null)} />}
+    </>
   )
 }
 
