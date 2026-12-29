@@ -90,7 +90,7 @@
     "progressUnchecked": "{{count}} returned 4xx or 5xx without checks",
     "progressExtract_one": "{{count}} extract found nothing",
     "progressExtract_other": "{{count}} extracts found nothing",
-    "socketSkipped": "WebSocket requests are not part of a run.",
+    "socketSkipped": "WebSocket and MQTT requests are not part of a run.",
     "coverageTitle": "OpenAPI coverage",
     "coverageOperations": "{{covered}} of {{total}} operations ({{percent}}%)",
     "coverageResponses": "{{covered}} of {{total}} documented responses ({{percent}}%)",

@@ -19,11 +19,11 @@
     "restore": "Ripristina",
     "restored": "{{name}} ripristinato.",
     "deleteForever": "Elimina definitivamente",
-    "emptyBin": "Svuota cestino",
-    "emptyBinTitle": "Svuotare il cestino?",
-    "emptyBinMessage": "Tutto ciò che è nel cestino viene eliminato definitivamente.",
-    "emptyBinConfirm": "Svuota cestino",
-    "readFailed": "Impossibile leggere il cestino: {{detail}}",
+    "emptyBin": "Elimina tutto definitivamente",
+    "emptyBinTitle": "Eliminare tutto in Eliminati di recente?",
+    "emptyBinMessage": "Tutto ciò che è in Eliminati di recente viene eliminato definitivamente.",
+    "emptyBinConfirm": "Elimina tutto definitivamente",
+    "readFailed": "Impossibile leggere Eliminati di recente: {{detail}}",
     "restoreFailed": "Impossibile ripristinare l'elemento: {{detail}}",
     "unnamed": "Senza nome"
   }

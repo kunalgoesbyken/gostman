@@ -19,7 +19,7 @@
     "abortMerge": "Przerwij scalanie",
     "notInstalled": "Git nie jest zainstalowany",
     "noFolder": "Git działa na obszarach roboczych w folderach",
-    "noFolderHint": "Najpierw otwórz kolekcję lub zapisz ją w folderze albo sklonuj repozytorium z menu miejsca przechowywania w nagłówku.",
+    "noFolderHint": "Najpierw otwórz kolekcję lub zapisz ją w folderze albo sklonuj repozytorium z menu obszaru roboczego w nagłówku.",
     "cannotUseFolder": "Git nie może użyć tego folderu",
     "noRepository": "Ten folder nie jest repozytorium Git",
     "noRepositoryHint": "Zainicjalizuj repozytorium, aby śledzić zmiany, zatwierdzać i synchronizować kolekcję.",

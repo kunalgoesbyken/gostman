@@ -6,7 +6,7 @@
     "browserHint": "La colección se guarda en este navegador. Conservarla como archivos en una carpeta requiere la app de escritorio.",
     "restrictedHint": "Los scripts, los ajustes de OAuth 2.0, los comandos MCP locales y las lecturas de archivos de esta carpeta están desactivados hasta que confíes en ella",
     "trusted": "Ahora confías en esta carpeta. Sus scripts, ajustes de OAuth 2.0, comandos MCP locales y lecturas de archivos están activados.",
-    "restrictedOpened": "Aún no confías en esta carpeta. Sus scripts, ajustes de OAuth 2.0, comandos MCP locales y lecturas de archivos siguen desactivados hasta que elijas Confiar en esta carpeta en el menú de la carpeta.",
+    "restrictedOpened": "Aún no confías en esta carpeta. Sus scripts, ajustes de OAuth 2.0, comandos MCP locales y lecturas de archivos siguen desactivados hasta que elijas Confiar en esta carpeta en el menú de espacios de trabajo.",
     "switcherLabel": "Cambiar de espacio de trabajo",
     "switcherCommand": "Cambiar de espacio de trabajo",
     "switcherDescription": "Elige otra carpeta, fijada o reciente",

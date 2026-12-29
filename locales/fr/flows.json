@@ -54,7 +54,7 @@
   },
   "flowEngine": {
     "noSteps": "Le flux n’a aucune étape. Ajoutez-en une pour l’exécuter.",
-    "unknownKind": "« {{kind}} » n’est pas un type d’étape. Utilisez request, set, if, forEach, delay ou end.",
+    "unknownKind": "« {{kind}} » n’est pas un type d’étape. Utilisez request, set, if, switch, forEach, repeat, parallel, flow, delay ou end.",
     "noRequest": "Choisissez la requête enregistrée que cette étape envoie.",
     "missingRequest": "Aucune requête enregistrée ne correspond à « {{reference}} ». Choisissez-la de nouveau.",
     "unknownTarget": "{{field}} « {{target}} », qui n’est pas une étape de ce flux.",

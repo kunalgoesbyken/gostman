@@ -1,7 +1,7 @@
 {
   "privacy": {
     "telemetryLabel": "遥测",
-    "telemetryHint": "Gostman 没有遥测、统计分析或崩溃报告。它只会连接你发送请求的主机，以及你自己设置的服务。",
+    "telemetryHint": "Gostman 没有遥测、统计分析或崩溃报告。它只会连接你发送请求的主机、你自己设置的服务，以及（在桌面应用中）每天一次连接 GitHub 检查新版本。你可以在“更新”中关闭此检查。",
     "docsLink": "Gostman 会连接什么",
     "relayLabel": "请求发送方式",
     "relayHint": "托管的中继无法访问 localhost 或私有地址。本地中继从这台电脑发送请求，中间没有任何第三方。",

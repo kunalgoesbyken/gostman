@@ -14,7 +14,7 @@
     "importComplete": "Import terminé",
     "imported": "Importé : {{counts}}.",
     "skippedCollectionVariables": "Les variables de collection ont été ignorées car les variables de collection existantes ne sont pas du JSON valide.",
-    "skippedEnvironment": "L’environnement « {{name}} » a été ignoré car ses variables ne sont pas du JSON valide.",
+    "skippedEnvironment": "L’environnement « {{name}} » a été ignoré car ses variables, ou celles déjà dans l’application, ne sont pas du JSON valide. Corrigez-les, puis importez de nouveau.",
     "saveFileFailed": "Impossible d’enregistrer le fichier",
     "newFolder": "Nouveau dossier",
     "newSubfolder": "Nouveau sous-dossier",

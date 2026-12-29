@@ -79,7 +79,7 @@
     "progressPassed": "Reușite: {{count}}",
     "progressFailed": "Eșuate: {{count}}",
     "progressSkipped": "Omise: {{count}}",
-    "socketSkipped": "Cererile WebSocket nu fac parte dintr-o rulare.",
+    "socketSkipped": "Cererile WebSocket și MQTT nu fac parte dintr-o rulare.",
     "coverageTitle": "Acoperire OpenAPI",
     "coverageOperations": "{{covered}} din {{total}} operații ({{percent}}%)",
     "coverageResponses": "{{covered}} din {{total}} răspunsuri documentate ({{percent}}%)",

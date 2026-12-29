@@ -11,8 +11,8 @@
     "goToLine": "Aller à la ligne {{line}}",
     "noBody": "Aucun corps",
     "noBodyDescription": "Cette requête est envoyée sans corps.",
-    "natsSocket": "Une requête NATS envoie le corps au sujet indiqué dans l’adresse et affiche la première réponse. Ajoutez ?mode=publish pour envoyer sans attendre de réponse, ou ?mode=subscribe pour attendre le premier message sur le sujet. Placez un jeton ou user:password avant l’hôte. Seule l’application de bureau les envoie.",
-    "rawSocket": "Les requêtes TCP et UDP envoient le corps sous forme d’octets : le texte tel qu’il est écrit, ou des chiffres hexadécimaux comme 48 65 6c 6c 6f. La réponse est lue jusqu’à ce que le serveur ferme la connexion ou que le délai d’expiration soit dépassé ; UDP attend un seul datagramme. Seule l’application de bureau les envoie.",
+    "natsSocket": "Une requête NATS envoie le corps au sujet indiqué dans l’adresse et affiche la première réponse. Ajoutez ?mode=publish pour envoyer sans attendre de réponse, ou ?mode=subscribe pour attendre le premier message sur le sujet. Placez un jeton ou user:password avant l’hôte. L’application de bureau les envoie depuis un dossier approuvé, et la ligne de commande les envoie avec --allow-sockets. L’application web ne les envoie pas.",
+    "rawSocket": "Les requêtes TCP et UDP envoient le corps sous forme d’octets : le texte tel qu’il est écrit, ou des chiffres hexadécimaux comme 48 65 6c 6c 6f. La réponse est lue jusqu’à ce que le serveur ferme la connexion ou que le délai d’expiration soit dépassé ; UDP attend un seul datagramme. L’application de bureau les envoie depuis un dossier approuvé, et la ligne de commande les envoie avec --allow-sockets. L’application web ne les envoie pas.",
     "multipartOnGet": "Les requêtes GET portent rarement un corps, et de nombreux serveurs l’ignorent. Passez la méthode à POST ou PUT si le contenu doit être envoyé.",
     "replacedByGraphQL": "La méthode est GRAPHQL : le corps est construit à partir de l’onglet GraphQL et celui-ci n’est pas envoyé.",
     "encoder": {

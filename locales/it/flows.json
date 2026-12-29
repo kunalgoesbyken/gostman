@@ -54,7 +54,7 @@
   },
   "flowEngine": {
     "noSteps": "Il flusso non ha passaggi. Aggiungine uno per eseguirlo.",
-    "unknownKind": "\"{{kind}}\" non è un tipo di passaggio. Usa request, set, if, forEach, delay o end.",
+    "unknownKind": "\"{{kind}}\" non è un tipo di passaggio. Usa request, set, if, switch, forEach, repeat, parallel, flow, delay o end.",
     "noRequest": "Scegli la richiesta salvata che questo passaggio invia.",
     "missingRequest": "Nessuna richiesta salvata corrisponde a \"{{reference}}\". Sceglila di nuovo.",
     "unknownTarget": "{{field}} \"{{target}}\", che non è un passaggio di questo flusso.",

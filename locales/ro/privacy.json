@@ -1,7 +1,7 @@
 {
   "privacy": {
     "telemetryLabel": "Telemetrie",
-    "telemetryHint": "Gostman nu are telemetrie, analiză de utilizare sau raportare a erorilor. Contactează doar gazdele către care trimiteți cereri și serviciile pe care le configurați singuri.",
+    "telemetryHint": "Gostman nu are telemetrie, analiză de utilizare sau raportare a erorilor. Contactează doar gazdele către care trimiteți cereri, serviciile pe care le configurați singuri și, în aplicația desktop, GitHub o dată pe zi pentru a căuta o versiune nouă. Puteți dezactiva această verificare la Actualizări.",
     "docsLink": "La ce se conectează Gostman",
     "relayLabel": "Trimitere cereri prin",
     "relayHint": "Releul găzduit nu poate ajunge la localhost sau la adrese private. Un releu local trimite cererile de pe acest computer, fără nimeni la mijloc.",

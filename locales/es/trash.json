@@ -19,11 +19,11 @@
     "restore": "Restaurar",
     "restored": "Se restauró {{name}}.",
     "deleteForever": "Eliminar definitivamente",
-    "emptyBin": "Vaciar papelera",
-    "emptyBinTitle": "¿Vaciar la papelera?",
-    "emptyBinMessage": "Todo lo que hay en la papelera se elimina definitivamente.",
-    "emptyBinConfirm": "Vaciar papelera",
-    "readFailed": "No se pudo leer la papelera: {{detail}}",
+    "emptyBin": "Eliminar todo definitivamente",
+    "emptyBinTitle": "¿Eliminar todo en Eliminados recientemente?",
+    "emptyBinMessage": "Todo lo que hay en Eliminados recientemente se elimina definitivamente.",
+    "emptyBinConfirm": "Eliminar todo definitivamente",
+    "readFailed": "No se pudo leer Eliminados recientemente: {{detail}}",
     "restoreFailed": "No se pudo restaurar el elemento: {{detail}}",
     "unnamed": "Sin nombre"
   }

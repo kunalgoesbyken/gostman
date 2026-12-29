@@ -17,11 +17,11 @@
     "restore": "Wiederherstellen",
     "restored": "{{name}} wiederhergestellt.",
     "deleteForever": "Endgültig löschen",
-    "emptyBin": "Papierkorb leeren",
-    "emptyBinTitle": "Papierkorb leeren?",
-    "emptyBinMessage": "Alles im Papierkorb wird endgültig gelöscht.",
-    "emptyBinConfirm": "Papierkorb leeren",
-    "readFailed": "Der Papierkorb konnte nicht gelesen werden: {{detail}}",
+    "emptyBin": "Alle endgültig löschen",
+    "emptyBinTitle": "Alles in „Zuletzt gelöscht“ löschen?",
+    "emptyBinMessage": "Alles in „Zuletzt gelöscht“ wird endgültig gelöscht.",
+    "emptyBinConfirm": "Alle endgültig löschen",
+    "readFailed": "„Zuletzt gelöscht“ konnte nicht gelesen werden: {{detail}}",
     "restoreFailed": "Das Element konnte nicht wiederhergestellt werden: {{detail}}",
     "unnamed": "Unbenannt"
   }

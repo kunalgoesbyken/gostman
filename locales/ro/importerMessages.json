@@ -1,6 +1,6 @@
 {
   "openapiResponseKeys": "Aceste chei de răspuns nu sunt un cod de stare (trei cifre, 1XX până la 5XX sau default) și au fost omise: {{names}}.",
-  "scripts": "Scripturile au fost păstrate în {{names}}. Citiți-le înainte de a le rula.",
+  "scripts": "Există scripturi în {{names}}. Citiți-le înainte de a le rula.",
   "foreignCalls": "Scripturile din {{names}} apelează încă funcții pm.*, bru.* sau insomnia.* pe care Gostman nu le poate traduce. Rescrieți-le înainte de rulare.",
   "oauth": "Setările OAuth 2 au fost importate pentru {{names}} fără tokenuri. Autorizați din nou înainte de trimitere.",
   "authDropped": "Tipul de autentificare al {{names}} nu este acceptat și a fost omis.",

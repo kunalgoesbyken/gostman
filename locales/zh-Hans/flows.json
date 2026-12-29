@@ -54,7 +54,7 @@
   },
   "flowEngine": {
     "noSteps": "此流程没有步骤。请添加一个再运行。",
-    "unknownKind": "“{{kind}}”不是步骤类型。请使用 request、set、if、forEach、delay 或 end。",
+    "unknownKind": "“{{kind}}”不是步骤类型。请使用 request、set、if、switch、forEach、repeat、parallel、flow、delay 或 end。",
     "noRequest": "请选择此步骤要发送的已保存请求。",
     "missingRequest": "没有与“{{reference}}”匹配的已保存请求。请重新选择。",
     "unknownTarget": "{{field}}“{{target}}”，但它不是此流程中的步骤。",

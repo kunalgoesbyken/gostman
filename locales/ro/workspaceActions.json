@@ -14,7 +14,7 @@
     "importComplete": "Import finalizat",
     "imported": "Importat: {{counts}}.",
     "skippedCollectionVariables": "Variabilele colecției au fost omise deoarece variabilele existente ale colecției nu sunt JSON valid.",
-    "skippedEnvironment": "Mediul „{{name}}” a fost omis deoarece variabilele sale nu sunt JSON valid.",
+    "skippedEnvironment": "Mediul „{{name}}” a fost omis deoarece variabilele sale, sau cele deja din aplicație, nu sunt JSON valid. Corectați-le, apoi importați din nou.",
     "saveFileFailed": "Fișierul nu a putut fi salvat",
     "newFolder": "Dosar nou",
     "newSubfolder": "Subdosar nou",

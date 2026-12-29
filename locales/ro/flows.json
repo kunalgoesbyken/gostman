@@ -54,7 +54,7 @@
   },
   "flowEngine": {
     "noSteps": "Fluxul nu are pași. Adăugați unul pentru a-l rula.",
-    "unknownKind": "„{{kind}}” nu este un tip de pas. Folosiți request, set, if, forEach, delay sau end.",
+    "unknownKind": "„{{kind}}” nu este un tip de pas. Folosiți request, set, if, switch, forEach, repeat, parallel, flow, delay sau end.",
     "noRequest": "Alegeți cererea salvată pe care o trimite acest pas.",
     "missingRequest": "Nicio cerere salvată nu corespunde cu „{{reference}}”. Alegeți-o din nou.",
     "unknownTarget": "{{field}} „{{target}}”, care nu este un pas al acestui flux.",

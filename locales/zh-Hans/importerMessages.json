@@ -1,6 +1,6 @@
 {
   "openapiResponseKeys": "这些响应键不是状态码（三位数字、1XX 至 5XX 或 default），已被略去：{{names}}。",
-  "scripts": "{{names}} 中的脚本已保留。运行前请先阅读。",
+  "scripts": "{{names}} 中有脚本。运行前请先阅读。",
   "foreignCalls": "{{names}} 中的脚本仍在调用 Gostman 无法转换的 pm.*、bru.* 或 insomnia.* 函数。运行前请重写它们。",
   "oauth": "已导入 {{names}} 的 OAuth 2 设置，但不含令牌。发送前请重新授权。",
   "authDropped": "不支持 {{names}} 的认证类型，已排除。",

@@ -35,7 +35,7 @@
     "cutOff": "La réponse a été coupée car elle a atteint la limite de longueur. Réessayez avec moins de contenu ou choisissez un modèle qui répond plus brièvement.",
     "connected": "Connecté",
     "cancelled": "Annulé",
-    "tooLarge": "Le texte fait {{size}} ; la limite est de {{limit}}. Collez une partie plus petite. Un document OpenAPI ou Swagger complet, quelle que soit sa taille, peut être importé avec Importer des données.",
+    "tooLarge": "Le texte fait {{size}} ; la limite est de {{limit}}. Collez une partie plus petite, ou importez le document OpenAPI ou Swagger complet avec Importer dans l’en-tête.",
     "searchLimited": "Votre collection contient {{total}} requêtes. Seules les {{sent}} premières sont envoyées : les requêtes suivantes ne peuvent donc pas être trouvées.",
     "tasks": {
       "request": {
@@ -167,9 +167,9 @@
     },
     "settings": {
       "offNote": "L’IA est désactivée. Aucun bouton, commande ni raccourci d’IA n’est affiché, et rien n’est envoyé à un fournisseur d’IA.",
-      "onNote": "L’IA est activée. Les boutons et commandes d’IA sont affichés, et rien n’est envoyé tant que vous ne lancez pas une action d’IA.",
+      "onNote": "L’IA est activée. Les boutons et commandes d’IA sont affichés, et rien n’est envoyé tant que vous ne lancez pas une action d’IA ou n’activez pas les suggestions de code ci-dessous.",
       "needsSetup": "L’IA est activée. Avant de pouvoir lancer une action d’IA, choisissez un modèle et enregistrez une clé d’API si le fournisseur en exige une.",
-      "previewNote": "Chaque action affiche un aperçu exact de ce qui sera envoyé avant que quoi que ce soit ne quitte votre machine, sauf si vous avez choisi « Ne plus demander » pour cette action.",
+      "previewNote": "Chaque action affiche un aperçu exact de ce qui sera envoyé avant que quoi que ce soit ne quitte votre machine, sauf si vous avez choisi « Ne plus demander » pour cette action. Les suggestions de code pendant la saisie sont envoyées sans aperçu.",
       "consent": "Je comprends que, lorsque je lance une action d’IA, les détails de la requête ou de la réponse affichés dans l’aperçu sont envoyés à {{host}}, et que la facturation relève de ma relation avec le fournisseur.",
       "enable": "Activer les fonctions d’IA",
       "enableAfterConsent": "Activer les fonctions d’IA (cochez d’abord la ligne ci-dessus)",

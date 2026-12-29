@@ -54,7 +54,7 @@
   },
   "flowEngine": {
     "noSteps": "The flow has no steps. Add one to run it.",
-    "unknownKind": "\"{{kind}}\" is not a kind of step. Use request, set, if, switch, forEach, repeat, flow, delay or end.",
+    "unknownKind": "\"{{kind}}\" is not a kind of step. Use request, set, if, switch, forEach, repeat, parallel, flow, delay or end.",
     "noRequest": "Choose the saved request this step sends.",
     "missingRequest": "No saved request matches \"{{reference}}\". Choose it again.",
     "unknownTarget": "{{field}} \"{{target}}\", which is not a step of this flow.",

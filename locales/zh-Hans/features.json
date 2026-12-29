@@ -227,7 +227,7 @@
     },
     "history": {
       "title": "历史记录",
-      "blurb": "你发送的每个请求都会连同响应状态一起保留，方便再次打开。",
+      "blurb": "你发送的请求会连同响应状态一起保留，方便再次打开。达到偏好设置中的上限后，最早的记录会被移除。",
       "synonyms": "history recent sent previous 历史记录 最近 已发送"
     },
     "toolTray": {

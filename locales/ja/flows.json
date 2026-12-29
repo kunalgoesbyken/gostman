@@ -54,7 +54,7 @@
   },
   "flowEngine": {
     "noSteps": "フローにステップがありません。実行するには追加してください。",
-    "unknownKind": "「{{kind}}」はステップの種類ではありません。request、set、if、forEach、delay、endのいずれかを使用してください。",
+    "unknownKind": "「{{kind}}」はステップの種類ではありません。request、set、if、switch、forEach、repeat、parallel、flow、delay、endのいずれかを使用してください。",
     "noRequest": "このステップが送信する保存済みリクエストを選択してください。",
     "missingRequest": "「{{reference}}」に一致する保存済みリクエストがありません。選択し直してください。",
     "unknownTarget": "{{field}}「{{target}}」は、このフローのステップではありません。",

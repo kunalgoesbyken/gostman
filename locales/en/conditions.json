@@ -21,7 +21,7 @@
     "speed": "{{value}} kbit/s",
     "offlineSummary": "Every request fails at once with a simulated offline error.",
     "scopeNote": "Slows down, drops or cuts off every request below, in the engine rather than in the app. A request or inner folder can set its own, and a run can override it. Applies to HTTP, GraphQL, server-sent events, gRPC and MCP; WebSocket, Socket.IO, raw sockets and the hosted proxy are not covered.",
-    "runLabel": "Network",
+    "runLabel": "Network simulation",
     "marker": "Simulated: {{preset}}",
     "markerTitle": "Network simulation was on: {{summary}}. It added {{added}} to this response.",
     "markerFailedTitle": "Network simulation was on: {{summary}}.",

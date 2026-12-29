@@ -17,7 +17,7 @@
     "inForm": "Show in the Variables view",
     "showInherited": "Show inherited variables",
     "inheritedTitle": "Inherited",
-    "inheritedHint": "Read only. These come from scopes above this request. A variable with the same name above wins here.",
+    "inheritedHint": "Read only. These come from other scopes, such as global, collection, folder, environment or session. A variable with the same name on this request replaces them, except a session value, which replaces the request's.",
     "inheritedNone": "No variables are inherited.",
     "hiddenValue": "Hidden",
     "typeNote": "A typed variable reaches scripts as that type. Inside a URL, header or body it is still written as text.",

@@ -1,7 +1,7 @@
 {
   "scan": {
     "title": "Nach Secrets suchen",
-    "intro": "Sucht nach bekannten Token-Formaten, zufällig wirkenden Werten in Feldern für Zugangsdaten und in die Auth-Einstellungen eingetippten Passwörtern. Werte, die als {{example}} geschrieben sind, sind unbedenklich. Außer der Prüfung selbst verlässt nichts dieses Fenster, und von einem Wert werden nie mehr als ein paar Zeichen angezeigt.",
+    "intro": "Sucht nach bekannten Token-Formaten, zufällig wirkenden Werten in Feldern für Zugangsdaten und in die Auth-Einstellungen eingetippten Passwörtern. Werte, die als {{example}} geschrieben sind, sind unbedenklich. In der Desktop-App läuft die Prüfung auf diesem Computer. In der Web-App wird die Sammlung für die Prüfung an den Server gesendet. Von einem Wert werden nie mehr als ein paar Zeichen angezeigt.",
     "includeExamples": "Gespeicherte Beispielantworten einbeziehen",
     "scanning": "Suche läuft",
     "clean": "Keine Secrets gefunden",

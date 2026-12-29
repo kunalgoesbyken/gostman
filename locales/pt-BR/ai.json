@@ -35,7 +35,7 @@
     "cutOff": "A resposta foi cortada por ter atingido o limite de tamanho. Tente novamente com menos conteúdo ou escolha um modelo que escreva respostas mais curtas.",
     "connected": "Conectado",
     "cancelled": "Cancelado",
-    "tooLarge": "O texto tem {{size}}; o limite é {{limit}}. Cole uma parte menor. Um documento OpenAPI ou Swagger completo, de qualquer tamanho, pode ser importado com Importar dados.",
+    "tooLarge": "O texto tem {{size}}; o limite é {{limit}}. Cole uma parte menor ou importe o documento OpenAPI ou Swagger completo com Importar, no cabeçalho.",
     "searchLimited": "Sua coleção tem {{total}} requisições. Apenas as primeiras {{sent}} são enviadas, então as requisições seguintes não podem ser encontradas.",
     "tasks": {
       "request": {
@@ -167,9 +167,9 @@
     },
     "settings": {
       "offNote": "A IA está desativada. Nenhum botão, comando ou atalho de IA é exibido e nada é enviado a um provedor de IA.",
-      "onNote": "A IA está ativada. Botões e comandos de IA são exibidos, e nada é enviado até você executar uma ação de IA.",
+      "onNote": "A IA está ativada. Botões e comandos de IA são exibidos, e nada é enviado até você executar uma ação de IA ou ativar as sugestões de código abaixo.",
       "needsSetup": "A IA está ativada. Antes de executar uma ação de IA, escolha um modelo e salve uma chave de API, se o provedor exigir.",
-      "previewNote": "Cada ação mostra uma pré-visualização do que exatamente será enviado antes de qualquer coisa sair da sua máquina, a menos que você tenha escolhido \"Não perguntar novamente\" para essa ação.",
+      "previewNote": "Cada ação mostra uma pré-visualização do que exatamente será enviado antes de qualquer coisa sair da sua máquina, a menos que você tenha escolhido \"Não perguntar novamente\" para essa ação. As sugestões de código enquanto você digita são enviadas sem pré-visualização.",
       "consent": "Entendo que, ao executar uma ação de IA, os detalhes da requisição ou resposta pré-visualizados são enviados para {{host}}, e que a cobrança é entre mim e o provedor.",
       "enable": "Ativar recursos de IA",
       "enableAfterConsent": "Ativar recursos de IA (marque a linha acima primeiro)",

@@ -4,6 +4,6 @@
     "tooManyRows_other": "A data file can have at most {{count}} rows.",
     "empty": "The data file has no rows.",
     "notArray": "A JSON data file must be an array of objects, one object per iteration.",
-    "unreadable": "The data file cannot be read."
+    "unreadable": "The spreadsheet cannot be read. Check that it is a valid .xlsx file with at least one sheet, or save it as CSV and try again."
   }
 }

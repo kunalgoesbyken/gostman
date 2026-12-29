@@ -79,7 +79,7 @@
     "urlSchemeMqtt": "Gostman sends MQTT over WebSocket. Use ws:// or wss:// and the broker's WebSocket port",
     "urlSchemeTypo": "the address starts with \"{{typed}}\", which is missing a colon; write {{fixed}}",
     "urlInvalidSpace": "\"{{url}}\" is not a valid URL because the host has a space in it",
-    "rawSocketsUnavailable": "raw TCP, UDP and NATS requests are only sent by the desktop app"
+    "rawSocketsUnavailable": "raw TCP, UDP and NATS requests are sent only by the desktop app in a folder you trust, or by the command line with --allow-sockets"
   },
   "files": {
     "unavailable": "{{example}} reads files only in the desktop app, or in gostman run, send and load with --allow-files",
@@ -192,7 +192,7 @@
     "notGrpc": "this address answered with {{type}}, not gRPC. Check the address and port, or change the gRPC transport in Settings if the server speaks gRPC-Web or Connect"
   },
   "mcp": {
-    "commandsOff": "local MCP servers run only in the desktop app",
+    "commandsOff": "local MCP servers run only in the desktop app, in a folder you trust",
     "encodeFailed": "the message cannot be encoded: {{detail}}"
   },
   "aws": {
@@ -242,7 +242,7 @@
     "context": "Windows could not start Negotiate for {{spn}}. {{detail}}"
   },
   "sockets": {
-    "untrusted": "this folder is not trusted, so it cannot open a raw TCP connection; trust the folder first",
+    "untrusted": "raw TCP connections are off here, so this request cannot connect; in the desktop app, trust the folder, and in the command line, add --allow-sockets",
     "badAddress": "\"{{address}}\" is not a broker address, write it as mqtt://host:1883 or mqtts://host:8883"
   }
 }

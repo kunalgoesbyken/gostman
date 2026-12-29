@@ -101,7 +101,7 @@
     "unchanged_many": "{{count}} de sin cambios",
     "unchanged_other": "{{count}} sin cambios",
     "sourceMissing": "Esta colección no tiene guardada la dirección de ninguna especificación.",
-    "keepEditsNote": "Las operaciones que editaste están desmarcadas. Marcar una sustituye tus ediciones de su URL, parámetros, variables de ruta, cuerpo y autenticación."
+    "keepEditsNote": "Las operaciones que editaste están desmarcadas. Marcar una sustituye tus ediciones de su nombre, descripción, método, URL, encabezados, parámetros, variables de ruta, cuerpo y autenticación."
   },
   "specAlerts": {
     "syncTitle": "Error al sincronizar la especificación",

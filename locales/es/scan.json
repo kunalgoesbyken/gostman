@@ -1,7 +1,7 @@
 {
   "scan": {
     "title": "Buscar secretos",
-    "intro": "Busca formatos de token conocidos, valores de aspecto aleatorio en campos de credenciales y contraseñas escritas en los ajustes de autenticación. Los valores escritos como {{example}} no suponen problema. Nada sale de esta ventana salvo la propia comprobación, y solo se muestran unos pocos caracteres de cada valor.",
+    "intro": "Busca formatos de token conocidos, valores de aspecto aleatorio en campos de credenciales y contraseñas escritas en los ajustes de autenticación. Los valores escritos como {{example}} no suponen problema. En la app de escritorio la comprobación se hace en este equipo. En la app web, la colección se envía al servidor para la comprobación. Solo se muestran unos pocos caracteres de cada valor.",
     "includeExamples": "Incluir respuestas de ejemplo guardadas",
     "scanning": "Analizando",
     "clean": "No se encontraron secretos",

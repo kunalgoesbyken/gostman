@@ -1,6 +1,6 @@
 {
   "openapiResponseKeys": "Queste chiavi di risposta non sono un codice di stato (tre cifre, da 1XX a 5XX o default) e sono state escluse: {{names}}.",
-  "scripts": "Gli script sono stati conservati in {{names}}. Leggili prima di eseguirli.",
+  "scripts": "Ci sono script in {{names}}. Leggili prima di eseguirli.",
   "foreignCalls": "Gli script in {{names}} chiamano ancora funzioni pm.*, bru.* o insomnia.* che Gostman non può tradurre. Riscrivili prima di eseguirli.",
   "oauth": "Le impostazioni OAuth 2 sono state importate per {{names}} senza token. Autorizza di nuovo prima di inviare.",
   "authDropped": "Il tipo di autenticazione di {{names}} non è supportato ed è stato escluso.",

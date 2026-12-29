@@ -17,7 +17,7 @@
     "abortMerge": "Merge abbrechen",
     "notInstalled": "Git ist nicht installiert",
     "noFolder": "Git arbeitet mit Ordner-Arbeitsbereichen",
-    "noFolderHint": "Öffnen Sie die Sammlung zuerst in einem Ordner oder speichern Sie sie dort, oder klonen Sie ein Repository, über das Speichermenü in der Kopfzeile.",
+    "noFolderHint": "Öffnen Sie die Sammlung zuerst in einem Ordner oder speichern Sie sie dort, oder klonen Sie ein Repository, über das Arbeitsbereich-Menü in der Kopfzeile.",
     "cannotUseFolder": "Git kann diesen Ordner nicht verwenden",
     "noRepository": "Dieser Ordner ist kein Git-Repository",
     "noRepositoryHint": "Initialisieren Sie eines, um Änderungen zu verfolgen, zu committen und Ihre Sammlung zu synchronisieren.",

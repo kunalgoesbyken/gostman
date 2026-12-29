@@ -19,11 +19,11 @@
     "restore": "Restaurer",
     "restored": "{{name}} restauré.",
     "deleteForever": "Supprimer définitivement",
-    "emptyBin": "Vider la corbeille",
-    "emptyBinTitle": "Vider la corbeille ?",
-    "emptyBinMessage": "Tout le contenu de la corbeille est supprimé définitivement.",
-    "emptyBinConfirm": "Vider la corbeille",
-    "readFailed": "La corbeille n’a pas pu être lue : {{detail}}",
+    "emptyBin": "Tout supprimer définitivement",
+    "emptyBinTitle": "Tout supprimer dans Supprimés récemment ?",
+    "emptyBinMessage": "Tout ce qui se trouve dans Supprimés récemment est supprimé définitivement.",
+    "emptyBinConfirm": "Tout supprimer définitivement",
+    "readFailed": "La section Supprimés récemment n’a pas pu être lue : {{detail}}",
     "restoreFailed": "L’élément n’a pas pu être restauré : {{detail}}",
     "unnamed": "Sans nom"
   }

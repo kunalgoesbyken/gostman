@@ -233,7 +233,7 @@
     },
     "history": {
       "title": "Historia",
-      "blurb": "Każde wysłane żądanie jest zachowywane wraz ze statusem odpowiedzi, więc można je ponownie otworzyć.",
+      "blurb": "Każde wysłane żądanie jest zachowywane wraz ze statusem odpowiedzi, więc można je ponownie otworzyć. Najstarsze są usuwane po osiągnięciu limitu ustawionego w Preferencjach.",
       "synonyms": "historia ostatnie wysłane poprzednie history recent sent previous"
     },
     "toolTray": {

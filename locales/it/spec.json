@@ -101,7 +101,7 @@
     "unchanged_many": "{{count}} di invariate",
     "unchanged_other": "{{count}} invariate",
     "sourceMissing": "Questa raccolta non ha un indirizzo della specifica salvato.",
-    "keepEditsNote": "Le operazioni che hai modificato sono deselezionate. Selezionarne una sostituisce le tue modifiche a URL, parametri, variabili di percorso, corpo e autenticazione."
+    "keepEditsNote": "Le operazioni che hai modificato sono deselezionate. Selezionarne una sostituisce le tue modifiche a nome, descrizione, metodo, URL, header, parametri, variabili di percorso, corpo e autenticazione."
   },
   "specAlerts": {
     "syncTitle": "Sincronizzazione della specifica non riuscita",

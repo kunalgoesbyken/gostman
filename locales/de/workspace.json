@@ -6,7 +6,7 @@
     "browserHint": "Die Sammlung wird in diesem Browser gespeichert. Sie als Dateien in einem Ordner zu halten, braucht die Desktop-App.",
     "restrictedHint": "Skripte, OAuth-2.0-Einstellungen, lokale MCP-Befehle und Dateizugriffe in diesem Ordner sind aus, bis Sie ihm vertrauen",
     "trusted": "Diesem Ordner wird jetzt vertraut. Seine Skripte, OAuth-2.0-Einstellungen, lokalen MCP-Befehle und Dateizugriffe sind an.",
-    "restrictedOpened": "Diesem Ordner wird noch nicht vertraut. Seine Skripte, OAuth-2.0-Einstellungen, lokalen MCP-Befehle und Dateizugriffe bleiben aus, bis Sie im Ordnermenü „Diesem Ordner vertrauen“ wählen.",
+    "restrictedOpened": "Diesem Ordner wird noch nicht vertraut. Seine Skripte, OAuth-2.0-Einstellungen, lokalen MCP-Befehle und Dateizugriffe bleiben aus, bis Sie im Arbeitsbereich-Menü „Diesem Ordner vertrauen“ wählen.",
     "switcherLabel": "Arbeitsbereich wechseln",
     "switcherCommand": "Arbeitsbereich wechseln",
     "switcherDescription": "Einen anderen Ordner wählen, angeheftet oder zuletzt verwendet",

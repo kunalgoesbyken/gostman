@@ -54,7 +54,7 @@
   },
   "flowEngine": {
     "noSteps": "O fluxo não tem etapas. Adicione uma para executá-lo.",
-    "unknownKind": "\"{{kind}}\" não é um tipo de etapa. Use request, set, if, forEach, delay ou end.",
+    "unknownKind": "\"{{kind}}\" não é um tipo de etapa. Use request, set, if, switch, forEach, repeat, parallel, flow, delay ou end.",
     "noRequest": "Escolha a requisição salva que esta etapa envia.",
     "missingRequest": "Nenhuma requisição salva corresponde a \"{{reference}}\". Escolha-a novamente.",
     "unknownTarget": "{{field}} \"{{target}}\", que não é uma etapa deste fluxo.",

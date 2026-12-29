@@ -54,7 +54,7 @@
   },
   "flowEngine": {
     "noSteps": "Przepływ nie ma kroków. Dodaj jeden, aby go uruchomić.",
-    "unknownKind": "„{{kind}}” nie jest rodzajem kroku. Użyj request, set, if, forEach, delay lub end.",
+    "unknownKind": "„{{kind}}” nie jest rodzajem kroku. Użyj request, set, if, switch, forEach, repeat, parallel, flow, delay lub end.",
     "noRequest": "Wybierz zapisane żądanie, które wysyła ten krok.",
     "missingRequest": "Żadne zapisane żądanie nie pasuje do „{{reference}}”. Wybierz je ponownie.",
     "unknownTarget": "{{field}}: „{{target}}” nie jest krokiem tego przepływu.",

@@ -54,7 +54,7 @@
   },
   "flowEngine": {
     "noSteps": "Der Ablauf hat keine Schritte. Fügen Sie einen hinzu, um ihn auszuführen.",
-    "unknownKind": "„{{kind}}“ ist keine Schrittart. Verwenden Sie request, set, if, forEach, delay oder end.",
+    "unknownKind": "„{{kind}}“ ist keine Schrittart. Verwenden Sie request, set, if, switch, forEach, repeat, parallel, flow, delay oder end.",
     "noRequest": "Wählen Sie die gespeicherte Anfrage, die dieser Schritt sendet.",
     "missingRequest": "Keine gespeicherte Anfrage passt zu „{{reference}}“. Wählen Sie sie erneut.",
     "unknownTarget": "{{field}} „{{target}}“, das kein Schritt dieses Ablaufs ist.",

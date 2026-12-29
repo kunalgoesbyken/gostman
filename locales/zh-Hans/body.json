@@ -11,8 +11,8 @@
     "goToLine": "转到第 {{line}} 行",
     "noBody": "无请求体",
     "noBodyDescription": "此请求不带请求体发送。",
-    "natsSocket": "NATS 请求会将请求体发送到地址中的主题，并显示第一条回复。添加 ?mode=publish 可发送而不等待回复，添加 ?mode=subscribe 可等待该主题上的第一条消息。将令牌或 user:password 放在主机之前。只有桌面应用会发送这类请求。",
-    "rawSocket": "TCP 和 UDP 请求以字节形式发送请求体：文本按原样发送，或使用十六进制数字，例如 48 65 6c 6c 6f。回复会一直读取，直到服务器关闭连接或超过超时时间；UDP 等待一个数据报。只有桌面应用会发送这类请求。",
+    "natsSocket": "NATS 请求会将请求体发送到地址中的主题，并显示第一条回复。添加 ?mode=publish 可发送而不等待回复，添加 ?mode=subscribe 可等待该主题上的第一条消息。将令牌或 user:password 放在主机之前。桌面应用会从受信任的文件夹发送这类请求，命令行需使用 --allow-sockets 发送。网页应用不会发送。",
+    "rawSocket": "TCP 和 UDP 请求以字节形式发送请求体：文本按原样发送，或使用十六进制数字，例如 48 65 6c 6c 6f。回复会一直读取，直到服务器关闭连接或超过超时时间；UDP 等待一个数据报。桌面应用会从受信任的文件夹发送这类请求，命令行需使用 --allow-sockets 发送。网页应用不会发送。",
     "multipartOnGet": "GET 请求很少带请求体，许多服务器会忽略它。如需上传，请把方法改为 POST 或 PUT。",
     "replacedByGraphQL": "方法为 GRAPHQL，因此请求体由 GraphQL 标签页生成，此处的内容不会发送。",
     "encoder": {
