@@ -1,0 +1,59 @@
+name: Bug report
+description: Something in Gostman does not work the way it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report this.
+
+        **Do not paste tokens, passwords or full `Authorization` headers.** Replace each secret with a placeholder such as `{{token}}`. Anything you post here is public.
+
+        A security problem does not belong in an issue. Use the Security tab instead.
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where does it happen?
+      options:
+        - Desktop app
+        - Web app (gostman.com)
+        - "`gostman` command line"
+        - "`gostman tui` (terminal UI)"
+        - VS Code extension
+        - "`gostman mcp` (MCP server)"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Run `gostman version`, or choose **About Gostman** in the command palette of the app. For the web app, write "web".
+      placeholder: The number you see there
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      description: And the browser, if it happens in the web app.
+      placeholder: Windows 11, macOS 15, Ubuntu 24.04 ...
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: What you did, in order. The request you sent helps, with secrets replaced by `{{name}}`.
+      placeholder: |
+        1. Open ...
+        2. Send ...
+        3. See ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened instead?
+      description: Error messages and screenshots are welcome.

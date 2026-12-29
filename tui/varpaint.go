@@ -6,6 +6,7 @@ import (
 
 	"github.com/charmbracelet/lipgloss"
 	"github.com/kunalgoesbyken/gostman/engine"
+	"github.com/kunalgoesbyken/gostman/engine/fallback"
 	"github.com/kunalgoesbyken/gostman/runner"
 )
 
@@ -60,7 +61,7 @@ func (s variableSet) defined(name string) bool {
 		return s[asked]
 	}
 	inner := engine.UnencodedName(name)
-	return s[inner] || engine.IsDynamicVariable(inner)
+	return s[inner] || engine.IsDynamicVariable(inner) || fallback.Has(inner)
 }
 
 func (s variableSet) style(token string) lipgloss.Style {

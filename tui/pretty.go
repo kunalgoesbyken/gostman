@@ -51,6 +51,17 @@ func wrapRows(rows []string, width int) []string {
 	return wrapped
 }
 
+func wordRows(rows []string, width int) []string {
+	if width <= 0 {
+		return nil
+	}
+	wrapped := make([]string, 0, len(rows))
+	for _, row := range rows {
+		wrapped = append(wrapped, strings.Split(ansi.Wrap(row, width, ""), "\n")...)
+	}
+	return wrapped
+}
+
 func scrolled(offset int, key string, page, total int) int {
 	last := max(0, total-page)
 	switch key {

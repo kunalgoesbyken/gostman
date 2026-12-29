@@ -6,6 +6,8 @@
     "notDefined_other": "These variables are not defined:",
     "requiredEmpty_one": "This variable is required but has no value:",
     "requiredEmpty_other": "These variables are required but have no value:",
+    "emptySecrets_one": "This secret variable has no value on this computer, so it was sent empty:",
+    "emptySecrets_other": "These secret variables have no value on this computer, so they were sent empty:",
     "openEnvironments": "Open Environments",
     "extractedBy": "{{reference}} is set by an extract rule on \"{{request}}\", so send that request first.",
     "extractedByOnly": "It is set by an extract rule on \"{{request}}\", so send that request first.",

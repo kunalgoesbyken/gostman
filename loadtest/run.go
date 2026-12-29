@@ -11,8 +11,6 @@ import (
 	"github.com/kunalgoesbyken/gostman/wait"
 )
 
-const ResponseBytesReadLimit = 4 << 20
-
 type Plan struct {
 	Config  Config
 	Request engine.Request
@@ -37,9 +35,6 @@ func Run(ctx context.Context, plan Plan, observe func(Snapshot)) (Report, error)
 	plan.Request.Options.Conditions = engine.ConditionsNone()
 	if _, err := engine.Prepare(plan.Request); err != nil {
 		return Report{}, err
-	}
-	if plan.Policy.MaxResponseBytes == 0 {
-		plan.Policy.MaxResponseBytes = ResponseBytesReadLimit
 	}
 	issuing, release := issuingContext(ctx, plan.Config)
 	defer release()
@@ -123,12 +118,10 @@ func (r *run) workStaged(worker int, stages []Stage) {
 }
 
 func (r *run) claim() (time.Time, bool) {
-	slot, ok := r.pacer.wait(r.issuing)
-	if !ok {
+	if limit := int64(r.plan.Config.Requests); limit > 0 && r.issued.Add(1) > limit {
 		return time.Time{}, false
 	}
-	limit := int64(r.plan.Config.Requests)
-	return slot, limit == 0 || r.issued.Add(1) <= limit
+	return r.pacer.wait(r.issuing)
 }
 
 func (r *run) send(slot time.Time) {

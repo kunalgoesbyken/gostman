@@ -10,7 +10,6 @@
     "bruno": "Brunoのコレクション",
     "postman": "Postmanのファイル",
     "openapi": "OpenAPI仕様",
-    "gostman": "Gostmanのエクスポート",
     "http": ".httpファイル",
     "hoppscotch": "Hoppscotchコレクション",
     "thunder": "Thunder Clientコレクション",
@@ -23,7 +22,6 @@
     "chooseFiles": "ファイルを選択",
     "importButton": "インポート",
     "chooseFolder": "フォルダーを選択",
-    "dropHint": "ファイル、フォルダー、.zipをここにドロップするか、下に内容を貼り付けてください。Insomnia、HAR、WSDL、Bruno、Postman、OpenAPIとSwagger、.httpファイル（REST Client、JetBrains HTTP Client）、Gostmanのエクスポート、共有リンクに対応しています。",
     "formatLabel": "形式",
     "pastePlaceholder": "コレクション、仕様、キャプチャ、共有リンクを貼り付け",
     "pasteLabel": "インポートする内容",
@@ -45,7 +43,7 @@
     "includeSecrets": "認証情報を含める",
     "secretsNote": "パスワード、トークン、およびシークレットらしい名前のヘッダーや変数は、{{placeholder}}のプレースホルダーに置き換えられます。",
     "secretsWarning": "認証情報は平文でファイルに書き込まれます。",
-    "variableSecretsNote": "パスワード、トークン、キーのような名前の変数は、値を除いてエクスポートされます。",
+    "variableSecretsNote": "シークレットに設定された変数や、名前と値がパスワード、トークン、キーなどの認証情報に見える変数は、値を除いてエクスポートされます。",
     "saveFile": "ファイルを保存",
     "formatLabel": "エクスポート形式",
     "previewLabel": "エクスポートのプレビュー",
@@ -61,7 +59,6 @@
     "changedHeading": "{{tool}}向けに変更された点",
     "formats": {
       "gostman": {
-        "label": "Gostman",
         "description": "完全なバックアップ（リクエスト、フォルダー、すべての環境、グローバル変数、コレクション変数。シークレットの値は含みません）"
       },
       "postman": {
@@ -118,7 +115,7 @@
     }
   },
   "transfer": {
-    "title": "インポートとエクスポート",
+    "title": "インポート、エクスポート、共有",
     "tabsLabel": "インポートまたはエクスポート",
     "tabs": {
       "import": "インポート",
@@ -135,7 +132,8 @@
     "global_other": "{{count}}件のグローバル環境",
     "variable_other": "{{count}}件のコレクション変数",
     "holding": "{{inside}}を含む{{collections}}",
-    "settingsFor": "{{owners}}の設定"
+    "settingsFor": "{{owners}}の{{kinds}}",
+    "settings": "設定"
   },
   "importResult": {
     "quoted": "「{{name}}」",

@@ -52,6 +52,8 @@
     "collection": "このコレクション（gostman.yaml）",
     "collectionActive": "上の設定に重ねて適用されます。このコレクションの証明書が先に試されます。",
     "collectionRestricted": "このフォルダーを信頼するまで適用されません。自分で作成していないフォルダーは、プロキシの指定やGostmanによるファイルの読み取りを行えません。",
+    "globalFailed": "保存したネットワーク設定を適用できませんでした。設定を修正して保存するまで、リクエストはプロキシ、証明書、ホストの上書きなしで送信されます。{{detail}}",
+    "globalFailedNotice": "ネットワーク設定を適用できませんでした。リクエストはプロキシと証明書なしで送信されます。理由はネットワーク設定を開いて確認してください。",
     "collectionProxy": "プロキシ",
     "collectionBypass": "除外",
     "collectionCA": "CA証明書",

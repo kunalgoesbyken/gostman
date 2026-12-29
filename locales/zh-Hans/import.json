@@ -10,7 +10,6 @@
     "bruno": "Bruno 集合",
     "postman": "Postman 文件",
     "openapi": "OpenAPI 规范",
-    "gostman": "Gostman 导出文件",
     "http": ".http 文件",
     "hoppscotch": "Hoppscotch 集合",
     "thunder": "Thunder Client 集合",
@@ -23,7 +22,6 @@
     "chooseFiles": "选择文件",
     "importButton": "导入",
     "chooseFolder": "选择文件夹",
-    "dropHint": "将文件、文件夹或 .zip 拖放到这里，或在下方粘贴内容。支持 Insomnia、HAR、WSDL、Bruno、Postman、OpenAPI 和 Swagger、.http 文件（REST Client、JetBrains HTTP Client）、Gostman 导出文件和分享链接。",
     "formatLabel": "格式",
     "pastePlaceholder": "粘贴集合、规范、抓包文件或分享链接",
     "pasteLabel": "要导入的内容",
@@ -45,7 +43,7 @@
     "includeSecrets": "包含凭据",
     "secretsNote": "密码、令牌，以及名称含机密字样的请求头或变量，会被替换为 {{placeholder}} 占位符。",
     "secretsWarning": "凭据将以明文写入文件。",
-    "variableSecretsNote": "名称类似密码、令牌或密钥的变量，导出时不包含其值。",
+    "variableSecretsNote": "标记为机密的变量，或名称和值看起来像密码、令牌或密钥等凭据的变量，导出时不包含其值。",
     "saveFile": "保存文件",
     "formatLabel": "导出格式",
     "previewLabel": "导出预览",
@@ -61,7 +59,6 @@
     "changedHeading": "针对 {{tool}} 所做的更改",
     "formats": {
       "gostman": {
-        "label": "Gostman",
         "description": "完整备份：请求、文件夹、所有环境、全局变量和集合变量，不含机密值"
       },
       "postman": {
@@ -118,7 +115,7 @@
     }
   },
   "transfer": {
-    "title": "导入和导出",
+    "title": "导入、导出和分享",
     "tabsLabel": "导入或导出",
     "tabs": {
       "import": "导入",
@@ -135,7 +132,8 @@
     "global_other": "{{count}} 个全局环境",
     "variable_other": "{{count}} 个集合变量",
     "holding": "{{collections}}，含 {{inside}}",
-    "settingsFor": "{{owners}}的设置"
+    "settingsFor": "{{owners}}的{{kinds}}",
+    "settings": "设置"
   },
   "importResult": {
     "quoted": "“{{name}}”",

@@ -72,7 +72,6 @@
       "informational_other": "{{count}} alterações informativas"
     },
     "lintClean": "Nenhum problema encontrado.",
-    "lintNoSpec": "Nenhuma especificação OpenAPI foi importada ainda. Importe uma de um arquivo ou de um endereço com Importar dados e execute Lint da especificação da API novamente.",
     "lintCount": {
       "error_one": "{{count}} erro",
       "error_many": "{{count}} de erros",
@@ -101,13 +100,12 @@
     "unchanged_many": "{{count}} sem alteração",
     "unchanged_other": "{{count}} sem alteração",
     "sourceMissing": "Esta coleção não tem endereço de especificação salvo.",
-    "keepEditsNote": "As operações que você editou estão desmarcadas. Marcar uma substitui suas edições na URL, nos parâmetros, nas variáveis de caminho, no corpo e na autenticação dela."
+    "keepEditsNote": "As operações que você editou estão desmarcadas. Marcar uma substitui suas edições no nome, na descrição, no método, na URL, nos cabeçalhos, nos parâmetros, nas variáveis de caminho, no corpo e na autenticação dela."
   },
   "specAlerts": {
     "syncTitle": "Falha na sincronização da especificação",
     "applied": "Requisições adicionadas: {{added}}, atualizadas: {{changed}}, removidas: {{removed}}.",
     "appliedTitle": "Especificação sincronizada",
-    "lintTitle": "Lint da especificação da API",
     "importFailed": "Falha na importação"
   }
 }

@@ -3,12 +3,12 @@ import { formatNumber } from '../i18n/format'
 
 const SPEC_FIELDS = ['name', 'description', 'method', 'url', 'headers', 'queryParams', 'body', 'bodyType']
 
-const AUTH_FIELDS = ['type', 'token', 'username', 'password', 'key', 'value', 'in']
+const SPEC_AUTH_FIELDS = ['type', 'token', 'username', 'password', 'key', 'value', 'in']
 const HASH_BASE = 36
 const FNV_OFFSET = 0x811c9dc5
 const FNV_PRIME = 0x01000193
 
-function hashText(text) {
+export function hashText(text) {
   let hash = FNV_OFFSET
   for (let index = 0; index < text.length; index += 1) {
     hash = Math.imul(hash ^ text.charCodeAt(index), FNV_PRIME)
@@ -18,7 +18,7 @@ function hashText(text) {
 
 function fingerprintOf(normalized, extra) {
   const fields = SPEC_FIELDS.map((field) => normalized[field])
-  const auth = AUTH_FIELDS.map((field) => normalized.auth[field])
+  const auth = SPEC_AUTH_FIELDS.map((field) => normalized.auth[field])
   return hashText(JSON.stringify([fields, auth, ...extra]))
 }
 

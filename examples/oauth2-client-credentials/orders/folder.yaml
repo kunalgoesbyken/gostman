@@ -1,0 +1,10 @@
+id: folder-orders
+name: Orders
+order: 2
+auth:
+  type: oauth2
+  oauth2:
+    tokenUrl: '{{baseUrl}}/oauth/token'
+    clientId: '{{clientId}}'
+    clientSecret: '{{CLIENT_SECRET}}'
+    scope: orders:read

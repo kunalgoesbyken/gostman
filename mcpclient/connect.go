@@ -19,7 +19,7 @@ const (
 	legacyCacheSize = 256
 )
 
-var legacyVersions = []string{"2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"}
+var legacyVersions = mcp.ProtocolVersions
 
 type legacyFallback struct {
 	version string
@@ -186,10 +186,11 @@ func fallBack(supported []string) error {
 			return legacyFallback{version: version}
 		}
 	}
-	return protocolError(
-		"the server supports MCP %s, and Gostman speaks %s",
-		strings.Join(supported, ", "), strings.Join(append([]string{ModernVersion}, legacyVersions...), ", "),
-	)
+	return protocolError("the server supports MCP %s, and Gostman speaks %s", strings.Join(supported, ", "), spokenVersions())
+}
+
+func spokenVersions() string {
+	return strings.Join(append([]string{ModernVersion}, legacyVersions...), ", ")
 }
 
 func (s *session) initialize(ctx context.Context, version string) error {
@@ -207,6 +208,9 @@ func (s *session) initialize(ctx context.Context, version string) error {
 	}
 	if err := json.Unmarshal(received.result, &s.server); err != nil {
 		return protocolError("the initialize result cannot be read: %v", err)
+	}
+	if !slices.Contains(legacyVersions, s.server.ProtocolVersion) {
+		return protocolError("the server chose MCP %q, and Gostman speaks %s", s.server.ProtocolVersion, spokenVersions())
 	}
 	s.version = s.server.ProtocolVersion
 	s.link.established(received.header.Get(headerSession), s.server.ProtocolVersion)

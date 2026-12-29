@@ -68,7 +68,6 @@
       "informational_other": "{{count}} informative Änderungen"
     },
     "lintClean": "Keine Probleme gefunden.",
-    "lintNoSpec": "Es wurde noch keine OpenAPI-Spezifikation importiert. Importieren Sie eine aus einer Datei oder von einer Adresse mit „Daten importieren“ und führen Sie dann „API-Spezifikation prüfen“ erneut aus.",
     "lintCount": {
       "error_one": "{{count}} Fehler",
       "error_other": "{{count}} Fehler",
@@ -90,13 +89,12 @@
     "unchanged_one": "{{count}} unverändert",
     "unchanged_other": "{{count}} unverändert",
     "sourceMissing": "Diese Sammlung hat keine gespeicherte Spezifikationsadresse.",
-    "keepEditsNote": "Von Ihnen bearbeitete Operationen sind nicht angehakt. Wenn Sie eine anhaken, werden Ihre Änderungen an ihrer URL, ihren Parametern, Pfadvariablen, ihrem Body und ihrer Authentifizierung ersetzt."
+    "keepEditsNote": "Von Ihnen bearbeitete Operationen sind nicht angehakt. Wenn Sie eine anhaken, werden Ihre Änderungen an ihrem Namen, ihrer Beschreibung, Methode, URL, ihren Headern und Parametern, Pfadvariablen, ihrem Body und ihrer Authentifizierung ersetzt."
   },
   "specAlerts": {
     "syncTitle": "Abgleich der Spezifikation fehlgeschlagen",
     "applied": "Anfragen: {{added}} hinzugefügt, {{changed}} aktualisiert, {{removed}} entfernt.",
     "appliedTitle": "Spezifikation abgeglichen",
-    "lintTitle": "API-Spezifikation prüfen",
     "importFailed": "Import fehlgeschlagen"
   }
 }

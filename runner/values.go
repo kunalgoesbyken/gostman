@@ -49,6 +49,7 @@ type values struct {
 	primary      string
 	session      variables
 	focus        []Folder
+	extractions  extractionLedger
 }
 
 func newValues() *values {
@@ -60,6 +61,7 @@ func newValues() *values {
 		environments: map[string]*environmentSlot{"": {inherited: variables{}, own: variables{}}},
 		chosen:       map[string]string{},
 		session:      variables{},
+		extractions:  extractionLedger{extracted: map[string]int{}},
 	}
 }
 
@@ -144,12 +146,6 @@ func declare(layers []scriptLayer, declared variables) {
 			}
 		}
 	}
-}
-
-func (v *values) known() variables {
-	v.mu.Lock()
-	defer v.mu.Unlock()
-	return layered(v.layers(v.focus)...)
 }
 
 func (v *values) current() variables {

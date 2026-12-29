@@ -11,7 +11,6 @@
     "scope": "Cereri de servit",
     "allRequests": "Toate cererile",
     "port": "Port",
-    "portTitle": "Port pe 127.0.0.1",
     "start": "Pornire",
     "stop": "Oprire",
     "tabs": {

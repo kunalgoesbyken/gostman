@@ -50,13 +50,13 @@ func (l *loader) schemaTree(n node) *SchemaNode {
 }
 
 func (b *schemaBuilder) build(n node, depth int) *SchemaNode {
-	m, d, ref := b.l.resolved(n)
+	resolved := b.l.resolvedSchema(n)
+	m, d, ref, id := resolved.m, resolved.d, resolved.name, resolved.id
 	if m == nil {
 		return &SchemaNode{Ref: ref}
 	}
 	b.nodes++
 	result := &SchemaNode{Ref: ref}
-	id := identity(m)
 	if b.stack[id] {
 		result.Circular = true
 		result.Type = typeLabel(m)
@@ -105,6 +105,11 @@ func (b *schemaBuilder) build(n node, depth int) *SchemaNode {
 		}
 		if result.Items == nil {
 			result.Items = sub.Items
+		}
+	}
+	for _, property := range result.Properties {
+		if required[property.Name] {
+			property.Required = true
 		}
 	}
 	for _, key := range []string{"oneOf", "anyOf"} {
@@ -250,7 +255,7 @@ func (d *Document) bodyInfos(o *Operation) ([]BodyInfo, bool) {
 		for _, p := range d.params(o) {
 			if p.in == "body" {
 				value, ok := d.l.exampleOf(p.schema, forRequest)
-				info := BodyInfo{ContentType: pickAmong(stringList(d.l.child(o.op, "consumes").v), "application/json"), Schema: d.l.schemaTree(p.schema)}
+				info := BodyInfo{ContentType: pickAmong(d.consumes(o), "application/json"), Schema: d.l.schemaTree(p.schema)}
 				if ok {
 					info.Example = prettyJSON(value)
 				}
@@ -306,7 +311,7 @@ func (d *Document) responseInfos(o *Operation) []ResponseInfo {
 		info := ResponseInfo{Status: code, Description: strings.TrimSpace(jsonvalue.AsString(response["description"]))}
 		if d.v2 {
 			if schema, ok := response["schema"]; ok {
-				body := BodyInfo{ContentType: pickAmong(stringList(d.l.main.root["produces"]), "application/json"), Schema: d.l.schemaTree(node{v: schema, d: doc})}
+				body := BodyInfo{ContentType: pickAmong(d.produces(o), "application/json"), Schema: d.l.schemaTree(node{v: schema, d: doc})}
 				if value, generated := d.l.exampleOf(node{v: schema, d: doc}, forResponse); generated {
 					body.Example = prettyJSON(value)
 				}

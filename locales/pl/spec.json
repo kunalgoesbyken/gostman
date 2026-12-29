@@ -76,7 +76,6 @@
       "informational_other": "{{count}} zmiany informacyjnej"
     },
     "lintClean": "Nie znaleziono problemów.",
-    "lintNoSpec": "Nie zaimportowano jeszcze żadnej specyfikacji OpenAPI. Zaimportuj ją z pliku lub adresu przez Importuj dane, a potem uruchom ponownie Lint specyfikacji API.",
     "lintCount": {
       "error_one": "{{count}} błąd",
       "error_few": "{{count}} błędy",
@@ -112,13 +111,12 @@
     "unchanged_many": "{{count}} bez zmian",
     "unchanged_other": "{{count}} bez zmian",
     "sourceMissing": "Ta kolekcja nie ma zapisanego adresu specyfikacji.",
-    "keepEditsNote": "Operacje, które edytowano, są odznaczone. Zaznaczenie jednej zastępuje wprowadzone zmiany w jej adresie URL, parametrach, zmiennych ścieżki, treści i uwierzytelnianiu."
+    "keepEditsNote": "Operacje, które edytowano, są odznaczone. Zaznaczenie jednej zastępuje wprowadzone zmiany w jej nazwie, opisie, metodzie, adresie URL, nagłówkach, parametrach, zmiennych ścieżki, treści i uwierzytelnianiu."
   },
   "specAlerts": {
     "syncTitle": "Synchronizacja specyfikacji nie powiodła się",
     "applied": "Żądania: dodano {{added}}, zaktualizowano {{changed}}, usunięto {{removed}}.",
     "appliedTitle": "Zsynchronizowano specyfikację",
-    "lintTitle": "Lint specyfikacji API",
     "importFailed": "Import nie powiódł się"
   }
 }

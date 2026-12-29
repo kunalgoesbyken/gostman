@@ -13,10 +13,9 @@ import { EXAMPLE_VARIABLE_NAME } from '../variables/variableExample'
 import { TESTS_PANEL } from '../request/requestSections'
 import { ROW_REQUEST } from '../tree/collectionTree'
 import { DATA_TEXT } from '../dataText'
+import { forgetMonitors } from '../monitors/monitorSession'
 import { markDataDeleted } from '../storage/storage'
-
-const EXPORT_TAB = 'export'
-const SHARE_TAB = 'share'
+import { EXPORT_TAB, SHARE_TAB } from '../data/transferTabs'
 
 export function createCommandActions(ctx) {
   const { store, appStore, activeTab, attempt } = ctx
@@ -26,6 +25,7 @@ export function createCommandActions(ctx) {
     await ctx.ai.forgetEverything()
     await ctx.backend.reset()
     forgetLastResponses()
+    forgetMonitors()
     appStore.persist.clearStorage()
     markDataDeleted()
     window.location.reload()
@@ -76,9 +76,11 @@ export function createCommandActions(ctx) {
   const commands = {
     newRequest: () => ctx.requests.openNewRequest(),
     saveRequest: ctx.requests.save,
+    saveAll: ctx.saves.saveAll,
     sendRequest: ctx.sending.send,
     cancelRequest: ctx.sending.cancel,
     generateCode: ctx.sending.generateCode,
+    compareResponses: () => store().compareResponses(store().activeTabId),
     duplicateRequest: () => ctx.requests.duplicateRequest(activeTab().request),
     closeTab: () => ctx.requests.closeTab(store().activeTabId),
     openRequest: (request) => store().openRequestTab(request),

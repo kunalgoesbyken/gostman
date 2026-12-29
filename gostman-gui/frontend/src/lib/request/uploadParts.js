@@ -1,4 +1,4 @@
-const CONTENT_TYPE = 'content-type'
+export const CONTENT_TYPE = 'content-type'
 const CRLF = '\r\n'
 const HEAD_END = CRLF + CRLF
 const ESCAPE = '\\'

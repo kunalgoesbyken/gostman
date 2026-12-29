@@ -1,11 +1,12 @@
 import { searchCollator } from '../i18n/format'
+import { isImeEvent } from '../shell/imeEvent'
 
 const startsWithText = (label, prefix) => searchCollator().compare(label.slice(0, prefix.length), prefix) === 0
 
 const isShortcutChord = (event) => (event.ctrlKey || event.metaKey || event.altKey) && !event.getModifierState('AltGraph')
 
 export const isTypedCharacter = (event, isTyping) => (
-  !isShortcutChord(event) && !event.isComposing && [...event.key].length === 1 && (event.key !== ' ' || isTyping)
+  !isShortcutChord(event) && !isImeEvent(event) && [...event.key].length === 1 && (event.key !== ' ' || isTyping)
 )
 
 export function findByPrefix(labels, currentIndex, prefix) {

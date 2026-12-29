@@ -3,39 +3,41 @@ import { CalendarDays, Clock, Download, Search } from "lucide-react"
 import { Badge } from "../ui/badge"
 import { Button, IconButton } from "../ui/button"
 import { ContextMenu } from "../ui/ContextMenu"
+import { EmptyState } from "../ui/emptyState"
 import { SegmentedControl } from "../ui/segmented"
 import { Select } from "../ui/select"
-import { VirtualList, scrollIndexIntoView } from "../ui/VirtualList"
+import { LIST_ROW_HEIGHT_PX, VirtualList, scrollIndexIntoView } from "../ui/VirtualList"
 import { FeatureEmpty } from "../features/FeatureEmpty"
 import { RowMenuButton, menuOpener, rowMenuItems } from "./HistoryRowMenu"
 import { JournalList } from "../response/JournalList"
 import { MethodTag } from "../request/MethodTag"
 import { SearchField } from "./SearchField"
 import { useDebouncedValue } from "../../hooks/useDebouncedValue"
+import { useStableCallback } from "../../hooks/useStableCallback"
+import { useToday } from "../../hooks/useToday"
 import { PANE_SIDEBAR, focusPane } from "../../lib/shell/panes"
 import { ORIENTATION, hasModifier, isFocusLost, moveFocus, tabStopOf, targetIndex } from "../../lib/tree/rovingFocus"
 import { currentTargetOf } from "../../lib/tree/historyIdentity"
 import { STATUS_CLASSES, totalCallsOf } from "../../lib/response/callHistory"
+import { FULL_BY_COUNT, FULL_BY_SIZE, fullnessOf, historyBytes } from "../../lib/response/historyBudget"
 import { ALL_FOLDERS, ALL_STATUSES, ALL_TAGS, RANGES, RANGE_ANY, filterHistory, groupByDate, journalView } from "../../lib/tree/historyFilter"
 import { buildCollectionTree, listFolders } from "../../lib/tree/collectionTree"
 import { collectTags } from "../../lib/request/tags"
+import { formatBytes } from "../../lib/byteSize"
 import { formatDate, formatDateTime, formatNumber } from "../../lib/i18n/format"
-import { HISTORY_VIEWS, HISTORY_VIEW_JOURNAL, updatePreferences, usePreferences } from "../../lib/appearance/preferences"
+import { HISTORY_ENTRIES, HISTORY_VIEWS, HISTORY_VIEW_JOURNAL, updatePreferences, usePreferences } from "../../lib/appearance/preferences"
 import { statusVariant } from "../../lib/response/response"
 import { isRemoveKey, isUndoKey } from "../../lib/shell/shortcuts"
 import { HISTORY_TEXT, SIDEBAR_TEXT } from "../../lib/tree/sidebarText"
 import { TREE_TEXT } from "../../lib/tree/treeText"
+import { useAppStore } from "../../store/appStore"
 import { cn } from "../../lib/utils"
 import { HIGHLIGHT, rowClass } from "../ui/interactive"
+import { DAY_MS, HOUR_MS, MINUTE_MS, WEEK_MS } from "../../lib/time"
 
-const MINUTE_MS = 60 * 1000
-const HOUR_MS = 60 * MINUTE_MS
-const DAY_MS = 24 * HOUR_MS
-const WEEK_MS = 7 * DAY_MS
 const JOURNAL_PAGE = 200
 const SEARCH_DEBOUNCE_MS = 150
 const ENTRY_KEYS = { selector: "[data-history-entry]", orientation: ORIENTATION.vertical }
-const ROW_HEIGHT_PX = 28
 const ROW_HEADER = "header"
 const ROW_ENTRY = "entry"
 
@@ -142,6 +144,23 @@ function HeaderRow({ group }) {
   return <div role="listitem" className="flex h-7 items-end px-3 pb-1 text-2xs font-medium text-muted-foreground">{HISTORY_TEXT.groups[group]}</div>
 }
 
+function keptText(fullness, entries, limit, size) {
+  if (fullness === FULL_BY_COUNT) return HISTORY_TEXT.fullByCount({ limit: formatNumber(limit) })
+  if (fullness === FULL_BY_SIZE) return HISTORY_TEXT.fullBySize({ size: formatBytes(size) })
+  return HISTORY_TEXT.kept({ count: formatNumber(entries.length), limit: formatNumber(limit) })
+}
+
+function HistoryKept({ entries, limit, onChangeLimit }) {
+  const size = useMemo(() => historyBytes(entries), [entries])
+  const fullness = fullnessOf(entries, limit, size)
+  return (
+    <div className="flex shrink-0 flex-col items-start gap-1 border-t border-border px-3 py-2 text-2xs text-muted-foreground">
+      <p className={cn(fullness && "text-foreground")}>{keptText(fullness, entries, limit, size)}</p>
+      {fullness === FULL_BY_COUNT && limit < HISTORY_ENTRIES.max && <Button variant="outline" size="sm" onClick={onChangeLimit}>{HISTORY_TEXT.changeLimit}</Button>}
+    </div>
+  )
+}
+
 const NO_FILTERS = { range: RANGE_ANY, folderId: ALL_FOLDERS, tag: ALL_TAGS, statusClass: ALL_STATUSES }
 
 const FILTER_CLASS = "min-w-28 flex-1"
@@ -205,50 +224,51 @@ export const HistoryList = memo(function HistoryList({ entries, folders, actions
   const [pendingFocus, setPendingFocus] = useState(null)
   const listRef = useRef(null)
   const scrollRef = useRef(null)
-  const { historyView } = usePreferences()
+  const restoreFocusRef = useRef(false)
+  const { historyView, historyEntries } = usePreferences()
+  const openPreferences = useAppStore((state) => state.openPreferencesDialog)
   const isJournal = historyView === HISTORY_VIEW_JOURNAL
   const searchedQuery = useDebouncedValue(query, SEARCH_DEBOUNCE_MS)
   const searched = useMemo(() => ({ query: searchedQuery, ...filters }), [searchedQuery, filters])
 
-  const journal = useMemo(() => (isJournal ? journalView(entries, searched, folders, Date.now()) : null), [isJournal, entries, searched, folders])
-  const found = useMemo(() => (isJournal ? [] : filterHistory(entries, searched, folders, Date.now())), [isJournal, entries, searched, folders])
+  const today = useToday()
+
+  const journal = useMemo(() => (isJournal ? journalView(entries, searched, folders, today) : null), [isJournal, entries, searched, folders, today])
+  const found = useMemo(() => (isJournal ? [] : filterHistory(entries, searched, folders, today)), [isJournal, entries, searched, folders, today])
   const shownDays = useMemo(() => (journal ? journal.days(journalLimit) : []), [journal, journalLimit])
   const shown = useMemo(() => (journal ? shownDays.flatMap((day) => day.rows) : found), [journal, shownDays, found])
   const foundCount = journal ? journal.count : found.length
   const rows = useMemo(() => {
     if (isJournal) return []
-    return withHeaders(isGrouped ? groupByDate(found, Date.now()) : [{ key: "", entries: found }])
-  }, [isJournal, found, isGrouped])
+    return withHeaders(isGrouped ? groupByDate(found, today) : [{ key: "", entries: found }])
+  }, [isJournal, found, isGrouped, today])
   const order = useMemo(() => (isJournal ? shown.map((item) => item.id) : rows.filter((row) => row.kind === ROW_ENTRY).map((row) => row.key)), [isJournal, shown, rows])
   const folderOptions = useMemo(() => listFolders(buildCollectionTree(folders, [])), [folders])
   const tags = useMemo(() => collectTags(entries), [entries])
   const totalCalls = useMemo(() => totalCallsOf(entries), [entries])
 
   const isSearching = searchedQuery.trim() !== "" || Object.entries(NO_FILTERS).some(([name, none]) => filters[name] !== none)
+  const isEmptySearch = foundCount === 0 && isSearching
   const tabStop = tabStopOf(order, focusedId)
   const tabStopIndex = useMemo(() => rows.findIndex((row) => row.key === tabStop), [rows, tabStop])
 
   const menuTarget = useMemo(() => (menu ? currentTargetOf(entries, menu.target) : null), [menu, entries])
 
-  const latest = useRef(null)
-  latest.current = { entries, order, rows, actions }
-
-  const requestFocus = useCallback((id) => {
-    const index = latest.current.rows.findIndex((row) => row.key === id)
-    if (index >= 0) scrollIndexIntoView(scrollRef.current, index, ROW_HEIGHT_PX)
+  const requestFocus = useStableCallback((id) => {
+    const index = rows.findIndex((row) => row.key === id)
+    if (index >= 0) scrollIndexIntoView(scrollRef.current, index, LIST_ROW_HEIGHT_PX)
     setFocusedId(id)
     setFocusRequest((current) => ({ id, count: (current?.count ?? 0) + 1 }))
-  }, [])
+  })
 
-  const removeTarget = useCallback((stale) => {
-    const { entries: current, order: ids, actions: handlers } = latest.current
-    const target = currentTargetOf(current, stale)
+  const removeTarget = useStableCallback((stale) => {
+    const target = currentTargetOf(entries, stale)
     if (!target) return
-    const index = ids.indexOf(target.id)
-    if (index >= 0) setPendingFocus(index)
-    if (target.callIndex === null) handlers.removeHistoryEntry(target.entry.id)
-    else handlers.removeHistoryCall(target.entry.id, target.callIndex)
-  }, [])
+    const index = order.indexOf(target.id)
+    if (index >= 0) setPendingFocus({ index })
+    if (target.callIndex === null) actions.removeHistoryEntry(target.entry.id)
+    else actions.removeHistoryCall(target.entry.id, target.callIndex)
+  })
 
   const trackFocus = useCallback((id) => {
     setFocusedId(id)
@@ -256,26 +276,45 @@ export const HistoryList = memo(function HistoryList({ entries, folders, actions
   }, [])
   const openMenu = useCallback((target, position) => setMenu({ target, position }), [])
   const closeMenu = useCallback(() => setMenu(null), [])
+  const clearFilters = () => {
+    restoreFocusRef.current = true
+    setQuery("")
+    setFilters(NO_FILTERS)
+  }
 
   const showMore = () => {
-    setPendingFocus(shown.length)
+    setPendingFocus({ index: shown.length })
     setJournalLimit(journalLimit + JOURNAL_PAGE)
   }
 
-  useLayoutEffect(() => {
-    if (pendingFocus === null) return
-    setPendingFocus(null)
+  const focusAround = useStableCallback((index) => {
     if (!isJournal) {
-      const id = order[Math.min(pendingFocus, order.length - 1)]
+      const id = order[Math.min(index, order.length - 1)]
       if (id !== undefined) requestFocus(id)
       else if (isFocusLost()) focusPane(PANE_SIDEBAR)
       return
     }
     const domRows = [...(listRef.current?.querySelectorAll(ENTRY_KEYS.selector) ?? [])]
-    const row = domRows[Math.min(pendingFocus, domRows.length - 1)]
+    const row = domRows[Math.min(index, domRows.length - 1)]
     if (row) row.focus()
     else if (isFocusLost()) focusPane(PANE_SIDEBAR)
-  }, [pendingFocus])
+  })
+
+  const restoreFocus = useStableCallback(() => {
+    if (!isFocusLost()) return
+    if (!isJournal && tabStop) requestFocus(tabStop)
+    else focusPane(PANE_SIDEBAR)
+  })
+
+  useLayoutEffect(() => {
+    if (pendingFocus !== null) focusAround(pendingFocus.index)
+  }, [pendingFocus, focusAround])
+
+  useLayoutEffect(() => {
+    if (isEmptySearch || !restoreFocusRef.current) return
+    restoreFocusRef.current = false
+    restoreFocus()
+  }, [isEmptySearch, restoreFocus])
 
   const enterResultsOnArrow = (event) => {
     if (event.key !== "ArrowDown" || !tabStop) return
@@ -337,12 +376,24 @@ export const HistoryList = memo(function HistoryList({ entries, folders, actions
       )}
 
       <div className={cn("min-h-0 flex-1", !isVirtual && "overflow-y-auto")}>
-        {foundCount === 0 && (
+        {isEmptySearch && (
+          <EmptyState
+            icon={Search}
+            title={TREE_TEXT.noResultsTitle}
+            description={HISTORY_TEXT.noMatches}
+            action={
+              <Button size="sm" variant="outline" onClick={clearFilters}>
+                {HISTORY_TEXT.calls.clearFilters}
+              </Button>
+            }
+          />
+        )}
+        {foundCount === 0 && !isSearching && (
           <FeatureEmpty
-            surface={isSearching ? undefined : "history"}
-            icon={isSearching ? Search : Clock}
-            title={isSearching ? TREE_TEXT.noResultsTitle : HISTORY_TEXT.emptyTitle}
-            description={isSearching ? HISTORY_TEXT.noMatches : HISTORY_TEXT.emptyDescription}
+            surface="history"
+            icon={Clock}
+            title={HISTORY_TEXT.emptyTitle}
+            description={HISTORY_TEXT.emptyDescription}
           />
         )}
         {foundCount > 0 && isJournal && (
@@ -355,7 +406,7 @@ export const HistoryList = memo(function HistoryList({ entries, folders, actions
             role="list"
             aria-label={SIDEBAR_TEXT.history}
             items={rows}
-            rowHeight={ROW_HEIGHT_PX}
+            rowHeight={LIST_ROW_HEIGHT_PX}
             renderRow={renderRow}
             scrollRef={scrollRef}
             pinnedIndex={tabStopIndex}
@@ -371,6 +422,7 @@ export const HistoryList = memo(function HistoryList({ entries, folders, actions
         )}
       </div>
 
+      {entries.length > 0 && <HistoryKept entries={entries} limit={historyEntries} onChangeLimit={openPreferences} />}
       {entries.length > 0 && (
         <div className="flex h-10 shrink-0 items-center gap-1 border-t border-border px-3">
           <Button variant="ghost" size="sm" onClick={actions.clearHistory}>{HISTORY_TEXT.clear}</Button>

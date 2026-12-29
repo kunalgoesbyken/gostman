@@ -5,13 +5,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
-	"path/filepath"
 	"strconv"
 	"strings"
 
 	"github.com/kunalgoesbyken/gostman/datafile"
-	"github.com/kunalgoesbyken/gostman/importer"
 	"github.com/kunalgoesbyken/gostman/runner"
 	"github.com/kunalgoesbyken/gostman/workspace"
 )
@@ -33,15 +32,18 @@ func Load(path string) (runner.Collection, error) {
 		return runner.LoadWorkspace(path)
 	}
 	content, err := datafile.ReadText(path)
+	if errors.Is(err, fs.ErrNotExist) {
+		return runner.Collection{}, workspace.NotWorkspace(path)
+	}
 	if err != nil {
 		return runner.Collection{}, fmt.Errorf("cannot read the collection: %w", err)
 	}
 	var file exportFile
 	if err := json.Unmarshal(content, &file); err != nil {
-		return runner.Collection{}, notAnExport(path, content, err)
+		return loadForeign(path, content, err)
 	}
 	if file.Gostman == nil {
-		return runner.Collection{}, notAnExport(path, content, errors.New("it has no \"gostman\" object"))
+		return loadForeign(path, content, errors.New("it has no \"gostman\" object"))
 	}
 	collection := file.Gostman.Collection
 	collection.Variables, err = exportedVariables(file.Gostman.Variables)
@@ -54,13 +56,6 @@ func Load(path string) (runner.Collection, error) {
 func isDirectory(path string) bool {
 	info, err := os.Stat(path)
 	return err == nil && info.IsDir()
-}
-
-func notAnExport(path string, content []byte, reason error) error {
-	if format := importer.Recognize(filepath.Base(path), string(content)); format != "" && format != importer.FormatGostman {
-		return fmt.Errorf("%s is in the %s format, not a Gostman export. Run gostman import %s --out <folder> first, then use that folder", path, format, quotedPath(path))
-	}
-	return fmt.Errorf("%s is not a Gostman export: %w", path, reason)
 }
 
 func quotedPath(path string) string {

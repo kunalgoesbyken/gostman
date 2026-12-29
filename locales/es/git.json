@@ -18,7 +18,7 @@
     "abortMerge": "Cancelar fusión",
     "notInstalled": "Git no está instalado",
     "noFolder": "Git funciona con espacios de trabajo en carpetas",
-    "noFolderHint": "Primero abre o guarda la colección en una carpeta, o clona un repositorio, desde el menú de almacenamiento del encabezado.",
+    "noFolderHint": "Primero abre o guarda la colección en una carpeta, o clona un repositorio, desde el menú de espacios de trabajo en el encabezado.",
     "cannotUseFolder": "Git no puede usar esta carpeta",
     "noRepository": "Esta carpeta no es un repositorio de Git",
     "noRepositoryHint": "Inicializa uno para seguir los cambios, hacer commits y sincronizar tu colección.",

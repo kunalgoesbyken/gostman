@@ -6,7 +6,7 @@
     "newMonitor": "New monitor",
     "list": "Monitors",
     "emptyTitle": "No monitors yet",
-    "emptyDescription": "A monitor runs a folder or flow on a timer and keeps the results.",
+    "emptyDescription": "Pick a folder or a flow and how often it should run.",
     "emptyAction": "Create a monitor",
     "desktopNote": "Monitors run while Gostman is open. Results are kept on this computer.",
     "webNote": "Monitors run only while this browser tab is open. Results are kept in this browser.",
@@ -81,6 +81,8 @@
     "notifyTitleRecovered": "{{name}} passes again",
     "notifyBody": "{{failed}} of {{requests}} requests failed.",
     "saveFailed": "The monitor could not be saved.",
-    "runFailed": "The monitor could not run."
+    "runFailed": "The monitor could not run.",
+    "needsAnswer": "Not sent: it asks for {{names}} and nobody is there to answer. Run the monitor yourself or give the variable a value.",
+    "notReported": "The monitor {{name}} could not report its run: {{reason}}"
   }
 }

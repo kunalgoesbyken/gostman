@@ -1,0 +1,78 @@
+[
+ {
+  "name": "plain",
+  "text": "x{{a}}y"
+ },
+ {
+  "name": "triple braces",
+  "text": "x{{{a}}}y"
+ },
+ {
+  "name": "open inside",
+  "text": "{{a{b}}"
+ },
+ {
+  "name": "fallback with braces",
+  "text": "{{a:-{x}}}"
+ },
+ {
+  "name": "empty",
+  "text": "{{}}"
+ },
+ {
+  "name": "space only",
+  "text": "{{ }}"
+ },
+ {
+  "name": "two",
+  "text": "{{a}}{{b}}"
+ },
+ {
+  "name": "single close",
+  "text": "{{a}"
+ },
+ {
+  "name": "close first",
+  "text": "}}{{a}}"
+ },
+ {
+  "name": "spaces",
+  "text": "{{ a }}"
+ },
+ {
+  "name": "unicode",
+  "text": "é{{日本}}é"
+ },
+ {
+  "name": "multiline",
+  "text": "{{a\nb}}"
+ },
+ {
+  "name": "doubled opening",
+  "text": "{{{{a}}}}"
+ },
+ {
+  "name": "none",
+  "text": "no placeholders"
+ },
+ {
+  "name": "many openings",
+  "text": "{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{a}}"
+ },
+ {
+  "name": "openings never closed",
+  "text": "{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{{}a}}"
+ },
+ {
+  "name": "empty then real",
+  "text": "{{}}a}}{{b}}"
+ },
+ {
+  "name": "single close then real",
+  "text": "{{a}b}} {{c}}"
+ },
+ {
+  "name": "lone surrogate free emoji",
+  "text": "{{😀}}{{😀"
+ }
+]

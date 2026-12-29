@@ -15,6 +15,8 @@ const (
 	userSeparator  = "@"
 	passwordMarker = ":"
 	maxFieldBytes  = 1 << 20
+
+	credentialsSuffix = " credentials"
 )
 
 type site struct {
@@ -75,9 +77,9 @@ func (s *scanner) add(at site, field string, hit match) {
 	s.findings = append(s.findings, finding)
 }
 
-func (s *scanner) rows(at site, label, raw string) {
+func (s *scanner) rows(at site, label, raw string, judging func(string) judge) {
 	for _, entry := range parseRows(raw) {
-		s.examine(at, labelled(label, entry.key), entry.value, named(entry.key))
+		s.examine(at, labelled(label, entry.key), entry.value, judging(entry.key))
 	}
 }
 
@@ -89,6 +91,7 @@ func (s *scanner) mapped(at site, label string, object map[string]string, skip m
 	for _, entry := range rowsOf(object) {
 		if !skip[entry.key] {
 			s.examine(at, labelled(label, entry.key), entry.value, named(entry.key))
+			s.credentials(at, labelled(label, entry.key)+" credentials", strings.TrimSpace(entry.value))
 		}
 	}
 }
@@ -114,22 +117,22 @@ func jsonField(field, path string) string {
 
 func (s *scanner) body(at site, bodyType, raw string) {
 	if bodyType == engine.BodyForm || bodyType == engine.BodyMultipart {
-		s.rows(at, "body", raw)
+		s.rows(at, "body", raw, named)
 		return
 	}
 	s.structured(at, "body", raw)
 }
 
-func (s *scanner) address(at site, target string) {
+func (s *scanner) address(at site, label, target string) {
 	base, query, _ := strings.Cut(target, "?")
-	s.credentials(at, base)
-	s.examine(at, "url", base, nil)
+	s.credentials(at, label+credentialsSuffix, base)
+	s.examine(at, label, base, nil)
 	for _, pair := range queryPairs(query) {
 		s.examine(at, labelled("query", pair.key), pair.value, named(pair.key))
 	}
 }
 
-func (s *scanner) credentials(at site, base string) {
+func (s *scanner) credentials(at site, field, base string) {
 	_, rest, found := strings.Cut(base, schemeMarker)
 	if !found {
 		return
@@ -141,19 +144,13 @@ func (s *scanner) credentials(at site, base string) {
 	}
 	_, password, hasPassword := strings.Cut(authority[:separator], passwordMarker)
 	if hasPassword {
-		s.examine(at, "url credentials", password, literal(urlRule))
+		s.examine(at, field, password, literal(urlRule))
 	}
 }
 
-func (s *scanner) scripts(at site, pre, post string) {
-	s.examine(at, "pre-request script", pre, nil)
-	s.examine(at, "post-response script", post, nil)
-}
-
 func (s *scanner) settings(at site, settings workspace.Settings) {
-	s.rows(at, "header", settings.Headers)
+	scanFields(s, at, settings, settingsFields, "")
 	s.auth(at, settings.Auth)
-	s.scripts(at, settings.PreScript, settings.PostScript)
 }
 
 func (s *scanner) examples(at site, raw string) {
@@ -175,7 +172,7 @@ func exampleLabel(record exampleRecord, index int) string {
 
 func (s *scanner) example(at site, label string, record exampleRecord) {
 	for _, header := range record.Headers {
-		s.examine(at, labelled(label+" header", header.Key), header.Value, named(header.Key))
+		s.examine(at, labelled(label+" header", header.Key), header.Value, namedHeader(header.Key))
 	}
 	if record.BodyEncoding != base64Encoding {
 		s.structured(at, label+" body", record.Body)

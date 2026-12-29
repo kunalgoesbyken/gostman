@@ -1,6 +1,7 @@
 package sandbox
 
 import (
+	"context"
 	"runtime"
 	"runtime/metrics"
 	"sync"
@@ -24,6 +25,7 @@ type watchdog struct {
 	timer    *time.Timer
 	ticker   *time.Ticker
 	done     chan struct{}
+	detach   func() bool
 }
 
 func readMetric(name string) uint64 {
@@ -44,9 +46,10 @@ func overCeiling(ceiling uint64) bool {
 	return liveHeap() > ceiling
 }
 
-func watch(vm *goja.Runtime, limit time.Duration) *watchdog {
+func watch(ctx context.Context, vm *goja.Runtime, limit time.Duration) *watchdog {
 	guard := &watchdog{vm: vm, ticker: time.NewTicker(memoryInterval), done: make(chan struct{})}
 	guard.timer = time.AfterFunc(limit, func() { guard.interrupt(errExpired) })
+	guard.detach = context.AfterFunc(ctx, func() { guard.interrupt(ctx.Err()) })
 	ceiling := liveHeap() + memoryAllowance
 	go guard.audit(ceiling)
 	return guard
@@ -78,6 +81,7 @@ func (w *watchdog) release() {
 	w.mutex.Lock()
 	defer w.mutex.Unlock()
 	w.released = true
+	w.detach()
 	w.timer.Stop()
 	w.ticker.Stop()
 	close(w.done)

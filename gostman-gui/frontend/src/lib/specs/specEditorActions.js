@@ -4,6 +4,7 @@ import { copiedSpec, detectSpecFormat, isSpecDirty, newSpec, normalizeSpec, spec
 import { SPEC_EDITOR_TEXT as TEXT } from './specEditorText'
 import { linkedFolderId } from './specLinked'
 import { DEFAULT_TEMPLATE, SPEC_TEMPLATES } from './specTemplates'
+import { forgetKept, keepSpec, offerUndo } from '../tree/trashSession'
 import { useAppStore } from '../../store/appStore'
 
 const DESTRUCTIVE = 'destructive'
@@ -82,21 +83,39 @@ export function createSpecEditorActions(backend, { attempt, promptForName, opena
   })
 
   const removeNow = attempt(TEXT.deleteFailed, async (specId) => {
-    await persist(store().specs.filter((spec) => spec.id !== specId))
+    const spec = specById(specId)
+    if (!spec) return
+    const kept = await keepSpec(spec)
+    try {
+      await persist(store().specs.filter((candidate) => candidate.id !== specId))
+    } catch (error) {
+      await forgetKept([kept])
+      throw error
+    }
     store().closeTabs(store().tabs.filter((tab) => tab.specId === specId).map((tab) => tab.id))
+    offerUndo([kept])
   })
+
+  const restore = async (spec) => {
+    await upsert(copiedSpec(spec, uniqueSpecName(spec.name, store().specs)))
+  }
 
   const remove = (specId) => {
     const spec = specById(specId)
     if (spec) store().showConfirm(TEXT.deleteTitle, TEXT.deleteMessage(spec.name), () => removeNow(specId), null, DESTRUCTIVE)
   }
 
-  async function saveTab(tabId) {
+  async function writeTab(tabId) {
     const tab = tabById(tabId)
-    if (!tab?.specId) return
+    if (!tab?.specId) return null
     const saved = await upsert({ ...tab.specDraft, id: tab.specId })
     store().replaceSpecTab(tabId, saved)
-    store().showNotice(TEXT.saved(saved.name))
+    return saved
+  }
+
+  async function saveTab(tabId) {
+    const saved = await writeTab(tabId)
+    if (saved) store().showNotice(TEXT.saved(saved.name))
   }
 
   const save = attempt(TEXT.saveFailed, saveTab)
@@ -168,7 +187,9 @@ export function createSpecEditorActions(backend, { attempt, promptForName, opena
     rename,
     duplicate,
     remove,
+    restore,
     save,
+    write: writeTab,
     close,
     isDirty,
     importFile,

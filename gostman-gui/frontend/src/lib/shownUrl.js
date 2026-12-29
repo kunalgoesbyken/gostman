@@ -1,7 +1,9 @@
 import { looksLikeCredential } from './secrets/credentialLook'
 import { redactText } from './secrets/redact'
 import { isSensitiveName } from './secrets/sensitiveNames'
-import { ENGINE_PLACEHOLDER } from './variables/variables'
+import { isSecretEntry } from './variables/variableScopes'
+import { replacePlaceholders } from './variables/placeholders'
+import { maskPlaceholders } from './variables/placeholderMask'
 
 const TOKEN_LABEL = 'oauth.accessToken'
 const REFRESH_LABEL = 'oauth.refreshToken'
@@ -9,8 +11,6 @@ const QUERY_LABEL = 'query.'
 const FRAGMENT_LABEL = 'fragment.'
 const PASSWORD_LABEL = 'userinfo.password'
 const USER_LABEL = 'userinfo.user'
-const PLACEHOLDER_TOKEN = 'gostmanph'
-const MASKED_PLACEHOLDER = new RegExp(String.raw`${PLACEHOLDER_TOKEN}(\d+)x`, 'g')
 const FRAGMENT_MARK = '#'
 const QUERY_MARK = '?'
 const AUTHORITY_MARK = '//'
@@ -22,7 +22,7 @@ const VALUE_MARK = '='
 const FORM_SPACE = '+'
 const SESSION_SOURCE = 'session'
 
-const isSecretVariable = (name, entry) => (entry.secret && entry.source !== SESSION_SOURCE) || isSensitiveName(name)
+const isSecretVariable = (name, entry) => isSecretEntry(name, entry.source === SESSION_SOURCE ? { ...entry, secret: false } : entry)
 
 const variableSecrets = (resolved) => Array.from(resolved)
   .filter(([name, entry]) => isSecretVariable(name, entry))
@@ -33,14 +33,7 @@ const tokenSecrets = (oauth2) => [
   { label: REFRESH_LABEL, value: oauth2?.refreshToken || '' },
 ]
 
-function maskPlaceholders(address) {
-  const originals = []
-  const masked = address.replace(ENGINE_PLACEHOLDER, (placeholder) => `${PLACEHOLDER_TOKEN}${originals.push(placeholder) - 1}x`)
-  const restore = (text) => text.replace(MASKED_PLACEHOLDER, (token, index) => originals[index] ?? token)
-  return { masked, restore }
-}
-
-const onlyPlaceholders = (value) => value.replace(ENGINE_PLACEHOLDER, '').trim() === ''
+const onlyPlaceholders = (value) => replacePlaceholders(value, () => '').trim() === ''
 
 function decoded(text) {
   try {

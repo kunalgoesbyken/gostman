@@ -24,6 +24,7 @@ export function createRequest(source, resolve) {
     getName: () => request.name,
     getUrl: () => request.url,
     setUrl: (url) => { request.url = url },
+    getAddress: parts,
     getHost: () => parts().host,
     getPath: () => parts().path,
     getQueryString: () => parts().query,

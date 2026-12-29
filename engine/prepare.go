@@ -10,6 +10,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/kunalgoesbyken/gostman/locales"
+	"github.com/kunalgoesbyken/gostman/loopback"
 )
 
 const (
@@ -20,7 +21,7 @@ const (
 	AuthAPIKey = "apikey"
 	authQuery  = "query"
 
-	headerContentType   = "Content-Type"
+	HeaderContentType   = "Content-Type"
 	headerAuthorization = "Authorization"
 )
 
@@ -95,8 +96,8 @@ func prepareWith(r Request, expansion *substitution, stream *bodyStream) (Prepar
 	if r.BodyType == BodySOAP && len(body) > 0 {
 		headers, contentType = soapHeaders(headers, body)
 	}
-	if contentType != "" && !hasHeader(headers, headerContentType) {
-		headers = append(headers, pair{headerContentType, contentType})
+	if contentType != "" && !hasHeader(headers, HeaderContentType) {
+		headers = append(headers, pair{HeaderContentType, contentType})
 	}
 	headers, err = applyAuth(r.Auth, substitute, headers, target)
 	if err != nil {
@@ -105,12 +106,14 @@ func prepareWith(r Request, expansion *substitution, stream *bodyStream) (Prepar
 	if body, err = applyBodyAuth(r.Auth, substitute, body); err != nil {
 		return Prepared{}, err
 	}
-	headers, body = signRequest(r.Auth, substitute, method, target, headers, body)
+	if headers, body, err = signRequest(r.Auth, substitute, method, target, headers, body); err != nil {
+		return Prepared{}, err
+	}
 	if err := expansion.failure(); err != nil {
 		return Prepared{}, err
 	}
 
-	prepared := Prepared{Method: method, URL: target.String(), Parts: built.parts, File: built.file, HTTPVersion: string(r.Options.HTTPVersion), Negotiate: r.Auth.Type == AuthKerberos, body: body}
+	prepared := Prepared{Method: method, URL: target.String(), Parts: built.parts, File: built.file, HTTPVersion: string(r.Options.HTTPVersion), Negotiate: r.Auth.Type == AuthKerberos, body: body, credential: credentialHeader(r.Auth, substitute)}
 	if streamed {
 		prepared.stream = stream
 	}
@@ -144,6 +147,7 @@ func buildURL(r Request, expansion *substitution) (*url.URL, error) {
 		return nil, locales.Errorf(locales.EngineRequestUrlScheme, locales.Params{"scheme": target.Scheme})
 	}
 
+	target.RawPath = escapePath(target.RawPath)
 	target.RawQuery = escapeNonASCII(target.RawQuery)
 
 	params, err := parsePairs(r.QueryParams)
@@ -195,6 +199,22 @@ func hostHasSpace(raw string) bool {
 	return strings.Contains(authority, " ")
 }
 
+func escapePath(raw string) string {
+	var escaped strings.Builder
+	for i := 0; i < len(raw); i++ {
+		if isPathByte(raw[i]) {
+			escaped.WriteByte(raw[i])
+			continue
+		}
+		fmt.Fprintf(&escaped, "%%%02X", raw[i])
+	}
+	return escaped.String()
+}
+
+func isPathByte(b byte) bool {
+	return b >= 'a' && b <= 'z' || b >= 'A' && b <= 'Z' || b >= '0' && b <= '9' || strings.IndexByte("-._~!$&'()*+,;=:@/[]%", b) >= 0
+}
+
 func escapeNonASCII(raw string) string {
 	var escaped strings.Builder
 	for i := 0; i < len(raw); i++ {
@@ -215,7 +235,7 @@ func defaultScheme(raw string) string {
 	if name, _, err := net.SplitHostPort(host); err == nil {
 		host = name
 	}
-	if host == "localhost" || net.ParseIP(strings.Trim(host, "[]")) != nil {
+	if loopback.IsName(host) || net.ParseIP(strings.Trim(host, "[]")) != nil {
 		return "http"
 	}
 	return "https"
@@ -225,14 +245,66 @@ func overrideQuery(target *url.URL, params []pair) {
 	if len(params) == 0 {
 		return
 	}
-	query := target.Query()
+	var keys []string
+	replacements := map[string][]string{}
 	for _, param := range params {
-		query.Del(param.key)
+		if _, seen := replacements[param.key]; !seen {
+			keys = append(keys, param.key)
+		}
+		replacements[param.key] = append(replacements[param.key], url.QueryEscape(param.key)+"="+url.QueryEscape(param.value))
 	}
-	for _, param := range params {
-		query.Add(param.key, param.value)
+	var segments []string
+	placed := map[string]bool{}
+	for _, segment := range querySegments(target.RawQuery) {
+		key, _, _ := strings.Cut(segment, "=")
+		key = unescapeQuery(key)
+		switch {
+		case replacements[key] == nil:
+			segments = append(segments, segment)
+		case !placed[key]:
+			placed[key] = true
+			segments = append(segments, replacements[key]...)
+		}
 	}
-	target.RawQuery = query.Encode()
+	for _, key := range keys {
+		if !placed[key] {
+			segments = append(segments, replacements[key]...)
+		}
+	}
+	target.RawQuery = strings.Join(segments, "&")
+}
+
+func querySegments(raw string) []string {
+	if raw == "" {
+		return nil
+	}
+	return strings.Split(raw, "&")
+}
+
+func unescapeQuery(text string) string {
+	if decoded, err := url.QueryUnescape(text); err == nil {
+		return decoded
+	}
+	return text
+}
+
+func queryPairsOf(raw string) []pair {
+	var pairs []pair
+	for _, segment := range querySegments(raw) {
+		if segment == "" {
+			continue
+		}
+		key, value, _ := strings.Cut(segment, "=")
+		pairs = append(pairs, pair{unescapeQuery(key), unescapeQuery(value)})
+	}
+	return pairs
+}
+
+func credentialHeader(auth Auth, substitute func(string) string) string {
+	if auth.Type != AuthAPIKey || auth.In == authQuery {
+		return ""
+	}
+	return strings.TrimSpace(substitute(auth.Key))
 }
 
 func applyAuth(auth Auth, substitute func(string) string, headers []pair, target *url.URL) ([]pair, error) {
@@ -268,7 +340,7 @@ func applyAuth(auth Auth, substitute func(string) string, headers []pair, target
 }
 
 func applyBodyAuth(auth Auth, substitute func(string) string, body []byte) ([]byte, error) {
-	if auth.Type != authWSSecurity || len(body) == 0 {
+	if auth.Type != AuthWSSecurity || len(body) == 0 {
 		return body, nil
 	}
 	return applyWSSecurity(auth, substitute, body)

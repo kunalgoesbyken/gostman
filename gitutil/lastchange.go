@@ -1,7 +1,6 @@
 package gitutil
 
 import (
-	"context"
 	"path"
 	"strings"
 	"time"
@@ -41,7 +40,7 @@ func (r Repo) RepoPath(file string) string {
 }
 
 func (r Repo) runShort(args ...string) (string, error) {
-	return r.exec(context.Background(), lastChangeTimeout, nil, append(r.hardening(), args...)...)
+	return r.guarded(lastChangeTimeout, nil, true, args...)
 }
 
 func (r Repo) LastChange(file string) (LastChange, error) {
@@ -83,6 +82,6 @@ func (r Repo) Identity() Identity {
 
 func (r Repo) CommentsIgnored() bool {
 	probe := path.Join(workspace.CommentsDirectory, ignoreProbeName, ignoreProbeName+".yaml")
-	_, err := r.exec(context.Background(), localTimeout, nil, append(r.hardening()[1:], "check-ignore", "-q", "--", r.RepoPath(probe))...)
+	_, err := r.guarded(localTimeout, nil, false, "check-ignore", "-q", "--", r.RepoPath(probe))
 	return err == nil
 }

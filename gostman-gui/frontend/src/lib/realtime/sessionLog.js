@@ -1,4 +1,6 @@
 import { create } from 'zustand'
+import { omit } from '../dataUtils'
+import { sessionKeyOf } from '../storage/sessionKey'
 
 export const ENTRY_SENT = 'sent'
 export const ENTRY_RECEIVED = 'received'
@@ -39,13 +41,14 @@ export function createSessionLog(idleFields) {
   const queued = new Map()
   let flushTimer = null
 
-  const select = (tabId) => (state) => state.sessions[tabId] || idle
-  const sessionOf = (tabId) => select(tabId)(useStore.getState())
+  const at = (key) => (state) => state.sessions[key] || idle
+  const select = (tabId) => at(sessionKeyOf(tabId))
+  const sessionOf = (key) => at(key)(useStore.getState())
 
-  function patch(tabId, update) {
+  function patch(key, update) {
     useStore.setState((state) => {
-      const session = state.sessions[tabId] || idle
-      return { sessions: { ...state.sessions, [tabId]: { ...session, ...update(session) } } }
+      const session = state.sessions[key] || idle
+      return { sessions: { ...state.sessions, [key]: { ...session, ...update(session) } } }
     })
   }
 
@@ -57,31 +60,28 @@ export function createSessionLog(idleFields) {
 
   function flush() {
     flushTimer = null
-    for (const [tabId, added] of queued) patch(tabId, (session) => appended(session, added))
+    for (const [key, added] of queued) patch(key, (session) => appended(session, added))
     queued.clear()
   }
 
-  function log(tabId, entry) {
+  function log(key, entry) {
     entrySequence += 1
-    const waiting = queued.get(tabId) || []
+    const waiting = queued.get(key) || []
     waiting.push({ time: Date.now(), ...entry, id: entrySequence })
-    queued.set(tabId, waiting)
+    queued.set(key, waiting)
     flushTimer ??= setTimeout(flush, FLUSH_DELAY_MS)
   }
 
-  const addDropped = (tabId, count) => patch(tabId, (session) => ({ dropped: session.dropped + count }))
+  const addDropped = (key, count) => patch(key, (session) => ({ dropped: session.dropped + count }))
 
-  function clear(tabId) {
-    queued.delete(tabId)
-    patch(tabId, () => ({ entries: [], dropped: 0 }))
+  function clear(key) {
+    queued.delete(key)
+    patch(key, () => ({ entries: [], dropped: 0 }))
   }
 
-  function drop(tabId) {
-    queued.delete(tabId)
-    useStore.setState((state) => {
-      const { [tabId]: removed, ...sessions } = state.sessions
-      return { sessions }
-    })
+  function drop(key) {
+    queued.delete(key)
+    useStore.setState((state) => ({ sessions: omit(state.sessions, key) }))
   }
 
   return { useStore, select, sessionOf, patch, log, addDropped, clear, drop }

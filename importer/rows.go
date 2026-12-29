@@ -47,26 +47,6 @@ func keyedRows(rows []row) []row {
 	return kept
 }
 
-func mapOutsideVariables(text string, transform func(string) string) string {
-	var out strings.Builder
-	for {
-		start := strings.Index(text, variableOpen)
-		if start < 0 {
-			break
-		}
-		end := strings.Index(text[start:], variableClose)
-		if end < 0 {
-			break
-		}
-		end += start + len(variableClose)
-		out.WriteString(transform(text[:start]))
-		out.WriteString(text[start:end])
-		text = text[end:]
-	}
-	out.WriteString(transform(text))
-	return out.String()
-}
-
 func encodeQueryPart(text string) string {
 	return mapOutsideVariables(text, func(part string) string {
 		return strings.ReplaceAll(url.QueryEscape(part), "+", "%20")

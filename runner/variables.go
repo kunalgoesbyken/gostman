@@ -7,9 +7,9 @@ import (
 	"maps"
 	"slices"
 	"strings"
-)
 
-const processEnvironmentPrefix = "process.env."
+	"github.com/kunalgoesbyken/gostman/workspace"
+)
 
 type variables map[string]json.RawMessage
 
@@ -22,6 +22,14 @@ func parseVariables(text string) (variables, error) {
 		return nil, fmt.Errorf("its variables are not a JSON object")
 	}
 	return parsed, nil
+}
+
+func parseLayer(text string) (variables, error) {
+	parsed, err := parseVariables(text)
+	if err != nil {
+		return nil, err
+	}
+	return parsed.withValues(), nil
 }
 
 func (v variables) text() string {
@@ -58,7 +66,7 @@ type variableFlags map[string]struct {
 }
 
 func ownVariables(e Environment) (variables, error) {
-	parsed, err := parseVariables(e.Variables)
+	parsed, err := parseLayer(e.Variables)
 	if err != nil {
 		return nil, fmt.Errorf("environment %q cannot be used: %w", e.Name, err)
 	}
@@ -288,7 +296,7 @@ func baseScopes(stored Collection) (variables, variables, variables, error) {
 	processed := variables{}
 	for name, value := range stored.DotEnv {
 		encoded, _ := json.Marshal(value)
-		processed[processEnvironmentPrefix+name] = encoded
+		processed[workspace.ProcessEnvironmentPrefix+name] = encoded
 	}
 	return processed, globals, collection, nil
 }

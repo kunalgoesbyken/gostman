@@ -22,7 +22,9 @@ const (
 	modeEditing
 )
 
-const readOnlyNotice = "read-only: Bruno/OpenCollection and export files are not edited here"
+const modifiedNotice = "[modified] ctrl+s saves, esc asks before discarding"
+
+const readOnlyNotice = "read-only: Bruno/OpenCollection and export files are not edited here, gostman import <path> --out <folder> makes a workspace you can edit"
 
 var (
 	plainBodyTypes = []string{"", engine.BodyNone, engine.BodyJSON, engine.BodyText, engine.BodyXML, engine.BodySOAP}
@@ -75,9 +77,16 @@ func (p requestPane) restyled() requestPane {
 
 func (p requestPane) capturing() bool { return p.mode == modeEditing }
 
+func (p requestPane) modified() bool { return p.mode == modeEditing && p.edit.modified() }
+
+func (p requestPane) discarded() requestPane {
+	p.mode, p.edit, p.notice = modeReading, editor{}, ""
+	return p
+}
+
 func (p requestPane) keys() string {
 	if p.mode == modeEditing {
-		return "tab/shift+tab field  left/right method  ctrl+e editor  ctrl+s save  esc cancel"
+		return "tab/shift+tab field  left/right method  ctrl+e editor  ctrl+s save, then enter sends  esc cancel"
 	}
 	return "j/k up/down pgup/pgdn scroll  g/G top/bottom  e edit  y curl"
 }
@@ -195,10 +204,13 @@ func (p requestPane) readRows() []string {
 }
 
 func (p requestPane) noticeRows() []string {
-	if p.notice == "" {
-		return nil
+	switch {
+	case p.notice != "":
+		return []string{p.notice}
+	case p.modified():
+		return []string{warn.Render(modifiedNotice)}
 	}
-	return []string{p.notice}
+	return nil
 }
 
 func (p requestPane) view(width, height int) string {
@@ -276,8 +288,7 @@ func (p requestPane) beginEdit() requestPane {
 func (p requestPane) editing(key tea.KeyMsg) (requestPane, tea.Cmd) {
 	switch key.String() {
 	case "esc":
-		p.mode, p.edit, p.notice = modeReading, editor{}, ""
-		return p, nil
+		return p.discarded(), nil
 	case "ctrl+s":
 		return p.save()
 	case "ctrl+e":

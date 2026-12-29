@@ -70,7 +70,7 @@ func (r Request) scriptTimeout() int64 {
 func (r Request) folderScopes() []variables {
 	scopes := make([]variables, 0, len(r.Lineage))
 	for _, folder := range r.Lineage {
-		scope, err := parseVariables(folder.Variables)
+		scope, err := parseLayer(folder.Variables)
 		if err == nil {
 			scopes = append(scopes, scope)
 		}
@@ -81,13 +81,13 @@ func (r Request) folderScopes() []variables {
 func (r Request) folderScope() orderedScope {
 	scope := newOrderedScope()
 	for _, folder := range r.Lineage {
-		parsed, err := parseVariables(folder.Variables)
+		parsed, err := parseLayer(folder.Variables)
 		if err != nil {
 			continue
 		}
 		for _, name := range objectNames(folder.Variables) {
-			if !isNull(parsed[name]) {
-				scope.add(name, parsed[name])
+			if value, held := parsed[name]; held {
+				scope.add(name, value)
 			}
 		}
 	}

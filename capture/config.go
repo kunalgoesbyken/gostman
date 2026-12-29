@@ -2,24 +2,16 @@ package capture
 
 import (
 	"crypto/rand"
-	"errors"
 	"fmt"
-	"io"
-	"io/fs"
-	"os"
 
-	"github.com/kunalgoesbyken/gostman/atomicfile"
 	"github.com/kunalgoesbyken/gostman/mock"
+	"github.com/kunalgoesbyken/gostman/workspace"
 )
 
 const (
-	ConfigFileName = ".gostman/capture.yaml"
+	ConfigFileName = workspace.AgentDirectory + "/capture.yaml"
 	RulesKind      = "gostman-capture-rules"
 	rulesVersion   = 1
-	maxConfigBytes = 16 << 20
-
-	configMode       = 0o600
-	configFolderMode = 0o755
 )
 
 type Config struct {
@@ -50,23 +42,8 @@ func (c Config) Withheld() Config {
 
 func LoadConfig(path string) (Config, error) {
 	config := DefaultConfig()
-	file, err := os.Open(path)
-	if errors.Is(err, fs.ErrNotExist) {
-		return config, nil
-	}
-	if err != nil {
-		return config, err
-	}
-	defer file.Close()
-	data, err := io.ReadAll(io.LimitReader(file, maxConfigBytes+1))
-	if err != nil {
-		return config, err
-	}
-	if len(data) > maxConfigBytes {
-		return config, fmt.Errorf("the capture rules are larger than %d MB", maxConfigBytes>>20)
-	}
-	if err := mock.FromYAML(data, &config); err != nil {
-		return DefaultConfig(), fmt.Errorf("the capture rules are not valid: %w", err)
+	if err := mock.ReadYAMLFile(path, "the capture rules", &config); err != nil {
+		return DefaultConfig(), err
 	}
 	if config.Rules == nil {
 		config.Rules = []Rule{}
@@ -76,14 +53,7 @@ func LoadConfig(path string) (Config, error) {
 
 func SaveConfig(path string, config Config) error {
 	config.Restricted = false
-	data, err := mock.ToYAML(config)
-	if err != nil {
-		return err
-	}
-	if len(data) > maxConfigBytes {
-		return fmt.Errorf("the capture rules are larger than %d MB", maxConfigBytes>>20)
-	}
-	return atomicfile.Write(path, data, atomicfile.Options{Mode: configMode, Folder: configFolderMode, Pattern: "capture-*.tmp"})
+	return mock.WriteYAMLFile(path, "the capture rules", "capture-*.tmp", config)
 }
 
 func ExportRules(rules []Rule) ([]byte, error) {

@@ -31,7 +31,7 @@ func (s *seedFlag) Set(text string) error {
 
 type conditionFlags struct {
 	preset   string
-	latency  int
+	latency  time.Duration
 	down     int
 	up       int
 	dropRate int
@@ -40,7 +40,7 @@ type conditionFlags struct {
 
 func (c *conditionFlags) register(flags *flag.FlagSet) {
 	flags.StringVar(&c.preset, "network", "", "")
-	flags.IntVar(&c.latency, "latency", 0, "")
+	timeValue(flags, "latency", &c.latency, time.Millisecond)
 	flags.IntVar(&c.down, "down", 0, "")
 	flags.IntVar(&c.up, "up", 0, "")
 	flags.IntVar(&c.dropRate, "drop-rate", 0, "")
@@ -63,7 +63,7 @@ func (c conditionFlags) conditions() (engine.Conditions, error) {
 	case c.preset != "":
 		chosen = engine.Conditions{Preset: c.preset}
 	case c.givesNumbers():
-		chosen = engine.ConditionsCustom(c.latency, c.down, c.up, c.dropRate)
+		chosen = engine.ConditionsCustom(wholeMilliseconds(c.latency), c.down, c.up, c.dropRate)
 	case c.seed.given:
 		return chosen, errors.New("--seed needs --network, or --latency, --down, --up or --drop-rate")
 	}

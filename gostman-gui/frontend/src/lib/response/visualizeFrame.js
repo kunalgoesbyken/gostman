@@ -1,9 +1,11 @@
-const WEB_SOURCES = 'http: https:'
+import { resolvePreviewAddresses } from './previewAddresses'
+
+const SECURE_WEB_SOURCES = 'https:'
 const LOCAL_SOURCES = 'data:'
 const LOCKED = "default-src 'none'; form-action 'none'; base-uri 'none'"
-const STRICT_POLICY = `${LOCKED}; style-src 'unsafe-inline'; img-src ${LOCAL_SOURCES}; font-src ${LOCAL_SOURCES}; media-src ${LOCAL_SOURCES}`
-const REMOTE_POLICY = `${LOCKED}; style-src 'unsafe-inline' ${WEB_SOURCES}; img-src ${LOCAL_SOURCES} ${WEB_SOURCES}; font-src ${LOCAL_SOURCES} ${WEB_SOURCES}; media-src ${LOCAL_SOURCES} ${WEB_SOURCES}`
-const WEB_SCHEMES = ['http:', 'https:']
+const policyFor = (imageSources) => `${LOCKED}; style-src 'unsafe-inline'; img-src ${imageSources}; font-src ${LOCAL_SOURCES}; media-src ${LOCAL_SOURCES}`
+const STRICT_POLICY = policyFor(LOCAL_SOURCES)
+const REMOTE_POLICY = policyFor(`${LOCAL_SOURCES} ${SECURE_WEB_SOURCES}`)
 const DOCTYPE = '<!doctype'
 const DOCTYPE_END = '>'
 const REFRESH_DIRECTIVE = 'refresh'
@@ -19,18 +21,9 @@ const BASE_STYLE = [
 
 const policyTag = (policy) => `<meta http-equiv="Content-Security-Policy" content="${policy}">`
 
-const escapeAttribute = (text) => text.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+const serialized = (parsed) => (parsed.doctype ? new XMLSerializer().serializeToString(parsed.doctype) : '') + parsed.documentElement.outerHTML
 
-function webAddress(url) {
-  try {
-    const parsed = new URL(url)
-    return WEB_SCHEMES.includes(parsed.protocol) ? parsed.href : ''
-  } catch {
-    return ''
-  }
-}
-
-const baseTag = (address) => `<base target="_blank"${address ? ` href="${escapeAttribute(address)}"` : ''}>`
+const BLANK_TARGET_BASE = '<base target="_blank">'
 
 const isRefresh = (meta) => meta.getAttribute('http-equiv').trim().toLowerCase() === REFRESH_DIRECTIVE
 
@@ -40,13 +33,15 @@ function removeRefreshMetas(parsed) {
   return refreshes.length
 }
 
-const serialized = (parsed) => (parsed.doctype ? new XMLSerializer().serializeToString(parsed.doctype) : '') + parsed.documentElement.outerHTML
+const unchanged = () => false
 
-function withoutMetaRefresh(html) {
+function settled(html, rewrite = unchanged) {
   let text = html
   for (let pass = 0; pass < MAX_REFRESH_PASSES; pass += 1) {
     const parsed = new DOMParser().parseFromString(text, 'text/html')
-    if (removeRefreshMetas(parsed) === 0) return text
+    const refreshes = removeRefreshMetas(parsed)
+    const isRewritten = pass === 0 && rewrite(parsed)
+    if (refreshes === 0 && !isRewritten) return text
     text = serialized(parsed)
   }
   return ''
@@ -59,12 +54,12 @@ function withHead(html, head) {
   return text.slice(0, end) + head + text.slice(end)
 }
 
-export const previewDocument = (html, { remote, url }) => withoutMetaRefresh(withHead(
-  html,
-  baseTag(remote ? webAddress(url) : '') + policyTag(remote ? REMOTE_POLICY : STRICT_POLICY) + PRIVATE_HEAD,
-))
+export const previewDocument = (html, { remote, url }) => settled(
+  withHead(html, BLANK_TARGET_BASE + policyTag(remote ? REMOTE_POLICY : STRICT_POLICY) + PRIVATE_HEAD),
+  remote ? (parsed) => resolvePreviewAddresses(parsed, url) : unchanged,
+)
 
-export const frameDocument = (html) => withoutMetaRefresh(
-  `<!doctype html><html><head><meta charset="utf-8">${policyTag(STRICT_POLICY)}<base target="_blank">`
+export const frameDocument = (html) => settled(
+  `<!doctype html><html><head><meta charset="utf-8">${policyTag(STRICT_POLICY)}${BLANK_TARGET_BASE}`
   + `<style>${BASE_STYLE}</style></head><body>${html}</body></html>`,
 )

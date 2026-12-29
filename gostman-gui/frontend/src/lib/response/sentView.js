@@ -5,6 +5,7 @@ import { GRAPHQL_METHOD } from '../request/request'
 import { isFileRow, isSentRow, parseRows } from '../request/rows'
 import { hostOf, paramsOf } from './sentUrl'
 import { RESPONSE_TEXT } from './responseText'
+import { ENCODING_BASE64, ENCODING_UTF8 } from '../base64'
 
 const MAX_ROWS = 200
 const MAX_CELL = 4096
@@ -44,7 +45,7 @@ function recordedBody(request) {
   return {
     kind: KIND_TEXT,
     text: textOf(body.body, Infinity),
-    encoding: body.bodyEncoding === 'base64' ? 'base64' : 'utf8',
+    encoding: body.bodyEncoding === ENCODING_BASE64 ? ENCODING_BASE64 : ENCODING_UTF8,
     contentType: textOf(body.contentType),
     size: countOf(body.size),
     truncated: body.truncated === true,
@@ -71,14 +72,14 @@ function fromRecorded(request) {
 const rowsOf = (json) => parseRows(json).filter(isSentRow).slice(0, MAX_ROWS)
 
 function authoredBody(request) {
-  if (request.method === GRAPHQL_METHOD) return { kind: KIND_TEXT, text: request.graphqlQuery || '', encoding: 'utf8', contentType: '', size: 0, truncated: false }
+  if (request.method === GRAPHQL_METHOD) return { kind: KIND_TEXT, text: request.graphqlQuery || '', encoding: ENCODING_UTF8, contentType: '', size: 0, truncated: false }
   if (request.bodyType === BODY_NONE || !request.body) return { kind: KIND_NONE }
   if (request.bodyType === BODY_FORM) {
     const text = rowsOf(request.body).map((row) => `${row.key}=${row.value}`).join('&')
-    return { kind: KIND_TEXT, text, encoding: 'utf8', contentType: '', size: 0, truncated: false }
+    return { kind: KIND_TEXT, text, encoding: ENCODING_UTF8, contentType: '', size: 0, truncated: false }
   }
   if (request.bodyType === BODY_MULTIPART) return { kind: KIND_PARTS }
-  return { kind: KIND_TEXT, text: request.body, encoding: 'utf8', contentType: '', size: 0, truncated: false }
+  return { kind: KIND_TEXT, text: request.body, encoding: ENCODING_UTF8, contentType: '', size: 0, truncated: false }
 }
 
 function authoredParts(request) {

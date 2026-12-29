@@ -17,7 +17,7 @@
     "inForm": "In der Variablenansicht anzeigen",
     "showInherited": "Geerbte Variablen anzeigen",
     "inheritedTitle": "Geerbt",
-    "inheritedHint": "Schreibgeschützt. Diese stammen aus Bereichen oberhalb dieser Anfrage. Eine weiter oben definierte Variable mit gleichem Namen hat hier Vorrang.",
+    "inheritedHint": "Schreibgeschützt. Diese stammen aus anderen Bereichen, etwa global, Sammlung, Ordner, Umgebung oder Sitzung. Eine Variable mit gleichem Namen in dieser Anfrage ersetzt sie, außer einem Sitzungswert, der den der Anfrage ersetzt.",
     "inheritedNone": "Es werden keine Variablen geerbt.",
     "hiddenValue": "Verborgen",
     "typeNote": "Eine typisierte Variable erreicht Skripte als dieser Typ. In einer URL, einem Header oder einem Body wird sie weiterhin als Text geschrieben.",

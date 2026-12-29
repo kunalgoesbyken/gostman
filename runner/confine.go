@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/kunalgoesbyken/gostman/engine"
+	"github.com/kunalgoesbyken/gostman/engine/fallback"
 )
 
 const (
@@ -110,7 +111,7 @@ func encodedConfig(config engine.OAuth2) string {
 func placedIn(text string, names []string) []string {
 	var placed []string
 	for _, name := range names {
-		if strings.Contains(text, "{{"+name+"}}") {
+		if strings.Contains(text, "{{"+name+"}}") || strings.Contains(text, "{{"+name+fallback.Separator) {
 			placed = append(placed, name)
 		}
 	}

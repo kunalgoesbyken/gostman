@@ -72,7 +72,6 @@
       "informational_other": "{{count}} de modificări informative"
     },
     "lintClean": "Nu au fost găsite probleme.",
-    "lintNoSpec": "Nu a fost importată încă nicio specificație OpenAPI. Importați una dintr-un fișier sau de la o adresă cu Importare date, apoi rulați din nou Lint specificație API.",
     "lintCount": {
       "error_one": "{{count}} eroare",
       "error_few": "{{count}} erori",
@@ -101,13 +100,12 @@
     "unchanged_few": "{{count}} neschimbate",
     "unchanged_other": "{{count}} de neschimbate",
     "sourceMissing": "Această colecție nu are o adresă de specificație salvată.",
-    "keepEditsNote": "Operațiile pe care le-ați editat sunt debifate. Bifarea uneia îi înlocuiește editările la URL, parametri, variabile de cale, corp și autentificare."
+    "keepEditsNote": "Operațiile pe care le-ați editat sunt debifate. Bifarea uneia îi înlocuiește editările la nume, descriere, metodă, URL, antete, parametri, variabile de cale, corp și autentificare."
   },
   "specAlerts": {
     "syncTitle": "Sincronizarea specificației a eșuat",
     "applied": "Cereri adăugate: {{added}}, actualizate: {{changed}}, eliminate: {{removed}}.",
     "appliedTitle": "Specificație sincronizată",
-    "lintTitle": "Lint specificație API",
     "importFailed": "Importul a eșuat"
   }
 }

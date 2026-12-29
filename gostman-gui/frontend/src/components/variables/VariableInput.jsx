@@ -10,12 +10,13 @@ import { SECRET_TINT, applyCompletion, describeReference, findReferences, refere
 import { cn } from "../../lib/utils"
 import "./variables.css"
 import { HIGHLIGHT } from "../ui/interactive"
+import { isImeEvent } from "../../lib/shell/imeEvent"
 
 const STEPS = { ArrowDown: 1, ArrowUp: -1 }
 const NOTHING_ACTIVE = -1
 const CARET_KEYS = new Set(["ArrowLeft", "ArrowRight", "Home", "End"])
 
-const picksSuggestion = (event) => event.key === "Tab" || (event.key === "Enter" && !event.ctrlKey && !event.metaKey)
+const picksSuggestion = (event) => !isImeEvent(event) && (event.key === "Tab" || (event.key === "Enter" && !event.ctrlKey && !event.metaKey))
 
 const asksForSuggestions = (event) => event.ctrlKey && event.code === "Space" && !event.altKey && !event.metaKey && !event.shiftKey
 

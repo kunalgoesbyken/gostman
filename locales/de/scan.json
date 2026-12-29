@@ -1,7 +1,7 @@
 {
   "scan": {
     "title": "Nach Secrets suchen",
-    "intro": "Sucht nach bekannten Token-Formaten, zufällig wirkenden Werten in Feldern für Zugangsdaten und in die Auth-Einstellungen eingetippten Passwörtern. Werte, die als {{example}} geschrieben sind, sind unbedenklich. Außer der Prüfung selbst verlässt nichts dieses Fenster, und von einem Wert werden nie mehr als ein paar Zeichen angezeigt.",
+    "intro": "Sucht nach bekannten Token-Formaten, zufällig wirkenden Werten in Feldern für Zugangsdaten und in die Auth-Einstellungen eingetippten Passwörtern. Werte, die als {{example}} geschrieben sind, sind unbedenklich. In der Desktop-App läuft die Prüfung auf diesem Computer. In der Web-App wird die Sammlung für die Prüfung an den Server gesendet. Von einem Wert werden nie mehr als ein paar Zeichen angezeigt.",
     "includeExamples": "Gespeicherte Beispielantworten einbeziehen",
     "scanning": "Suche läuft",
     "clean": "Keine Secrets gefunden",
@@ -16,6 +16,7 @@
     "found_other": "{{count}} mögliche Secrets gefunden",
     "foundShare": "Diese bleiben im Link oder in der Datei, die Sie erstellen. Ersetzen Sie sie zuerst durch {{example}} oder teilen Sie trotzdem.",
     "foundExport": "Diese werden in den Export geschrieben. Ersetzen Sie sie zuerst durch {{example}}, wenn die Datei geteilt oder committet wird.",
+    "foundExportPlaceholders": "Viele davon werden im Export durch Platzhalter ersetzt, Tokens in freiem Text, Skripten oder gespeicherten Nachrichten dagegen nicht, daher können sie noch in der Datei stehen. Ersetzen Sie sie zuerst durch {{example}}, wenn die Datei geteilt oder committet wird.",
     "severity": {
       "high": "Hoch",
       "medium": "Mittel"

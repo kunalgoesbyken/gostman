@@ -48,14 +48,14 @@ function TabsTrigger({ className, value, children }) {
   const triggerRef = React.useRef(null)
   const isActive = currentValue === value
   const panelId = idOf("panel", value)
-  const [controlsPanel, setControlsPanel] = React.useState(false)
 
   React.useEffect(() => {
     if (isActive) scrollIntoStrip(triggerRef.current)
   }, [isActive])
 
   React.useEffect(() => {
-    setControlsPanel(isActive && document.getElementById(panelId) !== null)
+    if (isActive && document.getElementById(panelId)) triggerRef.current.setAttribute("aria-controls", panelId)
+    else triggerRef.current.removeAttribute("aria-controls")
   })
 
   return (
@@ -65,7 +65,6 @@ function TabsTrigger({ className, value, children }) {
       role="tab"
       id={idOf("tab", value)}
       aria-selected={isActive}
-      aria-controls={controlsPanel ? panelId : undefined}
       tabIndex={isActive ? 0 : -1}
       onClick={() => setValue(value)}
       className={cn(TRIGGER_CLASS, isActive ? "border-primary text-foreground" : IDLE_TRIGGER_CLASS, className)}
@@ -189,10 +188,13 @@ function OverflowTabsList({ className, label, items, moreLabel, moreHint, compac
   )
 }
 
-function TabsContent({ className, value, children }) {
+function TabsContent({ className, value, keepMounted = false, children }) {
   const { value: currentValue, idOf } = React.useContext(TabsContext)
-  if (currentValue !== value) return null
-  return <div role="tabpanel" id={idOf("panel", value)} aria-labelledby={idOf("tab", value)} className={className}>{children}</div>
+  const isActive = currentValue === value
+  const [wasActive, setWasActive] = React.useState(isActive)
+  if (isActive && !wasActive) setWasActive(true)
+  if (!isActive && !(keepMounted && wasActive)) return null
+  return <div role="tabpanel" hidden={!isActive} id={idOf("panel", value)} aria-labelledby={idOf("tab", value)} className={cn(className, !isActive && "hidden")}>{children}</div>
 }
 
 const COUNT_TONES = {

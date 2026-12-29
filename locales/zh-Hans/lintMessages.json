@@ -66,7 +66,6 @@
     "schemeAdded": "新增了安全方案",
     "formatChanged": "格式从 {{old}} 变为 {{new}}",
     "patternChanged": "模式已更改",
-    "compositionChanged": "{{keyword}} 有 {{count}} 个选项，原为 {{was}}",
     "typeWidened": "类型放宽为 {{types}}",
     "typeNarrowed": "类型收窄为 {{types}}",
     "typeChanged": "类型从 {{old}} 变为 {{new}}",

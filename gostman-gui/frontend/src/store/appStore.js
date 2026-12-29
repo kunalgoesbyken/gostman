@@ -2,21 +2,27 @@ import { create } from 'zustand'
 import { devtools, persist } from 'zustand/middleware'
 import { mergeCookies, replaceCookie, setCookieSending, withoutCookie } from '../lib/auth/cookies'
 import { asArray, isPlainObject, parseJSON } from '../lib/dataUtils'
+import { JSON_INDENT, exactEntries, exactObject, stringifyExact } from '../lib/json/exactJson'
 import { DATA_TEXT } from '../lib/dataText'
-import { APP_STORE_TEXT } from '../lib/appStoreText'
 import { DIALOG_TEXT } from '../lib/shell/dialogText'
 import { TAB_DRAFTS_KEY, isStorageFull, readSeenVersion, writeSeenVersion } from '../lib/storage/storage'
+import { clearSaveFailure, registerRetry, reportSaveFailure } from '../lib/storage/saveHealth'
 import { APP_VERSION } from '../lib/appVersion'
 import { messageOf } from '../lib/response/responseError'
 import { updatedNotice } from '../lib/features/updatedNotice'
 import { ENVIRONMENT_TEXT } from '../lib/variables/environmentText'
+import { REACH_IDLE } from '../lib/storage/unsavedEdits'
 import { DEFAULT_SETTINGS, normalizeSettings } from '../lib/auth/network'
-import { isBlankScope, normalizeFolder, normalizeScopeSettings, updatedScope } from '../lib/request/inheritance'
-import { normalizeRequest } from '../lib/request/request'
-import { knownSecretPaths, withoutAuthSecrets } from '../lib/auth/authSecrets'
+import { AUTH_INHERIT, AUTH_NONE, inheritedAuthLayer, isBlankScope, normalizeFolder, normalizeScopeSettings, updatedScope } from '../lib/request/inheritance'
+import { AUTH_OAUTH2, normalizeRequest } from '../lib/request/request'
+import { isSameSignIn } from '../lib/auth/oauth'
+import { knownSecretPaths, untouchedPaths, withoutAuthSecrets } from '../lib/auth/authSecrets'
 import { openableRequest } from '../lib/request/links'
+import { VIEW_COLLECTIONS } from '../lib/tree/sidebarViews'
 import { LINK_TEXT } from '../lib/tree/treeText'
 import { callsOf, compactCall, keptWithin, newestFirst, recordCall } from '../lib/response/callHistory'
+import { entryBytes, historyBytes, withinKeptBytes } from '../lib/response/historyBudget'
+import { EMPTY_VARIABLES, marksFor, mergeVariables, missingFrom, parseExactVariables, parseVariables } from '../lib/variables/variableMerge'
 import { TAB_BODY } from '../lib/response/responseTabs'
 import { VIEW_FULL, defaultViewOf, viewOf } from '../lib/request/requestView'
 import { normalizeFlow } from '../lib/flows/model'
@@ -25,7 +31,7 @@ import { isSpecDirty, normalizeSpec } from '../lib/specs/specDocument'
 import { isBlankRequest, isRequestDirty } from '../lib/request/requestChanges'
 import { rememberResponse } from '../lib/response/responseHistory'
 import { requestAfterPast } from '../lib/response/pastRequest'
-import { forgetLastResponses, keepLastResponse, lastResponseOf } from '../lib/response/lastResponses'
+import { forgetLastResponse, forgetLastResponses, keepLastResponse, lastResponseOf } from '../lib/response/lastResponses'
 import { flushPendingEdits } from '../lib/request/pendingEdits'
 import { reconcileTabs } from '../lib/tabs/tabReconcile'
 import { withoutRestrictedTabResults } from '../lib/tabs/restrictedResults'
@@ -35,7 +41,7 @@ import { reorderTabs, stepTab } from '../lib/tabs/tabOrder'
 import { SCOPE_COLLECTION, SCOPE_ENVIRONMENT, SCOPE_GLOBAL, SCOPE_SESSION } from '../lib/scripting/scopes'
 import { withSecretMarks } from '../lib/variables/variableScopes'
 import { currentFormValues } from '../lib/variables/variablesForm'
-import { choiceFor, isSameScope, isScoped, variableHolderFor } from '../lib/variables/environmentScope'
+import { choiceFor, isScoped, joinedEnvironment, variableHolderFor } from '../lib/variables/environmentScope'
 import { isWelcomeDismissed, rememberWelcomeDismissed } from '../lib/features/welcome'
 import { rememberSteps, rememberedSteps } from '../lib/features/onboarding'
 import { NO_WORKSPACE, enterWorkspace, leaveWorkspace, persistableSessions, restoreSessions } from './workspaceSessions'
@@ -44,15 +50,16 @@ import { createRunSlice } from './runSlice'
 import { contextFolderId, environmentFor, findActiveEnvironment, isFlowTab, isSameCall, isSpecTab, onceFor, selectActiveTab } from './selectors'
 
 const DEFAULT_REQUEST_PANEL = 'params'
-const EMPTY_VARIABLES = '{}'
 const TAB_ID_PREFIX = 'tab-'
 
-const persistenceFailureMessage = (error) => (isStorageFull(error)
-  ? DATA_TEXT.tabsNotStored(error.room)
-  : APP_STORE_TEXT.saveFailed(messageOf(error)))
+const DRAFTS_SAVE_KEY = 'tabDrafts'
+
+const persistenceFailureMessage = (error) => (isStorageFull(error) ? DATA_TEXT.tabsNotStored(error.room) : messageOf(error))
 
 
 const MAX_CLOSED_TABS = 10
+
+const sidebarViewChange = (view) => ({ sidebarViewRequest: { view, nonce: Date.now() }, isSidebarOpen: true })
 
 function initialSeenVersion() {
   const stored = readSeenVersion()
@@ -77,17 +84,21 @@ const isReusableTab = (tab) => !isFlowTab(tab) && !isSpecTab(tab) && isBlankRequ
 
 const flowWithId = (flows, id) => flows.find((flow) => flow.id === id)
 
-const refreshFlowTabs = (tabs, before, after) => tabs.map((tab) => {
-  const current = isFlowTab(tab) && flowWithId(after, tab.flowId)
-  return current && !isFlowDirty(tab.flowDraft, flowWithId(before, tab.flowId)) ? { ...tab, flowDraft: current } : tab
-})
-
 const specWithId = (specs, id) => specs.find((spec) => spec.id === id)
 
-const refreshSpecTabs = (tabs, before, after) => tabs.map((tab) => {
-  const current = isSpecTab(tab) && specWithId(after, tab.specId)
-  return current && !isSpecDirty(tab.specDraft, specWithId(before, tab.specId)) ? { ...tab, specDraft: current } : tab
+const refreshDocumentTabs = ({ isTab, idOf, draftKey, lookup, isDirty }) => (tabs, before, after) => tabs.map((tab) => {
+  const current = isTab(tab) && lookup(after, idOf(tab))
+  if (!current) return tab
+  const previous = lookup(before, idOf(tab))
+  if (!previous) return tab
+  if (!isDirty(tab[draftKey], previous)) return { ...tab, [draftKey]: current, diskChange: null }
+  const changedUnderDraft = isDirty(current, previous)
+  return { ...tab, diskChange: isDirty(tab[draftKey], current) && (changedUnderDraft || tab.diskChange) ? current : null }
 })
+
+const refreshFlowTabs = refreshDocumentTabs({ isTab: isFlowTab, idOf: (tab) => tab.flowId, draftKey: 'flowDraft', lookup: flowWithId, isDirty: isFlowDirty })
+
+const refreshSpecTabs = refreshDocumentTabs({ isTab: isSpecTab, idOf: (tab) => tab.specId, draftKey: 'specDraft', lookup: specWithId, isDirty: isSpecDirty })
 
 const FIRST_TAB = createTab(`${TAB_ID_PREFIX}1`)
 
@@ -157,6 +168,16 @@ const withSavedExamples = (tabs, requests) => {
   ))
 }
 
+const startingAuth = (state, folderId) => {
+  const source = inheritedAuthLayer(state, folderId)
+  return source && source.settings.auth.type !== AUTH_NONE ? { auth: { type: AUTH_INHERIT } } : {}
+}
+
+const withStartingAuth = (tabs, state) => tabs.map((tab) => {
+  const { auth } = tab === FIRST_TAB ? startingAuth(state, tab.request.folderId) : {}
+  return auth ? createTab(tab.id, { ...tab.request, auth }) : tab
+})
+
 const appendTab = (state, request, isPreview = false, historyId = '') => {
   const tab = createTab(`${TAB_ID_PREFIX}${state.nextTabId}`, request, isPreview, historyId)
   return { tabs: [...state.tabs, tab], activeTabId: tab.id, nextTabId: state.nextTabId + 1 }
@@ -174,6 +195,8 @@ const tabsWithDocument = (state, isHolder, createDocumentTab) => {
 const tabsWithFlow = (state, flow) => tabsWithDocument(state, (tab) => tab.flowId === flow.id, (id) => createFlowTab(id, flow))
 
 const tabsWithSpec = (state, spec) => tabsWithDocument(state, (tab) => tab.specId === spec.id, (id) => createSpecTab(id, spec))
+
+export const DEFAULT_ENVIRONMENT_ID = 'default'
 
 export const createEnvironment = (name, variables = EMPTY_VARIABLES, folderId = '') => ({
   id: createId('env'), name, variables, color: '', extends: '', meta: EMPTY_VARIABLES, folderId, protected: false,
@@ -202,8 +225,12 @@ const restoreEnvironments = (data) => {
   const environments = asArray(data.environments).filter((environment) => environment?.id)
   return environments.length > 0
     ? environments
-    : [createEnvironment(ENVIRONMENT_TEXT.defaultName, data.variables || EMPTY_VARIABLES)]
+    : [{ ...createEnvironment(ENVIRONMENT_TEXT.defaultName, data.variables || EMPTY_VARIABLES), id: DEFAULT_ENVIRONMENT_ID }]
 }
+
+const NO_SECRET_GAPS = {}
+
+const restoreSecretGaps = (raw) => (isPlainObject(raw) ? raw : NO_SECRET_GAPS)
 
 const mapEnvironment = (state, id, update) => ({
   environments: state.environments.map((environment) => (environment.id === id ? update(environment) : environment)),
@@ -219,8 +246,6 @@ const environmentExtras = ({ color, meta, protected: isProtected }) => ({
   meta: typeof meta === 'string' ? meta : EMPTY_VARIABLES,
 })
 
-const parseVariables = (text) => (text.trim() === '' ? {} : parseJSON(text, null))
-
 const hasEntries = (value) => isPlainObject(value) && Object.keys(value).length > 0
 
 const mergedValues = (existing, changes) => (
@@ -231,9 +256,13 @@ const withoutNames = (values, names) => Object.fromEntries(Object.entries(values
 
 const namesWithValues = (values) => Object.keys(values).filter((name) => values[name] !== null)
 
+const mergedExactValues = (existing, changes) => (
+  exactObject([...new Map([...exactEntries(existing), ...Object.entries(changes)])].filter(([, value]) => value !== null))
+)
+
 const mergedVariablesText = (text, changes) => {
-  const current = parseVariables(text || EMPTY_VARIABLES)
-  return isPlainObject(current) ? JSON.stringify(mergedValues(current, changes), null, 2) : null
+  const current = parseExactVariables(text || EMPTY_VARIABLES)
+  return isPlainObject(current) ? stringifyExact(mergedExactValues(current, changes), JSON_INDENT) : null
 }
 
 function withGlobalWrites(state, changes) {
@@ -257,18 +286,6 @@ function withCollectionWrites(state, changes, folderId = '') {
 const isBlankEnvironment = (environment) => {
   const variables = environment ? parseVariables(environment.variables || EMPTY_VARIABLES) : {}
   return isPlainObject(variables) && Object.keys(variables).length === 0
-}
-
-const missingFrom = (current, additions) => (
-  Object.fromEntries(Object.entries(additions).filter(([name]) => !Object.hasOwn(current, name)))
-)
-
-const mergeVariables = (existing, incoming) => {
-  const current = parseVariables(existing)
-  if (!isPlainObject(current)) return null
-  if (Object.keys(current).length === 0) return incoming
-  const additions = parseVariables(incoming)
-  return isPlainObject(additions) ? JSON.stringify({ ...current, ...missingFrom(current, additions) }, null, 2) : null
 }
 
 const withUnusedId = (environment, environments) => {
@@ -326,17 +343,28 @@ const byTime = (history) => [...history].sort((first, second) => (timeOfEntry(se
 
 const isSentElsewhere = (entry) => entry.calls.length > 0 && entry.calls.every((call) => call.source)
 
-function withinEntryLimit(history, limit, added) {
-  let excess = history.length - limit
-  if (excess <= 0) return history
+function withinEntryLimit(history, { entries, bytes }, added) {
+  let count = history.length - entries
+  let size = historyBytes(history) - bytes
+  if (count <= 0 && size <= 0) return history
   const dropped = new Set()
-  for (let index = history.length - 1; index >= 0 && excess > 0; index -= 1) {
-    if (history[index] !== added && isSentElsewhere(history[index])) {
-      dropped.add(index)
-      excess -= 1
-    }
+  const drop = (index) => {
+    dropped.add(index)
+    count -= 1
+    size -= entryBytes(history[index])
   }
-  return history.filter((_, index) => !dropped.has(index)).slice(0, limit)
+  const isRoom = () => count <= 0 && size <= 0
+  const isDroppable = (index) => history[index] !== added && !dropped.has(index)
+  for (let index = history.length - 1; index >= 0 && !isRoom(); index -= 1) {
+    if (isDroppable(index) && entryBytes(history[index]) > bytes) drop(index)
+  }
+  for (let index = history.length - 1; index >= 0 && !isRoom(); index -= 1) {
+    if (isDroppable(index) && isSentElsewhere(history[index])) drop(index)
+  }
+  for (let index = history.length - 1; index >= 0 && !isRoom(); index -= 1) {
+    if (isDroppable(index)) drop(index)
+  }
+  return history.filter((_, index) => !dropped.has(index))
 }
 
 function placedByTime(history, entry) {
@@ -345,17 +373,19 @@ function placedByTime(history, entry) {
   return index < 0 ? [...history, entry] : [...history.slice(0, index), entry, ...history.slice(index)]
 }
 
-let reportStorageFailure = () => {}
-
 const WRITE_DELAY_MS = 400
+const WRITE_MAX_WAIT_MS = 5000
+const DAMAGED_SUFFIX = '.damaged'
 const pendingWrites = new Map()
 let writeTimer = 0
+let oldestWriteAt = 0
 
 let draftSource = null
 let draftsRestored = null
 let draftsFailure = null
 
 let queuedState = null
+let isDiscarded = false
 
 const TABS_OPEN = '"tabs":['
 const tabJsons = new WeakMap()
@@ -373,15 +403,20 @@ const serialize = (value) => {
   return skeleton.slice(0, at) + tabs.map(tabJson).join(',') + skeleton.slice(at)
 }
 
+const reportStorageFailure = (error) => reportSaveFailure(DRAFTS_SAVE_KEY, persistenceFailureMessage(error))
+
 const failedWrite = (error) => {
   queuedState = null
   reportStorageFailure(error)
 }
 
+const savedWrite = () => clearSaveFailure(DRAFTS_SAVE_KEY)
+
 function flushWrites() {
   flushPendingEdits()
   clearTimeout(writeTimer)
-  const writes = [...pendingWrites].map(([name, value]) => draftSource.write(name, serialize(value)).catch(failedWrite))
+  oldestWriteAt = 0
+  const writes = [...pendingWrites].map(([name, value]) => draftSource.write(name, serialize(value)).then(savedWrite, failedWrite))
   pendingWrites.clear()
   return Promise.all(writes)
 }
@@ -394,18 +429,26 @@ document.addEventListener('visibilitychange', () => {
 })
 
 const guardedStorage = {
-  getItem: async (name) => parseJSON(await draftSource.read(name) ?? '', null),
+  getItem: async (name) => {
+    const text = await draftSource.read(name)
+    const parsed = parseJSON(text ?? '', null)
+    if (parsed === null && text) await draftSource.write(`${name}${DAMAGED_SUFFIX}`, text).catch(reportStorageFailure)
+    return parsed
+  },
   setItem: (name, value) => {
-    if (!useAppStore.persist.hasHydrated() || value.state === queuedState) return
+    if (isDiscarded || !useAppStore.persist.hasHydrated() || value.state === queuedState) return
     queuedState = value.state
     pendingWrites.set(name, value)
+    const now = Date.now()
+    oldestWriteAt ||= now
     clearTimeout(writeTimer)
-    writeTimer = setTimeout(flushWrites, WRITE_DELAY_MS)
+    writeTimer = setTimeout(flushWrites, Math.min(WRITE_DELAY_MS, oldestWriteAt + WRITE_MAX_WAIT_MS - now))
   },
   removeItem: (name) => {
+    isDiscarded = true
     queuedState = null
     pendingWrites.delete(name)
-    draftSource?.remove(name).catch(reportStorageFailure)
+    for (const key of [name, `${name}${DAMAGED_SUFFIX}`]) draftSource?.remove(key).catch(reportStorageFailure)
   },
 }
 
@@ -429,6 +472,9 @@ export const useAppStore = create(
         ...createDialogSlice(set, get, initialSeenVersion()),
         ...createRunSlice(set),
         hydrated: false,
+        loadCount: 0,
+        reachState: REACH_IDLE,
+        secretGaps: NO_SECRET_GAPS,
         isRestricted: false,
         requests: [],
         folders: [],
@@ -466,7 +512,6 @@ export const useAppStore = create(
         closedTabs: [],
         specLinks: {},
         besideTabId: '',
-        persistenceFailureReported: false,
         treeClipboard: null,
         notice: updatedNotice(readSeenVersion()),
         revealTarget: null,
@@ -478,10 +523,13 @@ export const useAppStore = create(
           const folders = asArray(data.folders).map(normalizeFolder)
           const flows = asArray(data.flows).map(normalizeFlow)
           const specs = asArray(data.specs).map(normalizeSpec)
-          const reconciled = withSavedExamples(reconcileTabs(state.tabs, state.requests, requests, folders, state.isRestricted), requests)
+          const loaded = withStartingAuth(state.tabs, { ...state, folders, collectionSettings: normalizeScopeSettings(data.collectionSettings) })
+          const reconciled = withSavedExamples(reconcileTabs(loaded, state.requests, requests, folders, state.isRestricted), requests)
           const tabs = data.restricted ? reconciled : withoutRestrictedTabResults(reconciled)
           return {
             hydrated: true,
+            loadCount: state.loadCount + 1,
+            secretGaps: restoreSecretGaps(data.secretGaps),
             isRestricted: Boolean(data.restricted),
             requests,
             folders,
@@ -505,6 +553,7 @@ export const useAppStore = create(
         }),
 
         suspendPersistence: () => set({ hydrated: false }),
+        setReachState: (reachState) => set({ reachState }),
         enterWorkspace: (status) => set((state) => enterWorkspace(state, status, () => ({
           tabs: [FIRST_TAB], activeTabId: FIRST_TAB.id, nextTabId: 2, requests: [],
         }))),
@@ -521,7 +570,7 @@ export const useAppStore = create(
           rememberSteps(updated)
           set({ onboardingSteps: updated })
         },
-        requestSidebarView: (view) => set({ sidebarViewRequest: { view, nonce: Date.now() }, isSidebarOpen: true }),
+        requestSidebarView: (view) => set(sidebarViewChange(view)),
         adoptWorkspaceStatus: (status) => set({ workspaceStatus: status }),
         leaveWorkspace: (path) => {
           forgetLastResponses()
@@ -541,14 +590,20 @@ export const useAppStore = create(
           requests: state.requests.filter((request) => request.id !== id),
           tabs: mapTabRequests(state.tabs, withoutRequestId(id)),
         })),
+        renewRequestToken: (id, signIn, token) => set((state) => {
+          const isRenewed = ({ id: requestId, auth }) => requestId === id && auth.type === AUTH_OAUTH2 && isSameSignIn(auth.oauth2, signIn)
+          const withToken = (request) => (isRenewed(request) ? { ...request, auth: { ...request.auth, oauth2: { ...request.auth.oauth2, ...token } } } : request)
+          return { requests: state.requests.map(withToken), tabs: mapTabRequests(state.tabs, withToken) }
+        }),
         patchOpenRequest: (id, changes) => set((state) => ({
           tabs: mapTabRequests(state.tabs, (request) => (request.id === id ? { ...request, ...changes } : request)),
         })),
-        resolveDiskChange: (tabId, loadsDisk) => set((state) => mapTab(state, tabId, (tab) => (
-          loadsDisk && tab.diskChange
-            ? { ...tab, request: tab.diskChange, formValues: currentFormValues(tab.formValues, tab.diskChange.vars), bodyDrafts: {}, diskChange: null }
-            : { ...tab, diskChange: null }
-        ))),
+        resolveDiskChange: (tabId, loadsDisk) => set((state) => mapTab(state, tabId, (tab) => {
+          if (!loadsDisk || !tab.diskChange) return { ...tab, diskChange: null }
+          if (isFlowTab(tab)) return { ...tab, flowDraft: tab.diskChange, diskChange: null }
+          if (isSpecTab(tab)) return { ...tab, specDraft: tab.diskChange, diskChange: null }
+          return { ...tab, request: tab.diskChange, formValues: currentFormValues(tab.formValues, tab.diskChange.vars), bodyDrafts: {}, diskChange: null }
+        })),
 
         addFolder: (name, parentId = '') => set((state) => ({
           folders: [
@@ -614,11 +669,12 @@ export const useAppStore = create(
           const ancestors = new Set()
           for (let id = state.requests.find((request) => request.id === requestId)?.folderId; parents.has(id) && !ancestors.has(id); id = parents.get(id)) ancestors.add(id)
           return {
-            isSidebarOpen: true,
+            ...sidebarViewChange(VIEW_COLLECTIONS),
             folders: state.folders.map((folder) => (ancestors.has(folder.id) && !folder.isOpen ? { ...folder, isOpen: true } : folder)),
-            revealTarget: { requestId, nonce: createId('reveal') },
+            revealTarget: { requestId },
           }
         }),
+        clearRevealTarget: () => set({ revealTarget: null }),
         toggleFolder: (folderId) => set((state) => ({
           folders: state.folders.map((folder) => (folder.id === folderId ? { ...folder, isOpen: !folder.isOpen } : folder)),
         })),
@@ -636,7 +692,7 @@ export const useAppStore = create(
           if (call.responseId && earlier.some((existing) => existing.responseId === call.responseId)) return state
           const placed = withCalls(entry, keptWithin(recordCall(earlier, call, limits.calls), limits.responses))
           const tabs = replaced.size === 0 ? state.tabs : state.tabs.map((tab) => (replaced.has(tab.historyId) ? { ...tab, historyId: entry.id } : tab))
-          return { requestHistory: withinEntryLimit(placedByTime(others, placed), limits.entries, placed), tabs }
+          return { requestHistory: withinKeptBytes(withinEntryLimit(placedByTime(others, placed), limits, placed), limits.keptBytes), tabs }
         }),
         deleteHistoryItem: (id) => set((state) => ({ requestHistory: state.requestHistory.filter((entry) => entry.id !== id) })),
         deleteHistoryCall: (id, position) => set((state) => {
@@ -674,7 +730,7 @@ export const useAppStore = create(
 
         setActiveTab: (tabId) => set({ activeTabId: tabId }),
         setBesideTab: (tabId) => set({ besideTabId: tabId }),
-        newTab: (folderId = '') => set((state) => appendTab(state, { folderId })),
+        newTab: (folderId = '') => set((state) => appendTab(state, { folderId, ...startingAuth(state, folderId) })),
         openRequestTab: (request, { preview = false, historyId = '' } = {}) => {
           const { request: opened, problem } = openableRequest(request, get().requests)
           if (problem) {
@@ -715,6 +771,7 @@ export const useAppStore = create(
             ...tab,
             isPreview: false,
             request: { ...tab.request, ...updates },
+            ...(tab.strippedAuth && Object.hasOwn(updates, 'auth') && { strippedAuth: untouchedPaths(tab.strippedAuth, tab.request.auth, updates.auth) }),
             ...(Object.hasOwn(updates, 'vars') && { formValues: currentFormValues(tab.formValues, updates.vars) }),
           }))
         )),
@@ -723,14 +780,23 @@ export const useAppStore = create(
           mapTab(state, state.activeTabId, (tab) => ({ ...tab, bodyDrafts }))
         )),
         startTabRequest: (tabId, pendingId) => set((state) => (
-          mapTab(state, tabId, (tab) => ({ ...tab, pendingId, pendingAt: Date.now() }))
+          mapTab(state, tabId, (tab) => ({ ...tab, pendingId, pendingAt: Date.now(), receiving: null }))
+        )),
+        receiveTabResponse: (tabId, pendingId, receiving) => set((state) => (
+          mapTab(state, tabId, (tab) => (tab.pendingId === pendingId ? { ...tab, receiving } : tab))
         )),
         finishTabRequest: (tabId, pendingId, response, outcome = {}, sentRequest = null) => set((state) => (
           mapTab(state, tabId, (tab) => {
             if (tab.pendingId !== pendingId) return tab
             const responses = rememberResponse(tab.responses, response, Date.now(), sentRequest)
             if (responses[0]?.response === response && !isRestrictedResponse(response)) keepLastResponse(tab.request.id, responses[0])
-            return { ...tab, ...outcome, pendingId: null, response, responses }
+            return { ...tab, ...outcome, pendingId: null, receiving: null, response, responses }
+          })
+        )),
+        clearTabResponse: (tabId) => set((state) => (
+          mapTab(state, tabId, (tab) => {
+            forgetLastResponse(tab.request.id)
+            return { ...tab, pendingId: null, receiving: null, response: null, responses: [], tests: undefined, extraction: undefined, keptChoice: undefined }
           })
         )),
         markKeptResponse: (tabId, response, responseId) => set((state) => (
@@ -753,9 +819,11 @@ export const useAppStore = create(
         openGlobalSearch: (query = '') => set((state) => ({ isSidebarOpen: true, globalSearch: { nonce: state.globalSearch.nonce + 1, query } })),
         jumpToResponse: (tabId, query) => set({ activeTabId: tabId, responseJump: { tabId, query, tab: TAB_BODY } }),
         showResponseTab: (tabId, tab) => set({ activeTabId: tabId, responseJump: { tabId, query: '', tab } }),
+        compareResponses: (tabId) => set({ activeTabId: tabId, responseJump: { tabId, query: '', tab: null, compare: true } }),
         settleResponseJump: (jump) => set((state) => (state.responseJump === jump ? { responseJump: null } : state)),
         closeSidebar: () => set({ isSidebarOpen: false }),
         setSpecLink: (folderId, link) => set((state) => ({ specLinks: { ...state.specLinks, [folderId]: link } })),
+        removeSpecLink: (folderId) => set((state) => ({ specLinks: Object.fromEntries(Object.entries(state.specLinks).filter(([id]) => id !== folderId)) })),
 
         setActiveEnvironment: (id) => set((state) => choiceFor(state, contextFolderId(state), id)),
         updateEnvironment: (scope, id, patch) => set((state) => {
@@ -793,10 +861,9 @@ export const useAppStore = create(
         )),
         mergeActiveVariables: (additions, request) => {
           if (!isPlainObject(additions) || Object.keys(additions).length === 0) return true
-          const existing = parseVariables(environmentFor(get(), request)?.variables ?? EMPTY_VARIABLES)
+          const existing = parseExactVariables(environmentFor(get(), request)?.variables ?? EMPTY_VARIABLES)
           if (!isPlainObject(existing)) return false
-          const merged = Object.entries({ ...existing, ...additions }).filter(([, value]) => value !== null)
-          get().setActiveVariables(JSON.stringify(Object.fromEntries(merged), null, 2), request)
+          get().setActiveVariables(stringifyExact(mergedExactValues(existing, additions), JSON_INDENT), request)
           return true
         },
         storeSessionVariables: (changes, forgotten = []) => set((state) => ({
@@ -816,7 +883,7 @@ export const useAppStore = create(
           ...environment,
           meta: withSecretMarks(environment.meta || EMPTY_VARIABLES, JSON.stringify(Object.fromEntries(names.map((name) => [name, { secret: true }]))), names),
         }))),
-        mergeEnvironments: (incoming, scope = 'collection') => {
+        mergeEnvironments: (incoming, scope = 'collection', { keepActive = false } = {}) => {
           const { list, active } = ENVIRONMENT_LISTS[scope]
           const environments = [...get()[list]]
           const skippedNames = []
@@ -827,7 +894,7 @@ export const useAppStore = create(
           for (const candidate of asArray(incoming).filter(isEnvironment)) {
             const { id, name, variables, color, meta, extends: parent, protected: isProtected } = candidate
             const folderId = scope === SCOPE_GLOBAL || typeof candidate.folderId !== 'string' ? '' : candidate.folderId
-            const index = environments.findIndex((environment) => environment.name === name && isSameScope(environment, { folderId }, folders))
+            const index = environments.indexOf(joinedEnvironment(environments, { name, folderId }, folders))
             const merged = index === -1 ? variables : mergeVariables(environments[index].variables, variables)
             if (merged === null) skippedNames.push(name)
             else if (index === -1) {
@@ -837,7 +904,8 @@ export const useAppStore = create(
               placed.set(id, environment.id)
             } else {
               const existing = environments[index]
-              const joinedMeta = mergeVariables(existing.meta || EMPTY_VARIABLES, environmentExtras({ meta }).meta)
+              const addedNames = Object.keys(missingFrom(parseVariables(existing.variables || EMPTY_VARIABLES), parseVariables(variables)))
+              const joinedMeta = mergeVariables(existing.meta || EMPTY_VARIABLES, marksFor(environmentExtras({ meta }).meta, addedNames))
               environments[index] = { ...existing, variables: merged, meta: joinedMeta ?? existing.meta, protected: existing.protected === true || isProtected === true }
               placed.set(id, existing.id)
               if (!isBlankEnvironment(existing)) joinedNames.push(name)
@@ -846,16 +914,11 @@ export const useAppStore = create(
           for (const [environment, parent] of added) environment.extends = placed.get(parent) || ''
           const current = environments.find((environment) => environment.id === get()[active])
           const firstShared = added.map(([environment]) => environment).find((environment) => !isScoped(environment, folders))
-          const activeId = isBlankEnvironment(current) && firstShared ? firstShared.id : get()[active] || environments[0]?.id || ''
+          const fallbackId = get()[active] || environments[0]?.id || ''
+          const keptId = get()[active] || (get()[list].length === 0 ? fallbackId : '')
+          const activeId = keepActive ? keptId : isBlankEnvironment(current) && firstShared ? firstShared.id : fallbackId
           set({ [list]: environments, [active]: activeId })
           return { skipped: skippedNames, joined: joinedNames }
-        },
-
-
-        reportPersistenceFailure: (error) => {
-          if (get().persistenceFailureReported) return
-          set({ persistenceFailureReported: true })
-          get().showAlert(APP_STORE_TEXT.saveFailedTitle, persistenceFailureMessage(error), DIALOG_TEXT.ok, 'warning')
         },
       }),
       {
@@ -886,7 +949,10 @@ export const useAppStore = create(
   )
 )
 
-reportStorageFailure = (error) => useAppStore.getState().reportPersistenceFailure(error)
+registerRetry(DRAFTS_SAVE_KEY, () => {
+  queuedState = null
+  useAppStore.setState({})
+})
 
 export function restoreTabDrafts(source) {
   draftSource = source

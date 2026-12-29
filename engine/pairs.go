@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/kunalgoesbyken/gostman/engine/dynamic"
+	"github.com/kunalgoesbyken/gostman/engine/fallback"
 	"github.com/kunalgoesbyken/gostman/locales"
 )
 
@@ -74,6 +75,7 @@ func variableText(value any, raw json.RawMessage) string {
 }
 
 func parseVariables(raw string) (map[string]string, error) {
+	raw = strings.TrimPrefix(raw, string(byteOrderMark))
 	if strings.TrimSpace(raw) == "" {
 		return nil, nil
 	}
@@ -95,8 +97,6 @@ func parseVariables(raw string) (map[string]string, error) {
 	}
 	return variables, nil
 }
-
-const maxRequestExpansions = 100000
 
 var maxEncodedBody = builtIns.limits.EncodedBytes
 
@@ -145,7 +145,7 @@ func (s *substitution) failure() error {
 		return s.err
 	}
 	if s.exceeded {
-		return locales.Errorf(locales.EngineRequestTooLargeExpanded, nil)
+		return locales.Errorf(locales.EngineRequestTooLargeExpanded, locales.Params{"size": maxRequestBody >> 20})
 	}
 	if s.overworked {
 		return errOverworked
@@ -158,8 +158,11 @@ func (s *substitution) variable(name string) (string, string, bool) {
 		return name, value, true
 	}
 	if asked, isPrompt := PromptName(name); isPrompt {
-		value, ok := s.variables[asked]
-		return asked, value, ok
+		for _, key := range []string{promptPrefix + asked, asked} {
+			if value, ok := s.variables[key]; ok {
+				return key, value, true
+			}
+		}
 	}
 	return "", "", false
 }
@@ -185,7 +188,7 @@ func (s *substitution) nested(name, value string) (string, bool) {
 }
 
 func (s *substitution) spend() bool {
-	s.overworked = s.overworked || s.total >= maxRequestExpansions
+	s.overworked = s.overworked || s.total >= builtIns.limits.RequestExpansions
 	if s.exceeded || s.overworked || s.expansions >= builtIns.limits.Expansions {
 		return false
 	}
@@ -216,6 +219,9 @@ func (s *substitution) value(name string, readsFiles bool, at slot) (string, boo
 	if value, ok := s.resolve(name); ok {
 		return value, true
 	}
+	if variable, text, found := fallback.Split(name); found {
+		return s.orFallback(variable, text)
+	}
 	if invocation, isCall := dynamic.ParseCall(name); isCall {
 		if encode, isEncoder := encoders[invocation.Name]; isEncoder {
 			return s.encoded(encode, name, strings.TrimSpace(invocation.Argument), readsFiles, at)
@@ -231,6 +237,13 @@ func (s *substitution) value(name string, readsFiles bool, at slot) (string, boo
 		return "", false
 	}
 	return s.generate(name, at)
+}
+
+func (s *substitution) orFallback(variable, text string) (string, bool) {
+	if _, _, defined := s.variable(variable); defined {
+		return s.resolve(variable)
+	}
+	return text, true
 }
 
 func (s *substitution) encoded(encode func(string) string, name, argument string, readsFiles bool, at slot) (string, bool) {
@@ -345,7 +358,7 @@ func (s *substitution) noteMissing(name string) {
 }
 
 func (s *substitution) isUndefined(name string) bool {
-	if name == "" || strings.HasPrefix(name, dynamicPrefix) {
+	if name == "" || strings.HasPrefix(name, dynamicPrefix) || fallback.Has(name) {
 		return false
 	}
 	if _, isPrompt := PromptName(name); isPrompt {

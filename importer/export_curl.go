@@ -9,13 +9,13 @@ import (
 	"strings"
 
 	"github.com/kunalgoesbyken/gostman/engine"
+	"github.com/kunalgoesbyken/gostman/engine/fallback"
+	"github.com/kunalgoesbyken/gostman/locales"
 	"github.com/kunalgoesbyken/gostman/redact"
 	"github.com/kunalgoesbyken/gostman/workspace"
 )
 
 const curlFormSyntax = `=@<;"`
-
-const tokenCharacters = "!#$%&'*+-.^_`|~"
 
 const curlHeaderLine = "#!/bin/sh\n"
 
@@ -24,10 +24,11 @@ type curlScript struct {
 	includeSecrets bool
 	variables      []string
 	listed         map[string]bool
+	left           *flagSet
 }
 
-func exportCurl(collection workspace.Collection, options Options) []File {
-	script := &curlScript{redactor: newRedactor(collection), includeSecrets: options.IncludeSecrets, listed: map[string]bool{}}
+func exportCurl(collection workspace.Collection, options Options, left *flagSet) ([]File, []string) {
+	script := &curlScript{redactor: newRedactor(collection), includeSecrets: options.IncludeSecrets, listed: map[string]bool{}, left: left}
 	var commands strings.Builder
 	for _, request := range inheritedRequests(collection) {
 		script.redactor.owner = request.Name
@@ -37,7 +38,7 @@ func exportCurl(collection workspace.Collection, options Options) []File {
 	if len(script.variables) > 0 {
 		header += "# Set these environment variables before running:\n# " + strings.Join(script.variables, "\n# ") + "\n"
 	}
-	return []File{{Name: "requests.sh", Text: header + "\n" + commands.String()}}
+	return []File{{Name: "requests.sh", Text: header + "\n" + commands.String()}}, script.redactor.unchecked
 }
 
 func orderedRequests(collection workspace.Collection) []workspace.Request {
@@ -46,12 +47,8 @@ func orderedRequests(collection workspace.Collection) []workspace.Request {
 }
 
 func inheritedRequests(collection workspace.Collection) []workspace.Request {
-	layersOf := folderLayers(collection)
-	requests := orderedRequests(collection)
-	for index, request := range requests {
-		requests[index] = withInherited(request, layersOf(request.FolderId))
-	}
-	return requests
+	inherited, _ := inheritedCollection(collection, withInherited)
+	return orderedRequests(inherited)
 }
 
 func folderLayers(collection workspace.Collection) func(folderID string) []engine.Layer {
@@ -62,7 +59,7 @@ func folderLayers(collection workspace.Collection) func(folderID string) []engin
 	return func(folderID string) []engine.Layer {
 		var chain []engine.Layer
 		visited := map[string]bool{}
-		for id := folderID; id != "" && !visited[id] && len(chain) < maxFolderDepth; {
+		for id := folderID; id != "" && !visited[id] && len(chain) < limits.MaxFolderDepth; {
 			folder, found := byID[id]
 			if !found {
 				break
@@ -92,7 +89,7 @@ func collectRequests(tree exportTree, id string, depth int) []workspace.Request 
 		switch {
 		case sibling.Request != nil:
 			requests = append(requests, *sibling.Request)
-		case depth < maxFolderDepth:
+		case depth < limits.MaxFolderDepth:
 			requests = append(requests, collectRequests(tree, sibling.Folder.Id, depth+1)...)
 		}
 	}
@@ -125,9 +122,15 @@ func (s *curlScript) list(name string) {
 	}
 }
 
+var doubleQuotedDefault = strings.NewReplacer(string(rune(0)), "", `\`, `\\`, `$`, `\$`, "`", "\\`", `"`, `\"`, "'", `$(printf \\047)`)
+
 func shellQuote(value string, onVariable func(string)) string {
 	var out strings.Builder
-	splitPlaceholders(value, func(text string) { out.WriteString(singleQuoted(text)) }, func(raw string) {
+	walkPlaceholders(value, func(text string) { out.WriteString(singleQuoted(text)) }, func(_, raw string) {
+		if variable, text, found := fallback.Split(raw); found {
+			out.WriteString(`"${` + shellName(variable) + `-` + doubleQuotedDefault.Replace(text) + `}"`)
+			return
+		}
 		name := shellName(raw)
 		onVariable(name)
 		out.WriteString(`"${` + name + `}"`)
@@ -138,28 +141,9 @@ func shellQuote(value string, onVariable func(string)) string {
 	return out.String()
 }
 
-func splitPlaceholders(value string, literal, variable func(string)) {
-	remaining := value
-	for remaining != "" {
-		start := strings.Index(remaining, variableOpen)
-		end := -1
-		if start >= 0 {
-			end = strings.Index(remaining[start:], variableClose)
-		}
-		if start < 0 || end < 0 {
-			literal(remaining)
-			return
-		}
-		end += start
-		literal(remaining[:start])
-		variable(strings.TrimSpace(remaining[start+len(variableOpen) : end]))
-		remaining = remaining[end+len(variableClose):]
-	}
-}
-
 func needsGlobOff(address string) bool {
 	globbed := false
-	splitPlaceholders(address, func(text string) { globbed = globbed || engine.CurlGlobs(text) }, func(string) {})
+	walkPlaceholders(address, func(text string) { globbed = globbed || engine.CurlGlobs(text) }, func(string, string) {})
 	return globbed
 }
 
@@ -178,39 +162,40 @@ func (s *curlScript) secret(field, value string) string {
 	return s.redactor.value(field, value)
 }
 
-func (s *curlScript) json(source string) string {
-	if s.includeSecrets {
-		return source
-	}
-	return s.redactor.json(source)
-}
-
 func (s *curlScript) command(request workspace.Request) string {
 	body := s.body(request)
 	method := request.Method
 	if method == methodGraphQL {
 		method = "POST"
 	}
-	if !validMethod(method) {
-		method = defaultMethod
-	}
 	address, extra, authHeaders := s.authorization(request)
 	headers := enabledRows(readRows(request.Headers))
+	for _, header := range authHeaders {
+		headers = withoutHeader(headers, header.Key)
+	}
+	if request.Auth.Type == engine.AuthBasic {
+		headers = withoutHeader(headers, authorizationHeader)
+	}
 	sent := make([]engine.HeaderEntry, 0, len(headers)+len(authHeaders)+1)
 	for _, header := range headers {
+		if !writableHeader(header.Key) {
+			s.left.flagUnique(locales.ImporterExportKeysLeft, header.Key)
+			continue
+		}
 		sent = append(sent, s.headerEntry(header.Key, s.headerValue(header)))
 	}
 	for _, header := range authHeaders {
 		sent = append(sent, s.headerEntry(header.Key, header.Value))
 	}
-	if body.contentType != "" && !namesHeader(append(headers, authHeaders...), contentTypeHeader) {
-		sent = append(sent, s.headerEntry(contentTypeHeader, body.contentType))
+	if body.contentType != "" && !namesHeader(append(headers, authHeaders...), engine.HeaderContentType) {
+		sent = append(sent, s.headerEntry(engine.HeaderContentType, body.contentType))
 	}
 	spec := engine.CurlSpec{
 		Method:            method,
 		URL:               address,
 		Headers:           sent,
 		Body:              body.raw,
+		File:              body.file,
 		Fields:            body.fields,
 		Parts:             body.parts,
 		HTTPVersion:       request.Options.HTTPVersion,
@@ -230,12 +215,16 @@ func (s *curlScript) authorization(request workspace.Request) (string, []string,
 	auth := request.Auth
 	address := request.URL
 	if !s.includeSecrets {
-		address = s.redactor.query(address)
+		address = s.redactor.query(s.redactor.userinfo(address))
 	}
 	switch auth.Type {
 	case engine.AuthBasic, engine.AuthDigest, engine.AuthNTLM:
 		flagName := map[string]string{engine.AuthBasic: "-u", engine.AuthDigest: "--digest -u", engine.AuthNTLM: "--ntlm -u"}[auth.Type]
-		credentials := auth.Username + ":" + s.secret("PASSWORD", auth.Password)
+		user := auth.Username
+		if namesCredential(auth) {
+			user = s.secret(usernameField, user)
+		}
+		credentials := user + ":" + s.secret("PASSWORD", auth.Password)
 		return address, []string{flagName + " " + s.quote(credentials)}, nil
 	case engine.AuthKerberos:
 		credentials := auth.Kerberos.Username + ":" + s.secret("PASSWORD", auth.Kerberos.Password)
@@ -250,10 +239,14 @@ func (s *curlScript) authorization(request workspace.Request) (string, []string,
 		return address, nil, []row{{Key: auth.Key, Value: value, Enabled: true}}
 	case engine.AuthAWSV4:
 		if auth.AWS.Profile != "" && auth.AWS.AccessKey == "" && auth.AWS.SecretKey == "" {
+			s.left.flagUnique(locales.ImporterExportAuthLeft, request.Name)
 			return address, nil, nil
 		}
 		argument := fmt.Sprintf("--aws-sigv4 %s --user %s", s.quote("aws:amz:"+auth.AWS.Region+":"+auth.AWS.Service), s.quote(auth.AWS.AccessKey+":"+s.secret("SECRET_KEY", auth.AWS.SecretKey)))
 		return address, []string{argument}, nil
+	}
+	if hasSignIn(auth) {
+		s.left.flagUnique(locales.ImporterExportAuthLeft, request.Name)
 	}
 	return address, nil, nil
 }
@@ -262,20 +255,8 @@ func (s *curlScript) headerEntry(key, value string) engine.HeaderEntry {
 	return engine.HeaderEntry{Key: strings.TrimLeft(key, "@"), Value: value}
 }
 
-func validMethod(method string) bool {
-	if method == "" || method != strings.ToUpper(method) {
-		return false
-	}
-	for _, r := range method {
-		if !strings.ContainsRune(tokenCharacters, r) && (r < 'A' || r > 'Z') && (r < '0' || r > '9') {
-			return false
-		}
-	}
-	return true
-}
-
 func (s *curlScript) headerValue(header row) string {
-	if !redact.IsSensitiveName(header.Key) {
+	if !redact.IsSecretHeader(header.Key, false) {
 		return header.Value
 	}
 	return s.secret(header.Key, header.Value)
@@ -287,16 +268,21 @@ func namesHeader(headers []row, name string) bool {
 
 type curlBody struct {
 	raw         string
+	file        string
 	fields      []engine.HeaderEntry
 	parts       []engine.PreparedPart
 	contentType string
 }
 
 func (s *curlScript) body(request workspace.Request) curlBody {
+	if !s.includeSecrets {
+		request = s.redactor.body(request)
+		request.GraphqlVariables = s.redactor.text(request.GraphqlVariables, shapeJSON)
+	}
 	if request.Method == methodGraphQL {
 		payload := `{"query":` + quoteJSON(request.GraphqlQuery)
 		if strings.TrimSpace(request.GraphqlVariables) != "" {
-			payload += `,"variables":` + s.json(request.GraphqlVariables)
+			payload += `,"variables":` + request.GraphqlVariables
 		}
 		return curlBody{raw: payload + "}", contentType: engine.DefaultContentTypes[engine.BodyJSON]}
 	}
@@ -311,13 +297,16 @@ func (s *curlScript) body(request workspace.Request) curlBody {
 			if strings.TrimSpace(text) == "" {
 				return curlBody{}
 			}
-			text = s.json(text)
 		}
 		return curlBody{raw: text, contentType: engine.DefaultContentTypes[request.BodyType]}
 	case engine.BodyForm:
 		return curlBody{fields: s.formFields(s.sensitiveRows(readRows(request.Body)))}
 	case engine.BodyMultipart:
 		return curlBody{parts: s.multipartParts(s.sensitiveRows(readRows(request.Body)))}
+	case engine.BodyBinary:
+		if name, contentType, ok := binaryFile(request); ok {
+			return curlBody{file: name, contentType: contentType}
+		}
 	}
 	return curlBody{}
 }
@@ -356,7 +345,9 @@ func (s *curlScript) multipartParts(rows []row) []engine.PreparedPart {
 		}
 		if name, ok := fileName(candidate); ok {
 			parts = append(parts, engine.PreparedPart{Name: candidate.Key, File: &name})
+			continue
 		}
+		s.left.flagUnique(locales.ImporterExportPartsLeft, s.redactor.owner)
 	}
 	return parts
 }

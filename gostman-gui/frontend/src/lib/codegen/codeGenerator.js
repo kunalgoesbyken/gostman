@@ -4,13 +4,12 @@ import { readStored, writeStored } from '../storage/storage'
 import { PROXY_NONE } from '../auth/network'
 import { NO_TIMEOUT_MS } from '../request/timeout'
 import { DEFAULT_PART_TYPE, formContentType, formSegments, isContentType, uploadOf } from '../request/uploadParts'
+import { SECOND_MS } from '../time'
 
-const CONTENT_TYPE = 'content-type'
 const CURL_GLOB_CHARACTERS = /[[\]{}]/
 const CURL_WEB_ADDRESS = /^https?:\/\//i
 const CURL_NEGOTIATE = '--negotiate -u :'
 const CURL_NO_PROXY_ALL = '*'
-const MS_PER_SECOND = 1000
 
 const FIRST_PRINTABLE = 0x20
 const C_ESCAPES = { '"': '\\"', '\\': '\\\\', '\n': '\\n', '\r': '\\r', '\t': '\\t' }
@@ -53,11 +52,9 @@ const sendsBody = ({ body, file, parts }) => Boolean(body) || Boolean(file) || B
 
 const withFormType = (headers) => [...headers, { key: 'Content-Type', value: formContentType() }]
 
-const hasHeader = (headers, name) => headers.some((header) => header.key.toLowerCase() === name)
-
 function curlHeaderLines(headers, body) {
   const lines = headers.map(({ key, value }) => (value === '' ? `${key};` : `${key}: ${value}`))
-  return body && !hasHeader(headers, CONTENT_TYPE) ? [...lines, 'Content-Type:'] : lines
+  return body && !headers.some(isContentType) ? [...lines, 'Content-Type:'] : lines
 }
 
 const CURL_FILE_SYNTAX = /[",;\\]/
@@ -90,7 +87,7 @@ function curlVersionFlag(httpVersion, url) {
 
 function curlMaxTime(timeoutMs) {
   if (timeoutMs === NO_TIMEOUT_MS) return ' --max-time 0'
-  return timeoutMs > 0 ? ` --max-time ${Math.ceil(timeoutMs / MS_PER_SECOND)}` : ''
+  return timeoutMs > 0 ? ` --max-time ${Math.ceil(timeoutMs / SECOND_MS)}` : ''
 }
 
 const CURL_PROXY_AUTH = { negotiate: '--proxy-negotiate --proxy-user :', ntlm: '--proxy-ntlm' }
@@ -149,12 +146,17 @@ function generateJavaScript(request) {
   ].join('\n')
 }
 
+const COOKIE_HEADER = 'cookie'
+const HEADER_VALUE_JOIN = ', '
+const COOKIE_PAIR_JOIN = '; '
+
 function mergeRepeatedHeaders(headers) {
   const merged = new Map()
   for (const { key, value } of headers) {
     const name = key.toLowerCase()
     const existing = merged.get(name)
-    merged.set(name, existing ? { key: existing.key, value: `${existing.value}, ${value}` } : { key, value })
+    const join = name === COOKIE_HEADER ? COOKIE_PAIR_JOIN : HEADER_VALUE_JOIN
+    merged.set(name, existing ? { key: existing.key, value: `${existing.value}${join}${value}` } : { key, value })
   }
   return Array.from(merged.values())
 }
@@ -572,7 +574,7 @@ function powershellBody({ body, file, parts }, lines, call) {
 function generatePowerShell(request) {
   const { method, url, headers } = request
   const merged = mergeRepeatedHeaders(headers)
-  const contentType = merged.find(({ key }) => key.toLowerCase() === CONTENT_TYPE)
+  const contentType = merged.find(isContentType)
   const others = merged.filter((header) => header !== contentType)
   const lines = []
   const call = [`-Uri ${powershellQuote(url)}`, `-Method ${powershellQuote(method)}`, '-UseBasicParsing']
@@ -689,7 +691,7 @@ function generateOkHttp(request) {
     ...okhttpBody(request),
     '        Request request = new Request.Builder()',
     `            .url(${quote(url)})`,
-    ...headers.map(({ key, value }) => `            .header(${quote(key)}, ${quote(value)})`),
+    ...headers.map(({ key, value }) => `            .addHeader(${quote(key)}, ${quote(value)})`),
     `            .method(${quote(method)}, body)`,
     '            .build();',
     '',
@@ -771,12 +773,15 @@ const httpiePart = (part) => (part.file === undefined
   ? shellQuote(`${part.name}=${part.value}`)
   : shellQuote(`${part.name}@${part.file};type=${part.contentType}`))
 
-const HTTPIE_CANNOT_WRITE = '# HTTPie reads a file when a value starts with @ or <, or when a file name contains ;, so this request cannot be written as an HTTPie command.'
+const HTTPIE_CANNOT_WRITE = '# HTTPie reads a file when a value starts with @ or <, when a file name contains ;, and treats : ; = @ and a backslash in a form field name as syntax, so this request cannot be written as an HTTPie command.'
+
+const HTTPIE_ITEM_SYNTAX = /[:;=@\\]/
 
 const textPartValues = (parts = []) => parts.filter((part) => part.file === undefined).map((part) => part.value)
 
 const httpieReadsFile = ({ headers, parts = [] }) => (
-  [...headers.map(({ value }) => value), ...textPartValues(parts)].some(readsFromFile) || parts.some((part) => part.file?.includes(';'))
+  [...headers.map(({ value }) => value), ...textPartValues(parts)].some(readsFromFile)
+  || parts.some((part) => part.file?.includes(';') || HTTPIE_ITEM_SYNTAX.test(part.name))
 )
 
 function generateHttpie(request) {

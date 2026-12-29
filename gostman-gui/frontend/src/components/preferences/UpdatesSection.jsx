@@ -1,9 +1,10 @@
 import { useEffect } from "react"
 import { AlertTriangle, ArrowUpCircle, CheckCircle2, RotateCw } from "lucide-react"
 import { Button } from "../ui/button"
-import { Switch } from "../ui/switch"
+import { CheckboxWithHint } from "../ui/checkbox"
 import { PreferenceRow } from "./PreferenceRows"
-import { RELEASES_URL, openExternal } from "../../lib/about"
+import { openExternal } from "../../lib/about"
+import { ALL_RELEASES_URL } from "../../lib/siteLinks"
 import {
   PHASE_DOWNLOADING, PHASE_FAILED, PHASE_READY, PHASE_VERIFYING,
   canInstall, checkNow, confirmRestart, downloadUpdate, loadCommandLine, restartMessage, setAutoInstall, setUpdateChecks, useCommandLine, useUpdateProgress, useUpdateStore,
@@ -66,7 +67,7 @@ function ProgressBar({ received, total }) {
 }
 
 function releaseLink(release, label) {
-  const address = release?.download || release?.url || RELEASES_URL
+  const address = release?.download || release?.url || ALL_RELEASES_URL
   return (
     <a href={address} target="_blank" rel="noreferrer" onClick={(event) => openExternal(event, address)} className={`text-xs ${TEXT_LINK}`}>
       {label}
@@ -153,9 +154,7 @@ function AutoInstallRow() {
   const hint = !installs ? TEXT.manualHint(progress.manager) : progress.asksPermission ? TEXT.autoHintInstaller : TEXT.autoHint
 
   return (
-    <PreferenceRow label={TEXT.autoLabel} hint={hint}>
-      <Switch checked={autoInstall && installs} disabled={!installs} label={TEXT.autoLabel} onCheckedChange={setAutoInstall} />
-    </PreferenceRow>
+    <CheckboxWithHint label={TEXT.autoLabel} hint={hint} checked={autoInstall && installs} disabled={!installs} onChange={setAutoInstall} />
   )
 }
 
@@ -167,9 +166,7 @@ export function UpdatesSection({ updates }) {
       <VersionRow updates={updates} />
       <CommandLineRow updates={updates} />
       <UpdateCard updates={updates} />
-      <PreferenceRow label={TEXT.checksLabel} hint={TEXT.checksHint}>
-        <Switch checked={enabled} label={TEXT.checksLabel} onCheckedChange={setUpdateChecks} />
-      </PreferenceRow>
+      <CheckboxWithHint label={TEXT.checksLabel} hint={TEXT.checksHint} checked={enabled} onChange={setUpdateChecks} />
       <AutoInstallRow />
     </>
   )

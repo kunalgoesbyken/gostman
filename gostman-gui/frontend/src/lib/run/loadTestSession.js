@@ -11,8 +11,8 @@ import { MODELESS_WINDOWS } from '../shell/dialogWindows'
 import { showWindow } from '../shell/windowLayers'
 import { messageOf } from '../response/responseError'
 import { confirmProtected } from './protectedGuard'
-
-const MS_PER_SECOND = 1000
+import { SECOND_MS } from '../time'
+import { onLeaveWorkspace } from '../storage/leaveWorkspace'
 
 const INITIAL_STATE = {
   isOpen: false,
@@ -53,7 +53,7 @@ const splitThresholds = (text) => text.split(',').map((entry) => entry.trim()).f
 
 const toConfig = ({ concurrency, durationSeconds, rateLimit, stages, thresholds }) => ({
   concurrency,
-  durationMs: durationSeconds * MS_PER_SECOND,
+  durationMs: durationSeconds * SECOND_MS,
   requests: 0,
   ratePerSecond: rateLimit,
   rampMs: 0,
@@ -64,8 +64,9 @@ const toConfig = ({ concurrency, durationSeconds, rateLimit, stages, thresholds 
 
 export function createLoadTestActions(backend) {
   const runner = backend.loadTest
+  let running = Promise.resolve()
 
-  async function start() {
+  async function run() {
     const { request, variables } = state()
     if (!(await confirmProtected([request]))) return
     patch({ isRunning: true, progress: null, report: null, failure: '' })
@@ -78,6 +79,11 @@ export function createLoadTestActions(backend) {
       stopListening()
       patch({ isRunning: false })
     }
+  }
+
+  const start = () => {
+    running = run()
+    return running
   }
 
   function open() {
@@ -99,8 +105,17 @@ export function createLoadTestActions(backend) {
     patch({ isOpen: false })
   }
 
+  const watch = () => onLeaveWorkspace({
+    stop: () => {
+      if (state().isRunning) stop()
+      return running
+    },
+    clear: () => patch(INITIAL_STATE),
+  })
+
   return {
     isAvailable: Boolean(runner),
+    watch,
     open,
     close,
     start,

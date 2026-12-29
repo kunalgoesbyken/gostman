@@ -98,7 +98,7 @@ func Open(settings Settings) (*Desk, error) {
 		return nil, err
 	}
 	if state != workspace.Existing {
-		return nil, fmt.Errorf("%s is not a Gostman workspace; create one with \"gostman init\"", settings.Root)
+		return nil, fmt.Errorf("%w; %s", workspace.NotWorkspace(settings.Root), runner.SetupHint)
 	}
 	files, err := workspace.Open(settings.Root)
 	if err != nil {

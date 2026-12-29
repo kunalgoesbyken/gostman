@@ -8,6 +8,6 @@
     "preRequest": "Script pre-cerere",
     "postResponse": "Script post-răspuns",
     "scopeLabel": "{{stage}} ({{name}})",
-    "restricted": "Acest dosar nu este încă de încredere, deci scripturile, setările OAuth 2.0, comenzile MCP locale și citirile de fișiere sunt dezactivate. Deschideți meniul dosarului din antet și alegeți Acordare încredere acestui dosar."
+    "restricted": "Acest dosar nu este încă de încredere, deci scripturile, setările OAuth 2.0, comenzile MCP locale și citirile de fișiere sunt dezactivate. Deschideți meniul spațiului de lucru din antet și alegeți Acordare încredere acestui dosar."
   }
 }

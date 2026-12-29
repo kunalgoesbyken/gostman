@@ -1,3 +1,4 @@
+import { copyToClipboard } from "../hooks/useClipboardCopy"
 import { DOCS_TEXT } from "../lib/docsText"
 
 const RESET_AFTER_MS = 2000
@@ -9,11 +10,7 @@ function label(button, text) {
 
 async function copy(button, onCopied) {
   const code = button.closest("[data-code-block]")?.querySelector("code")?.textContent ?? ""
-  try {
-    await navigator.clipboard.writeText(code)
-  } catch {
-    return
-  }
+  if (!(await copyToClipboard(code))) return
   button.dataset.copied = "true"
   label(button, DOCS_TEXT.code.copied)
   onCopied(DOCS_TEXT.code.copied)

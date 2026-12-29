@@ -1,15 +1,30 @@
+import { withoutBom } from './bom'
+
 const WHITESPACE = ' \t\n\r'
 const NUMBER_CHARACTERS = '+-0123456789.eE'
 const JSON_NUMBER = /^-?(0|[1-9]\d*)(\.\d+)?([eE][+-]?\d+)?$/u
 const LITERALS = { t: ['true', true], f: ['false', false], n: ['null', null] }
 const INDEX_KEY = /^(0|[1-9]\d*)$/u
 const WRITTEN_ORDER = Symbol('writtenOrder')
+export const JSON_INDENT = 2
 
 const written = new WeakMap()
 
 class ExactNumber {
   constructor(text) {
     this.text = text
+  }
+
+  toJSON() {
+    return Number(this.text)
+  }
+
+  toString() {
+    return this.text
+  }
+
+  valueOf() {
+    return Number(this.text)
   }
 }
 
@@ -37,8 +52,21 @@ export const isExactNumber = (value) => value instanceof ExactNumber
 
 export const keysInOrder = (holder) => holder[WRITTEN_ORDER] ?? Object.keys(holder)
 
+export const exactEntries = (holder) => keysInOrder(holder).map((key) => [key, holder[key]])
+
 function setOwn(holder, key, value) {
   Object.defineProperty(holder, key, { value, enumerable: true, writable: true, configurable: true })
+}
+
+export function exactObject(entries) {
+  const holder = {}
+  const keys = []
+  for (const [key, value] of entries) {
+    setOwn(holder, key, value)
+    keys.push(key)
+  }
+  if (keys.some((key) => INDEX_KEY.test(key))) Object.defineProperty(holder, WRITTEN_ORDER, { value: [...new Set(keys)] })
+  return holder
 }
 
 function reader(text) {
@@ -79,17 +107,14 @@ function reader(text) {
     return list
   }
   const object = () => {
-    const holder = {}
-    const written = []
+    const entries = []
     items('}', () => {
       const key = string()
       skip()
       at += 1
-      setOwn(holder, key, value())
-      written.push(key)
+      entries.push([key, value()])
     })
-    if (written.some((key) => INDEX_KEY.test(key))) Object.defineProperty(holder, WRITTEN_ORDER, { value: [...new Set(written)] })
-    return holder
+    return exactObject(entries)
   }
   const value = () => {
     skip()
@@ -139,8 +164,19 @@ export function stringifyExact(value, indent = 0, depth = 0) {
   }
   if (isObject(value)) {
     const separator = indent === 0 ? ':' : ': '
-    const kept = Object.entries(value).filter(([, item]) => item !== undefined && typeof item !== 'function')
+    const kept = exactEntries(value).filter(([, item]) => item !== undefined && typeof item !== 'function')
     return wrap('{', '}', kept.map(([key, item]) => `${JSON.stringify(key)}${separator}${stringifyExact(item, indent, depth + 1)}`), indent, depth)
   }
   return JSON.stringify(value) ?? 'null'
 }
+
+const printsBack = (text) => String(Number(text)) === text
+
+export const exactValue = (value) => {
+  if (value instanceof ExactNumber) return printsBack(value.text) ? Number(value.text) : value.text
+  return isObject(value) ? stringifyExact(value) : value
+}
+
+export const plainValue = (value) => (isObject(value) ? JSON.parse(stringifyExact(value)) : value)
+
+export const prettyJson = (text) => stringifyExact(parseExact(withoutBom(text)), JSON_INDENT)

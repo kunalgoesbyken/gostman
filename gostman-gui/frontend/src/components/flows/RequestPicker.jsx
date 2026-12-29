@@ -9,6 +9,7 @@ import { FLOW_PICKER_TEXT as TEXT } from "../../lib/flows/flowsText"
 import { fuzzyScore } from "../../lib/tree/fuzzy"
 import { cn } from "../../lib/utils"
 import { rowClass } from "../ui/interactive"
+import { isImeEvent } from "../../lib/shell/imeEvent"
 
 const STEPS = { ArrowDown: 1, ArrowUp: -1 }
 const REQUEST_WINDOW = toolWindow("flow-request-picker", "compact")
@@ -53,6 +54,7 @@ function Picker({ words, items, searchText, groupOf, renderItem, floating, onCho
   const chosen = ordered[Math.min(active, ordered.length - 1)]
 
   const handleKeyDown = (event) => {
+    if (isImeEvent(event)) return
     if (STEPS[event.key] && ordered.length > 0) {
       event.preventDefault()
       setActive((current) => (current + STEPS[event.key] + ordered.length) % ordered.length)

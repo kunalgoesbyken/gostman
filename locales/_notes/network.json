@@ -21,6 +21,8 @@
   "network.collection": "Heading of the settings read from gostman.yaml; the file name stays.",
   "network.collectionActive": "Explains how settings of the collection combine with the ones above.",
   "network.collectionRestricted": "Shown for a folder that is not trusted yet.",
+  "network.globalFailed": "Shown in the network settings when the saved settings could not be applied at start, for example because a certificate file was moved. {{detail}} is the raw error text from the system and is not translated. Say that requests keep going out, without the proxy, certificates and host overrides, until the user fixes the settings and saves them.",
+  "network.globalFailedNotice": "Short notice shown once when Gostman starts and the saved network settings could not be applied. It points the user to the network settings dialog, whose title is Network settings.",
   "network.savePassphrase": "Button that stores the passphrase in the keychain.",
   "network.cancel": "Button that closes the dialog without saving.",
   "network.save": "Button that saves the settings.",

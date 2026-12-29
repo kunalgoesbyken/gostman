@@ -1,8 +1,9 @@
 import { READ_ONLY, READ_WRITE, indexedStore, settled } from './indexedStore'
+import { MINUTE_MS } from '../time'
 
 const ID_ALPHABET = '0123456789abcdefghijklmnopqrstuvwxyz'
 const ID_RANDOM = 8
-const PRUNE_GRACE_MS = 60 * 1000
+const PRUNE_GRACE_MS = MINUTE_MS
 const STAMP_PATTERN = /^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})(\d{3})Z-/
 
 const withStore = indexedStore('gostman-responses', 'responses', { keyPath: 'id' })

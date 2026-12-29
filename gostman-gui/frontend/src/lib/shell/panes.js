@@ -1,4 +1,5 @@
 import { focusableWithin, isVisible } from './focusable'
+import { isImeEvent } from './imeEvent'
 
 export const PANE_ADDRESS = 'address'
 export const PANE_SIDEBAR = 'sidebar'
@@ -13,7 +14,7 @@ const lastFocused = new Map()
 let lastPane = null
 let isJumping = false
 
-const paneElement = (name) => document.querySelector(`[data-pane="${name}"]`)
+export const paneElement = (name) => document.querySelector(`[data-pane="${name}"]`)
 
 const presentPanes = () => PANE_ORDER.map(paneElement).filter(Boolean)
 
@@ -59,7 +60,7 @@ export function focusAddress() {
 }
 
 export function isCancelContext(event) {
-  if (event.defaultPrevented || event.isComposing || document.querySelector(OPEN_POPUP)) return false
+  if (event.defaultPrevented || isImeEvent(event) || document.querySelector(OPEN_POPUP)) return false
   const { target } = event
   if (target === document.body) return true
   if (!(target instanceof Element) || target.closest('.cm-editor')) return false

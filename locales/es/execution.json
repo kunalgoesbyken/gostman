@@ -8,6 +8,6 @@
     "preRequest": "Script previo a la solicitud",
     "postResponse": "Script posterior a la respuesta",
     "scopeLabel": "{{stage}} ({{name}})",
-    "restricted": "Aún no confías en esta carpeta, así que sus scripts, ajustes de OAuth 2.0, comandos MCP locales y lecturas de archivos están desactivados. Abre el menú de la carpeta en el encabezado y elige Confiar en esta carpeta."
+    "restricted": "Aún no confías en esta carpeta, así que sus scripts, ajustes de OAuth 2.0, comandos MCP locales y lecturas de archivos están desactivados. Abre el menú de espacios de trabajo en el encabezado y elige Confiar en esta carpeta."
   }
 }

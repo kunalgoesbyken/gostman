@@ -7,7 +7,7 @@ import { ProxyFields } from "../proxy/ProxyFields"
 import { NoTimeoutToggle } from "./NoTimeoutToggle"
 import { Checkbox } from "../ui/checkbox"
 import { Field } from "../ui/field"
-import { Input } from "../ui/input"
+import { NumberField } from "../ui/numberField"
 import { Select } from "../ui/select"
 import { FORM_COLUMN, PanelBody } from "../ui/panel"
 import { TagsInput } from "../ui/tagsInput"
@@ -16,7 +16,7 @@ import { BUILT_IN_TIMEOUT_SECONDS, usePreferences } from "../../lib/appearance/p
 import { optionsWithConditions } from "../../lib/conditions/conditions"
 import { CONDITIONS_TEXT } from "../../lib/conditions/conditionsText"
 import { optionsWithProxy } from "../../lib/proxy/proxy"
-import { NO_TIMEOUT_MS, appliedTimeoutMs, timeoutFromText, waitsForever } from "../../lib/request/timeout"
+import { NO_TIMEOUT_MS, appliedTimeoutMs, waitsForever } from "../../lib/request/timeout"
 import { REQUEST_SETTINGS_TEXT as TEXT } from "../../lib/request/requestSettingsText"
 import { HTTP_VERSION_CHOICES, RPC_TRANSPORT_CHOICES } from "../../lib/request/requestTransports"
 import { SETTING_CONDITIONS, SETTING_HTTP_VERSION, SETTING_PROXY, SETTING_REDIRECTS, SETTING_RPC_TRANSPORT, SETTING_SEND_COOKIES, SETTING_STORE_COOKIES, SETTING_STREAM, SETTING_TIMEOUT, SETTING_TLS } from "../../lib/request/requestSections"
@@ -24,12 +24,13 @@ import { collectTags } from "../../lib/request/tags"
 import { DEPTH_SETTINGS, depthLabel, isDepthSetting } from "../../lib/json/jsonDepth"
 import { VIEW_FULL, VIEW_VARIABLES } from "../../lib/request/requestView"
 import { useAppStore } from "../../store/appStore"
+import { SECOND_MS } from "../../lib/time"
 
 function placeholderOf(timeoutMs, preferences) {
   if (waitsForever(timeoutMs)) return TEXT.noTimeout
   const inherited = appliedTimeoutMs(0, preferences)
   if (waitsForever(inherited)) return TEXT.noTimeoutDefault
-  return TEXT.timeoutPlaceholder(inherited || BUILT_IN_TIMEOUT_SECONDS * 1000)
+  return TEXT.timeoutPlaceholder(inherited || BUILT_IN_TIMEOUT_SECONDS * SECOND_MS)
 }
 
 const CHECKBOX_CLASS = "h-7 justify-start self-start"
@@ -41,8 +42,6 @@ const SWITCHES = [
   { setting: SETTING_STORE_COOKIES, field: "discardCookies", get label() { return TEXT.storeCookies }, inverted: true },
   { setting: SETTING_STREAM, field: "stream", get label() { return SSE_SETTINGS_TEXT.stream }, inverted: false },
 ]
-
-const toWholeNumber = (text) => Math.max(0, Math.trunc(Number(text)) || 0)
 
 export function SettingsPanel({ options, settings, address, description, tags, defaultView, jsonDepth, defaultDepth, showsViews, onChange, onDescriptionChange, onTagsChange, onDefaultViewChange, onJsonDepthChange, onDocument, onTestProxy }) {
   const update = (patch) => onChange({ ...options, ...patch })
@@ -57,16 +56,13 @@ export function SettingsPanel({ options, settings, address, description, tags, d
         {settings.has(SETTING_TIMEOUT) && (
           <>
             <Field label={TEXT.timeout}>
-              <Input
-                type="number"
-                min={0}
+              <NumberField
                 step={1000}
-                value={options.timeoutMs > 0 ? options.timeoutMs : ""}
+                value={Math.max(0, options.timeoutMs)}
                 disabled={waitsForever(options.timeoutMs)}
                 placeholder={placeholderOf(options.timeoutMs, preferences)}
-                onChange={(event) => update({ timeoutMs: timeoutFromText(event.target.value) })}
+                onCommit={(timeoutMs) => update({ timeoutMs })}
                 dir="ltr"
-                className="font-mono"
               />
             </Field>
             <NoTimeoutToggle checked={waitsForever(options.timeoutMs)} onChange={(isOn) => update({ timeoutMs: isOn ? NO_TIMEOUT_MS : 0 })} />
@@ -120,25 +116,19 @@ export function SettingsPanel({ options, settings, address, description, tags, d
               {SSE_SETTINGS_TEXT.reconnect}
             </Checkbox>
             <Field label={SSE_SETTINGS_TEXT.maxEvents}>
-              <Input
-                type="number"
-                min={0}
-                value={options.streamMaxEvents || ""}
+              <NumberField
+                value={options.streamMaxEvents}
                 placeholder={SSE_SETTINGS_TEXT.maxEventsPlaceholder}
-                onChange={(event) => update({ streamMaxEvents: toWholeNumber(event.target.value) })}
+                onCommit={(streamMaxEvents) => update({ streamMaxEvents })}
                 dir="ltr"
-                className="font-mono"
               />
             </Field>
             <Field label={SSE_SETTINGS_TEXT.maxSeconds}>
-              <Input
-                type="number"
-                min={0}
-                value={options.streamMaxSeconds || ""}
+              <NumberField
+                value={options.streamMaxSeconds}
                 placeholder={SSE_SETTINGS_TEXT.maxSecondsPlaceholder}
-                onChange={(event) => update({ streamMaxSeconds: toWholeNumber(event.target.value) })}
+                onCommit={(streamMaxSeconds) => update({ streamMaxSeconds })}
                 dir="ltr"
-                className="font-mono"
               />
             </Field>
           </>

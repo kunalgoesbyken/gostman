@@ -45,9 +45,11 @@ func classifyForeign(data any) string {
 	return thunderKind(root)
 }
 
-func classifyForeignText(name, source string) string {
+func classifyForeignText(name, source, format string) string {
 	switch {
 	case path.Ext(strings.ToLower(name)) == hurlExtension:
+		return kindHurl
+	case format == FormatHurl && path.Ext(name) == "" && len(parseHurl(source)) > 0:
 		return kindHurl
 	case looksLikeRAML(source):
 		return kindRAML
@@ -58,7 +60,7 @@ func classifyForeignText(name, source string) string {
 }
 
 func (c *collector) placeFolders(pending []map[string]any, folders map[string]string, parentOf, idOf func(map[string]any) string, add func(folder map[string]any, parent string) string) {
-	for round := 0; round < maxFolderDepth && len(pending) > 0; round++ {
+	for round := 0; round < limits.MaxFolderDepth && len(pending) > 0; round++ {
 		var later []map[string]any
 		for _, folder := range pending {
 			parent, known := folders[parentOf(folder)]

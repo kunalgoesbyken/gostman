@@ -1,0 +1,20 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.kunalgoesbyken/gostman",
+  "title": "Gostman",
+  "description": "API client for coding agents: send saved requests, run checks and load tests, secrets stay masked.",
+  "websiteUrl": "https://gostman.com",
+  "repository": {
+    "url": "https://github.com/kunalgoesbyken/gostman",
+    "source": "github",
+    "id": "960426118"
+  },
+  "packages": [
+    {
+      "registryType": "mcpb",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}

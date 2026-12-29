@@ -162,9 +162,11 @@ func (g gitPane) opFinished(msg gitOpMsg) (gitPane, tea.Cmd) {
 	return g.reload()
 }
 
+const gitReadOnlyText = "git is read-only here, start gostman tui with --trust (git writes) to stage, commit and sync"
+
 func gitErrorText(err error) string {
 	if errors.Is(err, gitutil.ErrRestricted) {
-		return "git is read-only here, start gostman tui with --trust to stage, commit and sync"
+		return gitReadOnlyText
 	}
 	kept := []string{}
 	for _, line := range strings.Split(clean(err.Error()), "\n") {

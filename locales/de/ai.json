@@ -35,7 +35,6 @@
     "cutOff": "Die Antwort wurde abgeschnitten, weil sie die Längengrenze erreicht hat. Versuchen Sie es mit weniger Inhalt erneut oder wählen Sie ein Modell, das kürzere Antworten schreibt.",
     "connected": "Verbunden",
     "cancelled": "Abgebrochen",
-    "tooLarge": "Der Text ist {{size}} groß; die Grenze liegt bei {{limit}}. Fügen Sie einen kleineren Teil ein. Ein vollständiges OpenAPI- oder Swagger-Dokument beliebiger Größe lässt sich mit „Daten importieren“ importieren.",
     "searchLimited": "Ihre Sammlung hat {{total}} Anfragen. Nur die ersten {{sent}} werden gesendet, spätere Anfragen können daher nicht gefunden werden.",
     "tasks": {
       "request": {
@@ -163,9 +162,9 @@
     },
     "settings": {
       "offNote": "KI ist aus. Es werden keine KI-Schaltflächen, -Befehle oder -Kürzel angezeigt, und es wird nichts an einen KI-Anbieter gesendet.",
-      "onNote": "KI ist an. KI-Schaltflächen und -Befehle werden angezeigt; gesendet wird erst, wenn Sie eine KI-Aktion ausführen.",
+      "onNote": "KI ist an. KI-Schaltflächen und -Befehle werden angezeigt; gesendet wird erst, wenn Sie eine KI-Aktion ausführen oder unten Code-Vorschläge einschalten.",
       "needsSetup": "KI ist an. Bevor eine KI-Aktion laufen kann, wählen Sie ein Modell und speichern Sie einen API-Schlüssel, falls der Anbieter einen braucht.",
-      "previewNote": "Jede Aktion zeigt vorab genau, was gesendet wird, bevor etwas Ihren Rechner verlässt, es sei denn, Sie haben für diese Aktion „Nicht mehr fragen“ gewählt.",
+      "previewNote": "Jede Aktion zeigt vorab genau, was gesendet wird, bevor etwas Ihren Rechner verlässt, es sei denn, Sie haben für diese Aktion „Nicht mehr fragen“ gewählt. Code-Vorschläge beim Tippen werden ohne Vorschau gesendet.",
       "consent": "Mir ist bewusst, dass beim Ausführen einer KI-Aktion die in der Vorschau gezeigten Details der Anfrage oder Antwort an {{host}} gesendet werden und die Abrechnung zwischen mir und dem Anbieter erfolgt.",
       "enable": "KI-Funktionen einschalten",
       "enableAfterConsent": "KI-Funktionen einschalten (zuerst die Zeile darüber ankreuzen)",

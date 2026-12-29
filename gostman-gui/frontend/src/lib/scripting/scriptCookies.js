@@ -2,11 +2,11 @@ import { mergeCookies } from '../auth/cookies'
 import { addressParts, isLoopbackHost, isPermittedHost } from './destinations'
 import { createPropertyList } from './propertyList'
 import { asArray } from '../dataUtils'
+import { SECOND_MS } from '../time'
 
 const ROOT_PATH = '/'
 const PATH_SEPARATOR = '/'
 const DOMAIN_DOT = '.'
-const MS_PER_SECOND = 1000
 const COOKIE_SEPARATOR = '; '
 
 const domainMatches = (cookie, host) => (
@@ -39,7 +39,7 @@ const isGiven = (value) => value !== undefined && value !== null && value !== ''
 const utcText = (time) => (Number.isFinite(time) ? new Date(time).toUTCString() : '')
 
 function expiryOf({ expires, maxAge }) {
-  if (isGiven(maxAge)) return utcText(Date.now() + Number(maxAge) * MS_PER_SECOND)
+  if (isGiven(maxAge)) return utcText(Date.now() + Number(maxAge) * SECOND_MS)
   return isGiven(expires) ? utcText(new Date(expires).getTime()) : ''
 }
 

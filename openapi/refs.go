@@ -4,11 +4,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"net/url"
 	"path/filepath"
 	"reflect"
 	"strings"
 
+	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/jsonvalue"
 )
 
@@ -31,6 +33,10 @@ type loader struct {
 	fetched  int
 	warnings map[string]struct{}
 	order    []string
+	owners   map[uintptr]*docCtx
+	merged   map[uintptr]map[string]any
+	guarded  bool
+	known    bool
 }
 
 func newLoader(ctx context.Context, opt Options, root map[string]any, base string) *loader {
@@ -66,11 +72,18 @@ func refOf(v any) (string, bool) {
 }
 
 func (l *loader) deref(n node) (node, string) {
+	return l.chase(n, nil)
+}
+
+func (l *loader) chase(n node, referring func(map[string]any)) (node, string) {
 	name := ""
 	for hop := 0; hop < maxRefHops; hop++ {
 		ref, ok := refOf(n.v)
 		if !ok {
 			return n, name
+		}
+		if referring != nil {
+			referring(jsonvalue.AsMap(n.v))
 		}
 		next, refName, err := l.follow(n.d, ref)
 		if err != nil {
@@ -123,7 +136,7 @@ func (l *loader) document(from *docCtx, location string) (*docCtx, error) {
 	l.fetched++
 	var data []byte
 	if isRemote {
-		data, err = l.opt.fetch(l.ctx, target)
+		data, err = l.opt.fetch(l.ctx, target, l.checkRemote)
 	} else {
 		data, err = l.opt.readInside(l.readable, target)
 	}
@@ -136,7 +149,59 @@ func (l *loader) document(from *docCtx, location string) (*docCtx, error) {
 	}
 	loaded := &docCtx{root: root, base: target}
 	l.docs[target] = loaded
+	if l.owners != nil {
+		l.adopt(root, loaded)
+	}
 	return loaded, nil
+}
+
+func (l *loader) adopt(value any, owner *docCtx) {
+	switch typed := value.(type) {
+	case map[string]any:
+		l.owners[Identity(typed)] = owner
+		for _, child := range typed {
+			l.adopt(child, owner)
+		}
+	case []any:
+		for _, child := range typed {
+			l.adopt(child, owner)
+		}
+	}
+}
+
+func (l *loader) ownerOf(value any) *docCtx {
+	if owner, found := l.owners[Identity(value)]; found {
+		return owner
+	}
+	return l.main
+}
+
+func (l *loader) checkRemote(address *url.URL) error {
+	if err := checkScheme(address); err != nil {
+		return err
+	}
+	if !l.guardsPrivate() {
+		return nil
+	}
+	if engine.IsInternalHost(l.ctx, address.Hostname()) {
+		return fmt.Errorf("%s is a private address, and this spec was opened from a public one", address.Hostname())
+	}
+	return nil
+}
+
+func (l *loader) guardsPrivate() bool {
+	if !l.known {
+		l.guarded, l.known = l.opt.PublicOnly || l.openedFromPublicAddress(), true
+	}
+	return l.guarded
+}
+
+func (l *loader) openedFromPublicAddress() bool {
+	origin, err := url.Parse(l.main.base)
+	if err != nil || origin.Scheme != "http" && origin.Scheme != "https" {
+		return false
+	}
+	return !engine.IsInternalOrigin(l.ctx, origin.Hostname())
 }
 
 func (l *loader) locate(from *docCtx, location string) (string, bool, error) {
@@ -165,7 +230,7 @@ func (l *loader) locate(from *docCtx, location string) (string, bool, error) {
 	return filepath.Join(filepath.Dir(from.base), filepath.FromSlash(location)), false, nil
 }
 
-func identity(v any) uintptr {
+func Identity(v any) uintptr {
 	value := reflect.ValueOf(v)
 	if value.Kind() == reflect.Map || value.Kind() == reflect.Slice {
 		return value.Pointer()
@@ -179,6 +244,59 @@ func (l *loader) child(n node, key string) node {
 		return node{d: n.d}
 	}
 	return node{v: m[key], d: n.d}
+}
+
+type target struct {
+	m    map[string]any
+	d    *docCtx
+	name string
+	id   uintptr
+}
+
+func (l *loader) resolvedSchema(n node) target {
+	return l.mergedSchema(n, withSiblings)
+}
+
+func (l *loader) conjoinedSchema(n node) target {
+	return l.mergedSchema(n, allOfSiblings)
+}
+
+func (l *loader) mergedSchema(n node, merge func(schema, wrapper map[string]any) map[string]any) target {
+	var wrappers []map[string]any
+	var collect func(map[string]any)
+	if keepsRefSiblings(versionText(l.main.root["openapi"])) {
+		collect = func(wrapper map[string]any) { wrappers = append(wrappers, wrapper) }
+	}
+	resolved, name := l.chase(n, collect)
+	found := target{m: jsonvalue.AsMap(resolved.v), d: resolved.d, name: name}
+	found.id = Identity(found.m)
+	for index := len(wrappers) - 1; index >= 0; index-- {
+		found.m = merge(found.m, wrappers[index])
+	}
+	return found
+}
+
+func withSiblings(schema, wrapper map[string]any) map[string]any {
+	if schema == nil || len(wrapper) <= 1 {
+		return schema
+	}
+	merged := make(map[string]any, len(schema)+len(wrapper))
+	maps.Copy(merged, schema)
+	for key, value := range wrapper {
+		if key != "$ref" {
+			merged[key] = value
+		}
+	}
+	return merged
+}
+
+func allOfSiblings(schema, wrapper map[string]any) map[string]any {
+	if schema == nil || len(wrapper) <= 1 {
+		return schema
+	}
+	siblings := maps.Clone(wrapper)
+	delete(siblings, "$ref")
+	return map[string]any{"allOf": []any{schema, siblings}}
 }
 
 func (l *loader) resolved(n node) (map[string]any, *docCtx, string) {

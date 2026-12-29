@@ -60,6 +60,7 @@ function Result({ report }) {
   return (
     <div className="pt-3">
       {report.truncated && <p role="alert" className="pb-2 text-xs text-warning">{SPEC_TEXT.diffTruncated}</p>}
+      {report.warnings?.map((warning) => <p key={warning} className="break-words pb-2 text-xs text-muted-foreground">{warning}</p>)}
       <div className="flex flex-wrap gap-2 pb-2">
         {SEVERITIES.map(({ key, countKey, variant }) => (
           <Badge key={key} variant={variant}>{SPEC_TEXT.diffCount[countKey](report[countKey])}</Badge>

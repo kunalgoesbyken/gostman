@@ -3,6 +3,7 @@ import { ROOT_ID } from '../tree/collectionTree'
 import { MODELESS_WINDOWS } from '../shell/dialogWindows'
 import { showWindow } from '../shell/windowLayers'
 import { confirmProtected } from './protectedGuard'
+import { onLeaveWorkspace } from '../storage/leaveWorkspace'
 
 export const IDLE = 'idle'
 export const RUNNING = 'running'
@@ -19,6 +20,7 @@ const patch = (changes) => useNegativeStore.setState(changes)
 
 export function createNegativeActions(runPlan) {
   let current = null
+  let running = Promise.resolve()
 
   function open(folderId) {
     if (!state().isOpen) return patch({ ...INITIAL_STATE, isOpen: true, folderId: folderId ?? ROOT_ID })
@@ -30,7 +32,7 @@ export function createNegativeActions(runPlan) {
     patch({ ...FRESH_RUN, folderId })
   }
 
-  async function start(plan, options, planned) {
+  async function run(plan, options, planned) {
     if (!(await confirmProtected(plan.map(({ request }) => request)))) return
     const run = { isStopped: false }
     current = run
@@ -50,6 +52,11 @@ export function createNegativeActions(runPlan) {
     }
   }
 
+  const start = (plan, options, planned) => {
+    running = run(plan, options, planned)
+    return running
+  }
+
   function stop() {
     if (current) current.isStopped = true
   }
@@ -60,7 +67,16 @@ export function createNegativeActions(runPlan) {
     patch(INITIAL_STATE)
   }
 
+  const watch = () => onLeaveWorkspace({
+    stop: () => {
+      stop()
+      return running
+    },
+    clear: () => patch(INITIAL_STATE),
+  })
+
   return {
+    watch,
     open,
     close,
     start,

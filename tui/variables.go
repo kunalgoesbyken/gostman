@@ -16,13 +16,6 @@ const (
 	valueMargin = 2
 )
 
-var secretMarkers = []string{"token", "secret", "password", "key", "auth"}
-
-func secretName(name string) bool {
-	lower := strings.ToLower(name)
-	return slices.ContainsFunc(secretMarkers, func(marker string) bool { return strings.Contains(lower, marker) })
-}
-
 type variableRow struct {
 	name   string
 	value  string
@@ -36,7 +29,7 @@ func (r variableRow) shown(revealed bool) string {
 	return flat(r.value)
 }
 
-func variableRows(values, referenced map[string]string) []variableRow {
+func variableRows(values, referenced map[string]string, secret func(string) bool) []variableRow {
 	merged := maps.Clone(values)
 	if merged == nil {
 		merged = map[string]string{}
@@ -45,7 +38,7 @@ func variableRows(values, referenced map[string]string) []variableRow {
 	rows := make([]variableRow, 0, len(merged))
 	for _, name := range slices.Sorted(maps.Keys(merged)) {
 		_, fromReference := referenced[name]
-		rows = append(rows, variableRow{name: name, value: merged[name], secret: fromReference || secretName(name)})
+		rows = append(rows, variableRow{name: name, value: merged[name], secret: fromReference || secret(name)})
 	}
 	return rows
 }
@@ -58,11 +51,11 @@ type variablesOverlay struct {
 	shut        bool
 }
 
-func newVariablesOverlay(environment string, values, referenced map[string]string) variablesOverlay {
+func newVariablesOverlay(environment string, values, referenced map[string]string, secret func(string) bool) variablesOverlay {
 	if environment == "" {
 		environment = noEnvName
 	}
-	return variablesOverlay{environment: environment, rows: variableRows(values, referenced)}
+	return variablesOverlay{environment: environment, rows: variableRows(values, referenced, secret)}
 }
 
 func (o variablesOverlay) update(msg tea.KeyMsg) (overlay, appStep) {

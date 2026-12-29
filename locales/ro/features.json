@@ -231,7 +231,7 @@
     },
     "history": {
       "title": "Istoric",
-      "blurb": "Fiecare cerere trimisă este păstrată, cu starea răspunsului, ca să o puteți deschide din nou.",
+      "blurb": "Cererile trimise sunt păstrate cu starea răspunsului, ca să le puteți deschide din nou. Cele mai vechi sunt șterse când se atinge limita din Preferințe.",
       "synonyms": "istoric recente trimise anterioare history"
     },
     "toolTray": {

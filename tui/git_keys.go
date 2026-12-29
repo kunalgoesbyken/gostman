@@ -9,6 +9,57 @@ import (
 	"github.com/kunalgoesbyken/gostman/gitutil"
 )
 
+type gitKey struct {
+	writes bool
+	run    func(gitPane) (gitPane, tea.Cmd)
+}
+
+func gitMoving(delta int) func(gitPane) (gitPane, tea.Cmd) {
+	return func(g gitPane) (gitPane, tea.Cmd) { return g.move(delta) }
+}
+
+func gitScrolling(direction, divisor int) func(gitPane) (gitPane, tea.Cmd) {
+	return func(g gitPane) (gitPane, tea.Cmd) { return g.scrollDiff(direction, divisor), nil }
+}
+
+func gitSyncing(op gitOp) func(gitPane) (gitPane, tea.Cmd) {
+	return func(g gitPane) (gitPane, tea.Cmd) { return g.startOp(op) }
+}
+
+func gitStepping(delta int) func(gitPane) (gitPane, tea.Cmd) {
+	return func(g gitPane) (gitPane, tea.Cmd) { return g.stepBranch(delta), nil }
+}
+
+var gitListKeys = map[string]gitKey{
+	"j":      {run: gitMoving(1)},
+	"down":   {run: gitMoving(1)},
+	"k":      {run: gitMoving(-1)},
+	"up":     {run: gitMoving(-1)},
+	" ":      {writes: true, run: gitPane.toggleStage},
+	"a":      {writes: true, run: gitSyncing(gitOp{busy: "staging all", done: "staged all changes", run: gitQuiet(gitutil.Repo.StageAll)})},
+	"d":      {writes: true, run: func(g gitPane) (gitPane, tea.Cmd) { return g.askDiscard(), nil }},
+	"c":      {writes: true, run: func(g gitPane) (gitPane, tea.Cmd) { return g.beginInput(gitModeCommit, gitCommitPrompt), nil }},
+	"f":      {writes: true, run: gitSyncing(gitOp{busy: "fetching", done: "fetched", run: gitutil.Repo.Fetch})},
+	"p":      {writes: true, run: gitSyncing(gitOp{busy: "pulling", done: "pulled", run: gitPull})},
+	"P":      {writes: true, run: gitSyncing(gitOp{busy: "pushing", done: "pushed", run: gitutil.Repo.Push})},
+	"b":      {run: gitPane.openBranches},
+	"r":      {run: gitPane.reload},
+	"ctrl+d": {run: gitScrolling(1, 2)},
+	"ctrl+u": {run: gitScrolling(-1, 2)},
+	"pgdown": {run: gitScrolling(1, 1)},
+	"pgup":   {run: gitScrolling(-1, 1)},
+}
+
+var gitBranchKeys = map[string]gitKey{
+	"esc":   {run: func(g gitPane) (gitPane, tea.Cmd) { g.mode = gitModeList; return g, nil }},
+	"j":     {run: gitStepping(1)},
+	"down":  {run: gitStepping(1)},
+	"k":     {run: gitStepping(-1)},
+	"up":    {run: gitStepping(-1)},
+	"n":     {writes: true, run: func(g gitPane) (gitPane, tea.Cmd) { return g.beginInput(gitModeNewBranch, gitBranchPrompt), nil }},
+	"enter": {writes: true, run: gitPane.switchBranch},
+}
+
 const (
 	gitCommitPrompt = "commit: "
 	gitBranchPrompt = "new branch: "
@@ -40,39 +91,19 @@ func (g gitPane) retryKey(msg tea.KeyMsg) (gitPane, tea.Cmd) {
 }
 
 func (g gitPane) listKey(msg tea.KeyMsg) (gitPane, tea.Cmd) {
-	switch msg.String() {
-	case "j", "down":
-		return g.move(1)
-	case "k", "up":
-		return g.move(-1)
-	case " ":
-		return g.toggleStage()
-	case "a":
-		return g.startOp(gitOp{busy: "staging all", done: "staged all changes", run: gitQuiet(gitutil.Repo.StageAll)})
-	case "d":
-		return g.askDiscard(), nil
-	case "c":
-		return g.beginInput(gitModeCommit, gitCommitPrompt), nil
-	case "f":
-		return g.startOp(gitOp{busy: "fetching", done: "fetched", run: gitutil.Repo.Fetch})
-	case "p":
-		return g.startOp(gitOp{busy: "pulling", done: "pulled", run: gitPull})
-	case "P":
-		return g.startOp(gitOp{busy: "pushing", done: "pushed", run: gitutil.Repo.Push})
-	case "b":
-		return g.openBranches()
-	case "r":
-		return g.reload()
-	case "ctrl+d":
-		return g.scrollDiff(1, 2), nil
-	case "ctrl+u":
-		return g.scrollDiff(-1, 2), nil
-	case "pgdown":
-		return g.scrollDiff(1, 1), nil
-	case "pgup":
-		return g.scrollDiff(-1, 1), nil
+	return g.press(gitListKeys, msg.String())
+}
+
+func (g gitPane) press(keys map[string]gitKey, name string) (gitPane, tea.Cmd) {
+	pressed, found := keys[name]
+	switch {
+	case !found:
+		return g, nil
+	case pressed.writes && g.restricted:
+		g.note = gitNote{text: gitReadOnlyText, failed: true}
+		return g, nil
 	}
-	return g, nil
+	return pressed.run(g)
 }
 
 func (g gitPane) move(delta int) (gitPane, tea.Cmd) {
@@ -222,19 +253,12 @@ func (g gitPane) openBranches() (gitPane, tea.Cmd) {
 }
 
 func (g gitPane) branchKey(msg tea.KeyMsg) (gitPane, tea.Cmd) {
-	switch msg.String() {
-	case "esc":
-		g.mode = gitModeList
-	case "j", "down":
-		g.branchCursor = max(0, min(g.branchCursor+1, len(g.branches)-1))
-	case "k", "up":
-		g.branchCursor = max(0, g.branchCursor-1)
-	case "n":
-		return g.beginInput(gitModeNewBranch, gitBranchPrompt), nil
-	case "enter":
-		return g.switchBranch()
-	}
-	return g, nil
+	return g.press(gitBranchKeys, msg.String())
+}
+
+func (g gitPane) stepBranch(delta int) gitPane {
+	g.branchCursor = max(0, min(g.branchCursor+delta, len(g.branches)-1))
+	return g
 }
 
 func (g gitPane) switchBranch() (gitPane, tea.Cmd) {

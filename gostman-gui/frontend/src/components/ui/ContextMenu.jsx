@@ -59,17 +59,33 @@ function MenuHeading({ item }) {
   return <SectionLabel role="presentation" className="block truncate px-3 pb-1 pt-2" title={item.label}>{item.label}</SectionLabel>
 }
 
+function MenuNote({ item }) {
+  return <p id={item.id} role="presentation" className="mt-1 border-t border-border px-3 py-1.5 text-xs text-muted-foreground">{item.label}</p>
+}
+
+const rowOf = (item, onClose) => {
+  if (item.heading) return <MenuHeading key={item.id} item={item} />
+  if (item.note) return <MenuNote key={item.id} item={item} />
+  return <MenuItem key={item.id} item={item} onClose={onClose} />
+}
+
 export function ContextMenu({ position, title, items, onClose }) {
   const menuRef = useRef(null)
   const [placement, setPlacement] = useState(null)
   useFocusReturn()
 
   useLayoutEffect(() => {
-    const { width, height } = menuRef.current.getBoundingClientRect()
-    setPlacement({
-      left: insideViewport(alignInline(position.x, width), width, window.innerWidth),
-      top: insideViewport(position.y, height, window.innerHeight),
-    })
+    const menu = menuRef.current
+    const place = () => {
+      const { width, height } = menu.getBoundingClientRect()
+      const left = insideViewport(alignInline(position.x, width), width, window.innerWidth)
+      const top = insideViewport(position.y, height, window.innerHeight)
+      setPlacement((current) => (current && current.left === left && current.top === top ? current : { left, top }))
+    }
+    place()
+    const observer = new ResizeObserver(place)
+    observer.observe(menu)
+    return () => observer.disconnect()
   }, [position, items])
 
   useEffect(() => {
@@ -109,13 +125,14 @@ export function ContextMenu({ position, title, items, onClose }) {
       ref={menuRef}
       role="menu"
       aria-label={title || undefined}
+      aria-describedby={items.find((item) => item.note)?.id}
       data-surface="menu"
       onKeyDown={handleKeyDown}
       style={placement || { left: 0, top: 0, visibility: "hidden" }}
       className="fixed z-50 max-h-[calc(100dvh-1rem)] w-max min-w-56 max-w-[min(24rem,calc(100vw-1rem))] overflow-y-auto rounded-md border border-border bg-background py-1 shadow-lg"
     >
       {title && <SectionLabel className="block truncate px-3 py-1" title={title}>{title}</SectionLabel>}
-      {items.map((item) => (item.heading ? <MenuHeading key={item.id} item={item} /> : <MenuItem key={item.id} item={item} onClose={onClose} />))}
+      {items.map((item) => rowOf(item, onClose))}
     </div>,
     document.body
   )

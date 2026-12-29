@@ -14,7 +14,7 @@ import { TabMark } from "./TabMark"
 import { TAB_BAR_TEXT as TEXT } from "../../lib/tabs/tabBarText"
 import { tabMenuItems } from "../../lib/tabs/tabMenu"
 import { cn } from "../../lib/utils"
-import { isTabDirty, savedForTab, tabHint, tabTitle } from "../../lib/tabs/tabDisplay"
+import { isTabDirty, savedForTab, tabHint, tabLabel, tabTitle } from "../../lib/tabs/tabDisplay"
 import { useAppStore } from "../../store/appStore"
 import { HOVER } from "../ui/interactive"
 
@@ -85,7 +85,7 @@ const Tab = memo(function Tab({ tab, saved, isActive, dropPlace, isDragged, onSe
       >
         <TabMark tab={tab} className="text-muted-foreground" />
         {fromHistory && <History aria-label={TEXT.fromHistory} className="h-3 w-3 shrink-0 text-muted-foreground" />}
-        <span className={cn("truncate", tab.isPreview && "italic")}>{title}</span>
+        <span className={cn("truncate", tab.isPreview && "italic")}>{tabLabel(tab)}</span>
         {isDirty && <span role="img" aria-label={TEXT.unsaved} className="h-1.5 w-1.5 shrink-0 rounded-full bg-muted-foreground" />}
       </button>
       <IconButton label={TEXT.close(title)} icon={X} size="icon-xs" tabIndex={-1} onClick={() => onClose(tab.id)} />

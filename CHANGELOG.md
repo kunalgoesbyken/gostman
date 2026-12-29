@@ -4,90 +4,337 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 
 ## [Unreleased]
 
+### Added
+
+- `gostman import -` reads the collection, spec or curl command from standard input, so a download or a paste can go straight into a workspace: `curl -s https://example.com/openapi.json | gostman import - --out api`. In a terminal it stops and asks for piped input, and Hurl piped without `--format hurl` warns that it looks like Hurl. ([#166](https://github.com/kunalgoesbyken/gostman/issues/166))
+- The text report of `gostman run` now honours `FORCE_COLOR=1`, so it stays coloured in CI logs where the output is a pipe; `NO_COLOR` still turns colour off. ([#181](https://github.com/kunalgoesbyken/gostman/issues/181))
+- `gostman-mcp.mcpb`, one file that adds the Gostman MCP server to apps that install MCP bundles. It asks for your workspace folder and works on macOS, Windows and Linux (Intel and AMD).
+- run, scan, negative, docs and load --request use the current folder when no path is given and it is a workspace.
+- gostman and gostman help list every command in one line each.
+- Flags that take a time accept a bare number or a duration such as 500ms, 10s or 2m, each keeping its own default unit.
+- --workspace works on every command that takes a workspace, --out and --output are the same flag, and --json is --reporter json.
+- gostman init mentions gostman tui, and gostman mock says how to get an example for a route that has none.
+- Every command takes --color auto|always|never and --no-color, which win over FORCE_COLOR and NO_COLOR.
+- gostman send --fail exits 1 when the server answers 400 or higher, or a gRPC call does not end with OK.
+- --latency accepts durations such as 500ms or 1s, and --allow-secret-managers is another name for --secrets.
+- The terminal app accepts --oauth-token-env, --oauth-refresh-token-env, --keep-responses, --data, --iterations, --row, --row-label, --bail, --retry, --delay, --tags and --exclude-tags, with the same meaning as for gostman run.
+- New (n), rename (r) and delete (x) for requests in the terminal app, so an empty workspace can be filled from the terminal.
+- The terminal app marks a response that came from another environment than the current one.
+
 ### Fixed
 
-- A bypass entry with a `*` after the start, such as `10.*` or `192.168.*.*` from the Windows proxy exceptions, now skips the proxy for matching addresses.
-- An update no longer skips `cli\gostman.exe` when an older copy is still running: the installer and the in-app updater move the running file aside under a free name and clean it up on a later start. ([#127](https://github.com/kunalgoesbyken/gostman/issues/127))
-- A portable update no longer fails when a leftover `gostman.exe.old` is still in use. ([#127](https://github.com/kunalgoesbyken/gostman/issues/127))
-- `install.ps1` no longer stops with "Could not replace gostman.exe" when an older copy is still running and a leftover from an earlier install is locked: it moves the running file aside under a free name and cleans up the leftovers on the next run. ([#127](https://github.com/kunalgoesbyken/gostman/issues/127))
-- Data saved right after launch could go to the wrong place, and the first load could show an empty collection, before the last workspace had finished opening.
-- History, cookies, backups and the trash are written through a temporary file and a rename, so a crash or a second Gostman process can no longer leave them empty or damaged.
-- Responses sent with your own `Accept-Encoding` header (gzip, deflate, Brotli, zstd, or several together) are decoded and shown as text instead of base64. Large decompressed bodies still stop at the response size limit.
-- The capture proxy decodes Brotli, zstd and deflate bodies for display and for edits, not only gzip.
-- A load test with a rate times each request from its planned start, so a stalled server no longer hides slow requests, and the report says how many requests started late. After a stall it catches up with the plan, so the rate can briefly go above the target.
-- Updated the Brotli and zstd libraries, so a crafted response can no longer crash Gostman or make it use too much memory.
-- Searching a very large response and resizing the panel no longer freeze the window.
-- Switching between Hex and Preview on large PDF, image and binary responses is much faster.
-- The extract preview no longer sends a large response to the script worker again for every path you type.
-- Keys named `__proto__` show in the JSON tree.
-- Keep a collection folder's variable descriptions, types and Required marks when a workspace folder is saved.
-- Large response bodies (tens of MB) no longer freeze the desktop window. The window fetches them from the app directly instead of receiving them through the script bridge.
-- WebSocket, TCP socket and mock server log events arrive in batches, so busy connections no longer flood the desktop window. If messages arrive faster than the log can show, the log notice includes how many were dropped.
-- Disconnecting while a WebSocket is still connecting stops the attempt right away in the desktop app.
-- Response time and size are shown in the side-by-side layout on screens narrower than 1536 px when the panel has room.
-- Error notices are announced to screen readers as alerts.
-- When an HTTPS proxy's certificate is not trusted, the error names the proxy instead of the server.
-- Copy as curl gives the same command in the desktop app, the web app, the terminal UI and `gostman export`, and it now matches what Gostman sends for redirects, HEAD, empty headers and requests without a content type.
-- `gostman export` no longer writes a password from a JSON body in plain text when the body contains comments or an unquoted `{{name}}`.
-- Pasting a curl command with an empty header (`-H 'Name;'`) keeps that header.
-- Typing in the body editor is much lighter when many tabs with large bodies are open.
-- The requests view of the history opens and scrolls smoothly with a long history.
-- Searching across everything no longer starts a new background worker for every query.
-- Comparing two very large responses no longer freezes the window.
-- Assertions, flow conditions and script text now fill `{{$base64(x)}}`, `{{$base64Url(x)}}`, `{{$urlEncode(x)}}` and `{{?name}}` the same way as the request that is sent.
-- Variable values keep numbers and JSON objects exactly as written when they are filled into assertions, flow conditions and scripts.
-- A header row switched off with stray spaces around its name now hides the inherited header, as the editor shows.
-- Imported Postman scripts that read `pm.info.iteration` and `pm.info.iterationCount` get the same values as scripts run with the built-in `pm` support.
-- The prompt that asks before a request starts a local MCP server shows the command with encoded variables filled in, and asks again when one of them changes.
-- Deeply nested encoders such as `{{$base64($base64(x))}}` stop at 8 levels, so an imported collection can no longer make a value grow without limit.
+- The GitHub Action works on Windows runners. It stopped with "does not match SHA256SUMS" although the download was fine, and it needed `unzip`, which they do not have.
+- A small, specially crafted JSON answer from a server could make Gostman use gigabytes of memory while reading it. Releases are now built with a Go version that does not have this problem ([CVE-2026-97050](https://pkg.go.dev/vuln/GO-2026-7038)).
+- Exporting without secrets no longer writes the values of collection, folder and environment variables you marked as secret, and the export warning now lists them.
+- The .http export now keeps collection variables with credential-looking names when you export with secrets included.
+- Importing a collection with a very long test title no longer freezes for tens of seconds; large test scripts are now kept as written and reported.
+- A script translation that runs out of time now stops instead of running on in the background.
+- Opening a gRPC tab for a proto or server with heavily nested messages no longer builds a huge example request that can freeze the app.
+- A Connect response cut off by the response size limit now keeps the messages already received and is marked as truncated, instead of failing with an incomplete message error.
+- The hosted web app no longer fails with a platform error on a very large response: the reply is cut to fit and shows the existing truncated notice.
+- Responses in Shift_JIS, windows-1252, GBK and other declared character sets now show as text instead of a base64 blob, and saving one keeps its original bytes.
+- A pasted or imported curl command now names the options it cannot carry over (-k, --resolve, --connect-to, certificate options, -T, --max-redirs).
+- A load test with both a request count and a rate cap now ends after its last request instead of taking about twice as long.
+- Load test latency percentiles now count requests that timed out, so a latency limit fails when many requests time out, and the bytes received count the whole response body.
+- Copy as curl now includes -k when certificate checking is off for the request.
+- An OAuth token whose expires_in is very large is no longer treated as already expired.
+- The API key header is no longer sent to another site after a redirect, whatever the header is called.
+- Testing a proxy from the hosted app no longer connects through the server's own proxy.
+- JWT ES256, ES384 and ES512 now report a key whose curve does not match the algorithm.
+- AWS Signature V4 now signs a repeated x-amz header the way it is sent.
+- Cancelling a request that is waiting on a Kerberos server now stops it at once.
+- A JSON body with a comment and old Mac (carriage return only) line endings is no longer cut short.
+- Comparing two API specs now follows references to other files and addresses, so a change inside a linked schema, path or parameter file is reported instead of silently missing.
+- Spec comparison now reports changes inside oneOf and anyOf members (ignoring their order), extra property rules, exclusive limits, formats, security scopes and security scheme settings.
+- Comparing two big specs no longer wastes its work on parts that did not change, so large specs such as Stripe or Kubernetes no longer come back marked incomplete when nothing changed.
+- Whole numbers in JSON and YAML specs now compare and appear in generated examples the same way, including numbers above 2^53.
+- A spec opened from a public address can no longer make Gostman fetch private or local addresses through its references. Specs opened from a local address, a file or pasted text work as before.
+- Swagger 2 and OpenAPI 3.1 files written as `swagger: 2.0` or `openapi: 3.1` without quotes now open, 3.1 references keep their sibling keywords, generated examples respect exclusive limits, and Swagger 2 content types fall back the same way everywhere.
+- gostman negative now sends the altered requests of an imported collection, and says why a request was not sent: an undefined variable, a host that needs --allow-host, or the connection error.
+- gostman mock fills collection variables into request URLs, so a base URL that points at a WebSocket or another protocol is no longer served as plain HTTP.
+- gostman mcp --env-file values are treated as secret and are not sent to hosts that were not allowed, the same as --var-from-env.
+- An MCP server can no longer plant a {{variable}} such as {{password}} in the example arguments Gostman builds from its tool schema.
+- Terminal output of scan, mock, import, export, capture, flow, history, hosts and monitor lines strips control characters that came from a collection or a server.
+- --secrets and --secrets-env-file work together in either order.
+- MCP clients that connect over HTTP without a session id no longer share a scope and can no longer cancel each other's calls.
+- Gostman refuses an MCP server that answers with a protocol version it does not speak.
+- Arguments of a stdio: MCP command are split before variables are filled in, so a value with spaces stays one argument.
+- gostman capture --har writes the file readable by you only.
+- gostman export --format bruno always writes a folder, and an unknown or missing --format lists every format, postman included.
+- gostman send <url> without a method, and gostman import with a file that does not exist, now say what to do.
+- gostman run --every no longer prints a stray network conditions line, and the monitor summary counts checks as passed/total like the run report.
+- Settings that a newer Gostman wrote inside a request's auth, proxy, network conditions or options are no longer deleted when an older one edits that request.
+- Saving a request, folder or environment from the app no longer puts back old values over changes another program made to other fields of the same file, such as a git pull or an editor.
+- A workspace created in a folder that already has a .gitignore now gets the rules that keep .env files and run history out of Git, and gostman init adds them to older workspaces; your own lines are left as they are.
+- A .env value in quotes that runs over several lines, such as a private key, is now read as one variable instead of being cut and turned into extra variables.
+- Tags that differ only in the capital sharp s are now compared the same way in the app and on the command line.
+- A request or environment file that cannot be read, for example one with Git conflict markers in it, is no longer overwritten by a save: the save says which file to fix.
+- gostman init adds the merge rule for the list of agent-made requests to an existing .gitattributes too.
+- A HAR file from capture now hides every header and query value that Gostman treats as a secret (an API key header, a token in the address), not only Authorization and cookies. Saved capture requests leave out the same headers and say which ones.
+- Scan for secrets and `gostman scan --fail-on` now check the description, notes, extract rules, checks and Socket.IO auth of a request, the description, notes and checks of a folder or collection, proxy addresses with a password, and flow variables. Before, a token typed there was shown to agents as hidden but never reported.
+- The desktop app tells you when kept responses cannot be written to its archive, instead of silently collecting nothing.
+- The VS Code response panel shows JSON exactly as the server sent it: large integers, numbers such as 1.10, key order and repeated keys are no longer changed, and very deep or large bodies no longer fail to show.
+- Git in a folder you have not trusted no longer runs commands that the repository defines for itself: filters, hooks, signature checks, sub-repositories or settings pulled in from other config files.
+- Git in an untrusted folder no longer fails on a repository whose filter is marked required, and it says so when it cannot check the folder's settings instead of running anyway.
+- Open pull request no longer crashes on a remote address such as github.com:org/repo@v2.git.
+- Updates are now installed only when Gostman really closes. Cancelling the quit (for example to keep unsaved work) no longer changes any file or leaves the update half done.
+- Updates now work when the install path or user name contains an apostrophe, including the curly one.
+- A downloaded update is checked against its signed checksums again when Gostman starts and right before it is installed, and the installer file that runs is the one that was checked. An update downloaded by an older version is downloaded again once.
+- A failed update of the command line no longer leaves a half-updated install, and updating no longer deletes an unrelated file named like the app with an .old ending.
+- Delete all data now removes everything in the app data folder except your window settings, including backups, agent hosts and monitor runs, and never follows a link out of the folder.
+- One damaged entry in history, cookies or other saved lists no longer empties the whole list, and a damaged copy is kept aside instead of being overwritten by the next one.
+- A damaged workspaces list is set aside with a notice instead of failing every time.
+- Monitor results can no longer be written outside the monitor folder, and only for workspaces you opened.
+- A keychain error while clearing an expired secret no longer makes Gostman forget it still has to be deleted, and saving a connection works even when the secrets file is damaged.
+- Saving a network or connection setting no longer freezes other network calls while a slow disk, share or keychain answers.
+- OpenAPI, diff and lint no longer read local files by path while an untrusted folder is open; files you pick yourself still work.
+- Saving an exported file now writes it in one step, so a crash cannot leave a half-written file.
+- Messages about a folder or saved data that could not be opened at start are no longer lost before you see them.
+- Delete all data also removes your monitors.
+- A link that imports a file uses the certificate authorities you added in Gostman.
+- A check or error raised in a timer, an interval or an unawaited promise after a script ends now fails the request instead of passing. A script now waits for its timers, so an interval that is never cleared stops at the script time limit.
+- A variable set to null in a folder or environment no longer hides the value from the collection; the CLI now treats it the same as the app.
+- An extracted value from an earlier iteration is cleared when a later iteration does not find it, in the CLI, desktop and web app alike.
+- gostman run --only now fails and names the missing request when one of several names does not match, instead of running the rest and exiting 0.
+- Sign-in token freshness now respects the setting that sends the ID token.
+- gostman run --update-snapshots is refused with several iterations or data rows, where only the last response would have been saved.
+- The JUnit report from the app now has the same layout as the one from the CLI.
+- Reloading a folder or copying as curl in the terminal UI no longer races with a send running in the background.
+- A release is now published only after every file it should hold is uploaded, so a failed build can no longer leave a half-finished release that the installers and the desktop updater already see as the latest one.
+- The Homebrew tap and Scoop bucket update now takes every hash from the signed checksum file and stops when one is missing, instead of writing the hash of an empty download. The Linux arm64 Homebrew hash is now updated as well.
+- `gostman init --ci` and the CI recipes in the docs now install the command line with the verifying install script, pinned to the version that wrote the file, instead of an unchecked download.
+- The macOS app now states macOS 12 as its minimum version, so older systems show the system's own message instead of a crash at launch.
+- Switching workspace now stops collection runs, flow runs, load tests, negative test runs, monitor runs, WebSocket and gRPC streams of the old workspace first, so nothing is sent or saved against the new one.
+- Switching workspace now saves every pending edit (globals, collection variables, collection settings, mock and capture rules, open tabs) and stays in the old workspace with the error if a save fails.
+- A monitor that needs a value typed in (a prompt variable) now fails that check with a clear reason instead of opening a dialog nobody sees and stalling every other monitor.
+- A monitor run that cannot be saved or started now tells you, and run ids of the collection runner no longer collide with monitor runs.
+- Git actions that rewrite files now save pending edits and hold autosave before they start.
+- No more false "changed on disk" banner on flow and spec tabs with unsaved changes after a restart or a workspace round trip.
+- Settings that cannot be stored because the browser storage is full now show a warning, unreadable open-tab data is kept under a .damaged copy, open-tab drafts are written at most 5 seconds late, workspaces with unsaved edits are no longer dropped from the session list, and changes from another tab are no longer skipped silently.
+- Reloading the current workspace no longer leaves monitors stopped.
+- Answering "Send to production?" after the workspace changed underneath no longer sends anything. Deleting all data in the desktop app also removes the kept copy of unreadable tab drafts.
+- Secrets split over several lines in base64 text, or written with the escaped line-separator characters, are now hidden from AI prompts, the sent request view, monitor results and HAR files in the web app.
+- Sharing with only variable names now also leaves out the values of folder variables.
+- AI prompts now hide every value nested inside a sensitive field, not only the top level.
+- AI consent and the skip-preview choice now apply only to the host you agreed to; changing the AI address asks again.
+- Exports from the app and from the command line now use the same placeholder names and the same layout for hidden secrets.
+- The credential check now flags known token formats even when they contain a word such as example or test.
+- Exports now name everything they leave out: gRPC, WebSocket and MCP requests, file bodies, saved examples, sign-in types and header names a format cannot hold, grouped with a count.
+- HAR export now writes bearer, basic and API key sign-in, with secrets as placeholders unless you include secrets.
+- OpenAPI export keeps a second request on the same method and path as another example of the operation, or names it as left out.
+- Bruno export writes request timeout and redirect settings and multipart content types, and no longer writes gRPC and WebSocket requests as broken POST and GET files.
+- A .http export no longer crashes when an environment has an empty variables value.
+- A Bruno file with several method blocks always uses the first and says so; an unreadable auth type on a Bruno or OpenCollection folder is now reported.
+- A backup that had TLS verification turned off now says that it was kept on.
+- Importing very many or very large proto files, Insomnia protos, WSDL operations or scripts is bounded in size and time, with a message when a limit is reached.
+- Text you typed or pasted in Import and share is kept when you look at another tab of the dialog and come back.
+- Revealing a request in the collection tree no longer leaves the tree search box unusable later.
+- Flow step variables keep a row and its value while you retype the name, accept a value typed before the name, and mark two rows with the same name instead of merging them.
+- Pressing Enter to confirm an input method candidate no longer runs the highlighted command, adds a tag or steps the search in Safari and the macOS app.
+- Deleting a variable in the environment table no longer shows another secret in clear text.
+- The HTML preview now says it loads images from https addresses only, which is what Load remote images does.
+- Copy buttons in the API tools, the message log, theme sharing, tab menu and docs pages use the same clipboard fallback and report a failure.
+- A crash caught by an error screen is now written to the console with the component trace.
+- The desktop build no longer waits for a GitHub request to read the star count.
+- Reveal in tree opens the Collections view first, so it also works from Tabs, Search or History.
+- Pasting a curl command now tells you which options were not imported, and handles several commands, comments and blank lines the same way in the web app and the desktop app.
+- Repeated Cookie headers are joined with a semicolon in code snippets, and OkHttp snippets keep every repeated header.
+- HTTPie snippets no longer write form field names that HTTPie would read as syntax.
+- Big whole numbers such as 9007199254740993 keep their exact value when encoded as MessagePack or CBOR, and numbers that do not fit in 64 bits are refused.
+- Decoded MessagePack and CBOR maps keep every entry, including duplicate and non-text keys.
+- Importing a YAML Gostman export works, and a damaged Excel file now reports a clear error.
+- Variable values with a byte order mark or a lone surrogate preview the same way they send, and the too-large message states the real size limit.
+- A question written with a space, such as {{? name}}, uses the answer you type.
+- Text with very many opening braces no longer slows down the editor.
+- Commit messages, branch names, stash names, remote addresses and certificate passphrases stay in their field when the action fails.
+- Negative tests ask you to confirm the hosts again when the active environment changed before the run starts.
+- Open in Gostman in the curl converter no longer opens the previous command after the new one failed to parse.
+- The header checker no longer lets you type into the box while a URL check is running.
+- GraphQL Prettify works on queries with unquoted variable placeholders, keeps the placeholders and points at the right place when the query has a mistake. Prettify and the query builder ask before they remove comments.
+- The gRPC method list, proto files and Reload stay locked while a stream is open, and the live stream controls stay visible.
+- The list of secret connections no longer shows an older answer after a newer one.
+- The capture window saves, compares and exports only the exchanges you can see.
+- Number fields keep what you type until you leave the field, and a number above the limit becomes the limit.
+- The AI change preview marks duplicated and reordered lines.
+- The git panel always shows the file or version you clicked last, even when an earlier one loads more slowly, and the history of one file stays filtered after a refresh.
+- When one list in a response cannot be shown as a table, you can still switch to another list.
+- Export notes now say a variable was left empty because it is marked secret or looks like a credential, not only the second reason.
+- Texts that were wrong or gave no next step are corrected: raw socket requests also work from the command line, history is limited in size, the update check is named in the privacy note, and many errors now say what to do next.
+- The deleted-items toast, errors and buttons all call the place Recently deleted, and the runner label says Network simulation.
+- The comparison pages with Postman, Bruno and Insomnia are written in plain, varied sentences.
+- Command line errors now point at the help of the command you ran instead of the whole help, and gostman help with a name that is not a command exits with status 2.
+- gostman init now says how to add requests without the desktop app, and the flow list, scan, serve and history help use the same words as the rest of the product.
+- When no request matches --only or --tags, the error lists the requests that exist, and pointing a command at a missing or ordinary folder says which it is and how to set one up.
+- --secrets=false turns secret managers off again when an earlier flag turned them on.
+- The HAR and Hurl exports now write Basic sign-in in a form other tools accept (Base64 in HAR, a [BasicAuth] section in Hurl), and name Digest sign-in in the summary instead of writing a header that cannot work.
+- Hurl exports no longer break on values with #, a backslash, a line break, a tab or a space at either end, or on user names such as user+tag@example.com or john doe. The values are written with Hurl's escapes and read back the same, and a body that is only {{payload}} is no longer lost on import.
+- Exports write request methods in upper case and carry methods such as PURGE, QUERY and M-SEARCH; a method a format cannot write is named in the summary instead of silently becoming GET. Imports read methods such as M-SEARCH and VERSION-CONTROL, and name a method they could not keep.
+- The Bruno export keeps QUERY, PURGE, PROPFIND and other methods Bruno has no block for, instead of turning them into POST. Bruno 2.11 or later reads them.
+- An export without secrets now also hides the user name of a Basic, Digest or NTLM sign-in when it is the key itself (empty password, or a name that starts like sk_live_ or ghp_), in every format including the Postman export in the app.
+- When a request has its own Authorization header and a sign-in, the HAR, .http, Hurl and curl exports write only the sign-in header, as Gostman sends it.
+- The .http export names a request in the summary when a body line made it read as an instruction, and the Hurl export names left-out bodies, checks and extract rules the same way; empty check rows are skipped instead of being named.
+- gRPC requests that share .proto files no longer lose them to the import size limit after a few requests; the shared files count once.
+- An import that runs out of script time now says so, and an exported script over 64 KB is reported as too large instead of unreadable.
+- The HAR export and saving a capture as requests in the web app now hide every header named like a secret, such as X-Api-Key, as the desktop app already did.
+- A captured request no longer saves its Idempotency-Key header, so replaying it does not return the first answer; an echoed Idempotency-Key stays in the captured example and mock rule.
+- The desktop app accepts a release signed with any key listed in the release key file, so the signing key can be rotated.
+- Opening a gostman:// link in the desktop app now uses the proxy from your network settings, never sends a client certificate, and refuses private, numeric and local names such as printer, nas.lan or router.home.arpa; the remote references of the spec it delivers follow the same rule.
+- A spec opened from an internal name such as spec.corp.internal can load its own relative references through your proxy again.
+- A keychain prompt that waits for you no longer freezes the parts of the secrets store that do not use the keychain.
+- The OpenAPI diff now notices changes to keywords written next to a $ref in OpenAPI 3.1 documents, and no longer hides changes to a property, items, multipleOf, pattern, format or type that is defined by more than one allOf member.
+- gostman scan no longer flags headers such as Sort_Key as secrets.
+- A duplicated environment gets its name in your language.
+- Clearing an environment's name brings the old name back when you leave the field.
+- Values a request extracted (such as a login token) are no longer lost when you save another request in the terminal app.
+- The help and quit keys stay visible in the footer of a narrow terminal, and the help screen, error text and empty-workspace text wrap instead of being cut.
+- The Git tab of the terminal app says at once that Git is read-only, instead of opening a commit prompt or a discard question it will refuse.
+- The terminal app no longer freezes while secret manager values are read after you switch environment; the lookup runs in the background, esc cancels it and ctrl+c quits at once.
+- Saving a request in the terminal app only writes the fields you changed, so a body edit no longer puts back an older method or URL.
+- The terminal app asks for the value of a {{?name}} placeholder before it sends, instead of sending the placeholder as written.
+- The folder run in the terminal app now uses the same runner as gostman run, so data files, iterations, bail, retry and scripts that choose the next request work.
+- The response filter in the terminal app takes the same JSONPath as send --select, such as $.data[0].id.
+- ctrl+c and esc in the terminal app ask before they drop unsaved request edits.
+- The terminal app no longer stalls while it filters a large JSON body: the filter runs on its own script engine, so keys, reloads and runs are not held up, and clearing the filter or showing another response stops it.
+- Redirect lines in the Summary tab of the terminal app no longer show a value you typed for a {{?name}} prompt of a secret-looking name.
+- esc cancels a request that is being sent, or an environment switch, while the Git tab of the terminal app is open.
+- V in the terminal app keeps values masked for any variable marked secret in the workspace, not only secret manager references and secret-looking names.
+- Warnings about kept responses are no longer lost when the terminal app closes, and no longer print over the screen when many arrive at once.
+- After you add or rename a request in the terminal app and the reload fails, the cursor no longer jumps to that request on a later, unrelated reload.
+- send --select, and the select option of the agent tools, accept a path that starts with . or [ (such as .items[0].id), the same as the terminal app.
+- Reading variables no longer waits for a script that is extracting values from a response.
+- Tools > Flows now opens the Flows list instead of adding a sample flow to your collection.
+- Desktop-only tools opened from the Tools menu or the palette now show a small window titled with the tool name, and the palette tags tools that need the desktop app or the command line.
+- The header button now reads Import / Export, the dialog subtitle and Learn more link follow the tab you are on, and every import entry uses the same icon.
+- Export collection is now in a collection's right-click menu and opens the Export tab with that collection chosen; the Export summary names the collection and counts what is in it the same way the import summary does.
+- The import summary now names the kinds of settings it found, such as headers and sign-in settings, instead of just saying settings.
+- The Import tab no longer has a separate address row. Paste a web address into the box, or open the Options section to pick a format.
+- Importing a file with notes now shows a toast with Details instead of a blocking dialog, and every import can be undone from the toast or with Undo.
+- Recently deleted can now be opened from the sidebar + menu and from Preferences > Data.
+- Reset to defaults in Preferences now asks first and says what it resets and what it keeps.
+- Preferences > Requests is grouped into Sending, Saving, History and Notes, and the byte sizes in its hints no longer show trailing zeros.
+- Preferences > Theme folds the custom and method colours, Preferences > AI lists the provider settings before the consent boxes, and Updates uses plain checkboxes with a hint under each.
+- Spec lint now checks the API spec open in your tab instead of saying there is no spec.
+- The Negative tests, Monitors and other tool windows no longer repeat their description in the empty state.
+- The This browser menu in the web app now explains that clearing site data deletes your collection and offers Back up to a file and Get the desktop app.
+- The Environments dialog shows In use as a status instead of a button, and says what Use this environment does.
+- The folder right-click menu is shorter: Rename and Duplicate are at the top, the rarely used entries are under More, and Delete is always last.
+- The Mock server port field shows auto when it is empty, and long collection names are no longer cut off in the Collection settings title.
+- A web address pasted into the Import box works again without https://, such as example.com/openapi.json or localhost:8080/openapi.json, also when you picked a format first.
+- The preview of a share link now lists nested folders as folders, not as collections.
+- Undo of a spec import now also removes the link to the spec, and the toast after Undo has a Redo button that puts everything back.
+- Undoing an import keeps the change-tracking of requests you kept, and closes the tabs of removed requests you had not edited.
+- An import that comes with warnings can be undone too, and a fast double click on Undo no longer undoes two steps.
+- Tools > Flows, and every other tool that opens a sidebar tab, shows that tab again when you had hidden it in Preferences.
+- Try it on Flows in Explore features and What's new adds the sample flow, as the docs say.
+- Choosing Detect automatically no longer closes the Options section of the Import tab.
+- The Reset to defaults question now lists everything it resets.
+- After Use this environment, keyboard focus stays on the In use status.
+- Export collection is also in the menu of top-level folders in a folder workspace.
+- An address on your own computer pasted into the Import box without http://, such as localhost:8080/openapi.json, is read over http, the same as in the request bar.
+- A short message in the corner no longer covers the Next button of the tour.
+- Unsaved tabs now show the name the request gets when you save it, for example GET /users, instead of all being called New request. A tab you renamed keeps its name.
+- The GraphQL query box no longer looks filled when it is empty. It shows a hint and a Use example button.
+- Switching the protocol now stops a send that is still running and clears the old response.
+- Cancelling a request shows a plain Request cancelled message with Try again, instead of a red error.
+- In the web app, TCP, UDP and NATS are marked (desktop) in the protocol list.
+- Commands such as Themes and colours, Languages, Backups and Vim keys open Preferences on the right section.
+- Messages like was saved no longer cover the quick tour, and the Get started button hides while the tour shows.
+- HTML preview: relative image paths, and images behind a base address, load from the right place after you choose Load remote images.
+- A crash in the sidebar, tab bar or a dialog now shows a small message with Try again and keeps the rest of the app and your unsaved edits.
+- Search in the sidebar (Ctrl+Shift+F) always goes to the sidebar search box.
+- HTML preview: after Load remote images, images in CSS, srcset, background attributes, SVG and video posters also load from the page's address, never from Gostman itself.
+- The tab shows the method once, and the heading above the address bar shows the name the tab has until you type your own.
+- A cancelled request that was stopped for a reason, such as a declined prompt, now shows that reason.
+- The protocol list is locked while a live gRPC stream is open, and a kept response no longer comes back under another protocol.
+- A dialog that crashes now has a Close button, and a crashed sidebar keeps its width and goes away when you close the sidebar.
+- A web address with a query such as ?next=/home no longer leaks the query into the tab name.
+- Lists such as the protocol and method list open on the first click when a long address is in the address bar. Before, the first click could do nothing.
+- `gostman init --ci` puts the workspace folder in quotes in the pipeline file it writes, so a folder name with a space works. (#178)
 
 ### Changed
 
-- A release now waits for the tests of the same commit to pass and publishes nothing when they fail.
-- The desktop app no longer ships the website's share images, service worker and manifest, which makes it about 6 MB smaller.
-- Releases are built with Go 1.26.12 and Node 22, and the desktop builds no longer contain file system paths of the build machine.
-- Saving environments no longer rewrites every secret to the system keychain; only secrets whose value changed are written.
-- Loading the app no longer decrypts the secrets file once per secret.
-- Saving history and cookies is faster and no longer waits for the disk to flush.
-- The workspace folder watcher no longer re-reads the whole folder on every save.
-- The font list is cached after the first scan and refreshes when font files change.
-- On Windows, the browser data of the window (tab drafts and similar) now lives in `%LOCALAPPDATA%\Gostman`, shared by every Gostman build, and is copied from the old folder on first start. The old folder is left in place, and the uninstaller removes the new one when you choose to delete your data.
-- Repeated HTTPS requests to the same server resume the TLS session.
-- Repeated gRPC calls reuse one connection, and the loaded `.proto` or reflection schema is kept for a short time. Loading the schema always fetches it again.
-- The OpenAPI explorer no longer downloads and parses the spec again for every query. Opening or importing a spec always reads it fresh.
-- In the hosted web app, IPv4 and IPv6 are tried in parallel, so one unreachable address no longer delays the request.
-- Load tests use less CPU per request and reach higher request rates.
-- Flows send the list of requests to the script engine once instead of at every step.
-- Importing Postman collections that repeat the same script on many requests is faster.
-- Reading large YAML specs spends less time after parsing.
-- The JSON tree scrolls through every value of a large response, with indentation and arrow-key navigation, instead of hiding values after the first 200 per node or 5,000 in total.
-- YAML import, the request diff and OpenAPI export use one YAML library, which makes the app smaller. Files that rely on YAML 1.1 spellings such as `0b101` are now read as YAML 1.2.
-- The defaults for a new request now come from a single source in the Go code and are generated into a file the interface reads, so the interface and the core can no longer drift apart. Nothing changes in what you see or in the files saved to disk.
-- Desktop WebSocket connections send a ping every 30 seconds and close when the server is silent for 60 seconds. Sockets also close when the window reloads and when the app quits.
-- OpenAPI export in the app now uses the same exporter as `gostman export`, with body schemas worked out from your examples, `{id}` path parameters and server variables.
-- Names such as csrf, xsrf, saml, jwt, sid, otp, verifier and assertion are now treated as secret everywhere, not only in the HAR tool.
-- Saved run history now keeps each request's id and iteration.
+- The install scripts and the GitHub Action stop when the signed list of checksums is for another version than the one they install. Releases before 1.36.0 do not name their version and still install when you ask for one by number.
+- --allow-files also lets a request attach a file from the workspace folder, and the new --allow-sockets lets run, send, load and tui use raw TCP, UDP and NATS requests. Both stay off by default.
+- In an untrusted folder, the Git panel no longer looks inside submodules for changes. It still shows when a submodule points at a different commit.
+- The web backend moved out of the `api/` folder into `webapi/`; `api/` holds only the Vercel functions. Behaviour is unchanged.
+- On a terminal, the summary that gostman send prints to standard error no longer includes internal message codes. Redirected output and --json are unchanged.
+- Idempotency-Key, Access-Control-Allow-Credentials and sort_key headers are no longer hidden in the request timeline, the mock log, the AI context and exports, because they are not secrets.
+- The response tab called Info in the terminal app is now called Summary, like in the app.
+- The response filter in the terminal app does not filter a body over 2 MB; it says so, and send --select still works on it.
+- Requests created in the terminal app get a UUID as id, the same as requests made in the desktop app and by import.
+- The format list in the Import tab says Gostman backup, as the Export tab does, and the docs name the header button Import / Export.
+- The import summary names every kind of settings it finds, including proxy, conditions, script timeout and gRPC settings.
 
-### Added
+## [1.36.0] - 2026-12-26
 
-- **Preferences**, **Updates** shows the version of the `gostman` command next to the app and says when it is older, and the status bar shows a notice. ([#127](https://github.com/kunalgoesbyken/gostman/issues/127))
-- `gostman version`, `gostman mcp` and `gostman tui` warn when the command is older than the Gostman app beside it, and a running `gostman mcp` tells the agent to restart after its file was replaced. ([#127](https://github.com/kunalgoesbyken/gostman/issues/127))
-- `gostman mcp` has three new tools: `list_flows`, `run_flow` and `history`. An agent can list the saved flows, run one with the same host list, secret masking and protected-environment rules as `run_folder`, and see the calls the session sent.
-- `gostman send` and `gostman run` ask for each `{{?name}}` value in a terminal, hide what you type for secrets and ask again when a value does not fit its type. `--no-prompt` turns the questions off, and nothing is asked when input or output is redirected.
-- Each release now produces a ready winget manifest with the installer links and checksums.
-- Add, edit and switch off cookies in the Cookies dialog, with Secure, HttpOnly and SameSite columns and checks for common cookie mistakes.
-- Give environment and collection variables a description, a type and a Required mark, shown in the Variables view and the `{{?name}}` prompt, and saved in exports and workspace folders.
-- Warn after a send when a required variable has no value.
-- Press Esc to cancel a request that is being sent, or use Cancel request in the command palette. The shortcut can be changed in Preferences.
-- While a request is sent, the response area shows how long it has been running and has a Cancel button.
-- Network errors now have a Try again button. Certificate errors also offer Send again without certificate checks, which applies to that one send only.
-- Pasting a curl command shows an Undo button that restores the request you had.
-- Headers and cookies in the response can be copied one row at a time (name, value or the whole line) or all at once.
-- `gostman export --format openapi-yaml`.
-- The secret scan now recognises OpenAI, SendGrid, Google OAuth, Hugging Face and Shopify tokens.
-- "Compared with the previous run" in the Runner and in Monitors. It lists requests whose status, duration or checks changed, and requests added or removed, matched by request id.
-- `gostman run --compare last|<report.json>` prints the same comparison, and `--fail-on-regression` makes the run exit 1 on a regression.
-- **Table view**: a JSON response that holds a list of objects, at the top level or inside a wrapper such as `{"data": [...]}`, can be shown as rows and columns. Click a heading to sort, filter the rows, open a long or nested value in full, and paste the rows you see into a spreadsheet. Numbers show exactly as the server wrote them, and lists with tens of thousands of rows stay smooth.
+The desktop app no longer closes when you pick a file, Postman files run without importing them, and variables can have default values.
+
+### Highlights
+
+- **Run it as it is.** `gostman run collection.json` takes a Postman collection, an Insomnia export or a `.http` or `.hurl` file, with nothing written to disk.
+- **Default values.** `{{port:-3000}}` sends `3000` when `port` is not defined, in the app, the command line, the MCP server and the mock server.
+- **OAuth 2.0 extras.** Send an `audience`, a resource or any other parameter that Auth0, Okta or Keycloak asks for. They come across from Postman, Insomnia and Bruno too.
+- **Postman's new folders.** Import the folder of YAML files that Postman 12 writes to a Git repository.
+- **Save all.** Ctrl+Shift+S saves every changed request, flow and spec. Saving by itself when you stop typing is a new option in Preferences.
+- **OpenAPI 3.2.** The new `query` operation imports, lints and compares. ([#268](https://github.com/kunalgoesbyken/gostman/issues/268))
+
+### Fixed
+
+- On Windows the app no longer closes when a file dialog opens or is cancelled. ([#272](https://github.com/kunalgoesbyken/gostman/issues/272))
+- Saving a request while a workspace folder is being read no longer crashes the app.
+- A long secret that you change is the one that gets sent, not the old one from the system keychain.
+- If your proxy or certificate settings cannot be used at start, the app says so instead of sending without them.
+- Large ids and numbers such as `1.50` keep every digit when a value from a response is used in the next request.
+- Review comments can be added again.
+- Postman exports from the app hide tokens and passwords in requests and folders, not only in variables.
+- AWS and OAuth 1.0 signatures match what is sent, and an incomplete setup is named instead of going out unsigned.
+- Closing a WebSocket yourself no longer shows an error.
+- More Postman scripts run as they are: address parts, form bodies and `URLSearchParams`. ([#189](https://github.com/kunalgoesbyken/gostman/issues/189), [#194](https://github.com/kunalgoesbyken/gostman/issues/194))
+
+### Changed
+
+- `gostman fuzz` and `gostman negative` fail when nothing got an answer. Before, they passed.
+- The install scripts and the GitHub Action check who signed the release when `openssl` 3 is there.
+- The desktop app only installs an update whose signed file names that version.
+
+There are many smaller fixes too: see the [complete list](https://github.com/kunalgoesbyken/gostman/blob/42d73582/CHANGELOG.md#unreleased).
+
+Thanks to @nguyenthuthuyaa98-art for reporting #272.
+
+## [1.35.0] - 2026-12-23
+
+Importing a collection with a saved sign-in works again, large responses no longer freeze the window, and your work is much harder to lose.
+
+### Highlights
+
+- **Table view.** A JSON list opens as rows and columns you can sort, filter and paste into a spreadsheet. One value per line (NDJSON, JSON Lines) works too.
+- **Responses that stop halfway.** The status, headers and the part that arrived stay on screen, and a slow or streaming response shows its text as it comes in.
+- **Import again without copies.** Importing a collection you already have offers to update it, says what would change and keeps your own edits.
+- **Compare runs.** The Runner, Monitors and `gostman run --compare last` list what changed since the previous run. `--retry` and `--strict` are new as well.
+- **Flows for agents.** `gostman mcp` can list and run saved flows and show the calls of its session.
+
+### Fixed
+
+- Importing a collection with a bearer token, password, API key or OAuth setting no longer stops with "apiKeyLocation is not defined".
+- An update also replaces the `gostman` command when an older copy is still running, and Gostman says when the two versions differ. ([#127](https://github.com/kunalgoesbyken/gostman/issues/127))
+- Responses of tens of MB no longer freeze the desktop window.
+- You stay signed in with OAuth 2.0 after a restart, and an expired token is renewed once for all requests that share it.
+- A failed save shows **Not saved** with **Retry**, and a crash can no longer leave history, cookies or backups empty.
+- Two tabs of the web app no longer overwrite each other's work.
+- More scripts from Postman, Bruno and Insomnia run as they are, and the import summary names what could not be translated.
+- `gostman load` uses the workspace you give with `--workspace`. ([#163](https://github.com/kunalgoesbyken/gostman/issues/163))
+
+### Changed
+
+- History keeps 1,000 requests by default instead of 50.
+- `gostman run` hides secret values when it runs in a CI service. `--redact=false` shows them.
+- A new request in a folder or collection with authentication starts on **Inherit**.
+- Moving a request changes one file instead of every file in the folder, so Git merges have fewer conflicts.
+- The first screen is available in German. ([#156](https://github.com/kunalgoesbyken/gostman/issues/156))
+
+There are many smaller fixes too: see the [complete list](https://github.com/kunalgoesbyken/gostman/blob/ba5da096/CHANGELOG.md#unreleased).
+
+Thanks to @Arunselvan-AS for reporting #127, and to @SleepyMoz and @nikitao13 for their pull requests.
 
 ## [1.34.1] - 2026-12-17
 

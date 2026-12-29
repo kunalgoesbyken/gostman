@@ -1,4 +1,4 @@
-import { SaveSystemTitleBar, WindowFrame } from '../../../wailsjs/go/main/App'
+import { SaveSystemTitleBar, WindowFrame } from '../../../wailsjs/go/window/Controls'
 
 function createWindowFrame() {
   let frame = null

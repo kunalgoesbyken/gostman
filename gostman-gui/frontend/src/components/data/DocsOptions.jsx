@@ -2,11 +2,10 @@ import { useRef, useState } from "react"
 import { Button } from "../ui/button"
 import { Checkbox } from "../ui/checkbox"
 import { Input } from "../ui/input"
+import DOCS_LIMITS from "../../../../../cmd/gostman/docs_limits.json"
 import { EXPORT_TEXT } from "../../lib/data/importText"
 
 export const DEFAULT_DOCS_OPTIONS = { title: "", includeExamples: true, playground: false, accent: "", logo: "" }
-
-const LOGO_LIMIT_BYTES = 300 * 1024
 
 const readAsDataUrl = (file) => new Promise((resolve, reject) => {
   const reader = new FileReader()
@@ -24,7 +23,7 @@ export function DocsOptions({ options, onChange }) {
     const file = event.target.files?.[0]
     event.target.value = ""
     if (!file) return
-    if (file.size > LOGO_LIMIT_BYTES) return setLogoProblem(EXPORT_TEXT.docs.logoTooLarge)
+    if (file.size > DOCS_LIMITS.logoBytes) return setLogoProblem(EXPORT_TEXT.docs.logoTooLarge)
     setLogoProblem("")
     update({ logo: await readAsDataUrl(file) })
   }

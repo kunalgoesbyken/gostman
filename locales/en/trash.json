@@ -2,7 +2,7 @@
   "trash": {
     "title": "Recently deleted",
     "command": "Recently deleted",
-    "commandDescription": "Restore a request, folder or environment you deleted",
+    "commandDescription": "Restore a request, folder, environment, flow or API spec you deleted",
     "commandKeywords": "trash bin restore undo recover",
     "empty": "Nothing was deleted recently.",
     "note_one": "Deleted items are kept for {{count}} day. Secret values are not kept; restored secret variables come back empty.",
@@ -11,19 +11,27 @@
     "kinds": {
       "request": "Request",
       "folder": "Folder",
-      "environment": "Environment"
+      "environment": "Environment",
+      "flow": "Flow",
+      "spec": "API spec"
     },
     "daysLeft_one": "{{count}} day left",
     "daysLeft_other": "{{count}} days left",
     "restore": "Restore",
     "restored": "Restored {{name}}.",
     "deleteForever": "Delete permanently",
-    "emptyBin": "Empty bin",
-    "emptyBinTitle": "Empty the bin?",
-    "emptyBinMessage": "Everything in the bin is deleted for good.",
-    "emptyBinConfirm": "Empty bin",
-    "readFailed": "The bin could not be read: {{detail}}",
-    "saveFailed": "The deleted item could not be kept in the bin: {{detail}}",
+    "emptyBin": "Delete all permanently",
+    "emptyBinTitle": "Delete everything in Recently deleted?",
+    "emptyBinMessage": "Everything in Recently deleted is deleted for good.",
+    "emptyBinConfirm": "Delete all permanently",
+    "readFailed": "Recently deleted could not be read: {{detail}}",
+    "saveFailed": "Recently deleted could not be updated: {{detail}}",
+    "keepFailed": "Nothing was deleted, because it could not be moved to Recently deleted: {{detail}}",
+    "keepTooMany": "Nothing was deleted. Recently deleted holds at most {{limit}} items, so delete fewer at once.",
+    "movedToBin_one": "Moved {{count}} item to Recently deleted.",
+    "movedToBin_other": "Moved {{count}} items to Recently deleted.",
+    "restoredMany_one": "Restored {{count}} item.",
+    "restoredMany_other": "Restored {{count}} items.",
     "restoreFailed": "The item could not be restored: {{detail}}",
     "unnamed": "Unnamed"
   }

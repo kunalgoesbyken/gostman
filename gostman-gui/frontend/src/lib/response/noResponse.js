@@ -1,4 +1,4 @@
-import { BLOCKED_ERROR } from './responseError'
+import { BLOCKED_ERROR, CANCELLED_ERROR } from './responseError'
 export const REASON_UNKNOWN = 'unknown'
 const REASON_TIMEOUT = 'timeout'
 const REASON_CONNECTION = 'connection'
@@ -15,7 +15,7 @@ const NETWORK_NAMESPACE = 'engineMessages.network.'
 
 const BY_ERROR = new Map([
   ['timeout', REASON_TIMEOUT],
-  ['cancelled', REASON_CANCELLED],
+  [CANCELLED_ERROR, REASON_CANCELLED],
   [BLOCKED_ERROR, REASON_BLOCKED],
 ])
 

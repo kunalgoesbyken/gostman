@@ -1,8 +1,9 @@
 import { KIND_AUTOMATIC } from '../storage/backupKinds'
 import { READ_ONLY, READ_WRITE, indexedStore, settled } from './indexedStore'
+import { DAY_MS } from '../time'
 
 const KEPT_SNAPSHOTS = 10
-const SNAPSHOT_INTERVAL_MS = 24 * 60 * 60 * 1000
+const SNAPSHOT_INTERVAL_MS = DAY_MS
 
 const withStore = indexedStore('gostman-backups', 'snapshots', { keyPath: 'id' })
 

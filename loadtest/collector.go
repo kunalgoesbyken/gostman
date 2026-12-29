@@ -49,6 +49,9 @@ func (c *collector) record(measured sample) {
 	}
 	response := measured.outcome
 	if response.Error != "" {
+		if response.TimedOut() {
+			c.latencies.record(measured.latency)
+		}
 		c.networkErrors++
 		c.keepMessage(fmt.Sprintf("%s: %s", response.Error, response.Body))
 		return

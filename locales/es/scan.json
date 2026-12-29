@@ -1,7 +1,7 @@
 {
   "scan": {
     "title": "Buscar secretos",
-    "intro": "Busca formatos de token conocidos, valores de aspecto aleatorio en campos de credenciales y contraseñas escritas en los ajustes de autenticación. Los valores escritos como {{example}} no suponen problema. Nada sale de esta ventana salvo la propia comprobación, y solo se muestran unos pocos caracteres de cada valor.",
+    "intro": "Busca formatos de token conocidos, valores de aspecto aleatorio en campos de credenciales y contraseñas escritas en los ajustes de autenticación. Los valores escritos como {{example}} no suponen problema. En la app de escritorio la comprobación se hace en este equipo. En la app web, la colección se envía al servidor para la comprobación. Solo se muestran unos pocos caracteres de cada valor.",
     "includeExamples": "Incluir respuestas de ejemplo guardadas",
     "scanning": "Analizando",
     "clean": "No se encontraron secretos",
@@ -17,6 +17,7 @@
     "found_other": "Se encontraron {{count}} posibles secretos",
     "foundShare": "Estos permanecen en el enlace o archivo que crees. Sustitúyelos antes por {{example}} o comparte de todos modos.",
     "foundExport": "Estos se escriben en la exportación. Sustitúyelos antes por {{example}} si el archivo se va a compartir o subir a un repositorio.",
+    "foundExportPlaceholders": "Muchos de estos se sustituyen por marcadores en la exportación, pero los tokens dentro de texto libre, scripts o mensajes guardados no, así que pueden seguir en el archivo. Sustitúyelos antes por {{example}} si el archivo se va a compartir o subir a un repositorio.",
     "severity": {
       "high": "Alta",
       "medium": "Media"

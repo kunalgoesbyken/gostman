@@ -1,7 +1,7 @@
 {
   "privacy": {
     "telemetryLabel": "Telemetria",
-    "telemetryHint": "O Gostman não tem telemetria, análises nem relatório de falhas. Ele só contata os hosts para os quais você envia requisições e os serviços que você mesmo configura.",
+    "telemetryHint": "O Gostman não tem telemetria, análises nem relatório de falhas. Ele só contata os hosts para os quais você envia requisições, os serviços que você mesmo configura e, no aplicativo desktop, o GitHub uma vez por dia para procurar uma nova versão. Você pode desativar essa verificação em Atualizações.",
     "docsLink": "Com o que o Gostman se conecta",
     "relayLabel": "Enviar requisições por meio de",
     "relayHint": "O relay hospedado não alcança localhost nem endereços privados. Um relay local envia as requisições deste computador, sem ninguém no meio.",

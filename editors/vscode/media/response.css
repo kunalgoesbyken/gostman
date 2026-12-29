@@ -247,7 +247,6 @@ p { margin: 0; }
 .syntax-number { color: var(--syntax-number); }
 .syntax-boolean { color: var(--syntax-boolean); }
 .syntax-null { color: var(--syntax-null); }
-.syntax-punctuation { color: var(--foreground); }
 
 .log-error { color: var(--destructive); }
 .log-warn { color: var(--warning); }

@@ -11,7 +11,6 @@
     "renameTitle": "重命名 API 规范",
     "nameLabel": "名称",
     "deleteTitle": "删除 API 规范",
-    "deleteMessage": "删除 API 规范“{{name}}”？此操作无法撤销。",
     "closeTitle": "关闭 API 规范",
     "closeMessage": "“{{name}}”有未保存的更改。关闭前要保存吗？",
     "dontSave": "不保存",

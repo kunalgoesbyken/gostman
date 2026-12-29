@@ -64,7 +64,6 @@
       "informational_other": "{{count}}件の情報としての変更"
     },
     "lintClean": "問題は見つかりませんでした。",
-    "lintNoSpec": "OpenAPI仕様がまだインポートされていません。「データをインポート」でファイルまたはアドレスからインポートしてから、もう一度「API仕様をLint」を実行してください。",
     "lintCount": {
       "error_other": "エラー {{count}}",
       "warning_other": "警告 {{count}}",
@@ -79,13 +78,12 @@
     "syncedAt": "最終同期：{{date}}",
     "unchanged_other": "変更なし {{count}}",
     "sourceMissing": "このコレクションには仕様のアドレスが保存されていません。",
-    "keepEditsNote": "編集したオペレーションはチェックが外れています。チェックを入れると、そのURL、パラメーター、パス変数、ボディ、認証への編集が置き換えられます。"
+    "keepEditsNote": "編集したオペレーションはチェックが外れています。チェックを入れると、その名前、説明、メソッド、URL、ヘッダー、パラメーター、パス変数、ボディ、認証への編集が置き換えられます。"
   },
   "specAlerts": {
     "syncTitle": "仕様を同期できませんでした",
     "applied": "{{added}}件のリクエストを追加、{{changed}}件を更新、{{removed}}件を削除しました。",
     "appliedTitle": "仕様を同期しました",
-    "lintTitle": "API仕様をLint",
     "importFailed": "インポートできませんでした"
   }
 }

@@ -1,7 +1,7 @@
 {
   "scan": {
     "title": "Rechercher des secrets",
-    "intro": "Recherche les formats de jetons connus, les valeurs d’apparence aléatoire dans les champs d’identifiants et les mots de passe saisis dans les paramètres d’authentification. Les valeurs écrites sous la forme {{example}} ne posent pas de problème. Rien ne quitte cette fenêtre hormis la vérification elle-même, et seuls quelques caractères d’une valeur sont affichés.",
+    "intro": "Recherche les formats de jetons connus, les valeurs d’apparence aléatoire dans les champs d’identifiants et les mots de passe saisis dans les paramètres d’authentification. Les valeurs écrites sous la forme {{example}} ne posent pas de problème. Dans l’application de bureau, la vérification s’exécute sur cet ordinateur. Dans l’application web, la collection est envoyée au serveur pour la vérification. Seuls quelques caractères d’une valeur sont affichés.",
     "includeExamples": "Inclure les exemples de réponse enregistrés",
     "scanning": "Analyse en cours",
     "clean": "Aucun secret trouvé",
@@ -17,6 +17,7 @@
     "found_many": "{{count}} de secrets possibles trouvés",
     "foundShare": "Ils restent dans le lien ou le fichier que vous créez. Remplacez-les d’abord par {{example}}, ou partagez quand même.",
     "foundExport": "Ils sont écrits dans l’export. Remplacez-les d’abord par {{example}} si le fichier sera partagé ou commité.",
+    "foundExportPlaceholders": "Beaucoup sont remplacés par des espaces réservés dans l’export, mais pas les jetons placés dans du texte libre, des scripts ou des messages enregistrés : ils peuvent donc rester dans le fichier. Remplacez-les d’abord par {{example}} si le fichier sera partagé ou commité.",
     "severity": {
       "high": "Élevée",
       "medium": "Moyenne"

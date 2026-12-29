@@ -1,3 +1,6 @@
+import { OPENAPI_3_LIST } from "../openapiVersions.js"
+import { SITE_HOST } from "../../lib/siteLinks.js"
+
 const EXAMPLE_SPEC = `openapi: 3.1.0
 info:
   title: Shelter API
@@ -331,7 +334,7 @@ const privacySection = {
   heading: "Where your spec goes",
   paragraphs: [
     "Reading and showing the spec happens in your browser. When you paste text or open a file, nothing is uploaded: the page parses the YAML or JSON itself and draws the result.",
-    "Load from address first asks your browser to fetch the file. Many hosts do not allow that from another site. When the browser is blocked, Gostman's stateless function on gostman.com fetches the address for you and returns the text, and the page tells you when that happened. Nothing is stored.",
+    `Load from address first asks your browser to fetch the file. Many hosts do not allow that from another site. When the browser is blocked, Gostman's stateless function on ${SITE_HOST} fetches the address for you and returns the text, and the page tells you when that happened. Nothing is stored.`,
     "Open in Gostman turns the operations into requests. For a pasted or opened spec, that conversion runs on Gostman's Go engine as a stateless function, which can also fetch external references the spec points to (up to 10 documents). For a spec you loaded from an address, the button opens the Gostman web app with that address, and the web app loads it from there.",
   ],
 }
@@ -351,10 +354,10 @@ const page = {
   tool: "openapi",
   props: { example: EXAMPLE_SPEC },
   title: "OpenAPI Viewer: View Swagger and OpenAPI YAML Online | Gostman",
-  description: "Paste or open an OpenAPI 3.0, 3.1 or Swagger 2.0 file and browse its operations, parameters and schemas. Free, no sign-up, and every request opens in Gostman.",
+  description: `Paste or open an OpenAPI ${OPENAPI_3_LIST} or Swagger 2.0 file and browse its operations, parameters and schemas. Free, no sign-up, and every request opens in Gostman.`,
   heading: "OpenAPI viewer: read a spec without setting up a docs site",
   blurb: "Browse an OpenAPI or Swagger spec, copy a call as curl and open it in Gostman.",
-  intro: "Paste a YAML or JSON spec, open a file or load one from an address. You get the operations grouped by tag, with parameters, request bodies and responses. It reads OpenAPI 3.0, 3.1 and Swagger 2.0, and a sample spec is loaded so you can see how it works.",
+  intro: `Paste a YAML or JSON spec, open a file or load one from an address. You get the operations grouped by tag, with parameters, request bodies and responses. It reads OpenAPI ${OPENAPI_3_LIST} and Swagger 2.0, and a sample spec is loaded so you can see how it works.`,
   sections: [
     {
       heading: "How to use it",
@@ -381,7 +384,7 @@ const page = {
     heading: "Questions",
     entries: [
       { question: "Is my spec uploaded?", answer: "Not when you paste text or open a file: the page reads it in your browser. If you load a spec from an address and the site blocks your browser, Gostman's stateless function fetches it for you without storing it. Open in Gostman converts a pasted spec on the same kind of stateless function, and it does not store the spec either." },
-      { question: "Does it support Swagger 2.0?", answer: "Yes. Swagger 2.0, OpenAPI 3.0 and OpenAPI 3.1 are read. For 2.0, body and formData parameters are shown as the request body, and the servers come from schemes, host and basePath." },
+      { question: "Does it support Swagger 2.0?", answer: `Yes. Swagger 2.0 and OpenAPI ${OPENAPI_3_LIST} are read. For 2.0, body and formData parameters are shown as the request body, and the servers come from schemes, host and basePath.` },
       { question: "Can I send requests from the spec?", answer: "Not on this page. Click Open in Gostman to get the operations as saved requests in the Gostman web app, then fill in the values and send them. Copy as curl on each operation gives you a command to run yourself." },
       { question: "Why do some addresses fail to load in the browser?", answer: "A browser only lets a page read another site's file when that site allows it. If it does not, the page asks Gostman's stateless function to fetch the file and says so. That fetch cannot reach private or internal addresses." },
       { question: "Are references to other files followed?", answer: "No. Only references that start with # are followed. A reference to another file or address is shown as an unresolved link. Merge the files into one spec first if you need them all." },

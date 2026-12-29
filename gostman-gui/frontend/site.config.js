@@ -11,12 +11,11 @@ import { relatedTools, toolGroups, toolPages, toolsIndexPage } from './src/apiTo
 import { docFiles, docOutputFile, docPath, docSlug } from './src/docs/manifest.js'
 import { loadDocs, loadImage } from './site-docs.js'
 import { CLIENT_METADATA_PATH, clientMetadata } from './src/lib/mcp/mcpClientMetadata.js'
-import { REPOSITORY } from './src/lib/siteLinks.js'
+import { DEFAULT_SITE_URL, REPOSITORY } from './src/lib/siteLinks.js'
 import { FAQ } from './src/components/landing/faq.js'
 import { faqPage, jsonLd, socialImagePath, softwareApplication } from './src/guides/structuredData.js'
 import { DATA_LOCATION_KEY, FIRST_VISIT_ID, FIRST_VISIT_VARIANTS } from './src/lib/firstVisit.js'
 
-const DEFAULT_SITE_URL = 'https://gostman.com'
 const SITE_URL_TOKEN = '__SITE_URL__'
 const APP_VERSION_TOKEN = '__APP_VERSION__'
 const GUIDE_ENTRY = resolve('src/guides/render.jsx')
@@ -35,38 +34,15 @@ export const siteUrl = (process.env.SITE_URL || DEFAULT_SITE_URL).replace(/\/+$/
 
 const appVersion = JSON.parse(readFileSync(resolve('../wails.json'), 'utf8')).info.productVersion
 
-const LANDING_SOURCE = resolve('src/components/LandingPage.jsx')
-const GUIDES_SOURCE = resolve('src/guides/pages.js')
-const PRODUCT_PAGES_SOURCE = resolve('src/guides/productPages.js')
-const TOOLS_SOURCE = resolve('src/apiTools')
+const sitemapPaths = () => ['', ...landingPages().map((page) => page.path), ...docFiles.map((file) => docPath(docSlug(file)).slice(1))]
 
-const lastCommitDate = (file) => {
-  try {
-    return execFileSync('git', ['log', '-1', '--format=%cs', '--', file], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()
-  } catch {
-    return ''
-  }
-}
-
-const sitemapPages = () => [
-  { path: '', source: LANDING_SOURCE },
-  ...productPages.map((page) => ({ path: page.path, source: PRODUCT_PAGES_SOURCE })),
-  ...guidePages.map((page) => ({ path: page.path, source: GUIDES_SOURCE })),
-  ...[toolsIndexPage, ...toolPages].map((page) => ({ path: page.path, source: TOOLS_SOURCE })),
-  ...docFiles.map((file) => ({ path: docPath(docSlug(file)).slice(1), source: join(DOCS_DIR, file) })),
-]
-
-const sitemapEntry = (url, { path, source }) => {
-  const modified = lastCommitDate(source)
-  const lastmod = modified ? `\n    <lastmod>${modified}</lastmod>` : ''
-  return `  <url>
-    <loc>${url}/${path}</loc>${lastmod}
+const sitemapEntry = (url, path) => `  <url>
+    <loc>${url}/${path}</loc>
   </url>`
-}
 
 const sitemapXml = (url) => `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${sitemapPages().map((page) => sitemapEntry(url, page)).join('\n')}
+${sitemapPaths().map((path) => sitemapEntry(url, path)).join('\n')}
 </urlset>
 `
 
@@ -211,7 +187,7 @@ async function buildGuideRenderer(bundle) {
     assetNames: 'assets/[name]-[hash]',
     loader: { '.jpg': 'file', '.png': 'file', '.webp': 'file', '.svg': 'file', '.mp4': 'file' },
     plugins: [bundledImageUrls(bundle)],
-    define: { 'process.env.NODE_ENV': '"production"', ...siteDefine },
+    define: { 'process.env.NODE_ENV': '"production"', ...(await webDefine()) },
     logLevel: 'silent',
   })
 
@@ -374,8 +350,13 @@ async function fetchGitHubStars() {
   }
 }
 
-const githubStars = await fetchGitHubStars()
+export const siteDefine = { __SITE_URL__: JSON.stringify(siteUrl), __APP_VERSION__: JSON.stringify(appVersion) }
 
-export const siteDefine = { __SITE_URL__: JSON.stringify(siteUrl), __GITHUB_STARS__: JSON.stringify(githubStars), __APP_VERSION__: JSON.stringify(appVersion) }
+let githubStars = null
+
+export async function webDefine() {
+  githubStars ??= fetchGitHubStars()
+  return { ...siteDefine, __GITHUB_STARS__: JSON.stringify(await githubStars) }
+}
 
 export const workerOptions = { rollupOptions: { output: { entryFileNames: 'assets/[name].[hash].js' } } }

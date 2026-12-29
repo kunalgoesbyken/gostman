@@ -6,6 +6,7 @@ import { normalizeTags, splitTags } from "../../lib/request/tags"
 import { LABEL_TEXT } from "../../lib/tree/treeText"
 import { cn } from "../../lib/utils"
 import { HOVER } from "./interactive"
+import { isImeEvent } from "../../lib/shell/imeEvent"
 
 const PICKED_SUGGESTION = "insertReplacementText"
 const SEPARATOR = ","
@@ -47,6 +48,7 @@ export function TagsInput({ value, onChange, label, placeholder, suggestions = [
   }
 
   function handleKeyDown(event) {
+    if (isImeEvent(event)) return
     if (event.key === "Enter") {
       event.preventDefault()
       commit(draft)

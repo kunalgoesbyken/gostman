@@ -119,7 +119,30 @@ func (d disk) exists(relative string) bool {
 	return !errors.Is(err, fs.ErrNotExist)
 }
 
+func (d disk) isFile(relative string) bool {
+	target, err := d.resolve(relative)
+	if err != nil {
+		return false
+	}
+	info, err := os.Lstat(target)
+	return err == nil && info.Mode().IsRegular()
+}
+
+func (d disk) requireWorkspace() error {
+	if hasManifest(d.root) {
+		return nil
+	}
+	return fmt.Errorf("%w: %s", ErrUnreachable, d.root)
+}
+
 func (d disk) write(relative string, content []byte) error {
+	if err := d.requireWorkspace(); err != nil {
+		return err
+	}
+	return d.put(relative, content)
+}
+
+func (d disk) put(relative string, content []byte) error {
 	target, err := d.resolve(relative)
 	if err != nil {
 		return err
@@ -132,6 +155,9 @@ func (d disk) write(relative string, content []byte) error {
 }
 
 func (d disk) move(from, to string) error {
+	if err := d.requireWorkspace(); err != nil {
+		return err
+	}
 	source, err := d.resolve(from)
 	if err != nil {
 		return err
@@ -148,6 +174,9 @@ func (d disk) move(from, to string) error {
 }
 
 func (d disk) remove(relative string) error {
+	if err := d.requireWorkspace(); err != nil {
+		return err
+	}
 	target, err := d.resolve(relative)
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil
@@ -163,6 +192,9 @@ func (d disk) remove(relative string) error {
 }
 
 func (d disk) makeDirectory(relative string) error {
+	if err := d.requireWorkspace(); err != nil {
+		return err
+	}
 	target, err := d.resolve(relative)
 	if err != nil {
 		return err

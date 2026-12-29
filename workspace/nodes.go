@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
-	"reflect"
 	"strconv"
 	"strings"
 
@@ -21,6 +20,7 @@ const (
 	tagList    = "!!seq"
 
 	indentSpaces = 2
+	mergeKey     = "<<"
 )
 
 type fileError struct {
@@ -158,6 +158,9 @@ func encodeDocument(root *yaml.Node) ([]byte, error) {
 func parseDocument(content []byte) (*yaml.Node, error) {
 	var document yaml.Node
 	if err := yaml.Unmarshal(content, &document); err != nil {
+		if line, found := conflictLines(content); found {
+			return nil, &fileError{line: line, message: conflictMessage}
+		}
 		return nil, syntaxError(err)
 	}
 	if len(document.Content) == 0 {
@@ -171,34 +174,82 @@ func parseDocument(content []byte) (*yaml.Node, error) {
 }
 
 func decodeFile[T any](content []byte, readErr error, read func(*yaml.Node) (T, error)) (T, error) {
+	decoded, _, err := decodeNoted(content, readErr, read)
+	return decoded, err
+}
+
+func decodeNoted[T any](content []byte, readErr error, read func(*yaml.Node) (T, error)) (T, []Problem, error) {
 	var empty T
 	if readErr != nil {
-		return empty, readErr
+		return empty, nil, readErr
 	}
 	root, err := parseDocument(content)
 	if err != nil {
-		return empty, err
+		return empty, nil, err
 	}
-	return read(root)
+	decoded, err := read(root)
+	return decoded, duplicateKeys(root), err
+}
+
+func duplicateKeys(node *yaml.Node) []Problem {
+	var found []Problem
+	switch node.Kind {
+	case yaml.MappingNode:
+		seen := map[string]bool{}
+		for i := 0; i+1 < len(node.Content); i += 2 {
+			key := node.Content[i]
+			if key.Kind == yaml.ScalarNode && key.Value != mergeKey {
+				if seen[key.Value] {
+					found = append(found, Problem{Line: key.Line, Message: fmt.Sprintf("%q is written more than once; the last one is used", key.Value)})
+				}
+				seen[key.Value] = true
+			}
+			found = append(found, duplicateKeys(node.Content[i+1])...)
+		}
+	case yaml.SequenceNode, yaml.DocumentNode:
+		for _, item := range node.Content {
+			found = append(found, duplicateKeys(item)...)
+		}
+	}
+	return found
 }
 
 var errUnstable = errors.New("the content cannot be written as YAML without changing it")
 
 func encodeVerified[T any](build func(nodeBuilder) *yaml.Node, read func(*yaml.Node) (T, error)) ([]byte, error) {
+	return encodeOver(nil, build, read)
+}
+
+func encodeOver[T any](previous []byte, build func(nodeBuilder) *yaml.Node, read func(*yaml.Node) (T, error)) ([]byte, error) {
+	windows := bytes.Contains(previous, []byte("\r\n"))
+	previous = bytes.ReplaceAll(previous, []byte("\r\n"), []byte("\n"))
+	original, _ := parseDocument(previous)
+	finish := func(content []byte) []byte {
+		content = graftComments(previous, content)
+		if windows {
+			return bytes.ReplaceAll(content, []byte("\n"), []byte("\r\n"))
+		}
+		return content
+	}
 	for _, builder := range []nodeBuilder{{}, {quoteEverything: true}} {
 		root := build(builder)
+		if kept := keepAuthored(original, root, read); kept != root {
+			if content, err := encodeDocument(kept); err == nil && survivesParsing(content, root, read, sameModel[T]) {
+				return finish(content), nil
+			}
+		}
 		content, err := encodeDocument(root)
 		if err != nil {
 			return nil, err
 		}
-		if survivesParsing(content, root, read) {
-			return content, nil
+		if survivesParsing(content, root, read, strictModel[T]) {
+			return finish(content), nil
 		}
 	}
 	return nil, errUnstable
 }
 
-func survivesParsing[T any](content []byte, root *yaml.Node, read func(*yaml.Node) (T, error)) bool {
+func survivesParsing[T any](content []byte, root *yaml.Node, read func(*yaml.Node) (T, error), equal func(T, T) bool) bool {
 	parsed, err := parseDocument(content)
 	if err != nil {
 		return false
@@ -208,7 +259,7 @@ func survivesParsing[T any](content []byte, root *yaml.Node, read func(*yaml.Nod
 		return false
 	}
 	reread, err := read(parsed)
-	return err == nil && reflect.DeepEqual(written, reread)
+	return err == nil && equal(written, reread)
 }
 
 type fieldReader struct {

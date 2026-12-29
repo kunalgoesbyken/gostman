@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/url"
-	"sort"
 	"strconv"
 	"strings"
 
@@ -218,8 +217,16 @@ func placeholders(path string) []string {
 	var names []string
 	for {
 		start := strings.Index(path, "{")
-		if start < 0 || strings.HasPrefix(path[start:], "{{") {
+		if start < 0 {
 			return names
+		}
+		if strings.HasPrefix(path[start:], "{{") {
+			closing := strings.Index(path[start:], "}}")
+			if closing < 0 {
+				return names
+			}
+			path = path[start+closing+2:]
+			continue
 		}
 		end := strings.Index(path[start:], "}")
 		if end < 0 {
@@ -273,14 +280,11 @@ func (d *Document) requestBody(o *Operation, params []param) bodyResult {
 	}
 	media, mediaDoc, _ := d.l.resolved(node{v: content[contentType], d: doc})
 	value, ok := d.mediaExample(media, mediaDoc, forRequest)
-	return shapeBody(contentType, value, ok, jsonvalue.AsMap(media["schema"]) != nil)
+	return shapeBody(contentType, value, ok, jsonvalue.AsMap(media["schema"]) != nil, d.mediaFormSpec(media, mediaDoc))
 }
 
 func (d *Document) requestBody2(o *Operation, params []param) bodyResult {
-	consumes := stringList(d.l.child(o.op, "consumes").v)
-	if len(consumes) == 0 {
-		consumes = stringList(d.l.main.root["consumes"])
-	}
+	consumes := d.consumes(o)
 	var form []param
 	for _, p := range params {
 		switch p.in {
@@ -290,7 +294,7 @@ func (d *Document) requestBody2(o *Operation, params []param) bodyResult {
 			if example, hasExample := p.meta["x-example"]; hasExample {
 				value, ok = example, true
 			}
-			return shapeBody(contentType, value, ok, true)
+			return shapeBody(contentType, value, ok, true, formSpec{})
 		case "formData":
 			form = append(form, p)
 		}
@@ -305,14 +309,16 @@ func (d *Document) requestBody2(o *Operation, params []param) bodyResult {
 		}
 	}
 	fields := &ordered{vals: map[string]any{}}
+	spec := formSpec{properties: map[string]*SchemaNode{}}
 	for _, p := range form {
+		spec.properties[p.name] = &SchemaNode{Name: p.name, Required: p.required}
 		if jsonvalue.AsString(p.meta["type"]) == "file" {
 			fields.set(p.name, "")
 			continue
 		}
 		fields.set(p.name, d.paramValue(p))
 	}
-	return shapeBody(contentType, fields, true, true)
+	return shapeBody(contentType, fields, true, true, spec)
 }
 
 func pickAmong(list []string, fallback string) string {
@@ -388,7 +394,7 @@ func bodyKind(contentType string) string {
 	return engine.BodyBinary
 }
 
-func shapeBody(contentType string, value any, ok, hasSchema bool) bodyResult {
+func shapeBody(contentType string, value any, ok, hasSchema bool, spec formSpec) bodyResult {
 	kind := bodyKind(contentType)
 	result := bodyResult{kind: kind}
 	if kind != engine.BodyMultipart && engine.DefaultContentTypes[kind] != contentType {
@@ -412,7 +418,7 @@ func shapeBody(contentType string, value any, ok, hasSchema bool) bodyResult {
 			result.text = prettyJSON(value)
 		}
 	case engine.BodyForm, engine.BodyMultipart:
-		result.text = encodeRows(formRows(value, kind == engine.BodyMultipart))
+		result.text = encodeRows(spec.rows(value, kind == engine.BodyMultipart))
 	case engine.BodyXML:
 		if text, isText := value.(string); isText {
 			result.text = text
@@ -428,39 +434,6 @@ func shapeBody(contentType string, value any, ok, hasSchema bool) bodyResult {
 func looksLikeJSON(text string) bool {
 	trimmed := strings.TrimSpace(text)
 	return strings.HasPrefix(trimmed, "{") || strings.HasPrefix(trimmed, "[")
-}
-
-func formRows(value any, multipart bool) []Row {
-	var rows []Row
-	add := func(key string, item any) {
-		row := Row{Key: key, Value: scalarText(item), Enabled: true}
-		if multipart {
-			row.Type = "text"
-		}
-		rows = append(rows, row)
-	}
-	switch typed := value.(type) {
-	case *ordered:
-		for _, key := range typed.keys {
-			add(key, typed.vals[key])
-		}
-	case map[string]any:
-		for _, key := range jsonvalue.SortedKeys(typed) {
-			add(key, typed[key])
-		}
-	case string:
-		if parsed, err := url.ParseQuery(typed); err == nil {
-			keys := make([]string, 0, len(parsed))
-			for key := range parsed {
-				keys = append(keys, key)
-			}
-			sort.Strings(keys)
-			for _, key := range keys {
-				add(key, parsed.Get(key))
-			}
-		}
-	}
-	return rows
 }
 
 func (d *Document) authFor(o *Operation) (engine.Auth, string) {
@@ -596,7 +569,7 @@ func (d *Document) responseExamples(o *Operation) string {
 	}
 	chosen := 0
 	for index, example := range examples {
-		if example.Status >= 200 && example.Status < 300 {
+		if engine.IsSuccessStatus(example.Status) {
 			chosen = index
 			break
 		}
@@ -615,7 +588,7 @@ func exampleSalt(o *Operation) string {
 }
 
 func statusOf(code string) (int, bool) {
-	if number, err := strconv.Atoi(code); err == nil && number >= 100 && number <= 599 {
+	if number, err := strconv.Atoi(code); err == nil && engine.IsValidStatus(number) {
 		return number, true
 	}
 	if len(code) == 3 && strings.HasSuffix(strings.ToUpper(code), "XX") {
@@ -648,11 +621,7 @@ func (d *Document) exampleFor(o *Operation, response map[string]any, doc *docCtx
 }
 
 func (d *Document) exampleFor2(o *Operation, response map[string]any, doc *docCtx, status int, label string) []Example {
-	produces := stringList(d.l.child(o.op, "produces").v)
-	if len(produces) == 0 {
-		produces = stringList(d.l.main.root["produces"])
-	}
-	contentType := pickAmong(produces, "application/json")
+	contentType := pickAmong(d.produces(o), "application/json")
 	if given := jsonvalue.AsMap(response["examples"]); len(given) > 0 {
 		key := contentType
 		if _, ok := given[key]; !ok {

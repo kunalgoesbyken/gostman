@@ -11,7 +11,6 @@
     "scope": "Auszuliefernde Anfragen",
     "allRequests": "Alle Anfragen",
     "port": "Port",
-    "portTitle": "Port auf 127.0.0.1",
     "start": "Starten",
     "stop": "Stoppen",
     "tabs": {

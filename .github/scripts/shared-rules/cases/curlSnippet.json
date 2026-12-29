@@ -1,0 +1,336 @@
+[
+ {
+  "name": "get",
+  "prepared": {
+   "method": "GET",
+   "url": "https://api.test/x",
+   "headers": [],
+   "body": ""
+  },
+  "options": {}
+ },
+ {
+  "name": "post body",
+  "prepared": {
+   "method": "POST",
+   "url": "https://api.test/x",
+   "headers": [
+    {
+     "key": "Content-Type",
+     "value": "application/json"
+    }
+   ],
+   "body": "{\"a\":1}"
+  },
+  "options": {}
+ },
+ {
+  "name": "post body no type",
+  "prepared": {
+   "method": "POST",
+   "url": "https://api.test/x",
+   "headers": [],
+   "body": "raw text"
+  },
+  "options": {}
+ },
+ {
+  "name": "put with body",
+  "prepared": {
+   "method": "PUT",
+   "url": "https://api.test/x",
+   "headers": [],
+   "body": "x"
+  },
+  "options": {}
+ },
+ {
+  "name": "head",
+  "prepared": {
+   "method": "HEAD",
+   "url": "https://api.test/x",
+   "headers": [],
+   "body": ""
+  },
+  "options": {}
+ },
+ {
+  "name": "delete",
+  "prepared": {
+   "method": "DELETE",
+   "url": "https://api.test/x",
+   "headers": [],
+   "body": ""
+  },
+  "options": {}
+ },
+ {
+  "name": "get with body",
+  "prepared": {
+   "method": "GET",
+   "url": "https://api.test/x",
+   "headers": [],
+   "body": "x"
+  },
+  "options": {}
+ },
+ {
+  "name": "file body",
+  "prepared": {
+   "method": "PUT",
+   "url": "https://api.test/x",
+   "headers": [
+    {
+     "key": "Content-Type",
+     "value": "application/octet-stream"
+    }
+   ],
+   "body": "",
+   "file": "/tmp/a b.bin"
+  },
+  "options": {}
+ },
+ {
+  "name": "header empty value",
+  "prepared": {
+   "method": "GET",
+   "url": "https://api.test/x",
+   "headers": [
+    {
+     "key": "X-Empty",
+     "value": ""
+    }
+   ],
+   "body": ""
+  },
+  "options": {}
+ },
+ {
+  "name": "headers quoting",
+  "prepared": {
+   "method": "GET",
+   "url": "https://api.test/x",
+   "headers": [
+    {
+     "key": "X-Q",
+     "value": "it's"
+    }
+   ],
+   "body": ""
+  },
+  "options": {}
+ },
+ {
+  "name": "unicode",
+  "prepared": {
+   "method": "GET",
+   "url": "https://api.test/日本?q=é",
+   "headers": [
+    {
+     "key": "X-U",
+     "value": "ü"
+    }
+   ],
+   "body": ""
+  },
+  "options": {}
+ },
+ {
+  "name": "no follow",
+  "prepared": {
+   "method": "GET",
+   "url": "https://api.test/x",
+   "headers": [],
+   "body": ""
+  },
+  "options": {
+   "noFollowRedirects": true
+  }
+ },
+ {
+  "name": "max time",
+  "prepared": {
+   "method": "GET",
+   "url": "https://api.test/x",
+   "headers": [],
+   "body": ""
+  },
+  "options": {
+   "timeoutMs": 2500
+  }
+ },
+ {
+  "name": "no timeout",
+  "prepared": {
+   "method": "GET",
+   "url": "https://api.test/x",
+   "headers": [],
+   "body": ""
+  },
+  "options": {
+   "timeoutMs": -1
+  }
+ },
+ {
+  "name": "globoff",
+  "prepared": {
+   "method": "GET",
+   "url": "https://api.test/a[1]/{b}",
+   "headers": [],
+   "body": ""
+  },
+  "options": {}
+ },
+ {
+  "name": "http2 prior knowledge",
+  "prepared": {
+   "method": "GET",
+   "url": "http://api.test/x",
+   "headers": [],
+   "body": "",
+   "httpVersion": "2"
+  },
+  "options": {}
+ },
+ {
+  "name": "http2",
+  "prepared": {
+   "method": "GET",
+   "url": "https://api.test/x",
+   "headers": [],
+   "body": "",
+   "httpVersion": "2"
+  },
+  "options": {}
+ },
+ {
+  "name": "http1",
+  "prepared": {
+   "method": "GET",
+   "url": "https://api.test/x",
+   "headers": [],
+   "body": "",
+   "httpVersion": "1.1"
+  },
+  "options": {}
+ },
+ {
+  "name": "proxy",
+  "prepared": {
+   "method": "GET",
+   "url": "https://api.test/x",
+   "headers": [],
+   "body": "",
+   "proxy": {
+    "mode": "custom",
+    "address": "http://p:3128",
+    "bypass": "localhost",
+    "auth": "ntlm"
+   }
+  },
+  "options": {}
+ },
+ {
+  "name": "proxy none",
+  "prepared": {
+   "method": "GET",
+   "url": "https://api.test/x",
+   "headers": [],
+   "body": "",
+   "proxy": {
+    "mode": "none"
+   }
+  },
+  "options": {}
+ },
+ {
+  "name": "negotiate",
+  "prepared": {
+   "method": "GET",
+   "url": "https://api.test/x",
+   "headers": [],
+   "body": "",
+   "negotiate": true
+  },
+  "options": {}
+ },
+ {
+  "name": "non web url",
+  "prepared": {
+   "method": "GET",
+   "url": "ftp://host/file",
+   "headers": [],
+   "body": ""
+  },
+  "options": {}
+ },
+ {
+  "name": "multipart",
+  "prepared": {
+   "method": "POST",
+   "url": "https://api.test/x",
+   "headers": [
+    {
+     "key": "Content-Type",
+     "value": "multipart/form-data; boundary=x"
+    }
+   ],
+   "body": "",
+   "parts": [
+    {
+     "name": "a",
+     "value": "b"
+    },
+    {
+     "name": "f",
+     "file": "/tmp/x.txt",
+     "contentType": "text/plain"
+    }
+   ]
+  },
+  "options": {}
+ },
+ {
+  "name": "multipart quoted file name",
+  "prepared": {
+   "method": "POST",
+   "url": "https://api.test/x",
+   "headers": [
+    {
+     "key": "Content-Type",
+     "value": "multipart/form-data; boundary=x"
+    }
+   ],
+   "body": "",
+   "parts": [
+    {
+     "name": "f",
+     "file": "a;b.txt",
+     "contentType": "text/plain"
+    }
+   ]
+  },
+  "options": {}
+ },
+ {
+  "name": "multipart text only",
+  "prepared": {
+   "method": "POST",
+   "url": "https://api.test/x",
+   "headers": [
+    {
+     "key": "Content-Type",
+     "value": "multipart/form-data; boundary=x"
+    }
+   ],
+   "body": "",
+   "parts": [
+    {
+     "name": "a",
+     "value": "it's"
+    }
+   ]
+  },
+  "options": {}
+ }
+]

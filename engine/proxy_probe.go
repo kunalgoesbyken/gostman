@@ -53,6 +53,10 @@ func (p Policy) TestProxy(ctx context.Context, setting Proxy, target, variables 
 	if err != nil {
 		return probeOf(ProbeInvalid, true, locales.Find(err))
 	}
+	if p.BlockPrivate {
+		said := locales.New(locales.EngineProxyProbeDirect, locales.Params{"host": request.URL.Hostname(), "decision": locales.New(proxyWhy[ProxyWithheldHosted], nil)})
+		return probeOf(ProbeDirect, false, &said)
+	}
 	verdict, err := p.network().verdictFor(use, request)
 	if err != nil {
 		return probeOf(ProbeInvalid, true, locales.Find(err))

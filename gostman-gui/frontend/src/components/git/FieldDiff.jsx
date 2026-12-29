@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react"
 import { GIT_TEXT as TEXT } from "../../lib/git/gitText"
 import { cn } from "../../lib/utils"
+import { LINE_TONES } from "./diffTones"
 
 let loadedDiff = null
 
@@ -8,12 +9,6 @@ const loadDiff = () => import("../../lib/request/requestDiff").then((module) => 
   loadedDiff = module
   return module
 })
-
-const LINE_TONES = {
-  "+": "bg-success/10 text-success",
-  "-": "bg-destructive/10 text-destructive",
-  "@": "text-muted-foreground",
-}
 
 const STATUS_TONES = {
   added: "text-success",

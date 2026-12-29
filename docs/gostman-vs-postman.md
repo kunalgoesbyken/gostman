@@ -2,7 +2,7 @@
 
 Postman and Gostman are both API clients with a runner, scripts, mock servers and a command line. They differ in where your work lives: Postman keeps collections in cloud workspaces tied to an account, with Git as an option; Gostman keeps them on your computer as plain files, with Git as the way to share. This page lists the differences, including the ones that favour Postman, so you can decide which fits. To move a collection, see [Coming from Postman](coming-from-postman.md).
 
-Checked on 26 October 2026. Plans and limits change often, so read the current [Postman pricing](https://www.postman.com/pricing/) before you decide.
+Checked on 24 December 2026. Plans and limits change often, so read the current [Postman pricing](https://www.postman.com/pricing/) before you decide.
 
 ## Who each tool suits
 
@@ -21,7 +21,7 @@ Checked on 26 October 2026. Plans and limits change often, so read the current [
 | Collaboration and sync | Through Git, or an [encrypted link or file](sharing-and-docs.md). No live sync. | Shared workspaces. Team and Enterprise plans include unlimited users; role-based access control is basic on Team and advanced on Enterprise; audit logs are on Enterprise. |
 | Secrets | Secret variables in the system keychain, and HashiCorp Vault, AWS, Azure, Google Cloud, KeePassXC, 1Password and Bitwarden, all free. See [Secrets and network](secrets-and-network.md). | Local Vault on every plan, Shared Vault from Solo, vault integrations on Enterprise (Advanced Security add-on). |
 | Mock, load and scan | A local mock server, load test and secret scanner, in the app and the CLI. See [Running, load testing and scanning](runner-load-and-scan.md) and [Folders, mock server and capture](workspaces-and-mock.md). | Cloud-hosted mock servers for HTTP requests. Local performance testing on every plan; cloud performance testing is billed per virtual-user hour. Hosted monitors with monthly request quotas. |
-| AI and agents | Off by default, your own key. `gostman mcp` serves a workspace to coding agents with secret redaction and a host allowlist. See [AI features](ai.md) and [Use from a coding agent](agents.md). | Agent Mode and AI credits per plan (50 a month on Free). A Postman MCP server for AI agents. |
+| AI and agents | Off by default, your own key. `gostman mcp` serves a workspace to coding agents with secret redaction and a host allowlist. See [AI features](ai.md) and [Use from a coding agent](agents.md). | Agent Mode and AI credits per plan (100 a month on Free). A Postman MCP server for AI agents. |
 | Platforms | Windows, macOS, Linux, a web app and a CLI. | Windows, macOS, Linux, a web app, a VS Code extension (needs a Postman account) and a CLI. |
 | Licence and price | MIT licence. No paid tier. | Free and Solo include one user. Solo is $9 a month and Team is $19 per user a month, both billed annually. Enterprise is by quote. |
 
@@ -37,11 +37,13 @@ Checked on 26 October 2026. Plans and limits change often, so read the current [
 
 ## Where Postman is stronger
 
-- **Team features.** Shared cloud workspaces with roles, SSO and SCIM, and audit logs. Gostman has no accounts, so it has none of these.
-- **Hosted services.** Mock servers that run in Postman's cloud, and monitors that run on a schedule from there. Gostman runs both on your machine or your CI: `gostman run --every` and the Monitors dialog repeat a run on a timer with a local history and notifications, but a public mock, or a check that must run while your computer is off, needs a server or CI schedule you run.
-- **A wider platform.** Spec Hub, an API network, an API catalog and SDK generation sit on the same account. Gostman has an OpenAPI viewer, linter and contract checks, but no hosted catalog or SDK generator.
-- **Cloud load testing.** Postman can run performance tests from its cloud for a per-hour fee. Gostman's load test runs from the machine that starts it.
-- **Integrations and maturity.** The pricing page lists up to 5 integrations on Free, 50 on Team and 100 on Enterprise. Gostman is a smaller project with no integration marketplace, and its desktop builds are not code-signed yet.
+Postman is stronger where a team works in one shared place. Workspaces live in the cloud with roles, SSO and SCIM, and audit logs. Gostman has no accounts, so there is nothing to attach them to.
+
+Postman also hosts parts of the workflow for you. Its mock servers run in Postman's cloud, and its monitors run on a schedule from there. Gostman runs both on your machine or in your CI. `gostman run --every` and the Monitors dialog repeat a run on a timer with a local history and notifications. A public mock, or a check that must run while your computer is off, needs a server or a CI schedule that you run yourself.
+
+The platform around the client is wider too. Spec Hub, an API network, an API catalog and SDK generation sit on the same account. Gostman has an OpenAPI viewer, linter and contract checks, but no hosted catalog or SDK generator. For load testing, Postman can run performance tests from its cloud for a per-hour fee, while Gostman's load test runs from the machine that starts it.
+
+Integrations and maturity also favour Postman. The pricing page lists up to 5 integrations on Free, 50 on Team and 100 on Enterprise. Gostman is a smaller project, it has no integration marketplace, and its desktop builds are not code-signed yet.
 
 ## Moving between them
 

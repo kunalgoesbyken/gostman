@@ -1,8 +1,8 @@
-import { BODY_JSON, BODY_NONE } from '../request/body'
+import { BODY_JSON, BODY_MULTIPART, BODY_NONE } from '../request/body'
 import { isPlainObject, parseJSON } from '../dataUtils'
 import { normalizeRequest } from '../request/request'
 import { parseJsonBody, textBody } from '../response/response'
-import { isSentRow, parseRows, serializeRows } from '../request/rows'
+import { isSentRow, parseRows, ROW_TEXT, serializeRows } from '../request/rows'
 import { cleanTimeoutMs } from '../request/timeout'
 import { bodyText } from './exchange'
 import { SEND_TIMEOUT_MS } from './limits'
@@ -85,6 +85,11 @@ export function applyRequestEdits(request, edited, layers = []) {
   }
 }
 
+const formBody = (rows) => ({
+  body: serializeRows(rows.map(({ key, value }) => ({ key: String(key ?? ''), value: String(value ?? ''), enabled: true, type: ROW_TEXT }))),
+  bodyType: BODY_MULTIPART,
+})
+
 const findSaved = (library, name) => library.find((saved) => saved.name === name || saved.id === name)
 
 export function scriptedRequest(target, library) {
@@ -98,7 +103,7 @@ export function scriptedRequest(target, library) {
     method: String(target.method || 'GET').toUpperCase(),
     url: String(target.url ?? ''),
     headers: editedHeaders({ headers: '[]' }, target.headers || {}),
-    ...editedBody({ bodyType: BODY_NONE }, target.body ?? ''),
+    ...(Array.isArray(target.formdata) ? formBody(target.formdata) : editedBody({ bodyType: BODY_NONE }, target.body ?? '')),
     options: { timeoutMs: Math.min(milliseconds(target.timeout), SEND_TIMEOUT_MS) },
   })
 }

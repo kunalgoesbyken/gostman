@@ -1,4 +1,4 @@
-import { isPlainObject } from '../dataUtils'
+import { isPlainObject, omit } from '../dataUtils'
 import { placeholderSources } from './placeholders'
 import { PROBLEM_REQUIRED, isShownInForm, relayedProblemText, sentText, variableName, variableProblems } from './requestVariables'
 import { isSentRow, parseRows, rowName, serializeRows } from '../request/rows'
@@ -117,8 +117,7 @@ export function filledForm(state, request, values) {
 
 export function withoutFormGiven(request) {
   if (!request.formGiven) return request
-  const { formGiven, ...rest } = request
-  return rest
+  return omit(request, 'formGiven')
 }
 
 export function withoutGiven(request, names) {

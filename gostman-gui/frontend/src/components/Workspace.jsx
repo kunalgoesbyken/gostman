@@ -4,6 +4,7 @@ import { installFeatureAccess, releaseFeatureAccess } from "../lib/features/feat
 import { installEditorCommands, releaseEditorCommands } from "../lib/request/editorCommands"
 import { Sidebar } from "./sidebar/Sidebar"
 import { DiskChangeNotice } from "./git/DiskChangeNotice"
+import { UnreachableNotice } from "./git/UnreachableNotice"
 import { ActiveTabPane } from "./shell/ActiveTabPane"
 import { AppDialogs } from "./shell/AppDialogs"
 import { AppHeader } from "./shell/AppHeader"
@@ -15,35 +16,46 @@ import { WindowEdges, useAdjustableWindow, useFramelessWindow } from "./shell/Wi
 import { TabBar } from "./tabs/TabBar"
 import { AppSkeleton } from "./shell/AppSkeleton"
 import { Button } from "./ui/button"
+import { ErrorBoundary, SCOPE_PANEL } from "./shell/ErrorBoundary"
 import { EmptyState } from "./ui/emptyState"
 import { GettingStartedButton, useOnboardingCompletion } from "./shell/GettingStarted"
 import { WorkspaceDialogs, useIncomingLinks } from "./shell/WorkspaceDialogs"
 import { loadCodeEditor } from "./shell/lazyCodeEditor"
-import { restoreTabDrafts, selectActiveRequestId, selectIsDialogOpen, selectShowsWelcome, useAppStore } from "../store/appStore"
+import { restoreTabDrafts, selectActiveRequestId, selectShowsWelcome, useAppStore } from "../store/appStore"
 import { useAutoSave } from "../hooks/useAutoSave"
+import { useUnsavedReporting } from "../hooks/useUnsavedReporting"
 import { useDocumentLanguage } from "../hooks/useDocumentLanguage"
 import { useShortcuts } from "../hooks/useShortcuts"
+import { useIsDialogOpen } from "../hooks/useIsDialogOpen"
 import { useSharedSecretConnections } from "../hooks/useSecretConnections"
 import { chooseInterfaceForFirstRun } from "../lib/appearance/firstRunInterface"
 import { usePreferences } from "../lib/appearance/preferences"
-import { useAiEnabled, useAiStore } from "../lib/ai/session"
+import { useAiEnabled } from "../lib/ai/session"
 import { TASK_EXPLAIN, TASK_REQUEST } from "../lib/ai/tasks"
-import { isNarrowViewport } from "../lib/shell/layout"
+import { isNarrowViewport, rememberedSidebarWidth, sidebarWidthStyle } from "../lib/shell/layout"
 import { createOpenedPathHandler } from "../lib/storage/openedPathActions"
 import { handleOpenedPaths } from "../lib/storage/openedPaths"
 import { startSpecWatch } from "../lib/specs/specWatch"
 import { createWorkspaceActions } from "../lib/workspaceActions"
 import { prefetchEditorWhenIdle } from "../lib/routePrefetch"
-import { PANE_ADDRESS, PANE_SIDEBAR, cyclePane, focusAddress, focusPane, isCancelContext, watchPaneFocus } from "../lib/shell/panes"
+import { PANE_ADDRESS, PANE_SIDEBAR, cyclePane, focusAddress, focusPane, isCancelContext, paneElement, watchPaneFocus } from "../lib/shell/panes"
 import { SIDEBAR_TEXT } from "../lib/tree/sidebarText"
 import { DATA_TEXT } from "../lib/dataText"
 import { APP_TEXT } from "../lib/appText"
 import { WORKSPACE_TEXT } from "../lib/storage/workspaceText"
+import { NETWORK_TEXT } from "../lib/auth/networkText"
 import { takeDataDeleted } from "../lib/storage/storage"
+import { SAVE } from "../lib/storage/saveHealth"
 import { messageOf } from "../lib/response/responseError"
+import { watchRemovedSecrets } from "../lib/secrets/forgetSecrets"
+import { REACH_IDLE, isUnchanged, markSaved, watchLoads } from "../lib/storage/unsavedEdits"
 
 const DATA_SAVE_DELAY_MS = 400
-const CORNER_STACK = "pointer-events-none fixed inset-x-4 bottom-10 z-[60] flex flex-col gap-2 max-sm:contents sm:inset-x-auto sm:end-4 sm:items-end [&>*]:pointer-events-auto"
+const SIDEBAR_FAILURE = "w-72 max-w-full shrink-0 self-start border-b border-e md:w-[var(--sidebar-width)] max-md:absolute max-md:start-0 max-md:top-0 max-md:z-30 max-md:shadow-lg"
+const TAB_BAR_FAILURE = "border-b"
+const DIALOGS_FAILURE = "fixed inset-x-4 bottom-12 z-[60] rounded-md border shadow-lg sm:inset-x-auto sm:start-4 sm:w-96"
+const CORNER_ANCHOR = "relative z-[60] h-0 shrink-0"
+const CORNER_STACK = "pointer-events-none absolute inset-x-4 bottom-0 flex flex-col gap-2 pb-2 sm:inset-x-auto sm:end-4 sm:items-end sm:pb-4 [&>*]:pointer-events-auto"
 
 const store = () => useAppStore.getState()
 
@@ -60,6 +72,7 @@ function SidebarSlot({ actions }) {
   const requestHistory = useAppStore((s) => s.requestHistory)
   const activeRequestId = useAppStore(selectActiveRequestId)
   const setActiveTab = useAppStore((s) => s.setActiveTab)
+  const closeSidebar = () => actions.runCommand("toggleSidebar")
   if (!isSidebarOpen) return null
   return (
     <>
@@ -67,18 +80,20 @@ function SidebarSlot({ actions }) {
         type="button"
         tabIndex={-1}
         aria-label={SIDEBAR_TEXT.close}
-        onClick={() => actions.runCommand("toggleSidebar")}
+        onClick={closeSidebar}
         className="absolute inset-0 z-20 bg-black/40 md:hidden"
       />
-      <Sidebar
-        folders={folders}
-        requests={requests}
-        requestHistory={requestHistory}
-        activeRequestId={activeRequestId}
-        actions={actions}
-        onTabSelect={setActiveTab}
-        onTabClose={actions.closeTab}
-      />
+      <ErrorBoundary scope={SCOPE_PANEL} compact style={sidebarWidthStyle(rememberedSidebarWidth())} className={SIDEBAR_FAILURE} onClose={closeSidebar}>
+        <Sidebar
+          folders={folders}
+          requests={requests}
+          requestHistory={requestHistory}
+          activeRequestId={activeRequestId}
+          actions={actions}
+          onTabSelect={setActiveTab}
+          onTabClose={actions.closeTab}
+        />
+      </ErrorBoundary>
     </>
   )
 }
@@ -104,9 +119,11 @@ function TabBarSlot({ actions }) {
   )
 }
 
+const isDisplayed = (element) => element.getClientRects().length > 0
+
 function focusSidebarSearch() {
   if (!store().isSidebarOpen) store().toggleSidebar()
-  requestAnimationFrame(() => document.querySelector("aside input[type=search]")?.focus())
+  requestAnimationFrame(() => [...(paneElement(PANE_SIDEBAR)?.querySelectorAll("input[type=search]") ?? [])].find(isDisplayed)?.focus())
 }
 
 const hasFocusIn = (pane) => Boolean(document.activeElement?.closest(`[data-pane="${pane}"]`))
@@ -133,6 +150,7 @@ const createShortcutHandlers = (actions, isAiOn) => {
     openPreferences: () => store().openPreferencesDialog(),
     newRequest: () => actions.newRequest(),
     saveRequest: actions.save,
+    saveAll: actions.saveAll,
     sendRequest: actions.send,
     cancelRequest: (_position, event) => (isPending(store()) && isCancelContext(event) ? actions.cancel() : false),
     closeTab: () => actions.closeTab(store().activeTabId),
@@ -158,14 +176,37 @@ const createShortcutHandlers = (actions, isAiOn) => {
   return handlers
 }
 
-function LoadFailure({ reason, onRetry }) {
+function LoadFailure({ reason, recovery, onRetry }) {
+  const [restoreProblem, setRestoreProblem] = useState("")
+  const restore = async () => {
+    try {
+      await recovery.restoreNewest()
+      store().showNotice(APP_TEXT.loadFailure.restored)
+      setRestoreProblem("")
+      onRetry()
+    } catch (error) {
+      setRestoreProblem(APP_TEXT.loadFailure.restoreFailed(messageOf(error)))
+    }
+  }
+  const description = (
+    <>
+      <span className="block">{APP_TEXT.loadFailure.description(reason)}</span>
+      {restoreProblem && <span className="mt-1 block">{restoreProblem}</span>}
+    </>
+  )
   return (
     <div className="h-dvh overflow-y-auto bg-background">
       <EmptyState
         icon={AlertTriangle}
         title={APP_TEXT.loadFailure.title}
-        description={APP_TEXT.loadFailure.description(reason)}
-        action={<Button onClick={onRetry}>{APP_TEXT.loadFailure.retry}</Button>}
+        description={description}
+        action={(
+          <div className="flex flex-wrap justify-center gap-2">
+            <Button onClick={onRetry}>{APP_TEXT.loadFailure.retry}</Button>
+            {recovery && <Button variant="outline" onClick={restore}>{APP_TEXT.loadFailure.restore}</Button>}
+            {recovery && <Button variant="outline" onClick={() => recovery.openDataFolder()}>{APP_TEXT.loadFailure.openFolder}</Button>}
+          </div>
+        )}
       />
     </div>
   )
@@ -186,6 +227,7 @@ function useStoredData(backend) {
       hydrate(data)
       if (data.notice) showAlert(APP_TEXT.loadFailure.unreadable, data.notice, APP_TEXT.loadFailure.ok, "warning")
       if (data.restricted) showNotice(WORKSPACE_TEXT.restrictedOpened)
+      if (data.networkFailed) showNotice(NETWORK_TEXT.globalFailedNotice)
       if (takeDataDeleted()) showNotice(DATA_TEXT.deleted)
     }
     const fail = (error) => {
@@ -213,7 +255,6 @@ function usePersistence(backend) {
   const collectionVariables = useAppStore((s) => s.collectionVariables)
   const collectionVariablesMeta = useAppStore((s) => s.collectionVariablesMeta)
   const collectionSettings = useAppStore((s) => s.collectionSettings)
-  const reportPersistenceFailure = useAppStore((s) => s.reportPersistenceFailure)
 
   const environmentState = useMemo(
     () => ({ environments, activeEnvironmentId }),
@@ -225,32 +266,39 @@ function usePersistence(backend) {
     [globalEnvironments, activeGlobalEnvironmentId, collectionVariables, collectionVariablesMeta]
   )
 
-  const persist = useCallback((write) => {
-    if (!useAppStore.getState().hydrated) return
-    write().catch(reportPersistenceFailure)
-  }, [reportPersistenceFailure])
+  const persist = useCallback(async (write, isInFolder = false, saved) => {
+    const { hydrated, workspaceStatus, reachState } = useAppStore.getState()
+    if (!hydrated) return false
+    if (isInFolder && reachState !== REACH_IDLE) return false
+    if (isInFolder && isUnchanged(saved)) return true
+    if (isInFolder && workspaceStatus.unreachable) throw new Error(WORKSPACE_TEXT.unreachable(workspaceStatus.name, workspaceStatus.path))
+    await write()
+    markSaved(saved)
+    return true
+  }, [])
 
-  const saveFolders = useCallback((value) => persist(() => backend.saveFolders(value)), [backend, persist])
+  const saveFolders = useCallback((value) => persist(() => backend.saveFolders(value), true, { folders: value }), [backend, persist])
   const saveHistory = useCallback((value) => persist(() => backend.saveHistory(value)), [backend, persist])
   const saveCookies = useCallback((value) => persist(() => backend.saveCookies(value)), [backend, persist])
   const saveEnvironments = useCallback(
-    (value) => persist(() => backend.saveEnvironments(value.environments, value.activeEnvironmentId)),
+    (value) => persist(() => backend.saveEnvironments(value.environments, value.activeEnvironmentId), true, value),
     [backend, persist]
   )
 
   const saveScopes = useCallback(
-    (value) => persist(() => backend.saveScopes(value.globalEnvironments, value.activeGlobalEnvironmentId, value.collectionVariables, value.collectionVariablesMeta)),
+    (value) => persist(() => backend.saveScopes(value.globalEnvironments, value.activeGlobalEnvironmentId, value.collectionVariables, value.collectionVariablesMeta), true, value),
     [backend, persist]
   )
 
-  const saveCollectionSettings = useCallback((value) => persist(() => backend.saveCollectionSettings(value)), [backend, persist])
+  const saveCollectionSettings = useCallback((value) => persist(() => backend.saveCollectionSettings(value), true, { collectionSettings: value }), [backend, persist])
 
-  useAutoSave(folders, saveFolders, DATA_SAVE_DELAY_MS)
-  useAutoSave(requestHistory, saveHistory, DATA_SAVE_DELAY_MS)
-  useAutoSave(cookies, saveCookies, DATA_SAVE_DELAY_MS)
-  useAutoSave(environmentState, saveEnvironments, DATA_SAVE_DELAY_MS)
-  useAutoSave(scopeState, saveScopes, DATA_SAVE_DELAY_MS)
-  useAutoSave(collectionSettings, saveCollectionSettings, DATA_SAVE_DELAY_MS)
+  useAutoSave(SAVE.folders, folders, saveFolders, DATA_SAVE_DELAY_MS)
+  useAutoSave(SAVE.history, requestHistory, saveHistory, DATA_SAVE_DELAY_MS)
+  useAutoSave(SAVE.cookies, cookies, saveCookies, DATA_SAVE_DELAY_MS)
+  useAutoSave(SAVE.environments, environmentState, saveEnvironments, DATA_SAVE_DELAY_MS)
+  useAutoSave(SAVE.scopes, scopeState, saveScopes, DATA_SAVE_DELAY_MS)
+  useAutoSave(SAVE.collectionSettings, collectionSettings, saveCollectionSettings, DATA_SAVE_DELAY_MS)
+  useUnsavedReporting(backend)
 }
 
 function PersistenceHost({ backend }) {
@@ -275,9 +323,8 @@ function GettingStartedSlot({ actions }) {
 
 export function LoadedWorkspace({ backend, onBack }) {
   useLayoutEffect(() => chooseInterfaceForFirstRun(store()), [])
-  const aiDialog = useAiStore((s) => s.dialog !== null)
   const isAiOn = useAiEnabled()
-  const isDialogOpen = useAppStore(selectIsDialogOpen) || aiDialog
+  const isDialogOpen = useIsDialogOpen()
   const { sharedLink, openLink } = useIncomingLinks()
   const openCommandPalette = useAppStore((s) => s.openCommandPalette)
   const openCookiesDialog = useAppStore((s) => s.openCookiesDialog)
@@ -288,7 +335,12 @@ export function LoadedWorkspace({ backend, onBack }) {
   const isFrameless = useFramelessWindow(backend.windowFrame)
   const showsResizeGrip = useAdjustableWindow(backend.windowFrame)
   const actions = useMemo(() => createWorkspaceActions(backend, useAppStore), [backend])
+  useEffect(() => actions.start(), [actions])
   const toggleSidebar = useCallback(() => actions.runCommand("toggleSidebar"), [actions])
+  const closeDialogs = useCallback(() => {
+    store().closeDialogs()
+    actions.ai.cancel()
+  }, [actions])
   const exportWorkspace = useCallback(() => actions.runCommand("export"), [actions])
   const gettingStarted = useMemo(() => <GettingStartedSlot actions={actions} />, [actions])
   useEffect(() => {
@@ -307,6 +359,10 @@ export function LoadedWorkspace({ backend, onBack }) {
   useEffect(watchPaneFocus, [])
   useEffect(returnFocusFromClosedSidebar, [])
   useEffect(() => actions.storage?.followDisk(), [actions])
+  useEffect(() => actions.otherTabs?.follow(), [actions])
+  useEffect(() => actions.storage?.followReach(), [actions])
+  useEffect(() => watchRemovedSecrets(useAppStore, backend.forgetSecrets), [backend])
+  useEffect(() => watchLoads(useAppStore), [])
   useEffect(() => {
     if (!actions.storage || !backend.storage) return undefined
     return handleOpenedPaths(createOpenedPathHandler({ storage: backend.storage, storageActions: actions.storage, goToRequest: actions.goToRequest }))
@@ -343,17 +399,29 @@ export function LoadedWorkspace({ backend, onBack }) {
         <SidebarSlot actions={actions} />
 
         <main tabIndex={-1} className="flex min-w-0 flex-1 flex-col">
-          <TabBarSlot actions={actions} />
+          <ErrorBoundary scope={SCOPE_PANEL} compact className={TAB_BAR_FAILURE}>
+            <TabBarSlot actions={actions} />
+          </ErrorBoundary>
 
+          <UnreachableNotice storage={actions.storage} />
           <DiskChangeNotice />
 
           <ActiveTabPane backend={backend} actions={actions} />
         </main>
       </div>
 
-      <WorkspaceDialogs backend={backend} actions={actions} />
+      <ErrorBoundary scope={SCOPE_PANEL} compact className={DIALOGS_FAILURE} onClose={closeDialogs}>
+        <WorkspaceDialogs backend={backend} actions={actions} />
+        <AppDialogs onCommand={actions.runCommand} git={actions.storage?.git} secrets={actions.secrets} processEnv={actions.processEnv} listFonts={backend.listInstalledFonts} windowFrame={backend.windowFrame} hasWorkspaces={Boolean(actions.storage)} isAiOn={isAiOn} ai={actions.ai} trash={actions.trash} backups={actions.backups} relay={backend.relay} updates={backend.updates} />
+      </ErrorBoundary>
 
       {isFrameless && <WindowEdges />}
+      <div className={CORNER_ANCHOR}>
+        <div className={CORNER_STACK}>
+          <NoticeToast />
+        </div>
+      </div>
+      <TourCard />
       <StatusBar
         showsResizeGrip={showsResizeGrip}
         tools={actions}
@@ -361,13 +429,6 @@ export function LoadedWorkspace({ backend, onBack }) {
         remindsExport={actions.backups?.remindsExport}
         onExport={exportWorkspace}
       />
-
-      <div className={CORNER_STACK}>
-        <NoticeToast />
-        <TourCard isHidden={isDialogOpen} />
-      </div>
-
-      <AppDialogs onCommand={actions.runCommand} git={actions.storage?.git} secrets={actions.secrets} processEnv={actions.processEnv} listFonts={backend.listInstalledFonts} windowFrame={backend.windowFrame} hasWorkspaces={Boolean(actions.storage)} isAiOn={isAiOn} ai={actions.ai} trash={actions.trash} backups={actions.backups} relay={backend.relay} updates={backend.updates} />
     </div>
   )
 }
@@ -381,7 +442,7 @@ export function Workspace({ backend, onBack, onShown }) {
   useLayoutEffect(() => {
     if (isShown || failure) onShown?.()
   }, [isShown, failure, onShown])
-  if (failure) return <LoadFailure reason={failure} onRetry={retry} />
+  if (failure) return <LoadFailure reason={failure} recovery={backend.recovery} onRetry={retry} />
   if (!isShown) return <AppSkeleton />
   return <LoadedWorkspace backend={backend} onBack={onBack} />
 }

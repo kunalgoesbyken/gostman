@@ -10,22 +10,22 @@ import (
 
 	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/mock"
+	"github.com/kunalgoesbyken/gostman/redact"
 )
 
 const (
-	exampleName   = "Captured"
-	queryMark     = "?"
-	fieldDivider  = "&"
-	valueDivider  = "="
-	formMediaType = "application/x-www-form-urlencoded"
-	jsonMarker    = "json"
-	xmlMarker     = "xml"
+	exampleName  = "Captured"
+	queryMark    = "?"
+	fieldDivider = "&"
+	valueDivider = "="
+	jsonMarker   = "json"
+	xmlMarker    = "xml"
 )
 
 var (
-	credentialHeaders = []string{"authorization", "cookie", "proxy-authorization"}
-	derivedHeaders    = []string{"accept-encoding", "connection", "content-length"}
-	privateHeaders    = []string{"authorization", "proxy-authenticate", "set-cookie", "www-authenticate"}
+	derivedHeaders  = []string{"accept-encoding", "connection", "content-length"}
+	retryHeaders    = []string{"idempotency-key"}
+	volatileHeaders = []string{"date", "server", "transfer-encoding"}
 )
 
 type Draft struct {
@@ -54,6 +54,26 @@ func isNamed(header engine.HeaderEntry, names []string) bool {
 	return slices.Contains(names, headerName(header))
 }
 
+func isSecretHeader(header engine.HeaderEntry) bool {
+	return redact.IsSecretHeader(header.Key, false)
+}
+
+func isDerivedHeader(header engine.HeaderEntry) bool {
+	return isNamed(header, derivedHeaders)
+}
+
+func isUnsentHeader(header engine.HeaderEntry) bool {
+	return isSecretHeader(header) || isDerivedHeader(header) || isNamed(header, retryHeaders)
+}
+
+func isPrivateResponseHeader(header engine.HeaderEntry) bool {
+	return redact.IsPrivateResponseHeader(header.Key)
+}
+
+func isUnshownResponseHeader(header engine.HeaderEntry) bool {
+	return isPrivateResponseHeader(header) || isDerivedHeader(header) || isNamed(header, volatileHeaders)
+}
+
 func isDecodedEncoding(header engine.HeaderEntry) bool {
 	return headerName(header) == strings.ToLower(headerContentEncoding) && engine.Decodes(http.Header{headerContentEncoding: {header.Value}})
 }
@@ -75,10 +95,10 @@ func (e Exchange) hasWholeResponse() bool {
 	return e.IsSavable() && !e.Interrupted && !e.Response.Truncated
 }
 
-func (m Message) keptHeaders(unsaved []string) []engine.HeaderEntry {
+func (m Message) keptHeaders(unsaved func(engine.HeaderEntry) bool) []engine.HeaderEntry {
 	kept := []engine.HeaderEntry{}
 	for _, header := range m.Headers {
-		if !isNamed(header, unsaved) && !isDecodedEncoding(header) {
+		if !unsaved(header) && !isDecodedEncoding(header) {
 			kept = append(kept, header)
 		}
 	}
@@ -88,7 +108,7 @@ func (m Message) keptHeaders(unsaved []string) []engine.HeaderEntry {
 func (m Message) withheld() []string {
 	var names []string
 	for _, header := range m.Headers {
-		if isNamed(header, credentialHeaders) && !slices.Contains(names, header.Key) {
+		if isSecretHeader(header) && !slices.Contains(names, header.Key) {
 			names = append(names, header.Key)
 		}
 	}
@@ -127,7 +147,7 @@ func (m Message) draftBody() (string, string, error) {
 	case m.BodyEncoding == engine.EncodingBase64:
 		body, err := encoded(attachment{ContentType: m.ContentType, Data: m.Body})
 		return body, engine.BodyBinary, err
-	case m.ContentType == formMediaType:
+	case m.ContentType == engine.ContentTypeForm:
 		body, err := encoded(formRows(m.Body))
 		return body, engine.BodyForm, err
 	case strings.Contains(m.ContentType, jsonMarker):
@@ -144,7 +164,7 @@ func (e Exchange) examples() (string, error) {
 		return "", nil
 	}
 	headers := []mock.Header{}
-	for _, header := range e.Response.keptHeaders(privateHeaders) {
+	for _, header := range e.Response.keptHeaders(isPrivateResponseHeader) {
 		headers = append(headers, mock.Header(header))
 	}
 	return encoded([]mock.Example{{
@@ -160,7 +180,7 @@ func (e Exchange) examples() (string, error) {
 }
 
 func (e Exchange) Draft() (Draft, error) {
-	headers, err := encoded(e.Request.keptHeaders(slices.Concat(credentialHeaders, derivedHeaders)))
+	headers, err := encoded(e.Request.keptHeaders(isUnsentHeader))
 	if err != nil {
 		return Draft{}, err
 	}
@@ -190,7 +210,7 @@ func (e Exchange) MockRule() (mock.Rule, bool) {
 		return mock.Rule{}, false
 	}
 	headers := []mock.Header{}
-	for _, header := range e.Response.keptHeaders(slices.Concat(privateHeaders, derivedHeaders, []string{"content-length", "date", "server", "transfer-encoding"})) {
+	for _, header := range e.Response.keptHeaders(isUnshownResponseHeader) {
 		headers = append(headers, mock.Header(header))
 	}
 	path := withoutQuery(e.Path)

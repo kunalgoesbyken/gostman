@@ -1,4 +1,5 @@
-import { CancelUpdate, CommandLine, DownloadUpdate, LatestRelease, ListBackups, OpenBackupsFolder, RestartToUpdate, RestoreBackup, SetAutoInstall, UpdateState } from '../../../wailsjs/go/main/App'
+import { ListBackups, OpenBackupsFolder, RestoreBackup } from '../../../wailsjs/go/appdata/Backups'
+import { CancelUpdate, CommandLine, DownloadUpdate, LatestRelease, RestartToUpdate, SetAutoInstall, UpdateState } from '../../../wailsjs/go/updates/Updates'
 import { EventsOn } from '../../../wailsjs/runtime/runtime'
 
 const UPDATE_STATE_EVENT = 'update:state'

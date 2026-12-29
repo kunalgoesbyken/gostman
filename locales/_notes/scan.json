@@ -9,6 +9,7 @@
   "scan.found": "Number of possible secrets in a warning banner.",
   "scan.foundShare": "{{example}} is a variable placeholder with double braces.",
   "scan.foundExport": "{{example}} is a variable placeholder with double braces.",
+  "scan.foundExportPlaceholders": "Shown when the export already replaces credentials with placeholders. {{example}} is a variable placeholder with double braces.",
   "scan.severity": "How likely a finding is a real secret.",
   "scan.kinds": "What a finding belongs to."
 }

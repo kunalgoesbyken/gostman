@@ -73,7 +73,7 @@
     "progressPassed": "{{count}} bestanden",
     "progressFailed": "{{count}} fehlgeschlagen",
     "progressSkipped": "{{count}} übersprungen",
-    "socketSkipped": "WebSocket-Anfragen sind nicht Teil eines Durchlaufs.",
+    "socketSkipped": "WebSocket- und MQTT-Anfragen sind nicht Teil eines Durchlaufs.",
     "coverageTitle": "OpenAPI-Abdeckung",
     "coverageOperations": "{{covered}} von {{total}} Operationen ({{percent}} %)",
     "coverageResponses": "{{covered}} von {{total}} dokumentierten Antworten ({{percent}} %)",

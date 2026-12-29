@@ -1,4 +1,5 @@
 import { firstValue, hasHeader, valuesOf } from "./headersParse"
+import { SECOND_MS } from "../lib/time"
 
 export const LEVEL_GOOD = "good"
 export const LEVEL_WARN = "warn"
@@ -189,7 +190,7 @@ function freshnessItems(headers, directives) {
     const date = firstValue(headers, "date")
     const issued = date === undefined ? null : httpDate(date)
     if (expiry === null) return [item(LEVEL_WARN, "Expires is not a valid date", `"${expires}" is not a date, so caches treat the response as already expired. 0 is the usual way to say that.`)]
-    const lifetime = issued === null ? "" : expiry > issued ? ` That is ${durationText(Math.floor((expiry - issued) / 1000))} after the Date header.` : " That is not after the Date header, so it is already stale."
+    const lifetime = issued === null ? "" : expiry > issued ? ` That is ${durationText(Math.floor((expiry - issued) / SECOND_MS))} after the Date header.` : " That is not after the Date header, so it is already stale."
     return [item(LEVEL_INFO, "Expires", `Fresh until ${isoSeconds(expiry)}.${lifetime}`)]
   }
   if (hasHeader(headers, "last-modified")) return [item(LEVEL_INFO, "No explicit freshness", "There is no max-age or Expires, so caches may guess a lifetime from Last-Modified (often a tenth of the time since the change).")]

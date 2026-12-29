@@ -2,37 +2,54 @@ package importer
 
 import (
 	"bytes"
+	_ "embed"
 	"errors"
 	"fmt"
 	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"unicode/utf8"
 
 	"github.com/kunalgoesbyken/gostman/datafile"
+	"github.com/kunalgoesbyken/gostman/jsonvalue"
 )
 
-const (
-	DefaultMaxBytes = 128 << 20
-	bytesPerItem    = 1 << 10
-	maxFiles        = 5000
-	maxFolderDepth  = 32
-	maxNameRunes    = 200
-	maxMethodLength = 16
-)
+const bytesPerItem = 1 << 10
+
+//go:embed limits.json
+var limitsJSON []byte
+
+type inputLimits struct {
+	MaxBytes             int64    `json:"maxBytes"`
+	MaxFiles             int      `json:"maxFiles"`
+	MaxFolderDepth       int      `json:"maxFolderDepth"`
+	MaxNameChars         int      `json:"maxNameChars"`
+	MaxMethodLength      int      `json:"maxMethodLength"`
+	MaxExamples          int      `json:"maxExamples"`
+	MaxExampleNameChars  int      `json:"maxExampleNameChars"`
+	FolderExtensions     []string `json:"folderExtensions"`
+	SingleFileExtensions []string `json:"singleFileExtensions"`
+}
 
 var (
+	limits = jsonvalue.Embedded[inputLimits](limitsJSON)
+
+	DefaultMaxBytes = limits.MaxBytes
+
 	errBinary = errors.New("the content is binary, not text")
 	errEmpty  = errors.New("the content is empty")
 
-	folderExtensions = map[string]bool{".bru": true, ".json": true, ".yml": true, ".yaml": true, ".xml": true, ".wsdl": true, ".xsd": true, ".har": true, httpExtension: true, restExtension: true, protoExtension: true, hurlExtension: true, ".raml": true, ".apib": true, shellExtension: true, curlExtension: true}
+	folderExtensions     = setOf(limits.FolderExtensions...)
+	importableExtensions = setOf(append(slices.Clone(limits.FolderExtensions), limits.SingleFileExtensions...)...)
 )
 
 type File struct {
-	Name string `json:"name"`
-	Text string `json:"text"`
+	Name     string `json:"name"`
+	Text     string `json:"text"`
+	FromLink bool   `json:"fromLink,omitempty"`
 }
 
 func DecodeText(data []byte) (string, error) {
@@ -74,6 +91,21 @@ func readFile(path string, limit int64) (File, error) {
 	return File{Name: filepath.Base(path), Text: text}, nil
 }
 
+func ReadStdin(reader io.Reader, limit int64) ([]File, error) {
+	data, err := readLimited(reader, limit)
+	if err != nil {
+		return nil, fmt.Errorf("standard input: %w", err)
+	}
+	text, err := DecodeText(data)
+	if err != nil {
+		return nil, fmt.Errorf("standard input: %w", err)
+	}
+	if text == "" {
+		return nil, errEmpty
+	}
+	return []File{{Name: "stdin", Text: text}}, nil
+}
+
 func ReadPath(path string, limit int64) ([]File, error) {
 	info, err := os.Stat(path)
 	if err != nil {
@@ -93,14 +125,14 @@ func readFolder(root string, limit int64) ([]File, error) {
 		if err != nil {
 			return err
 		}
-		if entry.IsDir() && path != root && (strings.HasPrefix(entry.Name(), ".") || entry.Name() == "node_modules") {
+		if entry.IsDir() && path != root && (strings.HasPrefix(entry.Name(), ".") && entry.Name() != v3ResourcesFolder || entry.Name() == "node_modules") {
 			return filepath.SkipDir
 		}
 		if !entry.Type().IsRegular() || !folderExtensions[strings.ToLower(filepath.Ext(path))] {
 			return nil
 		}
-		if len(files) >= maxFiles {
-			return fmt.Errorf("the folder has more than %d files", maxFiles)
+		if len(files) >= limits.MaxFiles {
+			return fmt.Errorf("the folder has more than %d files", limits.MaxFiles)
 		}
 		file, err := readFile(path, remaining)
 		if err != nil {
@@ -122,8 +154,8 @@ func checkSize(files []File, limit int64) error {
 	if len(files) == 0 {
 		return errEmpty
 	}
-	if len(files) > maxFiles {
-		return fmt.Errorf("there are more than %d files", maxFiles)
+	if len(files) > limits.MaxFiles {
+		return fmt.Errorf("there are more than %d files", limits.MaxFiles)
 	}
 	var total int64
 	for _, file := range files {

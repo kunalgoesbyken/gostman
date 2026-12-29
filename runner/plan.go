@@ -2,15 +2,20 @@ package runner
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/kunalgoesbyken/gostman/runner/sandbox"
 	"github.com/kunalgoesbyken/gostman/workspace"
 )
 
-const pathSeparator = "/"
+const (
+	pathSeparator  = "/"
+	maxListedNames = 10
+)
 
 type folderPath struct {
 	ID   string   `json:"id"`
@@ -199,6 +204,9 @@ func prepare(scripts *sandbox.Sandbox, stored Collection, options Options) (plan
 		planned.folderNames[candidate.ID] = candidate.joined()
 	}
 	lineageOf := stored.lineages()
+	for index := range planned.library {
+		planned.library[index].Lineage = lineageOf(planned.library[index].FolderID)
+	}
 	for _, request := range ordered {
 		request.Lineage = lineageOf(request.FolderID)
 		if options.selects(request, planned.folderNames[request.FolderID]) {
@@ -206,9 +214,27 @@ func prepare(scripts *sandbox.Sandbox, stored Collection, options Options) (plan
 		}
 	}
 	if filters := options.filters(); len(filters) > 0 && len(planned.requests) == 0 {
-		return plan{}, fmt.Errorf("no request matches: %s", strings.Join(filters, "; "))
+		return plan{}, noMatch(filters, "; ", ordered)
+	}
+	if unmatched := options.unmatchedNames(ordered, planned.folderNames); len(unmatched) > 0 {
+		return plan{}, noMatch(unmatched, ", ", ordered)
 	}
 	return planned, nil
+}
+
+func noMatch(wanted []string, separator string, requests []Request) error {
+	message := "no request matches: " + strings.Join(wanted, separator)
+	if len(requests) == 0 {
+		return errors.New(message + "; there are no requests here")
+	}
+	names := make([]string, 0, maxListedNames)
+	for _, request := range requests[:min(len(requests), maxListedNames)] {
+		names = append(names, strconv.Quote(request.Name))
+	}
+	if hidden := len(requests) - len(names); hidden > 0 {
+		return fmt.Errorf("%s; the requests here are %s and %d more", message, strings.Join(names, ", "), hidden)
+	}
+	return fmt.Errorf("%s; the requests here are %s", message, strings.Join(names, ", "))
 }
 
 func (o Options) filters() []string {
@@ -237,17 +263,28 @@ func (o Options) selectsTags(tags []string) bool {
 }
 
 func (o Options) selectsName(request Request, folder string) bool {
-	if len(o.Only) == 0 {
-		return true
-	}
+	return len(o.Only) == 0 || slices.ContainsFunc(o.Only, func(wanted string) bool {
+		return namesRequest(wanted, request, folder)
+	})
+}
+
+func namesRequest(wanted string, request Request, folder string) bool {
 	qualified := request.Name
 	if folder != "" {
 		qualified = folder + pathSeparator + request.Name
 	}
+	return wanted == request.ID || wanted == request.Name || wanted == qualified
+}
+
+func (o Options) unmatchedNames(requests []Request, folderNames map[string]string) []string {
+	var unmatched []string
 	for _, wanted := range o.Only {
-		if wanted == request.ID || wanted == request.Name || wanted == qualified {
-			return true
+		named := slices.ContainsFunc(requests, func(request Request) bool {
+			return namesRequest(wanted, request, folderNames[request.FolderID])
+		})
+		if !named && !slices.Contains(unmatched, wanted) {
+			unmatched = append(unmatched, wanted)
 		}
 	}
-	return false
+	return unmatched
 }

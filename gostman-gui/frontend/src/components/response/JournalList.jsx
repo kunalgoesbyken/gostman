@@ -1,7 +1,7 @@
 import { CallStatus } from "./CallStatus"
 import { MethodTag } from "../request/MethodTag"
 import { RowMenuButton, menuOpener } from "../sidebar/HistoryRowMenu"
-import { callLabel, durationText, requestNameOf, sizeText, statusText } from "../../lib/response/callDisplay"
+import { callLabel, customNameOf, durationText, sizeText, statusText } from "../../lib/response/callDisplay"
 import { timeOf } from "../../lib/response/callHistory"
 import { sourceText } from "../../lib/response/responseHistory"
 import { formatDate, formatTime } from "../../lib/i18n/format"
@@ -12,8 +12,22 @@ import { HIGHLIGHT, rowClass } from "../ui/interactive"
 
 const DAY_OPTIONS = { weekday: "short", day: "numeric", month: "short" }
 
+const ADDRESS_TAIL = 14
+
+function Address({ url }) {
+  const split = Math.max(url.length - ADDRESS_TAIL, 0)
+  return (
+    <span className="flex min-w-0">
+      <span className="sr-only">{url}</span>
+      <span aria-hidden="true" className="min-w-0 truncate">{url.slice(0, split)}</span>
+      <span aria-hidden="true" className="shrink-0 whitespace-pre">{url.slice(split)}</span>
+    </span>
+  )
+}
+
 function JournalRow({ row, isTabStop, isMenuOpen, onOpen, onDelete, onFocus, onOpenMenu, onCloseMenu }) {
   const { entry, call } = row
+  const name = customNameOf(entry)
   const target = { id: row.id, entry, callIndex: row.index }
   const openMenu = menuOpener(target, onOpenMenu)
   const removeOnKey = (event) => {
@@ -35,20 +49,21 @@ function JournalRow({ row, isTabStop, isMenuOpen, onOpen, onDelete, onFocus, onO
         onClick={() => onOpen(entry, call)}
         onFocus={() => onFocus(row.id)}
         onKeyDown={removeOnKey}
-        title={`${entry.url}\n${callLabel(call)}`}
+        title={`${name ? `${name}\n` : ""}${entry.url}\n${callLabel(call)}`}
         className="grid h-full min-w-0 flex-1 grid-cols-[4.75rem_minmax(0,1fr)] content-center items-baseline gap-x-2 gap-y-1 ps-3 text-start"
       >
         <span className="whitespace-nowrap font-mono text-2xs tabular-nums">{formatTime(new Date(timeOf(call)))}</span>
-        <span className="truncate">{requestNameOf(entry)}</span>
+        <Address url={entry.url} />
         <MethodTag compact method={entry.method} className="justify-self-start" />
         <span className="flex min-w-0 items-center gap-1.5 overflow-hidden whitespace-nowrap font-mono text-2xs tabular-nums">
           <CallStatus call={call} title={statusText(call)} className={call.statusCode > 0 ? "shrink-0" : "inline-block min-w-0 truncate"} />
           {call.durationMs !== null && <span className="shrink-0">{durationText(call.durationMs)}</span>}
           {call.size !== null && <span className="min-w-0 truncate">{sizeText(call.size)}</span>}
           {call.source && <span className="min-w-0 truncate font-sans">{sourceText(call.source)}</span>}
+          {name && <span className="min-w-0 truncate font-sans text-muted-foreground">{name}</span>}
         </span>
       </button>
-      <RowMenuButton name={requestNameOf(entry)} isOpen={isMenuOpen} onOpen={openMenu} onClose={onCloseMenu} />
+      <RowMenuButton name={entry.url} isOpen={isMenuOpen} onOpen={openMenu} onClose={onCloseMenu} />
     </li>
   )
 }

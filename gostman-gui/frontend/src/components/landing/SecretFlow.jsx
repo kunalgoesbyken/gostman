@@ -1,4 +1,4 @@
-import { createRef, forwardRef, useRef } from "react"
+import { forwardRef, useRef } from "react"
 import { BrandIcon } from "../ui/brandIcon"
 import { Logo } from "../ui/logo"
 import { cn } from "../../lib/utils"
@@ -31,12 +31,23 @@ const Circle = forwardRef(function Circle({ className, children }, ref) {
   )
 })
 
+function VaultStore({ brand, containerRef, gostmanRef }) {
+  const ref = useRef(null)
+  return (
+    <>
+      <Circle ref={ref} className="size-8 md:size-9">
+        <BrandIcon brand={brand} className="h-4 w-4" />
+      </Circle>
+      <AnimatedBeam containerRef={containerRef} fromRef={ref} toRef={gostmanRef} delay={0.6} className="text-primary" />
+    </>
+  )
+}
+
 function Diagram() {
   const containerRef = useRef(null)
   const fileRef = useRef(null)
   const gostmanRef = useRef(null)
   const apiRef = useRef(null)
-  const storeRefs = useRef(VAULT_BRANDS.map(() => createRef())).current
 
   return (
     <div
@@ -53,10 +64,8 @@ function Diagram() {
         </Circle>
         <div className="flex flex-col items-center gap-2">
           <div className="flex gap-1.5 md:gap-2">
-            {VAULT_BRANDS.map((brand, index) => (
-              <Circle key={brand} ref={storeRefs[index]} className="size-8 md:size-9">
-                <BrandIcon brand={brand} className="h-4 w-4" />
-              </Circle>
+            {VAULT_BRANDS.map((brand) => (
+              <VaultStore key={brand} brand={brand} containerRef={containerRef} gostmanRef={gostmanRef} />
             ))}
           </div>
           <span className="font-mono text-2xs text-muted-foreground">Keychain or vault</span>
@@ -64,9 +73,6 @@ function Diagram() {
       </div>
       <Card ref={apiRef} title="API" value="Bearer eyJh…" className="[grid-area:api]" />
       <AnimatedBeam containerRef={containerRef} fromRef={fileRef} toRef={gostmanRef} className="text-muted-foreground" />
-      {storeRefs.map((storeRef, index) => (
-        <AnimatedBeam key={VAULT_BRANDS[index]} containerRef={containerRef} fromRef={storeRef} toRef={gostmanRef} delay={0.6} className="text-primary" />
-      ))}
       <AnimatedBeam containerRef={containerRef} fromRef={gostmanRef} toRef={apiRef} delay={1.2} className="text-primary" />
     </div>
   )

@@ -6,6 +6,7 @@ import { EmptyState } from "../ui/emptyState"
 import { Notice } from "../ui/panel"
 import { SearchField } from "./SearchField"
 import { useDebouncedValue } from "../../hooks/useDebouncedValue"
+import { useStateFor } from "../../hooks/useStateFor"
 import { isNarrowViewport } from "../../lib/shell/layout"
 import { QUERY_DEBOUNCE_MS } from "../../lib/tree/globalSearchLimits"
 import { TIMED_OUT, closeSearchWorker, searchInWorker } from "../../lib/tree/globalSearchTask"
@@ -20,15 +21,11 @@ const WORKING = { status: "working" }
 function useSearchResults(query, sources) {
   const needsSearch = query.trim() !== ""
   const documents = useMemo(() => (needsSearch ? buildDocuments(sources) : []), [needsSearch, sources])
-  const [state, setState] = useState(IDLE)
+  const [state, setState] = useStateFor([documents, query], WORKING)
 
   useEffect(() => {
-    if (!needsSearch) {
-      setState(IDLE)
-      return undefined
-    }
+    if (!needsSearch) return undefined
     let isCurrent = true
-    setState(WORKING)
     const settle = (next) => isCurrent && next && setState(next)
     searchInWorker(documents, query).then(
       (outcome) => settle(outcome && { status: "done", ...outcome }),
@@ -37,9 +34,9 @@ function useSearchResults(query, sources) {
     return () => {
       isCurrent = false
     }
-  }, [needsSearch, documents, query])
+  }, [needsSearch, documents, query, setState])
 
-  return state
+  return needsSearch ? state : IDLE
 }
 
 function Snippet({ hit }) {
@@ -94,9 +91,14 @@ export function GlobalSearch({ requests, history, actions }) {
 
   useEffect(() => closeSearchWorker, [])
 
+  const [handledRequest, setHandledRequest] = useState(null)
+  if (request !== handledRequest) {
+    setHandledRequest(request)
+    if (request.nonce !== 0 && request.query) setQuery(request.query)
+  }
+
   useEffect(() => {
     if (request.nonce === 0) return
-    if (request.query) setQuery(request.query)
     requestAnimationFrame(() => inputWrap.current?.querySelector("input")?.focus())
   }, [request])
 

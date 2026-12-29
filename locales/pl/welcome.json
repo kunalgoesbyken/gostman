@@ -1,7 +1,7 @@
 {
   "welcome": {
     "title": "Witamy w Gostman",
-    "intro": "Konto nie jest potrzebne. Nic nie opuszcza tego urządzenia, dopóki nie zostanie wysłane żądanie.",
+    "intro": "Konto nie jest potrzebne. Twoje żądania i kolekcje zostają na tym urządzeniu, dopóki nie zostanie wysłane żądanie.",
     "dismiss": "Zamknij powitanie",
     "skip": "Pomiń",
     "commandTitle": "Pokaż powitanie",

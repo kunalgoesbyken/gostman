@@ -54,7 +54,7 @@
   },
   "flowEngine": {
     "noSteps": "此流程没有步骤。请添加一个再运行。",
-    "unknownKind": "“{{kind}}”不是步骤类型。请使用 request、set、if、forEach、delay 或 end。",
+    "unknownKind": "“{{kind}}”不是步骤类型。请使用 request、set、if、switch、forEach、repeat、parallel、flow、delay 或 end。",
     "noRequest": "请选择此步骤要发送的已保存请求。",
     "missingRequest": "没有与“{{reference}}”匹配的已保存请求。请重新选择。",
     "unknownTarget": "{{field}}“{{target}}”，但它不是此流程中的步骤。",
@@ -198,7 +198,6 @@
     "copyName": "{{name}} 副本",
     "remove": "删除",
     "deleteTitle": "删除流程",
-    "deleteMessage": "要删除流程“{{name}}”吗？此操作无法撤销。",
     "actions": "{{name}} 的操作",
     "saved": "已保存“{{name}}”。",
     "saveFailed": "无法保存流程",
@@ -546,6 +545,12 @@
   },
   "flowScript": {
     "skipped": "已被脚本跳过。",
-    "stopped": "未发送，因为脚本停止了运行。"
+    "stopped": "未发送，因为脚本停止了运行。",
+    "endlessJumps": "“{{name}}”中的脚本一直用“{{target}}”继续运行，因此运行已停止。已发送请求数：{{sent}}。计划请求数：{{planned}}。一次运行最多可以比计划多发送 {{limit}} 个请求。循环需要有结束的方式，例如重试次数上限。",
+    "notParallel": "脚本要求继续执行“{{target}}”，但请求是并行运行的，因此无法更改顺序。",
+    "unknown": "脚本要求继续执行“{{target}}”，但本次运行中没有同名的请求。",
+    "passedByJump": "未运行，因为“{{name}}”中的脚本用“{{target}}”继续了运行。",
+    "passedByStop": "未运行，因为“{{name}}”中的脚本停止了运行。",
+    "passedByEnd": "未运行，因为“{{name}}”中的脚本结束了迭代 {{iteration}}。"
   }
 }

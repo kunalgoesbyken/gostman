@@ -1,4 +1,4 @@
-import { Activity, ArrowDown, ArrowDownAZ, ArrowDownZA, ArrowUp, Bug, CheckSquare, ClipboardPaste, Copy, Eye, FileCheck, FileSearch, Folder, FolderInput, FolderPlus, Link2, ListChecks, MoreHorizontal, Palette, Pencil, Plus, RefreshCw, Scissors, Settings2, Share2, Tag, Trash2, Workflow, X } from "lucide-react"
+import { Activity, ArrowDown, ArrowDownAZ, ArrowDownZA, ArrowUp, Bug, CheckSquare, ClipboardPaste, Copy, Download, Eye, FileCheck, FileSearch, Folder, FolderInput, FolderPlus, Link2, ListChecks, MoreHorizontal, Palette, Pencil, Plus, RefreshCw, Scissors, Settings2, Share2, Tag, Trash2, Workflow, X } from "lucide-react"
 import { CONTRACT_TEXT } from "../request/checksText"
 import { DEPENDENCIES_TEXT } from "../dependencies/dependenciesText"
 import { DIALOG_TEXT } from "../shell/dialogText"
@@ -44,9 +44,14 @@ function arrangeItems(source, context) {
     { id: "copy", label: TREE_TEXT.copy, icon: Copy, shortcut: bindingLabel(TREE_CHORDS.copy), onSelect: () => actions.tree.copyItem(source) },
     ...(source.kind === ROW_REQUEST ? [{ id: "copy-link", label: LINK_TEXT.copyAsLink, icon: Link2, onSelect: () => actions.tree.copyLink(source) }] : []),
     { id: "paste", label: TREE_TEXT.paste, icon: ClipboardPaste, shortcut: bindingLabel(TREE_CHORDS.paste), disabled: !hasClipboard, onSelect: () => actions.tree.pasteItem(pasteRow) },
-    { id: "duplicate", label: TREE_TEXT.duplicate, icon: Copy, shortcut: bindingLabel(TREE_CHORDS.duplicate), onSelect: () => actions.tree.duplicateItem(source) },
   ]
 }
+
+const renameItem = (onSelect) => ({ id: "rename", label: DIALOG_TEXT.rename, icon: Pencil, onSelect })
+
+const duplicateItem = (source, actions) => ({ id: "duplicate", label: TREE_TEXT.duplicate, icon: Copy, shortcut: bindingLabel(TREE_CHORDS.duplicate), onSelect: () => actions.tree.duplicateItem(source) })
+
+const deleteItem = (onSelect) => ({ id: "delete", label: TREE_TEXT.delete, icon: Trash2, destructive: true, onSelect })
 
 function sortItems(containerId, actions) {
   return [
@@ -56,13 +61,15 @@ function sortItems(containerId, actions) {
 }
 
 function folderMenuItems(folder, context) {
-  const { actions, isLinked, isCollection, editLabels } = context
+  const { actions, isLinked, isCollection, canExport, editLabels } = context
   const source = { kind: ROW_FOLDER, id: folder.id }
   return [
     { id: "new-request", label: TREE_TEXT.newRequest, icon: Plus, onSelect: () => actions.newRequest(folder.id) },
+    renameItem(() => actions.renameFolder(folder)),
+    duplicateItem(source, actions),
     { id: "run", label: TREE_TEXT.runFolder, icon: ListChecks, onSelect: () => actions.openRunner(folder.id) },
-    { id: "monitor", label: MONITORS_TEXT.menuFolder, icon: Activity, onSelect: () => actions.monitors.open({ kind: "folder", id: folder.id }) },
     { id: "share", label: TREE_TEXT.shareFolder, icon: Share2, onSelect: () => actions.shareFolder(folder.id) },
+    ...(canExport ? [{ id: "export", label: TREE_TEXT.exportCollection, icon: Download, onSelect: () => actions.exportFolder(folder.id) }] : []),
     { id: "settings", label: isCollection ? FOLDER_SETTINGS_TEXT.collectionMenu : FOLDER_SETTINGS_TEXT.menuSettings, icon: Settings2, onSelect: () => actions.openFolderSettings(folder.id) },
     {
       id: "more",
@@ -70,16 +77,16 @@ function folderMenuItems(folder, context) {
       icon: MoreHorizontal,
       items: [
         { id: "new-subfolder", label: TREE_TEXT.newSubfolder, icon: FolderPlus, onSelect: () => actions.createFolder(folder.id) },
+        { id: "monitor", label: MONITORS_TEXT.menuFolder, icon: Activity, onSelect: () => actions.monitors.open({ kind: "folder", id: folder.id }) },
         { id: "dependencies", label: DEPENDENCIES_TEXT.menuFolder, icon: Workflow, onSelect: () => actions.openDependencyGraph(folder.id) },
         { id: "negative", label: TREE_TEXT.negativeFolder, icon: Bug, onSelect: () => actions.negative.open(folder.id) },
         ...(isLinked ? specMenuItems(folder, actions, context) : [{ id: "spec-link", label: CONTRACT_TEXT.link, icon: FileCheck, onSelect: () => actions.openapi.linkFolder(folder) }]),
         { id: "labels", label: TREE_TEXT.editLabels, icon: Palette, onSelect: () => editLabels(source) },
         ...sortItems(folder.id, actions),
         ...arrangeItems(source, { ...context, pasteRow: source }),
-        { id: "rename", label: DIALOG_TEXT.rename, icon: Pencil, onSelect: () => actions.renameFolder(folder) },
-        { id: "delete", label: TREE_TEXT.delete, icon: Trash2, destructive: true, onSelect: () => actions.deleteFolder(folder) },
       ],
     },
+    deleteItem(() => actions.deleteFolder(folder)),
   ]
 }
 
@@ -88,9 +95,10 @@ function linkMenuItems(request, context) {
   const source = { kind: ROW_REQUEST, id: request.id }
   return [
     { id: "open-source", label: LINK_TEXT.openSource, icon: Link2, onSelect: () => actions.openRequest(request) },
-    { id: "rename", label: DIALOG_TEXT.rename, icon: Pencil, onSelect: () => actions.renameRequest(request) },
+    renameItem(() => actions.renameRequest(request)),
     ...arrangeItems(source, { ...context, pasteRow: source }),
-    { id: "delete", label: TREE_TEXT.delete, icon: Trash2, destructive: true, onSelect: () => actions.deleteRequest(request) },
+    duplicateItem(source, actions),
+    deleteItem(() => actions.deleteRequest(request)),
   ]
 }
 
@@ -99,11 +107,12 @@ function requestMenuItems(request, context) {
   const { actions, editLabels } = context
   const source = { kind: ROW_REQUEST, id: request.id }
   return [
-    { id: "rename", label: DIALOG_TEXT.rename, icon: Pencil, onSelect: () => actions.renameRequest(request) },
+    renameItem(() => actions.renameRequest(request)),
     { id: "tags", label: TREE_TEXT.editTags, icon: Tag, onSelect: () => editLabels(source) },
     { id: "share", label: TREE_TEXT.shareRequest, icon: Share2, onSelect: () => actions.shareRequest(request.id) },
     ...arrangeItems(source, { ...context, pasteRow: source }),
-    { id: "delete", label: TREE_TEXT.delete, icon: Trash2, destructive: true, onSelect: () => actions.deleteRequest(request) },
+    duplicateItem(source, actions),
+    deleteItem(() => actions.deleteRequest(request)),
   ]
 }
 

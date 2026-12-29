@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/loopback"
 )
 
@@ -79,7 +80,7 @@ func isTimeout(err error) bool {
 
 func (r reply) problem() error {
 	switch {
-	case r.status >= 200 && r.status < 300:
+	case engine.IsSuccessStatus(r.status):
 		return nil
 	case r.status == http.StatusUnauthorized || r.status == http.StatusForbidden:
 		return fmt.Errorf("access denied (HTTP %d); check the credentials of the connection", r.status)

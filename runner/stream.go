@@ -8,15 +8,11 @@ import (
 	"github.com/kunalgoesbyken/gostman/engine"
 )
 
-const (
-	defaultStreamSeconds = 10
-	defaultStreamEvents  = 100
-	defaultEventType     = "message"
-)
+const defaultEventType = "message"
 
 func (o Options) streamSeconds() int {
 	if o.StreamTimeout <= 0 {
-		return defaultStreamSeconds
+		return limits.StreamSeconds
 	}
 	return int((o.StreamTimeout + time.Second - 1) / time.Second)
 }
@@ -29,7 +25,7 @@ func withStreamBudget(options engine.Options, seconds int) engine.Options {
 		options.StreamMaxSeconds = seconds
 	}
 	if options.StreamMaxEvents <= 0 {
-		options.StreamMaxEvents = defaultStreamEvents
+		options.StreamMaxEvents = limits.StreamEvents
 	}
 	return options
 }

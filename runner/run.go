@@ -40,6 +40,8 @@ type Transport struct {
 type Access struct {
 	SignIn      engine.Token
 	Files       engine.FileReader
+	OpenFile    engine.FileOpener
+	RawSockets  bool
 	AWSProfiles engine.AWSProfiles
 	Kerberos    engine.KerberosProvider
 	Permit      func(host string) bool
@@ -53,6 +55,7 @@ type Options struct {
 	Variables       map[string]string
 	Secrets         map[string]bool
 	Bail            bool
+	Retry           int
 	Delay           time.Duration
 	AllowProtected  bool
 	UpdateSnapshots bool
@@ -63,7 +66,7 @@ type Options struct {
 }
 
 func (o Options) Policy() engine.Policy {
-	policy := engine.Policy{Network: o.Network, ReadFile: o.Files, AWSProfiles: o.AWSProfiles, Kerberos: o.Kerberos, Permit: o.Permit, Chance: o.Chance, ProxyOverrides: true}
+	policy := engine.Policy{Network: o.Network, ReadFile: o.Files, OpenFile: o.OpenFile, RawSockets: o.RawSockets, AWSProfiles: o.AWSProfiles, Kerberos: o.Kerberos, Permit: o.Permit, Chance: o.Chance, ProxyOverrides: true}
 	if o.BoundWaits {
 		policy.NoTimeoutLimit = engine.DefaultTimeout
 		if o.Timeout > 0 {
@@ -94,7 +97,7 @@ func hasFailedCheck(tests []Check) bool {
 	return false
 }
 
-func describe(request Request, folder string, outcome exchange) Result {
+func (s *session) describe(request Request, folder string, outcome exchange) Result {
 	result := identify(request, folder)
 	result.flow = outcome.flow
 	if outcome.skipped != "" {
@@ -120,8 +123,15 @@ func describe(request Request, folder string, outcome exchange) Result {
 		result.Error = response.Body
 	}
 	result.Failed = result.Error != "" || response.Failed || hasFailedCheck(result.Tests)
+	result.Secret = s.markedAmong(result.Unresolved)
+	if result.Failed && response.Error == "" {
+		result.Response = s.excerptOf(request, response)
+	}
 	if response.Failed && response.Protocol == mcpclient.Protocol {
 		result.Failure = mcpclient.ToolErrorText(response.Body)
+	}
+	if response.Incomplete != nil {
+		result.Failure = response.Incomplete.Text
 	}
 	return result
 }
@@ -131,8 +141,8 @@ func (s *session) attempt(ctx context.Context, request Request, folder string, c
 	if err != nil {
 		outcome.stop(err.Error())
 	}
-	s.common.keep(request, outcome)
-	result := describe(request, folder, outcome)
+	s.keep(request, &outcome)
+	result := s.describe(request, folder, outcome)
 	result.ResolvedURL = s.shownURL(request, outcome.response.URL)
 	if captured && !result.IsSkipped() {
 		result.Exchange = capture(request, outcome.response)

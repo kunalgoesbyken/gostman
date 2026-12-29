@@ -1,9 +1,10 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { createStoredState } from '../storage/storage'
+import { DAY_MS } from '../time'
 
 const STORAGE_KEY = 'gostman.exportReminder'
 const LARGE_COLLECTION = 50
-const REMIND_AFTER_MS = 30 * 24 * 60 * 60 * 1000
+const REMIND_AFTER_MS = 30 * DAY_MS
 
 const timeOf = (value) => (Number.isFinite(value) ? value : 0)
 
@@ -21,10 +22,11 @@ export const dismissExportReminder = () => updateReminder({ dismissedAt: Date.no
 export function useExportReminder(isEnabled, requestCount) {
   const since = useExportReminderStore((state) => state.since)
   const dismissedAt = useExportReminderStore((state) => state.dismissedAt)
+  const [openedAt] = useState(Date.now)
 
   useEffect(() => {
     if (isEnabled && since === 0) updateReminder({ since: Date.now() })
   }, [isEnabled, since])
 
-  return isEnabled && since > 0 && requestCount >= LARGE_COLLECTION && Date.now() - Math.max(since, dismissedAt) >= REMIND_AFTER_MS
+  return isEnabled && since > 0 && requestCount >= LARGE_COLLECTION && openedAt - Math.max(since, dismissedAt) >= REMIND_AFTER_MS
 }

@@ -11,6 +11,7 @@ import (
 	"github.com/charmbracelet/bubbles/textinput"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
+	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/workspace"
 )
 
@@ -31,13 +32,13 @@ const (
 	noLimit          = 0
 )
 
-var httpMethods = []string{http.MethodGet, http.MethodPost, http.MethodPut, http.MethodPatch, http.MethodDelete, http.MethodHead, http.MethodOptions}
+var httpMethods = []string{http.MethodGet, http.MethodPost, http.MethodPut, http.MethodPatch, http.MethodDelete, http.MethodHead, http.MethodOptions, engine.MethodQuery}
 
 var errLinked = errors.New("this request is a link to another request: edit the original")
 
 type draft struct {
-	method  string
-	url     string
+	method  *string
+	url     *string
 	headers *string
 	body    *string
 }
@@ -47,6 +48,7 @@ type editor struct {
 	bodyType    string
 	methods     []string
 	method      int
+	methodBase  int
 	url         textinput.Model
 	headers     textarea.Model
 	body        textarea.Model
@@ -57,12 +59,16 @@ type editor struct {
 	bodyBase    string
 	bodyCRLF    bool
 	urlBase     string
-	urlOriginal string
 	skipped     string
 }
 
 func (d draft) apply(request workspace.Request) workspace.Request {
-	request.Method, request.URL = d.method, d.url
+	if d.method != nil {
+		request.Method = *d.method
+	}
+	if d.url != nil {
+		request.URL = *d.url
+	}
 	if d.headers != nil {
 		request.Headers = *d.headers
 	}
@@ -134,8 +140,9 @@ func newArea(text string) textarea.Model {
 func newEditor(stored workspace.Request, kind string) editor {
 	e := editor{id: stored.Id, bodyType: stored.BodyType, fields: []editField{fieldMethod, fieldURL}}
 	e.methods, e.method = methodChoices(stored.Method)
+	e.methodBase = e.method
 	e.url = newURLInput(stored.URL)
-	e.urlBase, e.urlOriginal = e.url.Value(), stored.URL
+	e.urlBase = e.url.Value()
 	e.headers, e.body = newArea(""), newArea("")
 	if kind != "" {
 		e.skipped = fmt.Sprintf("headers and body are not edited for %s requests, only method and URL", kind)
@@ -218,10 +225,21 @@ func (e editor) cycledByKey(name string) editor {
 	return e
 }
 
+func (e editor) modified() bool {
+	return e.method != e.methodBase || e.url.Value() != e.urlBase ||
+		(e.has(fieldHeaders) && e.headers.Value() != e.headersBase) ||
+		(e.has(fieldBody) && e.body.Value() != e.bodyBase)
+}
+
 func (e editor) draft() (draft, error) {
-	changes := draft{method: e.methods[e.method], url: e.urlOriginal}
+	var changes draft
+	if e.method != e.methodBase {
+		method := e.methods[e.method]
+		changes.method = &method
+	}
 	if e.url.Value() != e.urlBase {
-		changes.url = strings.TrimSpace(e.url.Value())
+		url := strings.TrimSpace(e.url.Value())
+		changes.url = &url
 	}
 	if e.has(fieldHeaders) && e.headers.Value() != e.headersBase {
 		encoded, err := encodeHeaderRows(carryMarks(parseHeaderEditor(e.headers.Value()), e.headerRows))

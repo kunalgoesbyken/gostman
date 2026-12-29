@@ -6,7 +6,7 @@ Every protocol uses the same request bar, variables, environments, auth and save
 
 ## REST and HTTP
 
-The protocol list in the request bar, left of the address, picks the protocol: HTTP, GraphQL, gRPC, WebSocket, Server-Sent Events, Socket.IO, MQTT, SOAP, MCP, SignalR, TCP or UDP. For HTTP, Server-Sent Events and SOAP the method list next to it offers GET, POST, PUT, DELETE, PATCH, HEAD and OPTIONS. A request that arrives with another method, for example from an import, keeps that method in the list.
+The protocol list in the request bar, left of the address, picks the protocol: HTTP, GraphQL, gRPC, WebSocket, Server-Sent Events, Socket.IO, MQTT, SOAP, MCP, SignalR, TCP or UDP. For HTTP, Server-Sent Events and SOAP the method list next to it offers GET, POST, PUT, DELETE, PATCH, HEAD, OPTIONS and QUERY. A request that arrives with another method, for example from an import, keeps that method in the list.
 
 - Type a URL in the bar, or paste a curl command into it to turn the command into a request.
 - Use `{{name}}` placeholders for variables from the active environment.
@@ -26,7 +26,7 @@ With the **JSON** body type, **JSON-RPC call** adds a JSON-RPC 2.0 call (`jsonrp
 
 ## GraphQL
 
-Choose GraphQL in the protocol list; the GraphQL tab opens. If a request keeps a GraphQL query under another method, its GraphQL tab stays visible with Send as GraphQL, and typing in the query also switches the method to GRAPHQL. The engine sends a POST request with a JSON body that holds `query` and, when you provide them, `variables`. If the query editor is empty, the engine falls back to the request body.
+Choose GraphQL in the protocol list; the GraphQL tab opens. If a request keeps a GraphQL query under another method, its GraphQL tab stays visible with Send as GraphQL, and typing in the query also switches the method to GRAPHQL. The engine sends a POST request with a JSON body that holds `query` and, when you provide them, `variables`. If the query editor is empty, the engine falls back to the request body. An empty editor shows a hint and a **Use example** button that fills in `{ __typename }`, which every GraphQL server answers.
 
 ![A GraphQL request named Countries by continent with a query, a Variables (JSON) section, the schema browser and a 200 OK response that shows the countries](../gostman-gui/frontend/src/assets/landing/graphql.webp)
 

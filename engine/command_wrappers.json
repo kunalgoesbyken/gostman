@@ -1,0 +1,8 @@
+{
+  "sudo": ["-u", "-g", "-h", "-p", "-C", "-D", "-R", "-T", "-U", "-r", "-t", "--user", "--group", "--host", "--prompt", "--chdir", "--chroot"],
+  "env": ["-u", "-C", "--unset", "--chdir"],
+  "time": ["-f", "-o", "--format", "--output"],
+  "command": [],
+  "exec": ["-a"],
+  "nohup": []
+}

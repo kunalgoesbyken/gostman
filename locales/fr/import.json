@@ -10,7 +10,6 @@
     "bruno": "Collection Bruno",
     "postman": "Fichier Postman",
     "openapi": "Spécification OpenAPI",
-    "gostman": "Export Gostman",
     "http": "Fichier .http",
     "hoppscotch": "Collection Hoppscotch",
     "thunder": "Collection Thunder Client",
@@ -23,7 +22,6 @@
     "chooseFiles": "Choisir des fichiers",
     "importButton": "Importer",
     "chooseFolder": "Choisir un dossier",
-    "dropHint": "Déposez ici des fichiers, un dossier ou un .zip, ou collez du contenu ci-dessous. Insomnia, HAR, WSDL, Bruno, Postman, OpenAPI et Swagger, fichiers .http (REST Client, JetBrains HTTP Client), exports Gostman et liens de partage.",
     "formatLabel": "Format",
     "pastePlaceholder": "Collez une collection, une spécification, une capture ou un lien de partage",
     "pasteLabel": "Contenu à importer",
@@ -47,7 +45,7 @@
     "includeSecrets": "Inclure les identifiants",
     "secretsNote": "Les mots de passe, les jetons et les en-têtes ou variables dont le nom évoque un secret sont remplacés par des espaces réservés {{placeholder}}.",
     "secretsWarning": "Les identifiants sont écrits en clair dans le fichier.",
-    "variableSecretsNote": "Les variables dont le nom évoque un mot de passe, un jeton ou une clé sont exportées sans leurs valeurs.",
+    "variableSecretsNote": "Les variables marquées comme secrètes, ou dont le nom et la valeur évoquent un identifiant tel qu’un mot de passe, un jeton ou une clé, sont exportées sans leur valeur.",
     "saveFile": "Enregistrer le fichier",
     "formatLabel": "Format d’export",
     "previewLabel": "Aperçu de l’export",
@@ -65,7 +63,6 @@
     "changedHeading": "Ce qui a changé pour {{tool}}",
     "formats": {
       "gostman": {
-        "label": "Gostman",
         "description": "Sauvegarde complète : requêtes, dossiers, tous les environnements, variables globales et variables de collection, sans valeurs secrètes"
       },
       "postman": {
@@ -122,7 +119,7 @@
     }
   },
   "transfer": {
-    "title": "Import et export",
+    "title": "Import, export et partage",
     "tabsLabel": "Importer ou exporter",
     "tabs": {
       "import": "Importer",
@@ -153,7 +150,8 @@
     "variable_other": "{{count}} variables de collection",
     "variable_many": "{{count}} de variables de collection",
     "holding": "{{collections}} contenant {{inside}}",
-    "settingsFor": "paramètres pour {{owners}}"
+    "settingsFor": "{{kinds}} sur {{owners}}",
+    "settings": "paramètres"
   },
   "importResult": {
     "quoted": "« {{name}} »",

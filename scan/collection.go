@@ -20,6 +20,9 @@ const (
 	grpcMessage             = "grpc message"
 	mcpArguments            = "mcp arguments"
 	socketMessages          = "saved messages"
+	socketAuth              = "socket.io auth"
+	proxyLabel              = "proxy url"
+	flowLabel               = "flow"
 )
 
 func Scan(collection workspace.Collection, options Options) Report {
@@ -27,6 +30,7 @@ func Scan(collection workspace.Collection, options Options) Report {
 	top := site{kind: KindCollection, path: collectionLabel}
 	s.settings(top, collection.Settings)
 	s.variables(top, variableLabel, collection.Variables)
+	s.flows(top, collection.Flows)
 	paths := folderPaths(collection.Folders)
 	for _, folder := range collection.Folders {
 		s.folder(paths[folder.Id], folder)
@@ -105,25 +109,19 @@ func requestSite(paths map[string]string, request workspace.Request) site {
 func (s *scanner) folder(path string, folder workspace.Folder) {
 	at := site{kind: KindFolder, path: path}
 	s.settings(at, folder.Settings)
-	s.variables(at, variableLabel, folder.Variables)
-	s.variables(at, collectionVariableLabel, folder.CollectionVariables)
+	scanFields(s, at, folder, folderFields, "")
 }
 
 func (s *scanner) request(at site, request workspace.Request) {
-	s.address(at, request.URL)
-	s.rows(at, "header", request.Headers)
-	s.rows(at, "query", request.QueryParams)
-	s.body(at, request.BodyType, request.Body)
-	s.examine(at, "graphql query", request.GraphqlQuery, nil)
-	s.structured(at, graphqlVariables, request.GraphqlVariables)
-	s.structured(at, grpcMessage, request.GrpcMessage)
-	s.structured(at, mcpArguments, request.McpArguments)
-	s.structured(at, socketMessages, request.SocketMessages)
-	s.variables(at, "request variable", request.Vars)
-	s.scripts(at, request.PreScript, request.PostScript)
+	scanFields(s, at, request, requestFields, request.BodyType)
 	s.auth(at, request.Auth)
-	if !s.options.SkipExamples {
-		s.examples(at, request.Examples)
+}
+
+func (s *scanner) flows(at site, flows []workspace.Flow) {
+	for _, flow := range flows {
+		if encoded, err := json.Marshal(flow); err == nil {
+			s.structured(at, labelled(flowLabel, nameOf(flow.Name)), string(encoded))
+		}
 	}
 }
 

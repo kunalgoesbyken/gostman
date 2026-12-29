@@ -35,7 +35,6 @@
     "cutOff": "Răspunsul a fost întrerupt deoarece a atins limita de lungime. Încercați din nou cu mai puțin conținut sau alegeți un model care scrie răspunsuri mai scurte.",
     "connected": "Conectat",
     "cancelled": "Anulat",
-    "tooLarge": "Textul are {{size}}; limita este {{limit}}. Lipiți o parte mai mică. Un document OpenAPI sau Swagger complet, de orice dimensiune, poate fi importat cu Importare date.",
     "searchLimited": "Colecția dvs. are {{total}} cereri. Doar primele {{sent}} sunt trimise, deci cererile de după ele nu pot fi găsite.",
     "tasks": {
       "request": {
@@ -167,9 +166,9 @@
     },
     "settings": {
       "offNote": "AI este dezactivat. Nu sunt afișate butoane, comenzi sau scurtături AI și nimic nu este trimis către un furnizor AI.",
-      "onNote": "AI este activat. Butoanele și comenzile AI sunt afișate, iar nimic nu este trimis până nu rulați o acțiune AI.",
+      "onNote": "AI este activat. Butoanele și comenzile AI sunt afișate, iar nimic nu este trimis până nu rulați o acțiune AI sau nu activați mai jos sugestiile de cod.",
       "needsSetup": "AI este activat. Înainte de a putea rula o acțiune AI, alegeți un model și salvați o cheie API, dacă furnizorul are nevoie de una.",
-      "previewNote": "Fiecare acțiune afișează o previzualizare a exact ceea ce va fi trimis înainte ca ceva să părăsească dispozitivul dvs., cu excepția cazului în care ați ales „Nu mai întreba” pentru acea acțiune.",
+      "previewNote": "Fiecare acțiune afișează o previzualizare a exact ceea ce va fi trimis înainte ca ceva să părăsească dispozitivul dvs., cu excepția cazului în care ați ales „Nu mai întreba” pentru acea acțiune. Sugestiile de cod din timpul scrierii sunt trimise fără previzualizare.",
       "consent": "Înțeleg că, atunci când rulez o acțiune AI, detaliile cererii sau ale răspunsului din previzualizare sunt trimise către {{host}}, iar facturarea se face între mine și furnizor.",
       "enable": "Activare funcții AI",
       "enableAfterConsent": "Activare funcții AI (bifați mai întâi rândul de mai sus)",

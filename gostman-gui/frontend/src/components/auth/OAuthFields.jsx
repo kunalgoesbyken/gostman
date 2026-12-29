@@ -7,6 +7,8 @@ import { Checkbox } from "../ui/checkbox"
 import { FIELD_COLUMNS, Field } from "../ui/field"
 import { Select } from "../ui/select"
 import { SecretInput, TextInput } from "./AuthInputs"
+import { TableEditor } from "../request/KeyValueEditor"
+import { SectionLabel } from "../ui/panel"
 import { openExternal } from "../../lib/about"
 import { formatDateTime } from "../../lib/i18n/format"
 import { isWebAddress } from "../../lib/webAddress"
@@ -23,6 +25,7 @@ import {
   sentToken,
 } from "../../lib/auth/oauth"
 import { OAUTH_TEXT as TEXT } from "../../lib/auth/oauthText"
+import { defaultPlacement, hasAudience, paramPlacements, readParams, withAudience, writeParams } from "../../lib/auth/oauthParams"
 import { cn } from "../../lib/utils"
 import { findActiveEnvironment, useAppStore } from "../../store/appStore"
 import { TEXT_LINK } from "../ui/interactive"
@@ -124,6 +127,28 @@ function IssuerField({ config, tokenRequest, onChange, onDiscover }) {
   )
 }
 
+function ExtraParams({ config, onChange }) {
+  const placements = { options: paramPlacements(), fallback: defaultPlacement(config.grant), label: TEXT.params.sendIn }
+  return (
+    <div className="flex flex-col gap-2">
+      <SectionLabel>{TEXT.params.title}</SectionLabel>
+      <TableEditor
+        rows={readParams(config)}
+        placements={placements}
+        keyLabel={TEXT.params.name}
+        valueLabel={TEXT.params.value}
+        onChange={(rows) => onChange(writeParams(rows))}
+      />
+      <p className="text-2xs text-muted-foreground">{TEXT.params.hint}</p>
+      {!hasAudience(config) && (
+        <Button variant="outline" size="sm" className="self-start" onClick={() => onChange(withAudience(config))}>
+          {TEXT.params.addAudience}
+        </Button>
+      )}
+    </div>
+  )
+}
+
 export function OAuthFields({ auth, onFieldChange, tokenRequest, actions }) {
   const config = auth.oauth2
   const environmentId = useAppStore((state) => findActiveEnvironment(state)?.id || "")
@@ -192,6 +217,9 @@ export function OAuthFields({ auth, onFieldChange, tokenRequest, actions }) {
       <Field label={TEXT.fields.scope}>
         <TextInput value={config.scope} onChange={onConfigChange("scope")} placeholder={TEXT.fields.scopePlaceholder} />
       </Field>
+      <Field label={TEXT.fields.resource}>
+        <TextInput value={config.resource} onChange={onConfigChange("resource")} placeholder={TEXT.fields.resourcePlaceholder} />
+      </Field>
       {usesExchange && (
         <Field label={TEXT.fields.credentialsIn}>
           <Select
@@ -208,6 +236,7 @@ export function OAuthFields({ auth, onFieldChange, tokenRequest, actions }) {
           {TEXT.fields.pkce}
         </Checkbox>
       )}
+      <ExtraParams config={config} onChange={onConfigChange("params")} />
       <Field label={TEXT.fields.headerPrefix}>
         <TextInput value={config.headerPrefix} onChange={onConfigChange("headerPrefix")} placeholder={TEXT.fields.headerPrefixPlaceholder} />
       </Field>

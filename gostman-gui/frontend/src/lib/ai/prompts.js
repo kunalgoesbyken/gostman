@@ -1,4 +1,5 @@
 import { activeLanguage } from '../i18n/core'
+import { HTTP_VERBS } from '../request/httpMethods'
 
 const FENCE_CLOSE = '</data'
 const FENCE_ESCAPED = '<\\/data'
@@ -20,7 +21,7 @@ export const replyLanguageRule = () => `Write the text you author, such as names
 
 export const prompt = (task, ...blocks) => ({ system: SYSTEM_RULES, user: [task, ...blocks].join('\n\n') })
 
-const REQUEST_SHAPE = '{"name": string, "method": "GET"|"POST"|"PUT"|"PATCH"|"DELETE"|"HEAD"|"OPTIONS", "url": string, "headers": [{"key": string, "value": string}], "bodyType": "none"|"json"|"text"|"xml", "body": string, "description": string}'
+const REQUEST_SHAPE = `{"name": string, "method": ${HTTP_VERBS.map((method) => `"${method}"`).join('|')}, "url": string, "headers": [{"key": string, "value": string}], "bodyType": "none"|"json"|"text"|"xml", "body": string, "description": string}`
 const ASSERTION_SHAPE = '{"expression": string, "operator": string, "value": string}'
 
 export const SHAPES = {
