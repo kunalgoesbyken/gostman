@@ -14,6 +14,8 @@
   },
   "preview": {
     "blocked": "Imagens, estilos e fontes de outros endereços são bloqueados, então esta página não pode revelar seu endereço IP nem acessar dispositivos da sua rede.",
+    "loaded": "As imagens de endereços https são carregadas para esta resposta. Estilos, fontes, áudio, vídeo, scripts e formulários continuam bloqueados.",
+    "load": "Carregar imagens externas",
     "block": "Bloquear novamente"
   },
   "errorTitles": {

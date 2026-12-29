@@ -187,7 +187,7 @@ async function buildGuideRenderer(bundle) {
     assetNames: 'assets/[name]-[hash]',
     loader: { '.jpg': 'file', '.png': 'file', '.webp': 'file', '.svg': 'file', '.mp4': 'file' },
     plugins: [bundledImageUrls(bundle)],
-    define: { 'process.env.NODE_ENV': '"production"', ...siteDefine },
+    define: { 'process.env.NODE_ENV': '"production"', ...(await webDefine()) },
     logLevel: 'silent',
   })
 
@@ -352,6 +352,11 @@ async function fetchGitHubStars() {
 
 export const siteDefine = { __SITE_URL__: JSON.stringify(siteUrl), __APP_VERSION__: JSON.stringify(appVersion) }
 
-export const webDefine = async () => ({ ...siteDefine, __GITHUB_STARS__: JSON.stringify(await fetchGitHubStars()) })
+let githubStars = null
+
+export async function webDefine() {
+  githubStars ??= fetchGitHubStars()
+  return { ...siteDefine, __GITHUB_STARS__: JSON.stringify(await githubStars) }
+}
 
 export const workerOptions = { rollupOptions: { output: { entryFileNames: 'assets/[name].[hash].js' } } }

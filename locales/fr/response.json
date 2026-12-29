@@ -14,6 +14,8 @@
   },
   "preview": {
     "blocked": "Les images, styles et polices provenant d’autres adresses sont bloqués : cette page ne peut donc pas révéler votre adresse IP ni atteindre des appareils de votre réseau.",
+    "loaded": "Les images provenant d’adresses https sont chargées pour cette réponse. Les styles, polices, sons, vidéos, scripts et formulaires restent bloqués.",
+    "load": "Charger les images externes",
     "block": "Bloquer de nouveau"
   },
   "errorTitles": {

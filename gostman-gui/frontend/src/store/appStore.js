@@ -18,6 +18,7 @@ import { AUTH_OAUTH2, normalizeRequest } from '../lib/request/request'
 import { isSameSignIn } from '../lib/auth/oauth'
 import { knownSecretPaths, untouchedPaths, withoutAuthSecrets } from '../lib/auth/authSecrets'
 import { openableRequest } from '../lib/request/links'
+import { VIEW_COLLECTIONS } from '../lib/tree/sidebarViews'
 import { LINK_TEXT } from '../lib/tree/treeText'
 import { callsOf, compactCall, keptWithin, newestFirst, recordCall } from '../lib/response/callHistory'
 import { entryBytes, historyBytes, withinKeptBytes } from '../lib/response/historyBudget'
@@ -57,6 +58,8 @@ const persistenceFailureMessage = (error) => (isStorageFull(error) ? DATA_TEXT.t
 
 
 const MAX_CLOSED_TABS = 10
+
+const sidebarViewChange = (view) => ({ sidebarViewRequest: { view, nonce: Date.now() }, isSidebarOpen: true })
 
 function initialSeenVersion() {
   const stored = readSeenVersion()
@@ -567,7 +570,7 @@ export const useAppStore = create(
           rememberSteps(updated)
           set({ onboardingSteps: updated })
         },
-        requestSidebarView: (view) => set({ sidebarViewRequest: { view, nonce: Date.now() }, isSidebarOpen: true }),
+        requestSidebarView: (view) => set(sidebarViewChange(view)),
         adoptWorkspaceStatus: (status) => set({ workspaceStatus: status }),
         leaveWorkspace: (path) => {
           forgetLastResponses()
@@ -666,7 +669,7 @@ export const useAppStore = create(
           const ancestors = new Set()
           for (let id = state.requests.find((request) => request.id === requestId)?.folderId; parents.has(id) && !ancestors.has(id); id = parents.get(id)) ancestors.add(id)
           return {
-            isSidebarOpen: true,
+            ...sidebarViewChange(VIEW_COLLECTIONS),
             folders: state.folders.map((folder) => (ancestors.has(folder.id) && !folder.isOpen ? { ...folder, isOpen: true } : folder)),
             revealTarget: { requestId },
           }

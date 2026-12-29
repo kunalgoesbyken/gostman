@@ -130,6 +130,7 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - Copy buttons in the API tools, the message log, theme sharing, tab menu and docs pages use the same clipboard fallback and report a failure.
 - A crash caught by an error screen is now written to the console with the component trace.
 - The desktop build no longer waits for a GitHub request to read the star count.
+- Reveal in tree opens the Collections view first, so it also works from Tabs, Search or History.
 
 ### Changed
 
