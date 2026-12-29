@@ -192,8 +192,7 @@ function SettingsForm({ draft, onChange, onPick }) {
 function CollectionCertificate({ certificate, onSave }) {
   const [passphrase, setPassphrase] = useState("")
   const save = async (value) => {
-    await onSave(certificate.host, certificate.certFile, value)
-    setPassphrase("")
+    if (await onSave(certificate.host, certificate.certFile, value)) setPassphrase("")
   }
 
   return (
@@ -231,11 +230,14 @@ function CollectionSection({ actions, network }) {
   const { status, failure, setFailure, reload } = network
   if (!hasCollectionNetwork(status) && !failure) return null
   const savePassphrase = async (host, certFile, passphrase) => {
+    setFailure("")
     try {
       await actions.saveCollectionPassphrase(host, certFile, passphrase)
       await reload()
+      return true
     } catch (error) {
       setFailure(messageOf(error))
+      return false
     }
   }
   const state = status ? collectionState(status) : { text: "", className: "" }

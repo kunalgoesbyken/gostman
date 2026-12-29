@@ -14,7 +14,7 @@ import { showWindow } from '../shell/windowLayers'
 import { isAnotherWorkspace } from '../storage/workspacePath'
 import { onLeaveWorkspace } from '../storage/leaveWorkspace'
 import { messageOf } from '../response/responseError'
-import { STATUS_MAX } from '../request/httpStatus'
+import { createNewestRequest } from '../newestRequest'
 import { wholeNumber } from '../wholeNumber'
 
 export const ROUTE_SERVED = 'served'
@@ -43,8 +43,8 @@ export const OP_EXISTS = 'exists'
 
 const DEFAULT_PORT = MOCK_DEFAULTS.port
 const HIGHEST_PORT = 65535
-const HIGHEST_DELAY_MS = MOCK_DEFAULTS.highestDelayMs
-const HIGHEST_PERCENT = MOCK_DEFAULTS.highestPercent
+export const HIGHEST_DELAY_MS = MOCK_DEFAULTS.highestDelayMs
+export const HIGHEST_PERCENT = MOCK_DEFAULTS.highestPercent
 export const LOG_LIMIT = MOCK_DEFAULTS.logCapacity
 const REFRESH_DELAY_MS = 250
 export const SAVE_DELAY_MS = 400
@@ -128,12 +128,6 @@ const app = () => useAppStore.getState()
 
 export const toPort = (text) => wholeNumber(text, 0, HIGHEST_PORT)
 
-export const toDelayMs = (text) => wholeNumber(text, 0, HIGHEST_DELAY_MS)
-
-export const toPercent = (text) => wholeNumber(text, 0, HIGHEST_PERCENT)
-
-export const toStatus = (text) => wholeNumber(text, 0, STATUS_MAX)
-
 export const headersToText = (headers) => headers.map(({ key, value }) => `${key}${HEADER_SEPARATOR} ${value}`).join('\n')
 
 export const textToHeaders = (text) => text.split('\n').flatMap((line) => {
@@ -182,7 +176,7 @@ const replaceAt = (items, id, change) => items.map((item) => (item.id === id ? {
 
 export function createMockActions(backend) {
   const server = backend.mock
-  let revision = 0
+  const beginRefresh = createNewestRequest()
   let refreshTimer = null
   let saveTimer = null
   let stopWatching = null
@@ -215,13 +209,12 @@ export function createMockActions(backend) {
   }
 
   async function refresh() {
-    revision += 1
-    const current = revision
+    const isNewest = beginRefresh()
     try {
       const routes = await planRoutes()
-      if (current === revision) patch({ routes, failure: '' })
+      if (isNewest()) patch({ routes, failure: '' })
     } catch (error) {
-      if (current === revision) patch({ failure: messageOf(error) })
+      if (isNewest()) patch({ failure: messageOf(error) })
     }
   }
 
@@ -338,7 +331,7 @@ export function createMockActions(backend) {
   }
 
   async function start() {
-    revision += 1
+    beginRefresh()
     patch({ isStarting: true, failure: '' })
     try {
       const state = await server.start(sourcesInScope(), scopeVariables(app()), mock().config)

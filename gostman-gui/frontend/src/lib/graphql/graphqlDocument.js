@@ -1,5 +1,6 @@
-import { Kind, parse, print, visit } from 'graphql'
+import { Kind, Source, TokenKind, getLocation, parse, print, visit } from 'graphql'
 import { isPlainObject } from '../dataUtils'
+import { maskPlaceholders } from '../variables/placeholderMask'
 import {
   defaultSubfield, fieldsOf, isComposite, mustBeProvided, typeNode, typeOf, variableSkeleton,
 } from './graphqlModel'
@@ -22,12 +23,32 @@ const selectionSetOf = (selections) => ({ kind: Kind.SELECTION_SET, selections }
 const capitalized = (text) => text.charAt(0).toUpperCase() + text.slice(1)
 
 export function parseQuery(text) {
-  if (text.trim() === '') return { document: { kind: Kind.DOCUMENT, definitions: [] } }
+  const { masked, restore, originalOffset } = maskPlaceholders(text)
+  if (masked.trim() === '') return { document: { kind: Kind.DOCUMENT, definitions: [] }, restore }
   try {
-    return { document: parse(text, { noLocation: true }) }
+    return { document: parse(masked, { noLocation: true }), restore }
   } catch (error) {
-    return { error }
+    const locations = error.positions?.map((position) => getLocation(new Source(text), originalOffset(position)))
+    return { error: Object.assign(error, { message: restore(error.message), locations }), restore }
   }
+}
+
+export function prettifyQuery(text) {
+  const parsed = parseQuery(text)
+  if (parsed.error) throw parsed.error
+  return parsed.restore(printDocument(parsed.document))
+}
+
+export function hasComments(text) {
+  try {
+    const { loc } = parse(maskPlaceholders(text).masked)
+    for (let token = loc.startToken; token; token = token.next) {
+      if (token.kind === TokenKind.COMMENT) return true
+    }
+  } catch {
+    return false
+  }
+  return false
 }
 
 export const firstOperation = (document) => document.definitions.find((definition) => definition.kind === Kind.OPERATION_DEFINITION)
@@ -214,7 +235,7 @@ function settle(context, operation) {
   const finished = { ...operation, variableDefinitions: [...kept, ...context.added.map((added) => added.definition)] }
   const set = Object.fromEntries(context.added.map((added) => [added.name, added.value]))
   return {
-    query: printDocument(withOperation(context.document, finished, context.existing)),
+    query: context.restore(printDocument(withOperation(context.document, finished, context.existing))),
     variables: patchVariables(context.variables, set, orphans),
   }
 }
@@ -229,6 +250,7 @@ function edit(state, index, root, change) {
     index,
     existing,
     document: parsed.document,
+    restore: parsed.restore,
     variables: state.variables,
     rootType: index.types.get(index.roots[root]),
     before: usedVariables(operation),

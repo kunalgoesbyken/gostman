@@ -189,7 +189,7 @@ function HeadersMode({ text, onText, onParseCookies }) {
       <div className="grid gap-4 lg:grid-cols-2">
         <ToolPanel title="Paste headers" actions={<CopyButton text={text} label="Copy" />}>
           <label className="sr-only" htmlFor="header-input">HTTP headers</label>
-          <textarea id="header-input" value={text} onChange={(event) => edit(event.target.value)} rows={14} spellCheck={false} className={TOOL_TEXTAREA} placeholder={"HTTP/1.1 200 OK\nContent-Type: application/json\nCache-Control: max-age=60"} />
+          <textarea id="header-input" value={text} readOnly={checkState.busy} onChange={(event) => edit(event.target.value)} rows={14} spellCheck={false} className={TOOL_TEXTAREA} placeholder={"HTTP/1.1 200 OK\nContent-Type: application/json\nCache-Control: max-age=60"} />
           <ErrorNote message={parsed.error} />
           <WarningList warnings={parsed.warnings} />
           <Note>Works with curl -i or -I output, DevTools name: value lines, and a request or status line first. Pasted headers are read in your browser and are not uploaded.</Note>

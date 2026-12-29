@@ -31,7 +31,7 @@ export function replacePlaceholders(text, replacement) {
   const parts = []
   let last = 0
   for (const { whole, inner, start, end } of placeholdersIn(text)) {
-    parts.push(text.slice(last, start), replacement(whole, inner))
+    parts.push(text.slice(last, start), replacement(whole, inner, start))
     last = end
   }
   return last === 0 ? text : parts.join('') + text.slice(last)

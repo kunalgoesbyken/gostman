@@ -6,7 +6,7 @@ import { Button } from "../ui/button"
 import { MODELESS_WINDOWS } from "../../lib/shell/dialogWindows"
 import { Dialog } from "../ui/dialog"
 import { ToolDialogHeader } from "../tools/ToolDialogHeader"
-import { Input } from "../ui/input"
+import { NumberField } from "../ui/numberField"
 import { Notice, Toolbar } from "../ui/panel"
 import { Select } from "../ui/select"
 import { Tabs, TabsContent, TabsList, TabsTrigger, TabCount } from "../ui/tabs"
@@ -67,13 +67,12 @@ function ServerControls({ mock, scopes, actions }) {
       </div>
       <label className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground" title={MOCK_TEXT.portTitle}>
         {MOCK_TEXT.port}
-        <Input
-          type="number"
+        <NumberField
           min={1}
-          value={config.settings.port || ""}
+          value={config.settings.port}
           disabled={isRunning}
-          onChange={(event) => actions.setSettings({ port: toPort(event.target.value) })}
-          className="w-20 font-mono"
+          onCommit={(port) => actions.setSettings({ port: toPort(port) })}
+          className="w-20"
         />
       </label>
       <div className="ms-auto">

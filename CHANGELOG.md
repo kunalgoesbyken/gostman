@@ -140,6 +140,18 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - Variable values with a byte order mark or a lone surrogate preview the same way they send, and the too-large message states the real size limit.
 - A question written with a space, such as {{? name}}, uses the answer you type.
 - Text with very many opening braces no longer slows down the editor.
+- Commit messages, branch names, stash names, remote addresses and certificate passphrases stay in their field when the action fails.
+- Negative tests ask you to confirm the hosts again when the active environment changed before the run starts.
+- Open in Gostman in the curl converter no longer opens the previous command after the new one failed to parse.
+- The header checker no longer lets you type into the box while a URL check is running.
+- GraphQL Prettify works on queries with unquoted variable placeholders, keeps the placeholders and points at the right place when the query has a mistake. Prettify and the query builder ask before they remove comments.
+- The gRPC method list, proto files and Reload stay locked while a stream is open, and the live stream controls stay visible.
+- The list of secret connections no longer shows an older answer after a newer one.
+- The capture window saves, compares and exports only the exchanges you can see.
+- Number fields keep what you type until you leave the field, and a number above the limit becomes the limit.
+- The AI change preview marks duplicated and reordered lines.
+- The git panel always shows the file or version you clicked last, even when an earlier one loads more slowly, and the history of one file stays filtered after a refresh.
+- When one list in a response cannot be shown as a table, you can still switch to another list.
 
 ### Changed
 

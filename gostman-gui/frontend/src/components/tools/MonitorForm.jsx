@@ -3,6 +3,7 @@ import { Button } from "../ui/button"
 import { Checkbox } from "../ui/checkbox"
 import { Field } from "../ui/field"
 import { Input } from "../ui/input"
+import { NumberField } from "../ui/numberField"
 import { Select } from "../ui/select"
 import { PanelBody } from "../ui/panel"
 import { ROOT_ID, buildCollectionTree, listFolders } from "../../lib/tree/collectionTree"
@@ -130,15 +131,14 @@ export function MonitorForm({ draft: initial, hasWebhooks, onSave, onCancel }) {
               </Select>
             </div>
             {isCustom && (
-              <Input
-                type="number"
+              <NumberField
                 min={MIN_INTERVAL_MINUTES}
                 max={MAX_INTERVAL_MINUTES}
-                className="w-28 font-mono"
+                className="w-28"
                 aria-label={TEXT.form.customMinutes}
                 placeholder={TEXT.form.customMinutes}
-                value={draft.intervalMinutes || ""}
-                onChange={(event) => change({ intervalMinutes: Math.trunc(Number(event.target.value)) })}
+                value={draft.intervalMinutes}
+                onCommit={(intervalMinutes) => change({ intervalMinutes })}
               />
             )}
           </div>

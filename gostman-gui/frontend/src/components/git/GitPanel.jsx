@@ -95,8 +95,7 @@ function CommitBox({ stagedCount, hasChanges, hasConflicts, isMerging, isDisable
   const commitAll = stagedCount === 0
   const canCommit = !isDisabled && !hasConflicts && (hasChanges || isMerging) && message.trim() !== ""
   const commit = async () => {
-    await onCommit(message, commitAll)
-    setMessage("")
+    if (await onCommit(message, commitAll)) setMessage("")
   }
   return (
     <div className="shrink-0 space-y-2 border-t border-border p-3">

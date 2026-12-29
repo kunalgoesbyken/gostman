@@ -165,14 +165,19 @@ function CopyRowsButton({ source, listIndex, shown }) {
   return <IconButton label={copied ? TEXT.copied : TEXT.copyRows} icon={copied ? Check : FileSpreadsheet} onClick={copy} />
 }
 
+function ListSelect({ lists, listIndex, onListChange }) {
+  if (lists.length < 2) return null
+  return (
+    <Select aria-label={TEXT.list} value={String(listIndex)} onChange={(event) => onListChange(Number(event.target.value))} className="w-auto max-w-full min-w-32">
+      {lists.map((list, index) => <option key={index} value={index}>{TEXT.listChoice({ path: pathLabel(list), count: list.count, rows: formatNumber(list.count) })}</option>)}
+    </Select>
+  )
+}
+
 function Controls({ lists, listIndex, onListChange, query, onQueryChange, shown, total, source }) {
   return (
     <Toolbar className="h-auto min-h-10 flex-wrap gap-y-1 py-1.5">
-      {lists.length > 1 && (
-        <Select aria-label={TEXT.list} value={String(listIndex)} onChange={(event) => onListChange(Number(event.target.value))} className="w-auto max-w-full min-w-32">
-          {lists.map((list, index) => <option key={index} value={index}>{TEXT.listChoice({ path: pathLabel(list), count: list.count, rows: formatNumber(list.count) })}</option>)}
-        </Select>
-      )}
+      <ListSelect lists={lists} listIndex={listIndex} onListChange={onListChange} />
       <div className="relative flex min-w-32 flex-1 items-center">
         <Filter aria-hidden="true" className="pointer-events-none absolute start-2 h-3.5 w-3.5 text-muted-foreground" />
         <Input
@@ -299,7 +304,8 @@ export const JsonTable = memo(function JsonTable({ response, table }) {
 
   const openRequest = useMemo(() => ({ inputs: [source, index], load: () => source.open(index) }), [source, index])
   const loaded = useSettled(openRequest, lists.length > 0)
-  const model = loaded.inputs?.[0] === source && loaded.inputs[1] === index ? loaded.value : null
+  const isLoaded = loaded.inputs?.[0] === source && loaded.inputs[1] === index
+  const model = isLoaded ? loaded.value : null
   const isFiltering = query !== '' || sort !== null
   const orderRequest = useMemo(() => ({ inputs: [source, index, sort, debouncedQuery], load: () => source.order(index, sort, debouncedQuery) }), [source, index, sort, debouncedQuery])
   const ordering = useSettled(orderRequest, model !== null && isFiltering)
@@ -309,7 +315,14 @@ export const JsonTable = memo(function JsonTable({ response, table }) {
   const shown = { count: order ? order.length : model?.count ?? 0, sort: isCurrent ? ordering.inputs[2] : null, query: isCurrent ? ordering.inputs[3] : '' }
   const onSort = useCallback((column) => setSort((current) => nextSort(current, column)), [setSort])
 
-  if (loaded.error) return <Notice tone="warning" icon={Scissors}>{TEXT.failed(loaded.error)}</Notice>
+  if (isLoaded && loaded.error) {
+    return (
+      <>
+        {lists.length > 1 && <Toolbar><ListSelect lists={lists} listIndex={index} onListChange={setListIndex} /></Toolbar>}
+        <Notice tone="warning" icon={Scissors}>{TEXT.failed(loaded.error)}</Notice>
+      </>
+    )
+  }
   if (!model) return <SkeletonLines label={TEXT.reading} lines={6} />
 
   return (

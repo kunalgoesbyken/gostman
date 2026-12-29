@@ -1,9 +1,8 @@
 import { Field } from "../ui/field"
-import { Input } from "../ui/input"
+import { LabeledNumberField, NumberField } from "../ui/numberField"
 import { Select } from "../ui/select"
 import { CONDITIONS_CUSTOM, CONDITIONS_INHERIT, CONDITIONS_LIMITS, CONDITIONS_NONE, conditionsChoices, conditionsSummary, normalizeNetworkConditions, profileOf, withPreset } from "../../lib/conditions/conditions"
 import { CONDITIONS_TEXT as TEXT } from "../../lib/conditions/conditionsText"
-import { wholeNumber } from "../../lib/wholeNumber"
 
 const NUMBER_FIELDS = [
   { name: "latencyMs", limit: CONDITIONS_LIMITS.latencyMs, get label() { return TEXT.latency } },
@@ -12,7 +11,7 @@ const NUMBER_FIELDS = [
   { name: "dropRate", limit: CONDITIONS_LIMITS.dropRate, get label() { return TEXT.dropRate } },
 ]
 
-const RUN_FIELD_CLASS = "w-24 font-mono"
+const RUN_FIELD_CLASS = "w-24"
 
 export function ConditionsBar({ value, unsetLabel, label, disabled, onChange }) {
   const conditions = normalizeNetworkConditions(value)
@@ -31,20 +30,17 @@ export function ConditionsBar({ value, unsetLabel, label, disabled, onChange }) 
         </span>
       </label>
       {conditions.preset === CONDITIONS_CUSTOM && NUMBER_FIELDS.map(({ name, limit, label: fieldLabel }) => (
-        <label key={name} className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
-          {fieldLabel}
-          <Input
-            type="number"
-            min={0}
-            max={limit}
-            value={conditions[name] || ""}
-            placeholder="0"
-            disabled={disabled}
-            onChange={(event) => onChange(normalizeNetworkConditions({ ...conditions, [name]: wholeNumber(event.target.value) }))}
-            dir="ltr"
-            className={RUN_FIELD_CLASS}
-          />
-        </label>
+        <LabeledNumberField
+          key={name}
+          label={fieldLabel}
+          max={limit}
+          value={conditions[name]}
+          placeholder="0"
+          disabled={disabled}
+          onCommit={(next) => onChange(normalizeNetworkConditions({ ...conditions, [name]: next }))}
+          dir="ltr"
+          className={RUN_FIELD_CLASS}
+        />
       ))}
     </>
   )
@@ -67,15 +63,12 @@ export function ConditionsFields({ value, unsetLabel, label = TEXT.label, onChan
       </Field>
       {conditions.preset === CONDITIONS_CUSTOM && NUMBER_FIELDS.map(({ name, limit, label: fieldLabel }) => (
         <Field key={name} label={fieldLabel}>
-          <Input
-            type="number"
-            min={0}
+          <NumberField
             max={limit}
-            value={conditions[name] || ""}
+            value={conditions[name]}
             placeholder="0"
-            onChange={(event) => onChange(normalizeNetworkConditions({ ...conditions, [name]: wholeNumber(event.target.value) }))}
+            onCommit={(next) => onChange(normalizeNetworkConditions({ ...conditions, [name]: next }))}
             dir="ltr"
-            className="font-mono"
           />
         </Field>
       ))}
