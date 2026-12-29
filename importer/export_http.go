@@ -43,15 +43,18 @@ type exportedBody struct {
 func exportHTTP(collection workspace.Collection, options Options) []File {
 	tree := buildTree(collection)
 	shared := variableValues(collection.Variables)
+	render := func(variables map[string]string, requests []workspace.Request) string {
+		return httpFileText(variables, requests, options.IncludeSecrets)
+	}
 	var files []File
 	if requests := tree.requests[""]; len(requests) > 0 {
-		files = append(files, File{Name: httpRootStem + httpExtension, Text: httpFileText(shared, requests)})
+		files = append(files, File{Name: httpRootStem + httpExtension, Text: render(shared, requests)})
 	}
 	used := map[string]bool{httpRootStem: true}
-	files = append(files, folderFiles(tree, "", "", httpExtension, shared, used, 0, httpScope, httpFileText)...)
+	files = append(files, folderFiles(tree, "", "", httpExtension, shared, used, 0, httpScope, render)...)
 	files = append(files, httpEnvironmentFiles(collection.Environments, options.IncludeSecrets)...)
 	if len(files) == 0 {
-		return []File{{Name: httpRootStem + httpExtension, Text: httpFileText(shared, nil)}}
+		return []File{{Name: httpRootStem + httpExtension, Text: render(shared, nil)}}
 	}
 	return files
 }
@@ -83,10 +86,10 @@ func mergedValues(outer, inner map[string]string) map[string]string {
 	return merged
 }
 
-func httpFileText(variables map[string]string, requests []workspace.Request) string {
+func httpFileText(variables map[string]string, requests []workspace.Request, includeSecrets bool) string {
 	var out strings.Builder
 	for _, name := range jsonvalue.SortedKeys(variables) {
-		if line, ok := fileVariableLine(name, variables[name]); ok {
+		if line, ok := fileVariableLine(name, variables[name], includeSecrets); ok {
 			out.WriteString(line + "\n")
 		}
 	}
@@ -101,8 +104,8 @@ func httpFileText(variables map[string]string, requests []workspace.Request) str
 	return out.String()
 }
 
-func fileVariableLine(name, value string) (string, bool) {
-	if value == "" || redact.IsSensitiveName(name) || strings.ContainsAny(value, "\r\n") || !validVariableName(name) {
+func fileVariableLine(name, value string, includeSecrets bool) (string, bool) {
+	if value == "" || (!includeSecrets && redact.IsSensitiveName(name)) || strings.ContainsAny(value, "\r\n") || !validVariableName(name) {
 		return "", false
 	}
 	return directiveMark + name + " = " + mapPlaceholders(value, restClientPlaceholder), true
