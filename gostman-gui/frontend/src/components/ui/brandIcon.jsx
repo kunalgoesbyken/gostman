@@ -1,4 +1,4 @@
-import { Icon } from "@iconify/react/offline"
+import { SvgIcon } from "./svgIcon"
 import onePassword from "@iconify-icons/simple-icons/1password"
 import amazonWebServices from "@iconify-icons/simple-icons/amazonwebservices"
 import anthropic from "@iconify-icons/simple-icons/anthropic"
@@ -78,7 +78,7 @@ const ICON_SIZE = "h-3.5 w-3.5 shrink-0"
 
 export function BrandIcon({ brand, fallback: Fallback, className }) {
   const icon = lookup(BRAND_ICONS, brand)
-  if (icon) return <Icon icon={icon} aria-hidden="true" className={cn(ICON_SIZE, className)} />
+  if (icon) return <SvgIcon icon={icon} className={cn(ICON_SIZE, className)} />
   return Fallback ? <Fallback aria-hidden="true" className={cn(ICON_SIZE, className)} /> : null
 }
 

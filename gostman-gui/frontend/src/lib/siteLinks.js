@@ -25,6 +25,9 @@ export const FAZIER_BADGE_DARK_URL = "https://fazier.com/api/v1//public/badges/l
 export const CAPYLAUNCH_URL = "https://capylaunch.com/tools/gostman"
 export const CAPYLAUNCH_BADGE_DARK_URL = "https://capylaunch.com/badge.svg?site=8d7ec4d7-53d9-450b-81e5-accaa028d726&theme=dark"
 
+export const SOLAR_ICONS_URL = "https://www.figma.com/community/file/1166831539721848736"
+export const CC_BY_URL = "https://creativecommons.org/licenses/by/4.0/"
+
 export const DEFAULT_SITE_URL = "https://gostman.com"
 
 export const SITE_URL = typeof __SITE_URL__ === "string" ? __SITE_URL__ : DEFAULT_SITE_URL
