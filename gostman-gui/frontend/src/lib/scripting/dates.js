@@ -2,7 +2,7 @@ import { DAY_MS, HOUR_MS, MINUTE_MS, SECOND_MS, WEEK_MS } from '../time'
 
 const DEFAULT_PATTERN = 'YYYY-MM-DDTHH:mm:ss.SSS[Z]'
 
-const UNIT_MILLISECONDS = {
+export const UNIT_MILLISECONDS = {
   millisecond: 1,
   second: SECOND_MS,
   minute: MINUTE_MS,
@@ -29,8 +29,7 @@ function toDate(value) {
   return date
 }
 
-function format(value, pattern = DEFAULT_PATTERN) {
-  const date = toDate(value)
+export function formatWith(tokens, date, pattern) {
   let output = ''
   let index = 0
   while (index < pattern.length) {
@@ -41,12 +40,14 @@ function format(value, pattern = DEFAULT_PATTERN) {
       index = literalEnd + 1
       continue
     }
-    const token = TOKENS.find(([name]) => pattern.startsWith(name, index))
+    const token = tokens.find(([name]) => pattern.startsWith(name, index))
     output += token ? token[1](date) : pattern[index]
     index += token ? token[0].length : 1
   }
   return output
 }
+
+const format = (value, pattern = DEFAULT_PATTERN) => formatWith(TOKENS, toDate(value), pattern)
 
 function add(value, amount, unit = 'millisecond') {
   const name = String(unit)

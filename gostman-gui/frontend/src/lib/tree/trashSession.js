@@ -154,8 +154,6 @@ function keep(entries) {
 
 export const keepRequests = (requests) => keep(requests.map(requestEntry))
 
-export const keepFolder = async (folder) => (await keep([folderEntry(folder)]))[0]
-
 export const keepEnvironment = async (scope, environment, wasActive) => (
   (await keep([entryOf(KIND_ENVIRONMENT, withoutSecretValues([environment])[0], { scope, wasActive })]))[0]
 )

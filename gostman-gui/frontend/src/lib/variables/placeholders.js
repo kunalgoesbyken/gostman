@@ -1,7 +1,7 @@
 import catalogue from '../../../../../engine/variables.json'
 import { PROMPT_PREFIX, argumentOf, engineText, isPromptName, promptTarget, sourceName, splitCall, splitFallback, trimName } from './callNames'
 import { ENCODERS } from './encoders'
-import { utf8Length } from '../scripting/encoding'
+import { utf8ByteLength } from '../byteUnits'
 import { isPlainObject, parseJSON } from '../dataUtils'
 import { exactText, parseExact } from '../json/exactJson'
 import { withoutBom } from '../json/bom'
@@ -134,7 +134,7 @@ function fill(text, work, filling) {
   let last = 0
   const add = (part) => {
     parts.push(part)
-    size += utf8Length(part)
+    size += utf8ByteLength(part)
   }
   for (const { whole, inner, start, end } of placeholdersIn(text)) {
     add(text.slice(last, start))

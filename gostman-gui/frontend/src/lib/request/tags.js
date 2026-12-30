@@ -1,3 +1,5 @@
+import { moveAt } from '../dataUtils'
+
 const TAG_SEPARATOR = ','
 
 export const foldCase = (text) => text.toUpperCase().toLowerCase()
@@ -15,15 +17,7 @@ export function normalizeTags(raw) {
   return tags
 }
 
-export function moveTag(tags, tag, offset) {
-  const from = tags.indexOf(tag)
-  const to = from + offset
-  if (from < 0 || to < 0 || to >= tags.length) return tags
-  const moved = [...tags]
-  moved.splice(from, 1)
-  moved.splice(to, 0, tag)
-  return moved
-}
+export const moveTag = (tags, tag, offset) => moveAt(tags, tags.indexOf(tag), offset)
 
 export const splitTags = (text) => normalizeTags(text.split(TAG_SEPARATOR))
 

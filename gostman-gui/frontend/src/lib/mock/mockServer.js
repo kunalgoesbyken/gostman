@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import MOCK_DEFAULTS from '../../../../../mock/defaults.json'
 import { textToBase64 } from '../base64'
-import { omit } from '../dataUtils'
+import { moveAt, omit } from '../dataUtils'
 import { DIALOG_TEXT } from '../shell/dialogText'
 import { MOCK_TEXT } from './mockText'
 import { usableLinks } from '../request/links'
@@ -12,6 +12,7 @@ import { isWebAddress } from '../webAddress'
 import { MODELESS_WINDOWS } from '../shell/dialogWindows'
 import { showWindow } from '../shell/windowLayers'
 import { isAnotherWorkspace } from '../storage/workspacePath'
+import { createDeferredSave } from '../storage/deferredSave'
 import { onLeaveWorkspace } from '../storage/leaveWorkspace'
 import { messageOf } from '../response/responseError'
 import { createNewestRequest } from '../newestRequest'
@@ -47,7 +48,6 @@ export const HIGHEST_DELAY_MS = MOCK_DEFAULTS.highestDelayMs
 export const HIGHEST_PERCENT = MOCK_DEFAULTS.highestPercent
 export const LOG_LIMIT = MOCK_DEFAULTS.logCapacity
 const REFRESH_DELAY_MS = 250
-export const SAVE_DELAY_MS = 400
 const HEADER_SEPARATOR = ':'
 const STOPPED = { running: false, address: '', log: [] }
 
@@ -178,7 +178,6 @@ export function createMockActions(backend) {
   const server = backend.mock
   const beginRefresh = createNewestRequest()
   let refreshTimer = null
-  let saveTimer = null
   let stopWatching = null
   let stopListening = null
 
@@ -223,44 +222,19 @@ export function createMockActions(backend) {
     refreshTimer = setTimeout(refresh, REFRESH_DELAY_MS)
   }
 
-  async function writeConfig() {
-    clearTimeout(saveTimer)
-    saveTimer = null
-    await server.saveConfig(mock().config)
-  }
-
-  async function save() {
-    try {
-      await writeConfig()
-    } catch (error) {
-      patch({ failure: messageOf(error) })
-    }
-  }
-
-  function saveSoon() {
-    clearTimeout(saveTimer)
-    saveTimer = setTimeout(save, SAVE_DELAY_MS)
-  }
-
-  async function saveBeforeLeaving() {
-    if (!saveTimer) return
-    try {
-      await writeConfig()
-    } catch (error) {
-      saveSoon()
-      throw error
-    }
-  }
+  const saver = createDeferredSave({
+    write: () => server.saveConfig(mock().config),
+    onError: (error) => patch({ failure: messageOf(error) }),
+  })
 
   function change(update) {
     patch({ config: update(mock().config) })
-    saveSoon()
+    saver.soon()
     refreshSoon()
   }
 
   async function reopenWorkspace() {
-    clearTimeout(saveTimer)
-    saveTimer = null
+    saver.cancel()
     patch({ folderId: ROOT_ID })
     try {
       patch({ config: normalizeConfig(await server.loadConfig()) })
@@ -280,13 +254,13 @@ export function createMockActions(backend) {
 
   function watchWhileUsed() {
     if (server && (mock().isRunning || app().mockDialogOpen)) watch()
-    const stopLeaving = server ? onLeaveWorkspace({ save: saveBeforeLeaving }) : undefined
+    const stopLeaving = server ? onLeaveWorkspace({ save: saver.beforeLeaving }) : undefined
     return () => {
       stopLeaving?.()
       clearTimeout(refreshTimer)
       stopWatching?.()
       stopWatching = null
-      return saveTimer ? save() : undefined
+      return saver.settlePending()
     }
   }
 
@@ -327,7 +301,7 @@ export function createMockActions(backend) {
   async function close() {
     app().closeMockDialog()
     stopWatchingWhenIdle()
-    if (saveTimer) await save()
+    await saver.settlePending()
   }
 
   async function start() {
@@ -376,21 +350,12 @@ export function createMockActions(backend) {
 
   const setRules = (update) => change((config) => ({ ...config, rules: update(config.rules) }))
 
-  function moveRule(id, offset) {
-    setRules((rules) => {
-      const from = rules.findIndex((rule) => rule.id === id)
-      const to = from + offset
-      if (from < 0 || to < 0 || to >= rules.length) return rules
-      const reordered = [...rules]
-      reordered.splice(to, 0, reordered.splice(from, 1)[0])
-      return reordered
-    })
-  }
+  const moveRule = (id, offset) => setRules((rules) => moveAt(rules, rules.findIndex((rule) => rule.id === id), offset))
 
   async function addRules(rules) {
     const loaded = normalizeConfig(await server.loadConfig())
     patch({ config: { ...loaded, rules: [...loaded.rules, ...rules.map(normalizeRule)] } })
-    await save()
+    await saver.settle()
     if (mock().isRunning) await refresh()
   }
 

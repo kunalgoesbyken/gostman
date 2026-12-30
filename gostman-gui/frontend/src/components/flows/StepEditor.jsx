@@ -17,6 +17,7 @@ import { PanelSection } from "./PanelSection"
 import { StepInputs } from "./StepInputs"
 import { RequestSteps, SourceSelect, SourceValue } from "./ValueSource"
 import { FLOW_CANVAS_TEXT, FLOW_EDITOR_TEXT as TEXT } from "../../lib/flows/flowsText"
+import { moveAt } from "../../lib/dataUtils"
 import { blankCase } from "../../lib/flows/edit"
 import { flowInputs } from "../../lib/flows/declared"
 import { useStateFor } from "../../hooks/useStateFor"
@@ -225,19 +226,14 @@ function IfFields({ step, index, requests, onPatch, EditorComponent, targets }) 
   )
 }
 
-const moved = (list, from, to) => {
-  const kept = list.filter((_, position) => position !== from)
-  return [...kept.slice(0, to), list[from], ...kept.slice(to)]
-}
-
 function CaseCard({ step, kase, position, count, index, requests, flows, EditorComponent, onChange, onMove, onRemove }) {
   const title = caseLabel(kase, position)
   return (
     <div className="flex flex-col gap-2 rounded-md border border-border p-2">
       <div className="flex items-center gap-1">
         <Input value={kase.label} placeholder={title} aria-label={TEXT.caseLabel} onChange={(event) => onChange({ ...kase, label: event.target.value })} className="min-w-0 flex-1" />
-        <IconButton label={TEXT.moveCaseUp} icon={ArrowUp} disabled={position === 0} onClick={() => onMove(position - 1)} />
-        <IconButton label={TEXT.moveCaseDown} icon={ArrowDown} disabled={position === count - 1} onClick={() => onMove(position + 1)} />
+        <IconButton label={TEXT.moveCaseUp} icon={ArrowUp} disabled={position === 0} onClick={() => onMove(-1)} />
+        <IconButton label={TEXT.moveCaseDown} icon={ArrowDown} disabled={position === count - 1} onClick={() => onMove(1)} />
         <IconButton label={TEXT.removeCase} icon={X} onClick={onRemove} />
       </div>
       <ConditionTree match={kase.match} conditions={kase.conditions} onChange={(tree) => onChange({ ...kase, ...tree })} EditorComponent={EditorComponent} />
@@ -267,7 +263,7 @@ function SwitchFields({ step, index, requests, flows, onPatch, EditorComponent, 
             flows={flows}
             EditorComponent={EditorComponent}
             onChange={(next) => setCases(step.cases.map((current, at) => (at === position ? next : current)))}
-            onMove={(to) => setCases(moved(step.cases, position, to))}
+            onMove={(offset) => setCases(moveAt(step.cases, position, offset))}
             onRemove={() => setCases(step.cases.filter((_, at) => at !== position))}
           />
         ))}

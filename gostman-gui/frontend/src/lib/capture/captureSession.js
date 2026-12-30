@@ -2,16 +2,18 @@ import { create } from 'zustand'
 import CAPTURE_DEFAULTS from '../../../../../capture/defaults.json'
 import { draftRequests, isSavable, suggestedFolderName } from './captureConversion'
 import { textToBase64 } from '../base64'
+import { moveAt } from '../dataUtils'
 import { answerRuleFrom, canAnswerWith, emptyCaptureRule, normalizeCaptureConfig, normalizeCaptureRule, withoutDraftEdits } from './captureRules'
 import { ROOT_ID } from '../tree/collectionTree'
 import { CAPTURE_ACTION_TEXT } from './captureText'
 import { DIALOG_TEXT } from '../shell/dialogText'
 import { isAsking } from '../request/exampleActions'
-import { LOG_LIMIT, SAVE_DELAY_MS, toPort } from '../mock/mockServer'
+import { LOG_LIMIT, toPort } from '../mock/mockServer'
 import { useAppStore } from '../../store/appStore'
 import { MODELESS_WINDOWS } from '../shell/dialogWindows'
 import { showWindow } from '../shell/windowLayers'
 import { isAnotherWorkspace } from '../storage/workspacePath'
+import { createDeferredSave } from '../storage/deferredSave'
 import { onLeaveWorkspace } from '../storage/leaveWorkspace'
 import { messageOf } from '../response/responseError'
 import { JSON_TYPE } from '../request/bodyMime'
@@ -78,7 +80,6 @@ export function createCaptureActions(backend, mockActions) {
   let inspection = 0
   let stopListening = null
   let stopHeld = null
-  let saveTimer = null
 
   const report = (run) => async (...args) => {
     try {
@@ -111,52 +112,19 @@ export function createCaptureActions(backend, mockActions) {
     }
   }
 
-  async function writeConfig() {
-    clearTimeout(saveTimer)
-    saveTimer = null
-    await server.saveConfig(withoutDraftEdits(capture().config))
-  }
-
-  async function save() {
-    try {
-      await writeConfig()
-    } catch (error) {
-      patch({ failure: messageOf(error) })
-    }
-  }
-
-  function saveSoon() {
-    clearTimeout(saveTimer)
-    saveTimer = setTimeout(save, SAVE_DELAY_MS)
-  }
-
-  async function saveBeforeLeaving() {
-    if (!saveTimer) return
-    try {
-      await writeConfig()
-    } catch (error) {
-      saveSoon()
-      throw error
-    }
-  }
+  const saver = createDeferredSave({
+    write: () => server.saveConfig(withoutDraftEdits(capture().config)),
+    onError: (error) => patch({ failure: messageOf(error) }),
+  })
 
   function change(update) {
     patch({ config: update(capture().config) })
-    saveSoon()
+    saver.soon()
   }
 
   const setRules = (update) => change((config) => ({ ...config, rules: update(config.rules) }))
 
-  function moveRule(id, offset) {
-    setRules((rules) => {
-      const from = rules.findIndex((rule) => rule.id === id)
-      const to = from + offset
-      if (from < 0 || to < 0 || to >= rules.length) return rules
-      const reordered = [...rules]
-      reordered.splice(to, 0, reordered.splice(from, 1)[0])
-      return reordered
-    })
-  }
+  const moveRule = (id, offset) => setRules((rules) => moveAt(rules, rules.findIndex((rule) => rule.id === id), offset))
 
   async function loadWorkbench() {
     patch({ config: normalizeCaptureConfig(await server.loadConfig()), held: await server.held() })
@@ -184,8 +152,7 @@ export function createCaptureActions(backend, mockActions) {
   })
 
   function reopenWorkbench() {
-    clearTimeout(saveTimer)
-    saveTimer = null
+    saver.cancel()
     return report(loadWorkbench)()
   }
 
@@ -195,14 +162,14 @@ export function createCaptureActions(backend, mockActions) {
       if (isAnotherWorkspace(state, previous)) reopenWorkbench()
       else if (previous.isRestricted && !state.isRestricted) report(loadWorkbench)()
     })
-    const stopLeaving = server ? onLeaveWorkspace({ save: saveBeforeLeaving }) : undefined
+    const stopLeaving = server ? onLeaveWorkspace({ save: saver.beforeLeaving }) : undefined
     return () => {
       stopWatching?.()
       stopLeaving?.()
       unlisten()
       stopHeld?.()
       stopHeld = null
-      return saveTimer ? save() : undefined
+      return saver.settlePending()
     }
   }
 
@@ -215,13 +182,13 @@ export function createCaptureActions(backend, mockActions) {
   async function close() {
     if (isAsking()) return
     patch({ isOpen: false })
-    if (saveTimer) await save()
+    await saver.settlePending()
   }
 
   async function start() {
     patch({ isStarting: true, failure: '' })
     try {
-      if (saveTimer) await save()
+      await saver.settlePending()
       adopt(await server.start({ upstream: capture().upstream.trim(), port: capture().port }))
     } catch (error) {
       patch({ failure: messageOf(error) })
