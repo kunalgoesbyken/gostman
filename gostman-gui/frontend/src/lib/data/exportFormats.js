@@ -30,7 +30,6 @@ const exportFormats = () => [
     extension: "postman_collection.json",
     mime: JSON_TYPE,
     adapt: "postman",
-    redactsSecrets: true,
     build: ({ requests, folders, variables, settings, sharedOrder }) => toJSON(exportToPostman(requests, folders, { variables, settings, sharedOrder })),
   },
   {
@@ -76,9 +75,17 @@ export const previewOf = (files) => (
   files.length === 1 ? files[0].text : files.map((file) => [EXPORT_TEXT.fileHeading(file.name), file.text].join("\n")).join("\n\n")
 )
 
-export const toCollection = ({ requests, folders, environments, variables, settings, sharedOrder }) => (
-  { requests, folders, environments, settings, variables: JSON.stringify(variables || {}), sharedOrder }
+export const toCollection = ({ requests, folders, environments, variables, collectionVariables, settings, sharedOrder }) => (
+  { requests, folders, environments, settings, variables: JSON.stringify(variables || {}), variablesMeta: collectionVariables?.meta, sharedOrder }
 )
+
+export const adaptedData = (data, { collection, placeholders = [] }) => ({
+  ...data,
+  requests: collection.requests,
+  folders: collection.folders,
+  settings: collection.settings,
+  variables: { ...JSON.parse(collection.variables || "{}"), ...Object.fromEntries(placeholders.map((name) => [name, ""])) },
+})
 
 export const exportFileName = (format, collection) => format.fileName || `${fileStem(collection)}.${format.extension}`
 

@@ -116,7 +116,7 @@ func (r *redactor) value(field, value string) string {
 	return r.placeholder(field, value)
 }
 
-func RedactSecrets(collection workspace.Collection) (workspace.Collection, []string, []string, []string) {
+func RedactSecrets(collection workspace.Collection) (workspace.Collection, []string, []locales.Message) {
 	r := newRedactor(collection)
 	redacted := collection
 	redacted.Requests = make([]workspace.Request, len(collection.Requests))
@@ -136,11 +136,11 @@ func RedactSecrets(collection workspace.Collection) (workspace.Collection, []str
 	redacted.Settings = r.settings(collection.Settings)
 	redacted.Environments = r.environments(collection.Environments)
 	redacted.Variables = r.clear(collection.Variables, collection.VariablesMeta)
-	return redacted, r.names, r.blanked, r.unchecked
+	return redacted, r.names, WithheldMessages(r.names, r.blanked, r.unchecked)
 }
 
 func literalCredentialNames(collection workspace.Collection) []string {
-	_, names, _, _ := RedactSecrets(collection)
+	_, names, _ := RedactSecrets(collection)
 	for _, source := range collectionVariableSources(collection) {
 		var values map[string]any
 		if json.Unmarshal([]byte(source), &values) != nil {

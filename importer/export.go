@@ -44,9 +44,9 @@ type exportTree struct {
 func Export(format string, collection workspace.Collection, options Options) ([]File, string, Report, error) {
 	var withheld []string
 	if format != ExportCurl && !options.IncludeSecrets {
-		var placeholders, blanked, unchecked []string
-		collection, placeholders, blanked, unchecked = RedactSecrets(collection)
-		withheld = WithheldWarnings(placeholders, blanked, unchecked)
+		var messages []locales.Message
+		collection, _, messages = RedactSecrets(collection)
+		withheld = MessageTexts(messages)
 	}
 	var fallbacks Report
 	if format != ExportCurl {
@@ -79,7 +79,7 @@ func Export(format string, collection workspace.Collection, options Options) ([]
 	case ExportCurl:
 		var unchecked []string
 		files, unchecked = exportCurl(collection, options, &left)
-		withheld = WithheldWarnings(nil, nil, unchecked)
+		withheld = MessageTexts(WithheldMessages(nil, nil, unchecked))
 	case ExportHAR:
 		files, err = exportHAR(collection, &left)
 	case ExportHTTP:
@@ -133,18 +133,26 @@ func exportedTimeoutMs(options engine.Options) (int, bool) {
 	return 0, false
 }
 
-func WithheldWarnings(placeholders, blanked, unchecked []string) []string {
-	var warnings []string
+func WithheldMessages(placeholders, blanked, unchecked []string) []locales.Message {
+	var messages []locales.Message
 	if len(blanked) > 0 {
-		warnings = append(warnings, locales.New(locales.ImporterExportBlanked, locales.Params{"names": listNames(blanked), "count": len(blanked)}).String())
+		messages = append(messages, locales.New(locales.ImporterExportBlanked, locales.Params{"names": listNames(blanked), "count": len(blanked)}))
 	}
 	if len(placeholders) > 0 {
-		warnings = append(warnings, locales.New(locales.ImporterExportPlaceholders, locales.Params{"names": listNames(placeholders), "count": len(placeholders)}).String())
+		messages = append(messages, locales.New(locales.ImporterExportPlaceholders, locales.Params{"names": listNames(placeholders), "count": len(placeholders)}))
 	}
 	if len(unchecked) > 0 {
-		warnings = append(warnings, locales.New(locales.ImporterExportUnchecked, locales.Params{"names": listNames(unchecked), "count": len(unchecked)}).String())
+		messages = append(messages, locales.New(locales.ImporterExportUnchecked, locales.Params{"names": listNames(unchecked), "count": len(unchecked)}))
 	}
-	return warnings
+	return messages
+}
+
+func MessageTexts(messages []locales.Message) []string {
+	texts := make([]string, len(messages))
+	for index, message := range messages {
+		texts[index] = message.String()
+	}
+	return texts
 }
 
 func SkippedLinks(problems []workspace.LinkProblem) []string {

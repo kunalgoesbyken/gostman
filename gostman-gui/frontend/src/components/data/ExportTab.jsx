@@ -95,7 +95,7 @@ export function ExportTab({ initialCollectionId, requests, folders, environments
   const { content, error, notes, warnings, isPending, reply } = useExportContent({ format, data, importer, includeSecrets, docsOptions })
   const allWarnings = [...warnings, ...skippedLinks.map((link) => LINK_TEXT.exportSkipped(link.linkProblem))]
   const isBackup = format.value === BACKUP_FORMAT
-  const hasSecretsOption = format.backend || format.redactsSecrets
+  const hasSecretsOption = format.backend || format.adapt
   const save = () => {
     if (reply?.archive) onSaveBase64(`${fileStem(collection)}.zip`, reply.archive, ZIP_MIME)
     else onSaveFile(exportFileName(format, collection), reply ? reply.files[0].text : content, format.mime)

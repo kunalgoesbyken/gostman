@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 
 	"github.com/kunalgoesbyken/gostman/importer"
+	"github.com/kunalgoesbyken/gostman/locales"
 	"github.com/kunalgoesbyken/gostman/runner/sandbox"
 	"github.com/kunalgoesbyken/gostman/workspace"
 )
@@ -24,11 +25,10 @@ type postmanOptions struct {
 }
 
 func exportPostmanCollection(source string, collection workspace.Collection, includeSecrets bool) ([]importer.File, importer.Report, error) {
-	var placeholders, withheld []string
+	var placeholders []string
+	var withheld []locales.Message
 	if !includeSecrets {
-		var blanked, unchecked []string
-		collection, placeholders, blanked, unchecked = importer.RedactSecrets(collection)
-		withheld = importer.WithheldWarnings(placeholders, blanked, unchecked)
+		collection, placeholders, withheld = importer.RedactSecrets(collection)
 	}
 	collection, report, err := importer.AdaptScripts(importer.TargetPostman, collection)
 	if err != nil {
@@ -36,7 +36,7 @@ func exportPostmanCollection(source string, collection workspace.Collection, inc
 	}
 	var skipped []workspace.LinkProblem
 	collection.Requests, skipped = workspace.ResolveLinks(collection.Requests)
-	report.Warnings = append(report.Warnings, withheld...)
+	report.Warnings = append(report.Warnings, importer.MessageTexts(withheld)...)
 	report.Warnings = append(report.Warnings, importer.SkippedLinks(skipped)...)
 	options := postmanOptions{DefaultName: workspaceName(source), Variables: postmanVariables(placeholders, collection.Variables, soleCollectionList(collection)), Settings: collection.Settings, SharedOrder: collection.SharedOrder}
 	var exported json.RawMessage

@@ -1,7 +1,7 @@
 import IMPORT_LIMITS from '../../../../../importer/limits.json'
 import { formatBytes, formatSizeAndLimit } from '../byteSize'
 import { importFilesLimit } from './importLimits'
-import { IMPORT_TEXT } from './importText'
+import { EXPORT_TEXT, IMPORT_TEXT } from './importText'
 import { OPEN_LINK_TEXT } from './openLinkText'
 import { readZip } from './zipReader'
 
@@ -131,7 +131,11 @@ export function createImporterClient(backend) {
 
   const build = (format, collection, options) => ask({ action: 'export', format, collection, options })
 
-  const adapt = (target, collection) => ask({ action: 'adapt', format: target, collection })
+  async function adapt(target, collection, options) {
+    const reply = await ask({ action: 'adapt', format: target, collection, options })
+    if (!options.includeSecrets && !reply.redacted) throw new Error(EXPORT_TEXT.secretsNotRemoved)
+    return reply
+  }
 
   return { read, fetchFile, build, adapt }
 }

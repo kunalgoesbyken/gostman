@@ -264,6 +264,8 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - A curl command that starts with a quoted word, such as `FOO="a b" curl https://example.com` or `"curl" https://example.com`, is now recognised when you paste it into the URL bar, as the command line already did.
 - In the browser, a short secret of non-English letters or an emoji, such as a two-letter Cyrillic password, is now masked in AI prompts, monitor records and sanitized HAR files. It was counted in letters where the desktop app counts bytes, so it slipped through.
 - Encoding a large text as Base64 is much faster in command line and flow runs. A 400 KB text in a script took over a minute, and a 1.3 MB text in a flow failed. Both now finish in seconds.
+- Collection variables marked secret are now left out of Bruno, OpenAPI, HAR, curl, `.http` and Hurl exports when Include credentials is off.
+- Export no longer shows or copies the previous result while a new one is being built. A Postman export without credentials now shows an error if they could not be removed, instead of exporting.
 
 ### Changed
 
