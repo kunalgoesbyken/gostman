@@ -44,7 +44,6 @@
     "includeSecrets": "Zugangsdaten einbeziehen",
     "secretsNote": "Passwörter, Tokens und Header oder Variablen mit Secret-Namen werden durch {{placeholder}}-Platzhalter ersetzt.",
     "secretsWarning": "Zugangsdaten werden im Klartext in die Datei geschrieben.",
-    "variableSecretsNote": "Variablen, die als Secret markiert sind oder deren Name und Wert wie Zugangsdaten aussehen, etwa ein Passwort, Token oder Schlüssel, werden ohne ihren Wert exportiert.",
     "saveFile": "Datei speichern",
     "formatLabel": "Exportformat",
     "previewLabel": "Vorschau des Exports",

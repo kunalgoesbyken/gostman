@@ -62,7 +62,6 @@
     "messageLimit": "Stopped after {{count}} messages, the limit for one stream.",
     "byteLimit": "Stopped because the messages reached the size limit for one response.",
     "couldNotOpen": "Could not open the stream: {{message}}",
-    "notOpen": "The stream is not open any more.",
     "responseHeaders": "Response headers",
     "trailers": "Trailers",
     "finalStatus": "Final status",

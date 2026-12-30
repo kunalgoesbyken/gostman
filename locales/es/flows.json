@@ -259,7 +259,6 @@
     "retryApart_one": "Lo intenta hasta {{count}} vez, con {{delay}} de separación",
     "retryApart_many": "Lo intenta hasta {{count}} de veces, con {{delay}} de separación",
     "retryApart_other": "Lo intenta hasta {{count}} veces, con {{delay}} de separación",
-    "retryShort": "reintento ×{{times}}",
     "until": "hasta que {{condition}}",
     "untilMore_one": "hasta que {{condition}} y {{count}} más",
     "untilMore_many": "hasta que {{condition}} y {{count}} más",
@@ -325,7 +324,6 @@
     "remove": "Eliminar paso",
     "removeTitle": "Eliminar paso",
     "removeMessage": "¿Eliminar el paso «{{title}}»? Los pasos que iban a él continúan con el paso siguiente.",
-    "stepActions": "Acciones de {{title}}",
     "tags": {
       "request": "Solicitud",
       "set": "Establecer",

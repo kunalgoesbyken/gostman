@@ -225,7 +225,6 @@
     "noRequest": "未选择请求",
     "retry_other": "最多尝试 {{count}} 次",
     "retryApart_other": "最多尝试 {{count}} 次，间隔 {{delay}}",
-    "retryShort": "重试 ×{{times}}",
     "until": "直到 {{condition}}",
     "untilMore_other": "直到 {{condition}} 等 {{count}} 个条件",
     "sets": "{{name}} ← {{source}}",
@@ -279,7 +278,6 @@
     "remove": "删除步骤",
     "removeTitle": "删除步骤",
     "removeMessage": "要删除步骤“{{title}}”吗？原本转到它的步骤将改为继续执行下一步。",
-    "stepActions": "{{title}} 的操作",
     "tags": {
       "request": "请求",
       "set": "设置",

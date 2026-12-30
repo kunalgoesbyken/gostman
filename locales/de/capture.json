@@ -134,7 +134,6 @@
     "responseEdits": "Antwort ändern",
     "setHeaders": "Header setzen, Name: Wert pro Zeile",
     "removeHeaders": "Header entfernen, durch Kommas getrennt",
-    "bodyChanges": "Body-Änderungen",
     "addBodyChange": "Body-Änderung hinzufügen",
     "removeBodyChange": "Body-Änderung entfernen",
     "bodyModes": {

@@ -45,7 +45,6 @@
     "includeSecrets": "Inclure les identifiants",
     "secretsNote": "Les mots de passe, les jetons et les en-têtes ou variables dont le nom évoque un secret sont remplacés par des espaces réservés {{placeholder}}.",
     "secretsWarning": "Les identifiants sont écrits en clair dans le fichier.",
-    "variableSecretsNote": "Les variables marquées comme secrètes, ou dont le nom et la valeur évoquent un identifiant tel qu’un mot de passe, un jeton ou une clé, sont exportées sans leur valeur.",
     "saveFile": "Enregistrer le fichier",
     "formatLabel": "Format d’export",
     "previewLabel": "Aperçu de l’export",

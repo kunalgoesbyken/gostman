@@ -8,13 +8,9 @@ import (
 )
 
 func init() {
-	families["captureDraft"] = func(raw json.RawMessage) (any, error) {
-		var input struct {
-			Exchange capture.Exchange `json:"exchange"`
-		}
-		if err := json.Unmarshal(raw, &input); err != nil {
-			return nil, err
-		}
+	register("captureDraft", func(input struct {
+		Exchange capture.Exchange `json:"exchange"`
+	}) (any, error) {
 		draft, err := input.Exchange.Draft()
 		if err != nil {
 			return nil, err
@@ -34,7 +30,7 @@ func init() {
 			exampleHeaders = pairs(examples[0].Headers)
 		}
 		return map[string]any{"headers": headers, "exampleHeaders": exampleHeaders}, nil
-	}
+	})
 }
 
 func headerPairs(text string) ([]map[string]string, error) {

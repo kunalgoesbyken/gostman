@@ -39,7 +39,6 @@
     "commandDescription": "Cerca tra tutte le funzionalità, provale e leggi come funzionano",
     "commandKeywords": "funzionalità indice capacità scopri cosa può fare gostman aiuto features help",
     "statusLabel": "Esplora",
-    "statusTitle": "Esplora le funzionalità",
     "helpHideLabel": "Nascondi il suggerimento su {{title}}",
     "whatsNewTitle": "Novità",
     "whatsNewIntro": "Novità della versione {{version}}",

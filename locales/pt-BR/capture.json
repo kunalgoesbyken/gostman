@@ -141,7 +141,6 @@
     "responseEdits": "Alterar a resposta",
     "setHeaders": "Definir cabeçalhos, Nome: valor em cada linha",
     "removeHeaders": "Remover cabeçalhos, separados por vírgulas",
-    "bodyChanges": "Alterações no corpo",
     "addBodyChange": "Adicionar alteração no corpo",
     "removeBodyChange": "Remover alteração no corpo",
     "bodyModes": {

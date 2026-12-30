@@ -276,7 +276,6 @@
     "retryApart_few": "Maks. liczba prób: {{count}}, co {{delay}}",
     "retryApart_many": "Maks. liczba prób: {{count}}, co {{delay}}",
     "retryApart_other": "Maks. liczba prób: {{count}}, co {{delay}}",
-    "retryShort": "ponów ×{{times}}",
     "until": "dopóki {{condition}}",
     "untilMore_one": "dopóki {{condition}} i jeszcze {{count}}",
     "untilMore_few": "dopóki {{condition}} i jeszcze {{count}}",
@@ -348,7 +347,6 @@
     "remove": "Usuń krok",
     "removeTitle": "Usuń krok",
     "removeMessage": "Usunąć krok „{{title}}”? Kroki, które do niego prowadziły, przejdą zamiast tego do następnego kroku.",
-    "stepActions": "Akcje: {{title}}",
     "tags": {
       "request": "Żądanie",
       "set": "Ustaw",

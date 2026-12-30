@@ -141,7 +141,6 @@
     "responseEdits": "Cambiar la respuesta",
     "setHeaders": "Establecer encabezados, Nombre: valor en cada línea",
     "removeHeaders": "Quitar encabezados, separados por comas",
-    "bodyChanges": "Cambios en el cuerpo",
     "addBodyChange": "Añadir cambio en el cuerpo",
     "removeBodyChange": "Quitar cambio en el cuerpo",
     "bodyModes": {

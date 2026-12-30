@@ -259,7 +259,6 @@
     "retryApart_one": "Tenta até {{count}} vez, com {{delay}} de intervalo",
     "retryApart_many": "Tenta até {{count}} de vezes, com {{delay}} de intervalo",
     "retryApart_other": "Tenta até {{count}} vezes, com {{delay}} de intervalo",
-    "retryShort": "repetir ×{{times}}",
     "until": "até {{condition}}",
     "untilMore_one": "até {{condition}} e mais {{count}}",
     "untilMore_many": "até {{condition}} e mais {{count}}",
@@ -325,7 +324,6 @@
     "remove": "Excluir etapa",
     "removeTitle": "Excluir etapa",
     "removeMessage": "Excluir a etapa \"{{title}}\"? As etapas que iam para ela seguem para a próxima etapa.",
-    "stepActions": "Ações de {{title}}",
     "tags": {
       "request": "Requisição",
       "set": "Definir",

@@ -127,7 +127,6 @@
     "responseEdits": "修改响应",
     "setHeaders": "设置请求头，每行一个 Name: value",
     "removeHeaders": "删除请求头，以逗号分隔",
-    "bodyChanges": "请求体修改",
     "addBodyChange": "添加请求体修改",
     "removeBodyChange": "删除请求体修改",
     "bodyModes": {

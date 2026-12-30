@@ -141,7 +141,6 @@
     "responseEdits": "Modificare răspuns",
     "setHeaders": "Setare antete, Nume: valoare pe fiecare linie",
     "removeHeaders": "Eliminare antete, separate prin virgule",
-    "bodyChanges": "Modificări ale corpului",
     "addBodyChange": "Adăugare modificare a corpului",
     "removeBodyChange": "Eliminare modificare a corpului",
     "bodyModes": {

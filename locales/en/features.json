@@ -38,7 +38,6 @@
     "commandDescription": "Search every feature, try it and read how it works",
     "commandKeywords": "features index capabilities discover what can gostman do help",
     "statusLabel": "Explore",
-    "statusTitle": "Explore features",
     "helpHideLabel": "Hide the hint about {{title}}",
     "whatsNewTitle": "What's new",
     "whatsNewIntro": "New in version {{version}}",

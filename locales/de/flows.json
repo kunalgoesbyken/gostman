@@ -242,7 +242,6 @@
     "retry_other": "Versucht es bis zu {{count}} Mal",
     "retryApart_one": "Versucht es bis zu {{count}} Mal, {{delay}} Abstand",
     "retryApart_other": "Versucht es bis zu {{count}} Mal, {{delay}} Abstand",
-    "retryShort": "Wdh. ×{{times}}",
     "until": "bis {{condition}}",
     "untilMore_one": "bis {{condition}} und {{count}} weitere",
     "untilMore_other": "bis {{condition}} und {{count}} weitere",
@@ -302,7 +301,6 @@
     "remove": "Schritt löschen",
     "removeTitle": "Schritt löschen",
     "removeMessage": "Den Schritt „{{title}}“ löschen? Schritte, die zu ihm führten, gehen stattdessen mit dem nächsten Schritt weiter.",
-    "stepActions": "Aktionen für {{title}}",
     "tags": {
       "request": "Anfrage",
       "set": "Setzen",

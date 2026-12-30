@@ -1,11 +1,13 @@
 package importer
 
 import (
+	_ "embed"
 	"net/url"
 	"slices"
 	"strings"
 
 	"github.com/kunalgoesbyken/gostman/engine"
+	"github.com/kunalgoesbyken/gostman/jsonvalue"
 	"github.com/kunalgoesbyken/gostman/locales"
 )
 
@@ -14,11 +16,17 @@ const (
 	schemeSeparator = "://"
 )
 
-var staticMimePrefixes = []string{"image/", "font/", "audio/", "video/", "text/css", "text/javascript", "application/javascript", "application/x-javascript", "application/font", "application/x-font", "application/vnd.ms-fontobject", "application/wasm", "application/x-shockwave-flash"}
+//go:embed har.json
+var harRulesJSON []byte
 
-var ignoredHARHeaders = map[string]bool{
-	"host": true, "content-length": true, "connection": true, "cookie": true, "proxy-connection": true, "keep-alive": true, "transfer-encoding": true,
-}
+var (
+	harRules = jsonvalue.Embedded[struct {
+		IgnoredHeaders     []string `json:"ignoredHeaders"`
+		StaticMimePrefixes []string `json:"staticMimePrefixes"`
+	}](harRulesJSON)
+
+	ignoredHARHeaders = setOf(harRules.IgnoredHeaders...)
+)
 
 type Options struct {
 	SkipStatic     bool `json:"skipStatic"`
@@ -64,7 +72,7 @@ func (c *collector) noteSkipped(count int, code locales.Code) {
 
 func isStaticAsset(content map[string]any) bool {
 	mime := strings.ToLower(text(content["mimeType"]))
-	return slices.ContainsFunc(staticMimePrefixes, func(prefix string) bool { return strings.HasPrefix(mime, prefix) })
+	return slices.ContainsFunc(harRules.StaticMimePrefixes, func(prefix string) bool { return strings.HasPrefix(mime, prefix) })
 }
 
 func entryIdentity(source map[string]any) string {

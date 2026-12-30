@@ -243,7 +243,6 @@
     "retry_other": "Tries up to {{count}} times",
     "retryApart_one": "Tries up to {{count}} time, {{delay}} apart",
     "retryApart_other": "Tries up to {{count}} times, {{delay}} apart",
-    "retryShort": "retry ×{{times}}",
     "until": "until {{condition}}",
     "untilMore_one": "until {{condition}} and {{count}} more",
     "untilMore_other": "until {{condition}} and {{count}} more",
@@ -303,7 +302,6 @@
     "remove": "Delete step",
     "removeTitle": "Delete step",
     "removeMessage": "Delete the step \"{{title}}\"? Steps that went to it continue with the next step instead.",
-    "stepActions": "Actions for {{title}}",
     "tags": {
       "request": "Request",
       "set": "Set",

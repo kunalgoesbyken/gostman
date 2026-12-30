@@ -225,7 +225,6 @@
     "noRequest": "リクエスト未選択",
     "retry_other": "最大{{count}}回試行",
     "retryApart_other": "最大{{count}}回試行（間隔{{delay}}）",
-    "retryShort": "再試行 ×{{times}}",
     "until": "{{condition}}まで",
     "untilMore_other": "{{condition}}ほか{{count}}件まで",
     "sets": "{{name}} ← {{source}}",
@@ -279,7 +278,6 @@
     "remove": "ステップを削除",
     "removeTitle": "ステップを削除",
     "removeMessage": "ステップ「{{title}}」を削除しますか？このステップへ移動していたステップは、代わりに次のステップへ進みます。",
-    "stepActions": "{{title}}の操作",
     "tags": {
       "request": "リクエスト",
       "set": "設定",

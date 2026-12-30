@@ -8,14 +8,10 @@ import (
 )
 
 func init() {
-	families["environmentChain"] = func(raw json.RawMessage) (any, error) {
-		var input struct {
-			Environments []workspace.Environment `json:"environments"`
-			Active       string                  `json:"active"`
-		}
-		if err := json.Unmarshal(raw, &input); err != nil {
-			return nil, err
-		}
+	register("environmentChain", func(input struct {
+		Environments []workspace.Environment `json:"environments"`
+		Active       string                  `json:"active"`
+	}) (any, error) {
 		collection := runner.Collection{Environments: input.Environments}
 		var active runner.Environment
 		for _, environment := range input.Environments {
@@ -41,5 +37,5 @@ func init() {
 			}
 		}
 		return texts, nil
-	}
+	})
 }

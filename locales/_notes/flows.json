@@ -51,7 +51,6 @@
   "flowCanvas.insert": "Tooltip of the plus button between two steps.",
   "flowCanvas.retry": "Short line on a step that tries again until it passes.",
   "flowCanvas.retryApart": "{{delay}} is the wait between attempts, for example 2 s.",
-  "flowCanvas.retryShort": "Compact badge: retry times 3. The multiplication sign stays.",
   "flowCanvas.until": "Line on a step: it retries until this condition holds.",
   "flowCanvas.untilMore": "The same with other conditions that are not shown.",
   "flowCanvas.sets": "A variable name, an arrow and its source, for example token <- Log in body.",

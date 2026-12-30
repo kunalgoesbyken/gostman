@@ -39,7 +39,6 @@
     "commandDescription": "Căutați orice funcție, încercați-o și citiți cum funcționează",
     "commandKeywords": "funcții funcționalități index capabilități descoperire ce poate face gostman ajutor features",
     "statusLabel": "Explorare",
-    "statusTitle": "Explorarea funcțiilor",
     "helpHideLabel": "Ascundere indicație despre {{title}}",
     "whatsNewTitle": "Noutăți",
     "whatsNewIntro": "Nou în versiunea {{version}}",

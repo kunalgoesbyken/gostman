@@ -38,7 +38,6 @@
     "commandDescription": "Alle Funktionen durchsuchen, ausprobieren und lesen, wie sie funktionieren",
     "commandKeywords": "Funktionen Übersicht Möglichkeiten entdecken was kann Gostman Hilfe features capabilities help",
     "statusLabel": "Entdecken",
-    "statusTitle": "Funktionen entdecken",
     "helpHideLabel": "Hinweis zu {{title}} ausblenden",
     "whatsNewTitle": "Neuigkeiten",
     "whatsNewIntro": "Neu in Version {{version}}",
