@@ -13,6 +13,7 @@ import { loadDocs, loadImage } from './site-docs.js'
 import { CLIENT_METADATA_PATH, clientMetadata } from './src/lib/mcp/mcpClientMetadata.js'
 import { DEFAULT_SITE_URL, REPOSITORY } from './src/lib/siteLinks.js'
 import { FAQ } from './src/components/landing/faq.js'
+import { deferLodash } from './deferred-lodash.js'
 import { regexVFlag } from './regex-v-flag.js'
 import { faqPage, jsonLd, socialImagePath, softwareApplication } from './src/guides/structuredData.js'
 import { DATA_LOCATION_KEY, FIRST_VISIT_ID, FIRST_VISIT_VARIANTS } from './src/lib/firstVisit.js'
@@ -360,4 +361,6 @@ export async function webDefine() {
   return { ...siteDefine, __GITHUB_STARS__: JSON.stringify(await githubStars) }
 }
 
-export const workerOptions = { plugins: () => [regexVFlag()], rollupOptions: { output: { entryFileNames: 'assets/[name].[hash].js' } } }
+export const dependencyPlugins = () => [regexVFlag(), deferLodash()]
+
+export const workerOptions = { plugins: dependencyPlugins, rollupOptions: { output: { entryFileNames: 'assets/[name].[hash].js' } } }

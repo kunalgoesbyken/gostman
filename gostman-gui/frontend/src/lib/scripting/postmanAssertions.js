@@ -1,4 +1,4 @@
-import { get } from './modules/lodash'
+import get from 'lodash/get'
 
 const STATUS_CLASSES = {
   info: [100, 199], success: [200, 299], redirection: [300, 399], clientError: [400, 499], serverError: [500, 599], error: [400, 599],

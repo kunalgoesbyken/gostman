@@ -3,9 +3,8 @@ import react from '@vitejs/plugin-react'
 import {resolve, dirname} from 'path'
 import {readFileSync} from 'fs'
 import {fileURLToPath} from 'url'
-import {siteDefine, workerOptions} from './site.config.js'
+import {dependencyPlugins, siteDefine, workerOptions} from './site.config.js'
 import {localesPlugin} from './i18n/plugin.js'
-import {regexVFlag} from './regex-v-flag.js'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 
@@ -25,7 +24,7 @@ function desktopPublicFiles() {
 
 export default defineConfig({
   define: siteDefine,
-  plugins: [react(), localesPlugin(), desktopPublicFiles(), regexVFlag()],
+  plugins: [react(), localesPlugin(), desktopPublicFiles(), dependencyPlugins()],
   cacheDir: 'node_modules/.vite-desktop',
   worker: workerOptions,
   build: {
