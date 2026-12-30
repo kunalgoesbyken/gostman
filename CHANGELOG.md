@@ -268,6 +268,7 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - Export no longer shows or copies the previous result while a new one is being built. A Postman export without credentials now shows an error if they could not be removed, instead of exporting.
 - Compare specs now loads a spec file again when you choose the same file twice.
 - Comparing two large texts, such as a 5,000-line response or Git file, now marks only the lines that really changed instead of nearly every line.
+- Hashing in scripts is much faster in `gostman run`, flows and MCP: SHA-512 about 8 times, MD5 3 times and SHA-1 2 times, so signing a large body no longer runs into the script time limit.
 
 ### Changed
 
