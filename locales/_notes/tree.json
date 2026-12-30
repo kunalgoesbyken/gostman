@@ -20,7 +20,6 @@
   "tree.selectionBar": "Accessible label of the bar with actions for the selected items.",
   "tree.dragCount": "Text next to the pointer while several items are dragged.",
   "tree.deleteManyMessage": "{{subject}} is a list such as \"2 requests and 1 folder\".",
-  "tree.deleteManyMessageFolders": "Same, shown when folders are included. Items inside a deleted folder that are not selected stay in the collection.",
   "tree.requestCount": "Used inside the delete confirmation to name how many requests will be deleted.",
   "tree.folderCount": "Used inside the delete confirmation to name how many folders will be deleted.",
   "tree.moreTags": "Badge for tags that do not fit in the row, for example +3.",

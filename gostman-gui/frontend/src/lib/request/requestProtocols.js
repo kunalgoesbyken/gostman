@@ -67,9 +67,9 @@ export const REQUEST_PROTOCOLS = [
   { id: PROTOCOL_SOAP, apply: (request) => ({ ...asHttp(request), method: SOAP_METHOD, bodyType: BODY_SOAP }) },
   { id: PROTOCOL_MCP, apply: named(MCP_METHOD) },
   { id: PROTOCOL_SIGNALR, apply: socket('signalr') },
-  { id: PROTOCOL_TCP, apply: named(TCP_METHOD), sendsRawSockets: true },
-  { id: PROTOCOL_UDP, apply: named(UDP_METHOD), sendsRawSockets: true },
-  { id: PROTOCOL_NATS, apply: named(NATS_METHOD), sendsRawSockets: true },
+  { id: PROTOCOL_TCP, apply: named(TCP_METHOD), feature: 'tcp-udp' },
+  { id: PROTOCOL_UDP, apply: named(UDP_METHOD), feature: 'tcp-udp' },
+  { id: PROTOCOL_NATS, apply: named(NATS_METHOD), feature: 'nats' },
 ]
 
 const BY_METHOD = { [GRAPHQL_METHOD]: PROTOCOL_GRAPHQL, [GRPC_METHOD]: PROTOCOL_GRPC, [MCP_METHOD]: PROTOCOL_MCP, [TCP_METHOD]: PROTOCOL_TCP, [UDP_METHOD]: PROTOCOL_UDP, [NATS_METHOD]: PROTOCOL_NATS }

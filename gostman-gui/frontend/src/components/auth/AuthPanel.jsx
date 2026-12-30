@@ -9,7 +9,7 @@ import { lookup } from "../../lib/dataUtils"
 import { FOLDER_SETTINGS_TEXT as TEXT } from "../../lib/request/folderSettingsText"
 import { AUTH_INHERIT, AUTH_NONE as SCOPE_NO_AUTH } from "../../lib/request/inheritance"
 import { AUTH_API_KEY, AUTH_BASIC, AUTH_BEARER, AUTH_OAUTH2 } from "../../lib/request/request"
-import { isDesktopApp } from "../../lib/shell/platform"
+import { isDesktopApp, isMissingHere } from "../../lib/shell/platform"
 import { FIELD_AREA, FIELD_SECRET, FIELD_SELECT, SCHEMES } from "../../lib/auth/authSchemes"
 import { AUTH_TEXT } from "../../lib/auth/authText"
 import { AUTH_METHODS, AUTH_NONE } from "../../lib/auth/authTypes"
@@ -20,7 +20,7 @@ const IN_QUERY = "query"
 
 const inheritType = () => ({ value: AUTH_INHERIT, label: TEXT.inherit })
 
-const authTypes = () => [{ value: AUTH_NONE, label: TEXT.noAuth }, ...AUTH_METHODS]
+const authTypes = (current) => [{ value: AUTH_NONE, label: TEXT.noAuth }, ...AUTH_METHODS.filter((method) => method.value === current || !isMissingHere(method.platforms))]
 
 function BasicFields({ auth, onFieldChange }) {
   return (
@@ -100,9 +100,9 @@ function typeFields(type, props) {
   }
 }
 
-function typeOptions(inheritance) {
-  if (!inheritance) return authTypes()
-  const [noAuth, ...others] = authTypes()
+function typeOptions(inheritance, current) {
+  if (!inheritance) return authTypes(current)
+  const [noAuth, ...others] = authTypes(current)
   return [inheritType(), { ...noAuth, value: inheritance.noAuthValue }, ...others]
 }
 
@@ -140,7 +140,7 @@ export function AuthPanel({ auth, tokenRequest, actions, inheritance, hasLostSec
       <div className={FORM_COLUMN}>
         <Field label={AUTH_TEXT.type}>
           <Select value={auth.type} onChange={(event) => onFieldChange("type")(event.target.value)}>
-            {typeOptions(inheritance).map((type) => (
+            {typeOptions(inheritance, auth.type).map((type) => (
               <option key={type.value} value={type.value}>{type.label}</option>
             ))}
           </Select>

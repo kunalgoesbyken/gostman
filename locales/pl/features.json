@@ -28,6 +28,8 @@
     "desktopOnlyTitle": "{{title}} wymaga aplikacji desktopowej",
     "desktopOnlyBody": "Przeglądarka nie ma dostępu do plików lokalnych, portów ani ustawień systemu, więc ta funkcja jest dostępna tylko w aplikacji desktopowej.",
     "getDesktop": "Pobierz aplikację desktopową",
+    "desktopCommandTitle": "Funkcje aplikacji desktopowej",
+    "desktopCommandDescription": "Zobacz, co potrafi tylko aplikacja desktopowa i jak ją pobrać",
     "nothingMatches": "Żadna funkcja nie pasuje do „{{query}}”.",
     "results_one": "{{count}} funkcja",
     "results_few": "{{count}} funkcje",
@@ -63,7 +65,8 @@
       "test": "Testowanie",
       "automate": "Automatyzacja",
       "mockCapture": "Mock i przechwytywanie",
-      "shareGit": "Udostępnianie i Git"
+      "share": "Udostępnianie",
+      "git": "Git"
     },
     "cliLine": "W terminalu"
   },

@@ -1,6 +1,10 @@
 {
   "cookies": {
     "clearAll": "Ștergere toate",
+    "clearAllTitle": "Ștergere toate cookie-urile",
+    "clearAllMessage_one": "Ștergeți {{count}} cookie salvat? Acțiunea nu poate fi anulată.",
+    "clearAllMessage_few": "Ștergeți toate cele {{count}} cookie-uri salvate? Acțiunea nu poate fi anulată.",
+    "clearAllMessage_other": "Ștergeți toate cele {{count}} de cookie-uri salvate? Acțiunea nu poate fi anulată.",
     "filter": "Filtrare după nume sau domeniu",
     "emptyTitle": "Niciun cookie stocat",
     "emptyHint": "Cookie-urile setate de răspunsuri sunt păstrate aici și trimise înapoi aceluiași site la cererile următoare.",

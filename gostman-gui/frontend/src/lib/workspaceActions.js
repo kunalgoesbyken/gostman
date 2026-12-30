@@ -149,7 +149,6 @@ export function createWorkspaceActions(backend, appStore) {
     cancelToken: oauth.cancelToken,
     oauthCallback: backend.oauthCallback,
     canConfigureNetwork: hasDesktopEngine,
-    canSendRawSockets: hasDesktopEngine,
     testProxy: (proxy, target) => backend.testProxy(proxy, target, ctx.activeVariables()),
     saveSettings: async (settings) => {
       await backend.network.saveSettings(settings)

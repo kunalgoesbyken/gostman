@@ -27,8 +27,8 @@
     "deleteRequest": "リクエストを削除",
     "deleteFolder": "フォルダーを削除",
     "deleteFolderEmpty": "フォルダー「{{name}}」を削除しますか？このフォルダーは空です。",
-    "deleteFolderToTop": "フォルダー「{{name}}」を削除しますか？中の{{requests}}と{{subfolders}}は最上位に移動します。",
-    "deleteFolderToParent": "フォルダー「{{name}}」を削除しますか？中の{{requests}}と{{subfolders}}は「{{parent}}」に移動します。",
+    "deleteFolderChoiceToParent": "フォルダー「{{name}}」を削除しますか？中には、すべての階層を数えて{{allRequests}}と{{allSubfolders}}があります。すべて削除するか、フォルダーだけを削除して直下の{{requests}}と{{subfolders}}を「{{parent}}」に移動できます。削除した項目は「最近削除した項目」に移り、そこから復元できます。",
+    "deleteFolderChoiceToTop": "フォルダー「{{name}}」を削除しますか？中には、すべての階層を数えて{{allRequests}}と{{allSubfolders}}があります。すべて削除するか、フォルダーだけを削除して直下の{{requests}}と{{subfolders}}を最上位に移動できます。削除した項目は「最近削除した項目」に移り、そこから復元できます。",
     "requestCount_other": "{{count}}件のリクエスト",
     "subfolderCount_other": "{{count}}個のサブフォルダー",
     "clearHistory": "履歴をクリア",
@@ -36,6 +36,12 @@
     "closeTab": "タブを閉じる",
     "closeTabMessage": "「{{name}}」には未保存の変更があります。閉じる前に保存しますか？",
     "dontSave": "保存しない",
-    "openFirstRequest": "最初のリクエストを開く"
+    "openFirstRequest": "最初のリクエストを開く",
+    "deleteManyChoice": "{{subject}}を削除しますか？選択したフォルダーには、選択していない{{allRequests}}と{{allSubfolders}}も入っています（すべての階層を数えています）。それらも削除するか、残して直下の{{requests}}と{{subfolders}}を1つ上の階層に移動できます。削除した項目は「最近削除した項目」に移り、そこから復元できます。",
+    "deleteKeepContents": "削除して中身は残す",
+    "deleteWithContents": "中身ごと削除",
+    "deleteSettingsNote": "中身を残すと、フォルダーの設定と変数は中身に適用されなくなります。",
+    "deleteContentsNote": "中身を削除した場合: {{notes}}",
+    "deleteUsedNote": "これを使うフローやモニターは、復元するまで見つからないものとして表示されます。"
   }
 }

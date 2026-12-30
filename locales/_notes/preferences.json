@@ -25,7 +25,6 @@
   "preferences.languageSwitch": "Button that saves the language and reloads the app.",
   "preferences.languageHelp": "{{link}} is replaced by a link whose text is languageHelpLink. The full stop after it belongs to this sentence.",
   "preferences.languageHelpLink": "Link text. Opens the GitHub issue where people request languages and report translations.",
-  "preferences.reset": "Button that restores every preference to its default.",
   "preferences.close": "Button that closes the Preferences window. Keep it short.",
   "preferences.statusLabel": "Label of the status bar item that opens Preferences.",
   "preferences.methods.method": "Column heading: the HTTP method (GET, POST, ...).",

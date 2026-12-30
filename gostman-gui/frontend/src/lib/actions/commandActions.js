@@ -132,7 +132,7 @@ export function createCommandActions(ctx) {
     sendSample,
     commandPalette: () => store().openCommandPalette(),
     openFeature: (id) => ctx.features.open(id),
-    explore: () => store().openExplore(),
+    explore: (query = '') => store().openExplore('', query),
     whatsNew: () => store().openWhatsNew(),
   }
 

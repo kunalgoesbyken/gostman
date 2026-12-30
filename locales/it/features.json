@@ -28,6 +28,8 @@
     "desktopOnlyTitle": "{{title}} richiede l'app desktop",
     "desktopOnlyBody": "Il browser non può accedere a file locali, porte o impostazioni di sistema, quindi questa funzionalità è disponibile solo nell'app desktop.",
     "getDesktop": "Scarica l'app desktop",
+    "desktopCommandTitle": "Funzionalità dell'app desktop",
+    "desktopCommandDescription": "Scopri cosa può fare solo l'app desktop e come averla",
     "nothingMatches": "Nessuna funzionalità corrisponde a \"{{query}}\".",
     "results_one": "{{count}} funzionalità",
     "results_many": "{{count}} di funzionalità",
@@ -61,7 +63,8 @@
       "test": "Verifica",
       "automate": "Automatizza",
       "mockCapture": "Mock e cattura",
-      "shareGit": "Condivisione e Git"
+      "share": "Condivisione",
+      "git": "Git"
     },
     "cliLine": "In un terminale"
   },

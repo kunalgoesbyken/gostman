@@ -1,6 +1,6 @@
 export const GROUPS = ['requests', 'data', 'variables', 'testing', 'automation', 'mocking', 'git', 'ai', 'app']
 
-export const TOOL_GROUPS = ['build', 'test', 'automate', 'mockCapture', 'shareGit']
+export const TOOL_GROUPS = ['build', 'test', 'automate', 'mockCapture', 'share', 'git']
 
 export const PLATFORMS = ['desktop', 'web', 'cli']
 
@@ -55,15 +55,15 @@ export const FEATURES = [
   { id: 'history-journal', group: 'data', since: '1.19.0', docs: 'requests-and-responses#journal', action: { type: 'tab', id: 'history' }, icon: 'history' },
   { id: 'call-history', group: 'data', since: '1.18.0', docs: 'requests-and-responses#calls', action: { type: 'tab', id: 'history' }, icon: 'activity' },
   { id: 'collections', group: 'data', docs: 'collections-and-git#collection-tree', action: { type: 'command', id: 'newFolder' }, icon: 'folder-plus' },
-  { id: 'folder-workspace', command: 'gostman init', group: 'data', platforms: ['desktop'], docs: 'collections-and-git#storage-menu', action: { type: 'command', id: 'workspaceSwitcher' }, icon: 'folder-open', landing: { group: 'data', order: 2 }, tool: { group: 'shareGit', order: 4 } },
+  { id: 'folder-workspace', command: 'gostman init', group: 'data', platforms: ['desktop'], docs: 'collections-and-git#storage-menu', action: { type: 'command', id: 'workspaceSwitcher' }, icon: 'folder-open', landing: { group: 'data', order: 2 }, tool: { group: 'git', order: 4 } },
   { id: 'folder-settings', group: 'data', tool: { group: 'build', order: 6 }, docs: 'folder-settings', action: { type: 'dialog', id: 'folderSettings' }, icon: 'settings-2' },
   { id: 'import', group: 'data', docs: 'import-export-and-specs#importing', action: { type: 'dialog', id: 'import' }, icon: 'upload', palette: true, basic: true, landing: { group: 'data', order: 3 }, tool: { group: 'build', order: 2 } },
   { id: 'free-tools', group: 'data', since: '1.27.0', docs: 'import-export-and-specs#free-tools-on-gostmancom', icon: 'globe' },
   { id: 'curl-import', group: 'data', since: '1.25.0', docs: 'import-export-and-specs#supported-formats', action: { type: 'dialog', id: 'import' }, icon: 'upload' },
   { id: 'firecamp-import', group: 'data', since: '1.10.0', docs: 'import-export-and-specs#other-tools', action: { type: 'dialog', id: 'import' }, icon: 'upload' },
   { id: 'spec-importers', group: 'data', since: '1.9.0', docs: 'import-export-and-specs#other-tools', action: { type: 'dialog', id: 'import' }, icon: 'upload' },
-  { id: 'export', group: 'data', docs: 'import-export-and-specs#exporting', action: { type: 'dialog', id: 'export' }, icon: 'download', palette: true, basic: true, tool: { group: 'shareGit', order: 2 } },
-  { id: 'share', group: 'data', docs: 'sharing-and-docs', action: { type: 'dialog', id: 'share' }, icon: 'share-2', palette: true, basic: true, compare: 3, tool: { group: 'shareGit', order: 1 } },
+  { id: 'export', group: 'data', docs: 'import-export-and-specs#exporting', action: { type: 'dialog', id: 'export' }, icon: 'download', palette: true, basic: true, tool: { group: 'share', order: 2 } },
+  { id: 'share', group: 'data', docs: 'sharing-and-docs', action: { type: 'dialog', id: 'share' }, icon: 'share-2', palette: true, basic: true, compare: 3, tool: { group: 'share', order: 1 } },
   { id: 'versioned-docs', group: 'data', since: '1.9.0', platforms: ['cli'], docs: 'cli#generated-documentation', icon: 'file-text' },
   { id: 'notes', group: 'data', since: '1.9.0', docs: 'requests-and-responses#notes', action: { type: 'tab', id: 'notes' }, icon: 'notebook-pen' },
   { id: 'recently-deleted', group: 'data', since: '1.9.0', docs: 'collections-and-git#recently-deleted', action: { type: 'dialog', id: 'trash' }, icon: 'undo-2', palette: true, basic: true },
@@ -77,7 +77,7 @@ export const FEATURES = [
   { id: 'variables-view', group: 'requests', since: '1.12.0', docs: 'requests-and-responses#variables-view', action: { type: 'tab', id: 'vars' }, icon: 'sliders-horizontal' },
   { id: 'json-tree-depth', group: 'requests', since: '1.12.0', docs: 'requests-and-responses#expanding-the-json-tree', action: { type: 'sample', id: 'send' }, icon: 'braces' },
   { id: 'secrets', group: 'variables', docs: 'variables#secret-variables', action: { type: 'dialog', id: 'environments' }, icon: 'lock' },
-  { id: 'secret-managers', group: 'variables', docs: 'secrets-and-network#secret-managers', action: { type: 'dialog', id: 'environments' }, icon: 'vault', landing: { group: 'variables', order: 2 } },
+  { id: 'secret-managers', group: 'variables', platforms: ['desktop', 'cli'], docs: 'secrets-and-network#secret-managers', action: { type: 'dialog', id: 'environments' }, icon: 'vault', landing: { group: 'variables', order: 2 } },
   { id: 'extract', group: 'variables', docs: 'requests-and-responses#extract', action: { type: 'tab', id: 'extract' }, icon: 'crosshair', empty: ['tab:extract'] },
   { id: 'network', group: 'variables', platforms: ['desktop'], docs: 'secrets-and-network#network-settings', action: { type: 'dialog', id: 'network' }, icon: 'wifi', palette: true, landing: { group: 'send', order: 3 } },
   { id: 'checks', group: 'testing', docs: 'scripting-and-settings#checks-and-scripts', action: { type: 'tab', id: 'tests' }, icon: 'list-checks', empty: ['tab:tests'], tool: { group: 'test', order: 2 } },
@@ -120,7 +120,7 @@ export const FEATURES = [
   { id: 'capture', command: 'gostman capture', group: 'mocking', platforms: ['desktop'], docs: 'workspaces-and-mock#capture-desktop-and-cli', action: { type: 'dialog', id: 'capture' }, icon: 'radio', palette: true, empty: ['capture'], tool: { group: 'mockCapture', order: 2 } },
   { id: 'capture-rules', group: 'mocking', since: '1.9.0', platforms: ['desktop'], docs: 'workspaces-and-mock#capture-rules', action: { type: 'dialog', id: 'capture' }, icon: 'sliders-horizontal' },
   { id: 'capture-har', group: 'mocking', since: '1.9.0', platforms: ['desktop'], docs: 'workspaces-and-mock#calls-rules-and-held-calls', action: { type: 'dialog', id: 'capture' }, icon: 'file-down' },
-  { id: 'git-panel', group: 'git', platforms: ['desktop'], docs: 'collections-and-git#git-panel', action: { type: 'dialog', id: 'git' }, icon: 'git-branch', palette: true, landing: { group: 'data', order: 1 }, compare: 2, tool: { group: 'shareGit', order: 3 } },
+  { id: 'git-panel', group: 'git', platforms: ['desktop'], docs: 'collections-and-git#git-panel', action: { type: 'dialog', id: 'git' }, icon: 'git-branch', palette: true, landing: { group: 'data', order: 1 }, compare: 2, tool: { group: 'git', order: 3 } },
   { id: 'git-field-diff', group: 'git', since: '1.9.0', platforms: ['desktop'], docs: 'collections-and-git#changes', action: { type: 'dialog', id: 'git' }, icon: 'git-compare' },
   { id: 'git-change-summary', group: 'git', platforms: ['desktop'], docs: 'collections-and-git#copy-a-change-summary', action: { type: 'dialog', id: 'git' }, icon: 'file-text' },
   { id: 'git-commit-graph', group: 'git', since: '1.9.0', platforms: ['desktop'], docs: 'collections-and-git#history', action: { type: 'dialog', id: 'git' }, icon: 'git-fork' },

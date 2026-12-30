@@ -9,5 +9,5 @@ export const AUTH_METHODS = [
   { value: AUTH_BEARER, get label() { return AUTH_TEXT.methods.bearer } },
   { value: AUTH_API_KEY, get label() { return AUTH_TEXT.methods.apiKey } },
   { value: AUTH_OAUTH2, label: 'OAuth 2.0' },
-  ...Object.entries(SCHEMES).map(([value, scheme]) => ({ value, label: scheme.label })),
+  ...Object.entries(SCHEMES).map(([value, scheme]) => ({ value, label: scheme.label, platforms: scheme.platforms })),
 ]

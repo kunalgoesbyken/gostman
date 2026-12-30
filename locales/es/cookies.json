@@ -1,6 +1,10 @@
 {
   "cookies": {
     "clearAll": "Borrar todo",
+    "clearAllTitle": "Borrar todas las cookies",
+    "clearAllMessage_one": "¿Eliminar la {{count}} cookie guardada? Esto no se puede deshacer.",
+    "clearAllMessage_many": "¿Eliminar los {{count}} de cookies guardadas? Esto no se puede deshacer.",
+    "clearAllMessage_other": "¿Eliminar las {{count}} cookies guardadas? Esto no se puede deshacer.",
     "filter": "Filtrar por nombre o dominio",
     "emptyTitle": "No hay cookies guardadas",
     "emptyHint": "Las cookies que establecen las respuestas se guardan aquí y se devuelven al mismo sitio en solicitudes posteriores.",

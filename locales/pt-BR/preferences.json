@@ -76,7 +76,16 @@
     "fontsSuggested": "As fontes instaladas são sugeridas conforme você digita o nome de uma fonte.",
     "fontsDenied": "Não foi possível ler as fontes instaladas.",
     "shortcuts": "Atalhos de teclado",
-    "reset": "Restaurar padrões",
+    "reset": "Restaurar {{section}}",
+    "resetTitle": "Restaurar {{section}}?",
+    "resetMessages": {
+      "appearance": "A interface, a densidade, o painel de resposta, as abas abertas e as abas da barra lateral voltam aos padrões.",
+      "theme": "O tema, o contraste, a cor de destaque, a paleta, as cores personalizadas e as cores dos métodos voltam aos padrões.",
+      "fonts": "O tamanho do texto, as fontes, o tamanho da fonte do editor, a quebra de linhas e as teclas do editor voltam aos padrões.",
+      "requests": "O tempo limite, o salvamento, o fechamento de abas, o histórico, as respostas salvas e seu nome nas notas voltam aos padrões. Se um limite do histórico diminuir, as entradas mais antigas são removidas no próximo envio.",
+      "language": "O idioma volta a ser o do sistema e o Gostman recarrega."
+    },
+    "resetConfirm": "Restaurar",
     "close": "Concluir",
     "statusLabel": "Preferências",
     "commandDescription": "Tema, cores, fontes, tamanho do texto, editor, layout e padrões",

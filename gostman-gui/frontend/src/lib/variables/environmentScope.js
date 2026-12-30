@@ -72,6 +72,25 @@ export function choiceFor(state, folderId, environmentId) {
   return { environmentChoices: { ...state.environmentChoices, [collectionId]: environmentId } }
 }
 
+export const isChosen = (state, environment) => chosenEnvironment(state, environment.folderId || SHARED)?.id === environment.id
+
+export const startsSharedList = (state, environment) => (
+  !isScoped(environment, state.folders) && state.environments.every((candidate) => isScoped(candidate, state.folders))
+)
+
+const owningCollections = ({ environments, folders }) => [...new Set(
+  environments.filter((environment) => isScoped(environment, folders)).map((environment) => collectionIdOf(folders, environment.folderId)),
+)]
+
+export function keptChoices(before, after) {
+  const known = new Set(before.folders.map((folder) => folder.id))
+  return owningCollections(after).filter((collectionId) => known.has(collectionId)).reduce((state, collectionId) => {
+    const previous = chosenEnvironment(before, collectionId)
+    if (!previous || previous.id === chosenEnvironment(state, collectionId)?.id) return state
+    return { ...state, ...choiceFor(state, collectionId, previous.id) }
+  }, after).environmentChoices
+}
+
 export const scopeForNew = (environments, folders, folderId) => {
   const { collectionId, own } = offeredEnvironments(environments, folders, folderId)
   return own.length > 0 ? collectionId : SHARED

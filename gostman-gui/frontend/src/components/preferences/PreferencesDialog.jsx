@@ -28,13 +28,13 @@ import { formatBytes } from "../../lib/byteSize"
 import { formatNumber, formatPercent } from "../../lib/i18n/format"
 import { HISTORY_BYTES, KEPT_BODY_BYTES } from "../../lib/response/historyBudget"
 import { SYSTEM_LANGUAGE, languageChoices, languageName, resolveLanguage } from "../../lib/i18n/languages"
-import { switchLanguage } from "../../lib/i18n/switchLanguage"
+import { resetPreferencesSection, switchLanguage } from "../../lib/i18n/switchLanguage"
 import { openExternal } from "../../lib/about"
 import { ORIENTATION, moveFocus } from "../../lib/tree/rovingFocus"
 import { scrollIntoStrip } from "../../lib/tabs/scrollIntoStrip"
 import {
   BUILT_IN_TIMEOUT_SECONDS, DENSITIES, EDITOR_FONT_SIZES, EDITOR_KEYS, FONT_NAME_LENGTH, HISTORY_CALLS, HISTORY_ENTRIES, KEPT_RESPONSE_MEGABYTES, KEPT_RESPONSES, REQUEST_TIMEOUT_SECONDS,
-  RESPONSE_LAYOUTS, TAB_PLACEMENTS, TEXT_SCALES, resetPreferences, updatePreferences, usePreferences,
+  RESPONSE_LAYOUTS, TAB_PLACEMENTS, TEXT_SCALES, canResetPreferences, updatePreferences, usePreferences,
 } from "../../lib/appearance/preferences"
 import { SECTION_AI, SECTION_APPEARANCE, SECTION_DATA, SECTION_FONTS, SECTION_LANGUAGE, SECTION_PRIVACY, SECTION_REQUESTS, SECTION_THEME, SECTION_UPDATES, selectPreferencesSection, usePreferencesSection } from "../../lib/appearance/preferencesSection"
 import { AUTHOR_LIMIT } from "../../lib/request/notes"
@@ -396,9 +396,16 @@ export function PreferencesDialog({ listFonts, windowFrame, onCommand, backups, 
   const installedFonts = useInstalledFonts(listFonts)
   const openShortcuts = useAppStore((state) => state.openShortcutsDialog)
   const showConfirm = useAppStore((state) => state.showConfirm)
-  const confirmReset = () => showConfirm(PREFERENCES_TEXT.resetTitle, PREFERENCES_TEXT.resetMessage, resetPreferences, null, "destructive", PREFERENCES_TEXT.resetConfirm)
   const shown = sectionsFor({ updates })
   const selected = sectionById(shown, usePreferencesSection((state) => state.id))
+  const confirmReset = () => showConfirm(
+    PREFERENCES_TEXT.resetTitle(selected.title),
+    PREFERENCES_TEXT.resetMessages[selected.id],
+    () => resetPreferencesSection(selected.id),
+    null,
+    "destructive",
+    PREFERENCES_TEXT.resetConfirm
+  )
   const baseId = useId()
   const tabIdOf = (section) => `${baseId}-${section.id}-tab`
   const panelId = `${baseId}-panel`
@@ -445,7 +452,7 @@ export function PreferencesDialog({ listFonts, windowFrame, onCommand, backups, 
           <Keyboard />
           <span className="max-sm:sr-only">{PREFERENCES_TEXT.shortcuts}</span>
         </Button>
-        <Button variant="outline" onClick={confirmReset}>{PREFERENCES_TEXT.reset}</Button>
+        {canResetPreferences(selected.id) && <Button variant="outline" onClick={confirmReset}>{PREFERENCES_TEXT.reset(selected.title)}</Button>}
         <Button onClick={onClose}>{PREFERENCES_TEXT.close}</Button>
       </DialogFooter>
     </Dialog>

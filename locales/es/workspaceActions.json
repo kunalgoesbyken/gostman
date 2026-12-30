@@ -27,8 +27,8 @@
     "deleteRequest": "Eliminar solicitud",
     "deleteFolder": "Eliminar carpeta",
     "deleteFolderEmpty": "¿Eliminar la carpeta «{{name}}»? Está vacía.",
-    "deleteFolderToTop": "¿Eliminar la carpeta «{{name}}»? Sus {{requests}} y {{subfolders}} pasan al nivel superior.",
-    "deleteFolderToParent": "¿Eliminar la carpeta «{{name}}»? Sus {{requests}} y {{subfolders}} pasan a «{{parent}}».",
+    "deleteFolderChoiceToParent": "¿Eliminar la carpeta «{{name}}»? Contiene {{allRequests}} y {{allSubfolders}}, contando todos los niveles. Se puede eliminar todo, o eliminar solo la carpeta y pasar sus {{requests}} y {{subfolders}} a «{{parent}}». Lo eliminado va a Eliminados recientemente, donde se puede restaurar.",
+    "deleteFolderChoiceToTop": "¿Eliminar la carpeta «{{name}}»? Contiene {{allRequests}} y {{allSubfolders}}, contando todos los niveles. Se puede eliminar todo, o eliminar solo la carpeta y pasar sus {{requests}} y {{subfolders}} al nivel superior. Lo eliminado va a Eliminados recientemente, donde se puede restaurar.",
     "requestCount_one": "{{count}} solicitud",
     "requestCount_many": "{{count}} de solicitudes",
     "requestCount_other": "{{count}} solicitudes",
@@ -40,6 +40,12 @@
     "closeTab": "Cerrar pestaña",
     "closeTabMessage": "«{{name}}» tiene cambios sin guardar. ¿Guardarlos antes de cerrar?",
     "dontSave": "No guardar",
-    "openFirstRequest": "Abrir la primera solicitud"
+    "openFirstRequest": "Abrir la primera solicitud",
+    "deleteManyChoice": "¿Eliminar {{subject}}? Las carpetas seleccionadas también contienen {{allRequests}} y {{allSubfolders}} sin seleccionar, contando todos los niveles. Se pueden eliminar también, o conservarlos y subir un nivel lo que está directamente dentro ({{requests}} y {{subfolders}}). Lo eliminado va a Eliminados recientemente, donde se puede restaurar.",
+    "deleteKeepContents": "Eliminar y conservar contenido",
+    "deleteWithContents": "Eliminar con contenido",
+    "deleteSettingsNote": "Si se conserva el contenido, deja de usar los ajustes y las variables de la carpeta.",
+    "deleteContentsNote": "Si eliminas el contenido: {{notes}}",
+    "deleteUsedNote": "Los flujos o monitores que lo usan lo mostrarán como ausente hasta que se restaure."
   }
 }

@@ -76,7 +76,16 @@
     "fontsSuggested": "输入字体名称时会提示已安装的字体。",
     "fontsDenied": "无法读取已安装的字体。",
     "shortcuts": "键盘快捷键",
-    "reset": "恢复默认设置",
+    "reset": "重置{{section}}",
+    "resetTitle": "重置{{section}}？",
+    "resetMessages": {
+      "appearance": "界面、密度、响应面板、打开的标签页和侧边栏标签页将恢复为默认值。",
+      "theme": "主题、对比度、强调色、配色、自定义颜色和方法颜色将恢复为默认值。",
+      "fonts": "文字大小、字体、编辑器字号、自动换行和编辑器按键将恢复为默认值。",
+      "requests": "默认超时、保存、关闭标签页、历史记录、保存的响应和备注中显示的你的名字将恢复为默认值。如果历史记录的上限变小，下次发送时会删除最旧的条目。",
+      "language": "语言将恢复为系统语言，Gostman 会重新加载。"
+    },
+    "resetConfirm": "重置",
     "close": "完成",
     "statusLabel": "偏好设置",
     "commandDescription": "主题、颜色、字体、文字大小、编辑器、布局和默认值",

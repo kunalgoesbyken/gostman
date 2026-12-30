@@ -76,7 +76,16 @@
     "fontsSuggested": "Les polices installées sont suggérées pendant la saisie d’un nom de police.",
     "fontsDenied": "Les polices installées n’ont pas pu être lues.",
     "shortcuts": "Raccourcis clavier",
-    "reset": "Rétablir les valeurs par défaut",
+    "reset": "Réinitialiser {{section}}",
+    "resetTitle": "Réinitialiser {{section}} ?",
+    "resetMessages": {
+      "appearance": "L’interface, la densité, le panneau de réponse, les onglets ouverts et les onglets de la barre latérale reviennent à leurs valeurs par défaut.",
+      "theme": "Le thème, le contraste, la couleur d’accent, la palette, les couleurs personnalisées et les couleurs des méthodes reviennent à leurs valeurs par défaut.",
+      "fonts": "La taille du texte, les polices, la taille de police de l’éditeur, le retour à la ligne et les touches de l’éditeur reviennent à leurs valeurs par défaut.",
+      "requests": "Le délai d’expiration, l’enregistrement, la fermeture des onglets, l’historique, les réponses conservées et votre nom sur les notes reviennent à leurs valeurs par défaut. Si une limite de l’historique baisse, les entrées les plus anciennes sont supprimées à l’envoi suivant.",
+      "language": "La langue redevient celle du système et Gostman se recharge."
+    },
+    "resetConfirm": "Réinitialiser",
     "close": "Terminé",
     "statusLabel": "Préférences",
     "commandDescription": "Thème, couleurs, polices, taille du texte, éditeur, disposition et valeurs par défaut",

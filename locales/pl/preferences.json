@@ -76,7 +76,16 @@
     "fontsSuggested": "Zainstalowane czcionki są podpowiadane podczas wpisywania nazwy czcionki.",
     "fontsDenied": "Nie udało się odczytać zainstalowanych czcionek.",
     "shortcuts": "Skróty klawiszowe",
-    "reset": "Przywróć domyślne",
+    "reset": "Zresetuj: {{section}}",
+    "resetTitle": "Zresetować: {{section}}?",
+    "resetMessages": {
+      "appearance": "Interfejs, gęstość, panel odpowiedzi, otwarte karty i karty panelu bocznego wracają do wartości domyślnych.",
+      "theme": "Motyw, kontrast, kolor akcentu, paleta, własne kolory i kolory metod wracają do wartości domyślnych.",
+      "fonts": "Rozmiar tekstu, czcionki, rozmiar czcionki edytora, zawijanie wierszy i klawisze edytora wracają do wartości domyślnych.",
+      "requests": "Limit czasu, zapisywanie, zamykanie kart, historia, zapisane odpowiedzi i Twoje imię przy notatkach wracają do wartości domyślnych. Jeśli limit historii się zmniejszy, najstarsze wpisy znikną przy następnym wysłaniu.",
+      "language": "Język wraca do języka systemu, a Gostman wczytuje się ponownie."
+    },
+    "resetConfirm": "Zresetuj",
     "close": "Gotowe",
     "statusLabel": "Preferencje",
     "commandDescription": "Motyw, kolory, czcionki, rozmiar tekstu, edytor, układ i wartości domyślne",

@@ -28,6 +28,8 @@
     "desktopOnlyTitle": "{{title}} necesită aplicația desktop",
     "desktopOnlyBody": "Browserul nu poate accesa fișiere locale, porturi sau setări de sistem, așa că această funcție există doar în aplicația desktop.",
     "getDesktop": "Descărcare aplicație desktop",
+    "desktopCommandTitle": "Funcții ale aplicației desktop",
+    "desktopCommandDescription": "Vezi ce poate face doar aplicația desktop și cum o obții",
     "nothingMatches": "Nicio funcție nu corespunde cu „{{query}}”.",
     "results_one": "{{count}} funcție",
     "results_few": "{{count}} funcții",
@@ -61,7 +63,8 @@
       "test": "Testare",
       "automate": "Automatizare",
       "mockCapture": "Mock și captură",
-      "shareGit": "Partajare și Git"
+      "share": "Partajare",
+      "git": "Git"
     },
     "cliLine": "Într-un terminal"
   },

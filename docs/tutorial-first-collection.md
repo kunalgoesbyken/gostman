@@ -18,7 +18,7 @@ Typing the same host into every request makes it hard to point the collection at
 
 1. Open **Environments** with the layers icon next to the environment picker in the header.
 2. Choose **New environment**, name it **Public** and add a row with the variable `baseUrl` and the value `https://jsonplaceholder.typicode.com`. Changes are saved as you type.
-3. Close the dialog. A new environment becomes the active one, so the environment picker shows **Public**.
+3. Choose **Use this environment** and close the dialog. A new environment is not used until you choose it, so the environment picker now shows **Public**.
 4. Change the URL of **List todos** to `{{baseUrl}}/todos?userId=1`. The name is underlined in blue because the active environment defines it; an orange underline means it is not defined.
 
 Send it again to confirm nothing changed, then press **Save**. See [Variables](variables.md) for every scope and how they override each other.

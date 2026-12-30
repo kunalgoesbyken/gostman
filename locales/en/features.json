@@ -28,6 +28,8 @@
     "desktopOnlyTitle": "{{title}} needs the desktop app",
     "desktopOnlyBody": "The browser cannot reach local files, ports or system settings, so this is only in the desktop app.",
     "getDesktop": "Get the desktop app",
+    "desktopCommandTitle": "Desktop app features",
+    "desktopCommandDescription": "See what only the desktop app can do, and how to get it",
     "nothingMatches": "No feature matches \"{{query}}\".",
     "results_one": "{{count}} feature",
     "results_other": "{{count}} features",
@@ -60,7 +62,8 @@
       "test": "Test",
       "automate": "Automate",
       "mockCapture": "Mock and capture",
-      "shareGit": "Share and Git"
+      "share": "Share",
+      "git": "Git"
     },
     "cliLine": "In a terminal",
     "cliInstallLead": "No gostman command on this computer yet? Install it first:"

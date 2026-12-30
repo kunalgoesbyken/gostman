@@ -1,6 +1,10 @@
 {
   "cookies": {
     "clearAll": "Tout effacer",
+    "clearAllTitle": "Effacer tous les cookies",
+    "clearAllMessage_one": "Supprimer le {{count}} cookie enregistré ? Cette action est irréversible.",
+    "clearAllMessage_many": "Supprimer les {{count}} de cookies enregistrés ? Cette action est irréversible.",
+    "clearAllMessage_other": "Supprimer les {{count}} cookies enregistrés ? Cette action est irréversible.",
     "filter": "Filtrer par nom ou domaine",
     "emptyTitle": "Aucun cookie stocké",
     "emptyHint": "Les cookies définis par les réponses sont conservés ici et renvoyés au même site lors des requêtes suivantes.",

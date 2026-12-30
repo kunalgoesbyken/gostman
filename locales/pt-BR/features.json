@@ -28,6 +28,8 @@
     "desktopOnlyTitle": "{{title}} precisa do app para desktop",
     "desktopOnlyBody": "O navegador não tem acesso a arquivos locais, portas ou configurações do sistema, então isto só existe no app para desktop.",
     "getDesktop": "Baixar o app para desktop",
+    "desktopCommandTitle": "Recursos do app para desktop",
+    "desktopCommandDescription": "Veja o que só o app para desktop faz e como baixá-lo",
     "nothingMatches": "Nenhum recurso corresponde a \"{{query}}\".",
     "results_one": "{{count}} recurso",
     "results_many": "{{count}} de recursos",
@@ -61,7 +63,8 @@
       "test": "Testar",
       "automate": "Automatizar",
       "mockCapture": "Mock e captura",
-      "shareGit": "Compartilhar e Git"
+      "share": "Compartilhar",
+      "git": "Git"
     },
     "cliLine": "Em um terminal"
   },

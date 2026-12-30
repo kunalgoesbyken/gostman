@@ -23,7 +23,7 @@ function ConfirmMessage({ message }) {
   )
 }
 
-export function ConfirmDialog({ isOpen, title, message, confirmText, variant, onConfirm, onCancel, alternativeText, onAlternative }) {
+export function ConfirmDialog({ isOpen, title, message, confirmText, variant, onConfirm, onCancel, alternativeText, alternativeVariant, onAlternative }) {
   if (!isOpen) return null
 
   return (
@@ -37,7 +37,7 @@ export function ConfirmDialog({ isOpen, title, message, confirmText, variant, on
       <DialogFooter>
         <Button variant="outline" autoFocus onClick={onCancel}>{DIALOG_TEXT.cancel}</Button>
         <Button variant={CONFIRM_VARIANTS[variant] ?? "default"} onClick={onConfirm}>{confirmText}</Button>
-        {alternativeText && <Button onClick={onAlternative}>{alternativeText}</Button>}
+        {alternativeText && <Button variant={CONFIRM_VARIANTS[alternativeVariant] ?? "default"} onClick={onAlternative}>{alternativeText}</Button>}
       </DialogFooter>
     </Dialog>
   )

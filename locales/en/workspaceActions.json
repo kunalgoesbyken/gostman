@@ -42,8 +42,8 @@
     "deleteRequestMessage": "Delete \"{{name}}\"? It moves to Recently deleted, where you can restore it.",
     "deleteFolder": "Delete folder",
     "deleteFolderEmpty": "Delete folder \"{{name}}\"? It is empty.",
-    "deleteFolderToTop": "Delete folder \"{{name}}\"? Its {{requests}} and {{subfolders}} move to the top level.",
-    "deleteFolderToParent": "Delete folder \"{{name}}\"? Its {{requests}} and {{subfolders}} move to \"{{parent}}\".",
+    "deleteFolderChoiceToParent": "Delete folder \"{{name}}\"? It holds {{allRequests}} and {{allSubfolders}}, counting every level. You can delete all of it, or delete only the folder and move its {{requests}} and {{subfolders}} to \"{{parent}}\". Deleted items move to Recently deleted, where you can restore them.",
+    "deleteFolderChoiceToTop": "Delete folder \"{{name}}\"? It holds {{allRequests}} and {{allSubfolders}}, counting every level. You can delete all of it, or delete only the folder and move its {{requests}} and {{subfolders}} to the top level. Deleted items move to Recently deleted, where you can restore them.",
     "requestCount_one": "{{count}} request",
     "requestCount_other": "{{count}} requests",
     "subfolderCount_one": "{{count}} subfolder",
@@ -58,6 +58,12 @@
     "closeTabMessage": "\"{{name}}\" has unsaved changes. Save them before closing?",
     "dontSave": "Don't save",
     "openFirstRequest": "Open first request",
-    "importDetails": "Details"
+    "importDetails": "Details",
+    "deleteManyChoice": "Delete {{subject}}? The selected folders also hold {{allRequests}} and {{allSubfolders}} that you did not select, counting every level. You can delete those too, or keep them and move what is directly inside ({{requests}} and {{subfolders}}) up one level. Deleted items move to Recently deleted, where you can restore them.",
+    "deleteKeepContents": "Delete, keep contents",
+    "deleteWithContents": "Delete with contents",
+    "deleteSettingsNote": "If you keep the contents, they stop using the settings and variables set on the folder.",
+    "deleteContentsNote": "If you delete the contents: {{notes}}",
+    "deleteUsedNote": "Flows or monitors that use this show it as missing until you restore it."
   }
 }

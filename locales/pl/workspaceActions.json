@@ -27,8 +27,8 @@
     "deleteRequest": "Usuń żądanie",
     "deleteFolder": "Usuń folder",
     "deleteFolderEmpty": "Usunąć folder „{{name}}”? Jest pusty.",
-    "deleteFolderToTop": "Usunąć folder „{{name}}”? Jego zawartość ({{requests}} i {{subfolders}}) zostanie przeniesiona na najwyższy poziom.",
-    "deleteFolderToParent": "Usunąć folder „{{name}}”? Jego zawartość ({{requests}} i {{subfolders}}) zostanie przeniesiona do „{{parent}}”.",
+    "deleteFolderChoiceToParent": "Usunąć folder „{{name}}”? Zawiera {{allRequests}} i {{allSubfolders}} (wszystkie poziomy). Można usunąć wszystko albo tylko folder, przenosząc jego bezpośrednią zawartość ({{requests}} i {{subfolders}}) do „{{parent}}”. Usunięte elementy trafiają do sekcji Ostatnio usunięte, gdzie można je przywrócić.",
+    "deleteFolderChoiceToTop": "Usunąć folder „{{name}}”? Zawiera {{allRequests}} i {{allSubfolders}} (wszystkie poziomy). Można usunąć wszystko albo tylko folder, przenosząc jego bezpośrednią zawartość ({{requests}} i {{subfolders}}) na najwyższy poziom. Usunięte elementy trafiają do sekcji Ostatnio usunięte, gdzie można je przywrócić.",
     "requestCount_one": "{{count}} żądanie",
     "requestCount_few": "{{count}} żądania",
     "requestCount_many": "{{count}} żądań",
@@ -42,6 +42,12 @@
     "closeTab": "Zamknij kartę",
     "closeTabMessage": "„{{name}}” ma niezapisane zmiany. Zapisać je przed zamknięciem?",
     "dontSave": "Nie zapisuj",
-    "openFirstRequest": "Otwórz pierwsze żądanie"
+    "openFirstRequest": "Otwórz pierwsze żądanie",
+    "deleteManyChoice": "Usunąć: {{subject}}? Wybrane foldery zawierają też niewybrane elementy: {{allRequests}} i {{allSubfolders}} (wszystkie poziomy). Można usunąć także je albo je zachować i przenieść o poziom wyżej to, co leży bezpośrednio w środku ({{requests}} i {{subfolders}}). Usunięte elementy trafiają do sekcji Ostatnio usunięte, gdzie można je przywrócić.",
+    "deleteKeepContents": "Usuń, zachowaj zawartość",
+    "deleteWithContents": "Usuń razem z zawartością",
+    "deleteSettingsNote": "Jeśli zawartość zostanie zachowana, przestaną jej dotyczyć ustawienia i zmienne folderu.",
+    "deleteContentsNote": "Jeśli usuniesz zawartość: {{notes}}",
+    "deleteUsedNote": "Przepływy lub monitory, które tego używają, pokażą to jako brakujące, dopóki nie zostanie przywrócone."
   }
 }

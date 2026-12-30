@@ -20,6 +20,7 @@ import {
 import { reportWindowTheme } from './windowTheme.js'
 import { TOUR_FINISHED } from '../features/tour.js'
 import { PREFERENCES_KEY, SYSTEM_DARK_QUERY, THEMES } from './themeKeys.js'
+import { SECTION_APPEARANCE, SECTION_FONTS, SECTION_LANGUAGE, SECTION_REQUESTS, SECTION_THEME } from './preferencesSection.js'
 
 const THEME_STYLE_ID = 'gostman-theme'
 const SCHEMA_VERSION = 2
@@ -49,42 +50,59 @@ export const HISTORY_CALLS = { min: 1, max: 10000 }
 export const KEPT_RESPONSES = { min: 1, max: 100 }
 export const KEPT_RESPONSE_MEGABYTES = { min: 1, max: 50 }
 
-const DEFAULT_PREFERENCES = {
-  theme: 'system',
-  contrast: 'system',
-  accent: 'cyan',
-  accentColor: '',
-  palette: DEFAULT_PALETTE,
-  customColors: EMPTY_CUSTOM_COLORS,
-  methodColors: EMPTY_METHOD_COLORS,
-  tagColors: {},
-  textScale: 100,
-  interfaceFont: '',
-  codeFont: '',
-  interfaceMode: INTERFACE_FULL,
-  density: 'comfortable',
-  responseLayout: 'below',
-  tabPlacement: 'bar',
-  editorFontSize: 12,
-  wrapLines: true,
-  editorKeys: 'default',
-  requestTimeoutSeconds: 0,
-  noRequestTimeout: false,
-  historyEntries: KEPT_DEFAULTS.historyEntries,
-  historyCalls: 500,
+const SECTION_DEFAULTS = {
+  [SECTION_APPEARANCE]: {
+    interfaceMode: INTERFACE_FULL,
+    density: 'comfortable',
+    responseLayout: 'below',
+    tabPlacement: 'bar',
+    sidebarViews: DEFAULT_SIDEBAR_VIEWS,
+  },
+  [SECTION_THEME]: {
+    theme: 'system',
+    contrast: 'system',
+    accent: 'cyan',
+    accentColor: '',
+    palette: DEFAULT_PALETTE,
+    customColors: EMPTY_CUSTOM_COLORS,
+    methodColors: EMPTY_METHOD_COLORS,
+  },
+  [SECTION_FONTS]: {
+    textScale: 100,
+    interfaceFont: '',
+    codeFont: '',
+    editorFontSize: 12,
+    wrapLines: true,
+    editorKeys: 'default',
+  },
+  [SECTION_REQUESTS]: {
+    requestTimeoutSeconds: 0,
+    noRequestTimeout: false,
+    autoSave: false,
+    confirmCloseTab: true,
+    historyEntries: KEPT_DEFAULTS.historyEntries,
+    historyCalls: 500,
+    keepResponses: true,
+    keptResponses: KEPT_DEFAULTS.perRequest,
+    keptResponseMegabytes: KEPT_DEFAULTS.bodyMegabytes,
+    authorName: '',
+  },
+  [SECTION_LANGUAGE]: {
+    language: SYSTEM_LANGUAGE,
+  },
+}
+
+const CONTROLLED_ELSEWHERE = {
   historyView: HISTORY_VIEW_JOURNAL,
-  keepResponses: true,
-  keptResponses: KEPT_DEFAULTS.perRequest,
-  keptResponseMegabytes: KEPT_DEFAULTS.bodyMegabytes,
-  confirmCloseTab: true,
-  autoSave: false,
   showInheritedVariables: false,
-  language: SYSTEM_LANGUAGE,
-  authorName: '',
+  tagColors: {},
   shortcuts: {},
-  sidebarViews: DEFAULT_SIDEBAR_VIEWS,
   tourStep: 0,
 }
+
+const DEFAULT_PREFERENCES = Object.assign({}, CONTROLLED_ELSEWHERE, ...Object.values(SECTION_DEFAULTS))
+
+export const canResetPreferences = (section) => Object.hasOwn(SECTION_DEFAULTS, section)
 
 const oneOf = (allowed) => (value) => allowed.includes(value)
 const integerWithin = ({ min, max }) => (value) => Number.isInteger(value) && value >= min && value <= max
@@ -180,14 +198,14 @@ export const usePreferencesStore = create((set) => ({
   systemIsDark: false,
   systemWantsMoreContrast: false,
   update: (patch) => set((state) => ({ preferences: normalizePreferences({ ...state.preferences, ...patch }) })),
-  reset: () => set((state) => ({ preferences: { ...DEFAULT_PREFERENCES, shortcuts: state.preferences.shortcuts, tagColors: state.preferences.tagColors } })),
+  reset: (section) => set((state) => ({ preferences: { ...state.preferences, ...SECTION_DEFAULTS[section] } })),
 }))
 
 export const getPreferences = () => usePreferencesStore.getState().preferences
 
 export const updatePreferences = (patch) => usePreferencesStore.getState().update(patch)
 
-export const resetPreferences = () => usePreferencesStore.getState().reset()
+export const resetPreferences = (section) => usePreferencesStore.getState().reset(section)
 
 export const usePreferences = () => usePreferencesStore((state) => state.preferences)
 

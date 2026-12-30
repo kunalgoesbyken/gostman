@@ -41,7 +41,7 @@ import { reorderTabs, stepTab } from '../lib/tabs/tabOrder'
 import { SCOPE_COLLECTION, SCOPE_ENVIRONMENT, SCOPE_GLOBAL, SCOPE_SESSION } from '../lib/scripting/scopes'
 import { withSecretMarks } from '../lib/variables/variableScopes'
 import { currentFormValues } from '../lib/variables/variablesForm'
-import { choiceFor, isScoped, joinedEnvironment, variableHolderFor } from '../lib/variables/environmentScope'
+import { choiceFor, isScoped, joinedEnvironment, keptChoices, startsSharedList, variableHolderFor } from '../lib/variables/environmentScope'
 import { isWelcomeDismissed, rememberWelcomeDismissed } from '../lib/features/welcome'
 import { rememberSteps, rememberedSteps } from '../lib/features/onboarding'
 import { NO_WORKSPACE, enterWorkspace, leaveWorkspace, persistableSessions, restoreSessions } from './workspaceSessions'
@@ -298,6 +298,10 @@ const movedOutOf = (folderId, parentId) => (request) => (
 )
 
 const withoutRequestId = (id) => (request) => (request.id === id ? { ...request, id: '' } : request)
+
+const withoutKeys = (record, keys) => Object.fromEntries(Object.entries(record).filter(([key]) => !keys.has(key)))
+
+const rehomedTo = (folderId, parentId) => (environment) => (environment.folderId === folderId ? { ...environment, folderId: parentId } : environment)
 
 const isReplaceable = (tab) => tab.pendingId === null && tab.isPreview
 
@@ -622,12 +626,35 @@ export const useAppStore = create(
         deleteFolder: (folderId) => set((state) => {
           const parentId = state.folders.find((folder) => folder.id === folderId)?.parentId || ''
           const moveToParent = movedOutOf(folderId, parentId)
+          const removed = new Set([folderId])
           return {
             folders: state.folders
               .filter((folder) => folder.id !== folderId)
               .map((folder) => (folder.parentId === folderId ? { ...folder, parentId } : folder)),
             requests: state.requests.map(moveToParent),
             tabs: mapTabRequests(state.tabs, moveToParent),
+            environments: state.environments.map(rehomedTo(folderId, parentId)),
+            specLinks: withoutKeys(state.specLinks, removed),
+            environmentChoices: withoutKeys(state.environmentChoices, removed),
+          }
+        }),
+        deleteFolderTree: (folderIds, requestIds) => set((state) => {
+          const folders = new Set(folderIds)
+          const requests = new Set(requestIds)
+          const environments = restoreEnvironments({ environments: state.environments.filter((environment) => !folders.has(environment.folderId)) })
+          const kept = new Set(environments.map((environment) => environment.id))
+          return {
+            folders: state.folders.filter((folder) => !folders.has(folder.id)),
+            requests: state.requests.filter((request) => !requests.has(request.id)),
+            tabs: mapTabRequests(state.tabs, (request) => ({
+              ...request,
+              id: requests.has(request.id) ? '' : request.id,
+              folderId: folders.has(request.folderId) ? '' : request.folderId,
+            })),
+            environments,
+            activeEnvironmentId: environments.some((environment) => environment.id === state.activeEnvironmentId) ? state.activeEnvironmentId : '',
+            specLinks: withoutKeys(state.specLinks, folders),
+            environmentChoices: Object.fromEntries(Object.entries(state.environmentChoices).filter(([folderId, id]) => !folders.has(folderId) && kept.has(id))),
           }
         }),
         patchFolders: (patches) => set((state) => {
@@ -823,21 +850,31 @@ export const useAppStore = create(
         settleResponseJump: (jump) => set((state) => (state.responseJump === jump ? { responseJump: null } : state)),
         closeSidebar: () => set({ isSidebarOpen: false }),
         setSpecLink: (folderId, link) => set((state) => ({ specLinks: { ...state.specLinks, [folderId]: link } })),
-        removeSpecLink: (folderId) => set((state) => ({ specLinks: Object.fromEntries(Object.entries(state.specLinks).filter(([id]) => id !== folderId)) })),
+        removeSpecLink: (folderId) => set((state) => ({ specLinks: withoutKeys(state.specLinks, new Set([folderId])) })),
 
         setActiveEnvironment: (id) => set((state) => choiceFor(state, contextFolderId(state), id)),
         updateEnvironment: (scope, id, patch) => set((state) => {
           const { list } = ENVIRONMENT_LISTS[scope]
           const updated = state[list].map((environment) => (environment.id === id ? { ...environment, ...patch } : environment))
-          const inUse = scope === SCOPE_GLOBAL || !Object.hasOwn(patch, 'folderId') ? undefined : findActiveEnvironment(state)
-          return { [list]: updated, ...(inUse && choiceFor({ ...state, environments: updated }, contextFolderId(state), inUse.id)) }
+          if (scope === SCOPE_GLOBAL || !Object.hasOwn(patch, 'folderId')) return { [list]: updated }
+          const inUse = findActiveEnvironment(state)
+          const moved = { [list]: updated, ...(inUse && choiceFor({ ...state, environments: updated }, contextFolderId(state), inUse.id)) }
+          return { ...moved, environmentChoices: keptChoices(state, { ...state, ...moved }) }
         }),
         addEnvironmentTo: (scope, environment) => set((state) => {
           const { list, active } = ENVIRONMENT_LISTS[scope]
           const environments = [...state[list], environment]
-          if (scope === SCOPE_GLOBAL) return { [list]: environments, [active]: environment.id }
-          return { [list]: environments, ...choiceFor({ ...state, environments }, contextFolderId(state), environment.id) }
+          if (scope === SCOPE_GLOBAL) return { [list]: environments, ...(state[list].length === 0 && { [active]: environment.id }) }
+          return {
+            [list]: environments,
+            environmentChoices: keptChoices(state, { ...state, environments }),
+            ...(startsSharedList(state, environment) && { [active]: environment.id }),
+          }
         }),
+        setEnvironmentChoice: (folderId, environmentId) => set((state) => ({ environmentChoices: { ...state.environmentChoices, [folderId]: environmentId } })),
+        restoreActiveEnvironment: (scope, environment) => set((state) => (
+          scope === SCOPE_GLOBAL ? { activeGlobalEnvironmentId: environment.id } : choiceFor(state, environment.folderId || '', environment.id)
+        )),
         removeEnvironmentFrom: (scope, id) => set((state) => {
           const { list, active } = ENVIRONMENT_LISTS[scope]
           const remaining = withoutExtending(state[list].filter((environment) => environment.id !== id), id)

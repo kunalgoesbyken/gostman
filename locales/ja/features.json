@@ -28,6 +28,8 @@
     "desktopOnlyTitle": "{{title}}にはデスクトップアプリが必要です",
     "desktopOnlyBody": "ブラウザーはローカルファイル、ポート、システム設定にアクセスできないため、この機能はデスクトップアプリでのみ使用できます。",
     "getDesktop": "デスクトップアプリを入手",
+    "desktopCommandTitle": "デスクトップアプリの機能",
+    "desktopCommandDescription": "デスクトップアプリだけでできることと、入手方法を見る",
     "nothingMatches": "「{{query}}」に一致する機能はありません。",
     "results_other": "{{count}}件の機能",
     "close": "閉じる",
@@ -57,7 +59,8 @@
       "test": "テスト",
       "automate": "自動化",
       "mockCapture": "モックとキャプチャ",
-      "shareGit": "共有とGit"
+      "share": "共有",
+      "git": "Git"
     },
     "cliLine": "ターミナルで"
   },

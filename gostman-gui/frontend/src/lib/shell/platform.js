@@ -10,4 +10,6 @@ export const isApplePlatform = () => (applePlatform ??= APPLE_PLATFORMS.some((na
 
 export const isDesktopApp = () => typeof window !== 'undefined' && Boolean(window.go)
 
+export const isMissingHere = (platforms) => Boolean(platforms) && platforms.includes('desktop') && !platforms.includes('web') && !isDesktopApp()
+
 export const shortcutLabel = (key) => (isApplePlatform() ? `⌘${key}` : `Ctrl+${key}`)

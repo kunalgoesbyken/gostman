@@ -8,6 +8,13 @@ const namesOf = (t, names) => {
   return names.length > MAX_NAMES ? t('workspaceActions.moreNames', { names: listed, count: names.length - MAX_NAMES }) : listed
 }
 
+const countsOf = (t, inside) => ({
+  allRequests: t('workspaceActions.requestCount', { count: inside.requests.length }),
+  allSubfolders: t('workspaceActions.subfolderCount', { count: inside.folders.length }),
+  requests: t('workspaceActions.requestCount', { count: inside.direct.requests }),
+  subfolders: t('workspaceActions.subfolderCount', { count: inside.direct.folders }),
+})
+
 const text = messages('workspaceActions', english, (t) => ({
   workspaceActions: {
     saveAllFailed: (names) => t('workspaceActions.saveAllFailed', { count: names.length, names: namesOf(t, names) }),
@@ -16,11 +23,12 @@ const text = messages('workspaceActions', english, (t) => ({
       requests: t('workspaceActions.requestCount', { count: requests }),
       calls: t('workspaceActions.callCount', { count: calls }),
     }),
-    deleteFolderMessage: (name, requests, subfolders, parent) => {
-      const counts = { name, requests: t('workspaceActions.requestCount', { count: requests }), subfolders: t('workspaceActions.subfolderCount', { count: subfolders }) }
-      if (requests + subfolders === 0) return t('workspaceActions.deleteFolderEmpty', { name })
-      return parent === null ? t('workspaceActions.deleteFolderToTop', counts) : t('workspaceActions.deleteFolderToParent', { ...counts, parent })
+    deleteFolderMessage: (name, inside, parent) => {
+      if (inside.requests.length + inside.folders.length === 0) return t('workspaceActions.deleteFolderEmpty', { name })
+      return t(parent === null ? 'workspaceActions.deleteFolderChoiceToTop' : 'workspaceActions.deleteFolderChoiceToParent', { name, parent, ...countsOf(t, inside) })
     },
+    deleteContentsNote: (notes) => t('workspaceActions.deleteContentsNote', { notes }),
+    deleteManyChoice: (subject, inside) => t('workspaceActions.deleteManyChoice', { subject, ...countsOf(t, inside) }),
   },
 }))
 

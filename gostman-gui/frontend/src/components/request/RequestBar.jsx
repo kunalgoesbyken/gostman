@@ -13,6 +13,8 @@ import { LOAD_TEST_TEXT } from "../../lib/run/loadTestText"
 import { shownMethod } from "../../lib/request/methodLabel"
 import { nameOnFirstSave } from "../../lib/request/requestName"
 import { PLAIN_METHODS, REQUEST_PROTOCOLS, hasMethodChoice, protocolIdOf } from "../../lib/request/requestProtocols"
+import { featureById } from "../../lib/features/featureIndex"
+import { isMissingHere } from "../../lib/shell/platform"
 import { REQUEST_BAR_TEXT as TEXT } from "../../lib/request/requestBarText"
 import { hintWithShortcut } from "../../lib/shell/shortcuts"
 import { SOCKET_IDLE } from "../../lib/realtime/socketSessions"
@@ -23,6 +25,8 @@ import { HOVER_FILL } from "../ui/interactive"
 import { isImeEvent } from "../../lib/shell/imeEvent"
 
 const asOption = (method) => ({ value: method, label: method })
+
+const isMissingProtocol = (protocol) => isMissingHere(featureById(protocol.feature)?.platforms)
 
 const methodOptions = (current) => (PLAIN_METHODS.includes(current) ? PLAIN_METHODS : [...PLAIN_METHODS, current]).map(asOption)
 
@@ -87,7 +91,6 @@ export const RequestBar = memo(function RequestBar({
   activeRequest,
   onMethodChange,
   onProtocolChange,
-  canSendRawSockets,
   onUrlChange,
   onNameChange,
   onSend,
@@ -183,8 +186,8 @@ export const RequestBar = memo(function RequestBar({
             controlSize="md"
             className="w-24 [@container_address_(min-width:46rem)]:w-36"
           >
-            {REQUEST_PROTOCOLS.map((protocol) => (
-              <option key={protocol.id} value={protocol.id}>{protocol.sendsRawSockets && !canSendRawSockets ? TEXT.desktopOnly(TEXT.protocols[protocol.id]) : TEXT.protocols[protocol.id]}</option>
+            {REQUEST_PROTOCOLS.filter((protocol) => protocol.id === protocolId || !isMissingProtocol(protocol)).map((protocol) => (
+              <option key={protocol.id} value={protocol.id}>{isMissingProtocol(protocol) ? TEXT.desktopOnly(TEXT.protocols[protocol.id]) : TEXT.protocols[protocol.id]}</option>
             ))}
           </Select>
 

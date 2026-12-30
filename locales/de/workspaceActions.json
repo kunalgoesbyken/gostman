@@ -27,8 +27,8 @@
     "deleteRequest": "Anfrage löschen",
     "deleteFolder": "Ordner löschen",
     "deleteFolderEmpty": "Ordner „{{name}}“ löschen? Er ist leer.",
-    "deleteFolderToTop": "Ordner „{{name}}“ löschen? Seine {{requests}} und {{subfolders}} wandern auf die oberste Ebene.",
-    "deleteFolderToParent": "Ordner „{{name}}“ löschen? Seine {{requests}} und {{subfolders}} wandern nach „{{parent}}“.",
+    "deleteFolderChoiceToParent": "Ordner „{{name}}“ löschen? Er enthält {{allRequests}} und {{allSubfolders}}, auf allen Ebenen gezählt. Alles löschen oder nur den Ordner löschen und seine {{requests}} und {{subfolders}} nach „{{parent}}“ verschieben? Gelöschte Elemente landen in „Zuletzt gelöscht“ und lassen sich dort wiederherstellen.",
+    "deleteFolderChoiceToTop": "Ordner „{{name}}“ löschen? Er enthält {{allRequests}} und {{allSubfolders}}, auf allen Ebenen gezählt. Alles löschen oder nur den Ordner löschen und seine {{requests}} und {{subfolders}} auf die oberste Ebene verschieben? Gelöschte Elemente landen in „Zuletzt gelöscht“ und lassen sich dort wiederherstellen.",
     "requestCount_one": "{{count}} Anfrage",
     "requestCount_other": "{{count}} Anfragen",
     "subfolderCount_one": "{{count}} Unterordner",
@@ -38,6 +38,12 @@
     "closeTab": "Tab schließen",
     "closeTabMessage": "„{{name}}“ hat ungespeicherte Änderungen. Vor dem Schließen speichern?",
     "dontSave": "Nicht speichern",
-    "openFirstRequest": "Erste Anfrage öffnen"
+    "openFirstRequest": "Erste Anfrage öffnen",
+    "deleteManyChoice": "{{subject}} löschen? In den ausgewählten Ordnern liegen außerdem {{allRequests}} und {{allSubfolders}}, die nicht ausgewählt sind, auf allen Ebenen gezählt. Sie können mitgelöscht werden, oder sie bleiben erhalten und alles, was direkt darin liegt ({{requests}} und {{subfolders}}), wandert eine Ebene nach oben. Gelöschte Elemente landen in „Zuletzt gelöscht“ und lassen sich dort wiederherstellen.",
+    "deleteKeepContents": "Löschen, Inhalt behalten",
+    "deleteWithContents": "Mit Inhalt löschen",
+    "deleteSettingsNote": "Bleibt der Inhalt erhalten, gelten die Einstellungen und Variablen des Ordners nicht mehr für ihn.",
+    "deleteContentsNote": "Wenn Sie den Inhalt löschen: {{notes}}",
+    "deleteUsedNote": "Abläufe oder Monitore, die das verwenden, melden es als fehlend, bis es wiederhergestellt wird."
   }
 }

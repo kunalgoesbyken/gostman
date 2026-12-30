@@ -89,7 +89,6 @@ export function ActiveTabPane({ backend, actions }) {
         activeRequest={activeRequest}
         {...fieldHandlers}
         onProtocolChange={actions.chooseProtocol}
-        canSendRawSockets={actions.canSendRawSockets}
         onSend={actions.send}
         view={view}
         onViewChange={canSwitchView ? changeView : null}

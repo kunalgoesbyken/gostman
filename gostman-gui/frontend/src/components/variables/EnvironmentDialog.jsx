@@ -22,6 +22,8 @@ import { ENVIRONMENT_TEXT as TEXT } from "../../lib/variables/environmentText"
 import { WORKSPACE_ACTIONS_TEXT } from "../../lib/workspaceActionsText"
 import { SECRETS_TEXT } from "../../lib/secrets/secretsText"
 import { isDesktopShell } from "../../lib/shell/windowControls"
+import { isMissingHere } from "../../lib/shell/platform"
+import { featureById } from "../../lib/features/featureIndex"
 import { SCOPE_COLLECTION, SCOPE_GLOBAL, dotEnvEntries, environmentEntries, inheritedEntries, sessionEntries, withEntries } from "../../lib/variables/variableScopes"
 import { extendCandidates, isProtectedEnvironment, resolveChain } from "../../lib/variables/environmentChain"
 import { collectionFolders, environmentGroups, holdsCollections, scopeForNew, variableHolderFor } from "../../lib/variables/environmentScope"
@@ -36,6 +38,7 @@ const COLLECTION_VARIABLES_ID = "collection-variables"
 const SHARED_VARIABLES_ID = "shared-collection-variables"
 const DOT_ENV_ID = "dot-env"
 const PROCESS_ENV_ID = "process-env"
+const PROCESS_ENV_PLATFORMS = ["desktop", "cli"]
 const SESSION_ID = "session-values"
 const SCOPE_OPTIONS = [
   { value: SCOPE_COLLECTION, get label() { return TEXT.environmentsTab } },
@@ -114,7 +117,7 @@ function ScopeSelect({ owner, collections, onChange }) {
   )
 }
 
-function EnvironmentEditor({ git, scope, environment, environments, isActive, scoping, canDelete, secrets, pendingVariable }) {
+function EnvironmentEditor({ git, scope, environment, environments, isActive, scoping, canDelete, secrets, pendingVariable, onSelect }) {
   const updateEnvironment = useAppStore((s) => s.updateEnvironment)
   const addEnvironmentTo = useAppStore((s) => s.addEnvironmentTo)
   const setActiveEnvironmentIn = useAppStore((s) => s.setActiveEnvironmentIn)
@@ -156,6 +159,7 @@ function EnvironmentEditor({ git, scope, environment, environments, isActive, sc
   const duplicate = () => {
     const copy = createEnvironment(WORKSPACE_ACTIONS_TEXT.copyName(environment.name), environment.variables, environment.folderId || "")
     addEnvironmentTo(scope, { ...copy, color: environment.color, extends: environment.extends, meta: environment.meta, protected: environment.protected === true })
+    onSelect(copy.id)
   }
 
   const remove = () => showConfirm(
@@ -252,7 +256,7 @@ function SessionValuesViewer() {
   )
 }
 
-function Editor({ git, scope, selectedId, environments, activeId, scoping, holder, secrets, pendingVariable, processEnv }) {
+function Editor({ git, scope, selectedId, environments, activeId, scoping, holder, secrets, pendingVariable, processEnv, onSelect }) {
   const environment = environments.find((candidate) => candidate.id === selectedId)
   if (selectedId === COLLECTION_VARIABLES_ID) return <CollectionVariablesEditor key={`${selectedId}:${holder?.id}`} holder={holder} />
   if (selectedId === SHARED_VARIABLES_ID) return <CollectionVariablesEditor key={selectedId} isShared />
@@ -272,6 +276,7 @@ function Editor({ git, scope, selectedId, environments, activeId, scoping, holde
       canDelete={scope === SCOPE_GLOBAL || environments.length > 1}
       secrets={secrets}
       pendingVariable={scope === SCOPE_COLLECTION && environment.id === activeId ? pendingVariable : ""}
+      onSelect={onSelect}
     />
   )
 }
@@ -290,6 +295,7 @@ export function EnvironmentDialog({ git, secrets, processEnv, onClose }) {
   const [scope, setScope] = useState(SCOPE_COLLECTION)
   const [selectedId, setSelectedId] = useState(activeEnvironmentId)
   const [isManagingSecrets, setIsManagingSecrets] = useState(false)
+  const canManageSecrets = !isMissingHere(featureById("secret-managers").platforms)
 
   const isGlobal = scope === SCOPE_GLOBAL
   const list = isGlobal ? globalEnvironments : environments
@@ -340,7 +346,7 @@ export function EnvironmentDialog({ git, secrets, processEnv, onClose }) {
       items: [
         ...(!isGrouped && !isGlobal ? [{ id: COLLECTION_VARIABLES_ID, label: TEXT.collectionVariables, icon: Braces }] : []),
         ...(hasDotEnv ? [{ id: DOT_ENV_ID, label: TEXT.dotEnv, icon: FileText }] : []),
-        ...(!isGlobal ? [{ id: PROCESS_ENV_ID, label: TEXT.processEnvTab, icon: Terminal }] : []),
+        ...(!isGlobal && !isMissingHere(PROCESS_ENV_PLATFORMS) ? [{ id: PROCESS_ENV_ID, label: TEXT.processEnvTab, icon: Terminal }] : []),
         ...(!isGlobal ? [{ id: SESSION_ID, label: TEXT.sessionValues, icon: Timer }] : []),
       ],
     },
@@ -355,11 +361,13 @@ export function EnvironmentDialog({ git, secrets, processEnv, onClose }) {
       <Dialog label={TEXT.title} size="lg" floating={ENVIRONMENTS_WINDOW} onClose={onClose} className="max-w-5xl">
         <ToolDialogHeader featureId="environments" onClose={onClose}>
           <SegmentedControl label={TEXT.scope} options={SCOPE_OPTIONS} value={scope} onChange={changeScope} className="ms-2" />
-          <Button variant="ghost" size="sm" className="ms-auto" onClick={() => setIsManagingSecrets(true)}>
-            <KeyRound />
-            <span className="max-sm:sr-only">{SECRETS_TEXT.title}</span>
-          </Button>
-          <InfoTip text={`${TEXT.precedence} ${isDesktopShell() ? TEXT.secretNote : TEXT.secretNoteWeb}`} />
+          {canManageSecrets && (
+            <Button variant="ghost" size="sm" className="ms-auto" onClick={() => setIsManagingSecrets(true)}>
+              <KeyRound />
+              <span className="max-sm:sr-only">{SECRETS_TEXT.title}</span>
+            </Button>
+          )}
+          <InfoTip className={canManageSecrets ? undefined : "ms-auto"} text={`${TEXT.precedence} ${isDesktopShell() ? TEXT.secretNote : TEXT.secretNoteWeb}`} />
         </ToolDialogHeader>
         <div className={SPLIT_PANES}>
           <ResizablePane as="nav" pane={ENVIRONMENT_PANE} edge={EDGE_END} aria-label={TEXT.title} className={SPLIT_LIST}>
@@ -390,7 +398,7 @@ export function EnvironmentDialog({ git, secrets, processEnv, onClose }) {
             </div>
           </ResizablePane>
           <section className="flex min-w-0 flex-1 flex-col">
-            <Editor git={git} scope={scope} selectedId={resolvedSelection} environments={list} activeId={activeId} scoping={scoping} holder={holder} secrets={secrets} pendingVariable={pendingVariable} processEnv={processEnv} />
+            <Editor git={git} scope={scope} selectedId={resolvedSelection} environments={list} activeId={activeId} scoping={scoping} holder={holder} secrets={secrets} pendingVariable={pendingVariable} processEnv={processEnv} onSelect={setSelectedId} />
           </section>
         </div>
       </Dialog>

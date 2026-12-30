@@ -210,6 +210,7 @@ const commandItems = (commands) => commands.map((command) => ({
   ...command,
   kind: KIND_COMMAND,
   labelKey: command.label.toLowerCase(),
+  aliasKeys: (command.aliases ?? []).map((alias) => alias.toLowerCase()),
   details: `${command.description} ${command.keywords || ""}`.toLowerCase(),
 }))
 
@@ -226,8 +227,13 @@ function commandScore(item, words) {
   return total
 }
 
+const bestCommandScore = (item, words) => {
+  const scores = [commandScore(item, words), ...item.aliasKeys.map((alias) => wordsScore(alias, words))].filter((score) => score !== null)
+  return scores.length > 0 ? Math.max(...scores) : null
+}
+
 const itemScore = (item, words) => {
-  if (item.kind === KIND_COMMAND) return commandScore(item, words)
+  if (item.kind === KIND_COMMAND) return bestCommandScore(item, words)
   const title = wordsScore(item.titleKey, words)
   if (title !== null) return title + NAME_MATCH_BONUS
   return wordsScore(item.placeKey, words)
@@ -363,7 +369,7 @@ function OpenCommandPalette({ mode, environments, activeEnvironmentId, workspace
     onClose()
     if (item.kind === KIND_REQUEST) onCommand("openRequest", item.request)
     else if (item.kind === KIND_HISTORY) onCommand("openHistory", item.request)
-    else onCommand(item.action, item.payload)
+    else onCommand(item.action, item.usesQuery ? query : item.payload)
   }
 
   const updateQuery = (event) => {

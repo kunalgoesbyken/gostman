@@ -63,9 +63,10 @@ const credentials = [
   field('password', 'password', FIELD_SECRET),
 ]
 
-const scheme = (label, note, fields, section, webNote) => ({
+const scheme = (label, note, fields, section, webNote, platforms) => ({
   label,
   ...(section && { section }),
+  ...(platforms && { platforms }),
   fields,
   get note() {
     return AUTH_SCHEMES_TEXT.notes[webNote && !isDesktopApp() ? webNote : note]
@@ -162,5 +163,5 @@ export const SCHEMES = {
     field('realm', 'realm', FIELD_TEXT, { hint: 'optional' }),
     field('servicePrincipalName', 'spn', FIELD_TEXT, { placeholder: 'HTTP/intranet.example.com' }),
     field('keytab', 'keytab', FIELD_TEXT, { hint: 'keytabUnix' }),
-  ], 'kerberos', 'kerberosWeb'),
+  ], 'kerberos', 'kerberosWeb', ['desktop', 'cli']),
 }

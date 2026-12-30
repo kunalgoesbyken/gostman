@@ -76,7 +76,16 @@
     "fontsSuggested": "Fonturile instalate sunt sugerate pe măsură ce tastați numele unui font.",
     "fontsDenied": "Fonturile instalate nu au putut fi citite.",
     "shortcuts": "Scurtături de tastatură",
-    "reset": "Revenire la valorile implicite",
+    "reset": "Resetează {{section}}",
+    "resetTitle": "Resetezi {{section}}?",
+    "resetMessages": {
+      "appearance": "Interfața, densitatea, panoul de răspuns, filele deschise și filele din bara laterală revin la valorile implicite.",
+      "theme": "Tema, contrastul, culoarea de accent, paleta, culorile personalizate și culorile metodelor revin la valorile implicite.",
+      "fonts": "Dimensiunea textului, fonturile, dimensiunea fontului din editor, încadrarea liniilor și tastele editorului revin la valorile implicite.",
+      "requests": "Timeoutul, salvarea, închiderea filelor, istoricul, răspunsurile salvate și numele dvs. pe note revin la valorile implicite. Dacă o limită a istoricului scade, cele mai vechi intrări sunt șterse la următoarea trimitere.",
+      "language": "Limba revine la cea a sistemului, iar Gostman se reîncarcă."
+    },
+    "resetConfirm": "Resetează",
     "close": "Gata",
     "statusLabel": "Preferințe",
     "commandDescription": "Temă, culori, fonturi, dimensiunea textului, editor, aspect și valori implicite",

@@ -1,6 +1,8 @@
 {
   "cookies": {
     "clearAll": "全部清除",
+    "clearAllTitle": "清除所有 Cookie",
+    "clearAllMessage_other": "删除全部 {{count}} 个已存储的 Cookie？此操作无法撤销。",
     "filter": "按名称或域名筛选",
     "emptyTitle": "没有存储的 Cookie",
     "emptyHint": "响应设置的 Cookie 会保存在这里，并在之后的请求中发回同一站点。",

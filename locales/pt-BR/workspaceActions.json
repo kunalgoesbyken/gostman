@@ -27,8 +27,8 @@
     "deleteRequest": "Excluir requisição",
     "deleteFolder": "Excluir pasta",
     "deleteFolderEmpty": "Excluir a pasta \"{{name}}\"? Ela está vazia.",
-    "deleteFolderToTop": "Excluir a pasta \"{{name}}\"? Suas {{requests}} e {{subfolders}} vão para o nível superior.",
-    "deleteFolderToParent": "Excluir a pasta \"{{name}}\"? Suas {{requests}} e {{subfolders}} vão para \"{{parent}}\".",
+    "deleteFolderChoiceToParent": "Excluir a pasta \"{{name}}\"? Ela contém {{allRequests}} e {{allSubfolders}}, contando todos os níveis. Dá para excluir tudo, ou excluir só a pasta e mover o que está direto nela ({{requests}} e {{subfolders}}) para \"{{parent}}\". O que for excluído vai para Excluídos recentemente, de onde pode ser restaurado.",
+    "deleteFolderChoiceToTop": "Excluir a pasta \"{{name}}\"? Ela contém {{allRequests}} e {{allSubfolders}}, contando todos os níveis. Dá para excluir tudo, ou excluir só a pasta e mover o que está direto nela ({{requests}} e {{subfolders}}) para o nível superior. O que for excluído vai para Excluídos recentemente, de onde pode ser restaurado.",
     "requestCount_one": "{{count}} requisição",
     "requestCount_many": "{{count}} de requisições",
     "requestCount_other": "{{count}} requisições",
@@ -40,6 +40,12 @@
     "closeTab": "Fechar aba",
     "closeTabMessage": "\"{{name}}\" tem alterações não salvas. Salvar antes de fechar?",
     "dontSave": "Não salvar",
-    "openFirstRequest": "Abrir a primeira requisição"
+    "openFirstRequest": "Abrir a primeira requisição",
+    "deleteManyChoice": "Excluir {{subject}}? As pastas selecionadas também contêm {{allRequests}} e {{allSubfolders}} que ficaram de fora da seleção, contando todos os níveis. Dá para excluir isso também, ou manter e subir um nível o que está direto nelas ({{requests}} e {{subfolders}}). O que for excluído vai para Excluídos recentemente, de onde pode ser restaurado.",
+    "deleteKeepContents": "Excluir e manter o conteúdo",
+    "deleteWithContents": "Excluir com o conteúdo",
+    "deleteSettingsNote": "Se o conteúdo for mantido, ele deixa de usar as configurações e as variáveis da pasta.",
+    "deleteContentsNote": "Se você excluir o conteúdo: {{notes}}",
+    "deleteUsedNote": "Fluxos ou monitores que usam isso mostram como ausente até a restauração."
   }
 }

@@ -28,6 +28,8 @@
     "desktopOnlyTitle": "{{title}}需要桌面应用",
     "desktopOnlyBody": "浏览器无法访问本地文件、端口或系统设置，因此此功能仅在桌面应用中提供。",
     "getDesktop": "获取桌面应用",
+    "desktopCommandTitle": "桌面应用功能",
+    "desktopCommandDescription": "查看只有桌面应用才能做到的事，以及如何获取",
     "nothingMatches": "没有与“{{query}}”匹配的功能。",
     "results_other": "{{count}} 项功能",
     "close": "关闭",
@@ -57,7 +59,8 @@
       "test": "测试",
       "automate": "自动化",
       "mockCapture": "模拟与捕获",
-      "shareGit": "分享与 Git"
+      "share": "分享",
+      "git": "Git"
     },
     "cliLine": "在终端中"
   },
