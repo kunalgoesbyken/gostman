@@ -2,7 +2,6 @@ import english from '../../../../../locales/en/import.json'
 import { messages } from '../i18n/core'
 import { SCOPE_SETTING_KINDS } from '../request/scopeSettingKinds'
 import { formatList } from '../i18n/format'
-import { localizedText } from './localized'
 
 const SHOWN_PATHS = 10
 const COUNT_SEPARATOR = '; '
@@ -10,7 +9,6 @@ const HTML_EXAMPLE = '{{name}}'
 const SECRET_EXAMPLE = '{{NAME}}'
 const ACTIVE_KINDS = ['scripts', 'oauth', 'commands', 'sockets', 'files', 'awsProfile']
 const WEB_LIMIT = '4.5 MB'
-const PLACEHOLDERS_CODE = 'importerMessages.exportPlaceholders'
 
 const text = messages('import', english, (t) => {
   const quoted = (names) => names.map((name) => t('importResult.quoted', { name }))
@@ -83,9 +81,6 @@ const text = messages('import', english, (t) => {
         return t('export.secretsNote', { placeholder: SECRET_EXAMPLE })
       },
       summary: (description, counts, name) => t(name ? 'export.summaryNamed' : 'export.summaryAll', { description, name, counts }),
-      blankedVariables: forNames('export.blankedVariables'),
-      uncheckedBodies: forNames('export.uncheckedBodies'),
-      placeholderVariables: (names) => localizedText({ code: PLACEHOLDERS_CODE, params: { names: quoted(names), count: names.length } }),
       checkHeading: (count, tool) => t('export.checkHeading', { count, tool }),
       formats: {
         html: {

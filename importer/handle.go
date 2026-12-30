@@ -34,9 +34,12 @@ type Query struct {
 type Reply struct {
 	Error string `json:"error,omitempty"`
 	Result
-	Files      []File                `json:"files,omitempty"`
-	Archive    string                `json:"archive,omitempty"`
-	Collection *workspace.Collection `json:"collection,omitempty"`
+	Files        []File                `json:"files,omitempty"`
+	Archive      string                `json:"archive,omitempty"`
+	Collection   *workspace.Collection `json:"collection,omitempty"`
+	Placeholders []string              `json:"placeholders,omitempty"`
+	Withheld     []locales.Message     `json:"withheld,omitempty"`
+	Redacted     bool                  `json:"redacted,omitempty"`
 }
 
 func (c Config) limit() int64 {
@@ -91,11 +94,17 @@ func Handle(ctx context.Context, query Query, config Config) Reply {
 		if query.Collection == nil {
 			return Reply{Error: "give a collection to adapt"}
 		}
-		adapted, report, err := AdaptScripts(query.Format, *query.Collection)
+		collection := *query.Collection
+		var placeholders []string
+		var withheld []locales.Message
+		if !query.Options.IncludeSecrets {
+			collection, placeholders, withheld = RedactSecrets(collection)
+		}
+		adapted, report, err := AdaptScripts(query.Format, collection)
 		if err != nil {
 			return Reply{Error: err.Error()}
 		}
-		return Reply{Collection: &adapted, Result: Result{Notes: report.Notes, Warnings: report.Warnings}}
+		return Reply{Collection: &adapted, Placeholders: placeholders, Withheld: withheld, Redacted: !query.Options.IncludeSecrets, Result: Result{Notes: report.Notes, Warnings: report.Warnings}}
 	}
 	return Reply{Error: fmt.Sprintf("unknown action %q", query.Action)}
 }
