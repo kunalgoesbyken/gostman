@@ -11,8 +11,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/kunalgoesbyken/gostman/engine"
+	"github.com/kunalgoesbyken/gostman/engine/dynamic"
 )
 
 const (
@@ -82,7 +82,7 @@ func (s *Bodies) put(contentType string, data []byte) (string, bool) {
 	if _, _, err := mime.ParseMediaType(contentType); err != nil {
 		contentType = bodyFallbackType
 	}
-	id := uuid.NewString()
+	id := dynamic.NewGUID()
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	for s.size+len(data) > s.limit {

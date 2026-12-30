@@ -1,6 +1,7 @@
 package importer
 
 import (
+	"cmp"
 	"encoding/json"
 	"path"
 	"slices"
@@ -211,7 +212,7 @@ func within(root, location string) bool {
 
 func (t *v3Tree) collection() map[string]any {
 	definition := t.definitions[t.root]
-	name := firstOf(strings.TrimSpace(text(definition["name"])), baseOfRoot(t.root), v3Fallback)
+	name := cmp.Or(strings.TrimSpace(text(definition["name"])), baseOfRoot(t.root), v3Fallback)
 	collection := t.c.v3Scope(definition, name)
 	collection["info"] = map[string]any{"name": name, "description": definition["description"]}
 	collection["item"] = t.items(t.root, 0)
@@ -233,7 +234,7 @@ func (t *v3Tree) items(dir string, depth int) []any {
 	var entries []v3Entry
 	for _, doc := range t.requests[dir] {
 		data := object(doc.data)
-		name := firstOf(strings.TrimSpace(text(data["name"])), requestStem(doc.file.Name))
+		name := cmp.Or(strings.TrimSpace(text(data["name"])), requestStem(doc.file.Name))
 		item := t.c.v3Request(data, name, t.c.v3Responses(t.exampleDocs(dir, doc, data)))
 		if item == nil {
 			continue
@@ -242,7 +243,7 @@ func (t *v3Tree) items(dir string, depth int) []any {
 	}
 	for _, child := range t.children[dir] {
 		definition := t.definitions[child]
-		name := firstOf(strings.TrimSpace(text(definition["name"])), path.Base(child))
+		name := cmp.Or(strings.TrimSpace(text(definition["name"])), path.Base(child))
 		folder := t.c.v3Scope(definition, name)
 		folder["name"] = name
 		folder["item"] = t.items(child, depth+1)

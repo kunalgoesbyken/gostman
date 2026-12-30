@@ -5,6 +5,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/kunalgoesbyken/gostman/datafile"
 )
 
 const (
@@ -18,10 +20,9 @@ const (
 )
 
 var (
-	byteOrderMark = []byte("\xEF\xBB\xBF")
-	space         = []byte(" ")
-	colon         = []byte(":")
-	newline       = []byte("\n")
+	space   = []byte(" ")
+	colon   = []byte(":")
+	newline = []byte("\n")
 )
 
 type Event struct {
@@ -75,7 +76,7 @@ func (p *eventParser) consumeLine() (Event, bool) {
 	p.line = p.line[:0]
 	if !p.started {
 		p.started = true
-		line = bytes.TrimPrefix(line, byteOrderMark)
+		line = bytes.TrimPrefix(line, []byte(datafile.ByteOrderMark))
 	}
 	if len(line) == 0 {
 		return p.dispatch()

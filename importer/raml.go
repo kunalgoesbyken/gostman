@@ -1,6 +1,7 @@
 package importer
 
 import (
+	"cmp"
 	"encoding/json"
 	"path"
 	"strings"
@@ -123,7 +124,7 @@ func ramlParameters(node *yaml.Node, defaults bool) []row {
 	var rows []row
 	for _, pair := range ramlPairs(node) {
 		details := pair.value
-		example := firstOf(ramlText(ramlField(details, "example")), ramlText(ramlField(details, "default")))
+		example := cmp.Or(ramlText(ramlField(details, "example")), ramlText(ramlField(details, "default")))
 		required := ramlText(ramlField(details, "required")) == "true"
 		rows = append(rows, row{Key: strings.TrimSuffix(pair.key, "?"), Value: example, Enabled: required || example != "" || defaults})
 	}

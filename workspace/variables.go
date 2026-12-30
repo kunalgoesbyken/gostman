@@ -5,6 +5,7 @@ import (
 	"errors"
 	"strings"
 
+	"github.com/kunalgoesbyken/gostman/datafile"
 	"gopkg.in/yaml.v3"
 )
 
@@ -113,7 +114,7 @@ func ParseDotEnv(content []byte) map[string]string {
 	if len(content) > maxDotEnvBytes {
 		return values
 	}
-	text := strings.ReplaceAll(string(bytes.TrimPrefix(content, []byte("\xef\xbb\xbf"))), "\r\n", "\n")
+	text := strings.ReplaceAll(string(bytes.TrimPrefix(content, []byte(datafile.ByteOrderMark))), "\r\n", "\n")
 	unclosed := map[byte]bool{}
 	for offset := 0; offset < len(text); {
 		start := offset

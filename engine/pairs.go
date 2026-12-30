@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/kunalgoesbyken/gostman/datafile"
 	"github.com/kunalgoesbyken/gostman/engine/dynamic"
 	"github.com/kunalgoesbyken/gostman/engine/fallback"
 	"github.com/kunalgoesbyken/gostman/jsonvalue"
@@ -75,7 +76,7 @@ func variableText(value any, raw json.RawMessage) string {
 }
 
 func parseVariables(raw string) (map[string]string, error) {
-	raw = strings.TrimPrefix(raw, string(byteOrderMark))
+	raw = strings.TrimPrefix(raw, datafile.ByteOrderMark)
 	if strings.TrimSpace(raw) == "" {
 		return nil, nil
 	}

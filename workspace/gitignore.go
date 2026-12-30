@@ -1,13 +1,16 @@
 package workspace
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/kunalgoesbyken/gostman/datafile"
+)
 
 const (
 	GitattributesName = ".gitattributes"
 	GitignoreName     = ".gitignore"
 	gitignoreHeader   = "# Local secrets, save leftovers and run history stay out of Git"
 	negationPrefix    = "!"
-	byteOrderMark     = "\xef\xbb\xbf"
 	unixLineEnding    = "\n"
 	windowsLineEnding = "\r\n"
 )
@@ -51,7 +54,7 @@ func addRules(root, name, header string, rules []string) (bool, error) {
 func missingRules(content string, rules []string) []string {
 	stated := map[string]bool{}
 	for _, line := range strings.Split(content, unixLineEnding) {
-		stated[strings.TrimPrefix(strings.TrimRight(strings.TrimPrefix(line, byteOrderMark), " \t\r"), negationPrefix)] = true
+		stated[strings.TrimPrefix(strings.TrimRight(strings.TrimPrefix(line, datafile.ByteOrderMark), " \t\r"), negationPrefix)] = true
 	}
 	var missing []string
 	for _, rule := range rules {

@@ -16,13 +16,13 @@ import (
 	"github.com/kunalgoesbyken/gostman/tui"
 	"github.com/kunalgoesbyken/gostman/versioncheck"
 	"github.com/kunalgoesbyken/gostman/workspace"
-	"github.com/mattn/go-isatty"
+	"golang.org/x/term"
 )
 
 var errNeedsTerminal = errors.New("tui needs a terminal: run it from an interactive shell, not with input or output redirected")
 
 func isTerminal(file *os.File) bool {
-	return isatty.IsTerminal(file.Fd())
+	return term.IsTerminal(int(file.Fd()))
 }
 
 type tuiInvocation struct {
