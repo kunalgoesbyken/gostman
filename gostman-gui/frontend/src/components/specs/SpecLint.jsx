@@ -8,6 +8,7 @@ import { SPEC_TEXT } from "../../lib/specs/specText"
 import { LINT_SEVERITIES, groupFindings } from "../../lib/data/lintFindings"
 import { cn } from "../../lib/utils"
 import { HOVER_FILL } from "../ui/interactive"
+import { toggled } from "../../lib/dataUtils"
 
 const ROW_HEIGHT_PX = 52
 const BADGE_VARIANTS = { error: "serverError", warning: "clientError", info: "redirect" }
@@ -60,11 +61,7 @@ export function SpecLint({ report, onOpenOperation, onSelectFinding }) {
   const [hidden, setHidden] = useState(() => new Set())
   const rows = useMemo(() => groupFindings(report.findings, hidden), [report, hidden])
 
-  const toggle = (severity) => setHidden((current) => {
-    const next = new Set(current)
-    if (!next.delete(severity)) next.add(severity)
-    return next
-  })
+  const toggle = (severity) => setHidden((current) => toggled(current, severity))
 
   if (report.findings.length === 0) return <EmptyState icon={CheckCircle2} title={SPEC_TEXT.lintClean} />
 

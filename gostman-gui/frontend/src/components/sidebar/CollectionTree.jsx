@@ -23,7 +23,8 @@ import { MENU_ACTIONS, MENU_MOVE, MENU_OWNER_ROOT, MENU_OWNER_SELECTION, menuIte
 import { STEP_DOWN, STEP_UP, TARGET_ROOT, canDropFolder } from "../../lib/tree/treeMoves"
 import { firstChildRow, firstRow, lastRow, nearestRow, pageFrom, parentRow, rowLabel, stepFrom } from "../../lib/tree/treeNavigation"
 import { TREE_TEXT } from "../../lib/tree/treeText"
-import { isSelectable, existingKeys, orderedEntries, outermostEntries, rangeBetween, toggled } from "../../lib/tree/treeSelection"
+import { isSelectable, existingKeys, orderedEntries, outermostEntries, rangeBetween } from "../../lib/tree/treeSelection"
+import { toggled } from "../../lib/dataUtils"
 import { findByPrefix, isTypedCharacter } from "../../lib/tree/typeahead"
 import { cn } from "../../lib/utils"
 

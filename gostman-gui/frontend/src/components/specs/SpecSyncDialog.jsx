@@ -1,13 +1,14 @@
 import { useState } from "react"
 import { Button } from "../ui/button"
 import { Checkbox } from "../ui/checkbox"
-import { Dialog, DialogBody, DialogFooter, DialogHeader, DialogTitle } from "../ui/dialog"
+import { Dialog, DialogBody, DialogFooter, DialogHeader } from "../ui/dialog"
 import { toolWindow } from "../../lib/shell/dialogWindows"
 import { MethodTag } from "../request/MethodTag"
 import { formatDateTime } from "../../lib/i18n/format"
 import { sourceLabel } from "../../lib/specs/openapiSpec"
 import { defaultSelection, isEmptyPlan } from "../../lib/specs/specSync"
 import { localizedText } from "../../lib/data/localized"
+import { toggled } from "../../lib/dataUtils"
 import { SPEC_TEXT } from "../../lib/specs/specText"
 
 const SPEC_SYNC_WINDOW = toolWindow("spec-sync")
@@ -52,6 +53,12 @@ function BreakingChanges({ report }) {
   )
 }
 
+const groups = (plan) => [
+  { id: "added", title: SPEC_TEXT.added, items: plan.added, detail: (operation) => `${operation.path}${operation.summary ? ` - ${operation.summary}` : ""}` },
+  { id: "changed", title: SPEC_TEXT.changed, items: plan.changed, detail: (item) => item.name },
+  { id: "removed", title: SPEC_TEXT.removed, items: plan.removed, detail: (item) => item.name },
+]
+
 function Summary({ link, plan }) {
   return (
     <p className="pb-3 text-xs text-muted-foreground">
@@ -66,63 +73,31 @@ export function SpecSyncDialog({ dialog, link, actions, onClose }) {
   const [selected, setSelected] = useState(() => defaultSelection(plan))
   const hasEdits = [...plan.changed, ...plan.removed].some((item) => item.edited)
 
-  const toggle = (key) => setSelected((current) => {
-    const next = new Set(current)
-    if (next.has(key)) next.delete(key)
-    else next.add(key)
-    return next
-  })
+  const toggle = (key) => setSelected((current) => toggled(current, key))
 
   return (
     <Dialog label={SPEC_TEXT.syncTitle} size="lg" floating={SPEC_SYNC_WINDOW} onClose={onClose}>
-      <DialogHeader onClose={onClose}>
-        <DialogTitle>{SPEC_TEXT.syncTitle}</DialogTitle>
-      </DialogHeader>
+      <DialogHeader title={SPEC_TEXT.syncTitle} onClose={onClose} />
       <DialogBody>
         <Summary link={link} plan={plan} />
         {isEmptyPlan(plan) && <p className="text-xs text-muted-foreground">{SPEC_TEXT.upToDate}</p>}
         {plan.changes && <BreakingChanges report={plan.changes} />}
-        <Group title={SPEC_TEXT.added} count={plan.added.length}>
-          {plan.added.map((operation) => (
-            <Change
-              key={operation.key}
-              id={operation.key}
-              label={operation.key}
-              method={operation.method}
-              detail={`${operation.path}${operation.summary ? ` - ${operation.summary}` : ""}`}
-              checked={selected.has(operation.key)}
-              onToggle={toggle}
-            />
-          ))}
-        </Group>
-        <Group title={SPEC_TEXT.changed} count={plan.changed.length}>
-          {plan.changed.map((item) => (
-            <Change
-              key={item.key}
-              id={item.key}
-              label={item.key}
-              method={item.method}
-              detail={item.name}
-              edited={item.edited}
-              checked={selected.has(item.key)}
-              onToggle={toggle}
-            />
-          ))}
-        </Group>
-        <Group title={SPEC_TEXT.removed} count={plan.removed.length}>
-          {plan.removed.map((item) => (
-            <Change
-              key={item.key}
-              id={item.key}
-              label={item.key}
-              method={item.method}
-              detail={item.name}
-              edited={item.edited}
-              checked={selected.has(item.key)}
-              onToggle={toggle}
-            />
-          ))}
-        </Group>
+        {groups(plan).map((group) => (
+          <Group key={group.id} title={group.title} count={group.items.length}>
+            {group.items.map((item) => (
+              <Change
+                key={item.key}
+                id={item.key}
+                label={item.key}
+                method={item.method}
+                detail={group.detail(item)}
+                edited={item.edited}
+                checked={selected.has(item.key)}
+                onToggle={toggle}
+              />
+            ))}
+          </Group>
+        ))}
         {hasEdits && <p className="text-xs text-muted-foreground">{SPEC_TEXT.keepEditsNote}</p>}
       </DialogBody>
       <DialogFooter>

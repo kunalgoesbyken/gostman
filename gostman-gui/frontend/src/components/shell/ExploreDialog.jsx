@@ -3,7 +3,7 @@ import { Newspaper } from "lucide-react"
 import { Badge } from "../ui/badge"
 import { Button } from "../ui/button"
 import { toolWindow } from "../../lib/shell/dialogWindows"
-import { Dialog, DialogBody, DialogFooter, DialogHeader, DialogTitle } from "../ui/dialog"
+import { Dialog, DialogBody, DialogFooter, DialogHeader } from "../ui/dialog"
 import { DesktopOnlyDetails } from "../DesktopOnly"
 import { LearnMore } from "../features/LearnMore"
 import { SearchField } from "../sidebar/SearchField"
@@ -65,9 +65,7 @@ function DesktopOnlyWindow({ feature, onClose }) {
   const title = featureToolLabel(feature)
   return (
     <Dialog label={title} size="sm" onClose={onClose}>
-      <DialogHeader onClose={onClose}>
-        <DialogTitle>{title}</DialogTitle>
-      </DialogHeader>
+      <DialogHeader title={title} onClose={onClose} />
       <DialogBody className="flex items-center justify-center">
         <DesktopOnlyDetails featureId={feature.id} showsPurpose />
       </DialogBody>
@@ -92,9 +90,7 @@ function ExploreList({ onClose }) {
 
   return (
     <Dialog label={TEXT.title} size="lg" floating={EXPLORE_WINDOW} onClose={onClose}>
-      <DialogHeader onClose={onClose}>
-        <DialogTitle>{TEXT.title}</DialogTitle>
-      </DialogHeader>
+      <DialogHeader title={TEXT.title} onClose={onClose} />
       <SearchField value={query} onChange={setQuery} placeholder={TEXT.searchPlaceholder} />
       <GroupTabs group={group} onChange={setGroup} />
       <DialogBody>

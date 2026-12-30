@@ -2,7 +2,7 @@ import { useState } from "react"
 import { createPortal } from "react-dom"
 import { CodeEditor } from "../request/CodeEditor"
 import { FormatButton, FormatProblem } from "../request/FormatControls"
-import { Dialog, DialogHeader, DialogTitle } from "../ui/dialog"
+import { Dialog, DialogHeader } from "../ui/dialog"
 import { SegmentedControl } from "../ui/segmented"
 import { useEditorFormatting } from "../../hooks/useEditorFormatting"
 import { isFormattedType } from "../../lib/request/body"
@@ -19,8 +19,7 @@ export function VariableValueDialog({ name, value, onChange, onClose }) {
 
   return createPortal(
     <Dialog label={title} size="lg" floating={VALUE_WINDOW} closesFromEditor onClose={onClose}>
-      <DialogHeader onClose={onClose}>
-        <DialogTitle>{title}</DialogTitle>
+      <DialogHeader title={title} onClose={onClose}>
         <SegmentedControl label={TEXT.documentType} options={documentTypeOptions()} value={type} onChange={setType} />
         {isFormattedType(type) && <FormatButton language={type} describe={TEXT.formatTitle} disabled={value.trim() === ""} onClick={formatting.format} className="ms-auto" />}
       </DialogHeader>

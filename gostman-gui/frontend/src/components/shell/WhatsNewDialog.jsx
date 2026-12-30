@@ -1,5 +1,5 @@
 import { Button } from "../ui/button"
-import { Dialog, DialogBody, DialogFooter, DialogHeader, DialogTitle } from "../ui/dialog"
+import { Dialog, DialogBody, DialogFooter, DialogHeader } from "../ui/dialog"
 import { useFeatureAccess } from "../../lib/features/featureAccess"
 import { featureBlurb, featureById, featureTitle } from "../../lib/features/featureIndex"
 import { FEATURES_TEXT as TEXT } from "../../lib/features/featuresText"
@@ -50,9 +50,7 @@ export function WhatsNewDialog({ onClose }) {
 
   return (
     <Dialog label={TEXT.whatsNewTitle} onClose={onClose}>
-      <DialogHeader onClose={onClose}>
-        <DialogTitle>{TEXT.whatsNewTitle}</DialogTitle>
-      </DialogHeader>
+      <DialogHeader title={TEXT.whatsNewTitle} onClose={onClose} />
       <DialogBody className="flex flex-col gap-4">
         {releases.map((release) => <Release key={release.version} release={release} canTry={canTry} onTry={tryFeature} />)}
       </DialogBody>

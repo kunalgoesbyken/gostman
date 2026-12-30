@@ -106,8 +106,7 @@ export function NegativeDialog({ folders, actions }) {
 
   return (
     <Dialog label={TEXT.title} size="lg" floating={NEGATIVE_WINDOW} onClose={actions.close}>
-      <ToolDialogHeader featureId="negative-tests" onClose={actions.close}>
-      </ToolDialogHeader>
+      <ToolDialogHeader featureId="negative-tests" onClose={actions.close} />
       <p className="shrink-0 border-b border-border px-4 py-2 text-xs text-muted-foreground">{TEXT.intro}</p>
       <Toolbar className="h-auto flex-wrap py-1.5">
         <div className="w-48 shrink-0">

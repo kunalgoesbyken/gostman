@@ -266,6 +266,7 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - Encoding a large text as Base64 is much faster in command line and flow runs. A 400 KB text in a script took over a minute, and a 1.3 MB text in a flow failed. Both now finish in seconds.
 - Collection variables marked secret are now left out of Bruno, OpenAPI, HAR, curl, `.http` and Hurl exports when Include credentials is off.
 - Export no longer shows or copies the previous result while a new one is being built. A Postman export without credentials now shows an error if they could not be removed, instead of exporting.
+- Compare specs now loads a spec file again when you choose the same file twice.
 
 ### Changed
 

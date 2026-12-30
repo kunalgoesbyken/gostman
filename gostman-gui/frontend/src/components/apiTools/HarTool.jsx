@@ -13,6 +13,7 @@ import { downloadText } from "../../apiTools/openInGostman"
 import { CodeBlock, CopyButton, DownloadButton, ErrorNote, Note, OpenInGostmanButton, TOOL_INPUT, TOOL_TEXTAREA, ToolPanel } from "./toolKit"
 import { FAMILY_SERVER_ERROR, statusFamily } from "../../lib/request/httpStatus"
 import { plainBytes } from "../../lib/byteUnits"
+import { useFilePicker } from "../../hooks/useFilePicker"
 
 const MODES = [
   { id: "view", label: "View" },
@@ -311,7 +312,6 @@ function PostmanPanel({ rows, options, base }) {
 }
 
 function SourceBar({ source, onLoad, onReset, busy }) {
-  const input = useRef(null)
   const paste = useRef(null)
   const [error, setError] = useState("")
   const attempt = async (read, name) => {
@@ -322,22 +322,19 @@ function SourceBar({ source, onLoad, onReset, busy }) {
       setError(failure.message)
     }
   }
-  const pick = (event) => {
-    const [file] = event.target.files
-    event.target.value = ""
-    if (file) attempt(() => readFileText(file), file.name)
-  }
+  const load = (file) => attempt(() => readFileText(file), file.name)
+  const picker = useFilePicker(load, { accept: ".har,.json,application/json", "aria-label": "HAR file" })
   const drop = (event) => {
     event.preventDefault()
     const [file] = event.dataTransfer.files
-    if (file) attempt(() => readFileText(file), file.name)
+    if (file) load(file)
   }
   return (
     <ToolPanel
       title="HAR file"
       actions={(
         <>
-          <Button variant="outline" size="sm" onClick={() => input.current.click()} disabled={busy}>
+          <Button variant="outline" size="sm" onClick={picker.open} disabled={busy}>
             <FileUp aria-hidden="true" />
             Open a .har file
           </Button>
@@ -347,7 +344,7 @@ function SourceBar({ source, onLoad, onReset, busy }) {
               Load the example
             </Button>
           )}
-          <input ref={input} type="file" accept=".har,.json,application/json" onChange={pick} className="hidden" aria-label="HAR file" />
+          {picker.input}
         </>
       )}
     >

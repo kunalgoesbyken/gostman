@@ -4,7 +4,7 @@ import { Button } from "../ui/button"
 import { Checkbox } from "../ui/checkbox"
 import { Combobox } from "../ui/combobox"
 import { toolWindow } from "../../lib/shell/dialogWindows"
-import { Dialog, DialogFooter, DialogHeader, DialogTitle } from "../ui/dialog"
+import { Dialog, DialogFooter, DialogHeader } from "../ui/dialog"
 import { CONTROL_BASE, CONTROL_SIZES, Input } from "../ui/input"
 import { GHOST_AT_EDGE, ResizablePane, SPLIT_LIST, SPLIT_PANES } from "../ui/panel"
 import { EDGE_END } from "../../hooks/usePaneResize"
@@ -412,9 +412,7 @@ export function PreferencesDialog({ listFonts, windowFrame, onCommand, backups, 
 
   return (
     <Dialog label={PREFERENCES_TEXT.title} size="lg" floating={PREFERENCES_WINDOW} onClose={onClose}>
-      <DialogHeader onClose={onClose}>
-        <DialogTitle>{PREFERENCES_TEXT.title}</DialogTitle>
-      </DialogHeader>
+      <DialogHeader title={PREFERENCES_TEXT.title} onClose={onClose} />
       <div className={SPLIT_PANES}>
         <ResizablePane pane={PREFERENCES_PANE} edge={EDGE_END} className={SPLIT_LIST}>
         <div

@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { Button } from "../ui/button"
-import { Dialog, DialogBody, DialogFooter, DialogHeader, DialogTitle } from "../ui/dialog"
+import { Dialog, DialogBody, DialogFooter, DialogHeader } from "../ui/dialog"
 import { toolWindow } from "../../lib/shell/dialogWindows"
 import { SkeletonLines } from "../ui/skeleton"
 import { CodeText } from "../ui/ConfirmDialog"
@@ -122,9 +122,7 @@ function Invalid({ error, onClose }) {
 export function OpenLinkDialog({ link, fetchLink, importer, onImport, onClose }) {
   return (
     <Dialog label={OPEN_LINK_TEXT.title} floating={OPEN_LINK_WINDOW} onClose={onClose}>
-      <DialogHeader onClose={onClose}>
-        <DialogTitle>{link.error ? OPEN_LINK_TEXT.invalidTitle : OPEN_LINK_TEXT.title}</DialogTitle>
-      </DialogHeader>
+      <DialogHeader title={link.error ? OPEN_LINK_TEXT.invalidTitle : OPEN_LINK_TEXT.title} onClose={onClose} />
       {link.error
         ? <Invalid error={link.error} onClose={onClose} />
         : <Review key={link.url} link={link} fetchLink={fetchLink} importer={importer} onImport={onImport} onClose={onClose} />}

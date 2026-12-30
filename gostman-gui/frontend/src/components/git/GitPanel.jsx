@@ -2,7 +2,7 @@ import { useEffect, useMemo } from "react"
 import { ArrowDown, Bot, ArrowUp, Check, CloudDownload, Copy, Folder, GitBranch, GitMerge, History, Minus, Plus, ShieldAlert, Undo2 } from "lucide-react"
 import { Badge } from "../ui/badge"
 import { Button, IconButton } from "../ui/button"
-import { Dialog, DialogHeader, DialogTitle } from "../ui/dialog"
+import { Dialog, DialogHeader } from "../ui/dialog"
 import { toolWindow } from "../../lib/shell/dialogWindows"
 import { EmptyState } from "../ui/emptyState"
 import { Notice, PANE_WIDTH, ResizablePane, SectionLabel } from "../ui/panel"
@@ -228,8 +228,7 @@ export function GitPanel({ actions, onTrust }) {
 
   return (
     <Dialog label={TEXT.title} size="lg" floating={GIT_WINDOW} onClose={actions.close}>
-      <DialogHeader onClose={actions.close}>
-        <DialogTitle>{TEXT.title}</DialogTitle>
+      <DialogHeader title={TEXT.title} onClose={actions.close}>
         {state.isRepo && (
           <Badge variant="outline" title={state.upstream || TEXT.noUpstream}>
             <GitBranch className="me-1 size-3" />

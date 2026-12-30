@@ -1,12 +1,13 @@
-import { useRef, useState } from "react"
+import { useState } from "react"
 import { Badge } from "../ui/badge"
 import { Button } from "../ui/button"
-import { Dialog, DialogBody, DialogFooter, DialogHeader, DialogTitle } from "../ui/dialog"
+import { Dialog, DialogBody, DialogFooter, DialogHeader } from "../ui/dialog"
 import { toolWindow } from "../../lib/shell/dialogWindows"
 import { Field } from "../ui/field"
 import { Input } from "../ui/input"
 import { localizedText } from "../../lib/data/localized"
 import { SPEC_TEXT } from "../../lib/specs/specText"
+import { useFilePicker } from "../../hooks/useFilePicker"
 
 const SPEC_DIFF_WINDOW = toolWindow("spec-diff", "wide")
 
@@ -28,12 +29,7 @@ const isReady = (side) => side.text !== "" || side.address.trim() !== ""
 const placeOf = (change) => [change.method, change.path, change.where].filter(Boolean).join(" ")
 
 function SourceField({ label, side, onChange }) {
-  const fileRef = useRef(null)
-  const pick = async (event) => {
-    const file = event.target.files?.[0]
-    if (!file) return
-    onChange({ address: "", text: await file.text(), fileName: file.name })
-  }
+  const picker = useFilePicker(async (file) => onChange({ address: "", text: await file.text(), fileName: file.name }), { accept: ".json,.yaml,.yml" })
   return (
     <Field label={label} grouped>
       <div className="flex min-w-0 items-center gap-2">
@@ -48,8 +44,8 @@ function SourceField({ label, side, onChange }) {
             dir="ltr"
           />
         )}
-        <Button variant="outline" size="sm" onClick={() => fileRef.current?.click()}>{SPEC_TEXT.diffChooseFile}</Button>
-        <input ref={fileRef} type="file" accept=".json,.yaml,.yml" onChange={pick} className="hidden" />
+        <Button variant="outline" size="sm" onClick={picker.open}>{SPEC_TEXT.diffChooseFile}</Button>
+        {picker.input}
       </div>
     </Field>
   )
@@ -97,9 +93,7 @@ export function SpecDiffDialog({ dialog, actions, onClose }) {
 
   return (
     <Dialog label={SPEC_TEXT.diffTitle} size="lg" floating={SPEC_DIFF_WINDOW} onClose={onClose}>
-      <DialogHeader onClose={onClose}>
-        <DialogTitle>{SPEC_TEXT.diffTitle}</DialogTitle>
-      </DialogHeader>
+      <DialogHeader title={SPEC_TEXT.diffTitle} onClose={onClose} />
       <DialogBody>
         <p className="pb-3 text-xs text-muted-foreground">{SPEC_TEXT.diffHint}</p>
         <div className="grid gap-2">

@@ -248,7 +248,7 @@ function BackButton({ label, onClick }) {
   )
 }
 
-export function DialogHeader({ onClose, divider = true, children }) {
+export function DialogHeader({ title, onClose, divider = true, children }) {
   const frame = useContext(FloatingContext)
   const toolWindow = useContext(ToolWindowContext)
   const chain = useContext(ChainContext)
@@ -257,7 +257,10 @@ export function DialogHeader({ onClose, divider = true, children }) {
     <div className={cn("flex h-10 shrink-0 items-center gap-2 ps-4 pe-2 max-sm:h-auto max-sm:min-h-10 max-sm:items-start max-sm:py-1.5 max-sm:[&_h2]:leading-7", divider && "border-b border-border", frame && "touch-none select-none")} {...frame?.headerProps}>
       {frame && <WindowGrip frame={frame} />}
       {chain && <BackButton label={chain.label} onClick={chain.back} />}
-      <div className="flex h-full min-w-0 flex-1 items-center gap-2 max-sm:h-auto max-sm:flex-wrap">{children}</div>
+      <div className="flex h-full min-w-0 flex-1 items-center gap-2 max-sm:h-auto max-sm:flex-wrap">
+        {title !== undefined && <DialogTitle>{title}</DialogTitle>}
+        {children}
+      </div>
       {toolWindow && <IconButton label={DIALOG_TEXT.minimize} title={DIALOG_TEXT.minimizeHint} icon={Minus} onClick={() => minimizeWindow(toolWindow)} />}
       {onClose && <IconButton label={DIALOG_TEXT.close} icon={X} onClick={chain ? chain.closeAll : onClose} />}
     </div>

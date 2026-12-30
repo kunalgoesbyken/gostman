@@ -292,8 +292,7 @@ export function NetworkDialog({ settings, actions, onClose }) {
 
   return (
     <Dialog label={TEXT.title} size={actions.canConfigureNetwork ? "lg" : "sm"} floating={actions.canConfigureNetwork ? NETWORK_WINDOW : undefined} onClose={onClose}>
-      <ToolDialogHeader featureId="network" onClose={onClose}>
-      </ToolDialogHeader>
+      <ToolDialogHeader featureId="network" onClose={onClose} />
       {actions.canConfigureNetwork ? (
         <DialogBody>
           <NetworkSettings draft={draft} onChange={edit} actions={actions} />

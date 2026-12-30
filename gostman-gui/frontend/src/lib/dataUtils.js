@@ -2,6 +2,12 @@ import { withoutBom } from './json/bom'
 import { isExactNumber } from './json/exactJson'
 import { SCHEME_SEPARATOR } from './webAddress'
 
+export function toggled(selection, key) {
+  const next = new Set(selection)
+  if (!next.delete(key)) next.add(key)
+  return next
+}
+
 export function parseJSON(jsonString, defaultValue = {}) {
   if (!jsonString || jsonString.trim() === '') return defaultValue
   try {

@@ -36,6 +36,7 @@ import { cn } from "../../lib/utils"
 import { lazyNamed } from "../../lib/shell/lazyNamed"
 import { SELECTED } from "../ui/interactive"
 import { ENCODING_BASE64 } from "../../lib/base64"
+import { toggled } from "../../lib/dataUtils"
 
 const ResponseCompareDialog = lazyNamed(() => import("../response/ResponseCompareDialog"), "ResponseCompareDialog")
 
@@ -239,11 +240,7 @@ function CallsView({ folders, requests, actions }) {
   const selected = useMemo(() => shown.filter((exchange) => checked.has(exchange.id)), [shown, checked])
   const isAllChecked = shown.length > 0 && shown.every((exchange) => checked.has(exchange.id))
 
-  const toggle = useCallback((id) => setChecked((current) => {
-    const next = new Set(current)
-    if (!next.delete(id)) next.add(id)
-    return next
-  }), [])
+  const toggle = useCallback((id) => setChecked((current) => toggled(current, id)), [])
   const toggleAll = () => setChecked(isAllChecked ? new Set() : new Set(shown.map((exchange) => exchange.id)))
   const clear = () => {
     setChecked(new Set())

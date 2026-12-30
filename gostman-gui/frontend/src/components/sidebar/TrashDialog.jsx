@@ -3,7 +3,7 @@ import { FileCode, Folder, Globe, Send, Trash2, Undo2, Workflow } from "lucide-r
 import { Badge } from "../ui/badge"
 import { Button, IconButton } from "../ui/button"
 import { toolWindow } from "../../lib/shell/dialogWindows"
-import { Dialog, DialogHeader, DialogTitle } from "../ui/dialog"
+import { Dialog, DialogHeader } from "../ui/dialog"
 import { EmptyState } from "../ui/emptyState"
 import { InfoTip } from "../ui/infoTip"
 import { formatDateTime } from "../../lib/i18n/format"
@@ -40,8 +40,7 @@ export function TrashDialog({ actions }) {
 
   return (
     <Dialog label={TEXT.title} size="lg" floating={TRASH_WINDOW} onClose={actions.close}>
-      <DialogHeader onClose={actions.close}>
-        <DialogTitle>{TEXT.title}</DialogTitle>
+      <DialogHeader title={TEXT.title} onClose={actions.close}>
         <InfoTip text={TEXT.note(TRASH_DAYS)} className="ms-auto" />
         <Button size="sm" variant="outline" disabled={entries.length === 0} onClick={actions.empty}>{TEXT.emptyBin}</Button>
       </DialogHeader>

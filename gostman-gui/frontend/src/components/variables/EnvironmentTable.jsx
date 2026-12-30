@@ -23,6 +23,7 @@ import { asText } from "../../lib/variables/variableScopes"
 import { cn } from "../../lib/utils"
 import { isImeEvent } from "../../lib/shell/imeEvent"
 import { lazyDialog } from "../../lib/shell/lazyNamed"
+import { toggled } from "../../lib/dataUtils"
 
 const VariableValueDialog = lazyDialog(() => import("./VariableValueDialog"), "VariableValueDialog")
 
@@ -395,11 +396,7 @@ export function EnvironmentTable({ rows, query, features, secrets, draftName = "
 
   const edit = (index, patch) => onChange(rows.map((row, at) => (at === index ? { ...row, ...patch } : row)))
   const forgetReveal = (index) => setRevealed((current) => new Set([...current].filter((at) => at !== index).map((at) => (at > index ? at - 1 : at))))
-  const toggleReveal = (index) => setRevealed((current) => {
-    const next = new Set(current)
-    if (!next.delete(index)) next.add(index)
-    return next
-  })
+  const toggleReveal = (index) => setRevealed((current) => toggled(current, index))
 
   return (
     <div onFocus={consumeFocus} className="min-h-0 flex-1 overflow-y-auto">

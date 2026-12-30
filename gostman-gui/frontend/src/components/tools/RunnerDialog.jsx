@@ -39,6 +39,7 @@ import { collectTags } from "../../lib/request/tags"
 import { endSummary } from "../../lib/realtime/sse"
 import { cn } from "../../lib/utils"
 import { useAppStore } from "../../store/appStore"
+import { useFilePicker } from "../../hooks/useFilePicker"
 import { useStateFor } from "../../hooks/useStateFor"
 import { HOVER_FILL, HOVER_FILL_ENABLED } from "../ui/interactive"
 
@@ -345,7 +346,6 @@ export function RunnerDialog({ folders, requests, actions }) {
   const [folderId, setFolderId] = useState(runner.folderId)
   const [delayMs, setDelayMs] = useState(0)
   const [stopOnFailure, setStopOnFailure] = useState(false)
-  const fileInput = useRef(null)
   const [parallel, setParallel] = useState(1)
   const [iterationLimit, setIterationLimit] = useState(0)
   const [rows, setRows] = useState([])
@@ -392,10 +392,7 @@ export function RunnerDialog({ folders, requests, actions }) {
     : null
   const isChoosing = scoped.length > 0 && !isRunning && (results.length === 0 || showChoices)
 
-  async function chooseData(event) {
-    const [file] = event.target.files
-    event.target.value = ""
-    if (!file) return
+  const picker = useFilePicker(async (file) => {
     try {
       setRows(await readDataFile(file))
       setDataName(file.name)
@@ -403,7 +400,7 @@ export function RunnerDialog({ folders, requests, actions }) {
     } catch (error) {
       setDataError(error instanceof SyntaxError ? DATA_FILE_ERROR.unreadable : error.message)
     }
-  }
+  }, { accept: DATA_ACCEPT })
 
   function clearData() {
     setRows([])
@@ -413,8 +410,7 @@ export function RunnerDialog({ folders, requests, actions }) {
 
   return (
     <Dialog label={RUNNER_TEXT.title} size="lg" floating={RUNNER_WINDOW} onClose={actions.closeRunner}>
-      <ToolDialogHeader featureId="runner" onClose={actions.closeRunner}>
-      </ToolDialogHeader>
+      <ToolDialogHeader featureId="runner" onClose={actions.closeRunner} />
       <Toolbar className="h-auto flex-wrap py-1.5">
         <div className="w-48 shrink-0">
           <Select value={folderId} disabled={isRunning} onChange={(event) => setFolderId(event.target.value)} aria-label={RUNNER_TEXT.scope}>
@@ -450,8 +446,8 @@ export function RunnerDialog({ folders, requests, actions }) {
         </div>
       </Toolbar>
       <Toolbar className="h-auto flex-wrap py-1.5">
-        <input ref={fileInput} type="file" accept={DATA_ACCEPT} hidden onChange={chooseData} />
-        <Button variant="ghost" size="sm" className={GHOST_AT_EDGE} disabled={isRunning} onClick={() => fileInput.current.click()}>
+        {picker.input}
+        <Button variant="ghost" size="sm" className={GHOST_AT_EDGE} disabled={isRunning} onClick={picker.open}>
           <Upload />
           {RUNNER_TEXT.dataFile}
         </Button>

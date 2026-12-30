@@ -3,7 +3,7 @@ import { Workflow } from "lucide-react"
 import { DependencyGraph } from "./DependencyGraph"
 import { Checkbox } from "../ui/checkbox"
 import { toolWindow } from "../../lib/shell/dialogWindows"
-import { Dialog, DialogHeader, DialogTitle } from "../ui/dialog"
+import { Dialog, DialogHeader } from "../ui/dialog"
 import { EmptyState } from "../ui/emptyState"
 import { Notice, SectionLabel } from "../ui/panel"
 import { TabCount } from "../ui/tabs"
@@ -49,8 +49,7 @@ export function DependencyGraphDialog({ folders, requests, actions }) {
 
   return (
     <Dialog label={DEPENDENCIES_TEXT.title} size="lg" floating={GRAPH_WINDOW} onClose={close}>
-      <DialogHeader onClose={close}>
-        <DialogTitle>{DEPENDENCIES_TEXT.title}</DialogTitle>
+      <DialogHeader title={DEPENDENCIES_TEXT.title} onClose={close}>
         <TabCount>{shown.length}</TabCount>
         <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{scopeLabel(folders, folderId)}</span>
       </DialogHeader>

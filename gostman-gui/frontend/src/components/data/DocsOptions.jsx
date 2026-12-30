@@ -1,9 +1,10 @@
-import { useRef, useState } from "react"
+import { useState } from "react"
 import { Button } from "../ui/button"
 import { Checkbox } from "../ui/checkbox"
 import { Input } from "../ui/input"
 import DOCS_LIMITS from "../../../../../cmd/gostman/docs_limits.json"
 import { EXPORT_TEXT } from "../../lib/data/importText"
+import { useFilePicker } from "../../hooks/useFilePicker"
 
 export const DEFAULT_DOCS_OPTIONS = { title: "", includeExamples: true, playground: false, accent: "", logo: "" }
 
@@ -16,17 +17,13 @@ const readAsDataUrl = (file) => new Promise((resolve, reject) => {
 
 export function DocsOptions({ options, onChange }) {
   const update = (patch) => onChange({ ...options, ...patch })
-  const picker = useRef(null)
   const [logoProblem, setLogoProblem] = useState("")
 
-  const chooseLogo = async (event) => {
-    const file = event.target.files?.[0]
-    event.target.value = ""
-    if (!file) return
+  const picker = useFilePicker(async (file) => {
     if (file.size > DOCS_LIMITS.logoBytes) return setLogoProblem(EXPORT_TEXT.docs.logoTooLarge)
     setLogoProblem("")
     update({ logo: await readAsDataUrl(file) })
-  }
+  }, { accept: "image/png,image/jpeg,image/gif,image/webp,image/svg+xml" })
 
   return (
     <div className="flex shrink-0 flex-wrap items-center gap-3">
@@ -44,8 +41,8 @@ export function DocsOptions({ options, onChange }) {
         aria-label={EXPORT_TEXT.docs.accentLabel}
         className="w-48"
       />
-      <input ref={picker} type="file" accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml" className="hidden" onChange={chooseLogo} />
-      <Button size="sm" variant="outline" onClick={() => (options.logo ? update({ logo: "" }) : picker.current.click())}>
+      {picker.input}
+      <Button size="sm" variant="outline" onClick={() => (options.logo ? update({ logo: "" }) : picker.open())}>
         {options.logo ? EXPORT_TEXT.docs.logoRemove : EXPORT_TEXT.docs.logoChoose}
       </Button>
       {logoProblem && <span role="alert" className="text-xs text-destructive">{logoProblem}</span>}

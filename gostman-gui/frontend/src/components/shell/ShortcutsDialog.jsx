@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState } from "react"
 import { Pencil, RotateCcw, X } from "lucide-react"
 import { Badge } from "../ui/badge"
 import { Button, IconButton } from "../ui/button"
-import { Dialog, DialogBody, DialogFooter, DialogHeader, DialogTitle } from "../ui/dialog"
+import { Dialog, DialogBody, DialogFooter, DialogHeader } from "../ui/dialog"
 import { toolWindow } from "../../lib/shell/dialogWindows"
 import { SectionLabel } from "../ui/panel"
 import { useChordCapture } from "../../hooks/useChordCapture"
@@ -130,9 +130,7 @@ export function ShortcutsDialog({ onClose }) {
 
   return (
     <Dialog label={SHORTCUT_TEXT.title} floating={SHORTCUTS_WINDOW} onClose={onClose}>
-      <DialogHeader onClose={onClose}>
-        <DialogTitle>{SHORTCUT_TEXT.title}</DialogTitle>
-      </DialogHeader>
+      <DialogHeader title={SHORTCUT_TEXT.title} onClose={onClose} />
       <DialogBody className="space-y-4">
         {SHORTCUT_GROUPS.map((group) => (
           <section key={group} aria-label={SHORTCUT_TEXT.groups[group]}>
