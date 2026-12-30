@@ -323,9 +323,19 @@ func (c *collector) warn(kind string, said locales.Message) {
 	c.remarks = append(c.remarks, remarkOf(kind, said, true))
 }
 
+func (c *collector) remarked(said locales.Message) bool {
+	return slices.ContainsFunc(c.remarks, func(remark Remark) bool { return remark.Text == said.String() })
+}
+
 func (c *collector) warnOnce(kind string, said locales.Message) {
-	if !slices.ContainsFunc(c.remarks, func(remark Remark) bool { return remark.Text == said.String() }) {
+	if !c.remarked(said) {
 		c.warn(kind, said)
+	}
+}
+
+func (c *collector) noteOnce(kind string, said locales.Message) {
+	if !c.remarked(said) {
+		c.note(kind, said)
 	}
 }
 

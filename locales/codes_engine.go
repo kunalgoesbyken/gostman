@@ -38,6 +38,7 @@ const (
 	EngineConditionsUpRange                Code = "engineMessages.conditions.upRange"
 	EngineCurlNeedsValue                   Code = "engineMessages.curl.needsValue"
 	EngineCurlNested                       Code = "engineMessages.curl.nested"
+	EngineCurlNoRedirects                  Code = "engineMessages.curl.noRedirects"
 	EngineCurlNoUrl                        Code = "engineMessages.curl.noUrl"
 	EngineCurlNoUrlAfterOption             Code = "engineMessages.curl.noUrlAfterOption"
 	EngineCurlNotCurl                      Code = "engineMessages.curl.notCurl"

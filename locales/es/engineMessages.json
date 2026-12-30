@@ -71,6 +71,7 @@
     "notCurl": "el texto no empieza por curl",
     "unclosedQuote": "el comando curl tiene unas comillas sin cerrar",
     "needsValue": "{{option}} necesita un valor",
+    "noRedirects": "El comando curl no lleva -L, así que no se siguen las redirecciones, igual que en curl. Para seguirlas, activa Seguir redirecciones en los Ajustes de la petición.",
     "noUrl": "el comando curl no tiene URL",
     "noUrlAfterOption": "el comando curl no tiene URL. {{option}} no es una opción de curl que Gostman conozca, así que {{value}} después de ella no se leyó como la URL; pon la URL después de --url"
   }

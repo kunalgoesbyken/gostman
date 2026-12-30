@@ -265,6 +265,7 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - Requests created in the terminal app get a UUID as id, the same as requests made in the desktop app and by import.
 - The format list in the Import tab says Gostman backup, as the Export tab does, and the docs name the header button Import / Export.
 - The import summary names every kind of settings it finds, including proxy, conditions, script timeout and gRPC settings.
+- A curl command you paste or import now follows redirects only when it has -L, --location, --location-trusted or --follow, as curl does. Without one of them you see the 3xx answer, and a short note says where to turn Follow redirects on. --no-location and --max-redirs 0 keep redirects off.
 
 ## [1.36.0] - 2026-12-26
 

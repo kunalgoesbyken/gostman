@@ -218,7 +218,8 @@ const flagsSection = {
     "Method and URL: -X, --request, --url, -G and --get (data moves into the query string), -I and --head.",
     "Headers and auth: -H, --header, -u and --user (basic auth), -A, -e, -b and --cookie.",
     "Bodies: -d, --data, --data-raw, --data-binary, --data-urlencode, --json, -F, --form, --form-string and -T.",
-    "Options about how curl runs rather than what it sends, such as -s, -v, -L, -k, -o or --compressed, are read and skipped, including the value each one takes, so they never end up as the URL or the body.",
+    "Options about how curl runs rather than what it sends, such as -s, -v, -k, -o or --compressed, are read and skipped, including the value each one takes, so they never end up as the URL or the body.",
+    "Redirects: -L, --location, --location-trusted and --follow turn on Follow redirects in the request that Open in Gostman saves, --no-location turns it off again, and without them it stays off, as in curl. The converted code does not change with it.",
   ],
 }
 

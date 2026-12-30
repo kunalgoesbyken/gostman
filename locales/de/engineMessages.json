@@ -70,6 +70,7 @@
     "notCurl": "der Text beginnt nicht mit curl",
     "unclosedQuote": "der curl-Befehl hat ein nicht geschlossenes Anführungszeichen",
     "needsValue": "{{option}} benötigt einen Wert",
+    "noRedirects": "Der curl-Befehl hat kein -L, daher werden Weiterleitungen nicht verfolgt, wie bei curl. Um ihnen zu folgen, schalten Sie in den Optionen der Anfrage „Weiterleitungen folgen“ ein.",
     "noUrl": "der curl-Befehl hat keine URL",
     "noUrlAfterOption": "der curl-Befehl hat keine URL. {{option}} ist keine curl-Option, die Gostman kennt, daher wurde {{value}} danach nicht als URL gelesen; setzen Sie die URL hinter --url"
   }

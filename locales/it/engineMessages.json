@@ -71,6 +71,7 @@
     "notCurl": "il testo non inizia con curl",
     "unclosedQuote": "il comando curl ha una virgoletta non chiusa",
     "needsValue": "{{option}} richiede un valore",
+    "noRedirects": "Il comando curl non ha -L, quindi i reindirizzamenti non vengono seguiti, come in curl. Per seguirli, attiva Segui i reindirizzamenti nelle Impostazioni della richiesta.",
     "noUrl": "il comando curl non ha un URL",
     "noUrlAfterOption": "il comando curl non ha un URL. {{option}} non è un'opzione di curl che Gostman conosce, quindi {{value}} dopo di essa non è stato letto come URL; metti l'URL dopo --url"
   }

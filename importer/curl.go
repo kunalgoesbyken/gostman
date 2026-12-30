@@ -87,7 +87,11 @@ func (c *collector) readCurl(doc document) {
 
 func (c *collector) curlRequest(entry engine.CurlScriptEntry) {
 	for _, said := range entry.Notices {
-		c.warnOnce(FormatCurl, said)
+		if said.Code == locales.EngineCurlNoRedirects {
+			c.noteOnce(FormatCurl, said)
+		} else {
+			c.warnOnce(FormatCurl, said)
+		}
 	}
 	parsed := entry.Request
 	request := parts{
