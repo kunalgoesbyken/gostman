@@ -83,7 +83,6 @@ type collector struct {
 
 	translations map[translationKey]scriptTranslation
 
-	visitedNodes map[*insomniaNode]bool
 	scoped       map[string]scopedFolder
 	protos       map[string]string
 	protoBytes   int
@@ -109,7 +108,7 @@ var flagKinds = map[locales.Code]string{
 }
 
 func newCollector(limit int) *collector {
-	return &collector{limit: limit, Result: Result{Variables: map[string]string{}}, visitedNodes: map[*insomniaNode]bool{}, scoped: map[string]scopedFolder{}, places: map[string]int64{}}
+	return &collector{limit: limit, Result: Result{Variables: map[string]string{}}, scoped: map[string]scopedFolder{}, places: map[string]int64{}}
 }
 
 var newID = guid.NewGUID

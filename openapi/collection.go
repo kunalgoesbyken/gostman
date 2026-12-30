@@ -46,10 +46,7 @@ func (d *Document) RootFolderName() string {
 	if name == "" {
 		name = "API"
 	}
-	if runes := []rune(name); len(runes) > maxNameLength {
-		name = string(runes[:maxNameLength])
-	}
-	return name
+	return clip(name, maxNameLength)
 }
 
 func (d *Document) folderID(name string) string {
@@ -72,17 +69,17 @@ func (d *Document) Folders() []Folder {
 	}
 	for _, tag := range d.Tags {
 		if used[tag.Name] {
-			folders = append(folders, Folder{ID: d.folderID(tag.Name), Name: truncate(tag.Name), ParentID: rootID})
+			folders = append(folders, Folder{ID: d.folderID(tag.Name), Name: clip(tag.Name, maxNameLength), ParentID: rootID})
 		}
 	}
 	return folders
 }
 
-func truncate(name string) string {
-	if runes := []rune(name); len(runes) > maxNameLength {
-		return string(runes[:maxNameLength])
+func clip(text string, limit int) string {
+	if runes := []rune(text); len(runes) > limit {
+		return string(runes[:limit])
 	}
-	return name
+	return text
 }
 
 func (d *Document) Variables() map[string]string {

@@ -1,6 +1,7 @@
 package yamlvalue
 
 import (
+	"slices"
 	"strconv"
 
 	"gopkg.in/yaml.v3"
@@ -45,15 +46,7 @@ func decode(data []byte, listed func(owner *yaml.Node, key string) bool) (any, e
 }
 
 func hasAlias(node *yaml.Node) bool {
-	if node.Kind == yaml.AliasNode {
-		return true
-	}
-	for _, child := range node.Content {
-		if hasAlias(child) {
-			return true
-		}
-	}
-	return false
+	return node.Kind == yaml.AliasNode || slices.ContainsFunc(node.Content, hasAlias)
 }
 
 func convert(node *yaml.Node) (any, bool) {

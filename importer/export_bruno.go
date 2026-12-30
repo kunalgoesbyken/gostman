@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"path"
-	"sort"
 	"strconv"
 	"strings"
 
@@ -94,11 +93,7 @@ func brunoScopeText(left *flagSet, owner string, meta []bruEntry, settings works
 }
 
 func stringRows(values map[string]string) []bruEntry {
-	keys := make([]string, 0, len(values))
-	for key := range values {
-		keys = append(keys, key)
-	}
-	sort.Strings(keys)
+	keys := jsonvalue.SortedKeys(values)
 	entries := make([]bruEntry, len(keys))
 	for index, key := range keys {
 		entries[index] = bruEntry{Key: key, Value: values[key], Enabled: true}

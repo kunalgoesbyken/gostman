@@ -6,9 +6,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 )
 
@@ -56,42 +56,42 @@ func parseCSVRows(content []byte) ([]Row, error) {
 	reader := csv.NewReader(bytes.NewReader(content))
 	reader.FieldsPerRecord = -1
 	reader.TrimLeadingSpace = true
-	header, err := reader.Read()
-	if errors.Is(err, io.EOF) {
-		return nil, nil
-	}
+	records, err := reader.ReadAll()
 	if err != nil {
 		return nil, fmt.Errorf("the CSV cannot be read: %w", err)
 	}
-	for index, name := range header {
-		header[index] = strings.TrimSpace(name)
+	if len(records) == 0 {
+		return nil, nil
 	}
+	lines := slices.DeleteFunc(records[1:], func(record []string) bool { return len(record) == 1 && strings.TrimSpace(record[0]) == "" })
+	return tableRows(trimmed(records[0]), lines), nil
+}
+
+func trimmed(names []string) []string {
+	for index, name := range names {
+		names[index] = strings.TrimSpace(name)
+	}
+	return names
+}
+
+func tableRows(header []string, lines [][]string) []Row {
 	var rows []Row
-	for {
-		record, err := reader.Read()
-		if errors.Is(err, io.EOF) {
-			return rows, nil
-		}
-		if err != nil {
-			return nil, fmt.Errorf("the CSV cannot be read: %w", err)
-		}
-		if len(record) == 1 && strings.TrimSpace(record[0]) == "" {
-			continue
-		}
+	for _, line := range lines {
 		row := Row{}
 		for index, name := range header {
 			if name == "" {
 				continue
 			}
 			value := ""
-			if index < len(record) {
-				value = record[index]
+			if index < len(line) {
+				value = line[index]
 			}
 			encoded, _ := json.Marshal(value)
 			row[name] = encoded
 		}
 		rows = append(rows, row)
 	}
+	return rows
 }
 
 func parseJSONRows(content []byte) ([]Row, error) {

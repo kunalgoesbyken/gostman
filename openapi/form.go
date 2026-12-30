@@ -2,7 +2,7 @@ package openapi
 
 import (
 	"net/url"
-	"sort"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -86,12 +86,7 @@ func (s formSpec) rows(value any, multipart bool) []Row {
 	}
 	if text, isText := value.(string); isText {
 		if parsed, err := url.ParseQuery(text); err == nil {
-			keys := make([]string, 0, len(parsed))
-			for key := range parsed {
-				keys = append(keys, key)
-			}
-			sort.Strings(keys)
-			for _, key := range keys {
+			for _, key := range jsonvalue.SortedKeys(parsed) {
 				add(key, []formPair{{key, parsed.Get(key)}})
 			}
 		}
@@ -130,12 +125,7 @@ func typedPairs(name string, item any, explicit bool) []formPair {
 }
 
 func anyStructured(list []any) bool {
-	for _, item := range list {
-		if isStructured(item) {
-			return true
-		}
-	}
-	return false
+	return slices.ContainsFunc(list, isStructured)
 }
 
 func repeated(name string, list []any) []formPair {

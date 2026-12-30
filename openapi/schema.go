@@ -2,6 +2,7 @@ package openapi
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/kunalgoesbyken/gostman/engine"
@@ -155,12 +156,7 @@ func typeLabel(m map[string]any) string {
 }
 
 func typeAllowsNull(m map[string]any) bool {
-	for _, item := range jsonvalue.AsList(m["type"]) {
-		if jsonvalue.AsString(item) == "null" {
-			return true
-		}
-	}
-	return false
+	return slices.ContainsFunc(jsonvalue.AsList(m["type"]), func(item any) bool { return jsonvalue.AsString(item) == "null" })
 }
 
 func constraintsOf(m map[string]any) string {

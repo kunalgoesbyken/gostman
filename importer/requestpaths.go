@@ -3,12 +3,12 @@ package importer
 import (
 	"fmt"
 	"slices"
-	"sort"
 	"strings"
 
 	"github.com/dop251/goja/ast"
 	"github.com/dop251/goja/parser"
 	"github.com/dop251/goja/token"
+	"github.com/kunalgoesbyken/gostman/jsonvalue"
 )
 
 const (
@@ -41,11 +41,7 @@ func (target *scriptTarget) withRequestTable(table map[string]string) *scriptTar
 }
 
 func requestTableText(table map[string]string) string {
-	names := make([]string, 0, len(table))
-	for name := range table {
-		names = append(names, name)
-	}
-	sort.Strings(names)
+	names := jsonvalue.SortedKeys(table)
 	pairs := make([]string, len(names))
 	for index, name := range names {
 		pairs[index] = jsString(name) + ": " + jsString(table[name])

@@ -2,6 +2,7 @@ package importer
 
 import (
 	"bytes"
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"net/url"
@@ -202,7 +203,7 @@ func addBodyExample(operation *openAPIOperationFile, request workspace.Request) 
 			content[mime], added = media, true
 			continue
 		}
-		added = addNamedExample(held, media.(map[string]any), operation.Summary, cmpName(oneLine(request.Name), strings.ToUpper(request.Method)+" "+request.URL)) || added
+		added = addNamedExample(held, media.(map[string]any), operation.Summary, cmp.Or(oneLine(request.Name), strings.ToUpper(request.Method)+" "+request.URL)) || added
 	}
 	return added
 }
@@ -231,7 +232,7 @@ func addNamedExample(held, media map[string]any, firstName, name string) bool {
 
 func openAPIOperation(request workspace.Request, method, route string, schemes map[string]any, operationIDs map[string]bool, left *flagSet) *openAPIOperationFile {
 	operation := &openAPIOperationFile{
-		Summary:     cmpName(oneLine(request.Name), strings.ToUpper(method)+" "+route),
+		Summary:     cmp.Or(oneLine(request.Name), strings.ToUpper(method)+" "+route),
 		Description: request.Description,
 		OperationID: uniqueOperationID(request.Name, operationIDs),
 		Tags:        workspace.NormalizeTags(request.Tags),
@@ -245,13 +246,6 @@ func openAPIOperation(request workspace.Request, method, route string, schemes m
 		left.flag(locales.ImporterExportAuthLeft, request.Name)
 	}
 	return operation
-}
-
-func cmpName(name, fallback string) string {
-	if name == "" {
-		return fallback
-	}
-	return name
 }
 
 func uniqueOperationID(name string, used map[string]bool) string {

@@ -1,7 +1,7 @@
 package importer
 
 import (
-	"encoding/json"
+	"cmp"
 
 	"github.com/kunalgoesbyken/gostman/locales"
 	"github.com/kunalgoesbyken/gostman/workspace"
@@ -77,10 +77,10 @@ func (c *collector) addDraftEnvironments(drafts []environmentDraft) {
 	}
 }
 
-func (c *collector) addDraftEnvironment(draft environmentDraft, id, parent string) {
+func variableTables(variables []envVariable) (map[string]string, map[string]variableFlags) {
 	values := map[string]string{}
 	flags := map[string]variableFlags{}
-	for _, variable := range draft.variables {
+	for _, variable := range variables {
 		if variable.name == "" {
 			continue
 		}
@@ -89,13 +89,12 @@ func (c *collector) addDraftEnvironment(draft environmentDraft, id, parent strin
 			flags[variable.name] = entry
 		}
 	}
-	environment := workspace.Environment{Id: id, Name: cleanName(draft.name, untitledEnvironment), Variables: objectJSON(values), Meta: objectJSON(map[string]string{}), Color: draft.color, Extends: parent}
-	if len(flags) > 0 {
-		encoded, err := json.Marshal(flags)
-		if err == nil {
-			environment.Meta = string(encoded)
-		}
-	}
+	return values, flags
+}
+
+func (c *collector) addDraftEnvironment(draft environmentDraft, id, parent string) {
+	values, flags := variableTables(draft.variables)
+	environment := workspace.Environment{Id: id, Name: cleanName(draft.name, untitledEnvironment), Variables: objectJSON(values), Meta: cmp.Or(marksText(flags), "{}"), Color: draft.color, Extends: parent}
 	c.noteReferences(environment.Name, draft.variables)
 	if draft.global {
 		c.Globals = append(c.Globals, environment)

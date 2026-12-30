@@ -392,12 +392,7 @@ func postmanFormRows(entries []map[string]any) ([]row, bool) {
 }
 
 func anyFile(rows []row) bool {
-	for _, candidate := range rows {
-		if candidate.Type == rowTypeFile {
-			return true
-		}
-	}
-	return false
+	return slices.ContainsFunc(rows, func(candidate row) bool { return candidate.Type == rowTypeFile })
 }
 
 func baseName(location string) string {

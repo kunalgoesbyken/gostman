@@ -22,12 +22,8 @@ type attributeSpan struct {
 	bare  bool
 }
 
-func isXMLSpace(symbol byte) bool {
-	return strings.IndexByte(xmlSpaces, symbol) >= 0
-}
-
 func skipSpace(text string, at int) int {
-	for at < len(text) && isXMLSpace(text[at]) {
+	for at < len(text) && isSpaceByte(text[at]) {
 		at++
 	}
 	return at
@@ -65,7 +61,7 @@ func attributeSpans(tag string) []attributeSpan {
 			continue
 		}
 		valueStart := at
-		for at < len(tag) && !isXMLSpace(tag[at]) && tag[at] != '>' && !strings.HasPrefix(tag[at:], xmlSelfClose) {
+		for at < len(tag) && !isSpaceByte(tag[at]) && tag[at] != '>' && !strings.HasPrefix(tag[at:], xmlSelfClose) {
 			at++
 		}
 		spans = append(spans, attributeSpan{name: name, start: valueStart, end: at, bare: true})

@@ -7,8 +7,8 @@ import (
 	"io"
 	"io/fs"
 	"os"
-	"sort"
 
+	"github.com/kunalgoesbyken/gostman/jsonvalue"
 	"github.com/kunalgoesbyken/gostman/workspace"
 	"gopkg.in/yaml.v3"
 )
@@ -50,7 +50,7 @@ func (c Config) validate() error {
 	for _, rule := range Rules() {
 		known[rule.ID] = true
 	}
-	for _, id := range sortedRuleIDs(c.Rules) {
+	for _, id := range jsonvalue.SortedKeys(c.Rules) {
 		if !known[id] {
 			return fmt.Errorf("the lint configuration names an unknown rule %q", id)
 		}
@@ -59,15 +59,6 @@ func (c Config) validate() error {
 		}
 	}
 	return nil
-}
-
-func sortedRuleIDs(rules map[string]Severity) []string {
-	ids := make([]string, 0, len(rules))
-	for id := range rules {
-		ids = append(ids, id)
-	}
-	sort.Strings(ids)
-	return ids
 }
 
 func (c Config) severityOf(rule Rule) Severity {

@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/kunalgoesbyken/gostman/engine"
+	"github.com/kunalgoesbyken/gostman/jsonvalue"
 )
 
 const (
@@ -119,10 +120,10 @@ func describedText(value any) string {
 	return text(value)
 }
 
-func list(value any) []any {
-	items, _ := value.([]any)
-	return items
-}
+var (
+	list = jsonvalue.AsList
+	flag = jsonvalue.AsBool
+)
 
 func objects(value any) []map[string]any {
 	var found []map[string]any
@@ -142,9 +143,4 @@ func texts(value any) []string {
 		}
 	}
 	return found
-}
-
-func flag(value any) bool {
-	set, _ := value.(bool)
-	return set
 }

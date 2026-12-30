@@ -152,14 +152,14 @@ func hurlDecode(text string, simple map[byte]rune) string {
 	return out.String()
 }
 
-func hurlIndex(text string, mark byte) int {
+func hurlScan(text string, stop func(byte) bool) int {
 	for at := 0; at < len(text); {
 		switch {
 		case text[at] == '\\':
 			at += hurlEscapeLength(text, at)
 		case strings.HasPrefix(text[at:], variableOpen) && strings.Contains(text[at:], variableClose):
 			at += strings.Index(text[at:], variableClose) + len(variableClose)
-		case text[at] == mark:
+		case stop(text[at]):
 			return at
 		default:
 			at++
@@ -168,20 +168,12 @@ func hurlIndex(text string, mark byte) int {
 	return -1
 }
 
+func hurlIndex(text string, mark byte) int {
+	return hurlScan(text, func(symbol byte) bool { return symbol == mark })
+}
+
 func hurlWrittenKey(text string) bool {
-	for at := 0; at < len(text); {
-		switch {
-		case text[at] == '\\':
-			at += hurlEscapeLength(text, at)
-		case strings.HasPrefix(text[at:], variableOpen) && strings.Contains(text[at:], variableClose):
-			at += strings.Index(text[at:], variableClose) + len(variableClose)
-		case isHurlKeyChar(rune(text[at])):
-			at++
-		default:
-			return false
-		}
-	}
-	return true
+	return hurlScan(text, func(symbol byte) bool { return !isHurlKeyChar(rune(symbol)) }) < 0
 }
 
 func isHurlPairLine(line string) bool {
