@@ -294,6 +294,7 @@ jobs:
     needs: [plan, build, mcp-bundle]
     if: needs.plan.outputs.publish == 'true' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    environment: release
     permissions:
       contents: write
 
@@ -487,6 +488,7 @@ jobs:
     needs: [plan, release]
     if: needs.plan.outputs.publish == 'true' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    environment: release
     env:
       GH_TOKEN: ${{ github.token }}
       PACKAGE_REPOS_TOKEN: ${{ secrets.PACKAGE_REPOS_TOKEN }}
