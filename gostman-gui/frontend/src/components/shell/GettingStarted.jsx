@@ -244,11 +244,10 @@ export function GettingStartedButton({ onBegin }) {
         aria-expanded={Boolean(anchor)}
         title={APP_TEXT.labelled(TEXT.next, nextTitle)}
         onClick={toggle}
-        className={cn("min-w-0 shrink", ICON_ONLY_BELOW_MD)}
+        className={cn("xl:min-w-0 xl:shrink", ICON_ONLY_BELOW_MD)}
       >
         <ListChecks />
-        <span className="hidden truncate xl:inline">{APP_TEXT.labelled(TEXT.next, nextTitle)}</span>
-        <span className="max-lg:sr-only xl:hidden">{TEXT.title}</span>
+        <span className="truncate max-xl:sr-only">{APP_TEXT.labelled(TEXT.next, nextTitle)}</span>
         <span className="text-muted-foreground max-md:hidden">{progress.doneCount}/{progress.steps.length}</span>
       </Button>
       {anchor && (

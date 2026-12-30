@@ -274,6 +274,7 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - A variable, header or mock setting named `<<` is now saved in quotes, so it loads again and no longer makes a flow fail to save or a mock config fail to load.
 - Text that starts with a blank line, in a mock rule, a flow or an extra field you wrote in a file, no longer loses that blank line when Gostman saves the file.
 - Scripts that use `require("lodash")` or `_` now get the whole of lodash 4, so `_.mapValues`, `_.flatMap`, `_.defaults`, `_.debounce` and the rest work instead of failing with "is not a function".
+- The Get started button in the header no longer spills over its border in windows narrower than 1280 pixels.
 
 ### Changed
 
