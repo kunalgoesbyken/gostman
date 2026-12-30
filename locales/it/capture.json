@@ -141,7 +141,6 @@
     "responseEdits": "Modifica la risposta",
     "setHeaders": "Imposta header, Nome: valore su ogni riga",
     "removeHeaders": "Rimuovi header, separati da virgole",
-    "bodyChanges": "Modifiche al corpo",
     "addBodyChange": "Aggiungi modifica al corpo",
     "removeBodyChange": "Rimuovi modifica al corpo",
     "bodyModes": {

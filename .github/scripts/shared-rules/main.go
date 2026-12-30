@@ -19,6 +19,16 @@ type family func(raw json.RawMessage) (any, error)
 
 var families = map[string]family{}
 
+func register[T any](name string, rule func(T) (any, error)) {
+	families[name] = func(raw json.RawMessage) (any, error) {
+		var input T
+		if err := json.Unmarshal(raw, &input); err != nil {
+			return nil, err
+		}
+		return rule(input)
+	}
+}
+
 type outcome struct {
 	Name   string `json:"name"`
 	Result any    `json:"result,omitempty"`

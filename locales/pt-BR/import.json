@@ -45,7 +45,6 @@
     "includeSecrets": "Incluir credenciais",
     "secretsNote": "Senhas, tokens e cabeçalhos ou variáveis com nome de segredo são substituídos por placeholders {{placeholder}}.",
     "secretsWarning": "As credenciais são gravadas no arquivo em texto simples.",
-    "variableSecretsNote": "As variáveis marcadas como secretas, ou cujo nome e valor parecem uma credencial, como senha, token ou chave, são exportadas sem o valor.",
     "saveFile": "Salvar arquivo",
     "formatLabel": "Formato da exportação",
     "previewLabel": "Pré-visualização da exportação",

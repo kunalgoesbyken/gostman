@@ -69,25 +69,18 @@ func compareAll(bound []binding, generatedDir string) ([]string, error) {
 	for _, found := range bound {
 		dir := filepath.Join(generatedDir, found.pkg)
 		expected[filepath.Join(dir, found.name+".js")] = true
-		expected[filepath.Join(dir, found.name+".d.ts")] = true
 		script, err := generatedMethods(filepath.Join(dir, found.name+".js"))
 		if err != nil {
 			return nil, err
 		}
-		types, err := generatedMethods(filepath.Join(dir, found.name+".d.ts"))
-		if err != nil {
-			return nil, err
-		}
-		label := found.pkg + "." + found.name
-		problems = append(problems, compare(found.methods, script, label+" js", true)...)
-		problems = append(problems, compare(found.methods, types, label+" d.ts", false)...)
+		problems = append(problems, compare(found.methods, script, found.pkg+"."+found.name+" js")...)
 	}
-	entries, err := filepath.Glob(filepath.Join(generatedDir, "*", "*"))
+	entries, err := filepath.Glob(filepath.Join(generatedDir, "*", "*.js"))
 	if err != nil {
 		return nil, err
 	}
 	for _, entry := range entries {
-		if strings.HasPrefix(filepath.Base(entry), "models.") || expected[entry] {
+		if expected[entry] {
 			continue
 		}
 		problems = append(problems, fmt.Sprintf("%s has no bound Go struct (a stale binding)", filepath.ToSlash(entry)))
@@ -338,14 +331,14 @@ func generatedMethods(path string) (map[string]method, error) {
 	return methods, scanner.Err()
 }
 
-func compare(bound, generated map[string]method, label string, withArity bool) []string {
+func compare(bound, generated map[string]method, label string) []string {
 	var problems []string
 	for _, name := range sortedNames(bound) {
 		found, ok := generated[name]
 		switch {
 		case !ok:
 			problems = append(problems, fmt.Sprintf("%s: missing %s (a Go method with no binding)", label, name))
-		case withArity && found.params != bound[name].params:
+		case found.params != bound[name].params:
 			problems = append(problems, fmt.Sprintf("%s: %s takes %d arguments but the Go method takes %d", label, name, found.params, bound[name].params))
 		}
 	}

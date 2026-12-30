@@ -39,7 +39,6 @@
     "commandDescription": "Busque cada recurso, experimente-o e leia como funciona",
     "commandKeywords": "recursos funcionalidades índice descobrir o que o gostman faz ajuda features",
     "statusLabel": "Explorar",
-    "statusTitle": "Explorar recursos",
     "helpHideLabel": "Ocultar a dica sobre {{title}}",
     "whatsNewTitle": "Novidades",
     "whatsNewIntro": "Novo na versão {{version}}",

@@ -45,7 +45,6 @@
     "includeSecrets": "Includere credențiale",
     "secretsNote": "Parolele, tokenurile și antetele sau variabilele cu nume de secret sunt înlocuite cu substituenți {{placeholder}}.",
     "secretsWarning": "Credențialele sunt scrise în fișier ca text simplu.",
-    "variableSecretsNote": "Variabilele marcate ca secrete sau al căror nume și valoare arată ca o credențială, precum o parolă, un token sau o cheie, sunt exportate fără valoare.",
     "saveFile": "Salvare fișier",
     "formatLabel": "Formatul exportului",
     "previewLabel": "Previzualizarea exportului",

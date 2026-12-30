@@ -60,7 +60,6 @@
     "includeSecrets": "Include credentials",
     "secretsNote": "Passwords, tokens and secret-named headers or variables are replaced with {{placeholder}} placeholders.",
     "secretsWarning": "Credentials are written into the file in plain text.",
-    "variableSecretsNote": "Variables that are marked secret, or whose name and value look like a credential such as a password, token or key, are exported without their value.",
     "blankedVariables_one": "The variable {{names}} was exported empty, because it is marked secret or looks like a credential. Turn on Include credentials to keep its value.",
     "blankedVariables_other": "The variables {{names}} were exported empty, because they are marked secret or look like credentials. Turn on Include credentials to keep their values.",
     "uncheckedBodies_one": "The body of the request {{names}} could not be checked for credentials, so it was exported as written. Look it over before you share the file.",

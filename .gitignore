@@ -14,6 +14,8 @@ gostman-gui/build/bin/
 gostman-gui/frontend/dist/
 gostman-gui/frontend/dist-web/
 gostman-gui/frontend/package.json.md5
+gostman-gui/frontend/wailsjs/go/models.ts
+gostman-gui/frontend/wailsjs/go/**/*.d.ts
 
 # Node/Frontend
 node_modules/

@@ -259,7 +259,6 @@
     "retryApart_one": "Încearcă cel mult o dată, la {{delay}} distanță",
     "retryApart_few": "Încearcă de cel mult {{count}} ori, la {{delay}} distanță",
     "retryApart_other": "Încearcă de cel mult {{count}} de ori, la {{delay}} distanță",
-    "retryShort": "reîncercare ×{{times}}",
     "until": "până când {{condition}}",
     "untilMore_one": "până când {{condition}} și încă {{count}}",
     "untilMore_few": "până când {{condition}} și încă {{count}}",
@@ -325,7 +324,6 @@
     "remove": "Ștergere pas",
     "removeTitle": "Ștergere pas",
     "removeMessage": "Ștergeți pasul „{{title}}”? Pașii care duceau la el continuă în schimb cu pasul următor.",
-    "stepActions": "Acțiuni pentru {{title}}",
     "tags": {
       "request": "Cerere",
       "set": "Setare",

@@ -3,6 +3,7 @@ import { FAMILY_CLIENT_ERROR, FAMILY_SERVER_ERROR, statusFamily } from "../lib/r
 import { plainBytes, MEGABYTE } from "../lib/byteUnits"
 import { SECOND_MS } from "../lib/time"
 import { mimeEssence } from "../lib/request/bodyMime"
+import HAR_RULES from "../../../../importer/har.json"
 
 export const MAX_HAR_MB = 50
 export const MAX_HAR_CHARS = MAX_HAR_MB * MEGABYTE
@@ -17,7 +18,6 @@ const BYTE_ORDER_MARK = "﻿"
 
 export const NOT_A_HAR = "This JSON is not a HAR file. A HAR file is an object with a log, and the log has an entries list."
 
-const STATIC_MIME_PREFIXES = ["image/", "font/", "audio/", "video/", "text/css", "text/javascript", "application/javascript", "application/x-javascript", "application/font", "application/x-font", "application/vnd.ms-fontobject", "application/wasm", "application/x-shockwave-flash"]
 const STATIC_RESOURCE_TYPES = new Set(["stylesheet", "script", "image", "font", "media"])
 
 const TEXT_MIME_HINTS = ["json", "xml", "javascript", "ecmascript", "html", "css", "csv", "yaml", "x-www-form-urlencoded", "graphql", "svg"]
@@ -60,7 +60,7 @@ function parseText(text) {
 
 export function isStaticAsset(mime, resourceType) {
   const essence = mimeEssence(mime)
-  return STATIC_MIME_PREFIXES.some((prefix) => essence.startsWith(prefix)) || (essence === "" && STATIC_RESOURCE_TYPES.has(resourceType))
+  return HAR_RULES.staticMimePrefixes.some((prefix) => essence.startsWith(prefix)) || (essence === "" && STATIC_RESOURCE_TYPES.has(resourceType))
 }
 
 function kindOf(mime, resourceType) {

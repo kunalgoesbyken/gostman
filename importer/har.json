@@ -1,0 +1,4 @@
+{
+  "ignoredHeaders": ["host", "content-length", "connection", "cookie", "proxy-connection", "keep-alive", "transfer-encoding"],
+  "staticMimePrefixes": ["image/", "font/", "audio/", "video/", "text/css", "text/javascript", "application/javascript", "application/x-javascript", "application/font", "application/x-font", "application/vnd.ms-fontobject", "application/wasm", "application/x-shockwave-flash"]
+}

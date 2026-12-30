@@ -37,7 +37,6 @@
     "commandDescription": "すべての機能を検索し、試して、仕組みを確認します",
     "commandKeywords": "機能 一覧 できること 探す ヘルプ features index capabilities discover what can gostman do help",
     "statusLabel": "機能",
-    "statusTitle": "機能を探す",
     "helpHideLabel": "{{title}}のヒントを非表示",
     "whatsNewTitle": "新機能",
     "whatsNewIntro": "バージョン{{version}}の新機能",

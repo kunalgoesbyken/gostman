@@ -148,7 +148,6 @@
     "responseEdits": "Zmień odpowiedź",
     "setHeaders": "Ustaw nagłówki, Nazwa: wartość w każdym wierszu",
     "removeHeaders": "Usuń nagłówki, oddzielone przecinkami",
-    "bodyChanges": "Zmiany treści",
     "addBodyChange": "Dodaj zmianę treści",
     "removeBodyChange": "Usuń zmianę treści",
     "bodyModes": {

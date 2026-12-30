@@ -45,7 +45,6 @@
     "includeSecrets": "Includi le credenziali",
     "secretsNote": "Password, token e header o variabili con nomi segreti vengono sostituiti con segnaposto {{placeholder}}.",
     "secretsWarning": "Le credenziali vengono scritte nel file in chiaro.",
-    "variableSecretsNote": "Le variabili contrassegnate come segrete, o il cui nome e valore sembrano una credenziale come una password, un token o una chiave, vengono esportate senza il loro valore.",
     "saveFile": "Salva file",
     "formatLabel": "Formato di esportazione",
     "previewLabel": "Anteprima dell'esportazione",

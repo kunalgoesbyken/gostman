@@ -141,7 +141,6 @@
     "responseEdits": "Modifier la réponse",
     "setHeaders": "Définir des en-têtes, Nom: valeur sur chaque ligne",
     "removeHeaders": "Supprimer des en-têtes, séparés par des virgules",
-    "bodyChanges": "Modifications du corps",
     "addBodyChange": "Ajouter une modification du corps",
     "removeBodyChange": "Supprimer la modification du corps",
     "bodyModes": {

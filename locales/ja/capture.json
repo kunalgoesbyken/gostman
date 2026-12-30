@@ -127,7 +127,6 @@
     "responseEdits": "レスポンスを変更",
     "setHeaders": "設定するヘッダー（1行に1つ、Name: value）",
     "removeHeaders": "削除するヘッダー（カンマ区切り）",
-    "bodyChanges": "ボディの変更",
     "addBodyChange": "ボディの変更を追加",
     "removeBodyChange": "ボディの変更を削除",
     "bodyModes": {

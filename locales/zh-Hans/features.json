@@ -37,7 +37,6 @@
     "commandDescription": "搜索所有功能，试用并了解其工作方式",
     "commandKeywords": "功能 索引 能力 发现 Gostman 能做什么 帮助 features index capabilities discover help",
     "statusLabel": "探索",
-    "statusTitle": "探索功能",
     "helpHideLabel": "隐藏关于{{title}}的提示",
     "whatsNewTitle": "新功能",
     "whatsNewIntro": "{{version}} 版本的新内容",

@@ -259,7 +259,6 @@
     "retryApart_one": "Prova fino a {{count}} volta, a {{delay}} di distanza",
     "retryApart_many": "Prova fino a {{count}} di volte, a {{delay}} di distanza",
     "retryApart_other": "Prova fino a {{count}} volte, a {{delay}} di distanza",
-    "retryShort": "riprova ×{{times}}",
     "until": "finché {{condition}}",
     "untilMore_one": "finché {{condition}} e {{count}} altra",
     "untilMore_many": "finché {{condition}} e altre {{count}}",
@@ -325,7 +324,6 @@
     "remove": "Elimina passaggio",
     "removeTitle": "Elimina passaggio",
     "removeMessage": "Eliminare il passaggio \"{{title}}\"? I passaggi che andavano a esso continuano invece con il passaggio successivo.",
-    "stepActions": "Azioni per {{title}}",
     "tags": {
       "request": "Richiesta",
       "set": "Imposta",

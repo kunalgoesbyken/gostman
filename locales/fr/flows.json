@@ -259,7 +259,6 @@
     "retryApart_one": "Jusqu’à {{count}} essai, espacés de {{delay}}",
     "retryApart_other": "Jusqu’à {{count}} essais, espacés de {{delay}}",
     "retryApart_many": "Jusqu’à {{count}} d’essais, espacés de {{delay}}",
-    "retryShort": "réessai ×{{times}}",
     "until": "jusqu’à {{condition}}",
     "untilMore_one": "jusqu’à {{condition}} et {{count}} autre",
     "untilMore_other": "jusqu’à {{condition}} et {{count}} autres",
@@ -325,7 +324,6 @@
     "remove": "Supprimer l’étape",
     "removeTitle": "Supprimer l’étape",
     "removeMessage": "Supprimer l’étape « {{title}} » ? Les étapes qui y menaient continuent avec l’étape suivante.",
-    "stepActions": "Actions pour {{title}}",
     "tags": {
       "request": "Requête",
       "set": "Définir",

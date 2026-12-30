@@ -4,8 +4,9 @@ import { recordsOf } from "./harDocument"
 import { requestName, savedRequest } from "./requests"
 import { isPlainObject, stringOr } from "../lib/dataUtils"
 import { FORM_TYPE, MULTIPART_TYPE, isJsonMime, isXmlMime, mimeEssence } from "../lib/request/bodyMime"
+import HAR_RULES from "../../../../importer/har.json"
 
-const IGNORED_HEADERS = new Set(["host", "content-length", "connection", "cookie", "proxy-connection", "keep-alive", "transfer-encoding"])
+const IGNORED_HEADERS = new Set(HAR_RULES.ignoredHeaders)
 const ACCEPT_ENCODING = "accept-encoding"
 const COOKIE = "cookie"
 const MAX_FOLDER_NAME = 80

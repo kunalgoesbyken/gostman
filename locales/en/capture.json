@@ -134,7 +134,6 @@
     "responseEdits": "Change the response",
     "setHeaders": "Set headers, Name: value on each line",
     "removeHeaders": "Remove headers, separated by commas",
-    "bodyChanges": "Body changes",
     "addBodyChange": "Add body change",
     "removeBodyChange": "Remove body change",
     "bodyModes": {

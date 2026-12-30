@@ -40,7 +40,6 @@
     "commandDescription": "Przeszukaj wszystkie funkcje, wypróbuj je i przeczytaj, jak działają",
     "commandKeywords": "funkcje funkcja możliwości odkryj co potrafi gostman pomoc features index capabilities discover help",
     "statusLabel": "Odkrywaj",
-    "statusTitle": "Poznaj funkcje",
     "helpHideLabel": "Ukryj wskazówkę o: {{title}}",
     "whatsNewTitle": "Co nowego",
     "whatsNewIntro": "Nowości w wersji {{version}}",
