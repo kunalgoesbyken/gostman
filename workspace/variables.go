@@ -30,12 +30,6 @@ func (w *Workspace) Variables() string {
 	return w.manifestObject(variablesKey)
 }
 
-func (w *Workspace) VariablesMeta() string {
-	w.mu.Lock()
-	defer w.mu.Unlock()
-	return w.manifestObject(variablesMetaKey)
-}
-
 func (w *Workspace) manifestObject(key string) string {
 	root, err := w.readManifest()
 	if err != nil {

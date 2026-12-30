@@ -140,7 +140,7 @@ func printComparison(out io.Writer, comparison monitor.Comparison) {
 	}
 	changed := comparison.Count(monitor.ChangeChanged)
 	fmt.Fprintf(out, "%s, %d changed, %d added, %d removed, %d unchanged\n",
-		plural(comparison.Regressions(), "regression"), changed, comparison.Count(monitor.ChangeAdded), comparison.Count(monitor.ChangeRemoved), comparison.Unchanged)
+		report.Plural(comparison.Regressions(), "regression"), changed, comparison.Count(monitor.ChangeAdded), comparison.Count(monitor.ChangeRemoved), comparison.Unchanged)
 }
 
 func (i invocation) uncompared(code int, stderr io.Writer) int {
@@ -170,7 +170,7 @@ func (i invocation) compared(previous *monitor.Record, unread error, record moni
 	}
 	regressions := comparison.Regressions()
 	if i.compare.failOnRegression && regressions > 0 && code == exitPassed {
-		fmt.Fprintf(stderr, "%s: %s against the previous run\n", programName, plural(regressions, "regression"))
+		fmt.Fprintf(stderr, "%s: %s against the previous run\n", programName, report.Plural(regressions, "regression"))
 		return exitFailed
 	}
 	return code

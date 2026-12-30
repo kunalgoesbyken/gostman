@@ -147,7 +147,7 @@ func (t *Text) failedList(report runner.Report) string {
 		}
 	}
 	if hidden := len(failures) - listedFailures; hidden > 0 {
-		fmt.Fprintf(&list, "  %s more above\n", plural(hidden, "failed request"))
+		fmt.Fprintf(&list, "  %s more above\n", Plural(hidden, "failed request"))
 	}
 	return list.String()
 }
@@ -312,7 +312,7 @@ func (t *Text) retriesLine(summary runner.Summary) string {
 	if summary.Retried == 0 {
 		return ""
 	}
-	return fmt.Sprintf("Retries   %s passed after a retry\n", plural(summary.Retried, "request"))
+	return fmt.Sprintf("Retries   %s passed after a retry\n", Plural(summary.Retried, "request"))
 }
 
 func (t *Text) warningsLine(summary runner.Summary) string {
@@ -326,14 +326,14 @@ func (t *Text) warningsLine(summary runner.Summary) string {
 func UncheckedSummary(summary runner.Summary) string {
 	var found []string
 	if summary.NoChecks > 0 {
-		noted := plural(summary.NoChecks, "request") + " had no checks"
+		noted := Plural(summary.NoChecks, "request") + " had no checks"
 		if summary.BadStatus > 0 {
 			noted += fmt.Sprintf(" (%d got a 4xx or 5xx)", summary.BadStatus)
 		}
 		found = append(found, noted)
 	}
 	if summary.Undefined > 0 {
-		found = append(found, plural(summary.Undefined, "request")+" used an undefined variable")
+		found = append(found, Plural(summary.Undefined, "request")+" used an undefined variable")
 	}
 	if summary.Requests == 0 {
 		found = append(found, "no request ran")
@@ -356,10 +356,10 @@ func metricsLine(metrics *runner.FlowMetrics) string {
 	if metrics == nil {
 		return ""
 	}
-	return fmt.Sprintf("Metrics   %s, %s, %s sent, %s received\n", plural(metrics.Sends, "request"), spoken(metrics.TotalMs), sized(metrics.BytesSent), sized(metrics.BytesReceived))
+	return fmt.Sprintf("Metrics   %s, %s, %s sent, %s received\n", Plural(metrics.Sends, "request"), spoken(metrics.TotalMs), sized(metrics.BytesSent), sized(metrics.BytesReceived))
 }
 
-func plural(count int, noun string) string {
+func Plural(count int, noun string) string {
 	if count == 1 {
 		return fmt.Sprintf("%d %s", count, noun)
 	}

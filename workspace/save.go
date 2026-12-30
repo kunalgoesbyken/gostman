@@ -579,20 +579,6 @@ func (w *Workspace) storeEnvironment(environment Environment) error {
 	return nil
 }
 
-func (w *Workspace) dropEnvironments(kept map[string]bool) error {
-	for id, entry := range w.environments {
-		if kept[id] {
-			continue
-		}
-		if err := w.disk.remove(entry.path); err != nil {
-			return err
-		}
-		delete(w.environments, id)
-		w.forgetShown(shownEnvironment, id)
-	}
-	return nil
-}
-
 func (w *Workspace) SaveEnvironments(environments []Environment) error {
 	w.mu.Lock()
 	defer w.mu.Unlock()
@@ -610,6 +596,5 @@ func (w *Workspace) SaveEnvironments(environments []Environment) error {
 		}
 		w.markShown(shownEnvironment, environment.Id)
 	}
-	keepUnseen(w, shownEnvironment, w.environments, kept)
-	return w.dropEnvironments(kept)
+	return retireUnkept(w, shownEnvironment, w.environments, kept, func(_ string, entry *environmentEntry) string { return entry.path })
 }

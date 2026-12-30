@@ -54,7 +54,7 @@ func refusesHost(response engine.Response) bool {
 func (u *unsentNotes) lines(unsent int) []string {
 	u.mu.Lock()
 	defer u.mu.Unlock()
-	lines := []string{plural(unsent, "request") + " got no response."}
+	lines := []string{report.Plural(unsent, "request") + " got no response."}
 	if len(u.undefined) > 0 {
 		lines = append(lines, report.Printable(report.Advice(u.undefined, nil)))
 	}

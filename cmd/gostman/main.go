@@ -125,60 +125,10 @@ func dispatch(arguments []string, stdout, stderr *os.File) int {
 }
 
 func route(arguments []string, stdout, stderr *os.File) int {
-	switch arguments[0] {
-	case "run":
-		return runCommand(arguments[1:], stdout, stderr)
-	case "send":
-		return sendCommand(arguments[1:], stdout, stderr)
-	case "flow":
-		return flowCommand(arguments[1:], stdout, stderr)
-	case "history":
-		return historyCommand(arguments[1:], stdout, stderr)
-	case "load":
-		return loadCommand(arguments[1:], stdout, stderr)
-	case "mcp":
-		return mcpCommand(arguments[1:], stdout, stderr)
-	case "changes":
-		return changesCommand(arguments[1:], stdout, stderr)
-	case "hosts":
-		return hostsCommand(arguments[1:], stdout, stderr)
-	case "mock":
-		return mockCommand(arguments[1:], stdout, stderr)
-	case "tui":
-		return tuiCommand(arguments[1:], stdout, stderr)
-	case "docs":
-		return docsCommand(arguments[1:], stdout, stderr)
-	case "capture":
-		return captureCommand(arguments[1:], stdout, stderr)
-	case "relay":
-		return relayCommand(arguments[1:], stdout, stderr)
-	case "serve":
-		return serveCommand(arguments[1:], stdout, stderr)
-	case "scan":
-		return scanCommand(arguments[1:], stdout, stderr)
-	case "fuzz":
-		return fuzzCommand(arguments[1:], stdout, stderr)
-	case "negative":
-		return negativeCommand(arguments[1:], stdout, stderr)
-	case "lint":
-		return lintCommand(arguments[1:], stdout, stderr)
-	case "diff":
-		return diffCommand(arguments[1:], stdout, stderr)
-	case "import":
-		return importCommand(arguments[1:], stdout, stderr)
-	case "export":
-		return exportCommand(arguments[1:], stdout, stderr)
-	case "init":
-		return initCommand(arguments[1:], stdout, stderr)
-	case "version", "--version":
-		if asksForHelp(arguments[1:]) {
-			return exitHelp
-		}
-		fmt.Fprintln(stdout, currentVersion())
-		if notice := versioncheck.OwnNotice(currentVersion()); notice != "" {
-			fmt.Fprintf(stderr, "%s: %s\n", programName, notice)
-		}
-		return exitPassed
+	name := arguments[0]
+	switch name {
+	case "--version":
+		name = "version"
 	case "help", "--help", "-h":
 		topic := strings.Join(arguments[1:min(len(arguments), 2)], "")
 		if topic != "" && topic != "help" && !strings.HasPrefix(topic, "-") && !isCommand(topic) {
@@ -186,9 +136,22 @@ func route(arguments []string, stdout, stderr *os.File) int {
 		}
 		fmt.Fprint(stdout, helpFor(topic))
 		return exitPassed
-	default:
-		return unknownCommand(stderr, arguments[0])
 	}
+	if command, found := findCommand(name); found {
+		return command.run(arguments[1:], stdout, stderr)
+	}
+	return unknownCommand(stderr, arguments[0])
+}
+
+func versionCommand(arguments []string, stdout, stderr *os.File) int {
+	if asksForHelp(arguments) {
+		return exitHelp
+	}
+	fmt.Fprintln(stdout, currentVersion())
+	if notice := versioncheck.OwnNotice(currentVersion()); notice != "" {
+		fmt.Fprintf(stderr, "%s: %s\n", programName, notice)
+	}
+	return exitPassed
 }
 
 func unknownCommand(stderr io.Writer, name string) int {

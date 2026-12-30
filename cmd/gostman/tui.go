@@ -59,12 +59,7 @@ func parseTUI(arguments []string) (tuiInvocation, error) {
 	flags.BoolVar(&parsed.options.Bail, "bail", false, "")
 	flags.IntVar(&parsed.options.Retry, "retry", 0, "")
 	timeValue(flags, "delay", &parsed.delay, time.Millisecond)
-	var named workspaceFlag
-	named.register(flags)
-	positional, err := parseInterspersed(flags, arguments)
-	if err == nil {
-		positional, err = named.join(positional)
-	}
+	positional, err := parseWithWorkspace(flags, arguments)
 	if err == nil && len(positional) > 1 {
 		err = errors.New("name one workspace folder, Bruno folder or export file")
 	}

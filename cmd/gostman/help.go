@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"os"
 	"slices"
 	"strconv"
 	"strings"
@@ -24,42 +25,57 @@ const (
 flags that say "as for run"), or "gostman help" for every command.`
 )
 
-var commandSummaries = []struct{ name, summary string }{
-	{"run", "run every request of a workspace or export, with its checks"},
-	{"send", "send one saved request, or a method and a url"},
-	{"flow", "run or list the flows of a workspace"},
-	{"history", "show the recorded runs and how they trend"},
-	{"load", "load test one request"},
-	{"mcp", "serve a workspace to coding agents over MCP"},
-	{"changes", "list the recent changes made to a workspace"},
-	{"hosts", "list or allow the hosts agents may call"},
-	{"tui", "browse and send requests in the terminal"},
-	{"mock", "serve the saved examples of a workspace"},
-	{"docs", "write an HTML page that documents the API"},
-	{"capture", "forward an API's traffic and save it as requests"},
-	{"relay", "host the relay for the Gostman web app"},
-	{"serve", "host the built Gostman web app"},
-	{"scan", "find secrets typed into requests and environments"},
-	{"fuzz", "send generated inputs to the operations of an OpenAPI spec"},
-	{"negative", "send altered copies of the saved requests and check the answers"},
-	{"lint", "check an OpenAPI spec against style rules"},
-	{"diff", "list what changed between two OpenAPI specs"},
-	{"init", "create a workspace in a folder"},
-	{"import", "turn a file from another tool into a workspace"},
-	{"export", "write a workspace in another tool's format"},
-	{"version", "print the version"},
+type command struct {
+	name, summary string
+	run           func(arguments []string, stdout, stderr *os.File) int
+}
+
+func commands() []command {
+	return []command{
+		{"run", "run every request of a workspace or export, with its checks", runCommand},
+		{"send", "send one saved request, or a method and a url", sendCommand},
+		{"flow", "run or list the flows of a workspace", flowCommand},
+		{"history", "show the recorded runs and how they trend", historyCommand},
+		{"load", "load test one request", loadCommand},
+		{"mcp", "serve a workspace to coding agents over MCP", mcpCommand},
+		{"changes", "list the recent changes made to a workspace", changesCommand},
+		{"hosts", "list or allow the hosts agents may call", hostsCommand},
+		{"tui", "browse and send requests in the terminal", tuiCommand},
+		{"mock", "serve the saved examples of a workspace", mockCommand},
+		{"docs", "write an HTML page that documents the API", docsCommand},
+		{"capture", "forward an API's traffic and save it as requests", captureCommand},
+		{"relay", "host the relay for the Gostman web app", relayCommand},
+		{"serve", "host the built Gostman web app", serveCommand},
+		{"scan", "find secrets typed into requests and environments", scanCommand},
+		{"fuzz", "send generated inputs to the operations of an OpenAPI spec", fuzzCommand},
+		{"negative", "send altered copies of the saved requests and check the answers", negativeCommand},
+		{"lint", "check an OpenAPI spec against style rules", lintCommand},
+		{"diff", "list what changed between two OpenAPI specs", diffCommand},
+		{"init", "create a workspace in a folder", initCommand},
+		{"import", "turn a file from another tool into a workspace", importCommand},
+		{"export", "write a workspace in another tool's format", exportCommand},
+		{"version", "print the version", versionCommand},
+	}
+}
+
+func findCommand(name string) (command, bool) {
+	for _, command := range commands() {
+		if command.name == name {
+			return command, true
+		}
+	}
+	return command{}, false
 }
 
 func isCommand(name string) bool {
-	return slices.ContainsFunc(commandSummaries, func(command struct{ name, summary string }) bool {
-		return command.name == name
-	})
+	_, found := findCommand(name)
+	return found
 }
 
 func commandList() string {
 	var list strings.Builder
 	list.WriteString("Commands:\n")
-	for _, command := range commandSummaries {
+	for _, command := range commands() {
 		fmt.Fprintf(&list, "  %-9s %s\n", command.name, command.summary)
 	}
 	return list.String()

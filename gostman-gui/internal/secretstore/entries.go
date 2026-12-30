@@ -20,26 +20,24 @@ func Split(environments []workspace.Environment) ([]workspace.Environment, []Ent
 	var entries []Entry
 	for i, environment := range environments {
 		stripped[i] = environment
-		flags := parseMeta(environment.Meta)
-		pairs, ok := readPairs(environment.Variables)
-		if !ok {
+		secret := workspace.SecretNames(environment.Meta)
+		pairs, err := workspace.ParseVariableEntries(environment.Variables)
+		if err != nil {
 			continue
 		}
-		kept := make([]orderedPair, 0, len(pairs))
+		kept := make([]workspace.VariableEntry, 0, len(pairs))
 		for _, pair := range pairs {
-			if !flags[pair.name].Secret {
+			if !secret[pair.Name] {
 				kept = append(kept, pair)
 				continue
 			}
-			entries = append(entries, Entry{environmentId: environment.Id, name: pair.name, value: plainString(pair.value), known: true})
+			entries = append(entries, Entry{environmentId: environment.Id, name: pair.Name, value: plainString(pair.Raw), known: true})
 		}
 		if len(kept) != len(pairs) {
 			stripped[i].Variables = writePairs(kept)
 		}
-		for name, flag := range flags {
-			if flag.Secret {
-				entries = append(entries, Entry{environmentId: environment.Id, name: name})
-			}
+		for name := range secret {
+			entries = append(entries, Entry{environmentId: environment.Id, name: name})
 		}
 	}
 	return stripped, entries
@@ -93,23 +91,23 @@ func (v *Store) WithoutSecrets(environments []workspace.Environment, scope strin
 }
 
 type missingSecrets struct {
-	pairs []orderedPair
+	pairs []workspace.VariableEntry
 	names []string
 }
 
 func absentSecrets(environment workspace.Environment) missingSecrets {
-	flags := parseMeta(environment.Meta)
-	pairs, ok := readPairs(environment.Variables)
-	if !ok {
+	secret := workspace.SecretNames(environment.Meta)
+	pairs, err := workspace.ParseVariableEntries(environment.Variables)
+	if err != nil {
 		pairs = nil
 	}
 	present := map[string]bool{}
 	for _, pair := range pairs {
-		present[pair.name] = true
+		present[pair.Name] = true
 	}
-	names := make([]string, 0, len(flags))
-	for name, flag := range flags {
-		if flag.Secret && !present[name] {
+	names := make([]string, 0, len(secret))
+	for name := range secret {
+		if !present[name] {
 			names = append(names, name)
 		}
 	}
@@ -138,7 +136,7 @@ func (v *Store) WithSecrets(environments []workspace.Environment, scope string, 
 				gaps[environment.Id] = append(gaps[environment.Id], name)
 			}
 			encoded, _ := json.Marshal(value)
-			pairs = append(pairs, orderedPair{name, encoded})
+			pairs = append(pairs, workspace.VariableEntry{Name: name, Raw: encoded})
 		}
 		if len(absent[i].names) > 0 {
 			filled[i].Variables = writePairs(pairs)

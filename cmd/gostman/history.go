@@ -25,12 +25,7 @@ func historyCommand(arguments []string, stdout, stderr *os.File) int {
 	target := flags.String("target", "", "")
 	limit := flags.Int("limit", 0, "")
 	asJSON := flags.Bool("json", false, "")
-	var named workspaceFlag
-	named.register(flags)
-	positional, err := parseInterspersed(flags, arguments)
-	if err == nil {
-		positional, err = named.join(positional)
-	}
+	positional, err := parseWithWorkspace(flags, arguments)
 	switch {
 	case err != nil:
 		return misuse(stderr, err.Error())

@@ -43,13 +43,13 @@ wails dev
 Web app (two terminals):
 
 ```bash
-go run ./cmd/local            # request proxy on :8787, from the repository root
+go run ./cmd/gostman relay --port 8787   # request relay on :8787, from the repository root
 ```
 
 ```bash
 cd gostman-gui/frontend
 npm install
-npm run dev:web               # http://localhost:3000
+npm run dev:web               # http://localhost:5173
 ```
 
 Production builds:
@@ -96,7 +96,7 @@ Interface text lives in `locales/en/` and is translated in `locales/<language>/`
 | `awscreds/`, `kerberos/`, `secrets/` | Credential sources: AWS credentials, Kerberos sign-in and the secret managers. |
 | `benchmarks/` | Benchmark scripts and their results. |
 | `capture/` | The forwarding capture: flows, edits and HAR. |
-| `cmd/gostman/`, `cmd/local/` | The `gostman` command line, and the web backend as a local server for development. |
+| `cmd/gostman/` | The `gostman` command line, which also hosts the web backend (`gostman relay`, `gostman serve`). |
 | `deeplink/`, `versioncheck/` | The `gostman://` links, and the release layout and update notices. |
 | `engine/` | Package that prepares and sends requests. Shared by the desktop app, the command line and the web backend, so all behave the same. |
 | `fuzz/`, `loadtest/`, `monitor/`, `scan/` | Fuzz cases from an OpenAPI spec, load tests, monitor runs and their comparison, and the secret scan of a collection. |
@@ -115,7 +115,7 @@ Interface text lives in `locales/en/` and is translated in `locales/<language>/`
 | `runner/` | The send pipeline in Go for the command line, running the app's script code in an embedded JavaScript engine. |
 | `siteheaders/` | The response headers of the web app, the one source for `vercel.json` and `gostman serve`. |
 | `tui/` | The terminal interface. |
-| `webapi/` | The web backend: the `/api/proxy` endpoints and the hosted rate limit. `api/proxy.go` serves it on Vercel; `gostman serve`, `gostman relay` and `cmd/local` serve it too. |
+| `webapi/` | The web backend: the `/api/proxy` endpoints and the hosted rate limit. `api/proxy.go` serves it on Vercel; `gostman serve` and `gostman relay` serve it too. |
 | `workspace/` | A collection as YAML files in a folder. `request_defaults.json` holds the defaults of a new request. It is generated from `DefaultRequest` and the struct tags (`go generate ./workspace`) and the interface imports it. |
 | `gostman-gui/` | Wails desktop application: `main.go` and `app.go` wire the services, packaging assets in `build/`. |
 | `gostman-gui/internal/` | The desktop services, one package per topic. Each struct in the `bound` list of `newApp` (`gostman-gui/app.go`) is a Wails binding, and CI checks the generated `wailsjs/go` against that list. `core` holds the shared window context, in-flight requests and notices. |

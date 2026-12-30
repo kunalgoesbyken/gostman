@@ -47,12 +47,7 @@ func parseScanning(arguments []string) (scanning, error) {
 	jsonFlag(flags, func(format string) { parsed.reporter = format })
 	flags.StringVar(&parsed.failOn, "fail-on", "medium", "")
 	flags.BoolVar(&parsed.options.SkipExamples, "skip-examples", false, "")
-	var named workspaceFlag
-	named.register(flags)
-	positional, err := parseInterspersed(flags, arguments)
-	if err == nil {
-		positional, err = named.join(positional)
-	}
+	positional, err := parseWithWorkspace(flags, arguments)
 	if err != nil {
 		return parsed, err
 	}
@@ -119,13 +114,13 @@ func writeScanText(out io.Writer, outcome scan.Report, parsed scanning) error {
 	}
 	summary := summarize(outcome)
 	_, err := fmt.Fprintf(out, "Scanned %s, %s and %s: %s (%d high, %d medium). Failing on: %s.\n",
-		plural(outcome.Scanned.Requests, "request"), plural(outcome.Scanned.Folders, "folder"),
-		plural(outcome.Scanned.Environments, "environment"), plural(len(outcome.Findings), "finding"),
+		report.Plural(outcome.Scanned.Requests, "request"), report.Plural(outcome.Scanned.Folders, "folder"),
+		report.Plural(outcome.Scanned.Environments, "environment"), report.Plural(len(outcome.Findings), "finding"),
 		summary.High, summary.Medium, parsed.failOn)
 	if err != nil || outcome.Truncated == 0 {
 		return err
 	}
-	_, err = fmt.Fprintf(out, "%s too long to scan in full: only the first 1 MiB of each was checked.\n", plural(outcome.Truncated, "field"))
+	_, err = fmt.Fprintf(out, "%s too long to scan in full: only the first 1 MiB of each was checked.\n", report.Plural(outcome.Truncated, "field"))
 	return err
 }
 

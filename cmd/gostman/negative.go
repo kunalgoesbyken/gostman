@@ -71,12 +71,7 @@ func parseNegating(arguments []string) (negating, error) {
 	flags.StringVar(&parsed.reporter, "reporter", report.FormatText, "")
 	jsonFlag(flags, func(format string) { parsed.reporter = format })
 	parsed.network = networkFlags(flags)
-	var named workspaceFlag
-	named.register(flags)
-	positional, err := parseInterspersed(flags, arguments)
-	if err == nil {
-		positional, err = named.join(positional)
-	}
+	positional, err := parseWithWorkspace(flags, arguments)
 	if err != nil {
 		return parsed, err
 	}
@@ -129,7 +124,7 @@ func (n negating) write(out io.Writer, outcome runner.NegativeReport, passed boo
 			return err
 		}
 	}
-	_, err := fmt.Fprintf(out, "Sent %s for %s: %s. Failing on: %s.\n", plural(outcome.Sent, "request"), plural(outcome.Requests, "saved request"), plural(len(outcome.Findings), "finding"), n.failOn)
+	_, err := fmt.Fprintf(out, "Sent %s for %s: %s. Failing on: %s.\n", report.Plural(outcome.Sent, "request"), report.Plural(outcome.Requests, "saved request"), report.Plural(len(outcome.Findings), "finding"), n.failOn)
 	if err == nil && outcome.Unsent > 0 {
 		err = writeLines(out, n.notes.lines(outcome.Unsent))
 	}
