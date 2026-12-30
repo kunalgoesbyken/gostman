@@ -130,5 +130,73 @@
  {
   "name": "empty",
   "text": ""
+ },
+ {
+  "name": "quoted assignment",
+  "text": "FOO=\"a b\" curl a"
+ },
+ {
+  "name": "single quoted assignment",
+  "text": "FOO='a b' curl a"
+ },
+ {
+  "name": "quoted program",
+  "text": "\"curl\" a"
+ },
+ {
+  "name": "single quoted program",
+  "text": "'curl' a"
+ },
+ {
+  "name": "escaped space assignment",
+  "text": "FOO=a\\ b curl a"
+ },
+ {
+  "name": "escaped space other program",
+  "text": "my\\ curl a"
+ },
+ {
+  "name": "quoted path with space",
+  "text": "\"/opt/my tools/curl\" a"
+ },
+ {
+  "name": "unterminated assignment quote",
+  "text": "FOO=\"a b curl a"
+ },
+ {
+  "name": "unterminated program quote",
+  "text": "\"curl a"
+ },
+ {
+  "name": "quoted wrapper",
+  "text": "\"sudo\" curl a"
+ },
+ {
+  "name": "windows quoted path",
+  "text": "\"C:\\Program Files\\curl\\curl.exe\" a"
+ },
+ {
+  "name": "windows cmd caret",
+  "text": "C:\\tools\\curl.exe ^\"https://x^\""
+ },
+ {
+  "name": "quote inside word",
+  "text": "cu\"rl\" a"
+ },
+ {
+  "name": "empty quoted word",
+  "text": "\"\" curl a"
+ },
+ {
+  "name": "escaped quote",
+  "text": "\"cur\\\"l\" a"
+ },
+ {
+  "name": "quoted lookalike",
+  "text": "\"curlish\" a"
+ },
+ {
+  "name": "quoted echo",
+  "text": "echo \"curl a\""
  }
 ]

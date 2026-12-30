@@ -6,6 +6,7 @@ const LOOKUP_OPTIONS = new Set(['-v', '-V'])
 const PROMPTS = ['$ ', '% ', '> ']
 const BACKSLASH = '\\'
 const COMMENT = '#'
+const PIECE = /'([^']*)'?|"((?:[^"\\]|\\.)*)"?|\\([\s'"\\])|(\s+)|([^\s'"\\]+|\\)/g
 
 const withoutPrompt = (line) => {
   const trimmed = line.trimStart()
@@ -15,10 +16,24 @@ const withoutPrompt = (line) => {
 
 const programName = (word) => word.slice(Math.max(word.lastIndexOf('/'), word.lastIndexOf(BACKSLASH)) + 1).toLowerCase()
 
+function wordsOf(line) {
+  const words = []
+  let word = null
+  for (const [, single, double, escaped, space, plain] of line.matchAll(PIECE)) {
+    if (space === undefined) {
+      word = (word ?? '') + (single ?? double?.replace(/\\(["\\])/g, '$1') ?? escaped ?? plain)
+    } else if (word !== null) {
+      words.push(word)
+      word = null
+    }
+  }
+  return word === null ? words : [...words, word]
+}
+
 function commandWord(line) {
   let wrapper = ''
   let skipsValue = false
-  for (const word of withoutPrompt(line).split(/\s+/)) {
+  for (const word of wordsOf(withoutPrompt(line))) {
     if (skipsValue) {
       skipsValue = false
       continue

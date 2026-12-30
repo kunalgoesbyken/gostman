@@ -36,12 +36,47 @@ function set(object, path, value) {
   return object
 }
 
+const tagOf = (value) => Object.prototype.toString.call(value)
+
+const differentClass = (first, second) => {
+  const [one, other] = [Object.getPrototypeOf(first), Object.getPrototypeOf(second)]
+  return one !== null && other !== null && one !== other
+}
+
+const sameMembers = (first, second) => {
+  const unmatched = [...second]
+  return first.length === unmatched.length && first.every((item) => {
+    const found = unmatched.findIndex((other) => isEqual(item, other))
+    if (found >= 0) unmatched.splice(found, 1)
+    return found >= 0
+  })
+}
+
 const isEqual = (first, second) => {
   if (first === second || (Number.isNaN(first) && Number.isNaN(second))) return true
   if (typeof first !== 'object' || typeof second !== 'object' || first === null || second === null) return false
-  if (Array.isArray(first) !== Array.isArray(second)) return false
-  const keys = Object.keys(first)
-  return keys.length === Object.keys(second).length && keys.every((key) => Object.hasOwn(second, key) && isEqual(first[key], second[key]))
+  const tag = tagOf(first)
+  if (tag !== tagOf(second) || differentClass(first, second)) return false
+  switch (tag) {
+    case '[object Date]':
+    case '[object Number]':
+    case '[object Boolean]':
+      return isEqual(+first, +second)
+    case '[object String]':
+    case '[object RegExp]':
+      return String(first) === String(second)
+    case '[object Error]':
+      return first.name === second.name && first.message === second.message
+    case '[object ArrayBuffer]':
+      return isEqual(new Uint8Array(first), new Uint8Array(second))
+    case '[object Map]':
+    case '[object Set]':
+      return sameMembers([...first], [...second])
+    default: {
+      const keys = Object.keys(first)
+      return keys.length === Object.keys(second).length && keys.every((key) => Object.hasOwn(second, key) && isEqual(first[key], second[key]))
+    }
+  }
 }
 
 const cloneDeep = (value) => {

@@ -5,6 +5,7 @@ const SCRUB_LABEL = 'secret'
 const MIN_SECRET_LENGTH = 3
 const WHOLE_TOKEN_BELOW = 8
 const WORD_SYMBOL = /[\p{L}\p{Nd}]/u
+const GO_SPACE = /^[\t-\r\u0085\p{Z}]+|[\t-\r\u0085\p{Z}]+$/gu
 const LITERALS = new Set(['true', 'false', 'null', 'undefined'])
 const ALIGNMENTS = 3
 const BITS_PER_BYTE = 8
@@ -74,7 +75,7 @@ function base64Encoded(value) {
   return [...standard, ...standard.map((encoded) => replaceAll(encoded, URL_ALPHABET))]
 }
 
-const isSecret = (value) => value.length >= MIN_SECRET_LENGTH && !LITERALS.has(value.toLowerCase())
+const isSecret = (value) => utf8ByteLength(value) >= MIN_SECRET_LENGTH && !LITERALS.has(value.toLowerCase())
 
 const isWholeToken = (form) => utf8ByteLength(form) < WHOLE_TOKEN_BELOW
 
@@ -89,7 +90,7 @@ function labelledForms(secrets) {
   const seen = new Set()
   const forms = []
   for (const { label, value } of secrets) {
-    const trimmed = String(value).trim()
+    const trimmed = String(value).replace(GO_SPACE, '')
     if (!isSecret(trimmed) || seen.has(trimmed)) continue
     seen.add(trimmed)
     const listed = new Set()
