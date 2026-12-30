@@ -22,12 +22,7 @@ func changesCommand(arguments []string, stdout, stderr *os.File) int {
 	asJSON := flags.Bool("json", false, "")
 	var session string
 	sessionFlag(flags, &session)
-	var named workspaceFlag
-	named.register(flags)
-	positional, err := parseInterspersed(flags, arguments)
-	if err == nil {
-		positional, err = named.join(positional)
-	}
+	positional, err := parseWithWorkspace(flags, arguments)
 	if err != nil {
 		return misuse(stderr, err.Error())
 	}

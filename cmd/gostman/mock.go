@@ -184,12 +184,7 @@ func mockCommand(arguments []string, stdout, stderr *os.File) int {
 	var corsOrigins []string
 	flags.Var(repeated(&corsOrigins, missingOrigin), "cors-origin", "")
 	verbose := flags.Bool("log", false, "")
-	var named workspaceFlag
-	named.register(flags)
-	positional, err := parseInterspersed(flags, arguments)
-	if err == nil {
-		positional, err = named.join(positional)
-	}
+	positional, err := parseWithWorkspace(flags, arguments)
 	if err != nil {
 		return misuse(stderr, err.Error())
 	}

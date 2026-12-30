@@ -11,22 +11,17 @@ import (
 
 const hereHint = " (use . for the folder you are in)"
 
-type workspaceFlag struct {
-	path string
-}
-
-func (w *workspaceFlag) register(flags *flag.FlagSet) {
-	flags.StringVar(&w.path, "workspace", "", "")
-}
-
-func (w workspaceFlag) join(positional []string) ([]string, error) {
+func parseWithWorkspace(flags *flag.FlagSet, arguments []string) ([]string, error) {
+	var path string
+	flags.StringVar(&path, "workspace", "", "")
+	positional, err := parseInterspersed(flags, arguments)
 	switch {
-	case w.path == "":
-		return positional, nil
+	case err != nil || path == "":
+		return positional, err
 	case len(positional) > 0:
 		return nil, errors.New("name the workspace once, either first or with --workspace")
 	}
-	return []string{w.path}, nil
+	return []string{path}, nil
 }
 
 func inThisFolder(positional []string) []string {

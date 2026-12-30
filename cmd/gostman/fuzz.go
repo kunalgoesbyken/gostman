@@ -120,7 +120,7 @@ func (f fuzzing) write(out io.Writer, outcome fuzz.Report, passed bool) error {
 			return err
 		}
 	}
-	_, err := fmt.Fprintf(out, "Sent %s for %s with seed %d: %s. Failing on: %s.\n", plural(outcome.Sent, "request"), plural(outcome.Operations, "operation"), f.seed, plural(len(outcome.Findings), "finding"), f.failOn)
+	_, err := fmt.Fprintf(out, "Sent %s for %s with seed %d: %s. Failing on: %s.\n", report.Plural(outcome.Sent, "request"), report.Plural(outcome.Operations, "operation"), f.seed, report.Plural(len(outcome.Findings), "finding"), f.failOn)
 	if err == nil && outcome.Unsent > 0 {
 		err = writeLines(out, f.notes.lines(outcome.Unsent))
 	}

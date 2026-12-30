@@ -216,13 +216,6 @@ func restrictPermissions(root string) error {
 	})
 }
 
-func plural(count int, noun string) string {
-	if count == 1 {
-		return "1 " + noun
-	}
-	return fmt.Sprintf("%d %ss", count, noun)
-}
-
 func reportImport(stdout, stderr io.Writer, result importer.Result, out string) {
 	fmt.Fprintf(stdout, "Imported into %s: %s.\n", out, result.Counts().Describe())
 	for _, note := range result.Notes {
@@ -264,7 +257,7 @@ func exportCommand(arguments []string, stdout, stderr *os.File) int {
 	if err := writeExport(files, parsed.format, parsed.out); err != nil {
 		return complain(stderr, err)
 	}
-	fmt.Fprintf(stdout, "Exported %s to %s.\n", plural(len(files), "file"), parsed.out)
+	fmt.Fprintf(stdout, "Exported %s to %s.\n", report.Plural(len(files), "file"), parsed.out)
 	return exitPassed
 }
 

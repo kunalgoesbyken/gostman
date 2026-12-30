@@ -48,6 +48,21 @@ func keepUnseen[V any](w *Workspace, kind string, held map[string]V, kept map[st
 	}
 }
 
+func retireUnkept[V any](w *Workspace, kind string, held map[string]V, kept map[string]bool, pathOf func(id string, entry V) string) error {
+	keepUnseen(w, kind, held, kept)
+	for id, entry := range held {
+		if kept[id] {
+			continue
+		}
+		if err := w.disk.remove(pathOf(id, entry)); err != nil {
+			return err
+		}
+		delete(held, id)
+		w.forgetShown(kind, id)
+	}
+	return nil
+}
+
 func (w *Workspace) beginListing() func() {
 	w.listings = map[string]map[string]bool{}
 	return func() { w.listings, w.orders = nil, nil }

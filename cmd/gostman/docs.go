@@ -97,12 +97,7 @@ func parseDocumenting(arguments []string) (documenting, error) {
 	flags.StringVar(&parsed.logoPath, "logo", "", "")
 	versions := flags.String("versions", "", "")
 	flags.BoolVar(&parsed.allTags, "all-tags", false, "")
-	var named workspaceFlag
-	named.register(flags)
-	positional, err := parseInterspersed(flags, arguments)
-	if err == nil {
-		positional, err = named.join(positional)
-	}
+	positional, err := parseWithWorkspace(flags, arguments)
 	if err != nil {
 		return parsed, err
 	}

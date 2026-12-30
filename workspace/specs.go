@@ -132,20 +132,6 @@ func (w *Workspace) storeSpec(spec Spec) (Spec, error) {
 	return stored, nil
 }
 
-func (w *Workspace) dropSpecs(kept map[string]bool) error {
-	for id := range w.specs {
-		if kept[id] {
-			continue
-		}
-		if err := w.disk.remove(id); err != nil {
-			return err
-		}
-		delete(w.specs, id)
-		w.forgetShown(shownSpec, id)
-	}
-	return nil
-}
-
 func validSpecFormat(format string) bool {
 	return format == SpecFormatYAML || format == SpecFormatJSON
 }
@@ -176,6 +162,5 @@ func (w *Workspace) SaveSpecs(specs []Spec) ([]Spec, error) {
 		w.markShown(shownSpec, stored.Id)
 		saved = append(saved, stored)
 	}
-	keepUnseen(w, shownSpec, w.specs, kept)
-	return saved, w.dropSpecs(kept)
+	return saved, retireUnkept(w, shownSpec, w.specs, kept, func(id string, _ Spec) string { return id })
 }

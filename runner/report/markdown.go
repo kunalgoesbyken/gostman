@@ -106,7 +106,7 @@ func markdownFailures(results []runner.Result) string {
 		section.WriteString(markdownFailure(result))
 	}
 	if hidden := len(failures) - listedFailures; hidden > 0 {
-		fmt.Fprintf(&section, "\n%s more in the job log.\n", plural(hidden, "failed request"))
+		fmt.Fprintf(&section, "\n%s more in the job log.\n", Plural(hidden, "failed request"))
 	}
 	return section.String()
 }

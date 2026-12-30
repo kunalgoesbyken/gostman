@@ -285,12 +285,7 @@ func parseInvocation(arguments []string) (invocation, error) {
 	flags, state := newRunFlags("run")
 	flags.StringVar(&state.parsed.flow, "flow", "", "")
 	flags.BoolVar(&state.parsed.noPrompt, noPromptFlag, false, "")
-	var named workspaceFlag
-	named.register(flags)
-	positional, err := parseInterspersed(flags, arguments)
-	if err == nil {
-		positional, err = named.join(positional)
-	}
+	positional, err := parseWithWorkspace(flags, arguments)
 	positional = inThisFolder(positional)
 	switch {
 	case err != nil:
@@ -477,7 +472,7 @@ func (i invocation) cycle(ctx context.Context, stored runner.Collection, warned 
 		if err != nil {
 			return outcome, scrub, deliveryError{err}
 		}
-		fmt.Fprintf(stderr, "updated %s in %s\n", plural(updated, "snapshot"), i.path)
+		fmt.Fprintf(stderr, "updated %s in %s\n", report.Plural(updated, "snapshot"), i.path)
 	}
 	return outcome, scrub, nil
 }

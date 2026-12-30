@@ -332,20 +332,6 @@ func (w *Workspace) storeFlow(flow Flow) error {
 	return nil
 }
 
-func (w *Workspace) dropFlows(kept map[string]bool) error {
-	for id, entry := range w.flows {
-		if kept[id] {
-			continue
-		}
-		if err := w.disk.remove(entry.path); err != nil {
-			return err
-		}
-		delete(w.flows, id)
-		w.forgetShown(shownFlow, id)
-	}
-	return nil
-}
-
 func (w *Workspace) SaveFlows(flows []Flow) error {
 	w.mu.Lock()
 	defer w.mu.Unlock()
@@ -366,8 +352,7 @@ func (w *Workspace) SaveFlows(flows []Flow) error {
 		}
 		w.markShown(shownFlow, flow.Id)
 	}
-	keepUnseen(w, shownFlow, w.flows, kept)
-	return w.dropFlows(kept)
+	return retireUnkept(w, shownFlow, w.flows, kept, func(_ string, entry *flowEntry) string { return entry.path })
 }
 
 func ReadFlowFile(path string) (Flow, error) {

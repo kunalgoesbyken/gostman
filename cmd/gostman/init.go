@@ -62,12 +62,7 @@ func parseInitialization(arguments []string) (initialization, error) {
 	flags := newFlagSet("init")
 	flags.BoolVar(&parsed.skill, "skill", false, "")
 	flags.StringVar(&parsed.ci, "ci", "", "")
-	var named workspaceFlag
-	named.register(flags)
-	positional, err := parseInterspersed(flags, arguments)
-	if err == nil {
-		positional, err = named.join(positional)
-	}
+	positional, err := parseWithWorkspace(flags, arguments)
 	if err == nil {
 		err = checkCI(parsed.ci)
 	}
