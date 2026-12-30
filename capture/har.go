@@ -16,6 +16,9 @@ const (
 	harCreator     = "Gostman"
 	harHTTPVersion = "HTTP/1.1"
 	harNoSize      = -1
+
+	headerCookie    = "Cookie"
+	headerSetCookie = "Set-Cookie"
 )
 
 type harPair struct {
@@ -114,6 +117,31 @@ func harQuery(address string) []harPair {
 	return pairs
 }
 
+func harCookies(headers []engine.HeaderEntry, name string, parse func(string) ([]*http.Cookie, error)) []harPair {
+	pairs := []harPair{}
+	for _, header := range headers {
+		if !strings.EqualFold(header.Key, name) {
+			continue
+		}
+		cookies, err := parse(header.Value)
+		if err != nil {
+			continue
+		}
+		for _, cookie := range cookies {
+			pairs = append(pairs, harPair{Name: cookie.Name, Value: redact.Masked})
+		}
+	}
+	return pairs
+}
+
+func parseSetCookie(line string) ([]*http.Cookie, error) {
+	cookie, err := http.ParseSetCookie(line)
+	if err != nil {
+		return nil, err
+	}
+	return []*http.Cookie{cookie}, nil
+}
+
 func harRedirect(headers []engine.HeaderEntry) string {
 	for _, header := range headers {
 		if strings.EqualFold(header.Key, headerLocation) {
@@ -129,7 +157,7 @@ func (e Exchange) harRequest() harRequest {
 		Method:      e.Method,
 		URL:         address,
 		HTTPVersion: harHTTPVersion,
-		Cookies:     []harPair{},
+		Cookies:     harCookies(e.Request.Headers, headerCookie, http.ParseCookie),
 		Headers:     harPairs(e.Request.Headers),
 		QueryString: harQuery(address),
 		HeadersSize: harNoSize,
@@ -150,7 +178,7 @@ func (e Exchange) harResponse() harResponse {
 		Status:      e.Status,
 		StatusText:  http.StatusText(e.Status),
 		HTTPVersion: harHTTPVersion,
-		Cookies:     []harPair{},
+		Cookies:     harCookies(e.Response.Headers, headerSetCookie, parseSetCookie),
 		Headers:     harPairs(e.Response.Headers),
 		Content:     content,
 		RedirectURL: harRedirect(e.Response.Headers),

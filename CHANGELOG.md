@@ -250,6 +250,7 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - A web address with a query such as ?next=/home no longer leaks the query into the tab name.
 - Lists such as the protocol and method list open on the first click when a long address is in the address bar. Before, the first click could do nothing.
 - `gostman init --ci` puts the workspace folder in quotes in the pipeline file it writes, so a folder name with a space works. (#178)
+- A HAR file saved from capture lists the cookies of each call by name, with their values hidden. (#192)
 
 ### Changed
 
