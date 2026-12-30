@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/kunalgoesbyken/gostman/loopback"
+	"github.com/kunalgoesbyken/gostman/wait"
 )
 
 const (
@@ -28,7 +29,7 @@ type Server struct {
 	onRequest func(Entry)
 	cancel    context.CancelFunc
 	journal   journal
-	random    *chance
+	random    *Dice
 }
 
 type outcome struct {
@@ -72,7 +73,7 @@ func Start(sources []Source, variables string, config Config, onRequest func(Ent
 		listener:  listener,
 		onRequest: onRequest,
 		cancel:    cancel,
-		random:    newChance(uint64(time.Now().UnixNano()), uint64(config.Settings.Port)),
+		random:    NewDice(uint64(time.Now().UnixNano()), uint64(config.Settings.Port)),
 	}
 	started.routes.Store(planned)
 	started.server = &http.Server{
@@ -176,12 +177,12 @@ func (s *Server) respond(w http.ResponseWriter, r *http.Request, call *outcome) 
 	if behavior.isZero() {
 		behavior = current.settings.Behavior
 	}
-	if !wait(r.Context(), behavior.delay(s.random)) {
+	if delay := behavior.delay(s.random); delay > 0 && !wait.For(r.Context(), delay) {
 		s.send(w, r, current, problem(http.StatusServiceUnavailable, "The mock server stopped before it answered."), 0)
 		return
 	}
-	if s.random.roll(behavior.Fault.Percent) {
-		call.fault = behavior.Fault.kind()
+	if s.random.Roll(behavior.Fault.Percent) {
+		call.fault = behavior.Fault.Mode()
 		call.dropped = s.inject(w, r, current, behavior.Fault)
 		return
 	}
@@ -203,14 +204,14 @@ func unmatched(current *table, request *exchange, r *http.Request, call *outcome
 }
 
 func (s *Server) inject(w http.ResponseWriter, r *http.Request, current *table, fault Fault) bool {
-	if fault.kind() != FaultStatus && drop(w, fault.kind() == FaultReset) {
+	if fault.Mode() != FaultStatus && Drop(w, fault.Mode() == FaultReset) {
 		return true
 	}
-	s.send(w, r, current, problem(fault.status(), "The mock server injected this failure."), 0)
+	s.send(w, r, current, problem(fault.Code(), "The mock server injected this failure."), 0)
 	return false
 }
 
-func drop(w http.ResponseWriter, reset bool) bool {
+func Drop(w http.ResponseWriter, reset bool) bool {
 	connection, _, err := http.NewResponseController(w).Hijack()
 	if err != nil {
 		return false
@@ -255,7 +256,7 @@ func writeBody(ctx context.Context, w http.ResponseWriter, body []byte, slow tim
 	for start := 0; start < len(body); start += size {
 		w.Write(body[start:min(start+size, len(body))])
 		flusher.Flush()
-		if start+size < len(body) && !wait(ctx, pause) {
+		if start+size < len(body) && !wait.For(ctx, pause) {
 			return
 		}
 	}
@@ -272,18 +273,4 @@ func readBody(w http.ResponseWriter, r *http.Request) ([]byte, error) {
 		return nil, err
 	}
 	return body, nil
-}
-
-func wait(ctx context.Context, delay time.Duration) bool {
-	if delay <= 0 {
-		return true
-	}
-	timer := time.NewTimer(delay)
-	defer timer.Stop()
-	select {
-	case <-timer.C:
-		return true
-	case <-ctx.Done():
-		return false
-	}
 }

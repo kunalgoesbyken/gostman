@@ -4,11 +4,11 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/url"
-	"sort"
 	"strings"
 	"sync"
 	"unicode/utf8"
 
+	"github.com/kunalgoesbyken/gostman/jsonvalue"
 	"github.com/kunalgoesbyken/gostman/redact"
 )
 
@@ -57,13 +57,8 @@ func (j *journal) clear() {
 }
 
 func maskedHeaders(header http.Header) []Header {
-	names := make([]string, 0, len(header))
-	for name := range header {
-		names = append(names, name)
-	}
-	sort.Strings(names)
 	masked := make([]Header, 0, len(header))
-	for _, name := range names {
+	for _, name := range jsonvalue.SortedKeys(header) {
 		for _, value := range header[name] {
 			masked = append(masked, Header{Key: name, Value: maskedValue(name, value)})
 		}

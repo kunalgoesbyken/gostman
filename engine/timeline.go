@@ -10,7 +10,6 @@ import (
 	"net/http"
 	"net/http/httptrace"
 	"net/url"
-	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -18,6 +17,7 @@ import (
 	"golang.org/x/net/idna"
 
 	"github.com/kunalgoesbyken/gostman/engine/lru"
+	"github.com/kunalgoesbyken/gostman/jsonvalue"
 	"github.com/kunalgoesbyken/gostman/redact"
 )
 
@@ -226,13 +226,8 @@ func hiddenHeader(key, value string, reveal bool) TimelineHeader {
 }
 
 func (h *hopRecord) headers(source http.Header) []TimelineHeader {
-	keys := make([]string, 0, len(source))
-	for key := range source {
-		keys = append(keys, key)
-	}
-	sort.Strings(keys)
 	var entries []TimelineHeader
-	for _, key := range keys {
+	for _, key := range jsonvalue.SortedKeys(source) {
 		for _, value := range source[key] {
 			entries = append(entries, h.header(key, value))
 		}

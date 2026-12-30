@@ -2,7 +2,8 @@ package engine
 
 import (
 	_ "embed"
-	"encoding/json"
+
+	"github.com/kunalgoesbyken/gostman/jsonvalue"
 )
 
 //go:embed variables.json
@@ -28,10 +29,7 @@ type catalogue struct {
 var builtIns = loadCatalogue()
 
 func loadCatalogue() catalogue {
-	var file catalogueFile
-	if err := json.Unmarshal(catalogueJSON, &file); err != nil {
-		panic(err)
-	}
+	file := jsonvalue.Embedded[catalogueFile](catalogueJSON)
 	return catalogue{aliases: file.FakerAliases, limits: file.Limits}
 }
 

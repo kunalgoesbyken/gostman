@@ -39,14 +39,6 @@ func failure(kind Kind, format string, args ...any) *Error {
 	return &Error{Kind: kind, Message: fmt.Sprintf(format, args...)}
 }
 
-func KindOf(err error) Kind {
-	var failed *Error
-	if errors.As(err, &failed) {
-		return failed.Kind
-	}
-	return KindNetwork
-}
-
 func retryNote(retryAfter string) string {
 	seconds, err := strconv.Atoi(strings.TrimSpace(retryAfter))
 	if err != nil || seconds <= 0 || seconds > rules.Limits.MaxRetrySeconds {

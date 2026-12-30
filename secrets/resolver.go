@@ -6,8 +6,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"sort"
 	"strings"
+
+	"github.com/kunalgoesbyken/gostman/jsonvalue"
 )
 
 type Provider interface {
@@ -107,7 +108,7 @@ func pick(payload, field string) (string, error) {
 	}
 	selected, found := fields[field]
 	if !found {
-		return "", fmt.Errorf("field %q is not in the secret; it has %s", field, strings.Join(fieldNames(fields), ", "))
+		return "", fmt.Errorf("field %q is not in the secret; it has %s", field, strings.Join(jsonvalue.SortedKeys(fields), ", "))
 	}
 	switch typed := selected.(type) {
 	case string:
@@ -118,13 +119,4 @@ func pick(payload, field string) (string, error) {
 		return fmt.Sprint(typed), nil
 	}
 	return "", fmt.Errorf("field %q is not text, a number or a boolean", field)
-}
-
-func fieldNames(fields map[string]any) []string {
-	names := make([]string, 0, len(fields))
-	for name := range fields {
-		names = append(names, name)
-	}
-	sort.Strings(names)
-	return names
 }

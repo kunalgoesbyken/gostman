@@ -2,12 +2,12 @@ package engine
 
 import (
 	_ "embed"
-	"encoding/json"
 	"slices"
 	"strings"
 	"unicode"
 
 	"github.com/kunalgoesbyken/gostman/engine/shell"
+	"github.com/kunalgoesbyken/gostman/jsonvalue"
 	"github.com/kunalgoesbyken/gostman/locales"
 )
 
@@ -17,21 +17,13 @@ const shebangStart = "#!"
 var commandWrappersData []byte
 
 var (
-	commandWrappers = loadCommandWrappers()
+	commandWrappers = jsonvalue.Embedded[map[string][]string](commandWrappersData)
 	nestingWords    = wordSet("do then else elif if while until ! { (")
 	commandRunners  = wordSet("xargs parallel watch timeout eval ssh bash sh zsh")
 	blockOpeners    = wordSet("for while until if case select")
 	blockClosers    = wordSet("done fi esac")
 	promptMarks     = wordSet("$ % >")
 )
-
-func loadCommandWrappers() map[string][]string {
-	var wrappers map[string][]string
-	if err := json.Unmarshal(commandWrappersData, &wrappers); err != nil {
-		panic(err)
-	}
-	return wrappers
-}
 
 type CurlScriptEntry struct {
 	Name     string
@@ -51,7 +43,7 @@ func scriptCommands(script string, emit func(shell.Command) bool) {
 		return
 	}
 	position := 0
-	for _, line := range cmdLines(cmdUnescapeQuotes(script, true)) {
+	for _, line := range cmdLines(cmdUnescapeQuotes(script)) {
 		tokens := splitWindowsCommandLine(line)
 		if len(tokens) == 0 {
 			continue

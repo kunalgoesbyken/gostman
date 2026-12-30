@@ -2,8 +2,9 @@ package scan
 
 import (
 	_ "embed"
-	"encoding/json"
 	"strings"
+
+	"github.com/kunalgoesbyken/gostman/jsonvalue"
 )
 
 const (
@@ -14,17 +15,9 @@ const (
 //go:embed placeholder_words.json
 var placeholderWordsJSON []byte
 
-var placeholderWords = loadPlaceholderWords()
+var placeholderWords = jsonvalue.Embedded[[]string](placeholderWordsJSON)
 
 var wrappers = map[rune]rune{'<': '>', '[': ']', '(': ')'}
-
-func loadPlaceholderWords() []string {
-	var words []string
-	if err := json.Unmarshal(placeholderWordsJSON, &words); err != nil {
-		panic("scan: placeholder_words.json is invalid: " + err.Error())
-	}
-	return words
-}
 
 func isPlaceholder(value string) bool {
 	trimmed := strings.TrimSpace(value)

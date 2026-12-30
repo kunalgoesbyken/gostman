@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/kunalgoesbyken/gostman/locales"
+	"github.com/kunalgoesbyken/gostman/wait"
 )
 
 const (
@@ -143,20 +144,6 @@ func (n *Network) shaperFor(profile Profile) *shaper {
 	return made
 }
 
-func waitFor(ctx context.Context, wait time.Duration) error {
-	if wait <= 0 {
-		return nil
-	}
-	timer := time.NewTimer(wait)
-	defer timer.Stop()
-	select {
-	case <-timer.C:
-		return nil
-	case <-ctx.Done():
-		return ctx.Err()
-	}
-}
-
 func (n *Network) needsLookup(host, port string) bool {
 	if net.ParseIP(host) != nil {
 		return false
@@ -195,9 +182,12 @@ func (n *Network) shapedDial(inner dialContext, shaped *shaper) dialContext {
 	}
 }
 
-func (n *Network) pay(ctx context.Context, current *simulation, wait time.Duration) error {
+func (n *Network) pay(ctx context.Context, current *simulation, length time.Duration) error {
 	began := time.Now()
-	err := waitFor(ctx, wait)
+	var err error
+	if !wait.For(ctx, length) {
+		err = ctx.Err()
+	}
 	current.credit(time.Since(began))
 	return err
 }

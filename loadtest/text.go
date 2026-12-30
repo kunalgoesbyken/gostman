@@ -3,7 +3,8 @@ package loadtest
 import (
 	"fmt"
 	"io"
-	"sort"
+	"maps"
+	"slices"
 	"strings"
 )
 
@@ -65,11 +66,7 @@ func statusLine(codes map[int]int64) string {
 	if len(codes) == 0 {
 		return "none"
 	}
-	ordered := make([]int, 0, len(codes))
-	for code := range codes {
-		ordered = append(ordered, code)
-	}
-	sort.Ints(ordered)
+	ordered := slices.Sorted(maps.Keys(codes))
 	parts := make([]string, 0, len(ordered))
 	for _, code := range ordered {
 		parts = append(parts, fmt.Sprintf("%d x%d", code, codes[code]))

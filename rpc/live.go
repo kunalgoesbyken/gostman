@@ -78,15 +78,15 @@ func liveDuration(policy engine.Policy, options engine.Options) time.Duration {
 
 func stream(parent context.Context, call Call, policy engine.Policy, out *engine.Batcher[Event], ready func(*Live)) engine.Response {
 	if call.Target.Options.RPCTransport != engine.TransportGRPC {
-		return classify(parent, configError("a live stream needs the gRPC transport, because gRPC-web and Connect cannot send and receive at the same time")).response()
+		return classify(parent, configError("a live stream needs the gRPC transport, because gRPC-web and Connect cannot send and receive at the same time")).Response()
 	}
 	expansion, err := newExpansion(call.Target)
 	if err != nil {
-		return classify(parent, err).response()
+		return classify(parent, err).Response()
 	}
 	session, err := openWith(call.Target, expansion, policy)
 	if err != nil {
-		return classify(parent, err).response()
+		return classify(parent, err).Response()
 	}
 	defer session.close()
 
@@ -96,26 +96,26 @@ func stream(parent context.Context, call Call, policy engine.Policy, out *engine
 
 	ctx, method, format, err := session.resolve(timed, call.Method)
 	if err != nil {
-		return classify(timed, err).response()
+		return classify(timed, err).Response()
 	}
 	if !method.IsStreamingClient() && !method.IsStreamingServer() {
-		return classify(timed, configError("%s takes one request and gives one reply, so use Send", method.FullName())).response()
+		return classify(timed, configError("%s takes one request and gives one reply, so use Send", method.FullName())).Response()
 	}
 	var first []proto.Message
 	if !method.IsStreamingClient() {
 		if first, err = format.requests(method, expansion.Text(call.Message)); err != nil {
-			return classify(timed, err).response()
+			return classify(timed, err).Response()
 		}
 	}
 	if err := expansion.Err(); err != nil {
-		return classify(timed, configError("%v", err)).response()
+		return classify(timed, configError("%v", err)).Response()
 	}
 
 	ctx, halt := context.WithCancel(ctx)
 	defer halt()
 	opened, err := session.newStream(ctx, method)
 	if err != nil {
-		return classify(timed, err).response()
+		return classify(timed, err).Response()
 	}
 
 	live := &Live{stream: opened, method: method, format: format, out: out, done: make(chan struct{})}

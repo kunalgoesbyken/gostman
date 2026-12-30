@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/kunalgoesbyken/gostman/mock"
+	"github.com/kunalgoesbyken/gostman/wait"
 )
 
 const (
@@ -38,7 +38,7 @@ func timeFor(count, bytesPerSecond int) time.Duration {
 func (s slowReader) Read(buffer []byte) (int, error) {
 	limit := min(len(buffer), paceOf(s.bytesPerSecond))
 	count, err := s.ReadCloser.Read(buffer[:limit])
-	if count > 0 && !mock.Pause(s.ctx, timeFor(count, s.bytesPerSecond)) {
+	if count > 0 && !wait.For(s.ctx, timeFor(count, s.bytesPerSecond)) {
 		return count, s.ctx.Err()
 	}
 	return count, err
@@ -56,7 +56,7 @@ func writeSlowly(ctx context.Context, w http.ResponseWriter, body []byte, kbps i
 		end := min(start+pace, len(body))
 		w.Write(body[start:end])
 		flusher.Flush()
-		if !mock.Pause(ctx, timeFor(end-start, bytesPerSecond)) {
+		if !wait.For(ctx, timeFor(end-start, bytesPerSecond)) {
 			return
 		}
 	}

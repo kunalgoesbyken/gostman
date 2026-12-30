@@ -32,7 +32,7 @@ func Invoke(ctx context.Context, call Call, policy engine.Policy) engine.Respons
 func invoke(ctx context.Context, call Call, policy engine.Policy) engine.Response {
 	expansion, err := newExpansion(call.Target)
 	if err != nil {
-		return classify(ctx, err).response()
+		return classify(ctx, err).Response()
 	}
 	response := invokeWith(ctx, call, expansion, policy)
 	response.Unresolved = engine.JoinUnresolved(endpointUnresolved(call.Target), expansion.Missing())
@@ -45,13 +45,13 @@ func invokeWith(ctx context.Context, call Call, expansion *engine.Expansion, pol
 
 	session, err := openWith(ctx, call.Target, expansion, policy)
 	if err != nil {
-		return classify(ctx, err).response()
+		return classify(ctx, err).Response()
 	}
 	defer session.close()
 
 	request, err := session.operation(call)
 	if err != nil {
-		return classify(ctx, err).response()
+		return classify(ctx, err).Response()
 	}
 	if err := session.connect(ctx); err != nil {
 		return session.failed(ctx, err)
@@ -197,5 +197,5 @@ func (s *session) failed(ctx context.Context, err error) engine.Response {
 		}
 		return s.respond(refused.answer, statusRefused, engine.ContentTypeJSON, body, true)
 	}
-	return classify(ctx, err).response()
+	return classify(ctx, err).Response()
 }

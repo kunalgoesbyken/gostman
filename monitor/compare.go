@@ -2,10 +2,11 @@ package monitor
 
 import (
 	_ "embed"
-	"encoding/json"
 	"fmt"
 	"strconv"
 	"time"
+
+	"github.com/kunalgoesbyken/gostman/jsonvalue"
 )
 
 const (
@@ -34,15 +35,7 @@ type compareLimits struct {
 	ListedChanges         int   `json:"listedChanges"`
 }
 
-var limits = loadLimits()
-
-func loadLimits() compareLimits {
-	var loaded compareLimits
-	if err := json.Unmarshal(compareJSON, &loaded); err != nil {
-		panic(err)
-	}
-	return loaded
-}
+var limits = jsonvalue.Embedded[compareLimits](compareJSON)
 
 func ListedChanges() int {
 	return limits.ListedChanges

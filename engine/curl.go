@@ -8,7 +8,6 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/kunalgoesbyken/gostman/engine/shell"
 	"github.com/kunalgoesbyken/gostman/locales"
 	"github.com/kunalgoesbyken/gostman/loopback"
 )
@@ -170,19 +169,6 @@ func wordSet(text string) map[string]bool {
 		set[word] = true
 	}
 	return set
-}
-
-func ParseCurl(command string) (Request, error) {
-	read, err := ReadCurl(command)
-	return read.Request, err
-}
-
-func ReadCurl(command string) (CurlRead, error) {
-	tokens, err := splitCommand(command)
-	if err != nil {
-		return CurlRead{}, err
-	}
-	return parseCurlTokens(tokens)
 }
 
 func parseCurlTokens(tokens []string) (CurlRead, error) {
@@ -614,14 +600,6 @@ func isCurlProgram(token string) bool {
 	return name == "curl" || name == "curl.exe"
 }
 
-func splitCommand(command string) ([]string, error) {
-	command = strings.ReplaceAll(command, "\r\n", "\n")
-	if isCmdCommand(command) {
-		return splitWindowsCommandLine(cmdUnescape(command)), nil
-	}
-	return shell.Split(command)
-}
-
 func isCmdCommand(command string) bool {
 	if strings.Contains(command, `^"`) {
 		return true
@@ -634,11 +612,7 @@ func isCmdCommand(command string) bool {
 	return false
 }
 
-func cmdUnescape(command string) string {
-	return cmdUnescapeQuotes(command, false)
-}
-
-func cmdUnescapeQuotes(command string, backslashEscapes bool) string {
+func cmdUnescapeQuotes(command string) string {
 	var out strings.Builder
 	quoted := false
 	runes := []rune(command)
@@ -646,7 +620,7 @@ func cmdUnescapeQuotes(command string, backslashEscapes bool) string {
 		char := runes[i]
 		switch {
 		case char == '"':
-			if !backslashEscapes || !escapedQuote(runes, i) {
+			if !escapedQuote(runes, i) {
 				quoted = !quoted
 			}
 			out.WriteRune(char)

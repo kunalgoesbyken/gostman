@@ -7,86 +7,21 @@ import (
 	"time"
 
 	"github.com/kunalgoesbyken/gostman/engine"
+	"github.com/kunalgoesbyken/gostman/har"
 	"github.com/kunalgoesbyken/gostman/locales"
 	"github.com/kunalgoesbyken/gostman/workspace"
 )
 
-const (
-	harVersion  = "1.2"
-	httpVersion = "HTTP/1.1"
-	unknownMime = "x-unknown"
-)
-
-type harPair struct {
-	Name  string `json:"name"`
-	Value string `json:"value"`
-}
-
-type harParam struct {
-	Name        string `json:"name"`
-	Value       string `json:"value,omitempty"`
-	FileName    string `json:"fileName,omitempty"`
-	ContentType string `json:"contentType,omitempty"`
-}
-
-type harPost struct {
-	MimeType string     `json:"mimeType"`
-	Text     string     `json:"text,omitempty"`
-	Params   []harParam `json:"params,omitempty"`
-}
-
-type harRequest struct {
-	Method      string    `json:"method"`
-	URL         string    `json:"url"`
-	HTTPVersion string    `json:"httpVersion"`
-	Cookies     []harPair `json:"cookies"`
-	Headers     []harPair `json:"headers"`
-	QueryString []harPair `json:"queryString"`
-	PostData    *harPost  `json:"postData,omitempty"`
-	HeadersSize int       `json:"headersSize"`
-	BodySize    int       `json:"bodySize"`
-}
-
-type harContent struct {
-	Size     int    `json:"size"`
-	MimeType string `json:"mimeType"`
-}
-
-type harResponse struct {
-	Status      int        `json:"status"`
-	StatusText  string     `json:"statusText"`
-	HTTPVersion string     `json:"httpVersion"`
-	Cookies     []harPair  `json:"cookies"`
-	Headers     []harPair  `json:"headers"`
-	Content     harContent `json:"content"`
-	RedirectURL string     `json:"redirectURL"`
-	HeadersSize int        `json:"headersSize"`
-	BodySize    int        `json:"bodySize"`
-}
-
-type harTimings struct {
-	Send    int `json:"send"`
-	Wait    int `json:"wait"`
-	Receive int `json:"receive"`
-}
-
-type harEntry struct {
-	Started  string      `json:"startedDateTime"`
-	Time     int         `json:"time"`
-	Request  harRequest  `json:"request"`
-	Response harResponse `json:"response"`
-	Cache    struct{}    `json:"cache"`
-	Timings  harTimings  `json:"timings"`
-}
+const unknownMime = "x-unknown"
 
 func exportHAR(collection workspace.Collection, left *flagSet) ([]File, error) {
 	started := time.Now().UTC().Format(time.RFC3339)
-	entries := []harEntry{}
+	entries := []har.Entry{}
 	for _, request := range orderedRequests(collection) {
 		entries = append(entries, harEntryOf(request, started, left))
 	}
 	document := map[string]any{"log": map[string]any{
-		"version": harVersion,
+		"version": har.Version,
 		"creator": map[string]string{"name": exportName, "version": "1"},
 		"entries": entries,
 	}}
@@ -97,7 +32,7 @@ func exportHAR(collection workspace.Collection, left *flagSet) ([]File, error) {
 	return []File{{Name: "requests.har", Text: string(encoded) + "\n"}}, nil
 }
 
-func harEntryOf(request workspace.Request, started string, left *flagSet) harEntry {
+func harEntryOf(request workspace.Request, started string, left *flagSet) har.Entry {
 	method := request.Method
 	if method == methodGraphQL {
 		method = "POST"
@@ -109,22 +44,22 @@ func harEntryOf(request workspace.Request, started string, left *flagSet) harEnt
 	headers := harPairs(signed)
 	post := harPostOf(request)
 	if post != nil && !hasHeader(headers, "content-type") {
-		headers = append(headers, harPair{Name: "Content-Type", Value: post.MimeType})
+		headers = append(headers, har.Pair{Name: "Content-Type", Value: post.MimeType})
 	}
-	return harEntry{
-		Started: started,
-		Request: harRequest{
-			Method: method, URL: address, HTTPVersion: httpVersion, Cookies: []harPair{}, Headers: headers,
+	return har.Entry{
+		StartedDateTime: started,
+		Request: har.Request{
+			Method: method, URL: address, HTTPVersion: har.HTTPVersion, Cookies: []har.Pair{}, Headers: headers,
 			QueryString: harQuery(address), PostData: post, HeadersSize: -1, BodySize: -1,
 		},
-		Response: harResponse{
-			HTTPVersion: httpVersion, Cookies: []harPair{}, Headers: []harPair{},
-			Content: harContent{MimeType: unknownMime}, HeadersSize: -1, BodySize: -1,
+		Response: har.Response{
+			HTTPVersion: har.HTTPVersion, Cookies: []har.Pair{}, Headers: []har.Pair{},
+			Content: har.Content{MimeType: unknownMime}, HeadersSize: -1, BodySize: -1,
 		},
 	}
 }
 
-func hasHeader(headers []harPair, name string) bool {
+func hasHeader(headers []har.Pair, name string) bool {
 	for _, header := range headers {
 		if strings.EqualFold(header.Name, name) {
 			return true
@@ -133,17 +68,17 @@ func hasHeader(headers []harPair, name string) bool {
 	return false
 }
 
-func harPairs(rows []row) []harPair {
-	pairs := make([]harPair, len(rows))
+func harPairs(rows []row) []har.Pair {
+	pairs := make([]har.Pair, len(rows))
 	for index, candidate := range rows {
-		pairs[index] = harPair{Name: candidate.Key, Value: candidate.Value}
+		pairs[index] = har.Pair{Name: candidate.Key, Value: candidate.Value}
 	}
 	return pairs
 }
 
-func harQuery(address string) []harPair {
+func harQuery(address string) []har.Pair {
 	_, query, found := strings.Cut(address, "?")
-	pairs := []harPair{}
+	pairs := []har.Pair{}
 	if !found {
 		return pairs
 	}
@@ -153,39 +88,39 @@ func harQuery(address string) []harPair {
 			continue
 		}
 		name, value, _ := strings.Cut(part, "=")
-		pairs = append(pairs, harPair{Name: name, Value: value})
+		pairs = append(pairs, har.Pair{Name: name, Value: value})
 	}
 	return pairs
 }
 
-func harPostOf(request workspace.Request) *harPost {
+func harPostOf(request workspace.Request) *har.Post {
 	if request.Method == methodGraphQL {
 		payload := `{"query":` + quoteJSON(request.GraphqlQuery)
 		if strings.TrimSpace(request.GraphqlVariables) != "" {
 			payload += `,"variables":` + request.GraphqlVariables
 		}
-		return &harPost{MimeType: engine.DefaultContentTypes[engine.BodyJSON], Text: payload + "}"}
+		return &har.Post{MimeType: engine.DefaultContentTypes[engine.BodyJSON], Text: payload + "}"}
 	}
 	switch request.BodyType {
 	case engine.BodyJSON, engine.BodyText, engine.BodyXML:
 		if strings.TrimSpace(request.Body) == "" {
 			return nil
 		}
-		return &harPost{MimeType: engine.DefaultContentTypes[request.BodyType], Text: request.Body}
+		return &har.Post{MimeType: engine.DefaultContentTypes[request.BodyType], Text: request.Body}
 	case engine.BodyForm:
-		return &harPost{MimeType: engine.DefaultContentTypes[engine.BodyForm], Params: harParamsOf(readRows(request.Body))}
+		return &har.Post{MimeType: engine.DefaultContentTypes[engine.BodyForm], Params: harParamsOf(readRows(request.Body))}
 	case engine.BodyMultipart:
-		return &harPost{MimeType: "multipart/form-data", Params: harParamsOf(readRows(request.Body))}
+		return &har.Post{MimeType: "multipart/form-data", Params: harParamsOf(readRows(request.Body))}
 	}
 	return nil
 }
 
-func harParamsOf(rows []row) []harParam {
-	params := []harParam{}
+func harParamsOf(rows []row) []har.Param {
+	params := []har.Param{}
 	for _, candidate := range enabledRows(rows) {
-		param := harParam{Name: candidate.Key, Value: candidate.Value}
+		param := har.Param{Name: candidate.Key, Value: candidate.Value}
 		if candidate.Type == rowTypeFile {
-			param = harParam{Name: candidate.Key, FileName: cmp.Or(candidate.FileName, fallbackFileName), ContentType: candidate.ContentType}
+			param = har.Param{Name: candidate.Key, FileName: cmp.Or(candidate.FileName, fallbackFileName), ContentType: candidate.ContentType}
 		}
 		params = append(params, param)
 	}

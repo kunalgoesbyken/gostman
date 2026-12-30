@@ -4,6 +4,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"net/http"
+	"slices"
 	"strings"
 
 	"github.com/kunalgoesbyken/gostman/engine"
@@ -111,12 +112,7 @@ func servedHeaders(stored []Header) []Header {
 }
 
 func hasHeader(headers []Header, name string) bool {
-	for _, header := range headers {
-		if header.Key == name {
-			return true
-		}
-	}
-	return false
+	return slices.ContainsFunc(headers, func(header Header) bool { return header.Key == name })
 }
 
 func problem(status int, message string) answer {

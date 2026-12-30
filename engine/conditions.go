@@ -2,12 +2,12 @@ package engine
 
 import (
 	_ "embed"
-	"encoding/json"
 	"math/rand/v2"
 	"slices"
 	"sync"
 	"time"
 
+	"github.com/kunalgoesbyken/gostman/jsonvalue"
 	"github.com/kunalgoesbyken/gostman/locales"
 )
 
@@ -36,15 +36,7 @@ type conditionCatalogue struct {
 	Presets []Preset        `json:"presets"`
 }
 
-var conditionsCatalogue = loadConditions()
-
-func loadConditions() conditionCatalogue {
-	var catalogue conditionCatalogue
-	if err := json.Unmarshal(conditionsData, &catalogue); err != nil {
-		panic(err)
-	}
-	return catalogue
-}
+var conditionsCatalogue = jsonvalue.Embedded[conditionCatalogue](conditionsData)
 
 type Conditions struct {
 	Preset    string `json:"preset,omitempty"`

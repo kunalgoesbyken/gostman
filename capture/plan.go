@@ -1,8 +1,10 @@
 package capture
 
 import (
+	"cmp"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 
@@ -44,15 +46,7 @@ func editsBody(edits []Edit) bool {
 }
 
 func (r *compiledRule) matchesMethod(method string) bool {
-	if len(r.methods) == 0 {
-		return true
-	}
-	for _, accepted := range r.methods {
-		if accepted == method {
-			return true
-		}
-	}
-	return false
+	return len(r.methods) == 0 || slices.Contains(r.methods, method)
 }
 
 func (r *compiledRule) matches(call callInfo) bool {
@@ -119,26 +113,12 @@ func (p *plan) absorb(rule *compiledRule, dice *mock.Dice) {
 	if rule.Fault.Percent > 0 && p.fault.Percent == 0 && dice.Roll(rule.Fault.Percent) {
 		p.fault = rule.Fault
 	}
-	p.throttle.DownloadKBps = firstNonZero(p.throttle.DownloadKBps, rule.Throttle.DownloadKBps)
-	p.throttle.UploadKBps = firstNonZero(p.throttle.UploadKBps, rule.Throttle.UploadKBps)
+	p.throttle.DownloadKBps = cmp.Or(p.throttle.DownloadKBps, rule.Throttle.DownloadKBps)
+	p.throttle.UploadKBps = cmp.Or(p.throttle.UploadKBps, rule.Throttle.UploadKBps)
 	if rule.Break == PhaseRequest || rule.Break == PhaseBoth {
-		p.breakRequest = firstText(p.breakRequest, rule.Name)
+		p.breakRequest = cmp.Or(p.breakRequest, rule.Name)
 	}
 	if rule.Break == PhaseResponse || rule.Break == PhaseBoth {
-		p.breakResponse = firstText(p.breakResponse, rule.Name)
+		p.breakResponse = cmp.Or(p.breakResponse, rule.Name)
 	}
-}
-
-func firstNonZero(current, next int) int {
-	if current != 0 {
-		return current
-	}
-	return next
-}
-
-func firstText(current, next string) string {
-	if current != "" {
-		return current
-	}
-	return next
 }

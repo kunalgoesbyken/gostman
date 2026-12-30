@@ -27,7 +27,7 @@ func newHelpers(ctx context.Context, vm *goja.Runtime, resolver Resolver) error 
 		"dnsResolve":          h.dnsResolve,
 		"myIpAddress":         h.myIPAddress,
 		"dnsDomainLevels":     h.dnsDomainLevels,
-		"shExpMatch":          h.shExpMatch,
+		"shExpMatch":          wildcardMatch,
 		"weekdayRange":        weekdayRange,
 		"dateRange":           dateRange,
 		"timeRange":           timeRange,
@@ -148,10 +148,6 @@ func (h *helpers) myIPAddress() string {
 	}
 	defer conn.Close()
 	return conn.LocalAddr().(*net.UDPAddr).IP.String()
-}
-
-func (h *helpers) shExpMatch(text, pattern string) bool {
-	return wildcardMatch(text, pattern)
 }
 
 func wildcardMatch(text, pattern string) bool {

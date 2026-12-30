@@ -5,13 +5,13 @@ import (
 	"encoding/hex"
 	"errors"
 	"os"
-	"slices"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/engine/lru"
+	"github.com/kunalgoesbyken/gostman/jsonvalue"
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/protobuf/reflect/protoregistry"
 )
@@ -104,13 +104,8 @@ var reflectedSchemas = struct {
 }{known: lru.New[reflectedKey, reflectedSchema](reflectedCacheSize, nil)}
 
 func metadataDigest(outgoing metadata.MD) string {
-	keys := make([]string, 0, len(outgoing))
-	for key := range outgoing {
-		keys = append(keys, key)
-	}
-	slices.Sort(keys)
 	var text strings.Builder
-	for _, key := range keys {
+	for _, key := range jsonvalue.SortedKeys(outgoing) {
 		text.WriteString(key + "\x00" + strings.Join(outgoing[key], "\x01") + "\x02")
 	}
 	return sum([]byte(text.String()))

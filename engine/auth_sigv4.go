@@ -6,10 +6,10 @@ import (
 	"encoding/hex"
 	"net/http"
 	"net/url"
-	"sort"
 	"strings"
 	"time"
 
+	"github.com/kunalgoesbyken/gostman/jsonvalue"
 	"github.com/kunalgoesbyken/gostman/locales"
 )
 
@@ -127,11 +127,7 @@ func canonicalSigV4Headers(headers []pair, host string) (string, string) {
 			values[name] = value
 		}
 	}
-	names := make([]string, 0, len(values))
-	for name := range values {
-		names = append(names, name)
-	}
-	sort.Strings(names)
+	names := jsonvalue.SortedKeys(values)
 	var canonical strings.Builder
 	for _, name := range names {
 		canonical.WriteString(name + ":" + values[name] + "\n")
