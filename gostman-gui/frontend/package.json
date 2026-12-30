@@ -32,6 +32,7 @@
     "@iconify-icons/simple-icons": "^2.0.14",
     "@iconify-icons/solar": "^1.2.4",
     "@lezer/highlight": "^1.2.5",
+    "@noble/hashes": "^2.5.1",
     "@replit/codemirror-vim": "^6.4.0",
     "@vercel/analytics": "^2.0.1",
     "chai": "^6.3.0",
