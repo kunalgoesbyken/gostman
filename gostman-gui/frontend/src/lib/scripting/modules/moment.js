@@ -1,10 +1,8 @@
-import { DAY_MS, HOUR_MS, MINUTE_MS, SECOND_MS, WEEK_MS } from '../../time'
-import { pad } from '../dates'
+import { SECOND_MS } from '../../time'
+import { UNIT_MILLISECONDS, formatWith, pad } from '../dates'
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
-
-const FIXED_UNITS = { millisecond: 1, second: SECOND_MS, minute: MINUTE_MS, hour: HOUR_MS, day: DAY_MS, week: WEEK_MS }
 
 const UNIT_ALIASES = { ms: 'millisecond', s: 'second', m: 'minute', h: 'hour', d: 'day', w: 'week', M: 'month', y: 'year' }
 
@@ -40,33 +38,15 @@ const TOKENS = [
 
 const DEFAULT_PATTERN = 'YYYY-MM-DDTHH:mm:ssZ'
 
-function format(date, pattern) {
-  let output = ''
-  let index = 0
-  while (index < pattern.length) {
-    if (pattern[index] === '[') {
-      const end = pattern.indexOf(']', index)
-      const literalEnd = end < 0 ? pattern.length : end
-      output += pattern.slice(index + 1, literalEnd)
-      index = literalEnd + 1
-      continue
-    }
-    const token = TOKENS.find(([name]) => pattern.startsWith(name, index))
-    output += token ? token[1](date) : pattern[index]
-    index += token ? token[0].length : 1
-  }
-  return output
-}
-
 function unitOf(unit) {
   const name = UNIT_ALIASES[unit] ?? String(unit).replace(/s$/, '')
-  if (Object.hasOwn(FIXED_UNITS, name) || name === 'month' || name === 'year') return name
+  if (Object.hasOwn(UNIT_MILLISECONDS, name) || name === 'month' || name === 'year') return name
   throw new Error(`Unknown time unit "${unit}". Use millisecond, second, minute, hour, day, week, month or year.`)
 }
 
 function shifted(time, amount, unit) {
   const name = unitOf(unit)
-  if (Object.hasOwn(FIXED_UNITS, name)) return time + amount * FIXED_UNITS[name]
+  if (Object.hasOwn(UNIT_MILLISECONDS, name)) return time + amount * UNIT_MILLISECONDS[name]
   const date = new Date(time)
   if (name === 'month') date.setUTCMonth(date.getUTCMonth() + amount)
   else date.setUTCFullYear(date.getUTCFullYear() + amount)
@@ -77,7 +57,7 @@ function startOf(time, unit) {
   const name = unitOf(unit)
   const date = new Date(time)
   const parts = [date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate(), date.getUTCHours(), date.getUTCMinutes(), date.getUTCSeconds()]
-  if (name === 'week') return startOf(time, 'day') - date.getUTCDay() * FIXED_UNITS.day
+  if (name === 'week') return startOf(time, 'day') - date.getUTCDay() * UNIT_MILLISECONDS.day
   const keep = { year: 0, month: 1, day: 2, hour: 3, minute: 4, second: 5 }[name]
   if (keep === undefined) return time
   return Date.UTC(parts[0], keep >= 1 ? parts[1] : 0, keep >= 2 ? parts[2] : 1, keep >= 3 ? parts[3] : 0, keep >= 4 ? parts[4] : 0, keep >= 5 ? parts[5] : 0)
@@ -85,7 +65,7 @@ function startOf(time, unit) {
 
 function difference(first, second, unit) {
   const name = unitOf(unit)
-  if (Object.hasOwn(FIXED_UNITS, name)) return Math.trunc((first - second) / FIXED_UNITS[name])
+  if (Object.hasOwn(UNIT_MILLISECONDS, name)) return Math.trunc((first - second) / UNIT_MILLISECONDS[name])
   const [a, b] = [new Date(first), new Date(second)]
   const months = (a.getUTCFullYear() - b.getUTCFullYear()) * 12 + a.getUTCMonth() - b.getUTCMonth()
   return name === 'month' ? months : Math.trunc(months / 12)
@@ -110,7 +90,7 @@ export function createTimeLibrary({ mutable }) {
       return instance(value)
     }
     const self = {
-      format: (pattern = DEFAULT_PATTERN) => format(new Date(time), pattern),
+      format: (pattern = DEFAULT_PATTERN) => formatWith(TOKENS, new Date(time), pattern),
       valueOf: () => time,
       unix: () => Math.floor(time / SECOND_MS),
       toDate: () => new Date(time),

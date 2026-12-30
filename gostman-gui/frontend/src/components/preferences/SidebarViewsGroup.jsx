@@ -5,7 +5,8 @@ import { PreferenceGroup } from "./PreferenceRows"
 import { updatePreferences } from "../../lib/appearance/preferences"
 import { PREFERENCES_TEXT } from "../../lib/appearance/preferencesText"
 import { sidebarViewName } from "../../lib/tree/sidebarText"
-import { canHideView, withViewMoved, withViewVisible } from "../../lib/tree/sidebarViews"
+import { moveAt } from "../../lib/dataUtils"
+import { canHideView, withViewVisible } from "../../lib/tree/sidebarViews"
 
 const saveViews = (sidebarViews) => updatePreferences({ sidebarViews })
 
@@ -21,8 +22,8 @@ function ViewRow({ views, entry, index }) {
       >
         {name}
       </Checkbox>
-      <IconButton label={PREFERENCES_TEXT.moveViewUp(name)} icon={ChevronUp} size="icon-xs" disabled={index === 0} onClick={() => saveViews(withViewMoved(views, entry.id, -1))} />
-      <IconButton label={PREFERENCES_TEXT.moveViewDown(name)} icon={ChevronDown} size="icon-xs" disabled={index === views.length - 1} onClick={() => saveViews(withViewMoved(views, entry.id, 1))} />
+      <IconButton label={PREFERENCES_TEXT.moveViewUp(name)} icon={ChevronUp} size="icon-xs" disabled={index === 0} onClick={() => saveViews(moveAt(views, index, -1))} />
+      <IconButton label={PREFERENCES_TEXT.moveViewDown(name)} icon={ChevronDown} size="icon-xs" disabled={index === views.length - 1} onClick={() => saveViews(moveAt(views, index, 1))} />
     </li>
   )
 }

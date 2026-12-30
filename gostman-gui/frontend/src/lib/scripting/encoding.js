@@ -1,51 +1,10 @@
+export { bytesToBase64 } from '../base64'
+
 const BASE64_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'
 const BASE64_PAD = '='
 const REPLACEMENT = 0xfffd
-const SURROGATE_START = 0xd800
-const SURROGATE_END = 0xdfff
-const LOW_SURROGATE_START = 0xdc00
-const ASTRAL_START = 0x10000
 
-const isHighSurrogate = (unit) => unit >= SURROGATE_START && unit < LOW_SURROGATE_START
-const isLowSurrogate = (unit) => unit >= LOW_SURROGATE_START && unit <= SURROGATE_END
-
-function eachCodePoint(text, visit) {
-  for (let index = 0; index < text.length; index += 1) {
-    const unit = text.charCodeAt(index)
-    const next = text.charCodeAt(index + 1)
-    if (isHighSurrogate(unit) && isLowSurrogate(next)) {
-      visit(ASTRAL_START + ((unit - SURROGATE_START) << 10) + (next - LOW_SURROGATE_START))
-      index += 1
-    } else {
-      visit(unit >= SURROGATE_START && unit <= SURROGATE_END ? REPLACEMENT : unit)
-    }
-  }
-}
-
-function utf8Size(point) {
-  if (point < 0x80) return 1
-  if (point < 0x800) return 2
-  return point < ASTRAL_START ? 3 : 4
-}
-
-function utf8Of(point) {
-  if (point < 0x80) return [point]
-  if (point < 0x800) return [0xc0 | (point >> 6), 0x80 | (point & 0x3f)]
-  if (point < ASTRAL_START) return [0xe0 | (point >> 12), 0x80 | ((point >> 6) & 0x3f), 0x80 | (point & 0x3f)]
-  return [0xf0 | (point >> 18), 0x80 | ((point >> 12) & 0x3f), 0x80 | ((point >> 6) & 0x3f), 0x80 | (point & 0x3f)]
-}
-
-export function utf8Encode(text) {
-  const bytes = []
-  eachCodePoint(text, (point) => { bytes.push(...utf8Of(point)) })
-  return Uint8Array.from(bytes)
-}
-
-export function utf8Length(text) {
-  let length = 0
-  eachCodePoint(text, (point) => { length += utf8Size(point) })
-  return length
-}
+export const utf8Encode = (text) => new TextEncoder().encode(text)
 
 const sequenceLength = (lead) => {
   if (lead < 0x80) return 1
@@ -74,18 +33,6 @@ export function utf8Decode(bytes) {
     const point = length === 0 || index + length > bytes.length ? null : codePointAt(bytes, index, length)
     text += String.fromCodePoint(point === null || point > 0x10ffff ? REPLACEMENT : point)
     index += point === null ? 1 : length
-  }
-  return text
-}
-
-export function bytesToBase64(bytes) {
-  let text = ''
-  for (let index = 0; index < bytes.length; index += 3) {
-    const chunk = (bytes[index] << 16) | ((bytes[index + 1] || 0) << 8) | (bytes[index + 2] || 0)
-    const remaining = bytes.length - index
-    text += BASE64_ALPHABET[(chunk >> 18) & 63] + BASE64_ALPHABET[(chunk >> 12) & 63]
-    text += remaining > 1 ? BASE64_ALPHABET[(chunk >> 6) & 63] : BASE64_PAD
-    text += remaining > 2 ? BASE64_ALPHABET[chunk & 63] : BASE64_PAD
   }
   return text
 }

@@ -44,3 +44,11 @@ export const pluralize = (count, noun) => `${count} ${noun}${count === 1 ? '' : 
 const startsWithAddress = (text) => text.split(' ', 1)[0].includes(SCHEME_SEPARATOR)
 
 export const asSentence = (text) => (startsWithAddress(text) ? text : text.charAt(0).toUpperCase() + text.slice(1))
+
+export function moveAt(items, from, offset) {
+  const to = from + offset
+  if (from < 0 || to < 0 || to >= items.length) return items
+  const moved = [...items]
+  moved.splice(to, 0, moved.splice(from, 1)[0])
+  return moved
+}

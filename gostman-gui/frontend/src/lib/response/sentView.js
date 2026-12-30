@@ -118,8 +118,6 @@ export function sentViewOf(response, authored) {
   return null
 }
 
-export const hasBodyText = (view) => view.body.kind === KIND_TEXT && view.body.text !== ''
-
 export const SENT_BODY = { TEXT: KIND_TEXT, FILE: KIND_FILE, PARTS: KIND_PARTS, NONE: KIND_NONE }
 
 export const isAuthored = (view) => view.source === SOURCE_AUTHORED
