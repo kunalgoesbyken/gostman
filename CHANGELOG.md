@@ -260,7 +260,7 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - If deleting a folder fails halfway, the requests are written back instead of being left half deleted.
 - The web app no longer shows a No timeout option that the hosted relay ignores.
 - Discarding a changed submodule or nested repository now shows an error saying the change is still there, in the desktop app as in the terminal app. Before, the desktop reported success and the change stayed in the list.
-- In scripts, `_.isEqual` called two different dates, regular expressions, Maps, Sets, typed arrays or errors equal, and a date equal to `{}`. So `_.uniq`, `_.includes`, `_.difference` and `_.filter` with an object gave wrong answers for them. They now compare by value, as lodash does.
+- In scripts, `_.isEqual` no longer calls two different dates, regular expressions, Maps, Sets, typed arrays or errors equal.
 - A curl command that starts with a quoted word, such as `FOO="a b" curl https://example.com` or `"curl" https://example.com`, is now recognised when you paste it into the URL bar, as the command line already did.
 - In the browser, a short secret of non-English letters or an emoji, such as a two-letter Cyrillic password, is now masked in AI prompts, monitor records and sanitized HAR files. It was counted in letters where the desktop app counts bytes, so it slipped through.
 - Encoding a large text as Base64 is much faster in command line and flow runs. A 400 KB text in a script took over a minute, and a 1.3 MB text in a flow failed. Both now finish in seconds.
@@ -273,6 +273,7 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - A JSONPath filter can no longer change built-in objects in the script engine (a security fix in jsonpath-plus).
 - A variable, header or mock setting named `<<` is now saved in quotes, so it loads again and no longer makes a flow fail to save or a mock config fail to load.
 - Text that starts with a blank line, in a mock rule, a flow or an extra field you wrote in a file, no longer loses that blank line when Gostman saves the file.
+- Scripts that use `require("lodash")` or `_` now get the whole of lodash 4, so `_.mapValues`, `_.flatMap`, `_.defaults`, `_.debounce` and the rest work instead of failing with "is not a function".
 
 ### Changed
 
@@ -293,6 +294,7 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - The reset button in Preferences now resets only the section you have open, and its label and question name that section. Sections with nothing to reset have no button.
 - The web app no longer lists things that only work in the desktop app in the Tools menu, the command palette, the protocol list, the Environments window, the status bar and the auth type list. The Explore gallery still shows them with a Desktop app label.
 - Git has its own heading in the Tools menu.
+- In scripts, `_.uniq`, `_.includes`, `_.difference`, `_.intersection` and `_.union` compare objects by identity, as lodash does. Before, two equal objects counted as the same.
 
 ## [1.36.0] - 2026-12-26
 

@@ -115,7 +115,8 @@ export async function runJob({ script, assertions, request, response, layers, mo
   let visualization = ''
   const visualize = createVisualizer((html) => { visualization = html })
   const res = createResponse(response)
-  const requireModule = createRequire(modules)
+  const timers = createTimers(tracker)
+  const requireModule = createRequire(modules, timers)
   const vaultNames = new Set()
   const adapters = { scopes, environmentName: name, flow: flow.api, request: scriptRequest, cookies: jar.api, sendRequest, respond: tracker.respond }
   const pm = createPostman({ ...adapters, response: res, test: runner.test, visualize, require: requireModule, vaultKeys: (name) => vaultNames.add(name) })
@@ -133,7 +134,7 @@ export async function runJob({ script, assertions, request, response, layers, mo
     visualize,
     utils: createUtils(),
     require: requireModule,
-    ...createTimers(tracker),
+    ...timers,
     ...flow.api,
   }
 

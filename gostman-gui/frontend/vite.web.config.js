@@ -6,9 +6,8 @@ import { createHash } from 'crypto'
 import { readFileSync, writeFileSync } from 'fs'
 import { LOCALE_CHUNK_PREFIX, localesPlugin } from './i18n/plugin.js'
 import { EDITOR_PREFETCH_ID, ROUTE_PREFETCH_ID } from './src/lib/routePrefetch.js'
-import { CLIENT_ROUTE, DOCS_ENTRY, PAGE_ENTRIES, SITE_ENTRY, TOOLS_ENTRY, chunkClosure, siteMeta, webDefine, workerOptions } from './site.config.js'
+import { CLIENT_ROUTE, DOCS_ENTRY, PAGE_ENTRIES, SITE_ENTRY, TOOLS_ENTRY, chunkClosure, dependencyPlugins, siteMeta, webDefine, workerOptions } from './site.config.js'
 import { installScripts } from './install-scripts.js'
-import { regexVFlag } from './regex-v-flag.js'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 
@@ -216,7 +215,7 @@ export default defineConfig({
     preloadedOnLanding('src/components/LandingPage.jsx'),
     stampServiceWorker(),
     installScripts(),
-    regexVFlag(),
+    dependencyPlugins(),
     siteMeta(),
   ],
   build: {

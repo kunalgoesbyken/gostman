@@ -1,4 +1,5 @@
 import { build } from 'esbuild'
+import { deferLodashEsbuild } from './deferred-lodash.js'
 import { regexVFlagEsbuild } from './regex-v-flag.js'
 
 await build({
@@ -14,5 +15,5 @@ await build({
   tsconfig: 'src/cli/tsconfig.json',
   logLevel: 'warning',
   outfile: '../../runner/sandbox/bundle.js',
-  plugins: [regexVFlagEsbuild],
+  plugins: [regexVFlagEsbuild, deferLodashEsbuild],
 })

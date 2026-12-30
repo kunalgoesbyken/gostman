@@ -54,13 +54,13 @@ function checkBudget(files) {
   }
 }
 
-export function createRequire(files = {}) {
+export function createRequire(files = {}, timers) {
   const bundled = new Map()
   const loaded = new Map()
   let checked = false
 
   const bundledModule = (name) => {
-    if (!bundled.has(name)) bundled.set(name, BUNDLED[name]())
+    if (!bundled.has(name)) bundled.set(name, BUNDLED[name](timers))
     return bundled.get(name)
   }
 
