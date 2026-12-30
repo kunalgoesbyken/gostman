@@ -269,6 +269,8 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - Compare specs now loads a spec file again when you choose the same file twice.
 - Comparing two large texts, such as a 5,000-line response or Git file, now marks only the lines that really changed instead of nearly every line.
 - Hashing in scripts is much faster in `gostman run`, flows and MCP: SHA-512 about 8 times, MD5 3 times and SHA-1 2 times, so signing a large body no longer runs into the script time limit.
+- JSONPath in checks, Extract rules and the response filter: several quoted names (`$['a','b']`), a name with a comma (`$['a,b']`), a reversed slice (`$[::-1]`) and a lone `@` in a filter now return their matches.
+- A JSONPath filter can no longer change built-in objects in the script engine (a security fix in jsonpath-plus).
 
 ### Changed
 
