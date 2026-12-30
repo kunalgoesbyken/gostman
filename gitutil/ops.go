@@ -290,10 +290,26 @@ func (r Repo) Discard(file string, untracked bool) error {
 	}
 	if untracked {
 		_, err = r.runWrite("clean", "-f", "-q", "--", clean)
+	} else {
+		_, err = r.runWrite("restore", "--", clean)
+	}
+	if err != nil {
 		return err
 	}
-	_, err = r.runWrite("restore", "--", clean)
-	return err
+	return r.refuseKept(clean)
+}
+
+func (r Repo) refuseKept(path string) error {
+	status, err := r.Status()
+	if err != nil {
+		return nil
+	}
+	for _, change := range status.Changes {
+		if strings.TrimSuffix(change.Path, "/") == path && change.Unstaged() {
+			return fmt.Errorf("Git could not discard %q, the change is still there. If it is a submodule or a nested repository, undo or remove its changes in that folder yourself", path)
+		}
+	}
+	return nil
 }
 
 func (r Repo) hasIdentity() bool {

@@ -233,7 +233,7 @@ func gitRowsOf(changes []gitutil.Change) []gitRow {
 		if gitIsStaged(change) {
 			staged = append(staged, gitRow{change: change, staged: true})
 		}
-		if gitIsUnstaged(change) {
+		if change.Unstaged() {
 			unstaged = append(unstaged, gitRow{change: change})
 		}
 	}
@@ -242,10 +242,6 @@ func gitRowsOf(changes []gitutil.Change) []gitRow {
 
 func gitIsStaged(change gitutil.Change) bool {
 	return !change.Conflict && !change.Untracked && change.Index != gitUnchanged
-}
-
-func gitIsUnstaged(change gitutil.Change) bool {
-	return change.Conflict || change.Untracked || change.Worktree != gitUnchanged
 }
 
 func gitCursorAfter(rows []gitRow, previous gitRowKey, cursor int) int {

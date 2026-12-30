@@ -193,21 +193,7 @@ func (g gitPane) confirmKey(msg tea.KeyMsg) (gitPane, tea.Cmd) {
 func (g gitPane) discard(row gitRow) (gitPane, tea.Cmd) {
 	path := row.change.Path
 	untracked := row.change.Untracked
-	run := gitQuiet(func(repo gitutil.Repo) error {
-		if err := repo.Discard(path, untracked); err != nil {
-			return err
-		}
-		status, err := repo.Status()
-		if err != nil {
-			return nil
-		}
-		for _, change := range status.Changes {
-			if change.Path == path && gitIsUnstaged(change) {
-				return fmt.Errorf("git could not discard %s, it is a submodule or a nested repository, remove it by hand", inline(path))
-			}
-		}
-		return nil
-	})
+	run := gitQuiet(func(repo gitutil.Repo) error { return repo.Discard(path, untracked) })
 	return g.startOp(gitOp{busy: "discarding", done: "discarded " + inline(path), run: run})
 }
 

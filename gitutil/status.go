@@ -18,6 +18,12 @@ type Change struct {
 	Review    *Review `json:"review"`
 }
 
+const unchanged = "."
+
+func (c Change) Unstaged() bool {
+	return c.Conflict || c.Untracked || c.Worktree != unchanged
+}
+
 type Status struct {
 	Branch   string   `json:"branch"`
 	Detached bool     `json:"detached"`
