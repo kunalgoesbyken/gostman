@@ -101,6 +101,7 @@ Interface text lives in `locales/en/` and is translated in `locales/<language>/`
 | `engine/` | Package that prepares and sends requests. Shared by the desktop app, the command line and the web backend, so all behave the same. |
 | `fuzz/`, `loadtest/`, `monitor/`, `scan/` | Fuzz cases from an OpenAPI spec, load tests, monitor runs and their comparison, and the secret scan of a collection. |
 | `gitutil/` | Git and GitHub helpers for collections. |
+| `har/` | The HAR file types shared by the capture and the HAR export. |
 | `importer/` | Import and export of Postman, Insomnia, Bruno, OpenAPI, HAR, curl and the other formats. |
 | `loader/` | Loads a collection of any supported format for the runner. |
 | `locales/` | The message codes of Go messages and the English interface text (`locales/en/`). |

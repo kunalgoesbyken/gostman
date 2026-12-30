@@ -3,8 +3,6 @@ package shell
 import (
 	"strings"
 	"unicode"
-
-	"github.com/kunalgoesbyken/gostman/locales"
 )
 
 const (
@@ -36,7 +34,6 @@ type heredoc struct {
 
 type shellScanner struct {
 	runes     []rune
-	separate  bool
 	emit      func(Command) bool
 	tokens    []string
 	current   strings.Builder
@@ -51,20 +48,8 @@ type shellScanner struct {
 	awaitHere bool
 }
 
-func Split(command string) ([]string, error) {
-	var found Command
-	scanner := &shellScanner{runes: []rune(command), emit: func(command Command) bool {
-		found = command
-		return false
-	}}
-	if scanner.run() {
-		return nil, locales.Errorf(locales.EngineCurlUnclosedQuote, nil)
-	}
-	return found.WithStdin(found.Tokens), nil
-}
-
 func Scan(script string, emit func(Command) bool) {
-	(&shellScanner{runes: []rune(script), separate: true, emit: emit}).run()
+	(&shellScanner{runes: []rune(script), emit: emit}).run()
 }
 
 func (s *shellScanner) flush() {
@@ -79,7 +64,7 @@ func (s *shellScanner) flush() {
 		s.heredocs = append(s.heredocs, &heredoc{found: true, body: word})
 		return
 	}
-	if !s.separate || len(s.tokens) < maxStatementTokens {
+	if len(s.tokens) < maxStatementTokens {
 		s.tokens = append(s.tokens, word)
 	}
 }
@@ -219,7 +204,7 @@ func (s *shellScanner) registerHeredoc(document *heredoc, end int) (int, bool) {
 	return end - 1, true
 }
 
-func (s *shellScanner) run() bool {
+func (s *shellScanner) run() {
 	var (
 		runes = s.runes
 		quote rune
@@ -246,7 +231,7 @@ func (s *shellScanner) run() bool {
 				if runes[i] != '\n' {
 					s.current.WriteRune(runes[i])
 				}
-			} else if text, last, found := s.variable(i); found {
+			} else if text, last, found := variablePlaceholder(s.runes, i); found {
 				s.current.WriteString(text)
 				i = last
 			} else {
@@ -267,10 +252,10 @@ func (s *shellScanner) run() bool {
 			s.inToken = true
 		case char == '`' && i+1 < len(runes) && runes[i+1] == '\n':
 			i++
-		case s.separate && char == '\n':
+		case char == '\n':
 			s.endLine()
 			i = s.readBodies(i)
-		case s.separate && char == '#' && !s.inToken:
+		case char == '#' && !s.inToken:
 			end := i
 			for end < len(runes) && runes[end] != '\n' {
 				end++
@@ -279,22 +264,22 @@ func (s *shellScanner) run() bool {
 				s.comment, s.remarked = comment(string(runes[i+1:end]), s.comment), true
 			}
 			i = end - 1
-		case s.separate && commandEndLength(runes, i, s.inToken) > 0:
+		case commandEndLength(runes, i, s.inToken) > 0:
 			i += commandEndLength(runes, i, s.inToken) - 1
 			s.endStatement(false)
 		case char == '<' && startsHereString(runes, i):
 			s.flush()
 			s.awaitHere = true
 			i += len(hereStringMark) - 1
-		case s.separate && char == '<':
+		case char == '<':
 			if last, found := s.startsHeredoc(i); found {
 				i = last
 				continue
 			}
 			s.current.WriteRune(char)
 			s.inToken = true
-		case s.separate && char == '$':
-			if text, last, found := s.variable(i); found {
+		case char == '$':
+			if text, last, found := variablePlaceholder(s.runes, i); found {
 				s.current.WriteString(text)
 				i = last
 			} else {
@@ -309,16 +294,13 @@ func (s *shellScanner) run() bool {
 		}
 	}
 	if quote != 0 {
-		if s.separate {
-			s.endStatement(true)
-			s.release()
-		}
-		return !s.separate
+		s.endStatement(true)
+		s.release()
+		return
 	}
 	s.remarked = true
 	s.endLine()
 	s.release()
-	return false
 }
 
 func lineContinuationEnd(runes []rune, at int) int {
@@ -360,13 +342,6 @@ func commandEndLength(runes []rune, at int, inToken bool) int {
 		return 1
 	}
 	return 0
-}
-
-func (s *shellScanner) variable(at int) (string, int, bool) {
-	if !s.separate {
-		return "", at, false
-	}
-	return variablePlaceholder(s.runes, at)
 }
 
 func variablePlaceholder(runes []rune, at int) (string, int, bool) {

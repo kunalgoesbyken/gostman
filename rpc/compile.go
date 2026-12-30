@@ -6,7 +6,6 @@ import (
 	"os"
 	"path"
 	"path/filepath"
-	"sort"
 	"strings"
 	"sync"
 
@@ -15,6 +14,7 @@ import (
 	"github.com/bufbuild/protocompile/parser"
 	"github.com/bufbuild/protocompile/reporter"
 	"github.com/kunalgoesbyken/gostman/engine"
+	"github.com/kunalgoesbyken/gostman/jsonvalue"
 	"github.com/kunalgoesbyken/gostman/locales"
 	"google.golang.org/protobuf/reflect/protoreflect"
 	"google.golang.org/protobuf/reflect/protoregistry"
@@ -95,7 +95,7 @@ func compileSources(ctx context.Context, protos []ProtoFile, roots []string, imp
 	resolvers = append(resolvers, available...)
 	resolvers = append(resolvers, forwardingResolver(aliases))
 	compiler := protocompile.Compiler{Resolver: protocompile.WithStandardImports(resolvers)}
-	compiled, err := compiler.Compile(ctx, sortedNames(sources)...)
+	compiled, err := compiler.Compile(ctx, jsonvalue.SortedKeys(sources)...)
 	if err != nil {
 		if ctx.Err() != nil {
 			return nil, ctx.Err()
@@ -141,15 +141,6 @@ func cleanFileName(name string) string {
 	return strings.TrimLeft(path.Clean(strings.ReplaceAll(strings.TrimSpace(name), `\`, "/")), "./")
 }
 
-func sortedNames(sources map[string]string) []string {
-	names := make([]string, 0, len(sources))
-	for name := range sources {
-		names = append(names, name)
-	}
-	sort.Strings(names)
-	return names
-}
-
 type parsedFile struct {
 	imports []string
 	pkg     string
@@ -188,7 +179,7 @@ func importAliases(ctx context.Context, sources map[string]string, roots protoco
 	if err != nil {
 		return nil, err
 	}
-	names := sortedNames(sources)
+	names := jsonvalue.SortedKeys(sources)
 	byBase := map[string][]string{}
 	for _, name := range names {
 		byBase[path.Base(name)] = append(byBase[path.Base(name)], name)

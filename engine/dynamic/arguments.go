@@ -85,18 +85,11 @@ func (m moment) written(argument string) (string, error) {
 }
 
 func shifted(span time.Duration) time.Time {
-	offset := time.Duration(rand.Int64N(int64(absDuration(span)))) + time.Second
+	offset := time.Duration(rand.Int64N(int64(span.Abs()))) + time.Second
 	if span < 0 {
 		offset = -offset
 	}
 	return time.Now().Add(offset)
-}
-
-func absDuration(span time.Duration) time.Duration {
-	if span < 0 {
-		return -span
-	}
-	return span
 }
 
 func randomBirthdate() time.Time {

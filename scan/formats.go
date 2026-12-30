@@ -1,7 +1,6 @@
 package scan
 
 import (
-	"encoding/json"
 	"strings"
 
 	"github.com/kunalgoesbyken/gostman/locales"
@@ -56,15 +55,6 @@ type scheme struct {
 	MinLen int
 }
 
-type tokenFormat struct {
-	ID       string   `json:"id"`
-	Prefixes []string `json:"prefixes"`
-	MinBody  int      `json:"minBody"`
-	MaxBody  int      `json:"maxBody"`
-	Charset  []string `json:"charset"`
-	Segments int      `json:"segments"`
-}
-
 var charsets = map[string]charset{"upper": upper, "lower": lower, "digit": digit, "dash": dash, "underscore": underscore, "dot": dot}
 
 var formatRules = map[string]rule{
@@ -89,12 +79,8 @@ var formatRules = map[string]rule{
 var formats = loadFormats()
 
 func loadFormats() []format {
-	var entries []tokenFormat
-	if err := json.Unmarshal(redact.TokenFormatsJSON, &entries); err != nil {
-		panic("scan: token_formats.json is invalid: " + err.Error())
-	}
-	loaded := make([]format, 0, len(entries))
-	for _, entry := range entries {
+	loaded := make([]format, 0, len(redact.TokenFormats))
+	for _, entry := range redact.TokenFormats {
 		var allowed charset
 		for _, name := range entry.Charset {
 			allowed |= charsets[name]

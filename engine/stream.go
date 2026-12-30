@@ -6,6 +6,8 @@ import (
 	"io"
 	"net/http"
 	"time"
+
+	"github.com/kunalgoesbyken/gostman/wait"
 )
 
 const (
@@ -253,13 +255,5 @@ func (s *stream) pause(ctx context.Context) bool {
 	delay = max(delay, minRetry, s.policy.MinStreamRetry)
 	s.attempt++
 	s.out.Add(StreamMessage{Kind: StreamWait, RetryMs: delay.Milliseconds(), Attempt: s.attempt})
-
-	timer := time.NewTimer(delay)
-	defer timer.Stop()
-	select {
-	case <-timer.C:
-		return true
-	case <-ctx.Done():
-		return false
-	}
+	return wait.For(ctx, delay)
 }

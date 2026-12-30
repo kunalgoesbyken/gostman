@@ -145,7 +145,7 @@ func commandEnvironment(expansion *engine.Expansion, rows string) ([]string, err
 
 func openCommand(ctx context.Context, command string, target Target, expansion *engine.Expansion, policy engine.Policy) (*session, error) {
 	if !policy.RunCommands {
-		return nil, localizedFailure(engine.ErrorUnavailable, locales.New(locales.EngineMcpCommandsOff, nil))
+		return nil, engine.LocalizedFault(engine.ErrorUnavailable, locales.New(locales.EngineMcpCommandsOff, nil))
 	}
 	args, err := splitCommand(strings.TrimSpace(command))
 	if err != nil {
@@ -289,7 +289,7 @@ func (c *commandLink) next(ctx context.Context) ([]byte, error) {
 		if open {
 			return line, nil
 		}
-		var tooLarge *failure
+		var tooLarge *engine.Fault
 		if errors.As(c.failure, &tooLarge) {
 			return nil, c.failure
 		}

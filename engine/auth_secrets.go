@@ -2,9 +2,10 @@ package engine
 
 import (
 	_ "embed"
-	"encoding/json"
 	"reflect"
 	"strings"
+
+	"github.com/kunalgoesbyken/gostman/jsonvalue"
 )
 
 //go:embed auth_secrets.json
@@ -39,12 +40,8 @@ var (
 )
 
 func loadAuthSlots(root reflect.Type, prefix string) []authSecretSlot {
-	var fields []authSecretField
-	if err := json.Unmarshal(authSecretsJSON, &fields); err != nil {
-		panic("engine: auth_secrets.json is invalid: " + err.Error())
-	}
 	var slots []authSecretSlot
-	for _, field := range fields {
+	for _, field := range jsonvalue.Embedded[[]authSecretField](authSecretsJSON) {
 		path, found := strings.CutPrefix(field.Path, prefix)
 		if !found {
 			continue

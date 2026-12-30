@@ -2,7 +2,6 @@ package redact
 
 import (
 	_ "embed"
-	"encoding/json"
 	"slices"
 	"strings"
 
@@ -25,15 +24,7 @@ type sensitiveNames struct {
 	Descriptors []string `json:"descriptors"`
 }
 
-var sensitiveWords = loadSensitiveWords()
-
-func loadSensitiveWords() sensitiveNames {
-	var names sensitiveNames
-	if err := json.Unmarshal(sensitiveWordsJSON, &names); err != nil {
-		panic("redact: sensitive_words.json is invalid: " + err.Error())
-	}
-	return names
-}
+var sensitiveWords = jsonvalue.Embedded[sensitiveNames](sensitiveWordsJSON)
 
 func IsSensitiveName(name string) bool {
 	lowered := strings.ToLower(name)
@@ -49,10 +40,7 @@ var credentialHeadersJSON []byte
 var credentialHeaders = loadCredentialHeaders()
 
 func loadCredentialHeaders() map[string]bool {
-	var names []string
-	if err := json.Unmarshal(credentialHeadersJSON, &names); err != nil {
-		panic("redact: credential_headers.json is invalid: " + err.Error())
-	}
+	names := jsonvalue.Embedded[[]string](credentialHeadersJSON)
 	headers := make(map[string]bool, len(names))
 	for _, name := range names {
 		headers[name] = true

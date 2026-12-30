@@ -7,12 +7,12 @@ import (
 	"io"
 	"regexp"
 	"slices"
-	"sort"
 	"strconv"
 	"strings"
 
 	"github.com/kunalgoesbyken/gostman/engine/dynamic"
 	"github.com/kunalgoesbyken/gostman/engine/fallback"
+	"github.com/kunalgoesbyken/gostman/jsonvalue"
 	"github.com/kunalgoesbyken/gostman/locales"
 )
 
@@ -440,11 +440,7 @@ func enabledPairs(rows []pairRow) []pair {
 }
 
 func pairsFromObject(object map[string]any) []pair {
-	keys := make([]string, 0, len(object))
-	for key := range object {
-		keys = append(keys, key)
-	}
-	sort.Strings(keys)
+	keys := jsonvalue.SortedKeys(object)
 
 	var pairs []pair
 	for _, key := range keys {

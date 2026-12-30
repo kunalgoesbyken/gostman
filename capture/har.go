@@ -8,75 +8,17 @@ import (
 	"time"
 
 	"github.com/kunalgoesbyken/gostman/engine"
+	"github.com/kunalgoesbyken/gostman/har"
 	"github.com/kunalgoesbyken/gostman/redact"
 )
 
 const (
-	harVersion     = "1.2"
-	harCreator     = "Gostman"
-	harHTTPVersion = "HTTP/1.1"
-	harNoSize      = -1
+	harCreator = "Gostman"
+	harNoSize  = -1
 
 	headerCookie    = "Cookie"
 	headerSetCookie = "Set-Cookie"
 )
-
-type harPair struct {
-	Name  string `json:"name"`
-	Value string `json:"value"`
-}
-
-type harPost struct {
-	MimeType string `json:"mimeType"`
-	Text     string `json:"text"`
-}
-
-type harRequest struct {
-	Method      string    `json:"method"`
-	URL         string    `json:"url"`
-	HTTPVersion string    `json:"httpVersion"`
-	Cookies     []harPair `json:"cookies"`
-	Headers     []harPair `json:"headers"`
-	QueryString []harPair `json:"queryString"`
-	PostData    *harPost  `json:"postData,omitempty"`
-	HeadersSize int       `json:"headersSize"`
-	BodySize    int64     `json:"bodySize"`
-}
-
-type harContent struct {
-	Size     int64  `json:"size"`
-	MimeType string `json:"mimeType"`
-	Text     string `json:"text"`
-	Encoding string `json:"encoding,omitempty"`
-}
-
-type harResponse struct {
-	Status      int        `json:"status"`
-	StatusText  string     `json:"statusText"`
-	HTTPVersion string     `json:"httpVersion"`
-	Cookies     []harPair  `json:"cookies"`
-	Headers     []harPair  `json:"headers"`
-	Content     harContent `json:"content"`
-	RedirectURL string     `json:"redirectURL"`
-	HeadersSize int        `json:"headersSize"`
-	BodySize    int64      `json:"bodySize"`
-}
-
-type harTimings struct {
-	Send    int64 `json:"send"`
-	Wait    int64 `json:"wait"`
-	Receive int64 `json:"receive"`
-}
-
-type harEntry struct {
-	StartedDateTime string      `json:"startedDateTime"`
-	Time            int64       `json:"time"`
-	Request         harRequest  `json:"request"`
-	Response        harResponse `json:"response"`
-	Cache           struct{}    `json:"cache"`
-	Timings         harTimings  `json:"timings"`
-	Comment         string      `json:"comment,omitempty"`
-}
 
 type harCreatorInfo struct {
 	Name    string `json:"name"`
@@ -86,23 +28,23 @@ type harCreatorInfo struct {
 type harLog struct {
 	Version string         `json:"version"`
 	Creator harCreatorInfo `json:"creator"`
-	Entries []harEntry     `json:"entries"`
+	Entries []har.Entry    `json:"entries"`
 }
 
-func harPairs(headers []engine.HeaderEntry) []harPair {
-	pairs := make([]harPair, 0, len(headers))
+func harPairs(headers []engine.HeaderEntry) []har.Pair {
+	pairs := make([]har.Pair, 0, len(headers))
 	for _, header := range headers {
 		value := header.Value
 		if isSecretHeader(header) {
 			value = redact.Masked
 		}
-		pairs = append(pairs, harPair{Name: header.Key, Value: value})
+		pairs = append(pairs, har.Pair{Name: header.Key, Value: value})
 	}
 	return pairs
 }
 
-func harQuery(address string) []harPair {
-	pairs := []harPair{}
+func harQuery(address string) []har.Pair {
+	pairs := []har.Pair{}
 	parsed, err := url.Parse(address)
 	if err != nil {
 		return pairs
@@ -112,13 +54,13 @@ func harQuery(address string) []harPair {
 			continue
 		}
 		name, value, _ := strings.Cut(field, valueDivider)
-		pairs = append(pairs, harPair{Name: unescaped(name), Value: unescaped(value)})
+		pairs = append(pairs, har.Pair{Name: unescaped(name), Value: unescaped(value)})
 	}
 	return pairs
 }
 
-func harCookies(headers []engine.HeaderEntry, name string, parse func(string) ([]*http.Cookie, error)) []harPair {
-	pairs := []harPair{}
+func harCookies(headers []engine.HeaderEntry, name string, parse func(string) ([]*http.Cookie, error)) []har.Pair {
+	pairs := []har.Pair{}
 	for _, header := range headers {
 		if !strings.EqualFold(header.Key, name) {
 			continue
@@ -128,7 +70,7 @@ func harCookies(headers []engine.HeaderEntry, name string, parse func(string) ([
 			continue
 		}
 		for _, cookie := range cookies {
-			pairs = append(pairs, harPair{Name: cookie.Name, Value: redact.Masked})
+			pairs = append(pairs, har.Pair{Name: cookie.Name, Value: redact.Masked})
 		}
 	}
 	return pairs
@@ -151,12 +93,12 @@ func harRedirect(headers []engine.HeaderEntry) string {
 	return ""
 }
 
-func (e Exchange) harRequest() harRequest {
+func (e Exchange) harRequest() har.Request {
 	address := redact.MaskURL(e.URL)
-	request := harRequest{
+	request := har.Request{
 		Method:      e.Method,
 		URL:         address,
-		HTTPVersion: harHTTPVersion,
+		HTTPVersion: har.HTTPVersion,
 		Cookies:     harCookies(e.Request.Headers, headerCookie, http.ParseCookie),
 		Headers:     harPairs(e.Request.Headers),
 		QueryString: harQuery(address),
@@ -164,20 +106,20 @@ func (e Exchange) harRequest() harRequest {
 		BodySize:    e.Request.Size,
 	}
 	if e.Request.Body != "" && e.Request.BodyEncoding != engine.EncodingBase64 {
-		request.PostData = &harPost{MimeType: e.Request.ContentType, Text: e.Request.Body}
+		request.PostData = &har.Post{MimeType: e.Request.ContentType, Text: e.Request.Body}
 	}
 	return request
 }
 
-func (e Exchange) harResponse() harResponse {
-	content := harContent{Size: e.Response.Size, MimeType: e.Response.ContentType, Text: e.Response.Body}
+func (e Exchange) harResponse() har.Response {
+	content := har.Content{Size: e.Response.Size, MimeType: e.Response.ContentType, Text: &e.Response.Body}
 	if e.Response.BodyEncoding == engine.EncodingBase64 {
 		content.Encoding = engine.EncodingBase64
 	}
-	return harResponse{
+	return har.Response{
 		Status:      e.Status,
 		StatusText:  http.StatusText(e.Status),
-		HTTPVersion: harHTTPVersion,
+		HTTPVersion: har.HTTPVersion,
 		Cookies:     harCookies(e.Response.Headers, headerSetCookie, parseSetCookie),
 		Headers:     harPairs(e.Response.Headers),
 		Content:     content,
@@ -187,13 +129,13 @@ func (e Exchange) harResponse() harResponse {
 	}
 }
 
-func (e Exchange) harEntry() harEntry {
-	entry := harEntry{
+func (e Exchange) harEntry() har.Entry {
+	entry := har.Entry{
 		StartedDateTime: e.Time.UTC().Format(time.RFC3339Nano),
 		Time:            e.DurationMs,
 		Request:         e.harRequest(),
 		Response:        e.harResponse(),
-		Timings:         harTimings{Wait: e.DurationMs},
+		Timings:         har.Timings{Wait: e.DurationMs},
 		Comment:         e.harComment(),
 	}
 	return entry
@@ -211,7 +153,7 @@ func (e Exchange) harComment() string {
 }
 
 func HAR(exchanges []Exchange, version string) ([]byte, error) {
-	entries := make([]harEntry, 0, len(exchanges))
+	entries := make([]har.Entry, 0, len(exchanges))
 	for _, exchange := range exchanges {
 		if exchange.URL == "" {
 			continue
@@ -219,7 +161,7 @@ func HAR(exchanges []Exchange, version string) ([]byte, error) {
 		entries = append(entries, exchange.harEntry())
 	}
 	return json.MarshalIndent(map[string]harLog{"log": {
-		Version: harVersion,
+		Version: har.Version,
 		Creator: harCreatorInfo{Name: harCreator, Version: version},
 		Entries: entries,
 	}}, "", "  ")

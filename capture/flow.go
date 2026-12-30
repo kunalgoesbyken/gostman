@@ -14,6 +14,7 @@ import (
 
 	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/mock"
+	"github.com/kunalgoesbyken/gostman/wait"
 )
 
 const (
@@ -26,7 +27,7 @@ func (s *Server) prepare(w http.ResponseWriter, r *http.Request, take *recording
 	if p.isEmpty() {
 		return true
 	}
-	if !mock.Pause(r.Context(), p.delay) {
+	if p.delay > 0 && !wait.For(r.Context(), p.delay) {
 		return false
 	}
 	if p.fault.Percent > 0 {

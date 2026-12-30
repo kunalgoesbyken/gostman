@@ -8,12 +8,12 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"sort"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/kunalgoesbyken/gostman/engine"
+	"github.com/kunalgoesbyken/gostman/jsonvalue"
 	codepb "google.golang.org/genproto/googleapis/rpc/code"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -41,7 +41,7 @@ func Invoke(ctx context.Context, call Call, policy engine.Policy) engine.Respons
 func invoke(ctx context.Context, call Call, policy engine.Policy) engine.Response {
 	expansion, err := newExpansion(call.Target)
 	if err != nil {
-		return classify(ctx, err).response()
+		return classify(ctx, err).Response()
 	}
 	response := invokeWith(ctx, call, expansion, policy)
 	response.Unresolved = expansion.Missing()
@@ -54,16 +54,16 @@ func invokeWith(ctx context.Context, call Call, expansion *engine.Expansion, pol
 
 	session, err := openWith(call.Target, expansion, policy)
 	if err != nil {
-		return classify(ctx, err).response()
+		return classify(ctx, err).Response()
 	}
 	defer session.close()
 
 	result, err := session.call(ctx, call, policy.ResponseLimit())
 	if err != nil {
-		return session.decided(classify(ctx, err).response())
+		return session.decided(classify(ctx, err).Response())
 	}
 	if result.interrupted(ctx) {
-		return session.decided(classify(ctx, ctx.Err()).response())
+		return session.decided(classify(ctx, ctx.Err()).Response())
 	}
 	return session.decided(result.response(session.address.address))
 }
@@ -264,14 +264,8 @@ func (e *exchange) headers() []engine.HeaderEntry {
 }
 
 func flatten(pairs metadata.MD) []engine.HeaderEntry {
-	keys := make([]string, 0, len(pairs))
-	for key := range pairs {
-		keys = append(keys, key)
-	}
-	sort.Strings(keys)
-
 	var entries []engine.HeaderEntry
-	for _, key := range keys {
+	for _, key := range jsonvalue.SortedKeys(pairs) {
 		for _, value := range pairs[key] {
 			if strings.HasSuffix(key, binaryKeySuffix) {
 				value = base64.StdEncoding.EncodeToString([]byte(value))

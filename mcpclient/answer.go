@@ -6,11 +6,11 @@ import (
 	"fmt"
 	"mime"
 	"net/http"
-	"sort"
 	"strings"
 	"time"
 
 	"github.com/kunalgoesbyken/gostman/engine"
+	"github.com/kunalgoesbyken/gostman/jsonvalue"
 	"github.com/kunalgoesbyken/gostman/mcp"
 )
 
@@ -112,14 +112,8 @@ func mediaType(header http.Header) string {
 }
 
 func flatten(header http.Header) []engine.HeaderEntry {
-	names := make([]string, 0, len(header))
-	for name := range header {
-		names = append(names, name)
-	}
-	sort.Strings(names)
-
 	entries := []engine.HeaderEntry{}
-	for _, name := range names {
+	for _, name := range jsonvalue.SortedKeys(header) {
 		for _, value := range header[name] {
 			entries = append(entries, engine.HeaderEntry{Key: name, Value: value})
 		}

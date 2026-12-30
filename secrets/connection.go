@@ -3,8 +3,9 @@ package secrets
 import (
 	"crypto/sha256"
 	"encoding/hex"
-	"sort"
 	"strings"
+
+	"github.com/kunalgoesbyken/gostman/jsonvalue"
 )
 
 type Connection struct {
@@ -18,16 +19,11 @@ func (c Connection) value(name string) string {
 }
 
 func (c Connection) fingerprint() string {
-	names := make([]string, 0, len(c.Values))
-	for name := range c.Values {
-		names = append(names, name)
-	}
-	sort.Strings(names)
 	digest := sha256.New()
 	for _, part := range []string{c.Alias, c.Kind} {
 		digest.Write([]byte(part + "\x00"))
 	}
-	for _, name := range names {
+	for _, name := range jsonvalue.SortedKeys(c.Values) {
 		digest.Write([]byte(name + "\x00" + c.Values[name] + "\x00"))
 	}
 	return hex.EncodeToString(digest.Sum(nil))
