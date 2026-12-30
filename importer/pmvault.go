@@ -1,9 +1,9 @@
 package importer
 
 import (
-	"slices"
 	"strings"
 
+	"github.com/kunalgoesbyken/gostman/jsonvalue"
 	"github.com/kunalgoesbyken/gostman/locales"
 )
 
@@ -15,12 +15,7 @@ const (
 func vaultReferences(data any) []string {
 	found := map[string]bool{}
 	collectVaultReferences(data, found)
-	names := make([]string, 0, len(found))
-	for name := range found {
-		names = append(names, name)
-	}
-	slices.Sort(names)
-	return names
+	return jsonvalue.SortedKeys(found)
 }
 
 func collectVaultReferences(value any, found map[string]bool) {

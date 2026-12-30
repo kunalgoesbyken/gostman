@@ -1,6 +1,7 @@
 package importer
 
 import (
+	"maps"
 	"sort"
 	"strings"
 
@@ -180,9 +181,7 @@ func v3Parts(content any) []any {
 	var parts []any
 	for _, entry := range objects(content) {
 		part := map[string]any{}
-		for key, value := range entry {
-			part[key] = value
-		}
+		maps.Copy(part, entry)
 		if sources := list(entry["src"]); sources != nil {
 			part["src"] = ""
 			if len(sources) > 0 {
@@ -208,9 +207,7 @@ func (c *collector) v3Responses(docs []document) []any {
 
 func withName(example map[string]any, name string) map[string]any {
 	named := make(map[string]any, len(example)+1)
-	for key, value := range example {
-		named[key] = value
-	}
+	maps.Copy(named, example)
 	named["name"] = name
 	return named
 }

@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"maps"
 	"slices"
 	"sort"
 	"strings"
@@ -13,6 +12,7 @@ import (
 	"github.com/dop251/goja/ast"
 	"github.com/dop251/goja/parser"
 	"github.com/dop251/goja/token"
+	"github.com/kunalgoesbyken/gostman/jsonvalue"
 	"github.com/kunalgoesbyken/gostman/locales"
 )
 
@@ -375,12 +375,7 @@ func (t *translator) inAsync() bool {
 }
 
 func (t *translator) aliased(name string) bool {
-	for _, alias := range t.aliases {
-		if alias == name {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(t.aliases, name)
 }
 
 func (t *translator) renderIdentifier(identifier *ast.Identifier) string {
@@ -642,16 +637,11 @@ func visit(node ast.Node, run func(ast.Node), depth int) {
 }
 
 func (t *translator) withRequires(text string) string {
-	var names []string
-	for name := range t.needs {
-		names = append(names, name)
-	}
-	sort.Strings(names)
 	var header strings.Builder
-	for _, name := range slices.Sorted(maps.Keys(t.scratch)) {
+	for _, name := range jsonvalue.SortedKeys(t.scratch) {
 		header.WriteString(fmt.Sprintf("let %s = %s;\n", name, t.dialect.scratch[name]))
 	}
-	for _, name := range names {
+	for _, name := range jsonvalue.SortedKeys(t.needs) {
 		header.WriteString(fmt.Sprintf("const %s = require(%q);\n", name, t.dialect.implicit[name]))
 	}
 	return header.String() + text

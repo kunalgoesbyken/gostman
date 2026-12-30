@@ -2,6 +2,7 @@ package importer
 
 import (
 	"net/url"
+	"slices"
 	"strings"
 
 	"github.com/kunalgoesbyken/gostman/engine"
@@ -63,12 +64,7 @@ func (c *collector) noteSkipped(count int, code locales.Code) {
 
 func isStaticAsset(content map[string]any) bool {
 	mime := strings.ToLower(text(content["mimeType"]))
-	for _, prefix := range staticMimePrefixes {
-		if strings.HasPrefix(mime, prefix) {
-			return true
-		}
-	}
-	return false
+	return slices.ContainsFunc(staticMimePrefixes, func(prefix string) bool { return strings.HasPrefix(mime, prefix) })
 }
 
 func entryIdentity(source map[string]any) string {

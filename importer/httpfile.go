@@ -221,18 +221,6 @@ func requestLine(line string) (string, string) {
 	return defaultMethod, line
 }
 
-func isMethodToken(token string) bool {
-	if token == "" || len(token) > limits.MaxMethodLength {
-		return false
-	}
-	for _, r := range token {
-		if r < 'A' || r > 'Z' {
-			return false
-		}
-	}
-	return true
-}
-
 func continuesAddress(line string) bool {
 	trimmed := strings.TrimSpace(line)
 	indented := trimmed != "" && trimmed != line && strings.HasPrefix(trimmed, "/")

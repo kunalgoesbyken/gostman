@@ -31,13 +31,8 @@ func hurlText(source string) string {
 
 func (c *collector) readHurl(docs []document) {
 	folders := map[string]string{}
-	for _, doc := range docs {
-		clean, ok := safeRelativePath(doc.file.Name)
-		if !ok {
-			c.skip(locales.ImporterUnsafePath, locales.Params{"path": doc.file.Name})
-			continue
-		}
-		stem := strings.TrimSuffix(clean, path.Ext(clean))
+	for _, doc := range c.safeDocuments(docs) {
+		stem := strings.TrimSuffix(doc.file.Name, path.Ext(doc.file.Name))
 		c.read(path.Base(stem), FormatHurl, func() {
 			folderID, ok := c.httpFolder(stem, folders)
 			if !ok {

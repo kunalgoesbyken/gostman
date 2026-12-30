@@ -88,18 +88,7 @@ func (c *collector) ownCollectionVariables(folderID string, values map[string]st
 }
 
 func (c *collector) addCollectionVariables(folderID string, variables []envVariable) {
-	values := map[string]string{}
-	marks := map[string]variableFlags{}
-	for _, variable := range variables {
-		if variable.name == "" {
-			continue
-		}
-		values[variable.name] = variable.value
-		flags := variable.flags()
-		if flags != (variableFlags{}) {
-			marks[variable.name] = flags
-		}
-	}
+	values, marks := variableTables(variables)
 	for index := range c.Folders {
 		if c.Folders[index].Id == folderID {
 			c.Folders[index].CollectionVariables = objectJSON(values)

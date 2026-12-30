@@ -23,18 +23,16 @@ var streamMethods = map[string]bool{"WEBSOCKET": true, "GRPC": true}
 
 func (c *collector) readHTTP(docs []document) {
 	folders := map[string]string{}
-	var environments []document
+	var sources, environments []document
 	for _, doc := range docs {
 		if doc.kind == kindHTTPEnvironment {
 			environments = append(environments, doc)
-			continue
+		} else {
+			sources = append(sources, doc)
 		}
-		clean, ok := safeRelativePath(doc.file.Name)
-		if !ok {
-			c.skip(locales.ImporterUnsafePath, locales.Params{"path": doc.file.Name})
-			continue
-		}
-		stem := strings.TrimSuffix(clean, path.Ext(clean))
+	}
+	for _, doc := range c.safeDocuments(sources) {
+		stem := strings.TrimSuffix(doc.file.Name, path.Ext(doc.file.Name))
 		c.read(path.Base(stem), FormatHTTP, func() { c.importHTTPFile(parseHTTPFile(doc.file.Text), stem, folders) })
 	}
 	if len(environments) > 0 {

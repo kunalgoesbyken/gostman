@@ -857,12 +857,7 @@ func optionName(option any) string {
 }
 
 func (r resolver) compareProperties(before, after schemaView, way direction, where string, report reporter, depth int) {
-	names := make([]string, 0, len(before.properties))
-	for name := range before.properties {
-		names = append(names, name)
-	}
-	sort.Strings(names)
-	for _, name := range names {
+	for _, name := range jsonvalue.SortedKeys(before.properties) {
 		place := where + "." + name
 		next, kept := after.properties[name]
 		switch {

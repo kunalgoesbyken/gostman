@@ -3,12 +3,12 @@ package datafile
 import (
 	"archive/zip"
 	"bytes"
-	"encoding/json"
 	"encoding/xml"
 	"errors"
 	"fmt"
 	"io"
 	"path"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -171,41 +171,12 @@ func sheetRows(sheet sheetXML, shared sharedStringsXML) ([]Row, error) {
 	if len(table) == 0 {
 		return nil, nil
 	}
-	header := table[0]
-	for index, name := range header {
-		header[index] = strings.TrimSpace(name)
-	}
-	lines := filledLines(table[1:])
+	header := trimmed(table[0])
+	lines := slices.DeleteFunc(table[1:], blankLine)
 	if namedColumns(header)*len(lines) > maxSpreadsheetCells {
 		return nil, errTooManyCells
 	}
-	var rows []Row
-	for _, line := range lines {
-		row := Row{}
-		for index, name := range header {
-			if name == "" {
-				continue
-			}
-			value := ""
-			if index < len(line) {
-				value = line[index]
-			}
-			encoded, _ := json.Marshal(value)
-			row[name] = encoded
-		}
-		rows = append(rows, row)
-	}
-	return rows, nil
-}
-
-func filledLines(table [][]string) [][]string {
-	var lines [][]string
-	for _, line := range table {
-		if !blankLine(line) {
-			lines = append(lines, line)
-		}
-	}
-	return lines
+	return tableRows(header, lines), nil
 }
 
 func namedColumns(header []string) int {
@@ -219,12 +190,7 @@ func namedColumns(header []string) int {
 }
 
 func blankLine(line []string) bool {
-	for _, value := range line {
-		if strings.TrimSpace(value) != "" {
-			return false
-		}
-	}
-	return true
+	return !slices.ContainsFunc(line, func(value string) bool { return strings.TrimSpace(value) != "" })
 }
 
 func cellText(cell cellXML, shared sharedStringsXML) string {

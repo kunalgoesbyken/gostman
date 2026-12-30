@@ -285,7 +285,7 @@ func (c *comparison) parameters(spec *openapi.Resolver, item, operation map[stri
 }
 
 func (c *comparison) compareParameters(before, after map[string]map[string]any) {
-	for _, key := range sortedParameterKeys(before) {
+	for _, key := range jsonvalue.SortedKeys(before) {
 		now, kept := after[key]
 		if !kept {
 			c.add(NonBreaking, parameterPlace(key), locales.New(locales.LintDiffParameterRemoved, nil))
@@ -300,7 +300,7 @@ func (c *comparison) compareParameters(before, after map[string]map[string]any) 
 		}
 		c.schemas(parameterSchema(was), parameterSchema(now), asRequest, parameterPlace(key), c.add)
 	}
-	for _, key := range sortedParameterKeys(after) {
+	for _, key := range jsonvalue.SortedKeys(after) {
 		if _, existed := before[key]; existed {
 			continue
 		}
@@ -317,15 +317,6 @@ func parameterSchema(parameter map[string]any) any {
 		return parameter["schema"]
 	}
 	return map[string]any{"type": parameter["type"], "enum": parameter["enum"], "format": parameter["format"]}
-}
-
-func sortedParameterKeys(values map[string]map[string]any) []string {
-	keys := make([]string, 0, len(values))
-	for key := range values {
-		keys = append(keys, key)
-	}
-	sort.Strings(keys)
-	return keys
 }
 
 func (c *comparison) bodyOf(spec *openapi.Resolver, operation map[string]any) (map[string]any, bool, bool) {

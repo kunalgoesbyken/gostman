@@ -19,6 +19,7 @@ const (
 	maxExamples     = 6
 	maxExampleBytes = 64 << 10
 	maxNameLength   = 200
+	maxLabelLength  = 80
 )
 
 var preferredContentTypes = []string{
@@ -245,10 +246,7 @@ func requestName(o *Operation) string {
 	if name == "" {
 		name = o.Method + " " + o.Path
 	}
-	if runes := []rune(name); len(runes) > maxNameLength {
-		name = string(runes[:maxNameLength])
-	}
-	return name
+	return clip(name, maxNameLength)
 }
 
 func firstLine(text string) string {
@@ -600,10 +598,7 @@ func statusOf(code string) (int, bool) {
 }
 
 func (d *Document) exampleFor(o *Operation, response map[string]any, doc *docCtx, status int, code string) []Example {
-	label := strings.TrimSpace(code + " " + firstLine(jsonvalue.AsString(response["description"])))
-	if runes := []rune(label); len(runes) > 80 {
-		label = string(runes[:80])
-	}
+	label := clip(strings.TrimSpace(code+" "+firstLine(jsonvalue.AsString(response["description"]))), maxLabelLength)
 	if d.v2 {
 		return d.exampleFor2(o, response, doc, status, label)
 	}

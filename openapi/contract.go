@@ -156,7 +156,7 @@ func (b *bundler) schema(n node, depth int) any {
 		b.cut = true
 		return map[string]any{}
 	}
-	if ref, isRef := refOf(m); isRef && (n.d != b.l.main || !strings.HasPrefix(ref, "#")) {
+	if ref, isRef := RefOf(m); isRef && (n.d != b.l.main || !strings.HasPrefix(ref, "#")) {
 		target, _ := b.l.deref(n)
 		return b.schema(target, depth+1)
 	}

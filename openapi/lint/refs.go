@@ -7,9 +7,8 @@ import (
 	"strings"
 
 	"github.com/kunalgoesbyken/gostman/jsonvalue"
+	"github.com/kunalgoesbyken/gostman/openapi"
 )
-
-const maxRefHops = 32
 
 var errExternalRef = errors.New("external reference")
 
@@ -21,11 +20,6 @@ type refTarget struct {
 type refUse struct {
 	Pointer string
 	Ref     string
-}
-
-func refOf(v any) (string, bool) {
-	ref, ok := jsonvalue.AsMap(v)["$ref"].(string)
-	return ref, ok && ref != ""
 }
 
 func lookupLocal(root map[string]any, ref string) (any, error) {
@@ -42,7 +36,7 @@ func lookupLocal(root map[string]any, ref string) (any, error) {
 
 func followRef(root map[string]any, ref string) (any, error) {
 	seen := map[string]bool{}
-	for hop := 0; hop < maxRefHops; hop++ {
+	for hop := 0; hop < openapi.MaxRefHops; hop++ {
 		if seen[ref] {
 			return nil, fmt.Errorf("%s leads back to itself without reaching a definition", ref)
 		}
@@ -51,13 +45,13 @@ func followRef(root map[string]any, ref string) (any, error) {
 		if err != nil {
 			return nil, err
 		}
-		next, isRef := refOf(target)
+		next, isRef := openapi.RefOf(target)
 		if !isRef {
 			return target, nil
 		}
 		ref = next
 	}
-	return nil, fmt.Errorf("%s is part of a chain of more than %d $ref values", ref, maxRefHops)
+	return nil, fmt.Errorf("%s is part of a chain of more than %d $ref values", ref, openapi.MaxRefHops)
 }
 
 func (s *Spec) follow(ref string) (any, error) {
@@ -70,7 +64,7 @@ func (s *Spec) follow(ref string) (any, error) {
 }
 
 func (s *Spec) resolve(v any) map[string]any {
-	ref, isRef := refOf(v)
+	ref, isRef := openapi.RefOf(v)
 	if !isRef {
 		return jsonvalue.AsMap(v)
 	}

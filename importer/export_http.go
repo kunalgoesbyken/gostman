@@ -4,6 +4,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
@@ -78,12 +79,8 @@ func variableValues(source string) map[string]string {
 
 func mergedValues(outer, inner map[string]string) map[string]string {
 	merged := make(map[string]string, len(outer)+len(inner))
-	for key, value := range outer {
-		merged[key] = value
-	}
-	for key, value := range inner {
-		merged[key] = value
-	}
+	maps.Copy(merged, outer)
+	maps.Copy(merged, inner)
 	return merged
 }
 
@@ -272,12 +269,7 @@ func physicalLines(text string) []string {
 }
 
 func readsAsInstructions(text string) bool {
-	for _, line := range physicalLines(text) {
-		if isInstructionLine(strings.TrimLeftFunc(line, unicode.IsSpace)) {
-			return true
-		}
-	}
-	return false
+	return slices.ContainsFunc(physicalLines(text), func(line string) bool { return isInstructionLine(strings.TrimLeftFunc(line, unicode.IsSpace)) })
 }
 
 func isInstructionLine(line string) bool {

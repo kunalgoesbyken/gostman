@@ -62,7 +62,7 @@ func (l *loader) warningList() []string {
 
 func (l *loader) root(v any) node { return node{v: v, d: l.main} }
 
-func refOf(v any) (string, bool) {
+func RefOf(v any) (string, bool) {
 	m, ok := v.(map[string]any)
 	if !ok {
 		return "", false
@@ -77,8 +77,8 @@ func (l *loader) deref(n node) (node, string) {
 
 func (l *loader) chase(n node, referring func(map[string]any)) (node, string) {
 	name := ""
-	for hop := 0; hop < maxRefHops; hop++ {
-		ref, ok := refOf(n.v)
+	for hop := 0; hop < MaxRefHops; hop++ {
+		ref, ok := RefOf(n.v)
 		if !ok {
 			return n, name
 		}

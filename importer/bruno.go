@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/kunalgoesbyken/gostman/engine"
+	"github.com/kunalgoesbyken/gostman/jsonvalue"
 	"github.com/kunalgoesbyken/gostman/locales"
 )
 
@@ -634,12 +635,7 @@ func brunoEnvironment(file brunoFile) environmentDraft {
 		name, disabled := strings.CutPrefix(secret, disabledMark)
 		draft.variables = append(draft.variables, envVariable{name: name, enabled: !disabled, secret: true})
 	}
-	blocks := make([]string, 0, len(file.bru.blocks))
-	for block := range file.bru.blocks {
-		blocks = append(blocks, block)
-	}
-	sort.Strings(blocks)
-	for _, block := range blocks {
+	for _, block := range jsonvalue.SortedKeys(file.bru.blocks) {
 		if provider, found := strings.CutPrefix(block, externalSecretsPrefix); found {
 			for _, entry := range file.bru.entries(block) {
 				draft.variables = append(draft.variables, envVariable{name: entry.Key, enabled: entry.Enabled, ref: &secretRef{Provider: provider, Path: entry.Value}})

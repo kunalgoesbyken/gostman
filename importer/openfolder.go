@@ -1,6 +1,7 @@
 package importer
 
 import (
+	"maps"
 	"path"
 	"strings"
 
@@ -89,9 +90,7 @@ func (set *openSet) assign(doc document) {
 
 func (set *openSet) bundle() map[string]any {
 	bundle := map[string]any{}
-	for key, value := range set.data {
-		bundle[key] = value
-	}
+	maps.Copy(bundle, set.data)
 	bundle["items"] = []any{}
 	folders := map[string]map[string]any{".": bundle}
 	var folder func(dir string) map[string]any

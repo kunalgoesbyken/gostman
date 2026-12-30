@@ -25,7 +25,7 @@ const (
 	maxRedirects    = 5
 	AcceptDocument  = "application/json, application/yaml, text/yaml, text/plain, */*;q=0.5"
 
-	maxRefHops       = 32
+	MaxRefHops       = 32
 	maxWarningsShown = 20
 )
 
