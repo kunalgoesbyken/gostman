@@ -2,7 +2,7 @@ package workspace
 
 import (
 	"github.com/kunalgoesbyken/gostman/engine"
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v3"
 )
 
 var settingsKeys = []string{"description", "headers", "auth", "preScript", "postScript", "assertions", "scriptTimeoutMs", "notes", "grpcImportRoots", "grpcUploadedProtos", "grpcUploadedAt", "conditions", "proxy"}

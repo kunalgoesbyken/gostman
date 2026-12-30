@@ -271,6 +271,8 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - Hashing in scripts is much faster in `gostman run`, flows and MCP: SHA-512 about 8 times, MD5 3 times and SHA-1 2 times, so signing a large body no longer runs into the script time limit.
 - JSONPath in checks, Extract rules and the response filter: several quoted names (`$['a','b']`), a name with a comma (`$['a,b']`), a reversed slice (`$[::-1]`) and a lone `@` in a filter now return their matches.
 - A JSONPath filter can no longer change built-in objects in the script engine (a security fix in jsonpath-plus).
+- A variable, header or mock setting named `<<` is now saved in quotes, so it loads again and no longer makes a flow fail to save or a mock config fail to load.
+- Text that starts with a blank line, in a mock rule, a flow or an extra field you wrote in a file, no longer loses that blank line when Gostman saves the file.
 
 ### Changed
 
