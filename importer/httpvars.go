@@ -8,12 +8,13 @@ import (
 
 	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/locales"
+	"github.com/kunalgoesbyken/gostman/workspace"
 )
 
 const (
 	systemMark         = "$"
 	encodedMark        = "%"
-	processPrefix      = "process.env."
+	processExample     = "{{" + workspace.ProcessEnvironmentPrefix + "NAME}}"
 	randomRange        = "$randomInt(%d,%d)"
 	randomIntegerCall  = "$random.integer("
 	jetbrainsEnvPrefix = "$env."
@@ -40,26 +41,6 @@ type responseLink struct {
 	request   string
 	rule      extractor
 	supported bool
-}
-
-func mapPlaceholders(text string, transform func(string) string) string {
-	var out strings.Builder
-	for {
-		start := strings.Index(text, variableOpen)
-		if start < 0 {
-			break
-		}
-		end := strings.Index(text[start+len(variableOpen):], variableClose)
-		if end < 0 {
-			break
-		}
-		end += start + len(variableOpen)
-		out.WriteString(text[:start])
-		out.WriteString(transform(strings.TrimSpace(text[start+len(variableOpen) : end])))
-		text = text[end+len(variableClose):]
-	}
-	out.WriteString(text)
-	return out.String()
 }
 
 func (c *collector) httpPlaceholders(text, label string, prompts map[string]bool) string {
@@ -91,7 +72,7 @@ func (c *collector) systemVariable(inner, label string) (string, bool) {
 	}
 	if name, ok := environmentReference(fields); ok {
 		c.flagUnique(locales.ImporterHttpProcessEnv, label)
-		return processPrefix + name, true
+		return workspace.ProcessEnvironmentPrefix + name, true
 	}
 	return inner, false
 }

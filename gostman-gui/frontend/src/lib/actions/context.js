@@ -37,5 +37,16 @@ export function createActionContext(backend, appStore) {
     if (tab?.pendingId) cancelExecution(backend, tab.pendingId)
   }
 
-  return { backend, appStore, store, activeTab, tabById, activeVariables, activeEnvironmentId, attempt, promptForName, cancelTab }
+  const starters = []
+
+  const onStart = (starter) => {
+    starters.push(starter)
+  }
+
+  const start = () => {
+    const stops = starters.map((starter) => starter())
+    return () => Promise.allSettled(stops.reverse().map((stop) => new Promise((resolve) => resolve(stop?.()))))
+  }
+
+  return { backend, appStore, store, activeTab, tabById, activeVariables, activeEnvironmentId, attempt, promptForName, cancelTab, onStart, start }
 }

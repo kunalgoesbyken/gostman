@@ -1,6 +1,7 @@
 package sandbox
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"time"
@@ -13,7 +14,7 @@ func Render(function string, result any, arguments ...any) error {
 	if err != nil {
 		return err
 	}
-	encoded, err := renderer.invoke(function, renderLimit, arguments)
+	encoded, err := renderer.invoke(context.Background(), function, renderLimit, arguments)
 	if errors.Is(err, errExpired) {
 		return fmt.Errorf("the operation took more than %s and was stopped", renderLimit)
 	}

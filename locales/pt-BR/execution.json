@@ -8,6 +8,6 @@
     "preRequest": "Script de pré-requisição",
     "postResponse": "Script pós-resposta",
     "scopeLabel": "{{stage}} ({{name}})",
-    "restricted": "Esta pasta ainda não é confiável, então seus scripts, configurações de OAuth 2.0, comandos MCP locais e leituras de arquivos estão desativados. Abra o menu da pasta no cabeçalho e escolha Confiar nesta pasta."
+    "restricted": "Esta pasta ainda não é confiável, então seus scripts, configurações de OAuth 2.0, comandos MCP locais e leituras de arquivos estão desativados. Abra o menu do espaço de trabalho no cabeçalho e escolha Confiar nesta pasta."
   }
 }

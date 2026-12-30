@@ -7,6 +7,7 @@ import { Dialog, DialogBody } from "../ui/dialog"
 import { ToolDialogHeader } from "./ToolDialogHeader"
 import { FeatureEmpty } from "../features/FeatureEmpty"
 import { Input } from "../ui/input"
+import { NumberField } from "../ui/numberField"
 import { Notice, SectionLabel } from "../ui/panel"
 import { MethodTag } from "../request/MethodTag"
 import { formatBytes } from "../../lib/byteSize"
@@ -15,8 +16,8 @@ import { LATENCY_ACCURACY_PERCENT, LOAD_LIMITS } from "../../lib/run/loadTestLim
 import { LOAD_TEST_TEXT } from "../../lib/run/loadTestText"
 import { useLoadTestStore } from "../../lib/run/loadTestSession"
 import { statusVariant } from "../../lib/response/response"
+import { SECOND_MS } from "../../lib/time"
 
-const MS_PER_SECOND = 1000
 const FRACTION_DIGITS = 1
 const TOTAL_PERCENT = 100
 const HISTOGRAM_HEIGHT_REM = 7
@@ -34,20 +35,11 @@ const fixed = (number) => formatNumber(number, { minimumFractionDigits: FRACTION
 const percentileRows = (latency) => Object.entries(LOAD_TEST_TEXT.percentiles)
   .map(([key, name]) => ({ name, value: fixed(latency[key]) }))
 
-function NumberField({ label, hint, value, max, disabled, onChange }) {
+function LoadNumberField({ label, hint, value, max, disabled, onCommit }) {
   return (
     <label className="flex min-w-0 flex-1 flex-col gap-1">
       <SectionLabel>{label}</SectionLabel>
-      <Input
-        type="number"
-        min={0}
-        max={max}
-        value={value || ""}
-        placeholder={hint}
-        disabled={disabled}
-        onChange={(event) => onChange(event.target.value)}
-        className="font-mono"
-      />
+      <NumberField max={max} value={value} placeholder={hint} disabled={disabled} onCommit={onCommit} />
     </label>
   )
 }
@@ -57,9 +49,9 @@ function Controls({ load, actions }) {
   const staged = stages.trim() !== ""
   return (
     <div className="flex flex-wrap items-end gap-3">
-      <NumberField label={LOAD_TEST_TEXT.concurrency} max={LOAD_LIMITS.concurrency} value={concurrency} disabled={isRunning || staged} onChange={actions.setConcurrency} />
-      <NumberField label={LOAD_TEST_TEXT.duration} max={LOAD_LIMITS.durationSeconds} value={durationSeconds} disabled={isRunning || staged} onChange={actions.setDuration} />
-      <NumberField label={LOAD_TEST_TEXT.rateLimit} hint={LOAD_TEST_TEXT.rateLimitHint} value={rateLimit} disabled={isRunning} onChange={actions.setRateLimit} />
+      <LoadNumberField label={LOAD_TEST_TEXT.concurrency} max={LOAD_LIMITS.concurrency} value={concurrency} disabled={isRunning || staged} onCommit={actions.setConcurrency} />
+      <LoadNumberField label={LOAD_TEST_TEXT.duration} max={LOAD_LIMITS.durationSeconds} value={durationSeconds} disabled={isRunning || staged} onCommit={actions.setDuration} />
+      <LoadNumberField label={LOAD_TEST_TEXT.rateLimit} hint={LOAD_TEST_TEXT.rateLimitHint} value={rateLimit} disabled={isRunning} onCommit={actions.setRateLimit} />
       {isRunning ? (
         <Button variant="destructive" onClick={actions.stop}>
           <Square />
@@ -136,7 +128,7 @@ function Progress({ progress }) {
   const text = LOAD_TEST_TEXT.progress
   return (
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-6" role="status">
-      <Figure label={text.elapsed} value={LOAD_TEST_TEXT.seconds(fixed(progress.elapsedMs / MS_PER_SECOND))} />
+      <Figure label={text.elapsed} value={LOAD_TEST_TEXT.seconds(fixed(progress.elapsedMs / SECOND_MS))} />
       <Figure label={text.requests} value={formatNumber(progress.total)} />
       <Figure label={text.rate} value={formatNumber(Math.round(progress.requestsPerSecond))} />
       <Figure label={text.p95} value={LOAD_TEST_TEXT.milliseconds(fixed(progress.p95Ms))} />

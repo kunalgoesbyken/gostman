@@ -1,9 +1,11 @@
 import { create } from 'zustand'
+import KEPT_DEFAULTS from '../../../../../responses/defaults.json'
+import ENGINE_DEFAULTS from '../../../../../engine/defaults.json'
 import { ACCENT_PROPERTIES, CUSTOM_ACCENT, accentProperties } from './accent.js'
 import { sanitizeOverrides } from '../shell/chords.js'
 import { isHexColor } from './color.js'
 import { INTERFACE_BASIC, INTERFACE_FULL, INTERFACE_MODES } from './interfaceModes.js'
-import { isPlainObject, parseJSON } from '../dataUtils.js'
+import { isPlainObject, omit, parseJSON } from '../dataUtils.js'
 import { FONT_SLOTS, applyFont } from './fonts.js'
 import { LANGUAGE_VALUES, SYSTEM_LANGUAGE } from '../i18n/languages.js'
 import { AUTHOR_LIMIT } from '../request/notes.js'
@@ -17,16 +19,16 @@ import {
 } from './themes.js'
 import { reportWindowTheme } from './windowTheme.js'
 import { TOUR_FINISHED } from '../features/tour.js'
+import { PREFERENCES_KEY, SYSTEM_DARK_QUERY, THEMES } from './themeKeys.js'
 
-const STORAGE_KEY = 'gostman.preferences'
 const THEME_STYLE_ID = 'gostman-theme'
-const SCHEMA_VERSION = 1
+const SCHEMA_VERSION = 2
+const FIRST_HISTORY_DEFAULT = 50
 const SYSTEM_QUERIES = {
-  systemIsDark: '(prefers-color-scheme: dark)',
+  systemIsDark: SYSTEM_DARK_QUERY,
   systemWantsMoreContrast: '(prefers-contrast: more)',
 }
 
-export const THEMES = ['system', 'light', 'dark']
 export const CONTRASTS = ['system', 'standard', 'more']
 export const ACCENTS = ['cyan', 'blue', 'violet', 'pink', 'graphite']
 export const TEXT_SCALES = [90, 100, 110, 125]
@@ -41,8 +43,8 @@ export const EDITOR_KEYS = ['default', 'vim']
 export const EDITOR_KEYS_VIM = 'vim'
 export const EDITOR_FONT_SIZES = { min: 10, max: 24 }
 export const REQUEST_TIMEOUT_SECONDS = { min: 0, max: 3600 }
-export const BUILT_IN_TIMEOUT_SECONDS = 30
-export const HISTORY_ENTRIES = { min: 10, max: 1000 }
+export const BUILT_IN_TIMEOUT_SECONDS = ENGINE_DEFAULTS.timeoutSeconds
+export const HISTORY_ENTRIES = { min: 10, max: 10000 }
 export const HISTORY_CALLS = { min: 1, max: 10000 }
 export const KEPT_RESPONSES = { min: 1, max: 100 }
 export const KEPT_RESPONSE_MEGABYTES = { min: 1, max: 50 }
@@ -68,13 +70,14 @@ const DEFAULT_PREFERENCES = {
   editorKeys: 'default',
   requestTimeoutSeconds: 0,
   noRequestTimeout: false,
-  historyEntries: 50,
+  historyEntries: KEPT_DEFAULTS.historyEntries,
   historyCalls: 500,
   historyView: HISTORY_VIEW_JOURNAL,
   keepResponses: true,
-  keptResponses: 10,
-  keptResponseMegabytes: 2,
+  keptResponses: KEPT_DEFAULTS.perRequest,
+  keptResponseMegabytes: KEPT_DEFAULTS.bodyMegabytes,
   confirmCloseTab: true,
+  autoSave: false,
   showInheritedVariables: false,
   language: SYSTEM_LANGUAGE,
   authorName: '',
@@ -115,6 +118,7 @@ const VALIDATORS = {
   keptResponses: integerWithin(KEPT_RESPONSES),
   keptResponseMegabytes: integerWithin(KEPT_RESPONSE_MEGABYTES),
   confirmCloseTab: isFlag,
+  autoSave: isFlag,
   showInheritedVariables: isFlag,
   language: oneOf(LANGUAGE_VALUES),
   authorName: isAuthorName,
@@ -162,12 +166,17 @@ const resolveContrast = (contrast, systemWantsMoreContrast) => {
   return contrast
 }
 
-const readPreferences = () => parseJSON(readStored(STORAGE_KEY) ?? '', null)
+const readPreferences = () => parseJSON(readStored(PREFERENCES_KEY) ?? '', null)
 
-const writePreferences = (preferences) => writeStored(STORAGE_KEY, JSON.stringify({ version: SCHEMA_VERSION, ...preferences }))
+function withCurrentDefaults(stored) {
+  if (!isPlainObject(stored) || stored.version === SCHEMA_VERSION || stored.historyEntries !== FIRST_HISTORY_DEFAULT) return stored
+  return omit(stored, 'historyEntries')
+}
+
+const writePreferences = (preferences) => writeStored(PREFERENCES_KEY, JSON.stringify({ version: SCHEMA_VERSION, ...preferences }))
 
 export const usePreferencesStore = create((set) => ({
-  preferences: normalizePreferences(readPreferences()),
+  preferences: normalizePreferences(withCurrentDefaults(readPreferences())),
   systemIsDark: false,
   systemWantsMoreContrast: false,
   update: (patch) => set((state) => ({ preferences: normalizePreferences({ ...state.preferences, ...patch }) })),

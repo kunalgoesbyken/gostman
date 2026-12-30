@@ -6,7 +6,6 @@
     "newMonitor": "Monitor nou",
     "list": "Monitoare",
     "emptyTitle": "Încă nu există monitoare",
-    "emptyDescription": "Un monitor rulează un dosar sau un flux periodic și păstrează rezultatele.",
     "emptyAction": "Creare monitor",
     "desktopNote": "Monitoarele rulează cât timp Gostman este deschis. Rezultatele sunt păstrate pe acest computer.",
     "webNote": "Monitoarele rulează doar cât timp această filă a browserului este deschisă. Rezultatele sunt păstrate în acest browser.",

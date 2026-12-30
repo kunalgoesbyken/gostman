@@ -1,0 +1,130 @@
+[
+ {
+  "name": "plain",
+  "text": "{\"a\": 1}"
+ },
+ {
+  "name": "line comment",
+  "text": "{\n  // note\n  \"a\": 1\n}"
+ },
+ {
+  "name": "block comment",
+  "text": "{\"a\": /* x */ 1}"
+ },
+ {
+  "name": "trailing comma object",
+  "text": "{\"a\": 1,}"
+ },
+ {
+  "name": "trailing comma array",
+  "text": "[1, 2, ]"
+ },
+ {
+  "name": "comment marker in string",
+  "text": "{\"a\": \"http://x/y\"}"
+ },
+ {
+  "name": "block marker in string",
+  "text": "{\"a\": \"/* not */\", /* gone */ \"b\": 2}"
+ },
+ {
+  "name": "crlf line comment after code",
+  "text": "{\"a\": 1 // t\r\n, \"b\": 2}"
+ },
+ {
+  "name": "cr only line comment after code",
+  "text": "{\"a\": 1 // t\r, \"b\": 2}"
+ },
+ {
+  "name": "cr only comment line",
+  "text": "{\r  // c\r  \"a\": 1 // t\r}\r"
+ },
+ {
+  "name": "cr only block comment line",
+  "text": "{\r  /* c */\r  \"a\": 1\r}\r"
+ },
+ {
+  "name": "unclosed block comment",
+  "text": "{\"a\": 1 /* never"
+ },
+ {
+  "name": "line comment at end",
+  "text": "{\"a\": 1} // end"
+ },
+ {
+  "name": "only comments",
+  "text": "// a\n// b\n"
+ },
+ {
+  "name": "only comment cr",
+  "text": "// a\r// b\r"
+ },
+ {
+  "name": "escaped quote then slashes",
+  "text": "{\"a\": \"q\\\" // still string\", \"b\": 1 // gone\n}"
+ },
+ {
+  "name": "comma in string before brace",
+  "text": "{\"a\": \",}\"}"
+ },
+ {
+  "name": "nested trailing commas",
+  "text": "{\"a\": [1, {\"b\": 2,},], }"
+ },
+ {
+  "name": "comment between key and value",
+  "text": "{\"a\": /* c */ 1, // d\n \"b\": 2}"
+ },
+ {
+  "name": "single slash",
+  "text": "{\"a\": \"/\"}"
+ },
+ {
+  "name": "block holds line marker",
+  "text": "{\"a\": 1 /* // */, \"b\": 2}"
+ },
+ {
+  "name": "line holds block marker",
+  "text": "{\"a\": 1, // /* \n \"b\": 2}"
+ },
+ {
+  "name": "trailing comma then comment",
+  "text": "{\"a\": 1, // c\n}"
+ },
+ {
+  "name": "unicode",
+  "text": "{\"é\": \"日本語\" // 注\n}"
+ },
+ {
+  "name": "tabs",
+  "text": "{\t\"a\":\t1 // c\n}"
+ },
+ {
+  "name": "comment first then json",
+  "text": "// header\n{\"a\": 1}"
+ },
+ {
+  "name": "no trailing newline comment line",
+  "text": "{\"a\": 1,\n// c"
+ },
+ {
+  "name": "empty",
+  "text": ""
+ },
+ {
+  "name": "whitespace and comment",
+  "text": "  \n /* c */ \n"
+ },
+ {
+  "name": "lf then cr mix",
+  "text": "{\"a\": 1 // t\n, \"b\": 2 // u\r, \"c\": 3}"
+ },
+ {
+  "name": "byte order mark and comment",
+  "text": "﻿// c"
+ },
+ {
+  "name": "next line and comment",
+  "text": "// c"
+ }
+]

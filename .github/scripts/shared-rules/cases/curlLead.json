@@ -1,0 +1,134 @@
+[
+ {
+  "name": "plain",
+  "text": "curl a"
+ },
+ {
+  "name": "prompt dollar",
+  "text": "$ curl a"
+ },
+ {
+  "name": "prompt percent",
+  "text": "% curl a"
+ },
+ {
+  "name": "sudo",
+  "text": "sudo curl a"
+ },
+ {
+  "name": "assignment",
+  "text": "FOO=1 curl a"
+ },
+ {
+  "name": "env with option",
+  "text": "env -u X curl a"
+ },
+ {
+  "name": "command lookup",
+  "text": "command -v curl"
+ },
+ {
+  "name": "time",
+  "text": "time curl a"
+ },
+ {
+  "name": "nohup",
+  "text": "nohup curl a"
+ },
+ {
+  "name": "assignment substitution",
+  "text": "x=$(curl a)"
+ },
+ {
+  "name": "backticks",
+  "text": "`curl a`"
+ },
+ {
+  "name": "xargs",
+  "text": "xargs curl a"
+ },
+ {
+  "name": "bash c",
+  "text": "bash -c \"curl a\""
+ },
+ {
+  "name": "other command",
+  "text": "echo hi"
+ },
+ {
+  "name": "curl exe",
+  "text": "curl.exe a"
+ },
+ {
+  "name": "absolute path",
+  "text": "/usr/bin/curl a"
+ },
+ {
+  "name": "bare",
+  "text": "curl"
+ },
+ {
+  "name": "unclosed quote",
+  "text": "curl 'a"
+ },
+ {
+  "name": "shebang",
+  "text": "#!/bin/sh\ncurl a"
+ },
+ {
+  "name": "comments and blank lines",
+  "text": "# one\n\n# two\ncurl a"
+ },
+ {
+  "name": "comment only",
+  "text": "# curl a"
+ },
+ {
+  "name": "leading spaces",
+  "text": "   curl a"
+ },
+ {
+  "name": "comment first",
+  "text": "# fetch\ncurl a"
+ },
+ {
+  "name": "two commands",
+  "text": "curl a; curl b"
+ },
+ {
+  "name": "echo then curl",
+  "text": "echo a; curl b"
+ },
+ {
+  "name": "if block",
+  "text": "if true; then curl a; fi"
+ },
+ {
+  "name": "pipe",
+  "text": "curl a | jq ."
+ },
+ {
+  "name": "continued",
+  "text": "curl \\\n -X POST a"
+ },
+ {
+  "name": "lookalike",
+  "text": "curlish a"
+ },
+ {
+  "name": "capital",
+  "text": "Curl a"
+ },
+ {
+  "name": "upper",
+  "text": "CURL a"
+ },
+ {
+  "name": "heredoc body",
+  "text": "cat <<EOF\ncurl a\nEOF"
+ },
+ {
+  "name": "empty",
+  "text": ""
+ }
+]

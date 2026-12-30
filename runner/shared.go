@@ -16,6 +16,7 @@ type shared struct {
 	witness func(engine.Request)
 	keeper  func(Request, engine.Response)
 	signIn  engine.Token
+	issuers func() map[signInProvider]bool
 	secrets map[string]string
 	marked  map[string]bool
 	vouched map[vouch]bool
@@ -27,6 +28,23 @@ type shared struct {
 
 func newShared() *shared {
 	return &shared{cookies: []engine.CookieInfo{}, origins: map[string]string{}, tokens: tokenCache{}, seen: map[string]string{}, vouched: map[vouch]bool{}}
+}
+
+func (c *shared) useProviders(stored Collection) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.issuers = sync.OnceValue(func() map[signInProvider]bool { return signInProviders(stored) })
+}
+
+func (c *shared) isOnlyProvider(provider signInProvider) bool {
+	c.mu.Lock()
+	issuers := c.issuers
+	c.mu.Unlock()
+	if issuers == nil {
+		return false
+	}
+	known := issuers()
+	return len(known) == 1 && known[provider]
 }
 
 func (c *shared) cookieList() []engine.CookieInfo {

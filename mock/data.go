@@ -14,8 +14,6 @@ const (
 	FieldParam  = "param"
 	maxDataRows = 100000
 	rowScope    = "row."
-
-	contentTypeJSON = "application/json"
 )
 
 var errDataUnavailable = errors.New("data files can be read only from an open workspace folder")

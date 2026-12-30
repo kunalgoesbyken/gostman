@@ -1,4 +1,5 @@
 import { isPlainObject, stringOr } from '../dataUtils'
+import { looksLikeJson } from '../response/response'
 
 const SPEC_FORMATS = ['yaml', 'json']
 const DEFAULT_SPEC_FORMAT = 'yaml'
@@ -32,9 +33,7 @@ export function uniqueSpecName(wanted, specs) {
   return `${wanted} ${number}`
 }
 
-const JSON_START = new Set(['{', '['])
-
-export const detectSpecFormat = (text) => (JSON_START.has(text.trimStart()[0]) ? 'json' : DEFAULT_SPEC_FORMAT)
+export const detectSpecFormat = (text) => (looksLikeJson(text) ? 'json' : DEFAULT_SPEC_FORMAT)
 
 export const specSource = (spec) => ({ text: spec.text })
 

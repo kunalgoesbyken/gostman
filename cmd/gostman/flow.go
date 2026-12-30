@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"errors"
-	"flag"
 	"fmt"
 	"io"
 	"os"
@@ -112,8 +111,7 @@ func stepReporters(reporters []report.Reporter) []report.StepReporter {
 }
 
 func flowListCommand(arguments []string, stdout, stderr *os.File) int {
-	flags := flag.NewFlagSet("flow list", flag.ContinueOnError)
-	flags.SetOutput(io.Discard)
+	flags := newFlagSet("flow list")
 	path := flags.String("workspace", currentFolder, "")
 	asJSON := flags.Bool("json", false, "")
 	positional, err := parseInterspersed(flags, arguments)
@@ -154,12 +152,12 @@ func listedFlows(flows []workspace.Flow) []listedFlow {
 
 func printFlows(stdout io.Writer, flows []workspace.Flow) {
 	if len(flows) == 0 {
-		fmt.Fprintln(stdout, "This collection has no flows.")
+		fmt.Fprintln(stdout, "This workspace has no flows.")
 		return
 	}
 	table := tabwriter.NewWriter(stdout, 0, 0, 2, ' ', 0)
 	for _, flow := range listedFlows(flows) {
-		fmt.Fprintf(table, "%s\t%d steps\t%s\n", flow.Name, flow.Steps, flow.ID)
+		fmt.Fprintf(table, "%s\t%d steps\t%s\n", report.Printable(flow.Name), flow.Steps, report.Printable(flow.ID))
 	}
 	table.Flush()
 }

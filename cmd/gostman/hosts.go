@@ -9,6 +9,7 @@ import (
 
 	"github.com/kunalgoesbyken/gostman/agent"
 	"github.com/kunalgoesbyken/gostman/responses"
+	"github.com/kunalgoesbyken/gostman/runner/report"
 	"github.com/kunalgoesbyken/gostman/workspace"
 )
 
@@ -35,13 +36,13 @@ func listHosts(stdout *os.File, approvals agent.Approvals) int {
 	if len(allowed) > 0 {
 		fmt.Fprintln(stdout, "Allowed here:")
 		for _, host := range allowed {
-			fmt.Fprintf(stdout, "  %s\n", host)
+			fmt.Fprintf(stdout, "  %s\n", report.Printable(host))
 		}
 	}
 	if len(refused) > 0 {
 		fmt.Fprintln(stdout, "Refused to an agent (allow one with: gostman hosts allow <host>):")
 		for _, host := range refused {
-			fmt.Fprintf(stdout, "  %s\n", host)
+			fmt.Fprintf(stdout, "  %s\n", report.Printable(host))
 		}
 	}
 	return exitPassed

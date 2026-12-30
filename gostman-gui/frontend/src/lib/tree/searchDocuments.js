@@ -1,4 +1,5 @@
 import { textBody } from '../response/response'
+import { tabTitle } from '../tabs/tabDisplay'
 
 export const KIND_REQUEST = 'request'
 export const KIND_HISTORY = 'history'
@@ -51,7 +52,7 @@ const documentFor = (source, build) => {
 const responseSources = new WeakMap()
 
 function responseSource(tab) {
-  const title = tab.request.name || tab.request.url || tab.response.url
+  const title = tabTitle(tab, tab.response.url || undefined)
   const cached = responseSources.get(tab.response)
   if (cached?.id === tab.id && cached.title === title) return cached
   const source = { id: tab.id, title, response: tab.response }

@@ -43,7 +43,10 @@
   ],
   "l10n": "./l10n",
   "activationEvents": [
-    "workspaceContains:**/gostman.yaml"
+    "workspaceContains:**/gostman.yaml",
+    "workspaceContains:**/bruno.json",
+    "workspaceContains:**/opencollection.yml",
+    "workspaceContains:**/opencollection.yaml"
   ],
   "capabilities": {
     "untrustedWorkspaces": {
@@ -94,6 +97,10 @@
       {
         "command": "gostman.init",
         "title": "%command.init%"
+      },
+      {
+        "command": "gostman.import",
+        "title": "%command.import%"
       },
       {
         "command": "gostman.docs",
@@ -238,11 +245,13 @@
   },
   "devDependencies": {
     "@vscode/l10n-dev": "^0.0.35",
-    "@vscode/vsce": "^4.1.1"
+    "@vscode/vsce": "^4.1.1",
+    "ovsx": "^1.5.0"
   },
   "overrides": {
     "minimatch": "^11.0.10",
     "glob": "^14.0.6",
-    "css-what": "^8.1.0"
+    "css-what": "^8.1.0",
+    "domutils": "^4.1.0"
   }
 }

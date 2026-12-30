@@ -35,6 +35,7 @@ type oauth2Fields struct {
 	CallbackURL  string
 	HeaderPrefix string
 	Resource     string
+	Params       []oauthParam
 	PKCE         bool
 	SecretInBody bool
 	SendIDToken  bool
@@ -107,6 +108,7 @@ func oauth2Auth(fields oauth2Fields) (engine.Auth, bool) {
 		CallbackURL:  fields.CallbackURL,
 		HeaderPrefix: fields.HeaderPrefix,
 		Resource:     fields.Resource,
+		Params:       jsonList(fields.Params),
 		PKCE:         fields.PKCE,
 		SendIDToken:  fields.SendIDToken,
 	}}

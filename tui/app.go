@@ -9,7 +9,6 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
-	"github.com/kunalgoesbyken/gostman/loader"
 	"github.com/kunalgoesbyken/gostman/runner"
 )
 
@@ -30,24 +29,23 @@ const (
 )
 
 const (
-	treeShare      = 3
-	treeShareOf    = 10
-	minTreeWidth   = 24
-	minWidth       = 20
-	minHeight      = 10
-	requestShare   = 2
-	requestShareOf = 5
-	chromeLines    = 2
-	borderSize     = 2
+	baseKeys        = "? help  q quit  ctrl+p palette"
+	helpKeys        = "j/k scroll  any other key closes"
+	discardQuestion = "Discard the unsaved changes to this request?"
+	treeShare       = 3
+	treeShareOf     = 10
+	minTreeWidth    = 24
+	minWidth        = 20
+	minHeight       = 10
+	requestShare    = 2
+	requestShareOf  = 5
+	chromeLines     = 2
+	borderSize      = 2
 )
 
 type sendDoneMsg struct {
-	outcome runner.Outcome
-}
-
-type reloadedMsg struct {
-	stored runner.Collection
-	err    error
+	outcome     runner.Outcome
+	environment string
 }
 
 type app struct {
@@ -71,6 +69,11 @@ type app struct {
 	cancelSend   context.CancelFunc
 	overlay      overlay
 	history      history
+	entering     *entering
+	enterSeq     int
+	reloadQueued bool
+	selectAfter  string
+	answers      map[string]string
 }
 
 func newApp(config Config) (app, error) {
@@ -90,11 +93,16 @@ func newApp(config Config) (app, error) {
 		session:      session,
 		environments: environmentNames(config.Stored),
 		request:      newRequestPane(config.Editable, config.Root),
-		response:     newResponsePane(),
+		response:     newResponsePane(session.Selector),
 		git:          newGitPane(config.Root, !config.TrustGit),
+		history:      newHistory(config.HistoryEntries),
 	}
 	a.request = a.request.withScope(variableScope(session))
 	session.AllowProtected(config.AllowProtected)
+	session.SignIn(config.SignIn)
+	if config.Keep != nil {
+		session.Keep(config.Keep)
+	}
 	session.Remember(config.Variables)
 	if config.Environment != "" {
 		a.environment = slices.Index(a.environments, config.Environment)
@@ -102,7 +110,7 @@ func newApp(config Config) (app, error) {
 			return app{}, fmt.Errorf("environment %q not found, available: %s", config.Environment, strings.Join(a.environments, ", "))
 		}
 	}
-	if err := a.enter(); err != nil {
+	if err := session.Enter(a.stored, "", a.environmentName(), config.Variables); err != nil {
 		return app{}, err
 	}
 	listed, err := session.Catalog(a.stored, "")
@@ -110,6 +118,8 @@ func newApp(config Config) (app, error) {
 		return app{}, err
 	}
 	a.tree = newTree(listed, a.stored.Folders)
+	a.tree.editable = config.Editable
+	a.response = a.response.inEnvironment(a.environmentName())
 	a.status = a.startingStatus()
 	return a.showSelected(), nil
 }
@@ -142,10 +152,6 @@ func (a app) environmentName() string {
 	return a.environments[a.environment]
 }
 
-func (a app) enter() error {
-	return a.session.Enter(a.stored, "", a.environmentName(), a.config.Variables)
-}
-
 func (a app) showSelected() app {
 	if listed, ok := a.tree.selected(); ok {
 		a.request = a.request.show(listed.Request)
@@ -154,7 +160,7 @@ func (a app) showSelected() app {
 }
 
 func (a app) Init() tea.Cmd {
-	return a.git.init()
+	return tea.Batch(a.git.init(), a.config.Warnings.wait())
 }
 
 func (a app) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
@@ -166,18 +172,23 @@ func (a app) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return a.handleKey(msg)
 	case sendDoneMsg:
 		return a.finishSend(msg)
-	case runStepMsg, runFrameMsg:
+	case runUpdateMsg, runFrameMsg:
 		return a.runMsg(msg)
 	case tea.MouseMsg:
 		return a.handleMouse(msg)
-	case reloadedMsg:
-		return a.finishReload(msg), nil
+	case enteredMsg:
+		return a.finishEntered(msg)
+	case managedMsg:
+		return a.finishManaged(msg)
 	case savedMsg:
 		return a.finishSave(msg)
 	case copiedMsg:
 		return a.finishCopy(msg), nil
 	case noticeMsg:
 		return a.finishNotice(msg), nil
+	case warnedMsg:
+		a.status = string(msg)
+		return a, a.config.Warnings.wait()
 	case editedMsg:
 		return a.finishEdit(msg)
 	}
@@ -214,7 +225,7 @@ func (a app) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	key := msg.String()
 	a.status = ""
 	if key == "ctrl+c" {
-		return a, a.quit()
+		return a.quitAsked()
 	}
 	if a.tooSmall() {
 		return a, nil
@@ -257,9 +268,20 @@ func (a app) clampHelp() app {
 	return a
 }
 
+func (a app) quitAsked() (tea.Model, tea.Cmd) {
+	if !a.request.modified() {
+		return a, a.quit()
+	}
+	a.overlay = newConfirm(discardQuestion, func(a app) (app, tea.Cmd) { return a, a.quit() })
+	return a, nil
+}
+
 func (a app) quit() tea.Cmd {
 	if a.cancelSend != nil {
 		a.cancelSend()
+	}
+	if a.entering != nil {
+		a.entering.cancel()
 	}
 	if run, ok := a.overlay.(runOverlay); ok {
 		run.job.cancel()
@@ -287,7 +309,7 @@ func (a app) handleGlobal(key string) (tea.Model, tea.Cmd, bool) {
 		a.overlay = newHistoryOverlay(a.history)
 		return a, nil, a.tab == tabCollections
 	case "V":
-		a.overlay = newVariablesOverlay(a.environmentName(), a.session.Variables(), a.session.Resolved())
+		a.overlay = newVariablesOverlay(a.environmentName(), a.session.Variables(), a.session.Resolved(), a.secretName())
 		return a, nil, a.tab == tabCollections
 	case "ctrl+p":
 		a.overlay = newPalette(a.paletteEntries())
@@ -297,7 +319,7 @@ func (a app) handleGlobal(key string) (tea.Model, tea.Cmd, bool) {
 			return a, nil, false
 		}
 		if a.cancelSend != nil {
-			a.status = "wait for the request to finish, or press esc to cancel it"
+			a.status = busyNotice
 			return a, nil, true
 		}
 		next, cmd := a.copyCurl()
@@ -330,7 +352,7 @@ func (a app) switchTab(target tab) (app, tea.Cmd) {
 	wasGit := a.tab == tabGit
 	a.tab = target
 	if wasGit {
-		return a, a.reload()
+		return a.startReload()
 	}
 	return a, a.git.init()
 }
@@ -340,30 +362,29 @@ func (a app) cycleEnvironment() (app, tea.Cmd) {
 		a.status = "there is only one environment"
 		return a, nil
 	}
-	return a.setEnvironment((a.environment + 1) % len(a.environments))
+	from := a.environment
+	if a.switching() {
+		from = a.entering.target
+	}
+	return a.setEnvironment((from + 1) % len(a.environments))
 }
 
 func (a app) setEnvironment(index int) (app, tea.Cmd) {
-	previous := a.environment
-	a.environment = index
-	if err := a.enter(); err != nil {
-		a.environment = previous
-		a.status = err.Error()
-		return a, nil
-	}
-	a.status = "environment: " + a.environmentName()
-	return a, nil
+	return a.startSwitch(index)
 }
 
 func (a app) forwardKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+	if msg.String() == "esc" && a.cancelSend != nil && !a.capturing() {
+		a.cancelSend()
+		return a, nil
+	}
+	if msg.String() == "esc" && a.switching() && !a.capturing() {
+		return a.cancelEntering()
+	}
 	if a.tab == tabGit {
 		var cmd tea.Cmd
 		a.git, cmd = a.git.update(msg)
 		return a, cmd
-	}
-	if msg.String() == "esc" && a.cancelSend != nil && !a.capturing() {
-		a.cancelSend()
-		return a, nil
 	}
 	switch a.focus {
 	case focusTree:
@@ -371,6 +392,13 @@ func (a app) forwardKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	case focusRequest:
 		if msg.String() == "enter" && !a.request.capturing() {
 			return a.send()
+		}
+		if msg.String() == "esc" && a.request.modified() {
+			a.overlay = newConfirm(discardQuestion, func(a app) (app, tea.Cmd) {
+				a.request = a.request.discarded()
+				return a, nil
+			})
+			return a, nil
 		}
 		var cmd tea.Cmd
 		a.request, cmd = a.request.update(msg)
@@ -393,8 +421,15 @@ func (a app) treeKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		}
 		return a.send()
 	}
-	if key == "R" {
+	switch key {
+	case "R":
 		return a.startRun()
+	case "n":
+		return a.askNewRequest()
+	case "r":
+		return a.askRenameRequest()
+	case "x":
+		return a.askDeleteRequest()
 	}
 	if key == "e" {
 		if _, ok := a.tree.selected(); !ok {
@@ -418,62 +453,42 @@ func (a app) send() (tea.Model, tea.Cmd) {
 		a.status = "a request is already being sent, press esc to cancel it"
 		return a, nil
 	}
+	if a.switching() {
+		a.status = switchingNotice
+		return a, nil
+	}
+	return a.withPrompts([]runner.Request{listed.Request}, nil, func(a app) (app, tea.Cmd) { return a.dispatch(listed) })
+}
+
+func (a app) dispatch(listed runner.Listed) (app, tea.Cmd) {
 	ctx, cancel := context.WithCancel(context.Background())
 	a.cancelSend = cancel
 	var frames tea.Cmd
 	a.response, frames = a.response.sending()
 	a.status = "sending " + clean(listed.Request.Name)
-	session := a.session
+	session, environment := a.session, a.environmentName()
 	return a, tea.Batch(frames, func() tea.Msg {
 		outcome := session.Send(ctx, listed.Request, listed.Folder, nil)
-		return sendDoneMsg{outcome: outcome}
+		return sendDoneMsg{outcome: outcome, environment: environment}
 	})
 }
 
 func (a app) finishSend(msg sendDoneMsg) (tea.Model, tea.Cmd) {
 	a.cancelSend = nil
 	a.status = ""
-	a.history = a.history.add(msg.outcome, time.Now())
-	return a.reopen(msg.outcome)
+	a.history = a.history.add(msg.outcome, time.Now(), msg.environment)
+	next, cmd := a.reopen(msg.outcome, msg.environment)
+	return next.afterBusy(cmd)
 }
 
-func (a app) reopen(outcome runner.Outcome) (app, tea.Cmd) {
+func (a app) reopen(outcome runner.Outcome, environment string) (app, tea.Cmd) {
 	if outcome.Result.Error != "" && outcome.Response.StatusCode == 0 {
 		a.response = a.response.fail(outcome.Result.Error)
 		return a, nil
 	}
 	var frames tea.Cmd
-	a.response, frames = a.response.show(outcome)
+	a.response, frames = a.response.show(outcome, environment)
 	return a, frames
-}
-
-func (a app) reload() tea.Cmd {
-	path := a.config.Source
-	return func() tea.Msg {
-		stored, err := loader.Load(path)
-		return reloadedMsg{stored: stored, err: err}
-	}
-}
-
-func (a app) finishReload(msg reloadedMsg) app {
-	if msg.err != nil {
-		a.status = "could not reload: " + msg.err.Error()
-		return a
-	}
-	a.stored = msg.stored
-	a.environments = environmentNames(a.stored)
-	a.environment = max(0, min(a.environment, len(a.environments)-1))
-	if err := a.enter(); err != nil {
-		a.status = err.Error()
-		return a
-	}
-	listed, err := a.session.Catalog(a.stored, "")
-	if err != nil {
-		a.status = err.Error()
-		return a
-	}
-	a.tree = a.tree.withListed(listed, a.stored.Folders)
-	return a.showSelected()
 }
 
 func (a app) finishSave(msg savedMsg) (tea.Model, tea.Cmd) {
@@ -484,7 +499,8 @@ func (a app) finishSave(msg savedMsg) (tea.Model, tea.Cmd) {
 		return updated, cmd
 	}
 	updated.status = "saved"
-	return updated, tea.Batch(cmd, updated.reload())
+	reloaded, reload := updated.startReload()
+	return reloaded, tea.Batch(cmd, reload)
 }
 
 func (a app) bodyHeight() int {
@@ -527,7 +543,13 @@ func (a app) paneContent(owner focus, area rect) string {
 	case focusTree:
 		return a.tree.view(area.w, area.h, a.focus == focusTree)
 	case focusRequest:
+		if len(a.tree.listed) == 0 {
+			return block(wordRows([]string{dim.Render(a.emptyHint())}, area.w), area.w, area.h)
+		}
 		return a.request.view(area.w, area.h)
+	}
+	if len(a.tree.listed) == 0 {
+		return block([]string{dim.Render("no response yet")}, area.w, area.h)
 	}
 	return a.response.view(area.w, area.h)
 }
@@ -549,7 +571,7 @@ func (a app) header() string {
 	}
 	environment := ""
 	if name := a.environmentName(); name != "" {
-		environment = "  env: " + clean(name)
+		environment = "  env: " + clean(a.environmentLabel())
 	}
 	line := accent.Render(brandLabel) + " " + collections + git + dim.Render(environment+"  "+a.git.summary())
 	return fit(line, a.width)
@@ -567,30 +589,47 @@ func (a app) hint() string {
 	switch {
 	case a.overlay != nil:
 		return hintBar(a.overlay.keys())
+	case a.showHelp:
+		return hintBar(helpKeys)
 	case a.tab == tabGit:
-		return hintBar(a.git.keys() + "  ctrl+p palette  F1 collections  T theme  ? help  q quit")
+		return hintBar(baseKeys + "  F1 collections  T theme  " + a.git.keys())
+	case a.focus == focusRequest && a.request.capturing():
+		return hintBar(a.request.keys())
 	case a.focus == focusRequest:
-		return hintBar(a.request.keys() + "  enter send  tab pane  ? help")
+		return hintBar(baseKeys + "  tab pane  enter send  " + a.request.keys())
 	case a.focus == focusResponse && a.response.capturing():
 		return hintBar(a.response.keys())
 	case a.focus == focusResponse:
-		return hintBar(a.response.keys() + "  ctrl+p palette  tab pane  ? help")
+		return hintBar(baseKeys + "  tab pane  " + a.response.keys())
 	}
-	return hintBar("j/k move  enter send  / filter  ctrl+p palette  y curl  R run  H history  V vars  e edit  E env  T theme  ? help  q quit")
+	return hintBar(baseKeys + "  " + a.treeKeys())
+}
+
+func (a app) treeKeys() string {
+	keys := "j/k move  enter send  / filter  y curl  R run  H history  V vars  E env  T theme"
+	if a.config.Editable {
+		return keys + "  e edit  n new  r rename  x delete"
+	}
+	return keys
 }
 
 func (a app) helpLines() []string {
+	return wordRows(a.helpRows(), a.width)
+}
+
+func (a app) helpRows() []string {
 	rows := []string{
 		bold.Render("Keys"),
 		"",
 		"  tab / shift+tab   move between tree, request and response",
 		"  1 2 or F1 F2      Collections and Git tabs (1 2 do not work in the response pane)",
-		"  enter             send the selected request",
-		"  esc               cancel a request that is being sent, or clear a response search or filter",
-		"  e                 edit the selected request (Gostman workspaces only)",
+		"  enter             send the selected request; a {{?name}} in it asks for the value first",
+		"  esc               cancel a request that is being sent or a secret lookup, or clear a response search or filter",
+		"  e                 edit the selected request (Gostman workspaces only); esc and ctrl+c ask before dropping changes",
+		"  n r x             new, rename and delete a request in the tree (Gostman workspaces only)",
 		"  y                 copy the selected request as a curl command (tree and request panes)",
 		"  ctrl+e            while editing headers or body: open the field in $EDITOR, then $VISUAL, else notepad or vi",
-		"  E                 next environment",
+		"  E                 next environment; secret manager values are read in the background",
 		"  R                 run the folder of the selected request (tree pane), esc cancels the run",
 		"  H                 history of this session's sends, enter reopens a response",
 		"  V                 variables of this environment, secrets are masked, r reveals them",
@@ -599,8 +638,10 @@ func (a app) helpLines() []string {
 		"  T                 next theme (start with --theme or GOSTMAN_THEME; NO_COLOR starts mono)",
 		"  mouse             wheel scrolls the pane under the pointer, click focuses a pane, selects a row or opens a tab",
 		"                    shift+drag selects text while the mouse is on",
+		"  1 2 3 [ ]         response tabs: Body, Headers, Summary",
 		"  / n N             search the response tab, jump to the next or previous match",
-		"  f                 filter the JSON body with a path: .items[0].name  .items[].id  .[\"a.b\"]  .data.users[-1]",
+		"  f                 filter the JSON body with a JSONPath, the same as send --select: $.items[0].name  $.items[*].id  $..id",
+		"                    a body over " + humanSize(filterLimitBytes) + " is not filtered here, use send --select",
 		"  c s               copy the response body, save it to a file in the current directory",
 		"  ?                 this help, j/k scroll, any other key closes it",
 		"  q or ctrl+c       quit",

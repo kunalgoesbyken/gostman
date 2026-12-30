@@ -1,25 +1,31 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-version="${1:?usage: update-package-repos.sh <version> <homebrew-tap-dir> <scoop-dir>}"
+version="${1:?usage: update-package-repos.sh <version> <homebrew-tap-dir> <scoop-dir> <SHA256SUMS file>}"
 tap="${2:?}"
 scoop="${3:?}"
-repo="${GITHUB_REPOSITORY:-kunalgoesbyken/gostman}"
-base="https://github.com/$repo/releases/download/v$version"
+sums="${4:?}"
 
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
 digest() {
-  curl -fsSL "$base/$1" | sha256sum | cut -d' ' -f1
+  local hash
+  hash="$(awk -v asset="$1" '{ file = $2; sub(/^\*/, "", file) } file == asset { print $1; exit }' "$sums")"
+  if [ -z "$hash" ]; then
+    echo "No checksum for $1 in $sums" >&2
+    exit 1
+  fi
+  echo "$hash"
 }
 
 set_hash() {
   awk -v asset="$2" -v hash="$3" '
     index($0, asset) { armed = 1; print; next }
-    armed && /"?(sha256|hash)"?[ :]/ { sub(/[0-9a-f]{64}/, hash); armed = 0 }
+    armed && /"?(sha256|hash)"?[ :]/ { sub(/[0-9a-f]{64}/, hash); armed = 0; replaced = 1 }
     { print }
-  ' "$1" > "$work/out"
+    END { exit !replaced }
+  ' "$1" > "$work/out" || { echo "No hash of $2 to replace in $1" >&2; exit 1; }
   cp "$work/out" "$1"
 }
 
@@ -36,12 +42,13 @@ update() {
   shift
   set_version "$file"
   for asset in "$@"; do
-    set_hash "$file" "$asset" "$(digest "$asset")"
+    hash="$(digest "$asset")"
+    set_hash "$file" "$asset" "$hash"
   done
 }
 
 update "$tap/Casks/gostman.rb" Gostman-darwin-universal.dmg
-update "$tap/Formula/gostman-cli.rb" gostman-cli-darwin-arm64.tar.gz gostman-cli-darwin-amd64.tar.gz gostman-cli-linux-amd64.tar.gz
+update "$tap/Formula/gostman-cli.rb" gostman-cli-darwin-arm64.tar.gz gostman-cli-darwin-amd64.tar.gz gostman-cli-linux-amd64.tar.gz gostman-cli-linux-arm64.tar.gz
 update "$scoop/bucket/gostman.json" Gostman-windows-amd64-portable.exe
 update "$scoop/bucket/gostman-cli.json" gostman-cli-windows-amd64.zip
 

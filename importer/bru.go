@@ -24,6 +24,10 @@ var brunoBlocks = map[string]bool{
 	"params:path": true, "headers": true, "metadata": true, "auth": true,
 	"auth:basic": true, "auth:bearer": true, "auth:digest": true, "auth:oauth2": true, "auth:awsv4": true,
 	"auth:ntlm": true, "auth:apikey": true, "auth:wsse": true, "auth:oauth1": true, "auth:akamai-edgegrid": true,
+	"auth:oauth2:additional_params:auth_req:queryparams": true, "auth:oauth2:additional_params:auth_req:headers": true,
+	"auth:oauth2:additional_params:access_token_req:body": true, "auth:oauth2:additional_params:access_token_req:queryparams": true,
+	"auth:oauth2:additional_params:access_token_req:headers": true, "auth:oauth2:additional_params:refresh_token_req:body": true,
+	"auth:oauth2:additional_params:refresh_token_req:queryparams": true, "auth:oauth2:additional_params:refresh_token_req:headers": true,
 	"body": true, "body:json": true, "body:text": true,
 	"body:xml": true, "body:sparql": true, "body:graphql": true, "body:graphql:vars": true,
 	"body:form-urlencoded": true, "body:multipart-form": true, "body:file": true, "body:grpc": true, "body:ws": true,
@@ -38,6 +42,7 @@ type bruEntry struct {
 }
 
 type bruFile struct {
+	order    []string
 	blocks   map[string][]string
 	repeated map[string][][]string
 	top      map[string]string
@@ -74,6 +79,7 @@ func parseBru(source string) (bruFile, error) {
 		body := lines[index+1 : end]
 		if _, seen := file.blocks[name]; !seen {
 			file.blocks[name] = body
+			file.order = append(file.order, name)
 		}
 		file.repeated[name] = append(file.repeated[name], body)
 		index = end

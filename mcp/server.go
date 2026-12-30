@@ -99,7 +99,10 @@ func (s *Server) Serve(ctx context.Context, input io.Reader, output io.Writer) e
 			fmt.Fprintf(s.Log, "a reply could not be written: %s\n", err)
 		}
 	}
+	ctx, stop := context.WithCancel(ctx)
+	defer stop()
 	err := s.read(ctx, bufio.NewReader(input), write)
+	stop()
 	s.calls.Wait()
 	return err
 }

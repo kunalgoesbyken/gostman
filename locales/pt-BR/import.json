@@ -10,7 +10,6 @@
     "bruno": "Coleção do Bruno",
     "postman": "Arquivo do Postman",
     "openapi": "Especificação OpenAPI",
-    "gostman": "Exportação do Gostman",
     "http": "Arquivo .http",
     "hoppscotch": "Coleção do Hoppscotch",
     "thunder": "Coleção do Thunder Client",
@@ -23,7 +22,6 @@
     "chooseFiles": "Escolher arquivos",
     "importButton": "Importar",
     "chooseFolder": "Escolher pasta",
-    "dropHint": "Solte arquivos, uma pasta ou um .zip aqui, ou cole o conteúdo abaixo. Insomnia, HAR, WSDL, Bruno, Postman, OpenAPI e Swagger, arquivos .http (REST Client, JetBrains HTTP Client), exportações do Gostman e links de compartilhamento.",
     "formatLabel": "Formato",
     "pastePlaceholder": "Cole uma coleção, uma especificação, uma captura ou um link de compartilhamento",
     "pasteLabel": "Conteúdo a importar",
@@ -47,7 +45,7 @@
     "includeSecrets": "Incluir credenciais",
     "secretsNote": "Senhas, tokens e cabeçalhos ou variáveis com nome de segredo são substituídos por placeholders {{placeholder}}.",
     "secretsWarning": "As credenciais são gravadas no arquivo em texto simples.",
-    "variableSecretsNote": "As variáveis com nome de senha, token ou chave são exportadas sem os valores.",
+    "variableSecretsNote": "As variáveis marcadas como secretas, ou cujo nome e valor parecem uma credencial, como senha, token ou chave, são exportadas sem o valor.",
     "saveFile": "Salvar arquivo",
     "formatLabel": "Formato da exportação",
     "previewLabel": "Pré-visualização da exportação",
@@ -65,7 +63,6 @@
     "changedHeading": "O que mudou para o {{tool}}",
     "formats": {
       "gostman": {
-        "label": "Gostman",
         "description": "Backup completo: requisições, pastas, todos os ambientes, as variáveis globais e as variáveis da coleção, sem valores secretos"
       },
       "postman": {
@@ -122,7 +119,7 @@
     }
   },
   "transfer": {
-    "title": "Importar e exportar",
+    "title": "Importar, exportar e compartilhar",
     "tabsLabel": "Importar ou exportar",
     "tabs": {
       "import": "Importar",
@@ -153,7 +150,8 @@
     "variable_many": "{{count}} de variáveis da coleção",
     "variable_other": "{{count}} variáveis da coleção",
     "holding": "{{collections}} com {{inside}}",
-    "settingsFor": "configurações de {{owners}}"
+    "settingsFor": "{{kinds}} em {{owners}}",
+    "settings": "configurações"
   },
   "importResult": {
     "quoted": "\"{{name}}\"",

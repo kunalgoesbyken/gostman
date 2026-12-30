@@ -6,7 +6,6 @@
     "newMonitor": "Nouveau moniteur",
     "list": "Moniteurs",
     "emptyTitle": "Aucun moniteur pour l’instant",
-    "emptyDescription": "Un moniteur exécute un dossier ou un flux à intervalle régulier et conserve les résultats.",
     "emptyAction": "Créer un moniteur",
     "desktopNote": "Les moniteurs s’exécutent tant que Gostman est ouvert. Les résultats sont conservés sur cet ordinateur.",
     "webNote": "Les moniteurs ne s’exécutent que tant que cet onglet du navigateur est ouvert. Les résultats sont conservés dans ce navigateur.",

@@ -35,6 +35,11 @@ const lookOf = (kind) => KIND_LOOKS[kind] || UNKNOWN_LOOK
 
 export const iconOf = (kind) => lookOf(kind).icon
 
+export function StepIcon({ kind, className }) {
+  const Icon = lookOf(kind).icon
+  return <Icon aria-hidden="true" className={className} />
+}
+
 export const frameLabelOf = (kind) => TEXT[lookOf(kind).frame]
 
 const toneOf = (step) => (step.kind === STEP_END && step.outcome === OUTCOME_FAILED ? "text-destructive" : lookOf(step.kind).tone)
@@ -102,7 +107,6 @@ function Lines({ step, context }) {
 }
 
 export const FlowNode = memo(function FlowNode({ step, box, position, count, context, node, problem, endNotes, isSelected, describedBy, onSelect, onOpen, onKeyDown, onFocus, onHint }) {
-  const Icon = iconOf(step.kind)
   const title = stepTitle(step, context.requests, context.flows)
   const look = node && STATE_LOOKS[node.state]
   const stateText = node ? TEXT.states[node.state] : ""
@@ -129,7 +133,7 @@ export const FlowNode = memo(function FlowNode({ step, box, position, count, con
       )}
     >
       <span className="flex w-full min-w-0 items-center gap-1.5">
-        <Icon aria-hidden="true" className={cn("h-3.5 w-3.5 shrink-0", toneOf(step))} />
+        <StepIcon kind={step.kind} className={cn("h-3.5 w-3.5 shrink-0", toneOf(step))} />
         <span className={cn("min-w-0 truncate text-3xs font-semibold uppercase tracking-wider", toneOf(step))}>{tagOf(step.kind)}</span>
         <span className="ms-auto flex shrink-0 items-center gap-1">
           {noted && <NotebookText aria-label={TEXT.note} className="h-3.5 w-3.5 text-muted-foreground" />}

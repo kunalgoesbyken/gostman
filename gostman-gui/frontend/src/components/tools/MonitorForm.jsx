@@ -3,18 +3,19 @@ import { Button } from "../ui/button"
 import { Checkbox } from "../ui/checkbox"
 import { Field } from "../ui/field"
 import { Input } from "../ui/input"
+import { NumberField } from "../ui/numberField"
 import { Select } from "../ui/select"
 import { PanelBody } from "../ui/panel"
 import { ROOT_ID, buildCollectionTree, listFolders } from "../../lib/tree/collectionTree"
 import { KIND_FLOW, KIND_FOLDER } from "../../lib/monitors/monitorRecord"
 import { INTERVALS, MAX_INTERVAL_MINUTES, MIN_INTERVAL_MINUTES } from "../../lib/monitors/monitorSession"
 import { MONITORS_TEXT as TEXT } from "../../lib/monitors/monitorsText"
+import { isWebAddress } from "../../lib/webAddress"
 import { DATA_ACCEPT, DATA_FILE_ERROR, readDataFile } from "../../lib/run/runData"
 import { useAppStore } from "../../store/appStore"
 
 const CUSTOM = "custom"
 const PATH_SEPARATOR = " / "
-const WEB_PROTOCOLS = new Set(["http:", "https:"])
 
 const targetValue = (draft) => `${draft.kind}:${draft.targetId}`
 
@@ -26,8 +27,6 @@ function targetOptions(folders, flows) {
     ...flows.map((flow) => ({ value: `${KIND_FLOW}:${flow.id}`, label: TEXT.form.targetFlow(flow.name) })),
   ]
 }
-
-const isWebAddress = (text) => URL.canParse(text) && WEB_PROTOCOLS.has(new URL(text).protocol)
 
 const isKnownInterval = (minutes) => minutes >= MIN_INTERVAL_MINUTES && minutes <= MAX_INTERVAL_MINUTES
 
@@ -132,15 +131,14 @@ export function MonitorForm({ draft: initial, hasWebhooks, onSave, onCancel }) {
               </Select>
             </div>
             {isCustom && (
-              <Input
-                type="number"
+              <NumberField
                 min={MIN_INTERVAL_MINUTES}
                 max={MAX_INTERVAL_MINUTES}
-                className="w-28 font-mono"
+                className="w-28"
                 aria-label={TEXT.form.customMinutes}
                 placeholder={TEXT.form.customMinutes}
-                value={draft.intervalMinutes || ""}
-                onChange={(event) => change({ intervalMinutes: Math.trunc(Number(event.target.value)) })}
+                value={draft.intervalMinutes}
+                onCommit={(intervalMinutes) => change({ intervalMinutes })}
               />
             )}
           </div>

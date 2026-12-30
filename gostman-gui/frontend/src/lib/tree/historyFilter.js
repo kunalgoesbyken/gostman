@@ -3,8 +3,7 @@ import { mergeCalls } from '../capture/journalMerge'
 import { foldCase, matchesTags } from '../request/tags'
 import { folderChain } from '../variables/variableScopes'
 import { inheritedTags } from './collectionTree'
-
-const DAY_MS = 24 * 60 * 60 * 1000
+import { DAY_MS } from '../time'
 
 export const RANGE_ANY = 'any'
 const RANGE_TODAY = 'today'
@@ -25,12 +24,12 @@ const BUCKET_OLDER = 'older'
 const RANGE_DAYS = { [RANGE_TODAY]: 1, [RANGE_WEEK]: 7, [RANGE_MONTH]: 30 }
 const RELATIVE_DAYS = { 0: BUCKET_TODAY, 1: BUCKET_YESTERDAY }
 
-const startOfDay = (time) => {
+export const startOfDay = (time) => {
   const date = new Date(time)
   return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime()
 }
 
-const startOfNextDay = (day) => {
+export const startOfNextDay = (day) => {
   const date = new Date(day)
   return new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1).getTime()
 }

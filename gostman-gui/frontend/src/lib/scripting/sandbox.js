@@ -1,4 +1,5 @@
 import SandboxWorker from './sandbox.worker.js?worker'
+import { omit } from '../dataUtils'
 import { catalogueMessage } from '../i18n/core'
 import { errorLine } from './console'
 import { scriptAllowance } from './limits'
@@ -45,8 +46,7 @@ function forWorker(job, worker) {
   const isHeld = worker.heldResponses.includes(job.responseId)
   remember(worker.heldResponses, job.responseId)
   if (!isHeld) return job
-  const { response, ...rest } = job
-  return rest
+  return omit(job, 'response')
 }
 
 const hasScript = (job) => typeof job.script === 'string' && job.script.trim() !== ''

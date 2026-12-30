@@ -1,5 +1,6 @@
 import { buildCollectionTree, collectRequests, foldersIn, ROOT_ID } from '../tree/collectionTree'
-import { isSecretField, SCHEMES } from '../auth/authSchemes'
+import { hasLiteralAuthSecret, isLiteralSecret } from '../auth/authSecrets'
+import { secretParamValues } from '../auth/oauthParams'
 import { isPlainObject, parseJSON } from '../dataUtils'
 import { parseExamples } from '../request/examples'
 import { detachLinks } from '../request/links'
@@ -9,12 +10,9 @@ import { warningsIn } from './importRemarks'
 import { SCRIPT_FIELDS } from '../secrets/activeContent'
 import { placeholderSources } from '../variables/placeholders'
 import { environmentChain } from '../variables/environmentChain'
-import { environmentEntries, usedVariableNames, withEntries } from '../variables/variableScopes'
+import { environmentEntries, usedVariableNames, withEntries, folderChain } from '../variables/variableScopes'
 import { environmentsForShare, foldersForShare, isScoped, ownsCollectionVariables } from '../variables/environmentScope'
 
-const PLACEHOLDER_START = '{{'
-const AUTH_SECRET_FIELDS = ['password', 'token', 'value']
-const OAUTH_SECRET_FIELDS = ['clientSecret', 'password']
 const NOTHING_EXISTING = { requestIds: [], folderIds: [], flows: [] }
 const QUOTES = ['"', "'", '`']
 
@@ -37,13 +35,6 @@ export function collectionSelection({ requests, folders, environments }, collect
   return { ...selected, environments: environmentsForShare(environments, folders, selected.folders) }
 }
 
-function folderChain(folders, folderId) {
-  const byId = new Map(folders.map((folder) => [folder.id, folder]))
-  const chain = []
-  for (let folder = byId.get(folderId); folder && !chain.includes(folder); folder = byId.get(folder.parentId)) chain.push(folder)
-  return chain.reverse()
-}
-
 function selectionOf(requests, folders, scopeId) {
   const folder = folders.find((candidate) => candidate.id === scopeId)
   if (folder) return folderSelection(requests, folders, folder)
@@ -63,9 +54,10 @@ const withoutValues = (environment) => ({
 
 const withoutExamples = (request) => ({ ...request, examples: '' })
 
-const withoutCollectionValues = (folder) => (ownsCollectionVariables(folder)
-  ? { ...folder, collectionVariables: withoutValues({ variables: folder.collectionVariables }).variables }
-  : folder)
+const withoutFolderValues = (folder) => {
+  const named = typeof folder.variables === 'string' && folder.variables.trim() !== '' ? { ...folder, variables: withoutValues({ variables: folder.variables }).variables } : folder
+  return ownsCollectionVariables(folder) ? { ...named, collectionVariables: withoutValues({ variables: folder.collectionVariables }).variables } : named
+}
 
 const scriptsOf = ({ requests, folders }) => [...requests, ...folders].flatMap((item) => SCRIPT_FIELDS.map((field) => item[field] || ''))
 
@@ -121,7 +113,7 @@ export function buildSharedExport({ requests, folders, environments, collectionV
   const sharedList = folderId ? {} : collectionVariables
   return exportToGostman(
     includeExamples ? selected.requests : selected.requests.map(withoutExamples),
-    includeVariables ? sharedFolders : sharedFolders.map(withoutCollectionValues),
+    includeVariables ? sharedFolders : sharedFolders.map(withoutFolderValues),
     includeVariables ? shared : shared.map(withoutValues),
     folderId ? undefined : settings,
     includeVariables ? sharedList : { ...sharedList, variables: withoutValues({ variables: sharedList.variables }).variables },
@@ -129,17 +121,7 @@ export function buildSharedExport({ requests, folders, environments, collectionV
   )
 }
 
-const isLiteralSecret = (value) => typeof value === 'string' && value !== '' && !value.includes(PLACEHOLDER_START)
-
-const hasLiteralSchemeSecret = (auth) => Object.values(SCHEMES).some(({ section, fields }) => (
-  fields.some((field) => isSecretField(field) && isLiteralSecret((section ? auth[section] : auth)?.[field.key]))
-))
-
-const hasLiteralCredentials = ({ auth }) => (
-  AUTH_SECRET_FIELDS.some((field) => isLiteralSecret(auth[field]))
-  || OAUTH_SECRET_FIELDS.some((field) => isLiteralSecret(auth.oauth2[field]))
-  || hasLiteralSchemeSecret(auth)
-)
+const hasLiteralCredentials = ({ auth }) => hasLiteralAuthSecret(auth) || secretParamValues(auth.oauth2).some(isLiteralSecret)
 
 export const countLiteralCredentials = (requests) => requests.filter(hasLiteralCredentials).length
 
@@ -155,7 +137,7 @@ export function describeShared(imported) {
   const data = sanitizeImport(imported, NOTHING_EXISTING)
   return {
     requests: data.requests.map(({ id, name, method, url }) => ({ id, name, method, url })),
-    folders: data.folders.map(({ id, name }) => ({ id, name })),
+    folders: data.folders.map(({ id, name, parentId }) => ({ id, name, parentId })),
     environments: data.environments.map(describeEnvironment),
     activeCount: countActiveRequests(data),
     activeKinds: activeKindsOf(data),

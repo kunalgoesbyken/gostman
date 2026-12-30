@@ -15,13 +15,11 @@ import (
 )
 
 const (
-	maxRequestBody    = 10 << 20
-	readHeaderTimeout = 10 * time.Second
-	exchangeTimeout   = 30 * time.Second
-	responseTimeout   = exchangeTimeout + 2*highestDelayMs*time.Millisecond
-	idleTimeout       = 60 * time.Second
-	stopGrace         = 2 * time.Second
+	maxRequestBody  = 10 << 20
+	exchangeTimeout = 30 * time.Second
 )
+
+var responseTimeout = exchangeTimeout + 2*time.Duration(HighestDelayMs)*time.Millisecond
 
 type Server struct {
 	listener  net.Listener
@@ -79,10 +77,10 @@ func Start(sources []Source, variables string, config Config, onRequest func(Ent
 	started.routes.Store(planned)
 	started.server = &http.Server{
 		Handler:           started,
-		ReadHeaderTimeout: readHeaderTimeout,
+		ReadHeaderTimeout: loopback.ReadHeaderTimeout,
 		ReadTimeout:       exchangeTimeout,
 		WriteTimeout:      responseTimeout,
-		IdleTimeout:       idleTimeout,
+		IdleTimeout:       loopback.IdleTimeout,
 		BaseContext:       func(net.Listener) context.Context { return lifetime },
 	}
 	go started.server.Serve(listener)
@@ -116,12 +114,7 @@ func (s *Server) Update(sources []Source, variables string, config Config) ([]Ro
 
 func (s *Server) Stop() error {
 	s.cancel()
-	deadline, release := context.WithTimeout(context.Background(), stopGrace)
-	defer release()
-	if err := s.server.Shutdown(deadline); err != nil {
-		return s.server.Close()
-	}
-	return nil
+	return loopback.Stop(s.server, loopback.StopGrace)
 }
 
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {

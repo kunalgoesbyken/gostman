@@ -1,3 +1,5 @@
+import { SITE_URL } from "../lib/siteLinks.js"
+
 const VIEWPORT_WIDTH = Number(process.argv[2]) || 1366
 const VIEWPORT_HEIGHT = 900
 
@@ -59,7 +61,7 @@ Object.assign(globalThis, {
   matchMedia: mediaQuery,
   localStorage: memoryStorage(),
   sessionStorage: memoryStorage(),
-  location: new URL("https://gostman.com/web"),
+  location: new URL(`${SITE_URL}/web`),
   history: { pushState: noop, replaceState: noop, state: null },
   innerWidth: VIEWPORT_WIDTH,
   innerHeight: VIEWPORT_HEIGHT,

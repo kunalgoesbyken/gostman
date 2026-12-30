@@ -35,7 +35,6 @@
     "cutOff": "La risposta è stata troncata perché ha raggiunto il limite di lunghezza. Riprova con meno contenuto, oppure scegli un modello che scriva risposte più brevi.",
     "connected": "Connesso",
     "cancelled": "Annullato",
-    "tooLarge": "Il testo è di {{size}}; il limite è {{limit}}. Incolla una parte più piccola. Un documento OpenAPI o Swagger completo, di qualsiasi dimensione, può essere importato con Importa dati.",
     "searchLimited": "La tua raccolta contiene {{total}} richieste. Vengono inviate solo le prime {{sent}}, quindi quelle successive non possono essere trovate.",
     "tasks": {
       "request": {
@@ -167,9 +166,9 @@
     },
     "settings": {
       "offNote": "L'AI è disattivata. Non vengono mostrati pulsanti, comandi o scorciatoie AI e non viene inviato nulla a un provider AI.",
-      "onNote": "L'AI è attiva. Pulsanti e comandi AI sono visibili e non viene inviato nulla finché non esegui un'azione AI.",
+      "onNote": "L'AI è attiva. Pulsanti e comandi AI sono visibili e non viene inviato nulla finché non esegui un'azione AI o attivi i suggerimenti di codice qui sotto.",
       "needsSetup": "L'AI è attiva. Prima di eseguire un'azione AI scegli un modello e salva una chiave API, se il provider ne richiede una.",
-      "previewNote": "Ogni azione mostra un'anteprima di ciò che verrà inviato prima che qualcosa lasci il tuo computer, a meno che tu non abbia scelto \"Non chiedere più\" per quell'azione.",
+      "previewNote": "Ogni azione mostra un'anteprima di ciò che verrà inviato prima che qualcosa lasci il tuo computer, a meno che tu non abbia scelto \"Non chiedere più\" per quell'azione. I suggerimenti di codice mentre scrivi vengono inviati senza anteprima.",
       "consent": "Capisco che, quando eseguo un'azione AI, i dettagli della richiesta o della risposta mostrati in anteprima vengono inviati a {{host}} e che la fatturazione riguarda solo me e il provider.",
       "enable": "Attiva le funzioni AI",
       "enableAfterConsent": "Attiva le funzioni AI (prima seleziona la riga qui sopra)",

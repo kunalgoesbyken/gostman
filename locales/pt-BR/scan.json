@@ -1,7 +1,7 @@
 {
   "scan": {
     "title": "Procurar segredos",
-    "intro": "Procura formatos conhecidos de token, valores de aparência aleatória em campos de credenciais e senhas digitadas nas configurações de autenticação. Valores escritos como {{example}} estão certos. Nada sai desta janela além da própria verificação, e apenas alguns caracteres de um valor são mostrados.",
+    "intro": "Procura formatos conhecidos de token, valores de aparência aleatória em campos de credenciais e senhas digitadas nas configurações de autenticação. Valores escritos como {{example}} estão certos. No aplicativo desktop, a verificação roda neste computador. No aplicativo web, a coleção é enviada ao servidor para a verificação. Apenas alguns caracteres de um valor são mostrados.",
     "includeExamples": "Incluir respostas de exemplo salvas",
     "scanning": "Analisando",
     "clean": "Nenhum segredo encontrado",
@@ -17,6 +17,7 @@
     "found_other": "{{count}} possíveis segredos encontrados",
     "foundShare": "Eles permanecem no link ou arquivo que você criar. Substitua-os por {{example}} primeiro, ou compartilhe mesmo assim.",
     "foundExport": "Eles são gravados na exportação. Substitua-os por {{example}} primeiro se o arquivo for compartilhado ou for receber commit.",
+    "foundExportPlaceholders": "Muitos destes são substituídos por placeholders na exportação, mas tokens em texto livre, scripts ou mensagens salvas não são, então podem continuar no arquivo. Substitua-os por {{example}} primeiro se o arquivo for compartilhado ou for receber commit.",
     "severity": {
       "high": "Alta",
       "medium": "Média"

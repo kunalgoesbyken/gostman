@@ -92,7 +92,7 @@ On the desktop app, open the storage menu in the header and choose **Save collec
 gostman run path/to/folder --env Public
 ```
 
-In the web app, choose **Import** in the header, open the **Export** tab and choose **Save file** with the **Gostman** format selected. `gostman run gostman-export.json --env Public` runs that file the same way, and `gostman import gostman-export.json --out todo-api` turns it into the same folder of YAML files.
+In the web app, choose **Import / Export** in the header, open the **Export** tab and choose **Save file** with the **Gostman backup** format selected. `gostman run gostman-export.json --env Public` runs that file the same way, and `gostman import gostman-export.json --out todo-api` turns it into the same folder of YAML files.
 
 ```
 PASS  GET      Todos/List todos  200 OK  99 ms  3/3 checks

@@ -1,4 +1,5 @@
 import { clientUrl } from "../lib/data/sharedLink"
+import { JSON_TYPE } from "../lib/request/bodyMime"
 
 const COLLECTION_FILE = "gostman-collection.json"
 
@@ -13,7 +14,7 @@ export async function gostmanLink(requests, folders = []) {
   return share.fitsInLink(created) ? share.shareLink(clientUrl(window.location.origin), created) : ""
 }
 
-export function downloadText(name, text, type = "application/json") {
+export function downloadText(name, text, type = JSON_TYPE) {
   const url = URL.createObjectURL(new Blob([text], { type }))
   const link = document.createElement("a")
   link.href = url

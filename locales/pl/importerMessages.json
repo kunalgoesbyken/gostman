@@ -1,6 +1,6 @@
 {
   "openapiResponseKeys": "Te klucze odpowiedzi nie są kodem statusu (trzy cyfry, od 1XX do 5XX lub default) i zostały pominięte: {{names}}.",
-  "scripts": "Zachowano skrypty w: {{names}}. Przeczytaj je przed uruchomieniem.",
+  "scripts": "Są skrypty w: {{names}}. Przeczytaj je przed uruchomieniem.",
   "foreignCalls": "Skrypty w {{names}} nadal wywołują funkcje pm.*, bru.* lub insomnia.*, których Gostman nie potrafi przetłumaczyć. Przepisz je przed uruchomieniem.",
   "oauth": "Ustawienia OAuth 2 zaimportowano dla {{names}} bez tokenów. Autoryzuj ponownie przed wysłaniem.",
   "authDropped": "Typ uwierzytelniania w {{names}} nie jest obsługiwany i został pominięty.",
@@ -17,7 +17,6 @@
   "referencesDropped_many": "Usunięto odwołania do menedżera sekretów w: {{names}}, ponieważ zaimportowany plik mógłby ich użyć do odczytania sekretów. Wybierz połączenie i ścieżkę ponownie za pomocą ikony klucza w każdym wierszu.",
   "referencesDropped_other": "Usunięto odwołania do menedżera sekretów w: {{names}}, ponieważ zaimportowany plik mógłby ich użyć do odczytania sekretów. Wybierz połączenie i ścieżkę ponownie za pomocą ikony klucza w każdym wierszu.",
   "assertOff": "{{where}}: pominięto wyłączoną asercję „{{assertion}}”, ponieważ tylko test może zachować jej znaczenie, a testu nie można wyłączyć",
-  "tlsKept": "Weryfikacja TLS była wyłączona w Postmanie dla: {{names}}; pozostawiono ją włączoną. Wyłącz ją na karcie Ustawienia żądania, jeśli ufasz tym hostom.",
   "postmanBehavior": "Ustawienia Postmana dla „{{name}}” nie mają odpowiednika w Gostmanie i zostały pominięte: {{settings}}.",
   "partContentType": "Pola tekstowe multipart w {{names}} ustawiają typ zawartości, który Gostman wysyła tylko dla pól plikowych.",
   "tooManyExamples": "Dla {{names}} zaimportowano tylko pierwsze 20 zapisanych przykładów.",
@@ -103,7 +102,6 @@
   "unitTestTarget": "Test jednostkowy „{{suite}}” / „{{name}}” nie ma żądania w imporcie i został pominięty.",
   "bufReflection": "{{names}} wczytuje swoje usługi z rejestru schematów Buf, czego Gostman nie robi; dodaj pliki .proto lub użyj server reflection.",
   "socketIoArguments": "{{names}} ma komunikaty Socket.IO z więcej niż jednym argumentem. Gostman wysyła jeden argument, więc zachowano tylko pierwszy.",
-  "oauthAudience": "{{names}} ustawia odbiorcę (audience) OAuth 2.0, którego Gostman nie wysyła. Jeśli dostawca go wymaga, dodaj go jako parametr żądania tokenu.",
   "andMore_one": "{{names}} i jeszcze {{count}}",
   "andMore_few": "{{names}} i jeszcze {{count}}",
   "andMore_many": "{{names}} i jeszcze {{count}}",

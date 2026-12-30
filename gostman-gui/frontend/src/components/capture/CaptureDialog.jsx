@@ -12,11 +12,12 @@ import { EmptyState } from "../ui/emptyState"
 import { FeatureEmpty } from "../features/FeatureEmpty"
 import { InfoTip } from "../ui/infoTip"
 import { Input } from "../ui/input"
+import { NumberField } from "../ui/numberField"
 import { Notice, STACKED_TOOLBAR, SectionLabel, Toolbar } from "../ui/panel"
 import { SegmentedControl } from "../ui/segmented"
 import { Select } from "../ui/select"
 import { TabCount } from "../ui/tabs"
-import { VirtualList } from "../ui/VirtualList"
+import { LIST_ROW_HEIGHT_PX, VirtualList } from "../ui/VirtualList"
 import { DesktopOnly } from "../DesktopOnly"
 import { CaptureHeldTab } from "./CaptureHeldTab"
 import { CaptureRulesTab } from "./CaptureRulesTab"
@@ -27,27 +28,24 @@ import { NEW_FOLDER, VIEW_CALLS, VIEW_HELD, VIEW_RULES, useCaptureStore } from "
 import { CAPTURE_TEXT } from "../../lib/capture/captureText"
 import { ROOT_ID, buildCollectionTree, listFolders } from "../../lib/tree/collectionTree"
 import { formatBytes } from "../../lib/byteSize"
-import { formatTime } from "../../lib/i18n/format"
+import { CLOCK_OPTIONS, formatTime } from "../../lib/i18n/format"
 import { parseJsonBody, statusVariant } from "../../lib/response/response"
 import { RESPONSE_TEXT } from "../../lib/response/responseText"
 import { TREE_TEXT } from "../../lib/tree/treeText"
 import { cn } from "../../lib/utils"
 import { lazyNamed } from "../../lib/shell/lazyNamed"
 import { SELECTED } from "../ui/interactive"
+import { ENCODING_BASE64 } from "../../lib/base64"
 
 const ResponseCompareDialog = lazyNamed(() => import("../response/ResponseCompareDialog"), "ResponseCompareDialog")
 
 const PATH_SEPARATOR = " / "
-const ENCODING_BASE64 = "base64"
-const ROW_HEIGHT_PX = 28
 const COLUMNS = "grid min-w-0 flex-1 grid-cols-[4.5rem_3.5rem_minmax(0,1fr)_2.75rem_4.5rem_4.5rem] items-center gap-2"
 const CELL = "truncate font-mono text-xs"
 const SIDE_REQUEST = "request"
 const SIDE_RESPONSE = "response"
 const PART_HEADERS = "headers"
 const PART_BODY = "body"
-
-const CLOCK_OPTIONS = { hour12: false, hour: "2-digit", minute: "2-digit", second: "2-digit" }
 
 const sides = () => [
   { value: SIDE_REQUEST, label: CAPTURE_TEXT.sides.request },
@@ -82,16 +80,15 @@ function CaptureControls({ capture, actions }) {
         dir="ltr"
         className="font-mono"
       />
-      <Input
-        type="number"
+      <NumberField
         min={1}
-        value={port || ""}
+        value={port}
         placeholder={CAPTURE_TEXT.port}
         aria-label={CAPTURE_TEXT.port}
         title={CAPTURE_TEXT.portTitle}
         disabled={isRunning}
-        onChange={(event) => actions.setPort(event.target.value)}
-        className="w-20 shrink-0 font-mono"
+        onCommit={actions.setPort}
+        className="w-20 shrink-0"
       />
       {isRunning ? (
         <Button variant="destructive" size="sm" onClick={actions.stop}>
@@ -239,7 +236,7 @@ function CallsView({ folders, requests, actions }) {
     const needle = query.trim().toLowerCase()
     return needle ? log.filter(matches(needle)) : log
   }, [log, query])
-  const selected = useMemo(() => log.filter((exchange) => checked.has(exchange.id)), [log, checked])
+  const selected = useMemo(() => shown.filter((exchange) => checked.has(exchange.id)), [shown, checked])
   const isAllChecked = shown.length > 0 && shown.every((exchange) => checked.has(exchange.id))
 
   const toggle = useCallback((id) => setChecked((current) => {
@@ -296,7 +293,7 @@ function CallsView({ folders, requests, actions }) {
           <VirtualList
             aria-label={CAPTURE_TEXT.listLabel}
             items={shown}
-            rowHeight={ROW_HEIGHT_PX}
+            rowHeight={LIST_ROW_HEIGHT_PX}
             className="min-h-0 flex-1"
             renderRow={(exchange) => (
               <ExchangeRow

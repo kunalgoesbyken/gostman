@@ -41,6 +41,10 @@ func (w *Workspace) manifestObject(key string) string {
 	if err != nil {
 		return emptyObject
 	}
+	return manifestObjectOf(root, key)
+}
+
+func manifestObjectOf(root *yaml.Node, key string) string {
 	var failure error
 	fields := readFields(root, []string{key}, &failure)
 	if !fields.has(key) {
@@ -76,25 +80,17 @@ func (w *Workspace) SaveMarkedVariables(text, meta string) error {
 }
 
 func (w *Workspace) saveVariables(text, meta string) error {
-	root, err := w.readManifest()
-	if err != nil {
-		return err
-	}
 	plain, _, err := WithoutSecretVariables(text, meta)
 	if err != nil {
 		return err
 	}
-	if err := setObject(root, variablesKey, plain); err != nil {
-		return err
-	}
-	if err := setObject(root, variablesMetaKey, meta); err != nil {
-		return err
-	}
-	content, err := encodeDocument(root)
-	if err != nil {
-		return err
-	}
-	return w.disk.write(ManifestName, content)
+	plain, meta = placedNames(w.manifestObject(variablesKey), plain), placedNames(w.manifestObject(variablesMetaKey), meta)
+	return w.updateManifest(func(_ nodeBuilder, root *yaml.Node) error {
+		if err := setObject(root, variablesKey, plain); err != nil {
+			return err
+		}
+		return setObject(root, variablesMetaKey, meta)
+	})
 }
 
 func setObject(root *yaml.Node, key, text string) error {
@@ -123,8 +119,12 @@ func ParseDotEnv(content []byte) map[string]string {
 	if len(content) > maxDotEnvBytes {
 		return values
 	}
-	content = bytes.TrimPrefix(content, []byte("\xef\xbb\xbf"))
-	for _, raw := range strings.Split(string(content), "\n") {
+	text := strings.ReplaceAll(string(bytes.TrimPrefix(content, []byte("\xef\xbb\xbf"))), "\r\n", "\n")
+	unclosed := map[byte]bool{}
+	for offset := 0; offset < len(text); {
+		start := offset
+		offset = lineEndOf(text, start) + 1
+		raw := text[start : offset-1]
 		line := strings.TrimSpace(raw)
 		if line == "" || strings.HasPrefix(line, "#") {
 			continue
@@ -135,21 +135,38 @@ func ParseDotEnv(content []byte) map[string]string {
 		if !found || name == "" {
 			continue
 		}
-		values[name] = dotEnvValue(strings.TrimSpace(value))
+		value = strings.TrimSpace(value)
+		if value != "" && (value[0] == '"' || value[0] == '\'') && !unclosed[value[0]] {
+			opening := start + strings.LastIndex(raw, value)
+			if quoted, end, closed := quotedDotEnvValue(text[opening:]); closed {
+				values[name] = quoted
+				offset = lineEndOf(text, opening+end) + 1
+				continue
+			}
+			unclosed[value[0]] = true
+		}
+		values[name] = dotEnvValue(value)
 	}
 	return values
 }
 
+func lineEndOf(text string, from int) int {
+	if newline := strings.IndexByte(text[from:], '\n'); newline >= 0 {
+		return from + newline
+	}
+	return len(text)
+}
+
 var dotEnvEscapes = map[byte]byte{'n': '\n', 't': '\t', 'r': '\r', '"': '"', '\\': '\\'}
 
-func quotedDotEnvValue(raw string) (string, bool) {
+func quotedDotEnvValue(raw string) (string, int, bool) {
 	quote := raw[0]
 	var value strings.Builder
 	for index := 1; index < len(raw); index++ {
 		character := raw[index]
 		switch {
 		case character == quote:
-			return value.String(), true
+			return value.String(), index + 1, true
 		case character == '\\' && quote == '"' && index+1 < len(raw):
 			index++
 			if replacement, known := dotEnvEscapes[raw[index]]; known {
@@ -162,12 +179,12 @@ func quotedDotEnvValue(raw string) (string, bool) {
 			value.WriteByte(character)
 		}
 	}
-	return "", false
+	return "", 0, false
 }
 
 func dotEnvValue(raw string) string {
 	if raw != "" && (raw[0] == '"' || raw[0] == '\'') {
-		if value, closed := quotedDotEnvValue(raw); closed {
+		if value, _, closed := quotedDotEnvValue(raw); closed {
 			return value
 		}
 	}

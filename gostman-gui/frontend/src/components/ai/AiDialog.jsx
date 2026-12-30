@@ -16,8 +16,10 @@ import {
   STAGE_ERROR, STAGE_INPUT, STAGE_PREVIEW, STAGE_PROPOSAL, STAGE_RUNNING, useAiStore,
 } from "../../lib/ai/session"
 import { SCRIPT_POST, SCRIPT_PRE, taskById } from "../../lib/ai/tasks"
+import { diffLines } from "../../lib/response/lineDiff"
 import { cn } from "../../lib/utils"
 import { HOVER_FILL } from "../ui/interactive"
+import { utf8ByteLength } from "../../lib/byteUnits"
 
 const AI_WINDOW = toolWindow("ai")
 
@@ -63,7 +65,7 @@ function InputStage({ task, dialog, actions }) {
 
 function PreviewStage({ dialog, host, skipNextTime, onSkipChange }) {
   const { scrubbed, tokens, includeValues } = dialog.preview
-  const bytes = new TextEncoder().encode(scrubbed.system + scrubbed.user).length
+  const bytes = utf8ByteLength(scrubbed.system + scrubbed.user)
   return (
     <div className="flex flex-col gap-3">
       <DialogNote icon={ShieldCheck}>{AI_TEXT.previewNote(host, formatBytes(bytes), tokens, includeValues)}</DialogNote>
@@ -94,13 +96,13 @@ function RunningStage({ dialog }) {
 }
 
 function DiffPane({ label, text, compareTo }) {
-  const known = new Set(compareTo.split("\n"))
+  const lines = diffLines(compareTo, text).filter((line) => line.marker !== "-")
   return (
     <div className="flex min-w-0 flex-col gap-1">
       <SectionLabel>{label}</SectionLabel>
       <pre dir="ltr" className={cn("max-h-64 min-h-12", PRE_CLASS)}>
-        {text === "" ? <span className="text-muted-foreground">{AI_TEXT.empty}</span> : text.split("\n").map((line, index) => (
-          <div key={index} className={cn("whitespace-pre-wrap", !known.has(line) && "bg-success/15")}>{line || " "}</div>
+        {text === "" ? <span className="text-muted-foreground">{AI_TEXT.empty}</span> : lines.map((line, index) => (
+          <div key={index} className={cn("whitespace-pre-wrap", line.marker === "+" && "bg-success/15")}>{line.text || " "}</div>
         ))}
       </pre>
     </div>

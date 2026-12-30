@@ -54,7 +54,7 @@
   },
   "flowEngine": {
     "noSteps": "Fluxul nu are pași. Adăugați unul pentru a-l rula.",
-    "unknownKind": "„{{kind}}” nu este un tip de pas. Folosiți request, set, if, forEach, delay sau end.",
+    "unknownKind": "„{{kind}}” nu este un tip de pas. Folosiți request, set, if, switch, forEach, repeat, parallel, flow, delay sau end.",
     "noRequest": "Alegeți cererea salvată pe care o trimite acest pas.",
     "missingRequest": "Nicio cerere salvată nu corespunde cu „{{reference}}”. Alegeți-o din nou.",
     "unknownTarget": "{{field}} „{{target}}”, care nu este un pas al acestui flux.",
@@ -224,7 +224,6 @@
     "copyName": "Copie {{name}}",
     "remove": "Ștergere",
     "deleteTitle": "Ștergere flux",
-    "deleteMessage": "Ștergeți fluxul „{{name}}”? Această acțiune nu poate fi anulată.",
     "actions": "Acțiuni pentru {{name}}",
     "saved": "„{{name}}” a fost salvat.",
     "saveFailed": "Fluxul nu a putut fi salvat",
@@ -604,6 +603,12 @@
   },
   "flowScript": {
     "skipped": "Omis de un script.",
-    "stopped": "Netrimis, deoarece un script a oprit rularea."
+    "stopped": "Netrimis, deoarece un script a oprit rularea.",
+    "endlessJumps": "Scriptul din „{{name}}” a continuat rularea cu „{{target}}” la nesfârșit, așa că rularea a fost oprită. Cereri trimise: {{sent}}. Cereri planificate: {{planned}}. O rulare poate trimite cel mult {{limit}} în plus față de cele planificate. Bucla are nevoie de o modalitate de a se încheia, de exemplu un număr maxim de reîncercări.",
+    "notParallel": "Scriptul a cerut continuarea cu „{{target}}”, dar cererile rulează în paralel, deci ordinea nu poate fi schimbată.",
+    "unknown": "Scriptul a cerut continuarea cu „{{target}}”, dar nicio cerere din această rulare nu are acest nume.",
+    "passedByJump": "Nerulată, deoarece un script din „{{name}}” a continuat rularea cu „{{target}}”.",
+    "passedByStop": "Nerulată, deoarece un script din „{{name}}” a oprit rularea.",
+    "passedByEnd": "Nerulată, deoarece un script din „{{name}}” a încheiat iterația {{iteration}}."
   }
 }

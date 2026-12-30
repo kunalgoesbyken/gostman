@@ -3,22 +3,22 @@ import { Hand } from "lucide-react"
 import { Button } from "../ui/button"
 import { EmptyState } from "../ui/emptyState"
 import { Input } from "../ui/input"
+import { NumberField } from "../ui/numberField"
 import { Notice, SectionLabel, Toolbar } from "../ui/panel"
 import { Textarea } from "../ui/textarea"
 import { headersToText, textToHeaders } from "../../lib/mock/mockServer"
 import { CAPTURE_HELD_TEXT as TEXT } from "../../lib/capture/captureText"
-import { formatTime } from "../../lib/i18n/format"
+import { CLOCK_OPTIONS, formatTime } from "../../lib/i18n/format"
+import { ENCODING_BASE64 } from "../../lib/base64"
 
-const ENCODING_BASE64 = "base64"
 const PHASE_RESPONSE = "response"
-const CLOCK_OPTIONS = { hour12: false, hour: "2-digit", minute: "2-digit", second: "2-digit" }
 
 function HeldEditor({ held, actions }) {
   const isResponse = held.phase === PHASE_RESPONSE
   const isBinary = held.bodyEncoding === ENCODING_BASE64
   const [method, setMethod] = useState(held.method)
   const [url, setUrl] = useState(held.url)
-  const [status, setStatus] = useState(String(held.status || ""))
+  const [status, setStatus] = useState(held.status || 0)
   const [headers, setHeaders] = useState(headersToText(held.headers))
   const [body, setBody] = useState(held.body)
 
@@ -26,7 +26,7 @@ function HeldEditor({ held, actions }) {
     drop: false,
     method,
     url,
-    status: Number(status) || 0,
+    status,
     headers: textToHeaders(headers),
     body,
     bodyEncoding: held.bodyEncoding,
@@ -42,7 +42,7 @@ function HeldEditor({ held, actions }) {
         <Button size="sm" onClick={() => actions.release(held.id, decision())}>{TEXT.release}</Button>
       </Toolbar>
       {isResponse ? (
-        <Input type="number" value={status} aria-label={TEXT.status} placeholder={TEXT.status} onChange={(event) => setStatus(event.target.value)} className="w-28 font-mono" />
+        <NumberField value={status} aria-label={TEXT.status} placeholder={TEXT.status} onCommit={setStatus} className="w-28" />
       ) : (
         <div className="flex items-center gap-2">
           <Input value={method} aria-label={TEXT.method} onChange={(event) => setMethod(event.target.value)} className="w-28 font-mono" />

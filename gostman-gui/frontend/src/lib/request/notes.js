@@ -1,8 +1,9 @@
+import WORKSPACE_LIMITS from '../../../../../workspace/limits.json'
 import { isPlainObject, parseJSON } from '../dataUtils'
 
 const NOTE_LIMIT = 200
 export const NOTE_TEXT_LIMIT = 4000
-export const AUTHOR_LIMIT = 80
+export const AUTHOR_LIMIT = WORKSPACE_LIMITS.commentAuthor
 
 const textOf = (value, limit) => (typeof value === 'string' ? value.slice(0, limit) : '')
 

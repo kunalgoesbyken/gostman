@@ -66,7 +66,6 @@
     "schemeAdded": "セキュリティスキームが追加されました",
     "formatChanged": "formatが{{old}}から{{new}}に変わりました",
     "patternChanged": "patternが変わりました",
-    "compositionChanged": "{{keyword}}の選択肢が{{count}}個になりました（以前は{{was}}個）",
     "typeWidened": "型が{{types}}に広がりました",
     "typeNarrowed": "型が{{types}}に狭まりました",
     "typeChanged": "型が{{old}}から{{new}}に変わりました",

@@ -35,7 +35,7 @@
     "cutOff": "The answer was cut off because it reached the length limit. Try again with less content, or pick a model that writes shorter answers.",
     "connected": "Connected",
     "cancelled": "Cancelled",
-    "tooLarge": "The text is {{size}}; the limit is {{limit}}. Paste a smaller part. A complete OpenAPI or Swagger document of any size can be imported with Import in the header.",
+    "tooLarge": "The text is {{size}}; the limit is {{limit}}. Paste a smaller part, or import the complete OpenAPI or Swagger document with Import / Export in the header.",
     "searchLimited": "Your collection has {{total}} requests. Only the first {{sent}} are sent, so requests after them cannot be found.",
     "tasks": {
       "request": {
@@ -163,9 +163,9 @@
     },
     "settings": {
       "offNote": "AI is off. No AI buttons, commands or shortcuts are shown, and nothing is sent to an AI provider.",
-      "onNote": "AI is on. AI buttons and commands are shown, and nothing is sent until you run an AI action.",
+      "onNote": "AI is on. AI buttons and commands are shown, and nothing is sent until you run an AI action or turn on code suggestions below.",
       "needsSetup": "AI is on. Before an AI action can run, choose a model, and save an API key if the provider needs one.",
-      "previewNote": "Each action shows a preview of exactly what will be sent before anything leaves your machine, unless you chose \"Don't ask again\" for that action.",
+      "previewNote": "Each action shows a preview of exactly what will be sent before anything leaves your machine, unless you chose \"Don't ask again\" for that action. Code suggestions while you type are sent without a preview.",
       "consent": "I understand that when I run an AI action, the previewed request or response details are sent to {{host}}, and billing is between me and the provider.",
       "enable": "Turn on AI features",
       "enableAfterConsent": "Turn on AI features (tick the line above first)",
@@ -197,7 +197,7 @@
       "forgetWhileOff": "Forget AI keys and settings"
     },
     "errors": {
-      "invalidBase": "The base URL is not a valid address",
+      "invalidBase": "The base URL is not valid. Enter a full address such as https://host/v1, without a user name or password in it.",
       "insecureBase": "Use an https base URL, or allow plain http for it in the AI settings",
       "enterModel": "Enter a model id",
       "pasteKey": "Paste an API key for this provider",

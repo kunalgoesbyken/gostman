@@ -24,6 +24,9 @@ type httpEnvironments struct {
 }
 
 func classifyNamed(name string, data any) string {
+	if kind := postmanV3Kind(name, data); kind != kindUnknown {
+		return kind
+	}
 	if isHTTPClientEnvironment(name, data) {
 		return kindHTTPEnvironment
 	}

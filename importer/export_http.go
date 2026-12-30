@@ -11,6 +11,7 @@ import (
 
 	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/jsonvalue"
+	"github.com/kunalgoesbyken/gostman/locales"
 	"github.com/kunalgoesbyken/gostman/redact"
 	"github.com/kunalgoesbyken/gostman/workspace"
 )
@@ -40,18 +41,21 @@ type exportedBody struct {
 	instructions bool
 }
 
-func exportHTTP(collection workspace.Collection, options Options) []File {
+func exportHTTP(collection workspace.Collection, options Options, left *flagSet) []File {
 	tree := buildTree(collection)
 	shared := variableValues(collection.Variables)
+	render := func(variables map[string]string, requests []workspace.Request) string {
+		return httpFileText(variables, requests, options.IncludeSecrets, left)
+	}
 	var files []File
 	if requests := tree.requests[""]; len(requests) > 0 {
-		files = append(files, File{Name: httpRootStem + httpExtension, Text: httpFileText(shared, requests)})
+		files = append(files, File{Name: httpRootStem + httpExtension, Text: render(shared, requests)})
 	}
 	used := map[string]bool{httpRootStem: true}
-	files = append(files, folderFiles(tree, "", "", httpExtension, shared, used, 0, httpScope, httpFileText)...)
+	files = append(files, folderFiles(tree, "", "", httpExtension, shared, used, 0, httpScope, render)...)
 	files = append(files, httpEnvironmentFiles(collection.Environments, options.IncludeSecrets)...)
 	if len(files) == 0 {
-		return []File{{Name: httpRootStem + httpExtension, Text: httpFileText(shared, nil)}}
+		return []File{{Name: httpRootStem + httpExtension, Text: render(shared, nil)}}
 	}
 	return files
 }
@@ -83,10 +87,10 @@ func mergedValues(outer, inner map[string]string) map[string]string {
 	return merged
 }
 
-func httpFileText(variables map[string]string, requests []workspace.Request) string {
+func httpFileText(variables map[string]string, requests []workspace.Request, includeSecrets bool, left *flagSet) string {
 	var out strings.Builder
 	for _, name := range jsonvalue.SortedKeys(variables) {
-		if line, ok := fileVariableLine(name, variables[name]); ok {
+		if line, ok := fileVariableLine(name, variables[name], includeSecrets, left); ok {
 			out.WriteString(line + "\n")
 		}
 	}
@@ -95,14 +99,18 @@ func httpFileText(variables map[string]string, requests []workspace.Request) str
 		if out.Len() > 0 {
 			out.WriteString("\n")
 		}
-		section := &sectionWriter{links: links}
+		section := &sectionWriter{links: links, left: left}
 		out.WriteString(section.text(request))
 	}
 	return out.String()
 }
 
-func fileVariableLine(name, value string) (string, bool) {
-	if value == "" || redact.IsSensitiveName(name) || strings.ContainsAny(value, "\r\n") || !validVariableName(name) {
+func fileVariableLine(name, value string, includeSecrets bool, left *flagSet) (string, bool) {
+	switch {
+	case value == "" || (!includeSecrets && redact.IsSensitiveName(name)):
+		return "", false
+	case strings.ContainsAny(value, "\r\n") || !validVariableName(name):
+		left.flagUnique(locales.ImporterExportVariablesLeft, name)
 		return "", false
 	}
 	return directiveMark + name + " = " + mapPlaceholders(value, restClientPlaceholder), true
@@ -136,7 +144,7 @@ func restClientVariable(inner string) string {
 	if replacement, found := restClientAliases[inner]; found {
 		return replacement
 	}
-	if name, found := strings.CutPrefix(inner, processPrefix); found {
+	if name, found := strings.CutPrefix(inner, workspace.ProcessEnvironmentPrefix); found {
 		return dotenvReader + " " + name
 	}
 	if low, high, found := randomBounds(inner); found {
@@ -157,6 +165,7 @@ func randomBounds(inner string) (int, int, bool) {
 type sectionWriter struct {
 	links   map[string]string
 	prompts []string
+	left    *flagSet
 }
 
 func (w *sectionWriter) placeholders(text string) string {
@@ -194,13 +203,21 @@ func (w *sectionWriter) text(request workspace.Request) string {
 		lines = append(lines, "# "+fmt.Sprintf(noteLeftOut, protocol))
 		return strings.Join(lines, "\n") + "\n"
 	}
-	method, address, headers, body, note := httpRequestText(request)
+	method, address, headers, body, note := httpRequestText(request, restClientCredentials)
 	if body.instructions {
+		w.left.flag(locales.ImporterExportInstructionsLeft, request.Name)
 		lines = append(lines, "# "+noteInstructions)
 		return strings.Join(lines, "\n") + "\n"
 	}
+	if note != "" {
+		w.left.flag(locales.ImporterExportAuthLeft, request.Name)
+	}
 	message := []string{method + " " + w.placeholders(singleLine(address))}
 	for _, header := range headers {
+		if !writableHeader(header.Key) {
+			w.left.flagUnique(locales.ImporterExportKeysLeft, header.Key)
+			continue
+		}
 		message = append(message, w.placeholders(singleLine(header.Key))+": "+w.placeholders(singleLine(header.Value)))
 	}
 	if body.text != "" {
@@ -232,22 +249,18 @@ func unwrittenProtocol(request workspace.Request) string {
 	return ""
 }
 
-func httpRequestText(request workspace.Request) (string, string, []row, exportedBody, string) {
-	headers, address, note := httpAuthorization(request.Auth, enabledRows(readRows(request.Headers)), request.URL)
+func httpRequestText(request workspace.Request, credentials credentialWriter) (string, string, []row, exportedBody, string) {
+	headers, address, note := authorization(request.Auth, enabledRows(readRows(request.Headers)), request.URL, credentials)
 	if request.Method == methodGraphQL {
 		headers = append(headers, row{Key: requestTypeHeader, Value: graphQLHeaderValue, Enabled: true})
 		query := graphQLText(request)
 		return "POST", address, withContentType(headers, engine.DefaultContentTypes[engine.BodyJSON], false), exportedBody{text: query, instructions: readsAsInstructions(query)}, note
 	}
-	method := request.Method
-	if !validMethod(method) {
-		method = defaultMethod
-	}
 	body := httpBodyText(request)
 	if body.contentType != "" {
 		headers = withContentType(headers, body.contentType, request.BodyType == engine.BodyMultipart)
 	}
-	return method, address, headers, body, note
+	return request.Method, address, headers, body, note
 }
 
 func isLineBreak(r rune) bool {
@@ -296,42 +309,71 @@ func graphQLText(request workspace.Request) string {
 
 func withContentType(headers []row, contentType string, replace bool) []row {
 	for _, header := range headers {
-		if strings.EqualFold(header.Key, contentTypeHeader) && !replace {
+		if strings.EqualFold(header.Key, engine.HeaderContentType) && !replace {
 			return headers
 		}
 	}
-	return append(withoutContentType(headers), row{Key: contentTypeHeader, Value: contentType, Enabled: true})
+	return append(withoutContentType(headers), row{Key: engine.HeaderContentType, Value: contentType, Enabled: true})
 }
 
-func httpAuthorization(auth engine.Auth, headers []row, address string) ([]row, string, string) {
-	header := func(value string) []row {
-		return append(headers, row{Key: authorizationHeader, Value: value, Enabled: true})
+type credentialWriter func(auth engine.Auth) (string, bool)
+
+func restClientCredentials(auth engine.Auth) (string, bool) {
+	if auth.Type == engine.AuthDigest {
+		return "Digest " + auth.Username + " " + auth.Password, true
 	}
+	return "Basic " + restClientToken(auth.Username, auth.Password), true
+}
+
+func standardCredentials(auth engine.Auth) (string, bool) {
+	if auth.Type != engine.AuthBasic {
+		return "", false
+	}
+	return "Basic " + basicToken(auth.Username, auth.Password), true
+}
+
+func withoutHeader(headers []row, key string) []row {
+	kept := make([]row, 0, len(headers))
+	for _, header := range headers {
+		if !strings.EqualFold(header.Key, key) {
+			kept = append(kept, header)
+		}
+	}
+	return kept
+}
+
+func withHeader(headers []row, key, value string) []row {
+	return append(withoutHeader(headers, key), row{Key: key, Value: value, Enabled: true})
+}
+
+func authorization(auth engine.Auth, headers []row, address string, credentials credentialWriter) ([]row, string, string) {
 	switch auth.Type {
 	case "", authNone, engine.AuthInherit:
 		return headers, address, ""
-	case engine.AuthBasic:
-		return header("Basic " + basicCredentials(auth.Username, auth.Password)), address, ""
-	case engine.AuthDigest:
-		return header("Digest " + auth.Username + " " + auth.Password), address, ""
-	case engine.AuthBearer:
-		return header("Bearer " + auth.Token), address, ""
-	case engine.AuthAPIKey:
-		key := row{Key: auth.Key, Value: auth.Value, Enabled: true}
-		if auth.In == inQuery {
-			return headers, appendQuery(address, []row{key}), ""
+	case engine.AuthBasic, engine.AuthDigest:
+		if value, written := credentials(auth); written {
+			return withHeader(headers, authorizationHeader, value), address, ""
 		}
-		return append(headers, key), address, ""
+	case engine.AuthBearer:
+		return withHeader(headers, authorizationHeader, "Bearer "+auth.Token), address, ""
+	case engine.AuthAPIKey:
+		if auth.In == inQuery {
+			return headers, appendQuery(address, []row{{Key: auth.Key, Value: auth.Value, Enabled: true}}), ""
+		}
+		return withHeader(headers, auth.Key, auth.Value), address, ""
 	}
 	return headers, address, fmt.Sprintf(noteAuth, auth.Type)
 }
 
-func basicCredentials(username, password string) string {
-	plain := username != "" && password != "" && !strings.ContainsFunc(username+password, unicode.IsSpace)
-	switch {
-	case plain:
+func restClientToken(username, password string) string {
+	if username != "" && password != "" && !strings.ContainsFunc(username+password, unicode.IsSpace) {
 		return username + " " + password
-	case strings.Contains(username+password, variableOpen):
+	}
+	return basicToken(username, password)
+}
+
+func basicToken(username, password string) string {
+	if strings.Contains(username+password, variableOpen) {
 		return username + ":" + password
 	}
 	return base64.StdEncoding.EncodeToString([]byte(username + ":" + password))
@@ -350,7 +392,7 @@ func httpBodyText(request workspace.Request) exportedBody {
 	case engine.BodyMultipart:
 		return multipartText(enabledRows(readRows(request.Body)))
 	case engine.BodyBinary:
-		return binaryText(request.Body)
+		return binaryText(request)
 	}
 	return exportedBody{}
 }
@@ -384,7 +426,7 @@ func multipartText(rows []row) exportedBody {
 		name := attachedName(candidate.FileName)
 		lines = append(lines, disposition+"; filename="+quotedParameter(name))
 		if candidate.ContentType != "" {
-			lines = append(lines, contentTypeHeader+": "+singleLine(candidate.ContentType))
+			lines = append(lines, engine.HeaderContentType+": "+singleLine(candidate.ContentType))
 		}
 		lines = append(lines, "", "< ./"+name)
 	}
@@ -396,18 +438,10 @@ func quotedParameter(value string) string {
 	return `"` + strings.NewReplacer(`\`, `\\`, `"`, `\"`).Replace(singleLine(value)) + `"`
 }
 
-func binaryText(source string) exportedBody {
-	var file struct {
-		FileName    string `json:"fileName"`
-		ContentType string `json:"contentType"`
-	}
-	if json.Unmarshal([]byte(source), &file) != nil {
+func binaryText(request workspace.Request) exportedBody {
+	name, contentType, ok := binaryFile(request)
+	if !ok {
 		return exportedBody{}
-	}
-	name := attachedName(file.FileName)
-	contentType := file.ContentType
-	if contentType == "" {
-		contentType = "application/octet-stream"
 	}
 	return exportedBody{text: "< ./" + name, contentType: contentType}
 }
@@ -419,6 +453,9 @@ func httpEnvironmentFiles(environments []workspace.Environment, includeSecrets b
 		var meta map[string]map[string]any
 		_ = json.Unmarshal([]byte(environment.Variables), &values)
 		_ = json.Unmarshal([]byte(environment.Meta), &meta)
+		if values == nil {
+			values = map[string]json.RawMessage{}
+		}
 		for key := range workspace.SecretNames(environment.Meta) {
 			if _, present := values[key]; !present && meta[key]["enabled"] != false {
 				values[key] = json.RawMessage(`""`)

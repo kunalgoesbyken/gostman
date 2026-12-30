@@ -1,8 +1,9 @@
 import { useId, useState } from "react"
-import { Copy, Import } from "lucide-react"
+import { Copy, Upload } from "lucide-react"
 import { PreferenceGroup } from "./PreferenceRows"
 import { Button } from "../ui/button"
 import { Textarea } from "../ui/textarea"
+import { copyToClipboard } from "../../hooks/useClipboardCopy"
 import { themeFromText, themeText, updatePreferences } from "../../lib/appearance/preferences"
 import { PREFERENCES_TEXT } from "../../lib/appearance/preferencesText"
 import { cn } from "../../lib/utils"
@@ -57,11 +58,10 @@ export function ThemeTransfer({ preferences }) {
   const [isImporting, setIsImporting] = useState(false)
   const [status, setStatus] = useState({ text: "", failed: false })
 
-  const copy = () =>
-    Promise.resolve()
-      .then(() => navigator.clipboard.writeText(themeText(preferences)))
-      .then(() => setStatus({ text: TEXT.copied, failed: false }))
-      .catch(() => setStatus({ text: TEXT.copyFailed, failed: true }))
+  const copy = async () => {
+    const isCopied = await copyToClipboard(themeText(preferences))
+    setStatus(isCopied ? { text: TEXT.copied, failed: false } : { text: TEXT.copyFailed, failed: true })
+  }
 
   const startImport = () => {
     setStatus({ text: "", failed: false })
@@ -84,7 +84,7 @@ export function ThemeTransfer({ preferences }) {
             {TEXT.copy}
           </Button>
           <Button variant="outline" size="sm" onClick={startImport}>
-            <Import />
+            <Upload />
             {TEXT.import}
           </Button>
         </div>

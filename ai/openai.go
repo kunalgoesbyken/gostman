@@ -5,10 +5,7 @@ import (
 	"net/http"
 )
 
-const (
-	finishLength = "length"
-	schemaName   = "reply"
-)
+const schemaName = "reply"
 
 type openAIWire struct {
 	client     *http.Client
@@ -59,7 +56,7 @@ func (w openAIWire) Complete(ctx context.Context, call Call) (Answer, error) {
 		return Answer{}, nil
 	}
 	choice := reply.Choices[0]
-	return Answer{Text: choice.Message.Content, CutOff: choice.FinishReason == finishLength}, nil
+	return Answer{Text: choice.Message.Content, CutOff: choice.FinishReason == rules.CutOff.Chat}, nil
 }
 
 func (w openAIWire) Models(ctx context.Context, call Call) ([]string, error) {

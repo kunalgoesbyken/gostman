@@ -54,11 +54,11 @@
     "deleteManyTitle": "删除所选项目",
     "requestCount_other": "{{count}} 个请求",
     "folderCount_other": "{{count}} 个文件夹",
-    "deleteManyMessage": "要删除{{subject}}吗？此操作无法撤销。",
-    "deleteManyMessageFolders": "要删除{{subject}}吗？被删除文件夹中你没有选择的内容会上移一级。此操作无法撤销。",
     "deleteManyFailed": "无法删除所选项目",
     "moreTags": "+{{count}}",
-    "more": "更多"
+    "more": "更多",
+    "undone": "已撤销",
+    "redo": "重做"
   },
   "label": {
     "folderTitle": "颜色和标签：{{name}}",

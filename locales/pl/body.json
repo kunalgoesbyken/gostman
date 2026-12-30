@@ -11,8 +11,8 @@
     "goToLine": "Przejdź do wiersza {{line}}",
     "noBody": "Brak treści",
     "noBodyDescription": "To żądanie jest wysyłane bez treści.",
-    "natsSocket": "Żądanie NATS wysyła treść do tematu podanego w adresie i pokazuje pierwszą odpowiedź. Dodaj ?mode=publish, aby wysłać bez czekania na odpowiedź, lub ?mode=subscribe, aby czekać na pierwszą wiadomość w temacie. Token lub user:password umieść przed hostem. Wysyła je tylko aplikacja desktopowa.",
-    "rawSocket": "Żądania TCP i UDP wysyłają treść jako bajty: tekst tak, jak został zapisany, lub cyfry szesnastkowe, takie jak 48 65 6c 6c 6f. Odpowiedź jest czytana, dopóki serwer nie zamknie połączenia lub nie minie limit czasu; UDP czeka na jeden datagram. Wysyła je tylko aplikacja desktopowa.",
+    "natsSocket": "Żądanie NATS wysyła treść do tematu podanego w adresie i pokazuje pierwszą odpowiedź. Dodaj ?mode=publish, aby wysłać bez czekania na odpowiedź, lub ?mode=subscribe, aby czekać na pierwszą wiadomość w temacie. Token lub user:password umieść przed hostem. Aplikacja desktopowa wysyła je z zaufanego folderu, a wiersz poleceń z --allow-sockets. Wersja webowa ich nie wysyła.",
+    "rawSocket": "Żądania TCP i UDP wysyłają treść jako bajty: tekst tak, jak został zapisany, lub cyfry szesnastkowe, takie jak 48 65 6c 6c 6f. Odpowiedź jest czytana, dopóki serwer nie zamknie połączenia lub nie minie limit czasu; UDP czeka na jeden datagram. Aplikacja desktopowa wysyła je z zaufanego folderu, a wiersz poleceń z --allow-sockets. Wersja webowa ich nie wysyła.",
     "multipartOnGet": "Żądania GET rzadko mają treść, a wiele serwerów ją pomija. Jeśli treść ma zostać przesłana, zmień metodę na POST lub PUT.",
     "replacedByGraphQL": "Metoda to GRAPHQL, więc treść jest budowana na karcie GraphQL, a ta nie jest wysyłana.",
     "encoder": {

@@ -1,7 +1,7 @@
 {
   "privacy": {
     "telemetryLabel": "Telemetry",
-    "telemetryHint": "Gostman has no telemetry, analytics or crash reporting. It contacts only the hosts you send requests to and the services you set up yourself.",
+    "telemetryHint": "Gostman has no telemetry, analytics or crash reporting. It contacts only the hosts you send requests to, the services you set up yourself and, in the desktop app, GitHub once a day to look for a new version. You can switch that check off under Updates.",
     "docsLink": "What Gostman connects to",
     "relayLabel": "Send requests through",
     "relayHint": "The hosted relay at gostman.com forwards each request and its answer and stores neither, but its host keeps standard request logs. It cannot reach localhost or private addresses. A local relay sends requests from this computer, with nobody in between.",

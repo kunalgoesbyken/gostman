@@ -23,6 +23,10 @@
       "title": "Saved data could not be loaded",
       "description": "Nothing was changed or overwritten. {{reason}}",
       "retry": "Try again",
+      "restore": "Restore the newest good backup",
+      "openFolder": "Open the data folder",
+      "restored": "The saved data was damaged. The newest good backup was restored, and the damaged file was kept next to it.",
+      "restoreFailed": "Nothing was restored: {{reason}}",
       "unreadable": "Saved data was unreadable",
       "ok": "OK"
     },

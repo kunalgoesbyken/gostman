@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { ArrowDown, ArrowUp, Copy, ExternalLink, Plus, Trash2, Workflow, X } from "lucide-react"
 import { Button, IconButton } from "../ui/button"
 import { Field } from "../ui/field"
 import { Input } from "../ui/input"
+import { NumberField } from "../ui/numberField"
 import { SectionLabel } from "../ui/panel"
 import { SegmentedControl } from "../ui/segmented"
 import { Select } from "../ui/select"
@@ -11,13 +12,14 @@ import { MethodTag } from "../request/MethodTag"
 import { ScopeMark } from "../variables/ScopeMark"
 import { VariableInput } from "../variables/VariableInput"
 import { ChecksEditor, ConditionTree } from "./ConditionTree"
-import { iconOf } from "./FlowNode"
+import { StepIcon } from "./FlowNode"
 import { PanelSection } from "./PanelSection"
 import { StepInputs } from "./StepInputs"
 import { RequestSteps, SourceSelect, SourceValue } from "./ValueSource"
 import { FLOW_CANVAS_TEXT, FLOW_EDITOR_TEXT as TEXT } from "../../lib/flows/flowsText"
 import { blankCase } from "../../lib/flows/edit"
 import { flowInputs } from "../../lib/flows/declared"
+import { useStateFor } from "../../hooks/useStateFor"
 import {
   BRANCH_STATES, CONDITION_RESPONSE, CONDITION_VARIABLES, ELAPSED_FACT, END_TARGET, MAX_ATTEMPTS, MAX_DELAY_MS, MAX_PASSES, OUTCOME_FAILED,
   OUTCOME_PASSED, STEP_DELAY, STEP_END, STEP_FLOW, STEP_FOR_EACH, STEP_IF, STEP_PARALLEL, STEP_REPEAT,
@@ -27,11 +29,10 @@ import { SOURCE_CALL, SOURCE_LOOP, SOURCE_SEND } from "../../lib/flows/outputs"
 import { caseLabel, kindText, resolveFlow, resolveRequest, stepTitle } from "../../lib/flows/validate"
 import { SCOPE_SESSION } from "../../lib/scripting/scopes"
 import { hasActiveCondition } from "../../lib/flows/conditions"
+import { isImeEvent } from "../../lib/shell/imeEvent"
 import { cn } from "../../lib/utils"
 
 const DEPTH_INDENT = " "
-
-const wholeNumber = (text, lowest, highest) => Math.min(Math.max(Math.trunc(Number(text)) || 0, lowest), highest)
 
 const Section = ({ title, id, children }) => <PanelSection id={id || title} title={title}>{children}</PanelSection>
 
@@ -71,28 +72,40 @@ function TargetSelect({ label, value, emptyLabel, step, index, requests, flows, 
 }
 
 function NumberInput({ value, lowest, highest, label, onChange }) {
-  return (
-    <Input
-      type="number"
-      min={lowest}
-      max={highest}
-      value={value}
-      aria-label={label}
-      onChange={(event) => onChange(wholeNumber(event.target.value, lowest, highest))}
-      className="w-28 font-mono"
-    />
-  )
+  return <NumberField min={lowest} max={highest} blank={null} value={value} aria-label={label} onCommit={onChange} className="w-28" />
+}
+
+const isNamed = ([name]) => name.trim() !== ""
+
+const isKept = (row) => isNamed(row) || row[1] !== ""
+
+const sameVariables = (first, second) => {
+  const names = Object.keys(first)
+  return names.length === Object.keys(second).length && names.every((name) => Object.hasOwn(second, name) && second[name] === first[name])
+}
+
+const variablesOf = (rows) => {
+  const named = rows.filter(isNamed)
+  return new Set(named.map(([name]) => name)).size === named.length ? Object.fromEntries(named) : null
 }
 
 function VariableRows({ variables, onChange }) {
-  const rows = [...Object.entries(variables), ["", ""]]
-  const commit = (next) => onChange(Object.fromEntries(next.filter(([name]) => name.trim() !== "")))
+  const [held, setHeld] = useState({ saved: variables, rows: Object.entries(variables) })
+  const current = sameVariables(held.saved, variables) ? held : { saved: variables, rows: Object.entries(variables) }
+  const rows = [...current.rows, ["", ""]]
+  const commit = (next) => {
+    const kept = next.filter(isKept)
+    const saved = variablesOf(kept)
+    setHeld({ saved: saved ?? current.saved, rows: kept })
+    if (saved && !sameVariables(saved, variables)) onChange(saved)
+  }
   const patch = (position, entry) => commit(rows.map((row, at) => (at === position ? entry : row)))
+  const isDuplicate = (name) => name.trim() !== "" && rows.filter(([other]) => other === name).length > 1
   return (
     <div className="flex flex-col gap-1">
       {rows.map(([name, value], position) => (
         <div key={position} className="grid grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)_1.75rem] items-center gap-2">
-          <Input value={name} placeholder={TEXT.variableName} aria-label={TEXT.variableName} spellCheck={false} onChange={(event) => patch(position, [event.target.value, value])} className="font-mono" />
+          <Input value={name} placeholder={TEXT.variableName} aria-label={TEXT.variableName} aria-invalid={isDuplicate(name)} spellCheck={false} onChange={(event) => patch(position, [event.target.value, value])} className={cn("font-mono", isDuplicate(name) && "border-destructive")} />
           <VariableInput value={value} placeholder={TEXT.variableValue} aria-label={TEXT.variableValue} spellCheck={false} onChange={(event) => patch(position, [name, event.target.value])} className="font-mono" />
           <IconButton label={TEXT.removeRow} icon={X} onClick={() => commit(rows.filter((_, at) => at !== position))} className={cn(position === rows.length - 1 && "invisible")} />
         </div>
@@ -497,8 +510,7 @@ const KIND_FIELDS = {
 }
 
 function StepIdField({ id, onRename }) {
-  const [draft, setDraft] = useState(id)
-  useEffect(() => setDraft(id), [id])
+  const [draft, setDraft] = useStateFor([id], id)
   const commit = () => {
     if (draft.trim() && draft !== id) onRename(draft)
     else setDraft(id)
@@ -510,23 +522,26 @@ function StepIdField({ id, onRename }) {
         spellCheck={false}
         onChange={(event) => setDraft(event.target.value)}
         onBlur={commit}
-        onKeyDown={(event) => event.key === "Enter" && commit()}
+        onKeyDown={(event) => event.key === "Enter" && !isImeEvent(event) && commit()}
         className="font-mono"
       />
     </Field>
   )
 }
 
+function KindFields({ kind, ...props }) {
+  const Fields = KIND_FIELDS[kind]
+  return Fields ? <Fields {...props} /> : null
+}
+
 export function StepEditor({ step, index, requests, flows, problems, onPatch, onRename, onMove, onDuplicate, onRemove, onPickRequest, onPickFlow, onOpenFlow, EditorComponent }) {
-  const Icon = iconOf(step.kind)
-  const Fields = KIND_FIELDS[step.kind]
   const targets = (field, label, emptyLabel) => (
     <TargetSelect label={label} value={step[field] || ""} emptyLabel={emptyLabel} step={step} index={index} requests={requests} flows={flows} onChange={(value) => onPatch({ [field]: value })} />
   )
   return (
     <div data-flow-editor className="flex min-h-0 flex-1 flex-col overflow-y-auto [overflow-wrap:anywhere]">
       <div className="flex h-10 shrink-0 items-center gap-2 border-b border-border px-3">
-        <Icon aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+        <StepIcon kind={step.kind} className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
         <span className="min-w-0 flex-1 truncate text-xs font-medium">{kindText(step.kind).label}</span>
         <IconButton label={FLOW_CANVAS_TEXT.moveUp} icon={ArrowUp} onClick={() => onMove(-1)} />
         <IconButton label={FLOW_CANVAS_TEXT.moveDown} icon={ArrowDown} onClick={() => onMove(1)} />
@@ -546,21 +561,20 @@ export function StepEditor({ step, index, requests, flows, problems, onPatch, on
         <SectionLabel className="pt-1">{TEXT.note}</SectionLabel>
         <MarkdownField value={step.note} onChange={(note) => onPatch({ note })} placeholder={TEXT.notePlaceholder} rows={3} label={TEXT.note} />
       </Section>
-      {Fields && (
-        <Fields
-          step={step}
-          index={index}
-          requests={requests}
-          flows={flows}
-          onPatch={onPatch}
-          onPickRequest={onPickRequest}
-          onPickFlow={onPickFlow}
-          onOpenFlow={onOpenFlow}
-          EditorComponent={EditorComponent}
-          targets={targets}
-          inBranch={isBranch(index, step.id)}
-        />
-      )}
+      <KindFields
+        kind={step.kind}
+        step={step}
+        index={index}
+        requests={requests}
+        flows={flows}
+        onPatch={onPatch}
+        onPickRequest={onPickRequest}
+        onPickFlow={onPickFlow}
+        onOpenFlow={onOpenFlow}
+        EditorComponent={EditorComponent}
+        targets={targets}
+        inBranch={isBranch(index, step.id)}
+      />
     </div>
   )
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 import { FolderOpen, Plus, X } from "lucide-react"
 import { Button, IconButton } from "../ui/button"
 import { toolWindow } from "../../lib/shell/dialogWindows"
@@ -192,8 +192,7 @@ function SettingsForm({ draft, onChange, onPick }) {
 function CollectionCertificate({ certificate, onSave }) {
   const [passphrase, setPassphrase] = useState("")
   const save = async (value) => {
-    await onSave(certificate.host, certificate.certFile, value)
-    setPassphrase("")
+    if (await onSave(certificate.host, certificate.certFile, value)) setPassphrase("")
   }
 
   return (
@@ -212,21 +211,33 @@ function collectionState(status) {
   return { text: TEXT.collectionActive, className: "text-muted-foreground" }
 }
 
-function CollectionSection({ actions }) {
+function useNetworkStatus(actions) {
   const [status, setStatus] = useState(null)
   const [failure, setFailure] = useState("")
-  const reload = () => actions.collectionNetwork().then(setStatus, (error) => setFailure(messageOf(error)))
+  const reload = useCallback(() => actions.collectionNetwork().then(setStatus, (error) => setFailure(messageOf(error))), [actions])
   useEffect(() => {
     reload()
-  }, [])
+  }, [reload])
+  return { status, failure, setFailure, reload }
+}
 
+function GlobalFailure({ detail }) {
+  if (!detail) return null
+  return <p role="alert" className="pb-3 text-xs text-destructive">{TEXT.globalFailed(detail)}</p>
+}
+
+function CollectionSection({ actions, network }) {
+  const { status, failure, setFailure, reload } = network
   if (!hasCollectionNetwork(status) && !failure) return null
   const savePassphrase = async (host, certFile, passphrase) => {
+    setFailure("")
     try {
       await actions.saveCollectionPassphrase(host, certFile, passphrase)
       await reload()
+      return true
     } catch (error) {
       setFailure(messageOf(error))
+      return false
     }
   }
   const state = status ? collectionState(status) : { text: "", className: "" }
@@ -245,6 +256,17 @@ function CollectionSection({ actions }) {
         <CollectionCertificate key={`${certificate.host}\n${certificate.certFile}`} certificate={certificate} onSave={savePassphrase} />
       ))}
     </div>
+  )
+}
+
+function NetworkSettings({ draft, onChange, actions }) {
+  const network = useNetworkStatus(actions)
+  return (
+    <>
+      <GlobalFailure detail={network.status?.globalError} />
+      <SettingsForm draft={draft} onChange={onChange} onPick={actions.pickFile} />
+      <CollectionSection actions={actions} network={network} />
+    </>
   )
 }
 
@@ -274,8 +296,7 @@ export function NetworkDialog({ settings, actions, onClose }) {
       </ToolDialogHeader>
       {actions.canConfigureNetwork ? (
         <DialogBody>
-          <SettingsForm draft={draft} onChange={edit} onPick={actions.pickFile} />
-          <CollectionSection actions={actions} />
+          <NetworkSettings draft={draft} onChange={edit} actions={actions} />
         </DialogBody>
       ) : (
         <DesktopOnly title={TEXT.webNoticeTitle} description={TEXT.webNotice} />

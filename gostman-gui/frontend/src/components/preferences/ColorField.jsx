@@ -1,13 +1,11 @@
-import { useEffect, useState } from "react"
+import { useStateFor } from "../../hooks/useStateFor"
 import { Input } from "../ui/input"
 import { parseHexInput } from "../../lib/appearance/color"
 import { cn } from "../../lib/utils"
 
 export function ColorField({ label, hexLabel, value, isCustom, onChange }) {
-  const [draft, setDraft] = useState(value)
+  const [draft, setDraft] = useStateFor([value], value)
   const isValid = parseHexInput(draft) !== null
-
-  useEffect(() => setDraft(value), [value])
 
   const changeHex = (event) => {
     setDraft(event.target.value)

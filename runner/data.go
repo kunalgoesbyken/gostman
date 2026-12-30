@@ -2,6 +2,7 @@ package runner
 
 import (
 	"bytes"
+	_ "embed"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -10,6 +11,7 @@ import (
 	"unicode"
 
 	"github.com/kunalgoesbyken/gostman/datafile"
+	"github.com/kunalgoesbyken/gostman/jsonvalue"
 )
 
 const (
@@ -27,9 +29,21 @@ func (o Options) DataValues() map[string]string {
 	return values
 }
 
-const MaxIterations = 10000
+//go:embed limits.json
+var limitsJSON []byte
+
+var limits = jsonvalue.Embedded[struct {
+	MaxIterations int `json:"maxIterations"`
+	StreamSeconds int `json:"streamSeconds"`
+	StreamEvents  int `json:"streamEvents"`
+}](limitsJSON)
+
+var MaxIterations = limits.MaxIterations
 
 func (o Options) CheckIterations() error {
+	if o.Retry < 0 || o.Retry > MaxRetries {
+		return fmt.Errorf("--retry takes a number from 0 to %d", MaxRetries)
+	}
 	if err := o.checkRows(); err != nil {
 		return err
 	}
@@ -38,6 +52,9 @@ func (o Options) CheckIterations() error {
 	}
 	if requested := max(o.Iterations, o.iterationCount()); requested > MaxIterations {
 		return fmt.Errorf("a run is limited to %d iterations, this one asks for %d; lower the iteration count or use fewer data rows", MaxIterations, requested)
+	}
+	if o.UpdateSnapshots && o.iterationCount() > 1 {
+		return errors.New("--update-snapshots needs a run that sends each request once; with several iterations or data rows every pass sees a different response and only one snapshot can be saved")
 	}
 	return nil
 }

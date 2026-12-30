@@ -17,7 +17,7 @@
     "inForm": "Afficher dans la vue Variables",
     "showInherited": "Afficher les variables héritées",
     "inheritedTitle": "Héritées",
-    "inheritedHint": "Lecture seule. Elles viennent des portées au-dessus de cette requête. Une variable du même nom définie au-dessus l’emporte ici.",
+    "inheritedHint": "Lecture seule. Elles viennent d’autres portées, comme globale, collection, dossier, environnement ou session. Une variable du même nom sur cette requête les remplace, sauf une valeur de session, qui remplace celle de la requête.",
     "inheritedNone": "Aucune variable n’est héritée.",
     "hiddenValue": "Masquée",
     "typeNote": "Une variable typée arrive dans les scripts avec ce type. Dans une URL, un en-tête ou un corps, elle reste écrite sous forme de texte.",

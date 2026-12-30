@@ -30,10 +30,12 @@ const (
 
 const maxHops = 10
 
-var tabNames = [tabCount]string{"Body", "Headers", "Info"}
+var tabNames = [tabCount]string{"Body", "Headers", "Summary"}
 
 type responsePane struct {
 	state      responseState
+	from       string
+	current    string
 	message    string
 	statusText string
 	statusCode int
@@ -49,15 +51,19 @@ type responsePane struct {
 	body       rawBody
 	bar        queryBar
 	filter     pathFilter
+	job        filterJob
 	search     searchStage
+	selecting  func(engine.Response) *runner.Selector
+	picker     *runner.Selector
 }
 
-func newResponsePane() responsePane {
-	return responsePane{size: &extent{}, memos: &pageMemos{}}
+func newResponsePane(selecting func(engine.Response) *runner.Selector) responsePane {
+	return responsePane{size: &extent{}, memos: &pageMemos{}, selecting: selecting}
 }
 
 func (p responsePane) resetQuery() responsePane {
 	p.bar, p.filter, p.search = queryBar{}, pathFilter{}, searchStage{}
+	p.job = p.job.stopped()
 	return p
 }
 
@@ -76,11 +82,18 @@ func (p responsePane) fail(message string) responsePane {
 	return p
 }
 
-func (p responsePane) show(outcome runner.Outcome) (responsePane, tea.Cmd) {
+func (p responsePane) inEnvironment(name string) responsePane {
+	p.current = name
+	return p
+}
+
+func (p responsePane) show(outcome runner.Outcome, environment string) (responsePane, tea.Cmd) {
 	p = p.resetQuery()
 	p.state = responseShown
+	p.from = environment
 	p.frame = 0
 	p.body = newRawBody(outcome)
+	p.picker = p.selecting(outcome.Response)
 	p.seq++
 	p.statusText = statusText(outcome.Response)
 	p.statusCode = outcome.Response.StatusCode
@@ -104,7 +117,7 @@ func (p responsePane) restyled() responsePane {
 	if p.state != responseShown {
 		return p
 	}
-	p.filter = newPathFilter(p.filter.text, p.body)
+	p.filter = p.filter.restyled()
 	return p.rendered()
 }
 
@@ -124,8 +137,15 @@ func (p responsePane) statusRow() string {
 	return settledStyle(statusStyle(p.statusCode), p.frame).Render(p.statusText)
 }
 
+func (p responsePane) staleRow() []string {
+	if p.state != responseShown || p.from == "" || p.from == p.current {
+		return nil
+	}
+	return []string{dim.Render("from environment " + clean(p.from) + ", the environment is now " + clean(p.current))}
+}
+
 func (p responsePane) headLines() []string {
-	return append([]string{p.statusRow()}, p.head...)
+	return append(append([]string{p.statusRow()}, p.staleRow()...), p.head...)
 }
 
 func distinctTexts(texts ...string) []string {
@@ -202,11 +222,13 @@ func infoRows(outcome runner.Outcome) []string {
 	response := outcome.Response
 	rows := []string{
 		infoLine("URL", resolvedURL(outcome)),
-		infoLine("Protocol", response.Protocol),
 		infoLine("Type", response.ShownType()),
 		infoLine("Size", fmt.Sprintf("%s (%d bytes)", humanSize(response.Size), response.Size)),
 		infoLine("Duration", fmt.Sprintf("%d ms", response.DurationMs)),
 		infoLine("Cookies", strconv.Itoa(len(response.Cookies))),
+	}
+	if response.Protocol != "" {
+		rows = slices.Insert(rows, 1, infoLine("Protocol", response.Protocol))
 	}
 	rows = append(rows, timelineRows(response.Timeline)...)
 	if len(response.Unresolved) > 0 {
@@ -263,6 +285,8 @@ func (p responsePane) update(msg tea.Msg) (responsePane, tea.Cmd) {
 	switch msg := msg.(type) {
 	case frameMsg:
 		return p.advance(msg)
+	case filterDoneMsg:
+		return p.filterDone(msg)
 	case tea.KeyMsg:
 		return p.key(msg)
 	}
@@ -293,7 +317,7 @@ func (p responsePane) key(key tea.KeyMsg) (responsePane, tea.Cmd) {
 		return p, nil
 	}
 	if p.bar.isOpen() {
-		return p.typing(key), nil
+		return p.typing(key)
 	}
 	name := key.String()
 	switch name {
@@ -312,7 +336,7 @@ func (p responsePane) key(key tea.KeyMsg) (responsePane, tea.Cmd) {
 	case "N":
 		return p.stepSearch(-1), nil
 	case "esc":
-		return p.escape(), nil
+		return p.escape()
 	case "c":
 		return p, p.copyBody()
 	case "s":
@@ -374,7 +398,7 @@ func (p responsePane) view(width, height int) string {
 	case responseSending:
 		return block([]string{sendingFrame(p.frame) + " " + dim.Render("sending")}, width, height)
 	case responseFailed:
-		return block(wrapRows([]string{bad.Render(p.message)}, width), width, height)
+		return block(wordRows([]string{bad.Render(p.message)}, width), width, height)
 	case responseEmpty:
 		return block([]string{dim.Render("no response yet"), dim.Render("press enter on a request to send it")}, width, height)
 	}

@@ -1,73 +1,29 @@
-const END_OF_DIRECTORY = 0x06054b50
-const DIRECTORY_ENTRY = 0x02014b50
-const LOCAL_HEADER = 0x04034b50
-const STORED = 0
-const DEFLATED = 8
-const MAX_PART_BYTES = 64 * 1024 * 1024
+import { MEGABYTE } from '../byteUnits'
+import { openZip } from './zipReader'
+
+const MAX_PART_BYTES = 64 * MEGABYTE
+const WORKBOOK_PARTS = 4
 const MAIN_NAMESPACE = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main'
 const RELATIONSHIP_ATTRIBUTE = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships'
 
 export class WorkbookError extends Error {}
 
-function findEndOfDirectory(view) {
-  const earliest = Math.max(0, view.byteLength - 65557)
-  for (let offset = view.byteLength - 22; offset >= earliest; offset -= 1) {
-    if (view.getUint32(offset, true) === END_OF_DIRECTORY) return offset
+const unreadable = (error) => (error instanceof WorkbookError ? error : new WorkbookError(error.message))
+
+function openWorkbook(buffer) {
+  try {
+    return openZip(buffer, { part: MAX_PART_BYTES, bytes: MAX_PART_BYTES * WORKBOOK_PARTS })
+  } catch (error) {
+    throw unreadable(error)
   }
-  throw new WorkbookError('not a workbook')
 }
 
-function readDirectory(bytes) {
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
-  const end = findEndOfDirectory(view)
-  const count = view.getUint16(end + 10, true)
-  let offset = view.getUint32(end + 16, true)
-  const decoder = new TextDecoder()
-  const entries = new Map()
-  for (let index = 0; index < count; index += 1) {
-    if (view.getUint32(offset, true) !== DIRECTORY_ENTRY) throw new WorkbookError('not a workbook')
-    const nameLength = view.getUint16(offset + 28, true)
-    const extraLength = view.getUint16(offset + 30, true)
-    const commentLength = view.getUint16(offset + 32, true)
-    const name = decoder.decode(bytes.subarray(offset + 46, offset + 46 + nameLength))
-    entries.set(name, {
-      method: view.getUint16(offset + 10, true),
-      compressedSize: view.getUint32(offset + 20, true),
-      localOffset: view.getUint32(offset + 42, true),
-    })
-    offset += 46 + nameLength + extraLength + commentLength
+async function readPart(parts, name) {
+  try {
+    return (await parts.find((part) => part.name === name)?.read())?.text() ?? null
+  } catch (error) {
+    throw unreadable(error)
   }
-  return entries
-}
-
-async function inflate(compressed) {
-  const stream = new Blob([compressed]).stream().pipeThrough(new DecompressionStream('deflate-raw'))
-  const reader = stream.getReader()
-  const chunks = []
-  let total = 0
-  for (;;) {
-    const { done, value } = await reader.read()
-    if (done) break
-    total += value.byteLength
-    if (total > MAX_PART_BYTES) {
-      await reader.cancel()
-      throw new WorkbookError('too large')
-    }
-    chunks.push(value)
-  }
-  return new TextDecoder().decode(await new Blob(chunks).arrayBuffer())
-}
-
-async function readPart(bytes, entries, name) {
-  const entry = entries.get(name)
-  if (!entry) return null
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
-  if (view.getUint32(entry.localOffset, true) !== LOCAL_HEADER) throw new WorkbookError('not a workbook')
-  const start = entry.localOffset + 30 + view.getUint16(entry.localOffset + 26, true) + view.getUint16(entry.localOffset + 28, true)
-  const data = bytes.subarray(start, start + entry.compressedSize)
-  if (entry.method === STORED) return new TextDecoder().decode(data)
-  if (entry.method === DEFLATED) return inflate(data)
-  throw new WorkbookError('unsupported compression')
 }
 
 const parseXml = (text) => new DOMParser().parseFromString(text, 'application/xml')
@@ -115,18 +71,16 @@ function sheetTable(sheet, shared) {
 }
 
 export async function readWorkbookRows(buffer) {
-  const bytes = new Uint8Array(buffer)
-  const entries = readDirectory(bytes)
-  const workbookText = await readPart(bytes, entries, 'xl/workbook.xml')
+  const parts = openWorkbook(buffer)
+  const workbookText = await readPart(parts, 'xl/workbook.xml')
   if (!workbookText) throw new WorkbookError('not a workbook')
-  const relationshipsText = await readPart(bytes, entries, 'xl/_rels/workbook.xml.rels')
+  const relationshipsText = await readPart(parts, 'xl/_rels/workbook.xml.rels')
   const sheetText = await readPart(
-    bytes,
-    entries,
+    parts,
     firstSheetPath(parseXml(workbookText), relationshipsText && parseXml(relationshipsText)),
   )
   if (!sheetText) throw new WorkbookError('no sheets')
-  const sharedText = await readPart(bytes, entries, 'xl/sharedStrings.xml')
+  const sharedText = await readPart(parts, 'xl/sharedStrings.xml')
   const shared = sharedText ? children(parseXml(sharedText), 'si').map(richText) : []
   const [header = [], ...lines] = sheetTable(parseXml(sheetText), shared)
   const names = header.map((name) => name.trim())

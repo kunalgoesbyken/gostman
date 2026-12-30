@@ -255,6 +255,7 @@ type route struct {
 	insecureServer string
 	httpVersion    HTTPVersion
 	refusal        func(host string) error
+	certificate    func(host string) int
 	profile        Profile
 	simulation     *simulation
 	chance         *Chance
@@ -277,7 +278,7 @@ func (r route) RoundTrip(request *http.Request) (*http.Response, error) {
 	if err != nil {
 		return nil, err
 	}
-	key := transportKey{r.blockPrivate, r.skipsVerification(request.URL), r.network.certificateFor(request.URL.Hostname()), r.httpVersion, r.profile, nil}
+	key := transportKey{r.blockPrivate, r.skipsVerification(request.URL), r.certificate(request.URL.Hostname()), r.httpVersion, r.profile, nil}
 	if key.insecureTLS && r.insecureServer != "" && !r.blockPrivate {
 		key.tunnel, _ = r.network.chosen(r.proxy)
 	}
@@ -318,7 +319,7 @@ func (p Policy) network() *Network {
 }
 
 func (p Policy) route(options Options) route {
-	return route{network: p.network(), blockPrivate: p.BlockPrivate, insecureTLS: options.InsecureTLS, insecureServer: options.InsecureServer, httpVersion: options.HTTPVersion, refusal: p.refusal}
+	return route{network: p.network(), blockPrivate: p.BlockPrivate, certificate: p.certificateFor, insecureTLS: options.InsecureTLS, insecureServer: options.InsecureServer, httpVersion: options.HTTPVersion, refusal: p.refusal}
 }
 
 func (p Policy) Transport(insecureTLS bool) http.RoundTripper {
@@ -326,7 +327,7 @@ func (p Policy) Transport(insecureTLS bool) http.RoundTripper {
 }
 
 func (p Policy) TLSKey(host string, insecureTLS bool) TLSKey {
-	return transportKey{blockPrivate: p.BlockPrivate, insecureTLS: insecureTLS, certificate: p.network().certificateFor(host)}.tls()
+	return transportKey{blockPrivate: p.BlockPrivate, insecureTLS: insecureTLS, certificate: p.certificateFor(host)}.tls()
 }
 
 func (p Policy) TLSConfig(host string, insecureTLS bool) *tls.Config {
@@ -346,4 +347,11 @@ func protocolsFor(version HTTPVersion, transport *http.Transport) {
 		protocols.SetHTTP2(true)
 	}
 	transport.Protocols = &protocols
+}
+
+func (p Policy) certificateFor(host string) int {
+	if p.NoClientCert {
+		return noCertificate
+	}
+	return p.network().certificateFor(host)
 }

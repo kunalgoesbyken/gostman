@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"sync"
 	"time"
 )
 
@@ -23,7 +24,7 @@ func (e *stopped) Unwrap() error {
 }
 
 func spoiled(err error) bool {
-	return errors.Is(err, errExpired) || errors.Is(err, errMemory) || errors.Is(err, errPanicked)
+	return errors.Is(err, errExpired) || errors.Is(err, errMemory) || errors.Is(err, errPanicked) || errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded)
 }
 
 type Limits struct {
@@ -42,6 +43,7 @@ func (a Allowance) duration() time.Duration {
 }
 
 type Sandbox struct {
+	mu       sync.Mutex
 	shared   *machine
 	standard Allowance
 	limits   Limits
@@ -90,10 +92,23 @@ func (s *Sandbox) Limits() Limits {
 }
 
 func (s *Sandbox) Call(function string, result any, arguments ...any) error {
-	return s.Shared(s.standard, function, result, arguments...)
+	return s.Within(context.Background(), function, result, arguments...)
+}
+
+func (s *Sandbox) Within(ctx context.Context, function string, result any, arguments ...any) error {
+	return s.execute(ctx, s.standard, function, result, arguments)
 }
 
 func (s *Sandbox) Shared(allowance Allowance, function string, result any, arguments ...any) error {
+	return s.execute(context.Background(), allowance, function, result, arguments)
+}
+
+func (s *Sandbox) execute(ctx context.Context, allowance Allowance, function string, result any, arguments []any) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	if s.shared == nil {
 		shared, err := boot()
 		if err != nil {
@@ -101,7 +116,7 @@ func (s *Sandbox) Shared(allowance Allowance, function string, result any, argum
 		}
 		s.shared = shared
 	}
-	err := s.run(s.shared, allowance, function, result, arguments)
+	err := s.run(ctx, s.shared, allowance, function, result, arguments)
 	if spoiled(err) {
 		s.shared = nil
 	}
@@ -116,11 +131,11 @@ func (s *Sandbox) Isolated(ctx context.Context, allowance Allowance, bridge Brid
 	if err := connect(isolated.vm, bridge); err != nil {
 		return err
 	}
-	return s.run(isolated, allowance, function, result, arguments)
+	return s.run(context.Background(), isolated, allowance, function, result, arguments)
 }
 
-func (s *Sandbox) run(target *machine, allowance Allowance, function string, result any, arguments []any) error {
-	encoded, err := target.invoke(function, allowance.duration(), arguments)
+func (s *Sandbox) run(ctx context.Context, target *machine, allowance Allowance, function string, result any, arguments []any) error {
+	encoded, err := target.invoke(ctx, function, allowance.duration(), arguments)
 	if errors.Is(err, errExpired) {
 		return &stopped{message: allowance.Message, cause: errExpired}
 	}

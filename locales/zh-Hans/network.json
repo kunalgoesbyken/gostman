@@ -52,6 +52,8 @@
     "collection": "此集合（gostman.yaml）",
     "collectionActive": "叠加在上述设置之上。其证书会优先尝试。",
     "collectionRestricted": "在你信任此文件夹之前不会生效：并非你创建的文件夹不能自行选择代理或让 Gostman 读取文件。",
+    "globalFailed": "无法应用已保存的网络设置，因此在你修正并保存之前，请求会在没有代理、证书和主机覆盖的情况下发送。{{detail}}",
+    "globalFailedNotice": "无法应用网络设置，因此请求会在没有代理和证书的情况下发送。打开网络设置可查看原因。",
     "collectionProxy": "代理",
     "collectionBypass": "绕过",
     "collectionCA": "CA 证书",

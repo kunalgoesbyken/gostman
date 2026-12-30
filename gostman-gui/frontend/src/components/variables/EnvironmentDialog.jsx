@@ -1,4 +1,4 @@
-import { Fragment, useMemo, useState } from "react"
+import { Fragment, useEffect, useMemo, useRef, useState } from "react"
 import { Braces, Check, Copy, FileText, KeyRound, Plus, ShieldAlert, Terminal, Timer, Trash2 } from "lucide-react"
 import { Button, IconButton } from "../ui/button"
 import { ColorDot, ColorPicker } from "../ui/colorPicker"
@@ -19,13 +19,15 @@ import { ProtectedToggle } from "./ProtectedToggle"
 import { SearchField } from "../sidebar/SearchField"
 import { SecretsDialog } from "../auth/SecretsDialog"
 import { ENVIRONMENT_TEXT as TEXT } from "../../lib/variables/environmentText"
+import { WORKSPACE_ACTIONS_TEXT } from "../../lib/workspaceActionsText"
 import { SECRETS_TEXT } from "../../lib/secrets/secretsText"
 import { isDesktopShell } from "../../lib/shell/windowControls"
 import { SCOPE_COLLECTION, SCOPE_GLOBAL, dotEnvEntries, environmentEntries, inheritedEntries, sessionEntries, withEntries } from "../../lib/variables/variableScopes"
 import { extendCandidates, isProtectedEnvironment, resolveChain } from "../../lib/variables/environmentChain"
 import { collectionFolders, environmentGroups, holdsCollections, scopeForNew, variableHolderFor } from "../../lib/variables/environmentScope"
 import { useEnvironmentChoice } from "../../hooks/useEnvironmentChoice"
-import { keepEnvironment } from "../../lib/tree/trashSession"
+import { deleteEnvironment } from "../../lib/tree/trashSession"
+import { GAP_ENVIRONMENT, GAP_GLOBAL, gapNames } from "../../lib/secrets/forgetSecrets"
 import { createEnvironment, useAppStore } from "../../store/appStore"
 import { RowButton } from "../ui/interactive"
 import { LastChangeLine } from "../git/LastChangeLine"
@@ -115,16 +117,28 @@ function ScopeSelect({ owner, collections, onChange }) {
 function EnvironmentEditor({ git, scope, environment, environments, isActive, scoping, canDelete, secrets, pendingVariable }) {
   const updateEnvironment = useAppStore((s) => s.updateEnvironment)
   const addEnvironmentTo = useAppStore((s) => s.addEnvironmentTo)
-  const removeEnvironmentFrom = useAppStore((s) => s.removeEnvironmentFrom)
   const setActiveEnvironmentIn = useAppStore((s) => s.setActiveEnvironmentIn)
   const showConfirm = useAppStore((s) => s.showConfirm)
   const [rows, setRows] = useState(() => environmentEntries(environment))
   const [name, setName] = useState(environment.name)
   const [query, setQuery] = useState("")
+  const wantsFocus = useRef(false)
+  const statusRef = useRef(null)
   const patch = (changes) => updateEnvironment(scope, environment.id, changes)
+  const activate = () => {
+    wantsFocus.current = true
+    setActiveEnvironmentIn(scope, environment.id)
+  }
+
+  useEffect(() => {
+    if (!wantsFocus.current || !isActive) return
+    statusRef.current?.focus()
+    wantsFocus.current = false
+  }, [isActive])
   const isOffered = !scoping || scoping.offered.some((candidate) => candidate.id === environment.id)
   const owner = scoping?.folders.find((folder) => folder.id === environment.folderId)
   const folders = scoping?.folders
+  const missing = useAppStore((s) => gapNames(s.secretGaps, scope === SCOPE_GLOBAL ? GAP_GLOBAL : GAP_ENVIRONMENT, environment.id))
   const { chain, problem } = resolveChain(environments, environment, folders)
   const inherited = inheritedEntries(chain, rows)
 
@@ -140,17 +154,14 @@ function EnvironmentEditor({ git, scope, environment, environments, isActive, sc
   }
 
   const duplicate = () => {
-    const copy = createEnvironment(`${environment.name} copy`, environment.variables, environment.folderId || "")
+    const copy = createEnvironment(WORKSPACE_ACTIONS_TEXT.copyName(environment.name), environment.variables, environment.folderId || "")
     addEnvironmentTo(scope, { ...copy, color: environment.color, extends: environment.extends, meta: environment.meta, protected: environment.protected === true })
   }
 
   const remove = () => showConfirm(
     TEXT.remove,
     TEXT.confirmDelete(environment.name),
-    async () => {
-      await keepEnvironment(scope, environment)
-      removeEnvironmentFrom(scope, environment.id)
-    },
+    () => deleteEnvironment(scope, environment),
     null,
     "destructive"
   )
@@ -158,21 +169,23 @@ function EnvironmentEditor({ git, scope, environment, environments, isActive, sc
   return (
     <>
       <div className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-2">
-        <Input value={name} onChange={(event) => editName(event.target.value)} aria-label={TEXT.name} placeholder={TEXT.namePlaceholder} controlSize="md" className="w-48" />
+        <Input value={name} onChange={(event) => editName(event.target.value)} onBlur={() => { if (name.trim() === "") setName(environment.name) }} aria-label={TEXT.name} placeholder={TEXT.namePlaceholder} controlSize="md" className="w-48" />
         <ColorPicker label={TEXT.colour} value={environment.color} onChange={(color) => patch({ color })} />
         <ExtendsSelect environment={environment} environments={environments} folders={folders} onChange={(parent) => patch({ extends: parent })} />
         {(scoping?.collections.length > 1 || owner) && <ScopeSelect owner={owner} collections={scoping.collections} onChange={(folderId) => patch({ folderId })} />}
         {scope === SCOPE_COLLECTION && <ProtectedToggle environment={environment} onChange={(isProtected) => patch({ protected: isProtected })} />}
         <div className="ms-auto flex items-center gap-1">
           {isOffered ? (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setActiveEnvironmentIn(scope, isActive && scope === SCOPE_GLOBAL ? "" : environment.id)}
-              disabled={isActive && scope !== SCOPE_GLOBAL}
-            >
-              {isActive ? (scope === SCOPE_GLOBAL ? TEXT.stopUsing : TEXT.isActive) : TEXT.makeActive}
-            </Button>
+            isActive && scope !== SCOPE_GLOBAL ? (
+              <span ref={statusRef} role="status" tabIndex={-1} className="inline-flex items-center gap-1 px-2 text-xs text-muted-foreground">
+                <Check aria-hidden="true" className="h-3.5 w-3.5" />
+                {TEXT.isActive}
+              </span>
+            ) : (
+              <Button variant="outline" size="sm" onClick={isActive ? () => setActiveEnvironmentIn(scope, "") : activate}>
+                {isActive ? TEXT.stopUsing : TEXT.makeActive}
+              </Button>
+            )
           ) : (
             <span className="px-2 text-xs text-muted-foreground">{TEXT.otherCollection(owner?.name || "")}</span>
           )}
@@ -180,11 +193,12 @@ function EnvironmentEditor({ git, scope, environment, environments, isActive, sc
           <IconButton label={TEXT.remove} icon={Trash2} onClick={remove} disabled={!canDelete} />
         </div>
       </div>
+      <p className="border-b border-border px-4 py-1.5 text-2xs text-muted-foreground">{scope === SCOPE_GLOBAL ? TEXT.useForGlobal : TEXT.useForEnvironment}</p>
       {scope === SCOPE_COLLECTION && <LastChangeLine git={git} kind="environment" id={environment.id} className="border-b border-border px-4 py-1" />}
       <SearchField value={query} onChange={setQuery} placeholder={TEXT.search} />
       {problem && <Notice edge="border-b" tone="warning" role="status">{TEXT.describeProblem(problem)}</Notice>}
       {!secrets && rows.some((row) => row.ref) && <Notice edge="border-b" tone="warning">{SECRETS_TEXT.webReferences}</Notice>}
-      <EnvironmentTable rows={rows} query={query} features={ENVIRONMENT_FEATURES} secrets={secrets} draftName={pendingVariable} inherited={inherited} onChange={editRows} />
+      <EnvironmentTable rows={rows} query={query} features={ENVIRONMENT_FEATURES} secrets={secrets} draftName={pendingVariable} inherited={inherited} missing={missing} onChange={editRows} />
     </>
   )
 }

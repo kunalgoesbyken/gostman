@@ -27,11 +27,6 @@ const (
 	KindCutOff    Kind = "cut_off"
 )
 
-const (
-	detailLimit     = 300
-	maxRetrySeconds = 3600
-)
-
 type Error struct {
 	Kind    Kind   `json:"kind"`
 	Status  int    `json:"status"`
@@ -54,7 +49,7 @@ func KindOf(err error) Kind {
 
 func retryNote(retryAfter string) string {
 	seconds, err := strconv.Atoi(strings.TrimSpace(retryAfter))
-	if err != nil || seconds <= 0 || seconds > maxRetrySeconds {
+	if err != nil || seconds <= 0 || seconds > rules.Limits.MaxRetrySeconds {
 		return ""
 	}
 	return fmt.Sprintf(" (retry in %ds)", seconds)
@@ -97,10 +92,7 @@ func transportError(ctx context.Context, err error) *Error {
 
 func cleanDetail(text string) string {
 	collapsed := strings.Join(strings.Fields(text), " ")
-	if len(collapsed) > detailLimit {
-		return collapsed[:detailLimit]
-	}
-	return collapsed
+	return redact.CutAtRune(collapsed, rules.Limits.DetailBytes)
 }
 
 func masked(err error, key string) error {

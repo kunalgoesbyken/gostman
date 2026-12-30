@@ -6,6 +6,7 @@ const text = messages('requestBar', english, (t) => {
 
   return {
     requestBar: {
+      desktopOnly: (protocol) => t('requestBar.desktopOnly', { protocol }),
       get urlPlaceholders() {
         return placeholders('requestBar.urlPlaceholders')
       },

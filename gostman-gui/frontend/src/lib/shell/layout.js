@@ -4,14 +4,20 @@ export const INLINE_AXIS = "inline"
 export const BLOCK_AXIS = "block"
 
 export const MIN_RESPONSE_HEIGHT_PX = 120
+export const MIN_REQUEST_HEIGHT_PX = 120
+export const COMFORT_RESPONSE_HEIGHT_PX = 288
 export const DEFAULT_RESPONSE_SHARE = 55
+const COMPACT_RESPONSE_SHARE = 75
 const NARROW_VIEWPORT_QUERY = "(max-width: 767px)"
+export const COMPACT_VIEWPORT_QUERY = "(max-width: 639px)"
 const RESPONSE_SHARE_KEYS = { [BLOCK_AXIS]: "gostman.responseShare", [INLINE_AXIS]: "gostman.responseWidthShare" }
 const SIDEBAR_OPEN_KEY = "gostman.sidebarOpen"
 const MIN_SHARE = 5
 const MAX_SHARE = 95
 
 export const isNarrowViewport = () => typeof window !== "undefined" && window.matchMedia(NARROW_VIEWPORT_QUERY).matches
+
+export const isCompactViewport = () => typeof window !== "undefined" && window.matchMedia(COMPACT_VIEWPORT_QUERY).matches
 
 export const clamp = (value, lowest, highest) => Math.max(lowest, Math.min(highest, value))
 
@@ -24,9 +30,17 @@ function storedNumber(key, lowest, highest, fallback) {
   return value >= lowest && value <= highest ? value : fallback
 }
 
-export const rememberedResponseShare = (axis) => storedNumber(RESPONSE_SHARE_KEYS[axis], MIN_SHARE, MAX_SHARE, DEFAULT_RESPONSE_SHARE)
+export const rememberedResponseShare = (axis) => storedNumber(RESPONSE_SHARE_KEYS[axis], MIN_SHARE, MAX_SHARE, null)
 
 export const rememberResponseShare = (axis, share) => writeStored(RESPONSE_SHARE_KEYS[axis], String(Math.round(share)))
+
+export const forgetResponseShare = (axis) => writeStored(RESPONSE_SHARE_KEYS[axis], "")
+
+export const defaultResponseShare = (axis, available, isCompact) => (
+  axis === BLOCK_AXIS && available > 0
+    ? Math.min(((available - MIN_REQUEST_HEIGHT_PX) / available) * 100, Math.max((COMFORT_RESPONSE_HEIGHT_PX / available) * 100, isCompact ? COMPACT_RESPONSE_SHARE : DEFAULT_RESPONSE_SHARE))
+    : DEFAULT_RESPONSE_SHARE
+)
 
 export const rememberedSidebarOpen = () => !isNarrowViewport() && readStored(SIDEBAR_OPEN_KEY) !== "false"
 

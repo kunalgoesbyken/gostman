@@ -231,7 +231,7 @@
     },
     "history": {
       "title": "Cronologia",
-      "blurb": "Ogni richiesta che invii viene conservata con lo stato della risposta, così puoi riaprirla.",
+      "blurb": "Le richieste che invii vengono conservate con lo stato della risposta, così puoi riaprirle. Le più vecchie vengono rimosse quando si raggiunge il limite impostato in Preferenze.",
       "synonyms": "cronologia recenti inviate precedenti history"
     },
     "toolTray": {

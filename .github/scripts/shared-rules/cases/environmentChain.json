@@ -1,0 +1,170 @@
+[
+ {
+  "name": "single",
+  "environments": [
+   {
+    "id": "a",
+    "name": "a",
+    "variables": "{\"x\":\"1\"}",
+    "color": "",
+    "extends": "",
+    "meta": ""
+   }
+  ],
+  "active": "a"
+ },
+ {
+  "name": "child overrides",
+  "environments": [
+   {
+    "id": "p",
+    "name": "p",
+    "variables": "{\"x\":\"parent\",\"y\":\"1\"}",
+    "color": "",
+    "extends": "",
+    "meta": ""
+   },
+   {
+    "id": "c",
+    "name": "c",
+    "variables": "{\"x\":\"child\"}",
+    "color": "",
+    "extends": "p",
+    "meta": ""
+   }
+  ],
+  "active": "c"
+ },
+ {
+  "name": "null in child keeps parent",
+  "environments": [
+   {
+    "id": "p",
+    "name": "p",
+    "variables": "{\"a\":\"from-parent\"}",
+    "color": "",
+    "extends": "",
+    "meta": ""
+   },
+   {
+    "id": "c",
+    "name": "c",
+    "variables": "{\"a\":null,\"b\":\"1\"}",
+    "color": "",
+    "extends": "p",
+    "meta": ""
+   }
+  ],
+  "active": "c"
+ },
+ {
+  "name": "null alone is unset",
+  "environments": [
+   {
+    "id": "a",
+    "name": "a",
+    "variables": "{\"a\":null}",
+    "color": "",
+    "extends": "",
+    "meta": ""
+   }
+  ],
+  "active": "a"
+ },
+ {
+  "name": "three levels",
+  "environments": [
+   {
+    "id": "g",
+    "name": "g",
+    "variables": "{\"a\":\"g\",\"b\":\"g\"}",
+    "color": "",
+    "extends": "",
+    "meta": ""
+   },
+   {
+    "id": "p",
+    "name": "p",
+    "variables": "{\"a\":\"p\"}",
+    "color": "",
+    "extends": "g",
+    "meta": ""
+   },
+   {
+    "id": "c",
+    "name": "c",
+    "variables": "{\"c\":\"c\"}",
+    "color": "",
+    "extends": "p",
+    "meta": ""
+   }
+  ],
+  "active": "c"
+ },
+ {
+  "name": "null middle",
+  "environments": [
+   {
+    "id": "g",
+    "name": "g",
+    "variables": "{\"a\":\"g\"}",
+    "color": "",
+    "extends": "",
+    "meta": ""
+   },
+   {
+    "id": "p",
+    "name": "p",
+    "variables": "{\"a\":null}",
+    "color": "",
+    "extends": "g",
+    "meta": ""
+   },
+   {
+    "id": "c",
+    "name": "c",
+    "variables": "{\"c\":\"c\"}",
+    "color": "",
+    "extends": "p",
+    "meta": ""
+   }
+  ],
+  "active": "c"
+ },
+ {
+  "name": "disabled in child shows parent",
+  "environments": [
+   {
+    "id": "p",
+    "name": "p",
+    "variables": "{\"a\":\"p\"}",
+    "color": "",
+    "extends": "",
+    "meta": ""
+   },
+   {
+    "id": "c",
+    "name": "c",
+    "variables": "{\"a\":\"c\"}",
+    "color": "",
+    "extends": "p",
+    "meta": "{\"a\":{\"enabled\":false}}"
+   }
+  ],
+  "active": "c"
+ },
+ {
+  "name": "numbers and objects",
+  "environments": [
+   {
+    "id": "a",
+    "name": "a",
+    "variables": "{\"n\":5,\"o\":{\"k\":1}}",
+    "color": "",
+    "extends": "",
+    "meta": ""
+   }
+  ],
+  "active": "a"
+ }
+]

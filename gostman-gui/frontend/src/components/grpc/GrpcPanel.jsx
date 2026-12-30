@@ -15,11 +15,12 @@ import {
 import { GRPC_TEXT as TEXT } from "../../lib/grpc/grpcText"
 import { uploadFailureText } from "../../lib/grpc/grpcUploadFailure"
 import { isDesktopShell } from "../../lib/shell/windowControls"
+import { STREAM_IDLE, selectGrpcStream, useGrpcStreamStore } from "../../lib/grpc/grpcSessions"
 import { GrpcLiveStream } from "./GrpcLiveStream"
 
 const tooLargeMessage = (file) => TEXT.tooLarge(file.name, formatBytes(file.size), formatBytes(maxAttachmentBytes()))
 
-function ProtoFilePicker({ files, onChange, onError }) {
+function ProtoFilePicker({ files, disabled, onChange, onError }) {
   const inputRef = useRef(null)
   const folderRef = useRef(null)
 
@@ -53,11 +54,11 @@ function ProtoFilePicker({ files, onChange, onError }) {
     <>
       <input ref={inputRef} type="file" accept=".proto" multiple className="hidden" onChange={handlePick} />
       <input ref={folderRef} type="file" multiple webkitdirectory="" directory="" className="hidden" onChange={handleFolder} />
-      <Button variant="outline" size="sm" onClick={() => inputRef.current.click()}>
+      <Button variant="outline" size="sm" disabled={disabled} onClick={() => inputRef.current.click()}>
         <FilePlus />
         {TEXT.addProtos}
       </Button>
-      <Button variant="outline" size="sm" title={TEXT.addFolderTitle} onClick={() => folderRef.current.click()}>
+      <Button variant="outline" size="sm" disabled={disabled} title={TEXT.addFolderTitle} onClick={() => folderRef.current.click()}>
         <FolderPlus />
         {TEXT.addFolder}
       </Button>
@@ -81,7 +82,7 @@ function methodOptions({ services, method, isListed }) {
   )
 }
 
-function MethodField({ services, method, isListed, onChange }) {
+function MethodField({ services, method, isListed, disabled, onChange }) {
   if (!services) {
     return (
       <Input
@@ -90,13 +91,14 @@ function MethodField({ services, method, isListed, onChange }) {
         onChange={(event) => onChange(event.target.value)}
         placeholder={TEXT.methodPlaceholder}
         aria-label={TEXT.methodLabel}
+        disabled={disabled}
         spellCheck={false}
         className="font-mono"
       />
     )
   }
   return (
-    <Select value={method} onChange={(event) => onChange(event.target.value)} aria-label={TEXT.methodLabel} className="font-mono">
+    <Select value={method} onChange={(event) => onChange(event.target.value)} aria-label={TEXT.methodLabel} disabled={disabled} className="font-mono">
       {methodOptions({ services, method, isListed })}
     </Select>
   )
@@ -120,6 +122,9 @@ export function GrpcPanel({ tabId, streams, request, schema, editorPath, onUpdat
   const selected = useMemo(() => (services ? findMethod(services, grpcMethod) : undefined), [services, grpcMethod])
   const source = files.length > 0 ? files.map((file) => file.name).join(", ") : TEXT.reflection
   const isGrpc = method === GRPC_METHOD
+  const isStreaming = useGrpcStreamStore((state) => selectGrpcStream(tabId)(state).status !== STREAM_IDLE)
+  const streamedName = useGrpcStreamStore((state) => selectGrpcStream(tabId)(state).method)
+  const streamMethod = isStreaming ? findMethod(services ?? [], streamedName) : selected
 
   const chooseMethod = (fullName) => {
     const chosen = services ? findMethod(services, fullName) : undefined
@@ -139,9 +144,9 @@ export function GrpcPanel({ tabId, streams, request, schema, editorPath, onUpdat
         {!isGrpc && (
           <Button variant="outline" size="sm" onClick={() => onUpdateRequest({ method: GRPC_METHOD })}>{TEXT.sendAsGrpc}</Button>
         )}
-        <ProtoFilePicker files={files} onChange={onProtosChange} onError={setFileError} />
-        {files.length > 0 && <Button variant="outline" size="sm" onClick={removeFiles}>{TEXT.removeFiles}</Button>}
-        <Button variant="outline" size="sm" disabled={Boolean(schema?.loading)} onClick={onLoadSchema}>
+        <ProtoFilePicker files={files} disabled={isStreaming} onChange={onProtosChange} onError={setFileError} />
+        {files.length > 0 && <Button variant="outline" size="sm" disabled={isStreaming} onClick={removeFiles}>{TEXT.removeFiles}</Button>}
+        <Button variant="outline" size="sm" disabled={Boolean(schema?.loading) || isStreaming} onClick={onLoadSchema}>
           {services ? TEXT.reload : TEXT.load}
         </Button>
       </Toolbar>
@@ -156,7 +161,7 @@ export function GrpcPanel({ tabId, streams, request, schema, editorPath, onUpdat
       <Toolbar>
         <SectionLabel>{TEXT.method}</SectionLabel>
         <div className="min-w-0 flex-1">
-          <MethodField services={services} method={grpcMethod} isListed={Boolean(selected)} onChange={chooseMethod} />
+          <MethodField services={services} method={grpcMethod} isListed={Boolean(selected)} disabled={isStreaming} onChange={chooseMethod} />
         </div>
         {selected && <span className="shrink-0 text-xs text-muted-foreground">{methodKind(selected)}</span>}
         {selected?.clientStreaming && <InfoTip text={TEXT.streamHint} />}
@@ -185,7 +190,7 @@ export function GrpcPanel({ tabId, streams, request, schema, editorPath, onUpdat
           />
         </Suspense>
       </div>
-      {selected && <GrpcLiveStream tabId={tabId} method={selected} streams={streams} transport={request.options?.rpcTransport} />}
+      {streamMethod && <GrpcLiveStream tabId={tabId} method={streamMethod} streams={streams} transport={request.options?.rpcTransport} />}
     </Panel>
   )
 }

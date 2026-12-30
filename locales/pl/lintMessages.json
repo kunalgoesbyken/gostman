@@ -66,7 +66,6 @@
     "schemeAdded": "dodano schemat zabezpieczeń",
     "formatChanged": "format zmieniony z {{old}} na {{new}}",
     "patternChanged": "zmieniono wzorzec",
-    "compositionChanged": "{{keyword}} ma opcji: {{count}}, wcześniej: {{was}}",
     "typeWidened": "typ rozszerzony do {{types}}",
     "typeNarrowed": "typ zawężony do {{types}}",
     "typeChanged": "typ zmieniony z {{old}} na {{new}}",

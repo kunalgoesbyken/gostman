@@ -8,6 +8,6 @@
     "preRequest": "Skrypt przed żądaniem",
     "postResponse": "Skrypt po odpowiedzi",
     "scopeLabel": "{{stage}} ({{name}})",
-    "restricted": "Ten folder nie jest jeszcze zaufany, więc jego skrypty, ustawienia OAuth 2.0, lokalne polecenia MCP i odczyty plików są wyłączone. Otwórz menu folderu w nagłówku i wybierz Zaufaj temu folderowi."
+    "restricted": "Ten folder nie jest jeszcze zaufany, więc jego skrypty, ustawienia OAuth 2.0, lokalne polecenia MCP i odczyty plików są wyłączone. Otwórz menu obszaru roboczego w nagłówku i wybierz Zaufaj temu folderowi."
   }
 }

@@ -18,7 +18,7 @@
     "abortMerge": "Anulare merge",
     "notInstalled": "Git nu este instalat",
     "noFolder": "Git funcționează cu spații de lucru din dosare",
-    "noFolderHint": "Deschideți sau salvați mai întâi colecția într-un dosar ori clonați un depozit, din meniul de stocare din antet.",
+    "noFolderHint": "Deschideți sau salvați mai întâi colecția într-un dosar ori clonați un depozit, din meniul spațiului de lucru din antet.",
     "cannotUseFolder": "Git nu poate folosi acest dosar",
     "noRepository": "Acest dosar nu este un depozit Git",
     "noRepositoryHint": "Inițializați unul pentru a urmări modificările, a face commit și a sincroniza colecția.",

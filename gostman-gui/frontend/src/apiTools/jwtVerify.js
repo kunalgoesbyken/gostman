@@ -1,4 +1,6 @@
 import { base64ToBytes } from "../lib/base64"
+import { KILOBYTE } from "../lib/byteUnits"
+import { isPlainObject } from "../lib/dataUtils"
 
 export const MAX_KEY_CHARS = 262144
 export const MAX_JWKS_KEYS = 100
@@ -46,8 +48,6 @@ class KeyProblem extends Error {}
 
 const outcome = (status, message) => ({ status, message })
 
-const isObject = (value) => typeof value === "object" && value !== null && !Array.isArray(value)
-
 const fromBase64 = (text) => {
   const standard = text.trim().replace(/=+$/, "").replaceAll("-", "+").replaceAll("_", "/")
   if (standard === "" || !/^[A-Za-z0-9+/]+$/.test(standard) || standard.length % 4 === 1) throw new KeyProblem("The secret is not valid base64.")
@@ -93,19 +93,19 @@ const publicJwk = (jwk, spec) => {
   return spec.kty === "EC" ? { kty: "EC", crv: jwk.crv, x: jwk.x, y: jwk.y } : { kty: "OKP", crv: jwk.crv, x: jwk.x }
 }
 
-const describeKids = (keys) => keys.map((key) => (isObject(key) && typeof key.kid === "string" ? key.kid : "(none)")).join(", ")
+const describeKids = (keys) => keys.map((key) => (isPlainObject(key) && typeof key.kid === "string" ? key.kid : "(none)")).join(", ")
 
 const chooseJwk = (parsedJson, header) => {
-  if (!isObject(parsedJson)) throw new KeyProblem("A JWK must be a JSON object, and a JWKS an object with a keys array.")
+  if (!isPlainObject(parsedJson)) throw new KeyProblem("A JWK must be a JSON object, and a JWKS an object with a keys array.")
   if (!Array.isArray(parsedJson.keys)) return parsedJson
   const keys = parsedJson.keys
   if (keys.length > MAX_JWKS_KEYS) throw new KeyProblem(`That key set has ${keys.length} keys. The limit is ${MAX_JWKS_KEYS}.`)
   if (typeof header.kid === "string") {
-    const found = keys.find((key) => isObject(key) && key.kid === header.kid)
+    const found = keys.find((key) => isPlainObject(key) && key.kid === header.kid)
     if (!found) throw new KeyProblem(`No key in the set has kid ${JSON.stringify(header.kid)}. The set has: ${describeKids(keys)}.`)
     return found
   }
-  if (keys.length === 1 && isObject(keys[0])) return keys[0]
+  if (keys.length === 1 && isPlainObject(keys[0])) return keys[0]
   throw new KeyProblem(`The token has no kid and the set has ${keys.length} keys. Paste the one key that signed it.`)
 }
 
@@ -154,7 +154,7 @@ export async function verifySignature(parsed, key) {
   if (typeof alg === "string" && alg.toLowerCase() === "none") return outcome(RESULT_NONE, "alg is none, so there is no signature to verify.")
   if (!isSupported(alg)) return outcome(RESULT_ERROR, `The algorithm ${typeof alg === "string" ? JSON.stringify(alg) : "in this header"} is not supported. This tool verifies ${SUPPORTED_ALGORITHMS.join(", ")}.`)
   if (!globalThis.crypto?.subtle) return outcome(RESULT_ERROR, "This browser does not offer WebCrypto here. It needs a secure page (https or localhost).")
-  if (key.text.length > MAX_KEY_CHARS) return outcome(RESULT_ERROR, `That key is over ${MAX_KEY_CHARS / 1024} KB.`)
+  if (key.text.length > MAX_KEY_CHARS) return outcome(RESULT_ERROR, `That key is over ${MAX_KEY_CHARS / KILOBYTE} KB.`)
   const spec = ALGORITHMS.get(alg)
   const lengthProblem = signatureLengthProblem(spec, alg, parsed.signature)
   let imported

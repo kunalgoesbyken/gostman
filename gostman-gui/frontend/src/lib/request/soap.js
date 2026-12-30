@@ -1,5 +1,5 @@
 import { isSentRow, parseRows, serializeRows } from './rows'
-import { ENGINE_PLACEHOLDER } from '../variables/variables'
+import { PLACEHOLDER_PATTERN, replacePlaceholders } from '../variables/placeholders'
 
 export const SOAP_11 = '1.1'
 const SOAP_12 = '1.2'
@@ -25,12 +25,12 @@ const DECLARATION_END = '?>'
 const PARSER_ERROR = 'parsererror'
 const FAILURE_DETAIL = 'div'
 const XML_TYPE = 'application/xml'
-const LEADING_PLACEHOLDERS = /^(?:\s*\{\{[^}]+\}\})+/
-const TRAILING_PLACEHOLDERS = /(?:\{\{[^}]+\}\}\s*)+$/
+const LEADING_PLACEHOLDERS = new RegExp(`^(?:\\s*${PLACEHOLDER_PATTERN})+`)
+const TRAILING_PLACEHOLDERS = new RegExp(`(?:${PLACEHOLDER_PATTERN}\\s*)+$`)
 const PLACEHOLDER_TOKEN = 'gostmanph'
 const TOKEN_PATTERN = /gostmanph(\d+)x/g
 const QUOTED_TOKEN_PATTERN = /"gostmanphu(\d+)x"/g
-const UNQUOTED_VALUE = /=(\s*)(\{\{[^}]+\}\})/g
+const UNQUOTED_VALUE = new RegExp(`=(\\s*)(${PLACEHOLDER_PATTERN})`, 'g')
 
 const ELEMENT = 1
 const TEXT = 3
@@ -139,7 +139,7 @@ function maskPlaceholders(text, quoteUnquoted) {
   const quoted = quoteUnquoted
     ? text.replace(UNQUOTED_VALUE, (_, space, placeholder) => `=${space}"${PLACEHOLDER_TOKEN}u${slot(placeholder)}x"`)
     : text
-  const masked = quoted.replace(ENGINE_PLACEHOLDER, (placeholder) => `${PLACEHOLDER_TOKEN}${slot(placeholder)}x`)
+  const masked = replacePlaceholders(quoted, (placeholder) => `${PLACEHOLDER_TOKEN}${slot(placeholder)}x`)
   const original = (_, index) => originals[index]
   return { masked, restore: (formatted) => formatted.replace(QUOTED_TOKEN_PATTERN, original).replace(TOKEN_PATTERN, original) }
 }

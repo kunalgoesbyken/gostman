@@ -3,7 +3,7 @@ import { createPortal } from "react-dom"
 import { Check, ExternalLink, ListChecks } from "lucide-react"
 import { Button, ICON_ONLY_BELOW_MD } from "../ui/button"
 import { openExternal } from "../../lib/about"
-import { WEB_APP_URL } from "../../lib/constants"
+import { SITE_URL } from "../../lib/siteLinks"
 import { rememberWelcomeDismissed } from "../../lib/features/welcome"
 import { onboardingProgress } from "../../lib/features/onboarding"
 import { APP_TEXT } from "../../lib/appText"
@@ -15,11 +15,12 @@ import { docPath, docSlug } from "../../docs/manifest"
 import { useAppStore } from "../../store/appStore"
 import { isRtl } from "../../lib/shell/direction"
 import { usePopoverDismiss } from "../../hooks/usePopoverDismiss"
+import { useTourState } from "../../hooks/useTourState"
 import { wrapTab } from "../../hooks/useFocusTrap"
 import "../variables/variables.css"
 import { TEXT_LINK } from "../ui/interactive"
 
-const TUTORIAL_URL = `${WEB_APP_URL}${docPath(docSlug("tutorial-first-collection.md"))}`
+const TUTORIAL_URL = `${SITE_URL}${docPath(docSlug("tutorial-first-collection.md"))}`
 const POPOVER_WIDTH = 320
 const VARIABLE_LOOKS = {
   defined: { className: "gm-var-ok", "data-scope": SCOPE_ENVIRONMENT },
@@ -32,12 +33,14 @@ export function useOnboardingProgress(enabled = true) {
   const requestHistory = useAppStore((s) => s.requestHistory)
   const requests = useAppStore((s) => s.requests)
   const collectionVariables = useAppStore((s) => s.collectionVariables)
+  const collectionVariablesMeta = useAppStore((s) => s.collectionVariablesMeta)
+  const folders = useAppStore((s) => s.folders)
   const environments = useAppStore((s) => s.environments)
   const globalEnvironments = useAppStore((s) => s.globalEnvironments)
   const onboardingSteps = useAppStore((s) => s.onboardingSteps)
   return useMemo(
-    () => (enabled ? onboardingProgress({ requestHistory, requests, collectionVariables, environments, globalEnvironments, onboardingSteps }) : IDLE_PROGRESS),
-    [enabled, requestHistory, requests, collectionVariables, environments, globalEnvironments, onboardingSteps]
+    () => (enabled ? onboardingProgress({ requestHistory, requests, collectionVariables, collectionVariablesMeta, folders, environments, globalEnvironments, onboardingSteps }) : IDLE_PROGRESS),
+    [enabled, requestHistory, requests, collectionVariables, collectionVariablesMeta, folders, environments, globalEnvironments, onboardingSteps]
   )
 }
 
@@ -49,6 +52,7 @@ export function useOnboardingCompletion() {
   const [isFinished, setIsFinished] = useState(false)
   const progress = useOnboardingProgress(hydrated && !isDismissed && !isFinished)
   const isComplete = isFinished || progress.isComplete
+  if (progress.isComplete && !isFinished) setIsFinished(true)
   const wasComplete = useRef(null)
   const isNoticeDue = useRef(false)
 
@@ -59,10 +63,7 @@ export function useOnboardingCompletion() {
     }
     if (wasComplete.current === false && isComplete && !isDismissed) isNoticeDue.current = true
     wasComplete.current = isComplete
-    if (isComplete) {
-      rememberWelcomeDismissed()
-      setIsFinished(true)
-    }
+    if (isComplete) rememberWelcomeDismissed()
     if (isNoticeDue.current && !isRunnerOpen) {
       isNoticeDue.current = false
       showNotice(TEXT.completeNotice)
@@ -220,11 +221,12 @@ export function GettingStartedButton({ onBegin }) {
   const isDismissed = useAppStore((s) => s.welcomeDismissed)
   const hideWelcome = useAppStore((s) => s.hideWelcome)
   const progress = useOnboardingProgress(hydrated && !isDismissed)
+  const { isShown: isTourShown } = useTourState()
   const [anchor, setAnchor] = useState(null)
   const buttonRef = useRef(null)
   const close = useCallback(() => setAnchor(null), [])
 
-  if (!hydrated || isDismissed || progress.isComplete) return null
+  if (!hydrated || isDismissed || progress.isComplete || isTourShown) return null
 
   const toggle = () => setAnchor(anchor ? null : buttonRef.current.getBoundingClientRect())
   const begin = (id) => {

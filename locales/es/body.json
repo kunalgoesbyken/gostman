@@ -11,8 +11,8 @@
     "goToLine": "Ir a la línea {{line}}",
     "noBody": "Sin cuerpo",
     "noBodyDescription": "Esta solicitud se envía sin cuerpo.",
-    "natsSocket": "Una solicitud NATS envía el cuerpo al asunto de la dirección y muestra la primera respuesta. Añade ?mode=publish para enviar sin esperar respuesta, o ?mode=subscribe para esperar el primer mensaje del asunto. Pon un token o usuario:contraseña antes del host. Solo la app de escritorio las envía.",
-    "rawSocket": "Las solicitudes TCP y UDP envían el cuerpo como bytes: el texto tal como está escrito, o dígitos hexadecimales como 48 65 6c 6c 6f. La respuesta se lee hasta que el servidor cierra la conexión o se agota el tiempo de espera; UDP espera un datagrama. Solo la app de escritorio las envía.",
+    "natsSocket": "Una solicitud NATS envía el cuerpo al asunto de la dirección y muestra la primera respuesta. Añade ?mode=publish para enviar sin esperar respuesta, o ?mode=subscribe para esperar el primer mensaje del asunto. Pon un token o usuario:contraseña antes del host. La app de escritorio las envía desde una carpeta de confianza, y la línea de comandos, con --allow-sockets. La app web no las envía.",
+    "rawSocket": "Las solicitudes TCP y UDP envían el cuerpo como bytes: el texto tal como está escrito, o dígitos hexadecimales como 48 65 6c 6c 6f. La respuesta se lee hasta que el servidor cierra la conexión o se agota el tiempo de espera; UDP espera un datagrama. La app de escritorio las envía desde una carpeta de confianza, y la línea de comandos, con --allow-sockets. La app web no las envía.",
     "multipartOnGet": "Las solicitudes GET rara vez llevan cuerpo y muchos servidores lo ignoran. Cambia el método a POST o PUT si quieres subirlo.",
     "replacedByGraphQL": "El método es GRAPHQL, así que el cuerpo se construye desde la pestaña GraphQL y este no se envía.",
     "encoder": {

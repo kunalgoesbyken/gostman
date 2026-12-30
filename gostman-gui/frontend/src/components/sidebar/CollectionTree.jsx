@@ -4,14 +4,15 @@ import { ArrowDownAZ, ChevronsDownUp, ClipboardPaste, FileJson, FileWarning, Fol
 import { Button, IconButton } from "../ui/button"
 import { ContextMenu } from "../ui/ContextMenu"
 import { EmptyState } from "../ui/emptyState"
-import { VirtualList, scrollIndexIntoView } from "../ui/VirtualList"
-import { EmptyRow, ROW_HEIGHT_PX, TreeRow } from "./TreeRow"
+import { LIST_ROW_HEIGHT_PX, VirtualList, scrollIndexIntoView } from "../ui/VirtualList"
+import { EmptyRow, TreeRow } from "./TreeRow"
 import { LabelDialog } from "../request/LabelDialog"
 import { SearchField } from "./SearchField"
 import { useAppStore } from "../../store/appStore"
-import { isCollectionRoot } from "../../lib/variables/environmentScope"
+import { isCollectionFolder, isCollectionRoot } from "../../lib/variables/environmentScope"
 import { inlineStart, isRtl } from "../../lib/shell/direction"
 import { usePointerDrag } from "../../hooks/usePointerDrag"
+import { useStableCallback } from "../../hooks/useStableCallback"
 import { useTypeahead } from "../../hooks/useTypeahead"
 import { buildCollectionTree, buildSearchIndex, findMatches, flattenCollection, ROOT_ID, ROW_EMPTY, ROW_FOLDER, siblingsIn } from "../../lib/tree/collectionTree"
 import { checksContract, syncsSpec, watchesSpec } from "../../lib/specs/contractCheck"
@@ -134,19 +135,22 @@ function TreeEmptyState({ isSearching, hasClipboard, actions }) {
   )
 }
 
-function useRevealRow(rows, scrollRef, clearQuery) {
+function useRevealRow(rows, isSearching, scrollRef, clearQuery) {
   const revealTarget = useAppStore((s) => s.revealTarget)
-  const handled = useRef(null)
+  const clearRevealTarget = useAppStore((s) => s.clearRevealTarget)
 
   useEffect(() => {
-    if (!revealTarget || handled.current === revealTarget.nonce) return
-    clearQuery()
+    if (!revealTarget) return
     const index = rows.findIndex((row) => row.request?.id === revealTarget.requestId)
-    if (index < 0 || !scrollRef.current) return
-    handled.current = revealTarget.nonce
+    if (index < 0 && isSearching) {
+      clearQuery()
+      return
+    }
+    clearRevealTarget()
+    if (index < 0) return
     const { clientHeight } = scrollRef.current
-    scrollRef.current.scrollTop = Math.max(0, index * ROW_HEIGHT_PX - (clientHeight - ROW_HEIGHT_PX) / 2)
-  }, [revealTarget, rows, scrollRef, clearQuery])
+    scrollRef.current.scrollTop = Math.max(0, index * LIST_ROW_HEIGHT_PX - (clientHeight - LIST_ROW_HEIGHT_PX) / 2)
+  }, [revealTarget, rows, isSearching, scrollRef, clearQuery, clearRevealTarget])
 }
 
 function useExpandOnHover(drag, toggleFolder, folders) {
@@ -200,12 +204,10 @@ export const CollectionTree = memo(function CollectionTree({ folders, requests, 
     setIsPicking(false)
   }, [])
 
-  useEffect(() => {
-    if (!hasSelection) setIsPicking(false)
-  }, [hasSelection])
+  if (!hasSelection && isPicking) setIsPicking(false)
 
   const clearQuery = useCallback(() => setQuery(""), [])
-  useRevealRow(rows, scrollRef, clearQuery)
+  useRevealRow(rows, isSearching, scrollRef, clearQuery)
 
   const resolveDrop = useCallback((element, point, source) => {
     const rowElement = element.closest("[data-row-key]")
@@ -246,12 +248,12 @@ export const CollectionTree = memo(function CollectionTree({ folders, requests, 
     activateRow(row)
   }, [isPicking, selected, rows, focusedKey, clearSelection, activateRow])
 
-  const selectRow = useCallback((source) => {
+  const selectRow = useStableCallback((source) => {
     const key = `${source.kind}:${source.id}`
     anchorKey.current = key
     setIsPicking(true)
     setSelection(new Set([...selected, key]))
-  }, [selected])
+  })
 
   const pinRow = useCallback((row) => {
     if (row.kind !== ROW_FOLDER) actions.openRequest(row.request)
@@ -295,7 +297,7 @@ export const CollectionTree = memo(function CollectionTree({ folders, requests, 
     focusCount.current += 1
     setFocusedKey(row.key)
     setFocusRequest({ key: row.key, count: focusCount.current })
-    scrollIndexIntoView(scrollRef.current, index, ROW_HEIGHT_PX)
+    scrollIndexIntoView(scrollRef.current, index, LIST_ROW_HEIGHT_PX)
   }, [rows])
 
   const trackFocus = useCallback((row) => {
@@ -350,7 +352,7 @@ export const CollectionTree = memo(function CollectionTree({ folders, requests, 
     if (isTypedCharacter(event, typeahead.isTyping())) return () => focusRowAt(findByPrefix(rows.map(rowLabel), index, typeahead.type(event.key)))
     if (hasModifier(event)) return null
     const canToggle = isFolder && !isSearching
-    const pageSize = Math.max(1, Math.floor(scrollRef.current.clientHeight / ROW_HEIGHT_PX) - 1)
+    const pageSize = Math.max(1, Math.floor(scrollRef.current.clientHeight / LIST_ROW_HEIGHT_PX) - 1)
     const keys = {
       ArrowDown: () => focusRowAt(stepFrom(rows, index, 1)),
       ArrowUp: () => focusRowAt(stepFrom(rows, index, -1)),
@@ -388,6 +390,7 @@ export const CollectionTree = memo(function CollectionTree({ folders, requests, 
       entries: selectedEntries, clearSelection, selectRow,
       isLinked: Boolean(folder) && Boolean(specLinks[folder.id]),
       isCollection: Boolean(folder) && isCollectionRoot(folders, folder.id, workspacePath),
+      canExport: Boolean(folder) && isCollectionFolder(folders, folder.id),
       checksContract: Boolean(folder) && checksContract(specLinks[folder.id]),
       syncsSpec: Boolean(folder) && syncsSpec(specLinks[folder.id]),
       watchesSpec: Boolean(folder) && watchesSpec(specLinks[folder.id]),
@@ -453,7 +456,7 @@ export const CollectionTree = memo(function CollectionTree({ folders, requests, 
         {rows.length === 0 ? (
           <TreeEmptyState isSearching={isSearching} hasClipboard={hasClipboard} actions={actions} />
         ) : (
-          <VirtualList role="tree" aria-multiselectable="true" aria-label={TREE_TEXT.treeLabel} items={rows} rowHeight={ROW_HEIGHT_PX} renderRow={renderRow} scrollRef={scrollRef} pinnedIndex={focusedRowIndex} className="h-full py-1" />
+          <VirtualList role="tree" aria-multiselectable="true" aria-label={TREE_TEXT.treeLabel} items={rows} rowHeight={LIST_ROW_HEIGHT_PX} renderRow={renderRow} scrollRef={scrollRef} pinnedIndex={focusedRowIndex} className="h-full py-1" />
         )}
       </div>
 

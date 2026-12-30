@@ -25,6 +25,7 @@
         "title": "Eine Variable hinzufügen",
         "hint": "Definieren Sie baseUrl einmal in einer Umgebung und schreiben Sie dann {{example}} überall, wo Sie sie brauchen.",
         "action": "Umgebungen öffnen",
+        "legendLead": "So markiert eine Anfrage Variablen:",
         "defined": "definiert",
         "missing": "noch nicht definiert"
       },

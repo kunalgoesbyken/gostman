@@ -1,11 +1,10 @@
 import { Suspense, useCallback, useMemo } from "react"
-import { DiskChangeNotice } from "../git/DiskChangeNotice"
 import { LastChangeLine } from "../git/LastChangeLine"
 import { TARGET_REQUEST } from "../../lib/comments/commentsSession"
 import { RequestBar } from "../request/RequestBar"
 import { RequestTabs } from "../request/RequestTabs"
 import { BesideResponse } from "../response/BesideResponse"
-import { ResponsePanel } from "../response/ResponsePanel"
+import { ResponsePanel } from "../response/panel/ResponsePanel"
 import { VariablesView } from "../variables/VariablesView"
 import { ErrorBoundary, SCOPE_PANEL } from "./ErrorBoundary"
 import { AppSkeleton } from "./AppSkeleton"
@@ -21,7 +20,8 @@ import { VIEW_FULL, VIEW_VARIABLES, viewOf } from "../../lib/request/requestView
 import { VARS_PANEL } from "../../lib/request/requestSections"
 import { formValueEntry } from "../../lib/variables/variablesForm"
 import { isSocketURL } from "../../lib/realtime/socketUrl"
-import { isSocketAddress, selectSession, useSocketStore } from "../../lib/realtime/socketSessions"
+import { SOCKET_IDLE, isSocketAddress, selectSession, useSocketStore } from "../../lib/realtime/socketSessions"
+import { STREAM_IDLE, selectGrpcStream, useGrpcStreamStore } from "../../lib/grpc/grpcSessions"
 import { APP_TEXT } from "../../lib/appText"
 import { lazyNamed } from "../../lib/shell/lazyNamed"
 
@@ -47,6 +47,8 @@ export function ActiveTabPane({ backend, actions }) {
   const activeRequest = activeTab.request
   const isSocket = useMemo(() => isSocketAddress(activeRequest.url, variables), [activeRequest.url, variables])
   const socketStatus = useSocketStore((state) => selectSession(activeTab.id)(state).status)
+  const streamStatus = useGrpcStreamStore((state) => selectGrpcStream(activeTab.id)(state).status)
+  const hasOpenSession = (isSocket && socketStatus !== SOCKET_IDLE) || streamStatus !== STREAM_IDLE
   const isLoading = activeTab.pendingId !== null
   const isFlow = isFlowTab(activeTab)
   const isSpec = isSpecTab(activeTab)
@@ -86,7 +88,8 @@ export function ActiveTabPane({ backend, actions }) {
       <RequestBar
         activeRequest={activeRequest}
         {...fieldHandlers}
-        onUpdateRequest={updateActiveRequest}
+        onProtocolChange={actions.chooseProtocol}
+        canSendRawSockets={actions.canSendRawSockets}
         onSend={actions.send}
         view={view}
         onViewChange={canSwitchView ? changeView : null}
@@ -97,6 +100,7 @@ export function ActiveTabPane({ backend, actions }) {
         onPasteCurl={actions.pasteCurl}
         onDisconnect={disconnectSocket}
         socketStatus={isSocket ? socketStatus : null}
+        hasOpenSession={hasOpenSession}
         loading={isLoading}
       />
       <LastChangeLine git={actions.storage?.git} kind={TARGET_REQUEST} id={activeRequest.id} className="border-b border-border px-3 py-1" />
@@ -104,7 +108,7 @@ export function ActiveTabPane({ backend, actions }) {
       {showsWelcome ? <WelcomePanel actions={actions} relay={backend.relay} onDismiss={hideWelcome} /> : <div className="flex min-h-0 flex-1">
         <div className="response-area flex min-h-0 min-w-0 flex-1">
         <div className="response-split flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overflow-x-hidden">
-          <section aria-label={APP_TEXT.requestSection} data-pane="request" className="flex min-h-[232px] flex-1 flex-col max-sm:min-h-36">
+          <section aria-label={APP_TEXT.requestSection} data-pane="request" className="flex min-h-[7.5rem] flex-1 flex-col">
             {view === VIEW_VARIABLES ? (
               <VariablesView tab={activeTab} onChange={changeFormValue} onReset={resetForm} onSend={actions.send} onOpenEditor={openFullEditor} onOpenVars={openVarsTab} />
             ) : <RequestTabs
@@ -131,6 +135,7 @@ export function ActiveTabPane({ backend, actions }) {
             history={activeTab.responses}
             tests={activeTab.tests}
             loading={isLoading}
+            receiving={activeTab.receiving}
             jsonDepth={activeRequest.jsonDepth}
             method={activeRequest.method}
             onJsonDepthChange={setJsonDepth}

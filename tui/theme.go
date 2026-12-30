@@ -7,11 +7,12 @@ import (
 	"strings"
 
 	"github.com/charmbracelet/lipgloss"
+	"github.com/kunalgoesbyken/gostman/engine"
+	"github.com/kunalgoesbyken/gostman/runner/report"
 )
 
 const (
 	themeEnv         = "GOSTMAN_THEME"
-	noColorEnv       = "NO_COLOR"
 	defaultThemeName = "gostman"
 	monoThemeName    = "mono"
 )
@@ -75,7 +76,7 @@ func fromColors(c colors) scheme {
 		jsonPunct:   ink(c.punct),
 		methods: map[string]look{
 			"GET": strong(c.get), "POST": strong(c.post), "PUT": strong(c.put), "PATCH": strong(c.patch),
-			"DELETE": strong(c.del), "HEAD": strong(c.quiet), "OPTIONS": strong(c.quiet),
+			"DELETE": strong(c.del), "HEAD": strong(c.quiet), "OPTIONS": strong(c.quiet), engine.MethodQuery: strong(c.get),
 		},
 		methodOther: strong(c.cursorFg),
 	}
@@ -171,7 +172,7 @@ func pickTheme(flagValue string) (int, error) {
 			return 0, fmt.Errorf("%s: %w", themeEnv, err)
 		}
 		return index, nil
-	case os.Getenv(noColorEnv) != "":
+	case os.Getenv(report.NoColorVariable) != "":
 		return themeIndex(monoThemeName)
 	}
 	return themeIndex(defaultThemeName)

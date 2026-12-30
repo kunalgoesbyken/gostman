@@ -10,6 +10,7 @@ const PARSE_DELAY_MS = 350
 const SOURCE_ID = "curl"
 const DEFAULT_LANGUAGE = "python"
 const TARGETS = SNIPPET_LANGUAGES.filter(({ id }) => id !== SOURCE_ID)
+const NO_RESULT = { request: null, snippets: {} }
 const labelOf = (id) => TARGETS.find((language) => language.id === id)?.label ?? id
 
 async function parseCommand(command) {
@@ -45,37 +46,41 @@ export function CurlTool({ languages = [], example }) {
   const [language, setLanguage] = useState(languages[0] || DEFAULT_LANGUAGE)
   const [result, setResult] = useState({ request: null, snippets: initial })
   const [error, setError] = useState("")
-  const [busy, setBusy] = useState(false)
+  const [settled, setSettled] = useState(initial.curl)
   const edited = useRef(false)
-  const latest = useRef(0)
+  const busy = command.trim() !== "" && command !== settled
 
   useEffect(() => {
-    if (!edited.current) return undefined
-    const run = ++latest.current
-    if (!command.trim()) {
-      setError("")
-      setResult({ request: null, snippets: {} })
-      return undefined
-    }
-    setBusy(true)
+    if (!edited.current || !command.trim()) return undefined
+    let isStale = false
     const timer = setTimeout(async () => {
       try {
         const parsed = await parseCommand(command)
-        if (run !== latest.current) return
+        if (isStale) return
         setResult(parsed)
         setError("")
       } catch (failure) {
-        if (run === latest.current) setError(failure.message)
+        if (isStale) return
+        setResult(NO_RESULT)
+        setError(failure.message)
       } finally {
-        if (run === latest.current) setBusy(false)
+        if (!isStale) setSettled(command)
       }
     }, PARSE_DELAY_MS)
-    return () => clearTimeout(timer)
+    return () => {
+      isStale = true
+      clearTimeout(timer)
+    }
   }, [command])
 
   const edit = (text) => {
     edited.current = true
     setCommand(text)
+    if (!text.trim()) {
+      setError("")
+      setResult(NO_RESULT)
+      setSettled(text)
+    }
   }
 
   const build = async () => {

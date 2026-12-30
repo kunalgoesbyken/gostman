@@ -3,8 +3,8 @@ import { APP_STORE_TEXT } from '../lib/appStoreText'
 import { DIALOG_TEXT } from '../lib/shell/dialogText'
 import { writeSeenVersion } from '../lib/storage/storage'
 import { ROOT_SETTINGS_ID } from '../lib/request/inheritance'
+import { IMPORT_TAB } from '../lib/data/transferTabs'
 
-const IMPORT_TAB = 'import'
 const CLOSED_ALERT = { isOpen: false, title: '', message: '', confirmText: '', variant: 'default' }
 const CLOSED_CONFIRM = { isOpen: false, title: '', message: '', confirmText: '', variant: 'default', onConfirm: null, onCancel: null, alternative: null }
 const CLOSED_DEPENDENCY_GRAPH = { isOpen: false, folderId: '' }
@@ -12,7 +12,7 @@ const CLOSED_VARIABLE_PROMPT = { isOpen: false, names: [], defaults: {}, details
 const CLOSED_PROMPT = { isOpen: false, title: '', message: '', placeholder: '', defaultValue: '', confirmText: '', onConfirm: null }
 const CLOSED_DELETE_DATA = { isOpen: false, onDelete: null }
 
-export const createDialogSlice = (set, get, seenVersion) => ({
+const CLOSED_DIALOGS = {
   environmentDialogOpen: false,
   pendingVariable: '',
   variablePrompt: CLOSED_VARIABLE_PROMPT,
@@ -22,15 +22,11 @@ export const createDialogSlice = (set, get, seenVersion) => ({
   exploreFocus: '',
   exploreQuery: '',
   whatsNewOpen: false,
-  seenVersion,
   codeDialogOpen: false,
   codeSnippets: null,
   sentCodeSnippets: null,
   importDialogOpen: false,
-  importDialogTab: IMPORT_TAB,
-  importDialogFolderId: '',
   commandPaletteOpen: false,
-  commandPaletteMode: 'commands',
   shortcutsDialogOpen: false,
   preferencesDialogOpen: false,
   cookiesDialogOpen: false,
@@ -45,6 +41,19 @@ export const createDialogSlice = (set, get, seenVersion) => ({
   confirmDialog: CLOSED_CONFIRM,
   promptDialog: CLOSED_PROMPT,
   deleteDataDialog: CLOSED_DELETE_DATA,
+}
+
+export const createDialogSlice = (set, get, seenVersion) => ({
+  ...CLOSED_DIALOGS,
+  seenVersion,
+  importDialogTab: IMPORT_TAB,
+  importDialogFolderId: '',
+  commandPaletteMode: 'commands',
+
+  closeDialogs: () => {
+    get().variablePrompt.resolve?.(null)
+    set(CLOSED_DIALOGS)
+  },
 
   setWorkspaceMenuOpen: (workspaceMenuOpen) => set({ workspaceMenuOpen, commandPaletteOpen: false }),
   openAbout: () => set({ aboutOpen: true, commandPaletteOpen: false }),
@@ -56,7 +65,7 @@ export const createDialogSlice = (set, get, seenVersion) => ({
     writeSeenVersion(APP_VERSION)
     set({ whatsNewOpen: false, seenVersion: APP_VERSION })
   },
-  openFolderSettings: (folderId = ROOT_SETTINGS_ID) => set({ folderSettings: { folderId } }),
+  openFolderSettings: (folderId = ROOT_SETTINGS_ID, tab) => set({ folderSettings: { folderId, tab } }),
   closeFolderSettings: () => set({ folderSettings: null }),
   openEnvironmentDialog: () => set({ environmentDialogOpen: true, pendingVariable: '' }),
   defineVariable: (name) => set({ environmentDialogOpen: true, pendingVariable: name }),

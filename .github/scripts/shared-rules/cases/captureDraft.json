@@ -1,0 +1,68 @@
+[
+ {
+  "name": "kept and left out request headers",
+  "exchange": {
+   "id": 1,
+   "time": "2026-12-29T10:00:00Z",
+   "method": "POST",
+   "path": "/orders",
+   "url": "http://localhost:4020/orders",
+   "request": {
+    "headers": [
+     {"key": "Authorization", "value": "Bearer abc123456"},
+     {"key": "X-Api-Key", "value": "k123456"},
+     {"key": "Idempotency-Key", "value": "7f9c2b1e-0d3a-4f55-9a5e-1a2b3c4d5e6f"},
+     {"key": "idempotency-key", "value": "second"},
+     {"key": "Access-Control-Allow-Credentials", "value": "true"},
+     {"key": "Sort_Key", "value": "name"},
+     {"key": "X-Request-Id", "value": "req-1"},
+     {"key": "Content-Length", "value": "2"},
+     {"key": "Content-Type", "value": "application/json"}
+    ],
+    "body": "{}",
+    "bodyEncoding": "",
+    "contentType": "application/json",
+    "size": 2,
+    "truncated": false
+   },
+   "status": 201,
+   "response": {
+    "headers": [
+     {"key": "Content-Type", "value": "application/json"},
+     {"key": "Idempotency-Key", "value": "7f9c2b1e-0d3a-4f55-9a5e-1a2b3c4d5e6f"},
+     {"key": "Content-Length", "value": "2"},
+     {"key": "Access-Control-Allow-Credentials", "value": "true"},
+     {"key": "Set-Cookie", "value": "session=abc"},
+     {"key": "Content-Encoding", "value": "gzip"},
+     {"key": "X-Trace", "value": "t1"}
+    ],
+    "body": "{}",
+    "bodyEncoding": "",
+    "contentType": "application/json",
+    "size": 2,
+    "truncated": false
+   },
+   "durationMs": 5,
+   "upgraded": false,
+   "interrupted": false,
+   "error": ""
+  }
+ },
+ {
+  "name": "no headers",
+  "exchange": {
+   "id": 2,
+   "time": "2026-12-29T10:00:00Z",
+   "method": "GET",
+   "path": "/ping",
+   "url": "http://localhost:4020/ping",
+   "request": {"headers": [], "body": "", "bodyEncoding": "", "contentType": "", "size": 0, "truncated": false},
+   "status": 200,
+   "response": {"headers": [], "body": "ok", "bodyEncoding": "", "contentType": "text/plain", "size": 2, "truncated": false},
+   "durationMs": 1,
+   "upgraded": false,
+   "interrupted": false,
+   "error": ""
+  }
+ }
+]

@@ -6,6 +6,7 @@ import { ENVIRONMENT_TEXT as TEXT } from "../../lib/variables/environmentText"
 import { dotEnvEntries } from "../../lib/variables/variableScopes"
 import { messageOf } from "../../lib/response/responseError"
 import { useAppStore } from "../../store/appStore"
+import { isImeEvent } from "../../lib/shell/imeEvent"
 
 export function ProcessEnvEditor({ processEnv }) {
   const dotEnv = useAppStore((s) => s.dotEnv)
@@ -39,7 +40,7 @@ export function ProcessEnvEditor({ processEnv }) {
           value={text}
           onChange={(event) => setText(event.target.value)}
           onBlur={save}
-          onKeyDown={(event) => event.key === "Enter" && save()}
+          onKeyDown={(event) => event.key === "Enter" && !isImeEvent(event) && save()}
           aria-label={TEXT.processEnvNames}
           placeholder={TEXT.processEnvPlaceholder}
           controlSize="md"

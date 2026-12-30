@@ -1,4 +1,4 @@
-import { WEB_APP_URL } from '../constants'
+import { SITE_URL } from '../siteLinks'
 import { metadataUrlFor } from './mcpClientMetadata'
 import { toMcpTarget } from './mcp'
 import { MCP_TEXT } from './mcpText'
@@ -48,7 +48,7 @@ export async function signInToMcp(backend, request, variables, onSteps) {
   const plan = await backend.discoverMcpAuthorization({
     target: toMcpTarget(request, variables),
     redirectUri,
-    clientMetadataUrl: metadataUrlFor(WEB_APP_URL, redirectUri),
+    clientMetadataUrl: metadataUrlFor(SITE_URL, redirectUri),
   })
   onSteps(plan.steps)
   if (!plan.ready) return null

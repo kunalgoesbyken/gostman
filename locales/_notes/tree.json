@@ -43,5 +43,7 @@
   "label.done": "Button that finishes editing a label. Verb.",
   "tab.closeRight": "Tab menu item. Closes the tabs after this one in tab order. In right-to-left languages those tabs sit on the visual left, so translate the meaning (\"after this tab\"), not the word \"right\".",
   "tab.moveLeft": "Tab menu item. Moves the tab one place toward the visual left of the tab bar, in every language direction. Translate as a physical direction.",
-  "tab.moveRight": "Tab menu item. Moves the tab one place toward the visual right of the tab bar, in every language direction. Translate as a physical direction."
+  "tab.moveRight": "Tab menu item. Moves the tab one place toward the visual right of the tab bar, in every language direction. Translate as a physical direction.",
+  "tree.undone": "Notice shown after Undo. Followed by a Redo button.",
+  "tree.redo": "Button on the notice shown after Undo; it puts back what was just undone."
 }

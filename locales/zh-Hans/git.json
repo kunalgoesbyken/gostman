@@ -16,7 +16,7 @@
     "abortMerge": "中止合并",
     "notInstalled": "未安装 Git",
     "noFolder": "Git 适用于文件夹工作区",
-    "noFolderHint": "请先通过标题栏中的存储菜单，将集合打开或保存到文件夹，或克隆一个仓库。",
+    "noFolderHint": "请先通过标题栏中的工作区菜单，将集合打开或保存到文件夹，或克隆一个仓库。",
     "cannotUseFolder": "Git 无法使用此文件夹",
     "noRepository": "此文件夹不是 Git 仓库",
     "noRepositoryHint": "初始化一个仓库，即可跟踪更改、提交并同步你的集合。",

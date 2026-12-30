@@ -231,7 +231,7 @@
     },
     "history": {
       "title": "Historique",
-      "blurb": "Chaque requête envoyée est conservée avec le statut de sa réponse, pour que vous puissiez la rouvrir.",
+      "blurb": "Chaque requête envoyée est conservée avec le statut de sa réponse, pour que vous puissiez la rouvrir. Les plus anciennes sont supprimées quand la limite fixée dans Préférences est atteinte.",
       "synonyms": "historique récent envoyé précédent"
     },
     "toolTray": {

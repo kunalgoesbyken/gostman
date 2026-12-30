@@ -4,7 +4,7 @@ import { Button } from "../ui/button"
 import { SectionLabel } from "../ui/panel"
 import { TabCount } from "../ui/tabs"
 import { MethodTag } from "../request/MethodTag"
-import { formatTime } from "../../lib/i18n/format"
+import { CLOCK_OPTIONS, formatTime } from "../../lib/i18n/format"
 import { useMockStore } from "../../lib/mock/mockServer"
 import { MOCK_TEXT } from "../../lib/mock/mockText"
 import { statusVariant } from "../../lib/response/response"
@@ -12,7 +12,6 @@ import { HOVER_FILL } from "../ui/interactive"
 
 const LOG_COLUMNS = "grid grid-cols-[4.5rem_4rem_minmax(0,1.5fr)_minmax(0,1fr)_2.5rem_3.5rem] items-center gap-2 px-4"
 const CELL = "truncate font-mono text-xs"
-const CLOCK_OPTIONS = { hour12: false, hour: "2-digit", minute: "2-digit", second: "2-digit" }
 
 function EntryDetails({ entry }) {
   return (

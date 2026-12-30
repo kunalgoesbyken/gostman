@@ -1,13 +1,18 @@
-import { stringOr } from "../lib/dataUtils"
+import { stringOr, isPlainObject } from "../lib/dataUtils"
+import { FAMILY_CLIENT_ERROR, FAMILY_SERVER_ERROR, statusFamily } from "../lib/request/httpStatus"
+import { plainBytes, MEGABYTE } from "../lib/byteUnits"
+import { SECOND_MS } from "../lib/time"
+import { mimeEssence } from "../lib/request/bodyMime"
 
-export const MAX_HAR_CHARS = 50 * 1024 * 1024
 export const MAX_HAR_MB = 50
+export const MAX_HAR_CHARS = MAX_HAR_MB * MEGABYTE
 export const MAX_ROWS = 1000
+
+const FAILED_FAMILIES = [FAMILY_CLIENT_ERROR, FAMILY_SERVER_ERROR]
 
 const BODY_DISPLAY_CHARS = 100000
 const PRETTY_JSON_CHARS = 1000000
 export const BASE64_DECODE_CHARS = 8000000
-const BASE64_CHUNK = 8192
 const BYTE_ORDER_MARK = "﻿"
 
 export const NOT_A_HAR = "This JSON is not a HAR file. A HAR file is an object with a log, and the log has an entries list."
@@ -31,16 +36,14 @@ const KIND_BY_MIME = [
 
 export const TIMING_NAMES = ["blocked", "dns", "connect", "ssl", "send", "wait", "receive"]
 
-export const isRecord = (value) => typeof value === "object" && value !== null && !Array.isArray(value)
-
-export const recordsOf = (value) => (Array.isArray(value) ? value.filter(isRecord) : [])
+export const recordsOf = (value) => (Array.isArray(value) ? value.filter(isPlainObject) : [])
 
 const numberOf = (value) => (typeof value === "number" && Number.isFinite(value) ? value : null)
 
 export function parseHar(source) {
   const document = typeof source === "string" ? parseText(source) : source
-  const log = isRecord(document) ? document.log : null
-  if (!isRecord(log) || !Array.isArray(log.entries)) throw new Error(NOT_A_HAR)
+  const log = isPlainObject(document) ? document.log : null
+  if (!isPlainObject(log) || !Array.isArray(log.entries)) throw new Error(NOT_A_HAR)
   return document
 }
 
@@ -54,8 +57,6 @@ function parseText(text) {
     throw new Error(`This is not valid JSON, so it cannot be a HAR file (${error.message}).`)
   }
 }
-
-export const mimeEssence = (mime) => stringOr(mime).split(";")[0].trim().toLowerCase()
 
 export function isStaticAsset(mime, resourceType) {
   const essence = mimeEssence(mime)
@@ -92,13 +93,13 @@ function transferSize(entry, response) {
   return content !== null && content > 0 ? content : 0
 }
 
-const record = (value) => (isRecord(value) ? value : {})
+const record = (value) => (isPlainObject(value) ? value : {})
 
 export function entryRows(document) {
   const rows = []
   let skipped = 0
   for (const entry of document.log.entries) {
-    if (!isRecord(entry) || !isRecord(entry.request)) {
+    if (!isPlainObject(entry) || !isPlainObject(entry.request)) {
       skipped += 1
       continue
     }
@@ -134,7 +135,7 @@ function rowOf(entry, index) {
     size: transferSize(entry, response),
     time: time !== null && time > 0 ? time : 0,
     started: Number.isNaN(started) ? null : started,
-    failed: status === 0 || status >= 400,
+    failed: status === 0 || FAILED_FAMILIES.includes(statusFamily(status)),
     search: `${method} ${status} ${url} ${mime}`.toLowerCase(),
   }
 }
@@ -175,18 +176,12 @@ export function summarize(rows) {
   return { entries: rows.length, size, time: Number.isFinite(first) ? last - first : summed, failed }
 }
 
-export function formatBytes(bytes) {
-  if (bytes < 1024) return `${bytes} B`
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
-  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`
-}
-
 export const formatCount = (count) => String(count).replace(/\B(?=(\d{3})+(?!\d))/g, ",")
 
 export function formatMs(ms) {
   if (ms < 1) return "0 ms"
-  if (ms < 1000) return `${Math.round(ms)} ms`
-  return `${(ms / 1000).toFixed(2)} s`
+  if (ms < SECOND_MS) return `${Math.round(ms)} ms`
+  return `${(ms / SECOND_MS).toFixed(2)} s`
 }
 
 export const pairsOf = (value) => recordsOf(value).map((item) => ({ name: String(item.name ?? ""), value: String(item.value ?? "") }))
@@ -219,17 +214,10 @@ function shown(text, mime) {
   return { text: truncated ? full.slice(0, BODY_DISPLAY_CHARS) : full, truncated, total: full.length }
 }
 
-export function encodeBase64Text(text) {
-  const bytes = new TextEncoder().encode(text)
-  let binary = ""
-  for (let start = 0; start < bytes.length; start += BASE64_CHUNK) binary += String.fromCharCode(...bytes.subarray(start, start + BASE64_CHUNK))
-  return btoa(binary)
-}
-
 export function responseBody(content) {
   const mime = mimeEssence(content.mimeType)
   const text = stringOr(content.text)
-  if (text === "") return { state: "empty", note: content.size > 0 ? `No body was saved in the file (the response was ${formatBytes(content.size)}).` : "No body." }
+  if (text === "") return { state: "empty", note: content.size > 0 ? `No body was saved in the file (the response was ${plainBytes(content.size)}).` : "No body." }
   if (stringOr(content.encoding).toLowerCase() !== "base64") return { state: "text", ...shown(text, mime) }
   if (!isTextMime(mime)) return { state: "binary", note: `Binary body (${mime || "unknown type"}), stored as base64. It is not decoded here.` }
   if (text.length > BASE64_DECODE_CHARS) return { state: "binary", note: "This base64 body is too large to decode on this page." }
@@ -238,7 +226,7 @@ export function responseBody(content) {
 }
 
 export function requestBody(postData) {
-  if (!isRecord(postData)) return { state: "empty", note: "No body." }
+  if (!isPlainObject(postData)) return { state: "empty", note: "No body." }
   const mime = mimeEssence(postData.mimeType)
   const text = stringOr(postData.text)
   if (text !== "") return { state: "text", ...shown(text, mime) }

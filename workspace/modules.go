@@ -10,8 +10,6 @@ import (
 )
 
 const (
-	MaxModuleFiles  = 200
-	MaxModuleBytes  = 1_000_000
 	MaxModuleVisits = 100_000
 	maxModuleFile   = 256 << 10
 	nodeModules     = "node_modules"

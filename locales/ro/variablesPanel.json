@@ -17,7 +17,7 @@
     "inForm": "Afișare în vizualizarea Variabile",
     "showInherited": "Afișare variabile moștenite",
     "inheritedTitle": "Moștenite",
-    "inheritedHint": "Doar pentru citire. Acestea provin din domeniile de deasupra acestei cereri. O variabilă cu același nume de deasupra are prioritate aici.",
+    "inheritedHint": "Doar pentru citire. Acestea provin din alte domenii, precum global, colecție, dosar, mediu sau sesiune. O variabilă cu același nume pe această cerere le înlocuiește, cu excepția unei valori de sesiune, care o înlocuiește pe cea a cererii.",
     "inheritedNone": "Nu este moștenită nicio variabilă.",
     "hiddenValue": "Ascunsă",
     "typeNote": "O variabilă cu tip ajunge în scripturi cu acel tip. Într-un URL, antet sau corp este scrisă în continuare ca text.",

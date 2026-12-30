@@ -2,7 +2,7 @@ import { isPlainObject } from '../dataUtils'
 import { FLOW_ENGINE_TEXT as TEXT } from './flowsText'
 import { foldQueryParams, readParamRows, writeParamRows } from '../request/queryString'
 import { isBlankRow, isFileRow, parseRows, serializeRows } from '../request/rows'
-import { parseExact, stringifyExact } from '../json/exactJson'
+import { JSON_INDENT, parseExact, stringifyExact } from '../json/exactJson'
 import { asText } from './values'
 
 export const INPUT_HEADER = 'header'
@@ -15,7 +15,6 @@ export const INPUT_TARGETS = [INPUT_HEADER, INPUT_QUERY, INPUT_BODY, INPUT_FORM,
 const BODY_JSON = 'json'
 const FORM_BODIES = ['form', 'multipart']
 const JSON_BODIES = ['', BODY_JSON]
-const JSON_INDENT = 2
 const ROOT = '$'
 const PATH_PART = /^(?:\.([^.[\]]+)|\[(\d+)\]|\['((?:[^'\\]|\\.)*)'\]|\["((?:[^"\\]|\\.)*)"\])/
 
@@ -134,9 +133,11 @@ const resolvedValue = (input, value) => (input.target === INPUT_BODY ? value : a
 export function resolveInputs(inputs, read) {
   const resolved = []
   for (const input of inputs || []) {
-    const found = input.value !== undefined ? { ok: true, value: input.value } : read(input)
+    const isRead = input.value === undefined
+    const found = isRead ? read(input) : { ok: true, value: input.value }
     if (!found.ok) return found
-    resolved.push({ target: input.target, name: input.name, value: resolvedValue(input, found.value), ...(input.exact && { exact: true }) })
+    const placed = isRead && input.target === INPUT_BODY ? { value: stringifyExact(found.value), exact: true } : { value: resolvedValue(input, found.value), ...(input.exact && { exact: true }) }
+    resolved.push({ target: input.target, name: input.name, ...placed })
   }
   const isVariable = (input) => input.target === INPUT_VARIABLE
   const variables = Object.fromEntries(resolved.filter(isVariable).map((input) => [input.name, input.value]))

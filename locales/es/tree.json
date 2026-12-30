@@ -66,11 +66,11 @@
     "folderCount_one": "{{count}} carpeta",
     "folderCount_many": "{{count}} de carpetas",
     "folderCount_other": "{{count}} carpetas",
-    "deleteManyMessage": "¿Eliminar {{subject}}? Esta acción no se puede deshacer.",
-    "deleteManyMessageFolders": "¿Eliminar {{subject}}? Todo lo que haya dentro de una carpeta eliminada y no hayas seleccionado sube un nivel. Esta acción no se puede deshacer.",
     "deleteManyFailed": "No se pudieron eliminar los elementos seleccionados",
     "moreTags": "+{{count}}",
-    "more": "Más"
+    "more": "Más",
+    "undone": "Deshecho",
+    "redo": "Rehacer"
   },
   "label": {
     "folderTitle": "Color y etiquetas: {{name}}",

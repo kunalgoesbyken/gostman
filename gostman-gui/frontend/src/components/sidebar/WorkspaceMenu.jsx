@@ -3,7 +3,7 @@ import { createPortal } from "react-dom"
 import { AlertTriangle, Check, Download, ExternalLink, Folder, FolderOpen, GitBranch, HardDrive, Pencil, Pin, PinOff, RefreshCw, Save, ShieldCheck, Trash2, X } from "lucide-react"
 import { IconButton } from "../ui/button"
 import { SectionLabel } from "../ui/panel"
-import { alignInline } from "../../lib/shell/direction"
+import { alignInline, inlineStart } from "../../lib/shell/direction"
 import { useFocusReturn } from "../../hooks/useFocusReturn"
 import { openGit } from "../../lib/git/gitSession"
 import { CLOSING_KEYS, menuTargetIndex } from "../../lib/tree/menuKeys"
@@ -121,17 +121,18 @@ function groupsOf(workspaces) {
   ].filter((group) => group.entries.length > 0)
 }
 
-export function WorkspaceMenu({ anchor, status, storage, isRestricted, onClose }) {
+export function WorkspaceMenu({ anchorRef, status, storage, isRestricted, onClose }) {
   const menuRef = useRef(null)
   const [placement, setPlacement] = useState(null)
   const groups = groupsOf(status.workspaces)
   useFocusReturn()
 
   useLayoutEffect(() => {
+    const rect = anchorRef.current.getBoundingClientRect()
     const { width, height } = menuRef.current.getBoundingClientRect()
-    setPlacement({ left: insideViewport(alignInline(anchor.x, width), width, window.innerWidth), top: insideViewport(anchor.y, height, window.innerHeight) })
+    setPlacement({ left: insideViewport(alignInline(inlineStart(rect), width), width, window.innerWidth), top: insideViewport(rect.bottom, height, window.innerHeight) })
     menuRef.current.querySelector("button[aria-current], button:not(:disabled)")?.focus()
-  }, [anchor])
+  }, [anchorRef])
 
   useEffect(() => {
     const closeWhenOutside = (event) => {

@@ -17,7 +17,7 @@
     "inForm": "Pokaż w widoku zmiennych",
     "showInherited": "Pokaż dziedziczone zmienne",
     "inheritedTitle": "Dziedziczone",
-    "inheritedHint": "Tylko do odczytu. Pochodzą z zakresów powyżej tego żądania. Zmienna o tej samej nazwie zdefiniowana powyżej ma tu pierwszeństwo.",
+    "inheritedHint": "Tylko do odczytu. Pochodzą z innych zakresów, takich jak globalny, kolekcji, folderu, środowiska lub sesji. Zmienna o tej samej nazwie w tym żądaniu je zastępuje, z wyjątkiem wartości sesji, która zastępuje wartość żądania.",
     "inheritedNone": "Brak dziedziczonych zmiennych.",
     "hiddenValue": "Ukryta",
     "typeNote": "Zmienna z typem trafia do skryptów jako wartość tego typu. W adresie URL, nagłówku lub treści nadal jest zapisywana jako tekst.",

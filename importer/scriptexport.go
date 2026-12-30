@@ -63,9 +63,13 @@ type adaptedScript struct {
 	from    []string
 	notes   []scriptNote
 	unread  bool
+	tooBig  bool
 }
 
 func readScript(source string) (scriptRead, bool) {
+	if len(source) > maxScriptBytes {
+		return scriptRead{}, false
+	}
 	program, err := parser.ParseFile(nil, "", scriptPrefix+source+scriptSuffix, 0)
 	if err != nil {
 		return scriptRead{}, false
@@ -351,6 +355,9 @@ func (target *scriptTarget) wanted(r scriptRead, uses []scriptUse) (map[string]b
 func adaptScript(target *scriptTarget, source string) adaptedScript {
 	if strings.TrimSpace(source) == "" {
 		return adaptedScript{text: source}
+	}
+	if len(source) > maxScriptBytes {
+		return adaptedScript{text: source, tooBig: true}
 	}
 	r, ok := readScript(source)
 	if !ok {

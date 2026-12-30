@@ -7,11 +7,14 @@ on:
     branches: [main]
   workflow_dispatch:
 
-# Both Go modules (repo root and `gostman-gui/`) declare `go 1.26.0`.
+# Both Go modules (repo root and `gostman-gui/`) declare `go 1.26.0`. The Mac
+# releases are still built with Go 1.26 (see build-release.yml), and `go vet` reports
+# any use of a newer standard library. The Dockerfiles own the Go and Node
+# versions; the workflows must repeat them, and a step
+# below fails when they drift apart.
 env:
-  GO_VERSION: '1.26.12'
-  GOEXPERIMENT: jsonv2
-  NODE_VERSION: '22'
+  GO_VERSION: '1.27.5'
+  NODE_VERSION: '26'
 
 permissions:
   contents: read
@@ -22,21 +25,21 @@ concurrency:
 
 jobs:
   # ---------------------------------------------------------------------------
-  # Root module: the shared request engine, the gRPC client, the Vercel proxy
-  # function and the local dev server. `engine/` is standard library only;
-  # `rpc/` brings in gRPC and protobuf, which are pinned by the root go.sum.
+  # Root module: the shared request engine, the gRPC client, the web backend
+  # (`webapi/`), the Vercel function (`api/`) and the command line. The gRPC and
+  # protobuf dependencies of `rpc/` are pinned by the root go.sum.
   # ---------------------------------------------------------------------------
   go-api:
     name: Go checks (engine, rpc, api, cmd)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - name: Setup Go
-        uses: actions/setup-go@v7
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: ${{ env.GO_VERSION }}
           cache-dependency-path: go.sum
@@ -67,8 +70,45 @@ jobs:
             fi
           done
 
-      - name: Run the examples with the real command line
+      - name: Verify the repository keeps no test files
+        shell: bash
+        run: |
+          tests="$(git ls-files '*_test.go' '*.test.*' '*.spec.*')"
+          if [ -n "$tests" ]; then
+            echo "$tests"
+            echo "The repository keeps no test files (see CONTRIBUTING.md): remove them from the pull request."
+            exit 1
+          fi
+
+      - name: Verify api/ holds only the Vercel functions
+        shell: bash
+        run: |
+          expected="$(printf 'api/proxy.go\napi/stars.js')"
+          if [ "$(git ls-files api)" != "$expected" ]; then
+            git ls-files api
+            echo "Every file in api/ is deployed as a Vercel function, so api/ holds only proxy.go and stars.js. Put shared code in webapi/ or another package."
+            exit 1
+          fi
+
+      - name: Verify the Go and Node versions of the Dockerfiles and the workflows agree
+        run: bash .github/scripts/versions-check.sh
+
+      - name: Verify every release file the clients ask for is in the release file list
+        run: bash .github/scripts/release-assets-check.sh
+
+      - name: Run the examples and import one file per format with the real command line
         run: bash .github/scripts/cli-smoke.sh
+
+      - name: Check that the installers carry the current release key
+        shell: bash
+        run: |
+          key="$(head -n 1 gostman-gui/release-key.pub | tr -d '[:space:]')"
+          for file in scripts/install.sh scripts/install.ps1 action.yml; do
+            if ! grep -qF "$key" "$file"; then
+              echo "$file does not hold the key of gostman-gui/release-key.pub: update the key in it."
+              exit 1
+            fi
+          done
 
       - name: Verify the generated message codes and request defaults are current
         shell: bash
@@ -79,8 +119,74 @@ jobs:
             exit 1
           fi
 
-      - name: Verify the Wails bindings match the App methods
-        run: go run .github/scripts/wailsbindings.go gostman-gui gostman-gui/frontend/wailsjs/go/main
+      - name: Verify the Wails bindings match the bound Go methods
+        run: go run .github/scripts/wailsbindings.go gostman-gui gostman-gui/frontend/wailsjs/go
+
+  # ---------------------------------------------------------------------------
+  # The extension is published by its own tag workflow, so a pull request that
+  # breaks its packaging or its message file has to fail here first.
+  # ---------------------------------------------------------------------------
+  vscode-extension:
+    name: VS Code extension
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: editors/vscode
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: editors/vscode/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Verify the message file is current
+        shell: bash
+        run: |
+          npm run l10n:export
+          if ! git diff --exit-code --stat -- l10n; then
+            echo "editors/vscode/l10n is stale: run 'npm run l10n:export' in editors/vscode and commit the result."
+            exit 1
+          fi
+
+      - name: Package the extension
+        run: npm run package
+
+  # ---------------------------------------------------------------------------
+  # The release publishes this image after the release itself is out, so a
+  # Dockerfile that no longer builds has to stop the CI run that a release
+  # waits for.
+  # ---------------------------------------------------------------------------
+  web-image:
+    name: Self-hosted web app image
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build the image
+        run: docker build -f Dockerfile.web -t gostman-web .
+
+      - name: Open the app and the docs in a container
+        shell: bash
+        run: |
+          docker run -d --name web -p 8080:8080 gostman-web
+          for page in / /docs; do
+            if ! curl -fsS --retry 10 --retry-delay 1 --retry-all-errors -o /dev/null "http://localhost:8080$page"; then
+              docker logs web
+              exit 1
+            fi
+          done
 
   # ---------------------------------------------------------------------------
   # Known vulnerabilities in the code that is reachable from the two modules.
@@ -93,12 +199,12 @@ jobs:
     continue-on-error: true
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - name: Setup Go
-        uses: actions/setup-go@v7
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: ${{ env.GO_VERSION }}
           cache-dependency-path: |
@@ -138,12 +244,12 @@ jobs:
         shell: bash
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - name: Setup Go
-        uses: actions/setup-go@v7
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: ${{ env.GO_VERSION }}
           cache-dependency-path: |
@@ -174,12 +280,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - name: Setup Node
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
@@ -198,6 +304,21 @@ jobs:
             echo "runner/sandbox/bundle.js is stale: run 'npm run build:cli' in gostman-gui/frontend and commit the result."
             exit 1
           fi
+
+      - name: Check for undefined names
+        working-directory: ./gostman-gui/frontend
+        run: npm run lint
+
+      - name: Check that importing keeps saved auth
+        working-directory: ./gostman-gui/frontend
+        run: node ../../.github/scripts/import-auth-check.mjs .
+
+      - name: Check that Go and JavaScript apply the same secret rules
+        working-directory: ./gostman-gui/frontend
+        run: node ../../.github/scripts/shared-rules-check.mjs .
+
+      - name: Check that vercel.json sends the same site headers as gostman serve
+        run: node .github/scripts/site-headers-check.mjs .
 
       - name: Check translation files
         working-directory: ./gostman-gui/frontend
@@ -230,7 +351,7 @@ jobs:
       # markers that exist on only one side:
       #   * `api/proxy`   - web-only HTTP proxy endpoint (src/lib/api.js), which
       #                     lives in the lazy web backend chunk, not the entry
-      #   * `SendRequest` - desktop-only Wails binding (wailsjs/go/main/App)
+      #   * `SendRequest` - desktop-only Wails binding (wailsjs/go/<package>/<Struct>)
       # -----------------------------------------------------------------------
       - name: Verify desktop and web bundles are different apps
         working-directory: ./gostman-gui/frontend
@@ -344,8 +465,8 @@ jobs:
           # fetches, so only the entry bundle is inspected here.
           echo
           echo "== Web entry bundle must not eagerly import the Wails bindings =="
-          for marker in "go.main.App" "wailsjs/go/main"; do
-            if grep -qF "$marker" "$WEB_JS"; then
+          for marker in 'window\.go\.[A-Za-z]+\.[A-Za-z]+' 'wailsjs/go/'; do
+            if grep -qE "$marker" "$WEB_JS"; then
               fail "found '$marker' in the web entry bundle ($WEB_JS)"
             else
               echo "  ok: no '$marker' in web entry bundle"
@@ -394,7 +515,7 @@ jobs:
           sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev
 
       - name: Setup Go
-        uses: actions/setup-go@v7
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: ${{ env.GO_VERSION }}
           cache-dependency-path: gostman-gui/go.sum

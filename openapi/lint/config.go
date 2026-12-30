@@ -9,10 +9,11 @@ import (
 	"os"
 	"sort"
 
+	"github.com/kunalgoesbyken/gostman/workspace"
 	"gopkg.in/yaml.v3"
 )
 
-const ConfigFileName = ".gostman/lint.yaml"
+const ConfigFileName = workspace.AgentDirectory + "/lint.yaml"
 
 type Config struct {
 	Rules map[string]Severity `yaml:"rules" json:"rules"`

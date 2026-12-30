@@ -14,8 +14,8 @@
   },
   "preview": {
     "blocked": "Obrazy, style i czcionki z innych adresów są blokowane, więc ta strona nie może ujawnić adresu IP ani sięgnąć do urządzeń w sieci.",
-    "loaded": "Obrazy, style i czcionki z innych adresów są załadowane dla tej odpowiedzi. Skrypty i formularze pozostają zablokowane.",
-    "load": "Załaduj zdalną zawartość",
+    "loaded": "Obrazy z adresów https są wczytywane dla tej odpowiedzi. Style, czcionki, dźwięk, wideo, skrypty i formularze pozostają zablokowane.",
+    "load": "Wczytaj obrazy zewnętrzne",
     "block": "Zablokuj ponownie"
   },
   "errorTitles": {

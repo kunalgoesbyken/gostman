@@ -1,0 +1,5 @@
+{
+  "maxIterations": 10000,
+  "streamSeconds": 10,
+  "streamEvents": 100
+}

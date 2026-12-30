@@ -11,8 +11,8 @@
     "goToLine": "Mergeți la linia {{line}}",
     "noBody": "Fără corp",
     "noBodyDescription": "Această cerere este trimisă fără corp.",
-    "natsSocket": "O cerere NATS trimite corpul către subiectul din adresă și afișează primul răspuns. Adăugați ?mode=publish pentru a trimite fără a aștepta un răspuns sau ?mode=subscribe pentru a aștepta primul mesaj pe subiect. Puneți un token sau user:password înaintea gazdei. Doar aplicația desktop le trimite.",
-    "rawSocket": "Cererile TCP și UDP trimit corpul ca octeți: textul așa cum este scris sau cifre hexazecimale precum 48 65 6c 6c 6f. Răspunsul este citit până când serverul închide conexiunea sau expiră timeout-ul; UDP așteaptă o singură datagramă. Doar aplicația desktop le trimite.",
+    "natsSocket": "O cerere NATS trimite corpul către subiectul din adresă și afișează primul răspuns. Adăugați ?mode=publish pentru a trimite fără a aștepta un răspuns sau ?mode=subscribe pentru a aștepta primul mesaj pe subiect. Puneți un token sau user:password înaintea gazdei. Aplicația desktop le trimite dintr-un dosar de încredere, iar linia de comandă le trimite cu --allow-sockets. Aplicația web nu le trimite.",
+    "rawSocket": "Cererile TCP și UDP trimit corpul ca octeți: textul așa cum este scris sau cifre hexazecimale precum 48 65 6c 6c 6f. Răspunsul este citit până când serverul închide conexiunea sau expiră timeout-ul; UDP așteaptă o singură datagramă. Aplicația desktop le trimite dintr-un dosar de încredere, iar linia de comandă le trimite cu --allow-sockets. Aplicația web nu le trimite.",
     "multipartOnGet": "Cererile GET poartă rar un corp, iar multe servere îl ignoră. Schimbați metoda în POST sau PUT dacă acesta trebuie încărcat.",
     "replacedByGraphQL": "Metoda este GRAPHQL, deci corpul este construit din fila GraphQL, iar acesta nu este trimis.",
     "encoder": {

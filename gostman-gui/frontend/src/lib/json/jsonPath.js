@@ -39,6 +39,11 @@ class GuardedScript extends SafeScript {
 }
 
 const LIBRARY_PREFIX = 'jsonPath: '
+const POINTER_START = 1
+
+const unescapeToken = (token) => token.split('~1').join('/').split('~0').join('~')
+
+export const pointerTokens = (pointer) => (pointer === '' ? [] : pointer.slice(POINTER_START).split('/').map(unescapeToken))
 
 const withoutLibraryPrefix = (message) => (message.startsWith(LIBRARY_PREFIX) ? message.slice(LIBRARY_PREFIX.length) : message)
 
@@ -56,4 +61,27 @@ export function queryJson(path, json) {
   } catch (error) {
     throw new Error(withoutLibraryPrefix(String(error?.message ?? error)))
   }
+}
+
+const readAt = (tree, tokens) => tokens.reduce((node, token) => node?.[token], tree)
+
+const isHeld = (value) => typeof value === 'number' || (value !== null && typeof value === 'object')
+
+function exactMatch(match, json, exactTree) {
+  if (!isHeld(match.value)) return match.value
+  const tokens = pointerTokens(match.pointer)
+  return Object.is(readAt(json, tokens), match.value) ? readAt(exactTree(), tokens) : match.value
+}
+
+export function queryExactJson(path, json, readExact) {
+  let found
+  try {
+    found = JSONPath({ path, json, wrap: false, resultType: 'all', eval: GuardedScript })
+  } catch (error) {
+    throw new Error(withoutLibraryPrefix(String(error?.message ?? error)))
+  }
+  if (found === undefined) return undefined
+  let exact
+  const exactTree = () => (exact ??= readExact())
+  return Array.isArray(found) ? found.map((match) => exactMatch(match, json, exactTree)) : exactMatch(found, json, exactTree)
 }

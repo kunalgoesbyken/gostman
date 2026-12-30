@@ -10,6 +10,7 @@ import (
 	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/openapi"
 	"github.com/kunalgoesbyken/gostman/runner"
+	"github.com/kunalgoesbyken/gostman/wait"
 )
 
 const (
@@ -18,7 +19,6 @@ const (
 	DefaultTimeout  = 10 * time.Second
 	contractRule    = "contract"
 	serverRule      = "server-error"
-	timeoutRule     = "timeout"
 )
 
 type Options struct {
@@ -80,27 +80,23 @@ func Run(ctx context.Context, session *runner.Session, cases []Case, options Opt
 			return report, err
 		}
 		sent := session.Send(ctx, request, "", nil)
-		if sent.Response.Error != "" && !timedOut(sent.Response) {
-			report.Unsent++
-			continue
+		if ctx.Err() != nil {
+			return report, ctx.Err()
 		}
-		report.Sent++
-		for _, found := range judge(c, sent) {
-			report.Findings = append(report.Findings, found)
-			if observe != nil {
-				observe(found)
+		if sent.Response.Error != "" && !sent.Response.TimedOut() {
+			report.Unsent++
+		} else {
+			report.Sent++
+			for _, found := range judge(c, sent) {
+				report.Findings = append(report.Findings, found)
+				if observe != nil {
+					observe(found)
+				}
 			}
 		}
-		select {
-		case <-ctx.Done():
-		case <-time.After(pause):
-		}
+		wait.For(ctx, pause)
 	}
 	return report, nil
-}
-
-func timedOut(response engine.Response) bool {
-	return response.Error == engine.ErrorTimeout
 }
 
 func judge(c Case, sent runner.Outcome) []Finding {
@@ -112,8 +108,8 @@ func judge(c Case, sent runner.Outcome) []Finding {
 		found = append(found, finding)
 	}
 	switch {
-	case timedOut(sent.Response):
-		add(timeoutRule, "medium", "No answer before the timeout")
+	case sent.Response.TimedOut():
+		add(runner.TimeoutRule, runner.TimeoutSeverity, runner.TimeoutMessage)
 	case sent.Response.StatusCode >= 500:
 		add(serverRule, "high", "The server answered "+sent.Response.Status)
 	}

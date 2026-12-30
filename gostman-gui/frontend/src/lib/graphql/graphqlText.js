@@ -4,7 +4,7 @@ import { FOLDER_SETTINGS_TEXT } from '../request/folderSettingsText'
 
 const text = messages('graphql', english, (t) => ({
   graphql: {
-    queryPlaceholder: 'query {\n  viewer {\n    id\n  }\n}',
+    exampleQuery: '{\n  __typename\n}',
     variablesPlaceholder: '{\n  "id": "1"\n}',
     get variablesNotObject() {
       return FOLDER_SETTINGS_TEXT.varsInvalid

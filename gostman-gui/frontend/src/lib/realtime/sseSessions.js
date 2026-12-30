@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { omit } from '../dataUtils'
 import {
   MESSAGE_END, MESSAGE_EVENT, MESSAGE_OPEN, MESSAGE_WAIT,
   STREAM_CONNECTING, STREAM_ENDED, STREAM_OPEN, STREAM_RECONNECTING,
@@ -65,10 +66,7 @@ export function applyMessages(streamId, messages) {
 }
 
 export function removeSession(streamId) {
-  useSseStore.setState((state) => {
-    const { [streamId]: removed, ...sessions } = state.sessions
-    return { sessions }
-  })
+  useSseStore.setState((state) => ({ sessions: omit(state.sessions, streamId) }))
 }
 
 export const clearEvents = (streamId) => patch(streamId, (session) => ({ ...session, events: [], dropped: 0, types: {}, total: 0 }))

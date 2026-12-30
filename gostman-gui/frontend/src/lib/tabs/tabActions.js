@@ -1,3 +1,4 @@
+import { copyToClipboard } from '../../hooks/useClipboardCopy'
 import { isGrpcRequest } from '../grpc/grpc'
 import { requestAfterPast } from '../response/pastRequest'
 import { withInheritance } from '../request/inheritance'
@@ -15,7 +16,7 @@ const store = () => useAppStore.getState()
 
 const savedFor = (tab) => store().requests.find((request) => request.id === tab.request.id)
 
-export function createTabActions(backend, attempt, cancelTab, flows, specs) {
+export function createTabActions(backend, attempt, cancelTab, flows, specs, saves) {
   function isDirty(tab) {
     if (isFlowTab(tab)) return flows.isDirty(tab)
     if (isSpecTab(tab)) return specs.isDirty(tab)
@@ -44,19 +45,18 @@ export function createTabActions(backend, attempt, cancelTab, flows, specs) {
     )
   }
 
-  const closeGroup = (tabId, scope) => {
+  const closeGroup = (tabId, scope) => saves.afterPending(() => {
     const targets = tabsToClose(store().tabs, tabId, scope, (tab) => !isDirty(tab))
     if (targets.length > 0) closeMany(targets)
-  }
+  })
 
   const canCopyCurl = (request) => !isGrpcRequest(request) && !isMcpRequest(request)
 
   async function copyCurlOf(request) {
     if (!canCopyCurl(request)) throw new Error(TAB_TEXT.noCurl)
-    if (!navigator.clipboard) throw new Error(TAB_TEXT.noClipboard)
     const prepared = await backend.prepare(withInheritance(store(), request), variableTextFor(store(), request))
     const { curlOptionsOf, generateAllSnippets } = await import('../codegen/codeGenerator')
-    await navigator.clipboard.writeText(generateAllSnippets(prepared, curlOptionsOf(request)).curl)
+    if (!(await copyToClipboard(generateAllSnippets(prepared, curlOptionsOf(request)).curl))) throw new Error(TAB_TEXT.noClipboard)
     store().showNotice(TAB_TEXT.curlCopied)
   }
 

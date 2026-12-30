@@ -1,4 +1,4 @@
-import { extractVariables, extractWrites as scopedExtraction, parseExtractors } from '../lib/request/chaining'
+import { extractOutcome, extractVariables, parseExtractors } from '../lib/request/chaining'
 import { buildCollectionTree, collectRequests, listFolders } from '../lib/tree/collectionTree'
 import { normalizeRequest } from '../lib/request/request'
 import { SCOPE_SESSION } from '../lib/scripting/scopes'
@@ -21,6 +21,8 @@ export { resolveLinks } from '../lib/request/links'
 export { declaredVariables, generatedTexts, pendingGenerations, sentVariables, variableMessage } from '../lib/variables/requestVariables'
 export { countActiveAssertions, snapshotRefreshes } from '../lib/scripting/assertions'
 export { runJob } from '../lib/scripting/job'
+export { settleExtraction } from '../lib/run/extractionHistory'
+export { pendingDynamics } from '../lib/scripting/dynamics'
 export { collectionHosts } from '../lib/scripting/destinations'
 export { acceptedCookies, scriptCookies } from '../lib/scripting/scriptCookies'
 export { MAX_FLOW_STEPS, MAX_SENDS, SEND_TIMEOUT_MS, TIMEOUT_MS, extractAllowance, scriptAllowance } from '../lib/scripting/limits'
@@ -39,4 +41,4 @@ export const normalizeRequests = (requests) => requests.map((request) => normali
 
 export const extract = (request, response) => extractVariables(parseExtractors(request.extractors), response)
 
-export const extractWrites = (request, response) => scopedExtraction(parseExtractors(request.extractors), response, SCOPE_SESSION)
+export const extraction = (request, response) => extractOutcome(parseExtractors(request.extractors), response, SCOPE_SESSION)

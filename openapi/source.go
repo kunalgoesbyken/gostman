@@ -20,9 +20,10 @@ import (
 const (
 	DefaultMaxBytes = 10 << 20
 	defaultMaxRefs  = 50
-	fetchTimeout    = 25 * time.Second
+	FetchTimeout    = 25 * time.Second
 	totalFetchTime  = 60 * time.Second
 	maxRedirects    = 5
+	AcceptDocument  = "application/json, application/yaml, text/yaml, text/plain, */*;q=0.5"
 
 	maxRefHops       = 32
 	maxWarningsShown = 20
@@ -40,6 +41,7 @@ type Options struct {
 	Root       string
 	MaxBytes   int64
 	MaxRefs    int
+	PublicOnly bool
 	spent      *allowance
 }
 
@@ -84,16 +86,27 @@ func (o Options) refLimit() int {
 	return defaultMaxRefs
 }
 
-func (o Options) client() *http.Client {
+func (o Options) transport() http.RoundTripper {
+	if o.PublicOnly {
+		return o.Policy.PublicTransport()
+	}
+	return o.Policy.Transport(false)
+}
+
+func (o Options) client(check func(*url.URL) error) *http.Client {
 	return &http.Client{
-		Timeout:   fetchTimeout,
-		Transport: o.Policy.Transport(false),
-		CheckRedirect: func(next *http.Request, via []*http.Request) error {
-			if len(via) >= maxRedirects {
-				return fmt.Errorf("stopped after %d redirects", maxRedirects)
-			}
-			return checkScheme(next.URL)
-		},
+		Timeout:       FetchTimeout,
+		Transport:     o.transport(),
+		CheckRedirect: RedirectPolicy(check),
+	}
+}
+
+func RedirectPolicy(check func(*url.URL) error) func(*http.Request, []*http.Request) error {
+	return func(next *http.Request, via []*http.Request) error {
+		if len(via) >= maxRedirects {
+			return fmt.Errorf("stopped after %d redirects", maxRedirects)
+		}
+		return check(next.URL)
 	}
 }
 
@@ -107,12 +120,12 @@ func checkScheme(u *url.URL) error {
 	return nil
 }
 
-func (o Options) fetch(ctx context.Context, address string) ([]byte, error) {
+func (o Options) fetch(ctx context.Context, address string, check func(*url.URL) error) ([]byte, error) {
 	parsed, err := url.Parse(address)
 	if err != nil {
 		return nil, err
 	}
-	if err := checkScheme(parsed); err != nil {
+	if err := check(parsed); err != nil {
 		return nil, err
 	}
 	if o.spent != nil {
@@ -124,13 +137,13 @@ func (o Options) fetch(ctx context.Context, address string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	request.Header.Set("Accept", "application/json, application/yaml, text/yaml, */*;q=0.5")
-	response, err := o.client().Do(request)
+	request.Header.Set("Accept", AcceptDocument)
+	response, err := o.client(check).Do(request)
 	if err != nil {
 		return nil, err
 	}
 	defer response.Body.Close()
-	if response.StatusCode < 200 || response.StatusCode > 299 {
+	if !engine.IsSuccessStatus(response.StatusCode) {
 		return nil, fmt.Errorf("%s answered %s", parsed.Host, response.Status)
 	}
 	data, err := readLimited(response.Body, o.allowed())
@@ -142,7 +155,7 @@ func (o Options) fetch(ctx context.Context, address string) ([]byte, error) {
 }
 
 func Fetch(ctx context.Context, address string, opt Options) ([]byte, error) {
-	return opt.withAllowance().fetch(ctx, address)
+	return opt.withAllowance().fetch(ctx, address, checkScheme)
 }
 
 func readLimited(reader io.Reader, limit int64) ([]byte, error) {
@@ -225,7 +238,7 @@ func (o Options) read(ctx context.Context, source Source) ([]byte, string, error
 		o.charge(data)
 		return data, "", nil
 	case source.URL != "":
-		data, err := o.fetch(ctx, source.URL)
+		data, err := o.fetch(ctx, source.URL, checkScheme)
 		return data, source.URL, err
 	case source.Path != "":
 		data, err := o.readFile(source.Path)
@@ -243,8 +256,8 @@ func decode(data []byte) (map[string]any, error) {
 	var value any
 	var jsonErr error
 	if trimmed[0] == '{' {
-		if jsonErr = json.Unmarshal(trimmed, &value); jsonErr == nil {
-			return asRoot(value)
+		if value, jsonErr = decodeJSON(trimmed); jsonErr == nil {
+			return asRoot(normalize(value))
 		}
 	}
 	value, err := yamlvalue.Decode(data)
@@ -255,6 +268,19 @@ func decode(data []byte) (map[string]any, error) {
 		return nil, fmt.Errorf("could not read the document as JSON or YAML: %v", err)
 	}
 	return asRoot(normalize(value))
+}
+
+func decodeJSON(data []byte) (any, error) {
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	decoder.UseNumber()
+	var value any
+	if err := decoder.Decode(&value); err != nil {
+		return nil, err
+	}
+	if _, err := decoder.Token(); err != io.EOF {
+		return nil, errors.New("there is more data after the JSON document")
+	}
+	return value, nil
 }
 
 func asRoot(value any) (map[string]any, error) {
@@ -289,5 +315,5 @@ func normalize(value any) any {
 		}
 		return typed.Format(time.RFC3339)
 	}
-	return value
+	return numberValue(value)
 }

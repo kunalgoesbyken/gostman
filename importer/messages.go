@@ -9,6 +9,7 @@ const (
 	messageExportRunRequest    = "sendRequest(%q) names no request in this collection, so bru.runRequest will not find it"
 	messageExportSavedRequest  = "sendRequest(%q) sends a saved request by name, but Postman's sendRequest takes an address, so this call will fail there."
 	messageExportUnread        = "the script could not be read, so it is exported as written"
+	messageExportTooBig        = "the script is larger than %d KB, so it is exported as written and nothing in it is adapted"
 	messageExportCheckOperator = "%q is not a check"
 	messageExportCheckPath     = "%s cannot be written as %s code; use a path such as res.body.items[0].id"
 	messageExportCheckLeft     = "the check %q was left out, because %s"
@@ -40,5 +41,8 @@ var (
 	messageExportExtractLines   = countedText{"%d extract rule became a line at the top of a post-response script.", "%d extract rules became lines at the top of post-response scripts."}
 	messageExportExtractVars    = countedText{"%d extract rule became a Bruno post-response var.", "%d extract rules became Bruno post-response vars."}
 	messageExportExtractSkipped = countedText{"%d extract rule turned off in Gostman was left out.", "%d extract rules turned off in Gostman were left out."}
+	messageExportFolderSettings = countedText{"The headers and sign-in settings from folders and the collection were written into %d request, because %s has no place for them on a folder.", "The headers and sign-in settings from folders and the collection were written into %d requests, because %s has no place for them on a folder."}
+	messageExportFolderHeaders  = countedText{"The headers from folders and the collection were written into %d request, because %s has no headers on a folder.", "The headers from folders and the collection were written into %d requests, because %s has no headers on a folder."}
+	messageExportDepth          = countedText{"%[1]d request sits in folders nested deeper than %[2]d levels and was left out.", "%[1]d requests sit in folders nested deeper than %[2]d levels and were left out."}
 	messageExportBrunoOrder     = countedText{"Bruno lists folders before requests, so %[2]s will run after the folders beside it in Bruno.", "Bruno lists folders before requests, so %[2]s will run after the folders beside them in Bruno."}
 )

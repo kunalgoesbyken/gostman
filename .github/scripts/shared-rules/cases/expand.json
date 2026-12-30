@@ -1,0 +1,227 @@
+[
+ {
+  "name": "plain",
+  "variables": "{\"a\":\"x\"}",
+  "text": "<{{a}}>"
+ },
+ {
+  "name": "missing stays",
+  "variables": "{\"a\":\"x\"}",
+  "text": "{{b}}"
+ },
+ {
+  "name": "nested",
+  "variables": "{\"a\":\"{{b}}\",\"b\":\"deep\"}",
+  "text": "{{a}}"
+ },
+ {
+  "name": "cycle",
+  "variables": "{\"a\":\"{{b}}\",\"b\":\"{{a}}\"}",
+  "text": "{{a}}"
+ },
+ {
+  "name": "depth 8 chain",
+  "variables": "{\"v1\":\"{{v2}}\",\"v2\":\"{{v3}}\",\"v3\":\"{{v4}}\",\"v4\":\"{{v5}}\",\"v5\":\"{{v6}}\",\"v6\":\"{{v7}}\",\"v7\":\"{{v8}}\",\"v8\":\"end\"}",
+  "text": "{{v1}}"
+ },
+ {
+  "name": "depth 9 chain",
+  "variables": "{\"v1\":\"{{v2}}\",\"v2\":\"{{v3}}\",\"v3\":\"{{v4}}\",\"v4\":\"{{v5}}\",\"v5\":\"{{v6}}\",\"v6\":\"{{v7}}\",\"v7\":\"{{v8}}\",\"v8\":\"{{v9}}\",\"v9\":\"end\"}",
+  "text": "{{v1}}"
+ },
+ {
+  "name": "fallback used",
+  "variables": "{}",
+  "text": "{{x:-dflt}}"
+ },
+ {
+  "name": "fallback skipped",
+  "variables": "{\"x\":\"real\"}",
+  "text": "{{x:-dflt}}"
+ },
+ {
+  "name": "spaces in name",
+  "variables": "{\"a\":\"x\"}",
+  "text": "{{ a }}"
+ },
+ {
+  "name": "adjacent",
+  "variables": "{\"a\":\"1\",\"b\":\"2\"}",
+  "text": "{{a}}{{b}}"
+ },
+ {
+  "name": "number",
+  "variables": "{\"a\":12}",
+  "text": "{{a}}"
+ },
+ {
+  "name": "float text",
+  "variables": "{\"a\": 1.10}",
+  "text": "{{a}}"
+ },
+ {
+  "name": "exponent text",
+  "variables": "{\"a\": 1e3}",
+  "text": "{{a}}"
+ },
+ {
+  "name": "big integer",
+  "variables": "{\"a\": 9007199254740993}",
+  "text": "{{a}}"
+ },
+ {
+  "name": "boolean",
+  "variables": "{\"a\":true}",
+  "text": "{{a}}"
+ },
+ {
+  "name": "object compact",
+  "variables": "{\"a\": {\"k\": [1, 2], \"n\": null}}",
+  "text": "{{a}}"
+ },
+ {
+  "name": "array",
+  "variables": "{\"a\": [1, \"two\"]}",
+  "text": "{{a}}"
+ },
+ {
+  "name": "null is unset",
+  "variables": "{\"a\":null}",
+  "text": "{{a}}"
+ },
+ {
+  "name": "unicode",
+  "variables": "{\"a\":\"héllo 日本\"}",
+  "text": "{{a}}!"
+ },
+ {
+  "name": "base64",
+  "variables": "{\"a\":\"hello\"}",
+  "text": "{{$base64(a)}}"
+ },
+ {
+  "name": "base64url",
+  "variables": "{\"a\":\"ÿþ?>\"}",
+  "text": "{{$base64Url(a)}}"
+ },
+ {
+  "name": "url encode",
+  "variables": "{\"a\":\"a b&c/d\"}",
+  "text": "{{$urlEncode(a)}}"
+ },
+ {
+  "name": "base64 of nested",
+  "variables": "{\"a\":\"{{b}}\",\"b\":\"z\"}",
+  "text": "{{$base64(a)}}"
+ },
+ {
+  "name": "empty text",
+  "variables": "{\"a\":\"x\"}",
+  "text": ""
+ },
+ {
+  "name": "empty braces",
+  "variables": "{\"a\":\"x\"}",
+  "text": "{{}}"
+ },
+ {
+  "name": "triple braces",
+  "variables": "{\"a\":\"1\"}",
+  "text": "x{{{a}}}y"
+ },
+ {
+  "name": "open inside name",
+  "variables": "{\"a\":\"1\"}",
+  "text": "{{a{b}}"
+ },
+ {
+  "name": "fallback with braces",
+  "variables": "{\"a\":\"1\"}",
+  "text": "{{a:-{x}}}"
+ },
+ {
+  "name": "unclosed",
+  "variables": "{\"a\":\"1\"}",
+  "text": "{{a}"
+ },
+ {
+  "name": "closing first",
+  "variables": "{\"a\":\"1\"}",
+  "text": "}}{{a}}"
+ },
+ {
+  "name": "multiline name",
+  "variables": "{\"a\":\"1\"}",
+  "text": "{{a\nb}}"
+ },
+ {
+  "name": "nbsp around name",
+  "variables": "{\"a\":\"1\"}",
+  "text": "{{ a }}"
+ },
+ {
+  "name": "prompt target",
+  "variables": "{\"a\":\"asked\"}",
+  "text": "{{?a}}"
+ },
+ {
+  "name": "prompt target missing",
+  "variables": "{}",
+  "text": "{{?a}}"
+ },
+ {
+  "name": "bom prefixed variables",
+  "variables": "﻿{\"a\": \"x\"}",
+  "text": "{{a}}"
+ },
+ {
+  "name": "lone surrogate value",
+  "variables": "{\"a\": \"x\\ud800y\"}",
+  "text": "{{a}}"
+ },
+ {
+  "name": "lone surrogate name",
+  "variables": "{\"a\\ud800\": \"v\"}",
+  "text": "{{a�}}"
+ },
+ {
+  "name": "escaped quote value",
+  "variables": "{\"a\": \"q\\\"r\"}",
+  "text": "{{a}}"
+ },
+ {
+  "name": "empty variables",
+  "variables": "",
+  "text": "{{a}}"
+ },
+ {
+  "name": "blank variables",
+  "variables": "   ",
+  "text": "{{a}}"
+ },
+ {
+  "name": "whole big nesting fanout",
+  "variables": "{\"a\":\"{{b}}{{b}}\",\"b\":\"{{c}}{{c}}\",\"c\":\"{{d}}{{d}}\",\"d\":\"x\"}",
+  "text": "{{a}}"
+ },
+ {
+  "name": "prompt answer with a space after the mark",
+  "variables": "{\"?a\": \"ANS\", \"a\": \"plain\"}",
+  "text": "{{? a}} {{ ?a }} {{?a}}"
+ },
+ {
+  "name": "prompt answered by a plain variable",
+  "variables": "{\"a\": \"plain\"}",
+  "text": "{{? a}} {{?a}}"
+ },
+ {
+  "name": "prompt written name wins",
+  "variables": "{\"? a\": \"exact\", \"?a\": \"ANS\"}",
+  "text": "{{? a}} {{?a}}"
+ },
+ {
+  "name": "lone prompt mark",
+  "variables": "{\"?\": \"x\", \"\": \"y\"}",
+  "text": "{{?}} {{? }}"
+ }
+]

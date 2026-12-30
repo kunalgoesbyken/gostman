@@ -2,6 +2,8 @@ package runner
 
 import (
 	"encoding/json"
+	"maps"
+	"reflect"
 
 	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/workspace"
@@ -20,6 +22,8 @@ type Collection struct {
 	DotEnv        map[string]string   `json:"-"`
 	Modules       map[string]string   `json:"-"`
 	Warnings      []string            `json:"-"`
+	Doubts        []string            `json:"-"`
+	Files         map[string]string   `json:"-"`
 	Network       engine.NetworkFiles `json:"-"`
 	Root          string              `json:"-"`
 	Normalized    []Request           `json:"-"`
@@ -72,4 +76,11 @@ type Request struct {
 	LinkedTo         string         `json:"linkedTo"`
 	LinkProblem      string         `json:"linkProblem,omitempty"`
 	Lineage          []Folder       `json:"-"`
+}
+
+func (c Collection) SameScopes(other Collection) bool {
+	return reflect.DeepEqual(
+		[]any{c.Folders, c.Environments, c.Globals, c.Variables, c.VariablesMeta, c.DotEnv},
+		[]any{other.Folders, other.Environments, other.Globals, other.Variables, other.VariablesMeta, other.DotEnv},
+	) && maps.Equal(signInProviders(c), signInProviders(other))
 }

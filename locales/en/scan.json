@@ -1,7 +1,7 @@
 {
   "scan": {
     "title": "Scan secrets",
-    "intro": "Looks for well-known token formats, random-looking values in credential fields and passwords typed into auth settings. Values written as {{example}} are fine. Nothing leaves this window except the check itself, and only a few characters of a value are ever shown.",
+    "intro": "Looks for well-known token formats, random-looking values in credential fields and passwords typed into auth settings. Values written as {{example}} are fine. In the desktop app the check runs on this computer. In the web app the collection is sent to the server for the check. Only a few characters of a value are ever shown.",
     "includeExamples": "Include saved example responses",
     "scanning": "Scanning",
     "clean": "No secrets found",
@@ -16,6 +16,7 @@
     "found_other": "{{count}} possible secrets found",
     "foundShare": "These stay in the link or file you create. Replace them with {{example}} first, or share anyway.",
     "foundExport": "These are written into the export. Replace them with {{example}} first if the file will be shared or committed.",
+    "foundExportPlaceholders": "Many of these are replaced with placeholders in the export, but tokens inside free text, scripts or saved messages are not, so they may still be in the file. Replace them with {{example}} first if the file will be shared or committed.",
     "severity": {
       "high": "High",
       "medium": "Medium"

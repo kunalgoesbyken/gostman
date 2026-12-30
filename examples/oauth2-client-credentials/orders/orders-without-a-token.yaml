@@ -1,0 +1,23 @@
+id: req-missing-token
+name: Orders without a token
+description: Sends no auth on purpose and checks that the mock refuses it.
+order: 2
+method: GET
+url: '{{baseUrl}}/orders'
+auth:
+  type: none
+assertions:
+  - expression: res.status
+    operator: eq
+    value: "401"
+examples:
+  - body: '{"error": "missing or invalid token"}'
+    bodyEncoding: utf8
+    contentType: application/json
+    headers:
+      - key: Content-Type
+        value: application/json
+    id: example-unauthorized
+    isDefault: true
+    name: Unauthorized
+    status: 401

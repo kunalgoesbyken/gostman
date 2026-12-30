@@ -37,6 +37,11 @@ func direct(reason string) proxyVerdict {
 	return proxyVerdict{reason: reason}
 }
 
+func (p Policy) UsesProxy(target *url.URL) bool {
+	verdict, err := p.network().base.pick(&http.Request{Method: http.MethodGet, URL: target})
+	return err == nil && verdict.via != nil
+}
+
 func (n *Network) plan(setting Proxy) (*proxyPlan, error) {
 	n.mu.Lock()
 	defer n.mu.Unlock()

@@ -47,43 +47,55 @@ function listEntries(view, bytes, limits) {
   return entries
 }
 
-async function inflate(compressed, limits, remaining) {
+async function inflate(compressed, allowed) {
   const stream = new Blob([compressed]).stream().pipeThrough(new DecompressionStream('deflate-raw'))
   const reader = stream.getReader()
   const chunks = []
   let total = 0
   for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read()) {
     total += chunk.value.length
-    if (total > remaining) {
+    if (total > allowed.bytes) {
       await reader.cancel()
-      throw new Error(ZIP_TEXT.tooLarge(limits.bytes))
+      throw new Error(ZIP_TEXT.tooLarge(allowed.limit))
     }
     chunks.push(chunk.value)
   }
   return new Blob(chunks)
 }
 
-async function extract(entry, view, bytes, limits, remaining) {
+async function extract(entry, view, bytes, allowed) {
   if (entry.flags & FLAG_ENCRYPTED) throw new Error(ZIP_TEXT.unsupported)
-  if (entry.size > remaining) throw new Error(ZIP_TEXT.tooLarge(limits.bytes))
+  if (entry.size > allowed.bytes) throw new Error(ZIP_TEXT.tooLarge(allowed.limit))
   if (entry.local + LOCAL_HEADER_BYTES > view.byteLength || view.getUint32(entry.local, true) !== LOCAL_SIGNATURE) throw new Error(ZIP_TEXT.notZip)
   const start = entry.local + LOCAL_HEADER_BYTES + view.getUint16(entry.local + 26, true) + view.getUint16(entry.local + 28, true)
   const compressed = bytes.subarray(start, start + entry.compressedSize)
   if (entry.method === METHOD_STORED) return new Blob([compressed])
-  if (entry.method === METHOD_DEFLATE) return inflate(compressed, limits, remaining)
+  if (entry.method === METHOD_DEFLATE) return inflate(compressed, allowed)
   throw new Error(ZIP_TEXT.unsupported)
 }
 
-export async function readZip(buffer, limits) {
+const allowance = ({ part = Infinity, bytes }, remaining) => (
+  part < remaining ? { bytes: part, limit: part } : { bytes: remaining, limit: bytes }
+)
+
+export function openZip(buffer, limits) {
   const bytes = new Uint8Array(buffer)
   const view = new DataView(buffer)
-  const files = []
   let remaining = limits.bytes
-  for (const entry of listEntries(view, bytes, limits)) {
-    if (entry.name.endsWith('/') || !isSafeName(entry.name)) continue
-    const blob = await extract(entry, view, bytes, limits, remaining)
-    remaining -= blob.size
-    files.push({ name: entry.name, file: new File([blob], entry.name) })
-  }
+  return listEntries(view, bytes, limits)
+    .filter((entry) => !entry.name.endsWith('/') && isSafeName(entry.name))
+    .map((entry) => ({
+      name: entry.name,
+      async read() {
+        const blob = await extract(entry, view, bytes, allowance(limits, remaining))
+        remaining -= blob.size
+        return blob
+      },
+    }))
+}
+
+export async function readZip(buffer, limits) {
+  const files = []
+  for (const entry of openZip(buffer, limits)) files.push({ name: entry.name, file: new File([await entry.read()], entry.name) })
   return files
 }

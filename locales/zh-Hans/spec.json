@@ -64,7 +64,6 @@
       "informational_other": "{{count}} 处信息性更改"
     },
     "lintClean": "没有发现问题。",
-    "lintNoSpec": "尚未导入 OpenAPI 规范。请先通过“导入数据”从文件或地址导入，然后再次运行“检查 API 规范”。",
     "lintCount": {
       "error_other": "{{count}} 个错误",
       "warning_other": "{{count}} 个警告",
@@ -79,13 +78,12 @@
     "syncedAt": "上次同步：{{date}}",
     "unchanged_other": "{{count}} 个未更改",
     "sourceMissing": "此集合没有保存规范地址。",
-    "keepEditsNote": "你编辑过的操作未被勾选。勾选后会替换你对其 URL、参数、路径变量、请求体和认证所做的编辑。"
+    "keepEditsNote": "你编辑过的操作未被勾选。勾选后会替换你对其名称、描述、方法、URL、请求头、参数、路径变量、请求体和认证所做的编辑。"
   },
   "specAlerts": {
     "syncTitle": "规范同步失败",
     "applied": "已添加 {{added}} 个、更新 {{changed}} 个、移除 {{removed}} 个请求。",
     "appliedTitle": "规范已同步",
-    "lintTitle": "检查 API 规范",
     "importFailed": "导入失败"
   }
 }

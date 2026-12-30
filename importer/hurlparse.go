@@ -31,10 +31,9 @@ func hurlResponseStatus(line string) (string, bool) {
 	return firstOf(fields...), len(fields) > 0
 }
 
-func hurlHeaderParts(line string) (string, string, bool) {
-	name, value, found := strings.Cut(line, ":")
-	name = strings.TrimSpace(name)
-	return name, strings.TrimSpace(value), found && isHurlToken(name)
+func hurlHeaderParts(line string) (hurlPair, bool) {
+	header, found := splitHurlPair(line)
+	return header, found && isHurlToken(header.key)
 }
 
 func hurlSectionName(line string) (string, bool) {
@@ -57,6 +56,7 @@ func isHurlSectionLine(line string) bool {
 type hurlPair struct {
 	key   string
 	value string
+	raw   string
 }
 
 type hurlEntry struct {
@@ -67,6 +67,7 @@ type hurlEntry struct {
 	sections        map[string][]hurlPair
 	body            string
 	bodyFile        bool
+	bodyPath        string
 	status          string
 	responseHeaders []hurlPair
 	asserts         []string
@@ -77,6 +78,17 @@ type hurlEntry struct {
 type hurlReader struct {
 	lines []string
 	at    int
+}
+
+// LooksLikeHurl reports whether source uses Hurl syntax such as a response
+// status line or request sections, which the .http parser would misread.
+func LooksLikeHurl(source string) bool {
+	for _, entry := range parseHurl(source) {
+		if entry.status != "" || len(entry.asserts) > 0 || len(entry.captures) > 0 || len(entry.sections) > 0 {
+			return true
+		}
+	}
+	return false
 }
 
 func parseHurl(source string) []hurlEntry {
@@ -120,7 +132,7 @@ func (r *hurlReader) entry() (hurlEntry, bool) {
 		r.at++
 		return entry, false
 	}
-	entry.method, entry.url = method, address
+	entry.method, entry.url = method, hurlDecodedValue(address)
 	r.at++
 	r.requestHeaders(&entry)
 	r.requestSections(&entry)
@@ -137,11 +149,11 @@ func (r *hurlReader) requestHeaders(entry *hurlEntry) {
 			r.at++
 			continue
 		}
-		name, value, found := hurlHeaderParts(line)
+		header, found := hurlHeaderParts(line)
 		if !found {
 			return
 		}
-		entry.headers = append(entry.headers, hurlPair{name, value})
+		entry.headers = append(entry.headers, header)
 		r.at++
 	}
 }
@@ -157,11 +169,11 @@ func (r *hurlReader) requestSections(entry *hurlEntry) {
 			return
 		}
 		r.at++
-		entry.sections[name] = append(entry.sections[name], r.pairs()...)
+		entry.sections[name] = append(entry.sections[name], r.pairs(splitHurlPair)...)
 	}
 }
 
-func (r *hurlReader) pairs() []hurlPair {
+func (r *hurlReader) pairs(split func(string) (hurlPair, bool)) []hurlPair {
 	var pairs []hurlPair
 	for !r.done() {
 		line := r.line()
@@ -172,9 +184,9 @@ func (r *hurlReader) pairs() []hurlPair {
 		if isHurlComment(line) {
 			continue
 		}
-		key, value, found := strings.Cut(line, ":")
+		pair, found := split(line)
 		if found {
-			pairs = append(pairs, hurlPair{strings.TrimSpace(key), strings.TrimSpace(value)})
+			pairs = append(pairs, pair)
 		}
 	}
 	return pairs
@@ -195,9 +207,10 @@ func (r *hurlReader) requestBody(entry *hurlEntry) {
 		entry.body = r.balanced()
 	case strings.HasPrefix(trimmed, "file,") || strings.HasPrefix(trimmed, "base64,") || strings.HasPrefix(trimmed, "hex,"):
 		entry.bodyFile = true
+		entry.bodyPath = hurlFilePath(trimmed)
 		r.at++
 	case strings.HasPrefix(trimmed, "`") && strings.HasSuffix(trimmed, "`") && len(trimmed) > 1:
-		entry.body = trimmed[1 : len(trimmed)-1]
+		entry.body = hurlDecode(trimmed[1:len(trimmed)-1], hurlOnelineEscapes)
 		r.at++
 	case strings.HasPrefix(trimmed, `"`) && strings.HasSuffix(trimmed, `"`) && len(trimmed) > 1:
 		entry.body = trimmed[1 : len(trimmed)-1]
@@ -207,6 +220,17 @@ func (r *hurlReader) requestBody(entry *hurlEntry) {
 	default:
 		entry.body = r.untilBlank()
 	}
+}
+
+func hurlFilePath(line string) string {
+	location, isFile := strings.CutPrefix(line, "file,")
+	if !isFile {
+		return ""
+	}
+	if end := hurlIndex(location, ';'); end >= 0 {
+		location = location[:end]
+	}
+	return hurlDecode(strings.TrimSpace(location), hurlValueEscapes)
 }
 
 func (r *hurlReader) fenced() string {
@@ -273,11 +297,11 @@ func (r *hurlReader) response(entry *hurlEntry) {
 		if isHurlSectionLine(line) {
 			break
 		}
-		name, value, found := hurlHeaderParts(line)
+		header, found := hurlHeaderParts(line)
 		if !found {
 			break
 		}
-		entry.responseHeaders = append(entry.responseHeaders, hurlPair{name, value})
+		entry.responseHeaders = append(entry.responseHeaders, header)
 		r.at++
 	}
 	for !r.done() {
@@ -290,9 +314,9 @@ func (r *hurlReader) response(entry *hurlEntry) {
 		case "asserts":
 			entry.asserts = append(entry.asserts, r.assertLines()...)
 		case "captures":
-			entry.captures = append(entry.captures, r.pairs()...)
+			entry.captures = append(entry.captures, r.pairs(splitPlainPair)...)
 		default:
-			r.pairs()
+			r.pairs(splitPlainPair)
 		}
 	}
 	r.responseBodyAfter(entry)
@@ -333,7 +357,7 @@ func (r *hurlReader) responseBodyAfter(entry *hurlEntry) {
 
 func startsHurlBody(line string) bool {
 	trimmed := strings.TrimSpace(line)
-	return strings.HasPrefix(trimmed, "{") || strings.HasPrefix(trimmed, "[") || strings.HasPrefix(trimmed, "`") || strings.HasPrefix(trimmed, "<")
+	return !isHurlPairLine(trimmed) && (strings.HasPrefix(trimmed, "{") || strings.HasPrefix(trimmed, "[") || strings.HasPrefix(trimmed, "`") || strings.HasPrefix(trimmed, "<"))
 }
 
 func isHurlRequestLine(line string) bool {

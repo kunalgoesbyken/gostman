@@ -46,10 +46,21 @@ self.hostSend = (target) => new Promise((resolve, reject) => {
   self.postMessage({ type: MESSAGE_SEND, id: sequence, target })
 })
 
+const messageOf = (error) => (error instanceof Error ? error.message : printable(error))
+
 const failure = (error) => {
-  const message = error instanceof Error ? error.message : printable(error)
+  const message = messageOf(error)
   return { tests: [], logs: [errorLine(message)], error: message }
 }
+
+const unhandled = []
+
+self.addEventListener('unhandledrejection', (event) => {
+  event.preventDefault()
+  unhandled.push(messageOf(event.reason))
+})
+
+self.hostRejections = () => unhandled.splice(0)
 
 async function runSafely(job) {
   try {
@@ -74,5 +85,6 @@ self.onmessage = async ({ data }) => {
     settle(data)
     return
   }
+  unhandled.length = 0
   self.postMessage({ type: MESSAGE_RESULT, result: await runSafely(data.job) })
 }

@@ -1,5 +1,5 @@
 import { Suspense, memo, useEffect, useRef, useState } from "react"
-import { Check, FileCode, FolderPlus, Import, Plus, RotateCcw } from "lucide-react"
+import { Check, FileCode, FolderPlus, Plus, RotateCcw, Undo2, Upload } from "lucide-react"
 import { IconButton } from "../ui/button"
 import { ContextMenu } from "../ui/ContextMenu"
 import { ResizablePane, Toolbar } from "../ui/panel"
@@ -11,12 +11,14 @@ import { IMPORT_TEXT } from "../../lib/data/importText"
 import { SIDEBAR_PANE, isNarrowViewport } from "../../lib/shell/layout"
 import { SPEC_LIST_TEXT } from "../../lib/specs/specEditorText"
 import { SIDEBAR_TEXT, sidebarViewName } from "../../lib/tree/sidebarText"
-import { DEFAULT_SIDEBAR_VIEWS, VIEW_COLLECTIONS, VIEW_FLOWS, VIEW_HISTORY, VIEW_SEARCH, VIEW_SPECS, VIEW_TABS, basicViews, canHideView, visibleViews, withViewVisible } from "../../lib/tree/sidebarViews"
+import { TRASH_TEXT } from "../../lib/tree/trashText"
+import { DEFAULT_SIDEBAR_VIEWS, VIEW_COLLECTIONS, VIEW_FLOWS, VIEW_HISTORY, VIEW_SEARCH, VIEW_SPECS, VIEW_TABS, basicViews, canHideView, visibleViews, withViewRevealed, withViewVisible } from "../../lib/tree/sidebarViews"
 import { updatePreferences, useIsBasicInterface, usePreferences } from "../../lib/appearance/preferences"
 import { cn } from "../../lib/utils"
 import { useShortcutLabel } from "../../hooks/useShortcuts"
 import { EDGE_END } from "../../hooks/usePaneResize"
 import { useRevealed } from "../../hooks/useRevealed"
+import { useStableCallback } from "../../hooks/useStableCallback"
 import { hintWithShortcut } from "../../lib/shell/shortcuts"
 import { whenIdle } from "../../lib/idle"
 import { useAppStore } from "../../store/appStore"
@@ -66,9 +68,11 @@ export const Sidebar = memo(function Sidebar({ folders, requests, requestHistory
   const listed = isBasic ? basicViews(revealed) : visibleViews(views)
   const shown = listsTabs ? [VIEW_TABS, ...listed.filter((id) => id !== VIEW_TABS)] : listed
   const viewRequest = useAppStore((s) => s.sidebarViewRequest)
-  useEffect(() => {
+  const [handledRequest, setHandledRequest] = useState(null)
+  if (viewRequest !== handledRequest) {
+    setHandledRequest(viewRequest)
     if (viewRequest) setView(viewRequest.view)
-  }, [viewRequest])
+  }
   useEffect(() => whenIdle(loadSidebarLists), [])
   const view = shown.includes(chosen) ? chosen : shown[0]
   const [menuPosition, setMenuPosition] = useState(null)
@@ -81,11 +85,21 @@ export const Sidebar = memo(function Sidebar({ folders, requests, requestHistory
   const newRequestShortcut = useShortcutLabel("newRequest")
   const closeSidebar = useAppStore((s) => s.closeSidebar)
   const searchNonce = useAppStore((s) => s.globalSearch.nonce)
+  const [handledNonce, setHandledNonce] = useState(0)
+  if (searchNonce !== handledNonce) {
+    setHandledNonce(searchNonce)
+    if (searchNonce !== 0) setView(VIEW_SEARCH)
+  }
+  const revealView = useStableCallback((id) => {
+    const revealedViews = withViewRevealed(views, id)
+    if (!isBasic && revealedViews !== views) updatePreferences({ sidebarViews: revealedViews })
+  })
   useEffect(() => {
-    if (searchNonce === 0) return
-    if (!isBasic && !visibleViews(views).includes(VIEW_SEARCH)) updatePreferences({ sidebarViews: withViewVisible(views, VIEW_SEARCH, true) })
-    setView(VIEW_SEARCH)
-  }, [searchNonce])
+    if (searchNonce !== 0) revealView(VIEW_SEARCH)
+  }, [searchNonce, revealView])
+  useEffect(() => {
+    if (viewRequest) revealView(viewRequest.view)
+  }, [viewRequest, revealView])
   const selectTab = (tabId) => {
     onTabSelect(tabId)
     if (isNarrowViewport()) closeSidebar()
@@ -95,7 +109,8 @@ export const Sidebar = memo(function Sidebar({ folders, requests, requestHistory
     { id: "new-request", label: SIDEBAR_TEXT.newRequest, icon: Plus, shortcut: newRequestShortcut, onSelect: () => actions.newRequest() },
     { id: "new-folder", label: SIDEBAR_TEXT.newFolder, icon: FolderPlus, onSelect: () => actions.createFolder() },
     ...(isBasic ? [] : [{ id: "new-spec", label: SPEC_LIST_TEXT.newSpec, icon: FileCode, onSelect: () => actions.specs.create() }]),
-    { id: "import", label: IMPORT_TEXT.importButton, icon: Import, onSelect: openImportDialog },
+    { id: "import", label: IMPORT_TEXT.importButton, icon: Upload, onSelect: openImportDialog },
+    { id: "trash", label: TRASH_TEXT.title, icon: Undo2, onSelect: actions.trash.open },
   ]
 
   return (

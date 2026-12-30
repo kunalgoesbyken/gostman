@@ -15,8 +15,10 @@ const (
 	harVersion     = "1.2"
 	harCreator     = "Gostman"
 	harHTTPVersion = "HTTP/1.1"
-	harMasked      = "***"
 	harNoSize      = -1
+
+	headerCookie    = "Cookie"
+	headerSetCookie = "Set-Cookie"
 )
 
 type harPair struct {
@@ -91,8 +93,8 @@ func harPairs(headers []engine.HeaderEntry) []harPair {
 	pairs := make([]harPair, 0, len(headers))
 	for _, header := range headers {
 		value := header.Value
-		if redact.IsCredentialHeader(header.Key) {
-			value = harMasked
+		if isSecretHeader(header) {
+			value = redact.Masked
 		}
 		pairs = append(pairs, harPair{Name: header.Key, Value: value})
 	}
@@ -105,51 +107,39 @@ func harQuery(address string) []harPair {
 	if err != nil {
 		return pairs
 	}
-	for _, part := range strings.Split(parsed.RawQuery, "&") {
-		if part == "" {
+	for _, field := range strings.Split(parsed.RawQuery, fieldDivider) {
+		if field == "" {
 			continue
 		}
-		name, value, _ := strings.Cut(part, "=")
-		name, nameErr := url.QueryUnescape(name)
-		value, valueErr := url.QueryUnescape(value)
-		if nameErr != nil || valueErr != nil {
-			continue
-		}
-		pairs = append(pairs, harPair{Name: name, Value: value})
+		name, value, _ := strings.Cut(field, valueDivider)
+		pairs = append(pairs, harPair{Name: unescaped(name), Value: unescaped(value)})
 	}
 	return pairs
 }
 
-func harRequestCookies(headers []engine.HeaderEntry) []harPair {
+func harCookies(headers []engine.HeaderEntry, name string, parse func(string) ([]*http.Cookie, error)) []harPair {
 	pairs := []harPair{}
 	for _, header := range headers {
-		if !strings.EqualFold(header.Key, "Cookie") {
+		if !strings.EqualFold(header.Key, name) {
 			continue
 		}
-		cookies, err := http.ParseCookie(header.Value)
+		cookies, err := parse(header.Value)
 		if err != nil {
 			continue
 		}
 		for _, cookie := range cookies {
-			pairs = append(pairs, harPair{Name: cookie.Name, Value: harMasked})
+			pairs = append(pairs, harPair{Name: cookie.Name, Value: redact.Masked})
 		}
 	}
 	return pairs
 }
 
-func harResponseCookies(headers []engine.HeaderEntry) []harPair {
-	pairs := []harPair{}
-	for _, header := range headers {
-		if !strings.EqualFold(header.Key, "Set-Cookie") {
-			continue
-		}
-		cookie, err := http.ParseSetCookie(header.Value)
-		if err != nil {
-			continue
-		}
-		pairs = append(pairs, harPair{Name: cookie.Name, Value: harMasked})
+func parseSetCookie(line string) ([]*http.Cookie, error) {
+	cookie, err := http.ParseSetCookie(line)
+	if err != nil {
+		return nil, err
 	}
-	return pairs
+	return []*http.Cookie{cookie}, nil
 }
 
 func harRedirect(headers []engine.HeaderEntry) string {
@@ -162,13 +152,14 @@ func harRedirect(headers []engine.HeaderEntry) string {
 }
 
 func (e Exchange) harRequest() harRequest {
+	address := redact.MaskURL(e.URL)
 	request := harRequest{
 		Method:      e.Method,
-		URL:         e.URL,
+		URL:         address,
 		HTTPVersion: harHTTPVersion,
-		Cookies:     harRequestCookies(e.Request.Headers),
+		Cookies:     harCookies(e.Request.Headers, headerCookie, http.ParseCookie),
 		Headers:     harPairs(e.Request.Headers),
-		QueryString: harQuery(e.URL),
+		QueryString: harQuery(address),
 		HeadersSize: harNoSize,
 		BodySize:    e.Request.Size,
 	}
@@ -187,7 +178,7 @@ func (e Exchange) harResponse() harResponse {
 		Status:      e.Status,
 		StatusText:  http.StatusText(e.Status),
 		HTTPVersion: harHTTPVersion,
-		Cookies:     harResponseCookies(e.Response.Headers),
+		Cookies:     harCookies(e.Response.Headers, headerSetCookie, parseSetCookie),
 		Headers:     harPairs(e.Response.Headers),
 		Content:     content,
 		RedirectURL: harRedirect(e.Response.Headers),

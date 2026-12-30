@@ -110,7 +110,7 @@ func (c *collector) hurlAuthorization(request *parts) *engine.Auth {
 func (c *collector) hurlBody(request *parts, entry hurlEntry) {
 	contentType := ""
 	for _, header := range request.headers {
-		if strings.EqualFold(header.Key, contentTypeHeader) {
+		if strings.EqualFold(header.Key, engine.HeaderContentType) {
 			contentType = header.Value
 		}
 	}
@@ -122,7 +122,12 @@ func (c *collector) hurlBody(request *parts, entry hurlEntry) {
 		rows := hurlMultipart(append(entry.sections["multipartformdata"], entry.sections["multipart"]...))
 		request.bodyType, request.body, request.needsFiles = engine.BodyMultipart, jsonList(rows), anyFile(rows)
 	case entry.bodyFile:
-		c.flag(locales.ImporterForeignFiles, request.name)
+		text, readable := c.fileBody(fileCall, entry.bodyPath)
+		if !readable {
+			c.flag(locales.ImporterForeignFiles, request.name)
+			break
+		}
+		request.body, request.bodyType = text, inlineBodyType(hurlBodyType(text, contentType))
 	case entry.body != "":
 		body := hurlText(entry.body)
 		request.body, request.bodyType = body, hurlBodyType(body, contentType)
@@ -161,9 +166,8 @@ func hurlMultipart(pairs []hurlPair) []row {
 	rows := make([]row, 0, len(pairs))
 	for _, pair := range pairs {
 		entry := row{Key: pair.key, Value: hurlText(pair.value), Enabled: true}
-		if location, isFile := strings.CutPrefix(pair.value, "file,"); isFile {
-			location, _, _ = strings.Cut(location, ";")
-			entry.Type, entry.Value, entry.FileName = rowTypeFile, "", baseName(strings.TrimSpace(location))
+		if strings.HasPrefix(pair.raw, "file,") {
+			entry.Type, entry.Value, entry.FileName = rowTypeFile, "", baseName(hurlFilePath(pair.raw))
 		}
 		rows = append(rows, entry)
 	}

@@ -78,7 +78,17 @@ func outcomeOf(result runner.Result) string {
 	if total := len(result.Tests); total > 0 {
 		parts = append(parts, fmt.Sprintf("%d/%d checks", result.PassedTests(), total))
 	}
+	if result.Tries > 1 {
+		parts = append(parts, triesOf(result))
+	}
 	return strings.Join(parts, "  ")
+}
+
+func triesOf(result runner.Result) string {
+	if result.Failed {
+		return fmt.Sprintf("failed after %d attempts", result.Tries)
+	}
+	return fmt.Sprintf("passed on attempt %d", result.Tries)
 }
 
 func indented(text, indent string) string {
@@ -109,6 +119,55 @@ func (t *Text) printFailures(result runner.Result) {
 			fmt.Fprintln(t.output, t.paint(styleDim, indented(check.Message, nestedIndent)))
 		}
 	}
+	if result.Response != "" {
+		fmt.Fprintln(t.output, t.paint(styleDim, indented(responseLine(result), detailIndent)))
+	}
+}
+
+func responseLine(result runner.Result) string {
+	return "response: " + result.Response
+}
+
+func (t *Text) failedList(report runner.Report) string {
+	var failures []runner.Result
+	for _, result := range report.Results {
+		if result.Failed && result.Handled == "" && !result.IsSkipped() {
+			failures = append(failures, printableResult(result))
+		}
+	}
+	if len(failures) == 0 {
+		return ""
+	}
+	var list strings.Builder
+	list.WriteString("\nFailed\n")
+	for _, result := range failures[:min(len(failures), listedFailures)] {
+		fmt.Fprintf(&list, "  %s  %s\n", t.paint(styleRed, result.Method), result.Where())
+		for _, reason := range reasonsOf(result) {
+			list.WriteString(indented(reason, detailIndent) + "\n")
+		}
+	}
+	if hidden := len(failures) - listedFailures; hidden > 0 {
+		fmt.Fprintf(&list, "  %s more above\n", plural(hidden, "failed request"))
+	}
+	return list.String()
+}
+
+func reasonsOf(result runner.Result) []string {
+	var reasons []string
+	if result.Error != "" {
+		reasons = append(reasons, result.Error)
+	} else if result.Status != "" {
+		reasons = append(reasons, "returned "+result.Status)
+	}
+	if result.Failure != "" {
+		reasons = append(reasons, result.Failure)
+	}
+	for _, check := range result.Tests {
+		if !check.Passed {
+			reasons = append(reasons, strings.TrimSpace(check.Name+": "+check.Message))
+		}
+	}
+	return append(reasons, context(result)...)
 }
 
 func restatesError(result runner.Result, line runner.LogLine) bool {
@@ -137,6 +196,7 @@ func printableResult(result runner.Result) runner.Result {
 	result.Method, result.Name, result.Folder = Printable(result.Method), Printable(result.Name), Printable(result.Folder)
 	result.Status, result.Skipped, result.Error = Printable(result.Status), Printable(result.Skipped), Printable(result.Error)
 	result.Failure, result.ResolvedURL = Printable(result.Failure), Printable(result.ResolvedURL)
+	result.Response, result.File = Printable(result.Response), Printable(result.File)
 	tests := make([]runner.Check, len(result.Tests))
 	for i, check := range result.Tests {
 		check.Name, check.Message = Printable(check.Name), Printable(check.Message)
@@ -237,8 +297,48 @@ func (t *Text) Finish(report runner.Report) error {
 		t.paint(styleRed, counted(summary.FailedTests, "failed")),
 	)
 	duration := (time.Duration(report.DurationMs) * time.Millisecond).String()
-	_, err := fmt.Fprintf(t.output, "\n%sRequests  %s\nChecks    %s\n%s%sDuration  %s\n", t.flowLine(report), requests, tests, t.contractLine(report), t.coverageLines(report), duration)
+	_, err := fmt.Fprintf(t.output, "%s\n%sRequests  %s\nChecks    %s\n%s%s%s%s%sDuration  %s\n", t.failedList(report), t.flowLine(report), requests, tests, t.warningsLine(summary), t.retriesLine(summary), t.contractLine(report), t.coverageLines(report), t.environmentLine(report), duration)
 	return err
+}
+
+func (t *Text) environmentLine(report runner.Report) string {
+	if report.Environment == "" {
+		return ""
+	}
+	return fmt.Sprintf("Env       %s\n", Printable(report.Environment))
+}
+
+func (t *Text) retriesLine(summary runner.Summary) string {
+	if summary.Retried == 0 {
+		return ""
+	}
+	return fmt.Sprintf("Retries   %s passed after a retry\n", plural(summary.Retried, "request"))
+}
+
+func (t *Text) warningsLine(summary runner.Summary) string {
+	line := UncheckedSummary(summary)
+	if line == "" {
+		return ""
+	}
+	return fmt.Sprintf("%s %s\n", t.paint(styleYellow, "Warnings "), line)
+}
+
+func UncheckedSummary(summary runner.Summary) string {
+	var found []string
+	if summary.NoChecks > 0 {
+		noted := plural(summary.NoChecks, "request") + " had no checks"
+		if summary.BadStatus > 0 {
+			noted += fmt.Sprintf(" (%d got a 4xx or 5xx)", summary.BadStatus)
+		}
+		found = append(found, noted)
+	}
+	if summary.Undefined > 0 {
+		found = append(found, plural(summary.Undefined, "request")+" used an undefined variable")
+	}
+	if summary.Requests == 0 {
+		found = append(found, "no request ran")
+	}
+	return strings.Join(found, ", ")
 }
 
 func (t *Text) flowLine(report runner.Report) string {

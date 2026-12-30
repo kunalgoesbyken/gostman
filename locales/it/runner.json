@@ -79,7 +79,7 @@
     "progressPassed": "{{count}} riuscite",
     "progressFailed": "{{count}} fallite",
     "progressSkipped": "{{count}} saltate",
-    "socketSkipped": "Le richieste WebSocket non fanno parte di un'esecuzione.",
+    "socketSkipped": "Le richieste WebSocket e MQTT non fanno parte di un'esecuzione.",
     "coverageTitle": "Copertura OpenAPI",
     "coverageOperations": "{{covered}} di {{total}} operazioni ({{percent}}%)",
     "coverageResponses": "{{covered}} di {{total}} risposte documentate ({{percent}}%)",

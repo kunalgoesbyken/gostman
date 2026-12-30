@@ -11,6 +11,7 @@ import { caseLabel, describeProblems, resolveFlow, resolveRequest, stepTitle, va
 import {
   asText, evaluateConditions, evaluateUntil, fillTemplate, itemValues, listItems, readResponse, subjectOf, withoutNames,
 } from './values'
+import { PLACEHOLDER_CLOSE, PLACEHOLDER_OPEN } from '../variables/placeholders'
 
 const ACTION_SEND = 'send'
 export const ACTION_WAIT = 'wait'
@@ -264,9 +265,6 @@ function inputsFailed(turn, step, message) {
 }
 
 const readInput = (turn) => (input) => readResponse(turn.state.responses[input.step], input, titleOf(turn, input.step))
-
-const PLACEHOLDER_OPEN = '{{'
-const PLACEHOLDER_CLOSE = '}}'
 
 function soleName(template) {
   const trimmed = template.trim()

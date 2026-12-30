@@ -11,7 +11,8 @@ import { useFittingText } from "../../hooks/useFittingText"
 import { useShortcutLabel } from "../../hooks/useShortcuts"
 import { LOAD_TEST_TEXT } from "../../lib/run/loadTestText"
 import { shownMethod } from "../../lib/request/methodLabel"
-import { PLAIN_METHODS, REQUEST_PROTOCOLS, hasMethodChoice, protocolIdOf, protocolUpdates } from "../../lib/request/requestProtocols"
+import { nameOnFirstSave } from "../../lib/request/requestName"
+import { PLAIN_METHODS, REQUEST_PROTOCOLS, hasMethodChoice, protocolIdOf } from "../../lib/request/requestProtocols"
 import { REQUEST_BAR_TEXT as TEXT } from "../../lib/request/requestBarText"
 import { hintWithShortcut } from "../../lib/shell/shortcuts"
 import { SOCKET_IDLE } from "../../lib/realtime/socketSessions"
@@ -19,6 +20,7 @@ import { VIEW_FULL, VIEW_VARIABLES } from "../../lib/request/requestView"
 import { VARIABLES_VIEW_TEXT } from "../../lib/variables/variablesPanelText"
 import { isCurlPaste } from "../../lib/request/curlPaste"
 import { HOVER_FILL } from "../ui/interactive"
+import { isImeEvent } from "../../lib/shell/imeEvent"
 
 const asOption = (method) => ({ value: method, label: method })
 
@@ -41,7 +43,7 @@ function useDetectedProtocol(requestId, protocolId) {
 function SendButton({ size, loading, socketStatus, hint, cancelHint, onSend, onCancel, onDisconnect }) {
   if (loading) {
     return (
-      <Button variant="destructive" size={size} onClick={onCancel} title={cancelHint} className="max-sm:flex-1">
+      <Button variant="destructive" size={size} onClick={onCancel} title={cancelHint} className="[@container_address_(max-width:45.99rem)]:flex-1">
         <X />
         {TEXT.cancel}
       </Button>
@@ -49,7 +51,7 @@ function SendButton({ size, loading, socketStatus, hint, cancelHint, onSend, onC
   }
   if (socketStatus !== null && socketStatus !== SOCKET_IDLE) {
     return (
-      <Button variant="outline" size={size} onClick={onDisconnect} className="max-sm:flex-1">
+      <Button variant="outline" size={size} onClick={onDisconnect} className="[@container_address_(max-width:45.99rem)]:flex-1">
         <Unplug />
         {TEXT.disconnect}
       </Button>
@@ -57,7 +59,7 @@ function SendButton({ size, loading, socketStatus, hint, cancelHint, onSend, onC
   }
   const label = socketStatus === null ? TEXT.send : TEXT.connect
   return (
-    <Button size={size} onClick={onSend} title={hint(label)} className="max-sm:flex-1">
+    <Button size={size} onClick={onSend} title={hint(label)} className="[@container_address_(max-width:45.99rem)]:flex-1">
       {socketStatus === null ? <Send className="rtl:-scale-x-100" /> : <Plug />}
       {label}
     </Button>
@@ -84,7 +86,8 @@ function ViewSwitch({ view, onChange }) {
 export const RequestBar = memo(function RequestBar({
   activeRequest,
   onMethodChange,
-  onUpdateRequest,
+  onProtocolChange,
+  canSendRawSockets,
   onUrlChange,
   onNameChange,
   onSend,
@@ -95,6 +98,7 @@ export const RequestBar = memo(function RequestBar({
   onPasteCurl,
   onDisconnect,
   socketStatus,
+  hasOpenSession,
   loading,
   view,
   onViewChange,
@@ -102,10 +106,12 @@ export const RequestBar = memo(function RequestBar({
   const isSocket = socketStatus !== null
   const method = shownMethod(activeRequest, isSocket)
   const protocolId = protocolIdOf(activeRequest, isSocket)
+  const draftName = nameOnFirstSave(activeRequest)
+  const typedName = draftName === activeRequest.name ? activeRequest.name : ""
   const [detected, markPicked] = useDetectedProtocol(activeRequest.id, protocolId)
   const chooseProtocol = (id) => {
     markPicked()
-    onUpdateRequest(protocolUpdates(id, activeRequest))
+    onProtocolChange(id)
   }
   const urlRef = useRef(null)
   const urlPlaceholder = useFittingText(urlRef, TEXT.methodPlaceholders[method] || TEXT.urlPlaceholders)
@@ -121,7 +127,7 @@ export const RequestBar = memo(function RequestBar({
   }
 
   const handleUrlKeyDown = (event) => {
-    if (event.key !== "Enter" || event.nativeEvent.isComposing) return
+    if (event.key !== "Enter" || isImeEvent(event)) return
     if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return
     event.preventDefault()
     if (!loading) onSend()
@@ -145,7 +151,7 @@ export const RequestBar = memo(function RequestBar({
   if (isVariablesView) {
     return (
       <div data-pane="address" className="flex shrink-0 items-center gap-2 border-b border-border px-3 py-2">
-        <h2 title={activeRequest.name} className="min-w-0 flex-1 truncate px-2 text-sm font-medium">{activeRequest.name || TEXT.untitled}</h2>
+        <h2 title={draftName} className="min-w-0 flex-1 truncate px-2 text-sm font-medium">{draftName || TEXT.untitled}</h2>
         {sendButton}
         <ViewSwitch view={view} onChange={onViewChange} />
       </div>
@@ -156,9 +162,9 @@ export const RequestBar = memo(function RequestBar({
     <div data-pane="address" className="flex shrink-0 flex-col gap-2 border-b border-border px-3 py-2">
       <div className="flex items-center gap-2">
         <Input
-          placeholder={TEXT.untitled}
-          value={activeRequest.name}
-          title={activeRequest.name}
+          placeholder={draftName || TEXT.untitled}
+          value={typedName}
+          title={draftName}
           onChange={(event) => onNameChange(event.target.value)}
           aria-label={TEXT.name}
           className={`-ms-2 flex-1 border-0 text-sm font-medium ${HOVER_FILL} focus:bg-transparent focus:ring-1 focus:ring-inset focus:ring-border`}
@@ -168,17 +174,17 @@ export const RequestBar = memo(function RequestBar({
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <div className="flex w-full items-center gap-2 sm:contents">
+        <div className="flex w-full items-center gap-2 [@container_address_(min-width:46rem)]:contents">
           <Select
             value={protocolId}
             onChange={(event) => chooseProtocol(event.target.value)}
             aria-label={TEXT.protocol}
-            disabled={socketStatus !== null && socketStatus !== SOCKET_IDLE}
+            disabled={hasOpenSession}
             controlSize="md"
-            className="w-36 max-sm:w-32"
+            className="w-24 [@container_address_(min-width:46rem)]:w-36"
           >
             {REQUEST_PROTOCOLS.map((protocol) => (
-              <option key={protocol.id} value={protocol.id}>{TEXT.protocols[protocol.id]}</option>
+              <option key={protocol.id} value={protocol.id}>{protocol.sendsRawSockets && !canSendRawSockets ? TEXT.desktopOnly(TEXT.protocols[protocol.id]) : TEXT.protocols[protocol.id]}</option>
             ))}
           </Select>
 
@@ -190,7 +196,7 @@ export const RequestBar = memo(function RequestBar({
               controlSize="md"
               dir="ltr"
               style={methodStyle(method)}
-              className="w-28 font-mono font-semibold max-sm:w-24"
+              className="w-24 font-mono font-semibold [@container_address_(min-width:46rem)]:w-28"
             >
               {methodOptions(activeRequest.method).map((option) => (
                 <option key={option.value} value={option.value}>{option.label}</option>
@@ -198,7 +204,7 @@ export const RequestBar = memo(function RequestBar({
             </Select>
           )}
 
-          <div className="min-w-0 flex-1 sm:min-w-40">
+          <div className="min-w-0 flex-1 [@container_address_(min-width:46rem)]:min-w-40">
             <VariableInput
               ref={urlRef}
               placeholder={urlPlaceholder}
@@ -215,7 +221,7 @@ export const RequestBar = memo(function RequestBar({
           </div>
         </div>
 
-        <div className="flex w-full items-center gap-2 sm:contents">
+        <div className="flex w-full items-center gap-2 [@container_address_(min-width:46rem)]:contents">
           {sendButton}
           <ActionButton icon={Save} label={TEXT.save} hint={hintWithShortcut(TEXT.save, saveShortcut)} variant="secondary" onClick={onSave} />
           <ActionButton icon={Code} label={TEXT.code} hint={TEXT.codeHint} variant="outline" onClick={onGenerateCode} />

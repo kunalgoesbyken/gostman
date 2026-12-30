@@ -1,7 +1,7 @@
 {
   "privacy": {
     "telemetryLabel": "Telemetria",
-    "telemetryHint": "Gostman non ha telemetria, analisi né segnalazione degli arresti anomali. Contatta solo gli host a cui invii richieste e i servizi che configuri tu stesso.",
+    "telemetryHint": "Gostman non ha telemetria, analisi né segnalazione degli arresti anomali. Contatta solo gli host a cui invii richieste, i servizi che configuri tu stesso e, nell'app desktop, GitHub una volta al giorno per cercare una nuova versione. Puoi disattivare questo controllo in Aggiornamenti.",
     "docsLink": "A cosa si connette Gostman",
     "relayLabel": "Invia le richieste tramite",
     "relayHint": "Il relay ospitato non può raggiungere localhost né gli indirizzi privati. Un relay locale invia le richieste da questo computer, senza nessuno in mezzo.",

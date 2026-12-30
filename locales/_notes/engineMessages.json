@@ -7,6 +7,7 @@
   "network.dial": "{{host}} is a host name with an optional port, for example localhost:3000.",
   "advice": "Sentences inserted into the network hints above.",
   "failure": "The whole response body shown when a request fails. Keep it short and in lower case if your language allows it.",
+  "incomplete": "One sentence shown with a response whose status and headers arrived but whose body was cut off. {{status}} is the HTTP status code, for example 502. {{received}} is the number of bytes of the body that arrived and {{expected}} the number the server announced. {{seconds}} is the time limit of the request in seconds, or for a response that was cancelled how long the request ran. {{detail}} is the raw error text from the system and is not translated.",
   "blocked": "Shown when the web version of Gostman refuses to call a local or private address, or when an agent session may not call a host.",
   "request": "Problems found in a request before it is sent. They are shown as the error of the response.",
   "request.variablesTooDeep": "{{example}} is the literal text of a variable placeholder, with double braces.",
@@ -21,10 +22,15 @@
   "proxy": "Errors in the proxy address of the network settings.",
   "curl": "Errors shown when a curl command pasted into the request bar or imported cannot be read. Option names such as --url and curl itself stay as written.",
   "curl.needsValue": "{{option}} is a curl option as written in the command, for example -H or --data.",
+  "curl.notImported": "{{options}} is a list of curl options exactly as they were written in the command, for example -k, --resolve.",
   "curl.noUrlAfterOption": "{{option}} is an option as written in the command, for example --unknown-option. {{value}} is the word that came after it.",
   "grpc": "Errors about the .proto files added to a gRPC request. File names and import paths stay as written.",
   "grpc.importConflict": "{{importer}} is the name of a .proto file, {{path}} is a path written in one of its import lines and {{file}} is the name of an added .proto file, for example validate.proto.",
   "aws": "Problems with AWS profiles used for AWS Signature V4 auth. Setting names such as aws_access_key_id, credential_process, role_arn and the SSO setting names are literal text and stay as they are.",
   "aws.ssoLogin": "{{command}} is the literal command the person types, for example aws sso login --profile dev.",
-  "aws.ssoIncomplete": "{{missing}} is a list of setting names such as sso_account_id, sso_role_name and sso_region."
+  "aws.ssoIncomplete": "{{missing}} is a list of setting names such as sso_account_id, sso_role_name and sso_region.",
+  "signing": "Shown when a request signing sign-in (AWS Signature V4, OAuth 1.0, Hawk, Akamai EdgeGrid) has some fields filled in and others empty. The request is stopped before it is sent.",
+  "signing.fieldsMissing": "{{scheme}} is the name of the signing method and stays as written. {{fields}} is a list of the empty field names exactly as they are labelled in the auth panel, for example Region, Service.",
+  "signing.awsRegionProfile": "{{profile}} is the name of an AWS profile. Region and the word region in the profile are the Region field of the auth panel and the region setting of the AWS file; keep them as written.",
+  "signing.oauth1Failed": "{{detail}} is the technical reason, in English, for example that the private key is not an RSA key."
 }

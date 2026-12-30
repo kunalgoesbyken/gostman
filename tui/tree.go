@@ -36,6 +36,7 @@ type tree struct {
 	filter    treeFilter
 	top       int
 	detached  bool
+	editable  bool
 }
 
 func folderChains(listed []runner.Listed, folders []runner.Folder) [][]folderRef {
@@ -226,7 +227,7 @@ func (t tree) view(width, height int, focused bool) string {
 
 func (t tree) list(width, height int, focused bool) string {
 	if len(t.rows) == 0 {
-		return block([]string{dim.Render(t.emptyMessage())}, width, height)
+		return block(wrapRows([]string{dim.Render(t.emptyMessage())}, width), width, height)
 	}
 	offset := t.offset(height)
 	rows := make([]string, 0, height)

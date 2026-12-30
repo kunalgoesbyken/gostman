@@ -231,7 +231,7 @@
     },
     "history": {
       "title": "Histórico",
-      "blurb": "Toda requisição que você envia é guardada, com o status da resposta, para que você possa abri-la de novo.",
+      "blurb": "As requisições que você envia são guardadas com o status da resposta, para que você possa abri-las de novo. As mais antigas são removidas quando o limite em Preferências é atingido.",
       "synonyms": "histórico recentes enviadas anteriores history"
     },
     "toolTray": {

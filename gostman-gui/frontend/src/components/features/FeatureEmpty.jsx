@@ -3,7 +3,7 @@ import { Button, buttonVariants } from "../ui/button"
 import { EmptyState } from "../ui/emptyState"
 import { openExternal } from "../../lib/about"
 import { useFeatureAccess } from "../../lib/features/featureAccess"
-import { featureBlurb, featureDocsUrl, featureForSurface, featureTitle } from "../../lib/features/featureIndex"
+import { featureDocsUrl, featureForSurface, featureTitle } from "../../lib/features/featureIndex"
 import { featureIcon } from "../../lib/features/featureIcons"
 import { FEATURES_TEXT as TEXT } from "../../lib/features/featuresText"
 
@@ -37,8 +37,8 @@ export function FeatureEmpty({ surface, icon, title, description, className, bef
   return (
     <EmptyState
       icon={icon ?? featureIcon(feature)}
-      title={title ?? featureTitle(feature)}
-      description={description ?? featureBlurb(feature)}
+      title={title}
+      description={description}
       className={className}
       action={(
         <>

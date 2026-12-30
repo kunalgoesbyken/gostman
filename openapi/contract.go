@@ -12,7 +12,6 @@ const (
 	maxContractDepth = 64
 	maxContractNodes = 200000
 	nullableKey      = "x-nullable"
-	extensionMark    = "x-"
 	discriminatorKey = "discriminator"
 	schemasPointer   = "#/components/schemas/"
 )
@@ -28,6 +27,7 @@ type Contract struct {
 	BasePaths  []string            `json:"basePaths"`
 	Operations []ContractOperation `json:"operations"`
 	Root       map[string]any      `json:"root"`
+	Cut        bool                `json:"cut,omitempty"`
 }
 
 type ContractOperation struct {
@@ -47,6 +47,7 @@ type bundler struct {
 	kept   map[string]bool
 	queue  []string
 	budget int
+	cut    bool
 }
 
 func (d *Document) Contract() Contract {
@@ -56,7 +57,7 @@ func (d *Document) Contract() Contract {
 		operations = append(operations, ContractOperation{Key: op.Key, Method: op.Method, Path: op.Path, Responses: d.contractResponses(op, b)})
 	}
 	b.finish()
-	return Contract{BasePaths: d.basePaths(), Operations: operations, Root: b.root}
+	return Contract{BasePaths: d.basePaths(), Operations: operations, Root: b.root, Cut: b.cut}
 }
 
 func (d *Document) basePaths() []string {
@@ -76,7 +77,7 @@ func (d *Document) contractResponses(o *Operation, b *bundler) map[string]Contra
 	responses := jsonvalue.AsMap(jsonvalue.AsMap(o.op.v)["responses"])
 	out := make(map[string]ContractResponse, len(responses))
 	for code, raw := range responses {
-		if strings.HasPrefix(code, extensionMark) || !validResponseKey(code) {
+		if IsExtension(code) || !validResponseKey(code) {
 			continue
 		}
 		response, doc, _ := d.l.resolved(node{v: raw, d: o.op.d})
@@ -93,7 +94,7 @@ func (d *Document) IgnoredResponseKeys() []string {
 	var ignored []string
 	for _, op := range d.ops {
 		for code := range jsonvalue.AsMap(jsonvalue.AsMap(op.op.v)["responses"]) {
-			if !strings.HasPrefix(code, extensionMark) && !validResponseKey(code) {
+			if !IsExtension(code) && !validResponseKey(code) {
 				ignored = append(ignored, op.Method+" "+op.Path+": "+code)
 			}
 		}
@@ -134,10 +135,7 @@ func (d *Document) contractContent2(o *Operation, response map[string]any, doc *
 	if !ok {
 		return content
 	}
-	produces := stringList(d.l.child(o.op, "produces").v)
-	if len(produces) == 0 {
-		produces = stringList(d.l.main.root["produces"])
-	}
+	produces := d.produces(o)
 	if len(produces) == 0 {
 		produces = []string{"application/json"}
 	}
@@ -155,6 +153,7 @@ func (b *bundler) schema(n node, depth int) any {
 	}
 	b.budget--
 	if depth > maxContractDepth || b.budget < 0 {
+		b.cut = true
 		return map[string]any{}
 	}
 	if ref, isRef := refOf(m); isRef && (n.d != b.l.main || !strings.HasPrefix(ref, "#")) {
@@ -178,7 +177,7 @@ func (b *bundler) schema(n node, depth int) any {
 			if kept := b.discriminator(child); kept != nil {
 				out[key] = kept
 			}
-		case annotationKeywords[key], strings.HasPrefix(key, extensionMark) && key != nullableKey:
+		case annotationKeywords[key], IsExtension(key) && key != nullableKey:
 		default:
 			out[key] = value
 		}

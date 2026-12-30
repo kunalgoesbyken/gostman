@@ -37,7 +37,7 @@ func (s *Session) OutgoingWithheld(ctx context.Context, request Request) (engine
 		return engine.Request{}, nil, errors.New(message)
 	}
 	request, dropped := s.state.vetted(request)
-	request, err = s.state.withFreshToken(ctx, request)
+	request, _, err = s.state.withFreshToken(ctx, request)
 	if err != nil {
 		return engine.Request{}, append(dropped, heldBy(err)...), err
 	}
