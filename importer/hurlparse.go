@@ -1,6 +1,7 @@
 package importer
 
 import (
+	"cmp"
 	"strings"
 	"unicode"
 )
@@ -28,7 +29,7 @@ func hurlResponseStatus(line string) (string, bool) {
 		return "", false
 	}
 	fields := strings.Fields(rest)
-	return firstOf(fields...), len(fields) > 0
+	return cmp.Or(fields...), len(fields) > 0
 }
 
 func hurlHeaderParts(line string) (hurlPair, bool) {

@@ -1,9 +1,12 @@
 package awscreds
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/kunalgoesbyken/gostman/datafile"
+)
 
 const (
-	byteOrderMark  = "\ufeff"
 	sectionOpen    = '['
 	sectionClose   = ']'
 	keyValueSplit  = "="
@@ -19,7 +22,7 @@ type settings map[string]string
 func parseINI(text string) map[string]settings {
 	sections := map[string]settings{}
 	var current settings
-	for _, line := range strings.Split(strings.TrimPrefix(text, byteOrderMark), "\n") {
+	for _, line := range strings.Split(strings.TrimPrefix(text, datafile.ByteOrderMark), "\n") {
 		line = strings.TrimRight(line, "\r")
 		trimmed := strings.TrimSpace(line)
 		switch {

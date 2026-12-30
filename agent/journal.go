@@ -1,6 +1,7 @@
 package agent
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"sync"
@@ -104,20 +105,13 @@ func (d *Desk) noteOutcome(id string, outcome Outcome) {
 		ID:         id,
 		Request:    outcome.Request,
 		Method:     outcome.Method,
-		URL:        firstText(outcome.ResolvedURL, outcome.URL),
+		URL:        cmp.Or(outcome.ResolvedURL, outcome.URL),
 		Status:     outcome.Status,
 		StatusCode: outcome.StatusCode,
 		DurationMs: outcome.DurationMs,
 		Failed:     outcome.Failed,
 		Error:      outcome.Error,
 	})
-}
-
-func firstText(preferred, fallback string) string {
-	if preferred != "" {
-		return preferred
-	}
-	return fallback
 }
 
 func (d *Desk) history(_ context.Context, current scene, arguments historyArguments) (historyReport, error) {

@@ -9,6 +9,8 @@ import (
 	"log"
 	"os"
 	"strconv"
+
+	"github.com/kunalgoesbyken/gostman/datafile"
 )
 
 const (
@@ -23,7 +25,7 @@ const (
 
 var (
 	sectionsSplit bool
-	utf8BOM       = []byte{0xEF, 0xBB, 0xBF}
+	utf8BOM       = []byte(datafile.ByteOrderMark)
 )
 
 type Sections struct{}

@@ -6,8 +6,8 @@ import (
 	"path/filepath"
 	"sync"
 
-	"github.com/google/uuid"
 	"github.com/kunalgoesbyken/gostman/engine"
+	"github.com/kunalgoesbyken/gostman/engine/dynamic"
 	"github.com/kunalgoesbyken/gostman/workspace"
 )
 
@@ -58,7 +58,7 @@ func withDefaultEnvironment(data SavedData) SavedData {
 		if variables == "" {
 			variables = "{}"
 		}
-		data.Environments = []workspace.Environment{{Id: uuid.NewString(), Name: DefaultEnvironmentName, Variables: variables}}
+		data.Environments = []workspace.Environment{{Id: dynamic.NewGUID(), Name: DefaultEnvironmentName, Variables: variables}}
 	}
 	if !hasEnvironment(data.Environments, data.ActiveEnvironmentId) {
 		data.ActiveEnvironmentId = data.Environments[0].Id

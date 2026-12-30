@@ -3,6 +3,8 @@ package engine
 import (
 	"encoding/json"
 	"strings"
+
+	"github.com/kunalgoesbyken/gostman/datafile"
 )
 
 const (
@@ -17,7 +19,7 @@ func IsJSONType(mediaType string) bool {
 }
 
 func TrimBOM(text string) string {
-	return strings.TrimPrefix(text, string(byteOrderMark))
+	return strings.TrimPrefix(text, datafile.ByteOrderMark)
 }
 
 func isJSONDocument(body string) bool {

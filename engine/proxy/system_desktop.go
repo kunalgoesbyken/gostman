@@ -7,6 +7,8 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+
+	"github.com/kunalgoesbyken/gostman/datafile"
 )
 
 const (
@@ -18,7 +20,6 @@ const (
 	kdeTypePAC       = "2"
 	kdeDesktopName   = "KDE"
 	desktopListSplit = ":"
-	byteOrderMark    = "\uFEFF"
 )
 
 var gnomeServers = []struct{ schema, scheme string }{
@@ -127,7 +128,7 @@ func parseGnome(output string) (Settings, bool) {
 func kdeValues(content string) map[string]string {
 	values := map[string]string{}
 	inSection := false
-	for _, line := range strings.Split(strings.TrimPrefix(content, byteOrderMark), "\n") {
+	for _, line := range strings.Split(strings.TrimPrefix(content, datafile.ByteOrderMark), "\n") {
 		line = strings.TrimSpace(line)
 		switch {
 		case strings.HasPrefix(line, "["):

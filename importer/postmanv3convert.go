@@ -1,6 +1,7 @@
 package importer
 
 import (
+	"cmp"
 	"maps"
 	"sort"
 	"strings"
@@ -233,7 +234,7 @@ func v3Saved(entries []v3Entry) []any {
 
 func (c *collector) readPostmanV3Document(doc document) {
 	root := object(doc.data)
-	name := firstOf(strings.TrimSpace(text(root["name"])), v3Fallback)
+	name := cmp.Or(strings.TrimSpace(text(root["name"])), v3Fallback)
 	collection := c.v3Scope(root, name)
 	collection["info"] = map[string]any{"name": name, "description": root["description"]}
 	collection["item"] = c.v3Items(root["items"], 0)

@@ -1,7 +1,7 @@
 package collection
 
 import (
-	"github.com/google/uuid"
+	"github.com/kunalgoesbyken/gostman/engine/dynamic"
 	"github.com/kunalgoesbyken/gostman/workspace"
 	"gostman-gui/internal/appdata"
 )
@@ -21,7 +21,7 @@ func (d *Data) LoadData() (appdata.SavedData, error) {
 func (d *Data) SaveRequests(requests []workspace.Request) ([]workspace.Request, error) {
 	for i := range requests {
 		if requests[i].Id == "" {
-			requests[i].Id = uuid.NewString()
+			requests[i].Id = dynamic.NewGUID()
 		}
 	}
 	store, err := d.c.ready()

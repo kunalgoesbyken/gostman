@@ -1,6 +1,7 @@
 package importer
 
 import (
+	"cmp"
 	"strings"
 	"unicode"
 
@@ -43,7 +44,7 @@ func parseBlueprintHeading(line string) blueprintHeadingParts {
 	if open := strings.LastIndex(text, "["); open >= 0 && strings.HasSuffix(text, "]") {
 		name, bracket = strings.TrimSpace(text[:open]), text[open+1:len(text)-1]
 	}
-	fields := strings.Fields(firstOf(bracket, name))
+	fields := strings.Fields(cmp.Or(bracket, name))
 	return classifyBlueprintHeading(text, name, bracket != "", fields)
 }
 

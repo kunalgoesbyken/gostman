@@ -85,15 +85,6 @@ func fieldRows(value any, keyField, valueField string, enabled func(map[string]a
 	return keyedRows(rows)
 }
 
-func firstOf(values ...string) string {
-	for _, value := range values {
-		if value != "" {
-			return value
-		}
-	}
-	return ""
-}
-
 func noAuth() *engine.Auth {
 	return &engine.Auth{Type: authNone}
 }

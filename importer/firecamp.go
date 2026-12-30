@@ -1,6 +1,7 @@
 package importer
 
 import (
+	"cmp"
 	"slices"
 	"strings"
 
@@ -122,7 +123,7 @@ func (c *collector) firecampRequest(source map[string]any, folderID string) {
 	meta := object(source["__meta"])
 	address := object(source["url"])
 	name := cleanName(text(meta["name"]), defaultRequestName(text(source["method"]), text(address["raw"])))
-	if kind := firstOf(text(meta["type"]), firecampRestType); kind != firecampRestType {
+	if kind := cmp.Or(text(meta["type"]), firecampRestType); kind != firecampRestType {
 		c.skip(locales.ImporterFirecampType, locales.Params{"name": name, "type": kind})
 		return
 	}

@@ -10,15 +10,15 @@ import (
 	"unicode/utf8"
 
 	"github.com/dop251/goja"
+	"github.com/kunalgoesbyken/gostman/datafile"
 )
 
 //go:embed web.js
 var webSource string
 
 const (
-	webName       = "web.js"
-	hostName      = "__web"
-	byteOrderMark = "\xef\xbb\xbf"
+	webName  = "web.js"
+	hostName = "__web"
 )
 
 var webProgram = sync.OnceValues(func() (*goja.Program, error) {
@@ -27,7 +27,7 @@ var webProgram = sync.OnceValues(func() (*goja.Program, error) {
 
 func decodeUTF8(data []byte, fatal, keepBOM bool) (string, bool) {
 	if !keepBOM {
-		data = []byte(strings.TrimPrefix(string(data), byteOrderMark))
+		data = []byte(strings.TrimPrefix(string(data), datafile.ByteOrderMark))
 	}
 	if utf8.Valid(data) {
 		return string(data), true
