@@ -71,6 +71,7 @@
     "notCurl": "textul nu începe cu curl",
     "unclosedQuote": "comanda curl are ghilimele neînchise",
     "needsValue": "{{option}} necesită o valoare",
+    "noRedirects": "Comanda curl nu are -L, deci redirecționările nu sunt urmate, ca în curl. Pentru a le urma, activați Urmărire redirecționări în Setările cererii.",
     "noUrl": "comanda curl nu are URL",
     "noUrlAfterOption": "comanda curl nu are URL. {{option}} nu este o opțiune curl cunoscută de Gostman, așa că {{value}} de după ea nu a fost citit ca URL; puneți URL-ul după --url"
   }

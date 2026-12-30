@@ -69,6 +69,7 @@
     "notCurl": "テキストがcurlで始まっていません",
     "unclosedQuote": "curlコマンドに閉じられていない引用符があります",
     "needsValue": "{{option}}には値が必要です",
+    "noRedirects": "このcurlコマンドには-Lがないため、curlと同じくリダイレクトには従いません。従うには、リクエストの設定で「リダイレクトに従う」をオンにしてください。",
     "noUrl": "curlコマンドにURLがありません",
     "noUrlAfterOption": "curlコマンドにURLがありません。{{option}}はGostmanが認識するcurlオプションではないため、その後の{{value}}はURLとして読み取られませんでした。URLは--urlの後に置いてください"
   }

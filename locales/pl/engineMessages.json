@@ -72,6 +72,7 @@
     "notCurl": "tekst nie zaczyna się od curl",
     "unclosedQuote": "polecenie curl ma niezamknięty cudzysłów",
     "needsValue": "{{option}} wymaga wartości",
+    "noRedirects": "Polecenie curl nie ma -L, więc przekierowania nie są obsługiwane, tak jak w curl. Aby za nimi podążać, włącz Podążaj za przekierowaniami w Ustawieniach żądania.",
     "noUrl": "polecenie curl nie zawiera adresu URL",
     "noUrlAfterOption": "polecenie curl nie zawiera adresu URL. {{option}} nie jest opcją curl znaną Gostmanowi, więc {{value}} po niej nie zostało odczytane jako adres URL; umieść adres URL po --url"
   }

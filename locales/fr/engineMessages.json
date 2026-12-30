@@ -71,6 +71,7 @@
     "notCurl": "le texte ne commence pas par curl",
     "unclosedQuote": "la commande curl contient un guillemet non fermé",
     "needsValue": "{{option}} attend une valeur",
+    "noRedirects": "La commande curl n’a pas de -L, donc les redirections ne sont pas suivies, comme avec curl. Pour les suivre, activez Suivre les redirections dans les Paramètres de la requête.",
     "noUrl": "la commande curl n’a pas d’URL",
     "noUrlAfterOption": "la commande curl n’a pas d’URL. {{option}} n’est pas une option curl connue de Gostman, donc {{value}} qui la suit n’a pas été lu comme l’URL ; placez l’URL après --url"
   }

@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/url"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/kunalgoesbyken/gostman/engine/shell"
@@ -36,6 +37,7 @@ const (
 	curlLongPrefix = "--"
 	curlNegation   = "--no-"
 	curlShortFlag  = "-"
+	curlMaxRedirs  = "--max-redirs"
 )
 
 var curlValueFlags = map[string]string{
@@ -59,6 +61,7 @@ var curlValueFlags = map[string]string{
 	"-m": "max-time", "--max-time": "max-time",
 	"--url": "url",
 	"-T":    "upload", "--upload-file": "upload",
+	curlMaxRedirs: "max-redirs",
 }
 
 var curlSwitches = map[string]string{
@@ -66,6 +69,8 @@ var curlSwitches = map[string]string{
 	"-I": "head", "--head": "head",
 	"-g": "globoff", "--globoff": "globoff",
 	"--http1.1": "http1", "--http2": "http2", "--http2-prior-knowledge": "http2",
+	"-L": "follow", "--location": "follow", "--location-trusted": "follow", "--follow": "follow",
+	"--no-location": "unfollow", "--no-location-trusted": "unfollow", "--no-follow": "unfollow",
 	"--negotiate":       "negotiate",
 	"--digest":          "digest",
 	"--ntlm":            "ntlm",
@@ -84,7 +89,7 @@ var curlOtherValueFlags = wordSet(`
 	--happy-eyeballs-timeout-ms --haproxy-clientip --hostpubmd5 --hostpubsha256 --hsts --interface
 	--ip-tos --ipfs-gateway --keepalive-cnt --keepalive-time --key --key-type --knownhosts --krb --krb4
 	--libcurl --limit-rate --local-port --login-options --mail-auth --mail-from --mail-rcpt
-	--max-filesize --max-redirs --netrc-file --output --output-dir --parallel-max
+	--max-filesize --netrc-file --output --output-dir --parallel-max
 	--parallel-max-host --pass --pinnedpubkey --preproxy --proto --proto-default --proto-redir
 	--proxy-cacert --proxy-capath --proxy-cert --proxy-cert-type --proxy-ciphers --proxy-crlfile
 	--proxy-header --proxy-key --proxy-key-type --proxy-pass --proxy-pinnedpubkey --proxy-service-name
@@ -98,14 +103,14 @@ var curlOtherValueFlags = wordSet(`
 `)
 
 var curlOtherSwitches = wordSet(`
-	-a -q -f -0 -4 -6 -j -l -L -M -n -: -N -Z -# -p -J -O -R -S -i -s -2 -3 -1 -B -v -V -k -h
+	-a -q -f -0 -4 -6 -j -l -M -n -: -N -Z -# -p -J -O -R -S -i -s -2 -3 -1 -B -v -V -k -h
 	--append --ca-native --cert-status --compressed --compressed-ssh --create-dirs
 	--crlf --disable --disable-eprt --disable-epsv --disallow-username-in-url
 	--doh-cert-status --doh-insecure --dump-ca-embed --fail --fail-early --fail-with-body
-	--false-start --follow --form-escape --ftp-create-dirs --ftp-pasv --ftp-pret --ftp-skip-pasv-ip
+	--false-start --form-escape --ftp-create-dirs --ftp-pasv --ftp-pret --ftp-skip-pasv-ip
 	--ftp-ssl --ftp-ssl-ccc --ftp-ssl-control --haproxy-protocol --help --http0.9 --http1.0
 	--http3 --http3-only --ignore-content-length --include --insecure --ipv4 --ipv6
-	--junk-session-cookies --list-only --location --location-trusted --mail-rcpt-allowfails --manual
+	--junk-session-cookies --list-only --mail-rcpt-allowfails --manual
 	--metalink --mptcp --netrc --netrc-optional --next --alpn --npn --buffer --clobber
 	--keepalive --progress-meter --sessionid --ntlm-wb --out-null --parallel
 	--parallel-immediate --path-as-is --post301 --post302 --post303 --progress-bar --proxy-anyauth
@@ -122,7 +127,7 @@ var curlOtherSwitches = wordSet(`
 
 var curlNotImported = wordSet(`
 	-k --insecure --resolve --connect-to --cacert --capath -E --cert --cert-type --key --key-type --pass
-	--unix-socket -T --upload-file --max-redirs
+	--unix-socket -T --upload-file
 `)
 
 type curlOption struct {
@@ -136,17 +141,20 @@ type CurlRead struct {
 }
 
 type curlCommand struct {
-	request   Request
-	headers   []row
-	data      []string
-	query     []string
-	formParts []row
-	asQuery   bool
-	uploads   bool
-	globoff   bool
-	scheme    string
-	proxy     curlProxy
-	skipped   []string
+	request      Request
+	headers      []row
+	data         []string
+	query        []string
+	formParts    []row
+	asQuery      bool
+	uploads      bool
+	globoff      bool
+	follows      bool
+	redirectsSet bool
+	maxRedirs    string
+	scheme       string
+	proxy        curlProxy
+	skipped      []string
 }
 
 var curlGlobEscapes = strings.NewReplacer(`\[`, "[", `\]`, "]", `\{`, "{", `\}`, "}")
@@ -359,6 +367,8 @@ func (c *curlCommand) applyValue(kind, value string) {
 		}
 	case "upload":
 		c.uploads = true
+	case "max-redirs":
+		c.maxRedirs = value
 	case "url-query":
 		c.query = append(c.query, urlEncodeData(value))
 	case "bearer":
@@ -388,6 +398,8 @@ func (c *curlCommand) applySwitch(kind string) {
 		c.request.Options.HTTPVersion = HTTPVersion1
 	case "http2":
 		c.request.Options.HTTPVersion = HTTPVersion2
+	case "follow", "unfollow":
+		c.follows, c.redirectsSet = kind == "follow", true
 	}
 }
 
@@ -430,15 +442,33 @@ func (c *curlCommand) build() (CurlRead, error) {
 	}
 	request.Auth = c.userAuth(request.Auth)
 	request.Options.Proxy = c.proxy.setting()
+	request.Options.NoFollowRedirects = !c.followsRedirects()
 	request.Headers = encodeRows(c.headers)
 	return CurlRead{Request: request, Notices: c.notices()}, nil
 }
 
+func (c *curlCommand) refusesRedirects() bool {
+	limit, err := strconv.Atoi(strings.TrimSpace(c.maxRedirs))
+	return err == nil && limit == 0
+}
+
+func (c *curlCommand) followsRedirects() bool {
+	return c.follows && !c.refusesRedirects()
+}
+
 func (c *curlCommand) notices() []locales.Message {
-	if len(c.skipped) == 0 {
-		return nil
+	var notices []locales.Message
+	skipped := slices.Clone(c.skipped)
+	if c.followsRedirects() && c.maxRedirs != "" {
+		skipped = append(skipped, curlMaxRedirs)
 	}
-	return []locales.Message{locales.New(locales.EngineCurlNotImported, locales.Params{"options": locales.Unit(c.skipped)})}
+	if len(skipped) > 0 {
+		notices = append(notices, locales.New(locales.EngineCurlNotImported, locales.Params{"options": locales.Unit(skipped)}))
+	}
+	if !c.redirectsSet {
+		notices = append(notices, locales.New(locales.EngineCurlNoRedirects, nil))
+	}
+	return notices
 }
 
 func (c *curlCommand) userAuth(auth Auth) Auth {

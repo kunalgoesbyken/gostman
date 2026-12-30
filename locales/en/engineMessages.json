@@ -173,6 +173,7 @@
     "nested": "the curl command is inside another shell command; put it on a line of its own",
     "needsValue": "{{option}} needs a value",
     "notImported": "Not imported from the curl command: {{options}}. The request can behave differently from the command.",
+    "noRedirects": "This curl command has no -L, so redirects are not followed, as in curl. To follow them, turn on Follow redirects in the request's Settings.",
     "noUrl": "the curl command has no URL",
     "noUrlAfterOption": "the curl command has no URL. {{option}} is not a curl option Gostman knows, so {{value}} after it was not read as the URL; put the URL after --url"
   },
