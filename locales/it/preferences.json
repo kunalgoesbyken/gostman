@@ -76,7 +76,16 @@
     "fontsSuggested": "I font installati vengono suggeriti mentre digiti il nome di un font.",
     "fontsDenied": "Non è stato possibile leggere i font installati.",
     "shortcuts": "Scorciatoie da tastiera",
-    "reset": "Ripristina i valori predefiniti",
+    "reset": "Ripristina {{section}}",
+    "resetTitle": "Ripristinare {{section}}?",
+    "resetMessages": {
+      "appearance": "Interfaccia, densità, pannello della risposta, schede aperte e schede della barra laterale tornano ai valori predefiniti.",
+      "theme": "Tema, contrasto, colore d'accento, palette, colori personalizzati e colori dei metodi tornano ai valori predefiniti.",
+      "fonts": "Dimensione del testo, font, dimensione del font dell'editor, a capo automatico e tasti dell'editor tornano ai valori predefiniti.",
+      "requests": "Timeout, salvataggio, chiusura delle schede, cronologia, risposte salvate e il tuo nome nelle note tornano ai valori predefiniti. Se un limite della cronologia si abbassa, le voci più vecchie vengono eliminate al prossimo invio.",
+      "language": "La lingua torna a quella del sistema e Gostman si ricarica."
+    },
+    "resetConfirm": "Ripristina",
     "close": "Fatto",
     "statusLabel": "Preferenze",
     "commandDescription": "Tema, colori, font, dimensione del testo, editor, layout e valori predefiniti",

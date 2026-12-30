@@ -27,8 +27,8 @@
     "deleteRequest": "Supprimer la requête",
     "deleteFolder": "Supprimer le dossier",
     "deleteFolderEmpty": "Supprimer le dossier « {{name}} » ? Il est vide.",
-    "deleteFolderToTop": "Supprimer le dossier « {{name}} » ? Ses éléments ({{requests}} et {{subfolders}}) passent à la racine.",
-    "deleteFolderToParent": "Supprimer le dossier « {{name}} » ? Ses éléments ({{requests}} et {{subfolders}}) passent dans « {{parent}} ».",
+    "deleteFolderChoiceToParent": "Supprimer le dossier « {{name}} » ? Il contient {{allRequests}} et {{allSubfolders}}, tous niveaux confondus. Tout supprimer, ou supprimer seulement le dossier et déplacer ses {{requests}} et {{subfolders}} dans « {{parent}} » ? Les éléments supprimés vont dans Supprimés récemment, où ils peuvent être restaurés.",
+    "deleteFolderChoiceToTop": "Supprimer le dossier « {{name}} » ? Il contient {{allRequests}} et {{allSubfolders}}, tous niveaux confondus. Tout supprimer, ou supprimer seulement le dossier et déplacer ses {{requests}} et {{subfolders}} à la racine ? Les éléments supprimés vont dans Supprimés récemment, où ils peuvent être restaurés.",
     "requestCount_one": "{{count}} requête",
     "requestCount_other": "{{count}} requêtes",
     "requestCount_many": "{{count}} de requêtes",
@@ -40,6 +40,12 @@
     "closeTab": "Fermer l’onglet",
     "closeTabMessage": "« {{name}} » a des modifications non enregistrées. Les enregistrer avant de fermer ?",
     "dontSave": "Ne pas enregistrer",
-    "openFirstRequest": "Ouvrir la première requête"
+    "openFirstRequest": "Ouvrir la première requête",
+    "deleteManyChoice": "Supprimer {{subject}} ? Les dossiers sélectionnés contiennent aussi {{allRequests}} et {{allSubfolders}} non sélectionnés, tous niveaux confondus. Les supprimer aussi, ou les garder et remonter d’un niveau ce qui se trouve directement dedans ({{requests}} et {{subfolders}}) ? Les éléments supprimés vont dans Supprimés récemment, où ils peuvent être restaurés.",
+    "deleteKeepContents": "Supprimer, garder le contenu",
+    "deleteWithContents": "Supprimer avec le contenu",
+    "deleteSettingsNote": "Si le contenu est conservé, il n’utilise plus les réglages ni les variables du dossier.",
+    "deleteContentsNote": "Si vous supprimez le contenu : {{notes}}",
+    "deleteUsedNote": "Les flux ou moniteurs qui l’utilisent le signalent comme manquant jusqu’à sa restauration."
   }
 }

@@ -28,6 +28,8 @@
     "desktopOnlyTitle": "{{title}} nécessite l’application de bureau",
     "desktopOnlyBody": "Le navigateur ne peut pas accéder aux fichiers locaux, aux ports ni aux paramètres système : cette fonctionnalité n’existe donc que dans l’application de bureau.",
     "getDesktop": "Obtenir l’application de bureau",
+    "desktopCommandTitle": "Fonctionnalités de l’application de bureau",
+    "desktopCommandDescription": "Voir ce que seule l’application de bureau sait faire, et comment l’obtenir",
     "nothingMatches": "Aucune fonctionnalité ne correspond à « {{query}} ».",
     "results_one": "{{count}} fonctionnalité",
     "results_many": "{{count}} de fonctionnalités",
@@ -61,7 +63,8 @@
       "test": "Tester",
       "automate": "Automatiser",
       "mockCapture": "Simulation et capture",
-      "shareGit": "Partage et Git"
+      "share": "Partage",
+      "git": "Git"
     },
     "cliLine": "Dans un terminal"
   },

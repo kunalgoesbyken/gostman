@@ -27,8 +27,8 @@
     "deleteRequest": "Ștergere cerere",
     "deleteFolder": "Ștergere dosar",
     "deleteFolderEmpty": "Ștergeți dosarul „{{name}}”? Este gol.",
-    "deleteFolderToTop": "Ștergeți dosarul „{{name}}”? Conținutul său ({{requests}} și {{subfolders}}) este mutat la nivelul superior.",
-    "deleteFolderToParent": "Ștergeți dosarul „{{name}}”? Conținutul său ({{requests}} și {{subfolders}}) este mutat în „{{parent}}”.",
+    "deleteFolderChoiceToParent": "Ștergeți dosarul „{{name}}”? Conține {{allRequests}} și {{allSubfolders}}, numărate pe toate nivelurile. Puteți șterge totul sau doar dosarul, mutând ce se află direct în el ({{requests}} și {{subfolders}}) în „{{parent}}”. Elementele șterse merg în Șterse recent, de unde pot fi restaurate.",
+    "deleteFolderChoiceToTop": "Ștergeți dosarul „{{name}}”? Conține {{allRequests}} și {{allSubfolders}}, numărate pe toate nivelurile. Puteți șterge totul sau doar dosarul, mutând ce se află direct în el ({{requests}} și {{subfolders}}) la nivelul superior. Elementele șterse merg în Șterse recent, de unde pot fi restaurate.",
     "requestCount_one": "{{count}} cerere",
     "requestCount_few": "{{count}} cereri",
     "requestCount_other": "{{count}} de cereri",
@@ -40,6 +40,12 @@
     "closeTab": "Închidere filă",
     "closeTabMessage": "„{{name}}” are modificări nesalvate. Le salvați înainte de închidere?",
     "dontSave": "Fără salvare",
-    "openFirstRequest": "Deschidere prima cerere"
+    "openFirstRequest": "Deschidere prima cerere",
+    "deleteManyChoice": "Ștergeți {{subject}}? Dosarele selectate conțin, în plus, {{allRequests}} și {{allSubfolders}} neselectate, numărate pe toate nivelurile. Le puteți șterge și pe acestea sau le puteți păstra, mutând cu un nivel mai sus ce se află direct în ele ({{requests}} și {{subfolders}}). Elementele șterse merg în Șterse recent, de unde pot fi restaurate.",
+    "deleteKeepContents": "Șterge, păstrează conținutul",
+    "deleteWithContents": "Șterge cu tot cu conținut",
+    "deleteSettingsNote": "Dacă păstrați conținutul, acesta nu mai folosește setările și variabilele dosarului.",
+    "deleteContentsNote": "Dacă ștergeți conținutul: {{notes}}",
+    "deleteUsedNote": "Fluxurile sau monitoarele care îl folosesc îl arată ca lipsă până la restaurare."
   }
 }

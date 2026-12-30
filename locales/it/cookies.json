@@ -1,6 +1,10 @@
 {
   "cookies": {
     "clearAll": "Elimina tutti",
+    "clearAllTitle": "Elimina tutti i cookie",
+    "clearAllMessage_one": "Eliminare il {{count}} cookie salvato? L’operazione non può essere annullata.",
+    "clearAllMessage_many": "Eliminare i {{count}} di cookie salvati? L’operazione non può essere annullata.",
+    "clearAllMessage_other": "Eliminare tutti i {{count}} cookie salvati? L’operazione non può essere annullata.",
     "filter": "Filtra per nome o dominio",
     "emptyTitle": "Nessun cookie memorizzato",
     "emptyHint": "I cookie impostati dalle risposte vengono conservati qui e rinviati allo stesso sito nelle richieste successive.",

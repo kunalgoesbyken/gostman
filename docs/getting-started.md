@@ -182,7 +182,7 @@ The pages on [requests and responses](requests-and-responses.md) and [protocols]
 
 Gostman has a lot of features and none of them sits behind a setting. Three places list them:
 
-- **Tools** in the header groups them by job: Build, Test, Automate, Mock and capture, and Share and Git.
+- **Tools** in the header groups them by job: Build, Test, Automate, Mock and capture, Share, and Git. The web app leaves out the tools that need the desktop app, and a group with nothing left, such as Mock and capture.
 - **Commands** (`Ctrl+K`, or `Cmd+K` on macOS) searches every action by name.
 - **Explore features** is a searchable catalogue of everything Gostman can do. **Try it** opens a feature with sample data and **Learn more** opens its page in these docs.
 

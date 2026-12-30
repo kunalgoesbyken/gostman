@@ -28,6 +28,8 @@
     "desktopOnlyTitle": "{{title}} braucht die Desktop-App",
     "desktopOnlyBody": "Der Browser kann nicht auf lokale Dateien, Ports oder Systemeinstellungen zugreifen, daher gibt es dies nur in der Desktop-App.",
     "getDesktop": "Desktop-App herunterladen",
+    "desktopCommandTitle": "Funktionen der Desktop-App",
+    "desktopCommandDescription": "Ansehen, was nur die Desktop-App kann, und wie Sie sie bekommen",
     "nothingMatches": "Keine Funktion passt zu „{{query}}“.",
     "results_one": "{{count}} Funktion",
     "results_other": "{{count}} Funktionen",
@@ -59,7 +61,8 @@
       "test": "Testen",
       "automate": "Automatisieren",
       "mockCapture": "Mock und Mitschnitt",
-      "shareGit": "Teilen und Git"
+      "share": "Teilen",
+      "git": "Git"
     },
     "cliLine": "In einem Terminal"
   },

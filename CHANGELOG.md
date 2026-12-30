@@ -20,6 +20,9 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - The terminal app accepts --oauth-token-env, --oauth-refresh-token-env, --keep-responses, --data, --iterations, --row, --row-label, --bail, --retry, --delay, --tags and --exclude-tags, with the same meaning as for gostman run.
 - New (n), rename (r) and delete (x) for requests in the terminal app, so an empty workspace can be filled from the terminal.
 - The terminal app marks a response that came from another environment than the current one.
+- Deleting a folder that holds anything now asks which you want: delete the folder with everything inside it, or delete only the folder and move its contents up. The question says how many requests and subfolders each choice affects.
+- The same choice appears when you delete several selected items that include folders, and when you press Delete on a folder.
+- In the web app, searching the command palette for a desktop-only feature such as the mock server now shows one "Desktop app features" result that opens the Explore gallery with your search filled in.
 
 ### Fixed
 
@@ -251,6 +254,11 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - Lists such as the protocol and method list open on the first click when a long address is in the address bar. Before, the first click could do nothing.
 - `gostman init --ci` puts the workspace folder in quotes in the pipeline file it writes, so a folder name with a space works. (#178)
 - A HAR file saved from capture lists the cookies of each call by name, with their values hidden. (#192)
+- Undo and Recently deleted bring back a folder you deleted with its contents as the whole tree: every subfolder, request, folder setting, environment, spec link and chosen environment, in the same order.
+- Deleting a folder no longer leaves its environments, spec link or environment choice behind.
+- Giving a collection its first environment of its own no longer changes which environment that collection's requests use.
+- If deleting a folder fails halfway, the requests are written back instead of being left half deleted.
+- The web app no longer shows a No timeout option that the hosted relay ignores.
 
 ### Changed
 
@@ -266,6 +274,11 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - The format list in the Import tab says Gostman backup, as the Export tab does, and the docs name the header button Import / Export.
 - The import summary names every kind of settings it finds, including proxy, conditions, script timeout and gRPC settings.
 - A curl command you paste or import now follows redirects only when it has -L, --location, --location-trusted or --follow, as curl does. Without one of them you see the 3xx answer, and a short note says where to turn Follow redirects on. --no-location and --max-redirs 0 keep redirects off.
+- A new or duplicated environment is selected for editing but no longer becomes the one in use. Choose Use this environment to switch. The first environment, when nothing was in use before, is used at once.
+- Restoring an environment from Recently deleted puts it back in use only if it was in use when you deleted it.
+- The reset button in Preferences now resets only the section you have open, and its label and question name that section. Sections with nothing to reset have no button.
+- The web app no longer lists things that only work in the desktop app in the Tools menu, the command palette, the protocol list, the Environments window, the status bar and the auth type list. The Explore gallery still shows them with a Desktop app label.
+- Git has its own heading in the Tools menu.
 
 ## [1.36.0] - 2026-12-26
 

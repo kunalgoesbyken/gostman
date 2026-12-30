@@ -3,6 +3,7 @@ import { formatList } from '../i18n/format'
 import { FEATURES_TEXT, FEATURE_WORDS_TEXT } from './featuresText'
 import { docsUrl } from '../siteLinks'
 import { isNewerVersion } from './versions'
+import { isMissingHere } from '../shell/platform'
 
 const SEARCH_TITLE_START = 30
 const SEARCH_TITLE = 20
@@ -33,18 +34,15 @@ export const featureBlurb = (feature) => wordsOf(feature).blurb
 
 export const groupTitle = (group) => FEATURES_TEXT.groups[group]
 
-export const featureKeywords = (feature) => `${wordsOf(feature).synonyms} ${groupTitle(feature.group)} ${featureTitle(feature)}`
+export const featureNames = (feature) => `${featureTitle(feature)} ${wordsOf(feature).synonyms}`
+
+export const featureKeywords = (feature) => `${featureNames(feature)} ${groupTitle(feature.group)}`
 
 export const featureDocsUrl = (feature) => docsUrl(feature.docs ?? '')
 
-const isDesktopOnly = (feature) => Boolean(feature.platforms) && !feature.platforms.includes('web')
+export const platformTag = (feature) => (feature.action ? '' : FEATURES_TEXT.platformCli)
 
-export const isMissingHere = (feature, isDesktop) => isDesktopOnly(feature) && feature.platforms.includes('desktop') && !isDesktop
-
-export function platformTag(feature, isDesktop) {
-  if (isMissingHere(feature, isDesktop)) return FEATURES_TEXT.platformDesktop
-  return feature.action ? '' : FEATURES_TEXT.platformCli
-}
+export const missingFeatures = () => shownFeatures().filter((feature) => isMissingHere(feature.platforms))
 
 export const isNewFeature = (feature, seenVersion) => Boolean(feature.since) && seenVersion !== '' && isNewerVersion(feature.since, seenVersion)
 

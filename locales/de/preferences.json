@@ -76,7 +76,16 @@
     "fontsSuggested": "Installierte Schriften werden beim Eingeben eines Schriftnamens vorgeschlagen.",
     "fontsDenied": "Die installierten Schriften konnten nicht gelesen werden.",
     "shortcuts": "Tastenkürzel",
-    "reset": "Auf Standard zurücksetzen",
+    "reset": "{{section}} zurücksetzen",
+    "resetTitle": "{{section}} zurücksetzen?",
+    "resetMessages": {
+      "appearance": "Oberfläche, Dichte, Antwortbereich, geöffnete Tabs und Tabs der Seitenleiste werden auf ihre Standardwerte zurückgesetzt.",
+      "theme": "Design, Kontrast, Akzentfarbe, Palette sowie eigene Farben und Methodenfarben werden auf ihre Standardwerte zurückgesetzt.",
+      "fonts": "Textgröße, Schriften, Schriftgröße im Editor, Zeilenumbruch und Editor-Tasten werden auf ihre Standardwerte zurückgesetzt.",
+      "requests": "Zeitlimit, Speichern, Schließen von Tabs, Verlauf, gespeicherte Antworten und Ihr Name bei Notizen werden auf ihre Standardwerte zurückgesetzt. Sinkt ein Limit des Verlaufs, werden beim nächsten Senden die ältesten Einträge entfernt.",
+      "language": "Die Sprache wird wieder die des Systems, und Gostman lädt neu."
+    },
+    "resetConfirm": "Zurücksetzen",
     "close": "Fertig",
     "statusLabel": "Einstellungen",
     "commandDescription": "Design, Farben, Schriften, Textgröße, Editor, Layout und Standardwerte",

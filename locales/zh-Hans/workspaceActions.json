@@ -27,8 +27,8 @@
     "deleteRequest": "删除请求",
     "deleteFolder": "删除文件夹",
     "deleteFolderEmpty": "要删除文件夹“{{name}}”吗？它是空的。",
-    "deleteFolderToTop": "要删除文件夹“{{name}}”吗？其中的{{requests}}和{{subfolders}}会移到顶层。",
-    "deleteFolderToParent": "要删除文件夹“{{name}}”吗？其中的{{requests}}和{{subfolders}}会移到“{{parent}}”。",
+    "deleteFolderChoiceToParent": "要删除文件夹“{{name}}”吗？其中共有{{allRequests}}和{{allSubfolders}}（含所有层级）。可以全部删除，也可以只删除该文件夹，并把其中直接包含的{{requests}}和{{subfolders}}移到“{{parent}}”。删除的项目会进入“最近删除”，可在那里恢复。",
+    "deleteFolderChoiceToTop": "要删除文件夹“{{name}}”吗？其中共有{{allRequests}}和{{allSubfolders}}（含所有层级）。可以全部删除，也可以只删除该文件夹，并把其中直接包含的{{requests}}和{{subfolders}}移到最上层。删除的项目会进入“最近删除”，可在那里恢复。",
     "requestCount_other": "{{count}} 个请求",
     "subfolderCount_other": "{{count}} 个子文件夹",
     "clearHistory": "清除历史记录",
@@ -36,6 +36,12 @@
     "closeTab": "关闭标签页",
     "closeTabMessage": "“{{name}}”有未保存的更改。关闭前要保存吗？",
     "dontSave": "不保存",
-    "openFirstRequest": "打开第一个请求"
+    "openFirstRequest": "打开第一个请求",
+    "deleteManyChoice": "要删除{{subject}}吗？所选文件夹里还有未选中的{{allRequests}}和{{allSubfolders}}（含所有层级）。可以一并删除，也可以保留它们，并把直接包含的{{requests}}和{{subfolders}}上移一层。删除的项目会进入“最近删除”，可在那里恢复。",
+    "deleteKeepContents": "删除并保留内容",
+    "deleteWithContents": "连同内容一起删除",
+    "deleteSettingsNote": "保留内容后，内容将不再使用该文件夹的设置和变量。",
+    "deleteContentsNote": "如果删除内容：{{notes}}",
+    "deleteUsedNote": "使用它的流程或监控会显示它缺失，直到恢复为止。"
   }
 }

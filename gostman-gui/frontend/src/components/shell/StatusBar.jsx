@@ -8,6 +8,8 @@ import { FEATURES_TEXT } from "../../lib/features/featuresText"
 import { releasesBetween } from "../../lib/features/releaseNotes"
 import { useIsBasicInterface } from "../../lib/appearance/preferences"
 import { PREFERENCES_TEXT } from "../../lib/appearance/preferencesText"
+import { featureById } from "../../lib/features/featureIndex"
+import { isMissingHere } from "../../lib/shell/platform"
 import { STATUS_BAR_TEXT as TEXT } from "../../lib/shell/statusBarText"
 import { useAppStore } from "../../store/appStore"
 import { DataNotices } from "../data/DataNotices"
@@ -16,6 +18,8 @@ import { STATUS_ITEM_CLASS, StatusItem } from "./StatusItem"
 import { LiveTray } from "./LiveTray"
 import { SaveStatus } from "./SaveStatus"
 import { ToolTray } from "../tools/ToolTray"
+
+const hasNetworkSettings = () => !isMissingHere(featureById("network").platforms)
 
 const gitLabel = (git) => (git.detached ? TEXT.detached : git.branch) + (git.changes.length > 0 ? ` (${git.changes.length})` : "")
 
@@ -32,7 +36,7 @@ export const StatusBar = memo(function StatusBar({ showsResizeGrip, tools, updat
   return (
     <footer className="flex h-6 max-sm:h-10 shrink-0 items-center justify-between overflow-hidden border-t border-border bg-background px-1 text-2xs text-muted-foreground">
       <div className="flex h-full items-center">
-        {!isBasic && <StatusItem icon={Wifi} label={TEXT.network} onClick={openSettings} />}
+        {!isBasic && hasNetworkSettings() && <StatusItem icon={Wifi} label={TEXT.network} onClick={openSettings} />}
         {!isBasic && git.hasFolder && <StatusItem icon={GitBranch} label={git.isRepo ? gitLabel(git) : TEXT.git} onClick={openGit} />}
         <ToolTray actions={tools} />
         <LiveTray actions={tools} />

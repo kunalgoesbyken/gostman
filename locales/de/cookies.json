@@ -1,6 +1,9 @@
 {
   "cookies": {
     "clearAll": "Alle löschen",
+    "clearAllTitle": "Alle Cookies löschen",
+    "clearAllMessage_one": "Das {{count}} gespeicherte Cookie löschen? Das lässt sich nicht rückgängig machen.",
+    "clearAllMessage_other": "Alle {{count}} gespeicherten Cookies löschen? Das lässt sich nicht rückgängig machen.",
     "filter": "Nach Name oder Domain filtern",
     "emptyTitle": "Keine Cookies gespeichert",
     "emptyHint": "Von Antworten gesetzte Cookies werden hier gehalten und bei späteren Anfragen an dieselbe Website zurückgesendet.",

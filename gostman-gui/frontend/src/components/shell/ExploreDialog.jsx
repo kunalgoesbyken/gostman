@@ -9,11 +9,11 @@ import { LearnMore } from "../features/LearnMore"
 import { SearchField } from "../sidebar/SearchField"
 import { GHOST_AT_EDGE } from "../ui/panel"
 import { useFeatureAccess } from "../../lib/features/featureAccess"
-import { featureBlurb, featureById, featureTitle, featureToolLabel, groupTitle, isMissingHere, isNewFeature, platformLabel, searchFeatures, shownFeatures } from "../../lib/features/featureIndex"
+import { featureBlurb, featureById, featureTitle, featureToolLabel, groupTitle, isNewFeature, platformLabel, searchFeatures, shownFeatures } from "../../lib/features/featureIndex"
 import { featureIcon } from "../../lib/features/featureIcons"
 import { FEATURES_TEXT as TEXT } from "../../lib/features/featuresText"
 import { GROUPS } from "../../lib/features/featureCatalog"
-import { isDesktopApp } from "../../lib/shell/platform"
+import { isMissingHere } from "../../lib/shell/platform"
 import { cn } from "../../lib/utils"
 import { useAppStore } from "../../store/appStore"
 import { HIGHLIGHT } from "../ui/interactive"
@@ -124,6 +124,6 @@ function ExploreList({ onClose }) {
 export function ExploreDialog({ onClose }) {
   const focusId = useAppStore((s) => s.exploreFocus)
   const focused = featureById(focusId)
-  if (focused && isMissingHere(focused, isDesktopApp())) return <DesktopOnlyWindow feature={focused} onClose={onClose} />
+  if (focused && isMissingHere(focused.platforms)) return <DesktopOnlyWindow feature={focused} onClose={onClose} />
   return <ExploreList onClose={onClose} />
 }

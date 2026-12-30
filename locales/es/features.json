@@ -28,6 +28,8 @@
     "desktopOnlyTitle": "{{title}} necesita la app de escritorio",
     "desktopOnlyBody": "El navegador no puede acceder a archivos locales, puertos ni ajustes del sistema, así que esto solo está en la app de escritorio.",
     "getDesktop": "Obtener la app de escritorio",
+    "desktopCommandTitle": "Funciones de la app de escritorio",
+    "desktopCommandDescription": "Mira lo que solo puede hacer la app de escritorio y cómo conseguirla",
     "nothingMatches": "Ninguna función coincide con «{{query}}».",
     "results_one": "{{count}} función",
     "results_many": "{{count}} de funciones",
@@ -61,7 +63,8 @@
       "test": "Probar",
       "automate": "Automatizar",
       "mockCapture": "Simulación y captura",
-      "shareGit": "Compartir y Git"
+      "share": "Compartir",
+      "git": "Git"
     },
     "cliLine": "En un terminal"
   },

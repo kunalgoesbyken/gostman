@@ -70,7 +70,6 @@
     "folderCount_one": "{{count}} folder",
     "folderCount_other": "{{count}} folders",
     "deleteManyMessage": "Delete {{subject}}? They move to Recently deleted, where you can restore them.",
-    "deleteManyMessageFolders": "Delete {{subject}}? Anything inside a deleted folder that you did not select moves up one level. Deleted items move to Recently deleted, where you can restore them.",
     "deleteManyFailed": "Could not delete the selected items",
     "moreTags": "+{{count}}",
     "more": "More"

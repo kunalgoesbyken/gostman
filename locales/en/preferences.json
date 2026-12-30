@@ -94,7 +94,7 @@
     "fontsSuggested": "Installed fonts are suggested as you type a font name.",
     "fontsDenied": "The installed fonts could not be read.",
     "shortcuts": "Keyboard shortcuts",
-    "reset": "Reset to defaults",
+    "reset": "Reset {{section}}",
     "groups": {
       "sending": "Sending",
       "saving": "Saving",
@@ -102,9 +102,15 @@
       "notes": "Notes"
     },
     "historyGroupHint": "How much of what you send Gostman remembers. When a limit is reached, the oldest entries go first.",
-    "resetTitle": "Reset all preferences?",
-    "resetMessage": "Everything in Preferences goes back to its default: interface mode, density and layout, theme and colours, fonts and text size, editor, request timeout, history and its view, saved responses, closing tabs, auto-save, inherited variables, language, your name on notes, the sidebar tabs and your place in the tour. Your keyboard shortcuts and label colours are kept.",
-    "resetConfirm": "Reset preferences",
+    "resetTitle": "Reset {{section}}?",
+    "resetMessages": {
+      "appearance": "Interface mode, density, response panel, open tabs and sidebar tabs go back to their defaults.",
+      "theme": "Theme, contrast, accent colour, palette, custom colours and method colours go back to their defaults.",
+      "fonts": "Text size, fonts, editor font size, line wrapping and editor keys go back to their defaults.",
+      "requests": "Timeout, saving, closing tabs, history, saved responses and your name on notes go back to their defaults. If a history limit gets lower, the oldest entries go at the next send.",
+      "language": "The language goes back to the same as the system, and Gostman reloads."
+    },
+    "resetConfirm": "Reset",
     "close": "Done",
     "statusLabel": "Preferences",
     "commandDescription": "Theme, colours, fonts, text size, editor, layout and defaults",

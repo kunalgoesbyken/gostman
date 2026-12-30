@@ -5,13 +5,13 @@ import { useUsesHostedRelay } from "../../lib/storage/relay"
 
 export function NoTimeoutToggle({ checked, onChange }) {
   const isHosted = useUsesHostedRelay()
+  if (isHosted && !checked) return null
 
   return (
     <CheckboxWithHint
       label={TEXT.noTimeout}
       hint={isHosted ? TEXT.noTimeoutHosted(HOSTED_RELAY_TIMEOUT_SECONDS) : TEXT.noTimeoutHint}
       checked={checked}
-      disabled={isHosted && !checked}
       onChange={onChange}
     />
   )

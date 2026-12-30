@@ -3,11 +3,11 @@ import { isAiEnabledNow } from '../ai/session'
 import { openLink } from '../about'
 import { CLI_DOWNLOADS_URL } from '../storage/cliInstall'
 import { selectPreferencesSection } from '../appearance/preferencesSection'
-import { featureById, isMissingHere } from './featureIndex'
+import { featureById } from './featureIndex'
 import { FEATURES_TEXT } from './featuresText'
 import { openGit, useGitStore } from '../git/gitSession'
 import { focusAddressSoon } from '../shell/panes'
-import { isDesktopApp } from '../shell/platform'
+import { isMissingHere } from '../shell/platform'
 import { AUTH_PANEL, EXTRACT_PANEL, NOTES_PANEL, SETTINGS_PANEL, TESTS_PANEL, VARS_PANEL } from '../request/requestSections'
 import { SAMPLE_FOLDER_ID, protocolRequest, sampleBinaryRequest, sampleCollection, sampleFlow, sampleScanRequest } from './samples'
 import { VIEW_FLOWS, VIEW_HISTORY, VIEW_TABS } from '../tree/sidebarViews'
@@ -151,7 +151,7 @@ export function createFeatureActions({ backend, commands, monitors, mock, captur
   function canTry(id, preferSample = false) {
     const feature = featureById(id)
     const handler = handlerOf(feature, preferSample)
-    if (!handler || isMissingHere(feature, isDesktopApp())) return false
+    if (!handler || isMissingHere(feature.platforms)) return false
     return handler.isAvailable ? handler.isAvailable() : true
   }
 

@@ -28,7 +28,7 @@ A variable can read its value from a secret manager or a password manager instea
 
 The collection stores only the reference: the connection name, the path, an optional JSON field and an optional version. The connection itself, with its address and sign-in details, is kept on this computer with credentials in the system keychain, and is never part of a collection. A collection you clone cannot point your credentials at its own server.
 
-Secret managers work in the desktop app and in the command line. In the web version the Secret managers dialog shows `Available in the desktop app and the CLI`, because the web version never sends credentials to its relay. Variables that use a reference only resolve in the desktop app and the command line. For the command line, see the secret managers entry in [Command line](cli.md) and [Secrets](ci.md#secrets) in the CI page.
+Secret managers work in the desktop app and in the command line. The web version has no Secret managers button, because it never sends credentials to its relay. Variables that use a reference only resolve in the desktop app and the command line. For the command line, see the secret managers entry in [Command line](cli.md) and [Secrets](ci.md#secrets) in the CI page.
 
 ### Add a connection
 

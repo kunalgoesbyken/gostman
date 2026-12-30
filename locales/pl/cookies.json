@@ -1,6 +1,11 @@
 {
   "cookies": {
     "clearAll": "Wyczyść wszystko",
+    "clearAllTitle": "Wyczyść wszystkie pliki cookie",
+    "clearAllMessage_one": "Usunąć {{count}} zapisany plik cookie? Tej operacji nie można cofnąć.",
+    "clearAllMessage_few": "Usunąć wszystkie {{count}} zapisane pliki cookie? Tej operacji nie można cofnąć.",
+    "clearAllMessage_many": "Usunąć wszystkie {{count}} zapisanych plików cookie? Tej operacji nie można cofnąć.",
+    "clearAllMessage_other": "Usunąć wszystkie {{count}} zapisanego pliku cookie? Tej operacji nie można cofnąć.",
     "filter": "Filtruj według nazwy lub domeny",
     "emptyTitle": "Brak zapisanych cookies",
     "emptyHint": "Cookies ustawiane przez odpowiedzi są tu przechowywane i odsyłane do tej samej witryny w kolejnych żądaniach.",

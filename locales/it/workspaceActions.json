@@ -27,8 +27,8 @@
     "deleteRequest": "Elimina richiesta",
     "deleteFolder": "Elimina cartella",
     "deleteFolderEmpty": "Eliminare la cartella \"{{name}}\"? È vuota.",
-    "deleteFolderToTop": "Eliminare la cartella \"{{name}}\"? Le sue {{requests}} e {{subfolders}} passano al livello principale.",
-    "deleteFolderToParent": "Eliminare la cartella \"{{name}}\"? Le sue {{requests}} e {{subfolders}} passano a \"{{parent}}\".",
+    "deleteFolderChoiceToParent": "Eliminare la cartella \"{{name}}\"? Contiene {{allRequests}} e {{allSubfolders}}, contando tutti i livelli. Si può eliminare tutto, oppure eliminare solo la cartella e spostare le sue {{requests}} e {{subfolders}} in \"{{parent}}\". Gli elementi eliminati vanno in Eliminati di recente, dove si possono ripristinare.",
+    "deleteFolderChoiceToTop": "Eliminare la cartella \"{{name}}\"? Contiene {{allRequests}} e {{allSubfolders}}, contando tutti i livelli. Si può eliminare tutto, oppure eliminare solo la cartella e spostare le sue {{requests}} e {{subfolders}} al livello principale. Gli elementi eliminati vanno in Eliminati di recente, dove si possono ripristinare.",
     "requestCount_one": "{{count}} richiesta",
     "requestCount_many": "{{count}} di richieste",
     "requestCount_other": "{{count}} richieste",
@@ -40,6 +40,12 @@
     "closeTab": "Chiudi scheda",
     "closeTabMessage": "\"{{name}}\" ha modifiche non salvate. Salvarle prima di chiudere?",
     "dontSave": "Non salvare",
-    "openFirstRequest": "Apri la prima richiesta"
+    "openFirstRequest": "Apri la prima richiesta",
+    "deleteManyChoice": "Eliminare {{subject}}? Le cartelle selezionate contengono anche {{allRequests}} e {{allSubfolders}} non selezionati, contando tutti i livelli. Si possono eliminare anche questi, oppure tenerli e spostare di un livello in su ciò che sta direttamente al loro interno ({{requests}} e {{subfolders}}). Gli elementi eliminati vanno in Eliminati di recente, dove si possono ripristinare.",
+    "deleteKeepContents": "Elimina, mantieni il contenuto",
+    "deleteWithContents": "Elimina con il contenuto",
+    "deleteSettingsNote": "Se il contenuto viene mantenuto, non usa più le impostazioni e le variabili della cartella.",
+    "deleteContentsNote": "Se elimini il contenuto: {{notes}}",
+    "deleteUsedNote": "I flussi o i monitor che lo usano lo segnalano come mancante finché non viene ripristinato."
   }
 }

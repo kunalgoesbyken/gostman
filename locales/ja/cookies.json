@@ -1,6 +1,8 @@
 {
   "cookies": {
     "clearAll": "すべてクリア",
+    "clearAllTitle": "すべてのCookieをクリア",
+    "clearAllMessage_other": "保存されている{{count}}件のCookieをすべて削除しますか？この操作は元に戻せません。",
     "filter": "名前またはドメインで絞り込み",
     "emptyTitle": "保存されているCookieはありません",
     "emptyHint": "レスポンスで設定されたCookieはここに保持され、以降のリクエストで同じサイトに送り返されます。",

@@ -76,7 +76,16 @@
     "fontsSuggested": "Se sugieren las fuentes instaladas mientras escribes el nombre de una fuente.",
     "fontsDenied": "No se pudieron leer las fuentes instaladas.",
     "shortcuts": "Atajos de teclado",
-    "reset": "Restablecer valores predeterminados",
+    "reset": "Restablecer {{section}}",
+    "resetTitle": "¿Restablecer {{section}}?",
+    "resetMessages": {
+      "appearance": "La interfaz, la densidad, el panel de respuesta, las pestañas abiertas y las pestañas de la barra lateral vuelven a sus valores predeterminados.",
+      "theme": "El tema, el contraste, el color de acento, la paleta, los colores personalizados y los colores de los métodos vuelven a sus valores predeterminados.",
+      "fonts": "El tamaño del texto, las fuentes, el tamaño de fuente del editor, el ajuste de líneas y las teclas del editor vuelven a sus valores predeterminados.",
+      "requests": "El tiempo de espera, el guardado, el cierre de pestañas, el historial, las respuestas guardadas y tu nombre en las notas vuelven a sus valores predeterminados. Si baja un límite del historial, las entradas más antiguas se eliminan en el próximo envío.",
+      "language": "El idioma vuelve a ser el del sistema y Gostman se recarga."
+    },
+    "resetConfirm": "Restablecer",
     "close": "Listo",
     "statusLabel": "Preferencias",
     "commandDescription": "Tema, colores, fuentes, tamaño del texto, editor, diseño y valores predeterminados",

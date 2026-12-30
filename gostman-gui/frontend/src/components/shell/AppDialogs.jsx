@@ -116,6 +116,7 @@ export function AppDialogs({ onCommand, git, secrets, processEnv, listFonts, win
           confirmDialog.onCancel?.()
         }}
         alternativeText={confirmDialog.alternative?.text}
+        alternativeVariant={confirmDialog.alternative?.variant}
         onAlternative={() => {
           closeConfirm()
           confirmDialog.alternative.run()

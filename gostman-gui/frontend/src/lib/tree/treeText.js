@@ -4,10 +4,11 @@ import { formatList } from '../i18n/format'
 
 const text = messages('tree', english, (t) => ({
   tree: {
-    deleteManyMessage: (requests, folders) => {
+    deleteSubject: (requests, folders) => {
       const counted = [requests > 0 && t('tree.requestCount', { count: requests }), folders > 0 && t('tree.folderCount', { count: folders })]
-      return t(folders > 0 ? 'tree.deleteManyMessageFolders' : 'tree.deleteManyMessage', { subject: formatList(counted.filter(Boolean)) })
+      return formatList(counted.filter(Boolean))
     },
+    deleteManyMessage: (subject) => t('tree.deleteManyMessage', { subject }),
   },
 }))
 

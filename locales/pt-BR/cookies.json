@@ -1,6 +1,10 @@
 {
   "cookies": {
     "clearAll": "Limpar tudo",
+    "clearAllTitle": "Limpar todos os cookies",
+    "clearAllMessage_one": "Excluir o {{count}} cookie salvo? Isso não pode ser desfeito.",
+    "clearAllMessage_many": "Excluir os {{count}} de cookies salvos? Isso não pode ser desfeito.",
+    "clearAllMessage_other": "Excluir todos os {{count}} cookies salvos? Isso não pode ser desfeito.",
     "filter": "Filtrar por nome ou domínio",
     "emptyTitle": "Nenhum cookie armazenado",
     "emptyHint": "Os cookies definidos pelas respostas ficam aqui e são devolvidos ao mesmo site nas requisições seguintes.",
