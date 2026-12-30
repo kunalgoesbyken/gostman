@@ -60,17 +60,6 @@ function regexVFlagToU(code, id) {
   return edits.sort((first, second) => second.start - first.start).reduce((text, edit) => text.slice(0, edit.start) + edit.text + text.slice(edit.end), code)
 }
 
-export const regexVFlag = () => ({
-  name: 'regex-v-flag',
-  enforce: 'pre',
-  transform(code, id) {
-    const path = id.split('?', 1)[0]
-    if (!SOURCE_FILE.test(path)) return null
-    const rewritten = regexVFlagToU(code, path)
-    return rewritten === null ? null : { code: rewritten, map: null }
-  },
-})
-
 export const regexVFlagEsbuild = {
   name: 'regex-v-flag',
   setup(build) {
@@ -80,3 +69,15 @@ export const regexVFlagEsbuild = {
     })
   },
 }
+
+export const regexVFlag = () => ({
+  name: 'regex-v-flag',
+  enforce: 'pre',
+  config: () => ({ optimizeDeps: { esbuildOptions: { plugins: [regexVFlagEsbuild] } } }),
+  transform(code, id) {
+    const path = id.split('?', 1)[0]
+    if (!SOURCE_FILE.test(path)) return null
+    const rewritten = regexVFlagToU(code, path)
+    return rewritten === null ? null : { code: rewritten, map: null }
+  },
+})
