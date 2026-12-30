@@ -1,4 +1,6 @@
-const CELL_LIMIT = 4_000_000
+import { diffArrays } from 'diff'
+
+const MAX_EDIT_LENGTH = 2000
 
 const splitLines = (text) => {
   if (!text) return []
@@ -15,49 +17,25 @@ function commonEdges(a, b) {
   return { start, end }
 }
 
-function lcsTable(a, b) {
-  const width = b.length + 1
-  const table = new Uint32Array((a.length + 1) * width)
-  for (let i = a.length - 1; i >= 0; i -= 1) {
-    for (let j = b.length - 1; j >= 0; j -= 1) {
-      table[i * width + j] = a[i] === b[j] ? table[(i + 1) * width + j + 1] + 1 : Math.max(table[(i + 1) * width + j], table[i * width + j + 1])
-    }
-  }
-  return table
+const tag = (marker, lines) => lines.map((text) => ({ marker, text }))
+
+function replaceMiddle(a, b) {
+  const { start, end } = commonEdges(a, b)
+  return [...tag(' ', a.slice(0, start)), ...tag('-', a.slice(start, a.length - end)), ...tag('+', b.slice(start, b.length - end)), ...tag(' ', a.slice(a.length - end))]
 }
 
-function walk(a, b) {
-  if (a.length * b.length > CELL_LIMIT) return [...a.map((text) => ({ marker: '-', text })), ...b.map((text) => ({ marker: '+', text }))]
-  const width = b.length + 1
-  const table = lcsTable(a, b)
-  const out = []
-  let i = 0
-  let j = 0
-  while (i < a.length && j < b.length) {
-    if (a[i] === b[j]) {
-      out.push({ marker: ' ', text: a[i] })
-      i += 1
-      j += 1
-    } else if (table[(i + 1) * width + j] >= table[i * width + j + 1]) {
-      out.push({ marker: '-', text: a[i] })
-      i += 1
-    } else {
-      out.push({ marker: '+', text: b[j] })
-      j += 1
-    }
-  }
-  for (; i < a.length; i += 1) out.push({ marker: '-', text: a[i] })
-  for (; j < b.length; j += 1) out.push({ marker: '+', text: b[j] })
-  return out
+function unmatchedCount(a, b) {
+  const inA = new Set(a)
+  const inB = new Set(b)
+  return a.filter((line) => !inB.has(line)).length + b.filter((line) => !inA.has(line)).length
 }
 
 export function diffLines(before, after) {
   const a = splitLines(before)
   const b = splitLines(after)
-  const { start, end } = commonEdges(a, b)
-  const head = a.slice(0, start).map((text) => ({ marker: ' ', text }))
-  const tail = a.slice(a.length - end).map((text) => ({ marker: ' ', text }))
-  return [...head, ...walk(a.slice(start, a.length - end), b.slice(start, b.length - end)), ...(end > 0 ? tail : [])]
+  const parts = diffArrays(a, b, { oneChangePerToken: true, maxEditLength: MAX_EDIT_LENGTH + unmatchedCount(a, b) })
+  if (!parts) return replaceMiddle(a, b)
+  return parts.map((part) => ({ marker: part.added ? '+' : part.removed ? '-' : ' ', text: part.value[0] }))
 }
 
 export function withContext(lines, context) {

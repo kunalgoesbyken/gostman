@@ -267,6 +267,7 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - Collection variables marked secret are now left out of Bruno, OpenAPI, HAR, curl, `.http` and Hurl exports when Include credentials is off.
 - Export no longer shows or copies the previous result while a new one is being built. A Postman export without credentials now shows an error if they could not be removed, instead of exporting.
 - Compare specs now loads a spec file again when you choose the same file twice.
+- Comparing two large texts, such as a 5,000-line response or Git file, now marks only the lines that really changed instead of nearly every line.
 
 ### Changed
 
