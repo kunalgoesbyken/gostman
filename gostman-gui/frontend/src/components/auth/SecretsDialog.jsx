@@ -3,7 +3,7 @@ import { KeyRound, Pencil, Plus, Trash2 } from "lucide-react"
 import { BrandIcon } from "../ui/brandIcon"
 import { Button, IconButton } from "../ui/button"
 import { ColorPicker } from "../ui/colorPicker"
-import { Dialog, DialogBody, DialogFooter, DialogHeader, DialogTitle } from "../ui/dialog"
+import { Dialog, DialogBody, DialogFooter, DialogHeader } from "../ui/dialog"
 import { toolWindow } from "../../lib/shell/dialogWindows"
 import { EmptyState } from "../ui/emptyState"
 import { FIELD_COLUMNS, Field } from "../ui/field"
@@ -333,8 +333,7 @@ function ConnectionManager({ secrets, onClose }) {
 export function SecretsDialog({ secrets, onClose }) {
   return (
     <Dialog label={TEXT.title} size={secrets ? "lg" : "sm"} floating={secrets ? SECRETS_WINDOW : undefined} onClose={onClose}>
-      <DialogHeader onClose={onClose}>
-        <DialogTitle>{TEXT.title}</DialogTitle>
+      <DialogHeader title={TEXT.title} onClose={onClose}>
         {secrets && <InfoTip text={TEXT.intro} />}
       </DialogHeader>
       {secrets ? <ConnectionManager secrets={secrets} onClose={onClose} /> : <DesktopOnly title={TEXT.desktopOnlyTitle} description={TEXT.desktopOnly} />}

@@ -1,7 +1,7 @@
 import { Check, Copy, Globe, Heart, Newspaper } from "lucide-react"
 import { BrandIcon } from "../ui/brandIcon"
 import { Button } from "../ui/button"
-import { Dialog, DialogBody, DialogFooter, DialogHeader, DialogTitle } from "../ui/dialog"
+import { Dialog, DialogBody, DialogFooter, DialogHeader } from "../ui/dialog"
 import { useClipboardCopy } from "../../hooks/useClipboardCopy"
 import { ABOUT_LINKS, buildDiagnostics, openExternal } from "../../lib/about"
 import { codeHostOf } from "../../lib/codegen/codeHost"
@@ -24,9 +24,7 @@ export function AboutDialog({ onClose }) {
 
   return (
     <Dialog label={TEXT.title} onClose={onClose}>
-      <DialogHeader onClose={onClose}>
-        <DialogTitle>{TEXT.title}</DialogTitle>
-      </DialogHeader>
+      <DialogHeader title={TEXT.title} onClose={onClose} />
       <DialogBody className="flex flex-col gap-4">
         <div className="flex items-center gap-3">
           <Logo className="h-14 w-14" />

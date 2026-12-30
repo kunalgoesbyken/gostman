@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { Button } from "../ui/button"
-import { Dialog, DialogBody, DialogFooter, DialogHeader, DialogTitle } from "../ui/dialog"
+import { Dialog, DialogBody, DialogFooter, DialogHeader } from "../ui/dialog"
 import { Input } from "../ui/input"
 import { VariableValueField } from "./VariableValueField"
 import { ENVIRONMENT_TEXT as TEXT } from "../../lib/variables/environmentText"
@@ -51,9 +51,7 @@ function OpenVariablePrompt({ names, defaults, details, isForRun, problemsOf, on
 
   return (
     <Dialog label={TEXT.promptTitle} onClose={() => onAnswer(null)}>
-      <DialogHeader>
-        <DialogTitle>{TEXT.promptTitle}</DialogTitle>
-      </DialogHeader>
+      <DialogHeader title={TEXT.promptTitle} />
       <form onSubmit={submit} className="flex min-h-0 flex-col">
         <DialogBody className="flex flex-col gap-3">
           <p className="text-xs text-muted-foreground">{isForRun ? TEXT.promptRunMessage : TEXT.promptMessage}</p>

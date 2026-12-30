@@ -1,22 +1,18 @@
-import { useRef } from "react"
 import { Download, Plus, Upload } from "lucide-react"
 import { Button } from "../ui/button"
 import { Notice } from "../ui/panel"
 import { MockRuleEditor } from "./MockRuleEditor"
 import { MOCK_TEXT } from "../../lib/mock/mockText"
+import { useFilePicker } from "../../hooks/useFilePicker"
 
 export function MockRulesTab({ rules, actions }) {
-  const fileInput = useRef(null)
+  const picker = useFilePicker(actions.importRules, { accept: ".yaml,.yml,.json" })
   return (
     <>
       <div className="flex shrink-0 items-center gap-2 border-b border-border px-4 py-2">
         <p className="min-w-0 flex-1 text-xs text-muted-foreground">{MOCK_TEXT.rulesHint}</p>
-        <input ref={fileInput} type="file" accept=".yaml,.yml,.json" className="hidden" onChange={(event) => {
-          const [file] = event.target.files
-          event.target.value = ""
-          if (file) actions.importRules(file)
-        }} />
-        <Button variant="outline" size="sm" onClick={() => fileInput.current.click()}>
+        {picker.input}
+        <Button variant="outline" size="sm" onClick={picker.open}>
           <Upload />
           {MOCK_TEXT.importRules}
         </Button>

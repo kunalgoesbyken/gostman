@@ -1,4 +1,4 @@
-import { DialogHeader, DialogTitle } from "../ui/dialog"
+import { DialogHeader } from "../ui/dialog"
 import { LearnMore } from "../features/LearnMore"
 import { featureBlurb, featureById, featureToolLabel, platformLabel } from "../../lib/features/featureIndex"
 
@@ -8,8 +8,7 @@ export function ToolDialogHeader({ featureId, title, onClose, children }) {
   const platforms = platformLabel(feature)
   return (
     <>
-      <DialogHeader divider={false} onClose={onClose}>
-        <DialogTitle>{title ?? featureToolLabel(feature)}</DialogTitle>
+      <DialogHeader title={title ?? featureToolLabel(feature)} divider={false} onClose={onClose}>
         {children}
       </DialogHeader>
       <div className="flex shrink-0 items-center gap-2 border-b border-border pb-2 ps-4 pe-2 text-xs text-muted-foreground max-sm:flex-wrap">

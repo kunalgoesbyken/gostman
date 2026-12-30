@@ -3,10 +3,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { SectionLabel } from "./panel"
 import { alignInline } from "../../lib/shell/direction"
-import { useFocusReturn } from "../../hooks/useFocusReturn"
-import { CLOSING_KEYS, menuTargetIndex } from "../../lib/tree/menuKeys"
+import { useMenuSurface } from "../../hooks/useMenuSurface"
 import { insideViewport } from "../../lib/shell/layout"
-import { isOpenMenuOpener } from "../../lib/tree/menuOpener"
 import { cn } from "../../lib/utils"
 import { HOVER_FILL } from "./interactive"
 
@@ -72,7 +70,7 @@ const rowOf = (item, onClose) => {
 export function ContextMenu({ position, title, items, onClose }) {
   const menuRef = useRef(null)
   const [placement, setPlacement] = useState(null)
-  useFocusReturn()
+  const handleKeyDown = useMenuSurface(menuRef, onClose)
 
   useLayoutEffect(() => {
     const menu = menuRef.current
@@ -92,33 +90,6 @@ export function ContextMenu({ position, title, items, onClose }) {
     if (!placement || menuRef.current.contains(document.activeElement)) return
     menuRef.current.querySelector("button:not(:disabled)")?.focus()
   }, [placement])
-
-  useEffect(() => {
-    const closeWhenOutside = (event) => {
-      if (menuRef.current.contains(event.target) || isOpenMenuOpener(event.target)) return
-      onClose()
-    }
-    window.addEventListener("pointerdown", closeWhenOutside)
-    window.addEventListener("resize", onClose)
-    return () => {
-      window.removeEventListener("pointerdown", closeWhenOutside)
-      window.removeEventListener("resize", onClose)
-    }
-  }, [onClose])
-
-  const handleKeyDown = (event) => {
-    if (CLOSING_KEYS.includes(event.key)) {
-      event.preventDefault()
-      event.stopPropagation()
-      onClose()
-      return
-    }
-    const buttons = Array.from(menuRef.current.querySelectorAll("button:not(:disabled)"))
-    const next = menuTargetIndex(event.key, buttons.indexOf(document.activeElement), buttons.length)
-    if (next < 0) return
-    event.preventDefault()
-    buttons[next]?.focus()
-  }
 
   return createPortal(
     <div

@@ -1,14 +1,12 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react"
+import { useLayoutEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { AlertTriangle, Check, Download, ExternalLink, Folder, FolderOpen, GitBranch, HardDrive, Pencil, Pin, PinOff, RefreshCw, Save, ShieldCheck, Trash2, X } from "lucide-react"
 import { IconButton } from "../ui/button"
 import { SectionLabel } from "../ui/panel"
 import { alignInline, inlineStart } from "../../lib/shell/direction"
-import { useFocusReturn } from "../../hooks/useFocusReturn"
+import { useMenuSurface } from "../../hooks/useMenuSurface"
 import { openGit } from "../../lib/git/gitSession"
-import { CLOSING_KEYS, menuTargetIndex } from "../../lib/tree/menuKeys"
 import { insideViewport } from "../../lib/shell/layout"
-import { isOpenMenuOpener } from "../../lib/tree/menuOpener"
 import { APP_TEXT } from "../../lib/appText"
 import { WORKSPACE_TEXT as TEXT } from "../../lib/storage/workspaceText"
 import { cn } from "../../lib/utils"
@@ -125,7 +123,7 @@ export function WorkspaceMenu({ anchorRef, status, storage, isRestricted, onClos
   const menuRef = useRef(null)
   const [placement, setPlacement] = useState(null)
   const groups = groupsOf(status.workspaces)
-  useFocusReturn()
+  const handleKeyDown = useMenuSurface(menuRef, onClose)
 
   useLayoutEffect(() => {
     const rect = anchorRef.current.getBoundingClientRect()
@@ -133,33 +131,6 @@ export function WorkspaceMenu({ anchorRef, status, storage, isRestricted, onClos
     setPlacement({ left: insideViewport(alignInline(inlineStart(rect), width), width, window.innerWidth), top: insideViewport(rect.bottom, height, window.innerHeight) })
     menuRef.current.querySelector("button[aria-current], button:not(:disabled)")?.focus()
   }, [anchorRef])
-
-  useEffect(() => {
-    const closeWhenOutside = (event) => {
-      if (menuRef.current.contains(event.target) || isOpenMenuOpener(event.target)) return
-      onClose()
-    }
-    window.addEventListener("pointerdown", closeWhenOutside)
-    window.addEventListener("resize", onClose)
-    return () => {
-      window.removeEventListener("pointerdown", closeWhenOutside)
-      window.removeEventListener("resize", onClose)
-    }
-  }, [onClose])
-
-  const handleKeyDown = (event) => {
-    if (CLOSING_KEYS.includes(event.key)) {
-      event.preventDefault()
-      event.stopPropagation()
-      onClose()
-      return
-    }
-    const buttons = Array.from(menuRef.current.querySelectorAll("button:not(:disabled)"))
-    const next = menuTargetIndex(event.key, buttons.indexOf(document.activeElement), buttons.length)
-    if (next < 0) return
-    event.preventDefault()
-    buttons[next]?.focus()
-  }
 
   return createPortal(
     <div

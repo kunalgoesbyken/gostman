@@ -3,7 +3,7 @@ import { Bookmark, Braces, FileDigit, List, Pencil, Star, Trash2 } from "lucide-
 import { Badge } from "../ui/badge"
 import { Button, IconButton } from "../ui/button"
 import { DataTable } from "../ui/dataTable"
-import { Dialog, DialogFooter, DialogHeader, DialogTitle } from "../ui/dialog"
+import { Dialog, DialogFooter, DialogHeader } from "../ui/dialog"
 import { toolWindow } from "../../lib/shell/dialogWindows"
 import { EmptyState } from "../ui/emptyState"
 import { ResizablePane, SPLIT_LIST, SPLIT_PANES, Toolbar } from "../ui/panel"
@@ -151,8 +151,7 @@ export function ExamplesDialog({ request, actions, EditorComponent }) {
 
   return (
     <Dialog label={EXAMPLES_TEXT.title} size="lg" floating={EXAMPLES_WINDOW} onClose={actions.close}>
-      <DialogHeader onClose={actions.close}>
-        <DialogTitle>{EXAMPLES_TEXT.title}</DialogTitle>
+      <DialogHeader title={EXAMPLES_TEXT.title} onClose={actions.close}>
         <TabCount>{examples.length}</TabCount>
         <span title={request.name} className="min-w-0 truncate text-xs text-muted-foreground">{request.name}</span>
       </DialogHeader>

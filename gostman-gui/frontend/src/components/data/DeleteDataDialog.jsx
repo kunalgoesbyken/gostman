@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { AlertTriangle } from "lucide-react"
 import { Button } from "../ui/button"
-import { Dialog, DialogBody, DialogFooter, DialogHeader, DialogNote, DialogTitle } from "../ui/dialog"
+import { Dialog, DialogBody, DialogFooter, DialogHeader, DialogNote } from "../ui/dialog"
 import { Input } from "../ui/input"
 import { SectionLabel } from "../ui/panel"
 import { DATA_TEXT as TEXT } from "../../lib/dataText"
@@ -39,9 +39,7 @@ export function DeleteDataDialog({ onDelete, onExport, onClose }) {
 
   return (
     <Dialog label={TEXT.title} onClose={onClose}>
-      <DialogHeader>
-        <DialogTitle>{TEXT.title}</DialogTitle>
-      </DialogHeader>
+      <DialogHeader title={TEXT.title} />
       <form onSubmit={submit} className="flex min-h-0 flex-col">
         <DialogBody className="space-y-4">
           <DialogNote icon={AlertTriangle} className="font-medium leading-relaxed text-destructive">{TEXT.backupsWarning}</DialogNote>

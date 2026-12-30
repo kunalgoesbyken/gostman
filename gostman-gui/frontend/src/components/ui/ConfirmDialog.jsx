@@ -1,5 +1,5 @@
 import { Button } from "./button"
-import { Dialog, DialogBody, DialogFooter, DialogHeader, DialogTitle } from "./dialog"
+import { Dialog, DialogBody, DialogFooter, DialogHeader } from "./dialog"
 import { DIALOG_TEXT } from "../../lib/shell/dialogText"
 
 const CONFIRM_VARIANTS = { destructive: "destructive", outline: "outline" }
@@ -28,9 +28,7 @@ export function ConfirmDialog({ isOpen, title, message, confirmText, variant, on
 
   return (
     <Dialog label={title} onClose={onCancel}>
-      <DialogHeader>
-        <DialogTitle>{title}</DialogTitle>
-      </DialogHeader>
+      <DialogHeader title={title} />
       <DialogBody>
         <ConfirmMessage message={message} />
       </DialogBody>

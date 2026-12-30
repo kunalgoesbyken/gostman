@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react"
 import { FileQuestion, Folder, Workflow } from "lucide-react"
-import { Dialog, DialogHeader, DialogTitle } from "../ui/dialog"
+import { Dialog, DialogHeader } from "../ui/dialog"
 import { EmptyState } from "../ui/emptyState"
 import { MethodTag } from "../request/MethodTag"
 import { SearchField } from "../sidebar/SearchField"
@@ -68,9 +68,7 @@ function Picker({ words, items, searchText, groupOf, renderItem, floating, onCho
 
   return (
     <Dialog label={words.title} floating={floating} onClose={onClose} className="h-[28rem] max-sm:h-full">
-      <DialogHeader onClose={onClose}>
-        <DialogTitle>{words.title}</DialogTitle>
-      </DialogHeader>
+      <DialogHeader title={words.title} onClose={onClose} />
       <SearchField value={query} onChange={(value) => { setQuery(value); setActive(0) }} placeholder={words.search} onKeyDown={handleKeyDown} />
       <div className="min-h-[12rem] flex-1 overflow-y-auto [overflow-wrap:anywhere]">
         {ordered.length === 0 ? (

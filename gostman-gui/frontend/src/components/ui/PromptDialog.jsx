@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { Button } from "./button"
-import { Dialog, DialogBody, DialogFooter, DialogHeader, DialogTitle } from "./dialog"
+import { Dialog, DialogBody, DialogFooter, DialogHeader } from "./dialog"
 import { Input } from "./input"
 import { DIALOG_TEXT } from "../../lib/shell/dialogText"
 
@@ -14,9 +14,7 @@ function OpenPromptDialog({ title, message, placeholder, defaultValue, confirmTe
 
   return (
     <Dialog label={title} onClose={onCancel}>
-      <DialogHeader>
-        <DialogTitle>{title}</DialogTitle>
-      </DialogHeader>
+      <DialogHeader title={title} />
       <form onSubmit={submit} className="flex min-h-0 flex-col">
         <DialogBody>
           <label className="flex flex-col gap-2 text-xs text-muted-foreground">

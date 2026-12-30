@@ -3,7 +3,7 @@ import { ShieldCheck } from "lucide-react"
 import { BrandIcon } from "../ui/brandIcon"
 import { Button } from "../ui/button"
 import { Checkbox } from "../ui/checkbox"
-import { Dialog, DialogBody, DialogFooter, DialogHeader, DialogNote, DialogTitle } from "../ui/dialog"
+import { Dialog, DialogBody, DialogFooter, DialogHeader, DialogNote } from "../ui/dialog"
 import { toolWindow } from "../../lib/shell/dialogWindows"
 import { SectionLabel } from "../ui/panel"
 import { SegmentedControl } from "../ui/segmented"
@@ -212,8 +212,7 @@ export function AiDialog({ actions }) {
 
   return (
     <Dialog label={task.text.label} size="lg" floating={AI_WINDOW} onClose={actions.cancel}>
-      <DialogHeader onClose={actions.cancel}>
-        <DialogTitle>{task.text.label}</DialogTitle>
+      <DialogHeader title={task.text.label} onClose={actions.cancel}>
         <span className="ms-auto me-2 flex shrink-0 items-center gap-1 text-xs max-sm:hidden text-muted-foreground">
           <BrandIcon brand={settings.provider} />
           {AI_TEXT.providerLabel(provider.label)}

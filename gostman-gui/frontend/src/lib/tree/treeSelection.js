@@ -6,12 +6,6 @@ export const keyOf = ({ kind, id }) => `${kind}${KEY_SEPARATOR}${id}`
 
 export const isSelectable = (row) => row.kind !== ROW_EMPTY
 
-export function toggled(selection, key) {
-  const next = new Set(selection)
-  if (!next.delete(key)) next.add(key)
-  return next
-}
-
 export function rangeBetween(rows, fromKey, toKey) {
   const from = rows.findIndex((row) => row.key === fromKey)
   const to = rows.findIndex((row) => row.key === toKey)

@@ -2,7 +2,7 @@ import { useMemo } from "react"
 import { ChevronDown, ChevronUp } from "lucide-react"
 import { Button, IconButton } from "../ui/button"
 import { ColorPicker } from "../ui/colorPicker"
-import { Dialog, DialogBody, DialogFooter, DialogHeader, DialogTitle } from "../ui/dialog"
+import { Dialog, DialogBody, DialogFooter, DialogHeader } from "../ui/dialog"
 import { FIELD_COLUMNS, Field } from "../ui/field"
 import { TagsInput } from "../ui/tagsInput"
 import { TagBadge } from "./TagBadge"
@@ -68,9 +68,7 @@ export function LabelDialog({ target, actions, onClose }) {
 
   return (
     <Dialog label={title} onClose={onClose}>
-      <DialogHeader onClose={onClose}>
-        <DialogTitle>{title}</DialogTitle>
-      </DialogHeader>
+      <DialogHeader title={title} onClose={onClose} />
       <DialogBody className="flex flex-col gap-4">
         {isFolder && (
           <div className="flex flex-col gap-1.5">

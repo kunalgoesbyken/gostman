@@ -1,7 +1,7 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Check, ChevronDown, ChevronUp, Copy, FileSpreadsheet, Filter, Scissors, X } from 'lucide-react'
 import { VALUE_CLASSES } from './JsonTree'
-import { Dialog, DialogBody, DialogHeader, DialogTitle } from '../ui/dialog'
+import { Dialog, DialogBody, DialogHeader } from '../ui/dialog'
 import { IconButton } from '../ui/button'
 import { Input } from '../ui/input'
 import { Notice, Toolbar } from '../ui/panel'
@@ -149,8 +149,7 @@ function CellDialog({ source, listIndex, model, row, column, onClose }) {
   const title = TEXT.valueTitle({ column: nameOf(model.columns[column]), row: formatNumber(row + 1) })
   return (
     <Dialog label={title} size="md" onClose={onClose}>
-      <DialogHeader onClose={onClose}>
-        <DialogTitle>{title}</DialogTitle>
+      <DialogHeader title={title} onClose={onClose}>
         <IconButton label={copied ? RESPONSE_TEXT.copied : RESPONSE_TEXT.copyValue} icon={copied ? Check : Copy} onClick={copy} disabled={settled.value === null} className="ms-auto" />
       </DialogHeader>
       <DialogBody className="max-h-[60vh] min-h-24 overflow-y-auto p-0">

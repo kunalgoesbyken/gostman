@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import { Button } from "../ui/button"
-import { Dialog, DialogBody, DialogFooter, DialogHeader, DialogTitle } from "../ui/dialog"
+import { Dialog, DialogBody, DialogFooter, DialogHeader } from "../ui/dialog"
 import { describeCounts } from "../../lib/data/importCounts"
 import { FORMAT_LABELS } from "../../lib/data/importText"
 import { notesIn, remarksOf, skippedOf, warningsIn } from "../../lib/data/importRemarks"
@@ -60,9 +60,7 @@ export function OpenFileDialog({ file, importer, onImport, onClose }) {
 
   return (
     <Dialog label={TEXT.title} onClose={onClose}>
-      <DialogHeader>
-        <DialogTitle>{file.name}</DialogTitle>
-      </DialogHeader>
+      <DialogHeader title={file.name} />
       <DialogBody className="flex flex-col gap-3">
         <Status state={state} />
         <p className={MUTED}>{TEXT.trustNote}</p>

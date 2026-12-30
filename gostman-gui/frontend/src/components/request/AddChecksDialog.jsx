@@ -1,13 +1,14 @@
 import { useMemo, useState } from "react"
 import { Button } from "../ui/button"
 import { Checkbox } from "../ui/checkbox"
-import { Dialog, DialogBody, DialogFooter, DialogHeader, DialogTitle } from "../ui/dialog"
+import { Dialog, DialogBody, DialogFooter, DialogHeader } from "../ui/dialog"
 import { toolWindow } from "../../lib/shell/dialogWindows"
 import { selectActiveTab, useAppStore } from "../../store/appStore"
 import { RESPONSE_CHECKS_TEXT } from "../../lib/request/checksText"
 import { schemaText } from "../../lib/json/jsonSchema"
 import { activeAssertions, addChecks, exampleProposals, newProposals, proposeChecks } from "../../lib/response/responseChecks"
 import { SCHEMA_OPERATOR, titleOf } from "../../lib/scripting/assertions"
+import { toggled } from "../../lib/dataUtils"
 
 const ADD_CHECKS_WINDOW = toolWindow("add-checks")
 
@@ -39,12 +40,7 @@ export function AddChecksDialog({ response, onClose }) {
   const [selected, setSelected] = useState(() => new Set(proposals.filter((proposal) => proposal.isSuggested).map((proposal) => proposal.id)))
   const chosen = proposals.filter((proposal) => selected.has(proposal.id))
 
-  const toggle = (id) => setSelected((current) => {
-    const next = new Set(current)
-    if (next.has(id)) next.delete(id)
-    else next.add(id)
-    return next
-  })
+  const toggle = (id) => setSelected((current) => toggled(current, id))
 
   const add = () => {
     addChecks(chosen.map((proposal) => proposal.assertion))
@@ -53,9 +49,7 @@ export function AddChecksDialog({ response, onClose }) {
 
   return (
     <Dialog label={RESPONSE_CHECKS_TEXT.title} size="lg" floating={ADD_CHECKS_WINDOW} onClose={onClose}>
-      <DialogHeader onClose={onClose}>
-        <DialogTitle>{RESPONSE_CHECKS_TEXT.title}</DialogTitle>
-      </DialogHeader>
+      <DialogHeader title={RESPONSE_CHECKS_TEXT.title} onClose={onClose} />
       <DialogBody>
         <p className="pb-3 text-xs text-muted-foreground">{proposals.length > 0 ? RESPONSE_CHECKS_TEXT.intro : RESPONSE_CHECKS_TEXT.nothingNew}</p>
         <ul>

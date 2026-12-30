@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useState } from "react"
 import { Paperclip } from "lucide-react"
 import { Button } from "../ui/button"
 import { canAttachFromDisk, maxAttachmentBytes, measureAttachment, pickAttachment, readAttachment, shownAttachment } from "../../lib/request/attachments"
 import { ATTACHMENT_TEXT } from "../../lib/request/attachmentText"
 import { base64ByteLength } from "../../lib/base64"
 import { formatBytes } from "../../lib/byteSize"
+import { useFilePicker } from "../../hooks/useFilePicker"
 
 const SUMMARY = "min-w-0 flex-1 truncate text-xs"
 
@@ -40,14 +41,10 @@ function FileSummary({ fileName, data, path, hasContent }) {
   return <span title={summary} className={`${SUMMARY} font-mono text-foreground`}>{summary}</span>
 }
 
-function useFilePicker(onChange) {
-  const inputRef = useRef(null)
+function useAttachmentPicker(onChange) {
   const [error, setError] = useState("")
 
-  const handleInput = async (event) => {
-    const file = event.target.files[0]
-    event.target.value = ""
-    if (!file) return
+  const picker = useFilePicker(async (file) => {
     const limit = maxAttachmentBytes()
     if (file.size > limit) {
       setError(ATTACHMENT_TEXT.tooLarge(file.name, formatBytes(file.size), formatBytes(limit)))
@@ -55,11 +52,11 @@ function useFilePicker(onChange) {
     }
     setError("")
     onChange(await readAttachment(file))
-  }
+  })
 
   const choose = async () => {
     if (!canAttachFromDisk()) {
-      inputRef.current.click()
+      picker.open()
       return
     }
     const attachment = await pickAttachment(ATTACHMENT_TEXT.pickTitle)
@@ -68,17 +65,17 @@ function useFilePicker(onChange) {
     onChange(attachment)
   }
 
-  return { inputRef, error, handleInput, choose }
+  return { input: picker.input, error, choose }
 }
 
 export function FileField({ onChange, ...stored }) {
-  const { inputRef, error, handleInput, choose } = useFilePicker(onChange)
+  const { input, error, choose } = useAttachmentPicker(onChange)
   const { fileName, data, path, hasContent } = shownAttachment(stored)
 
   return (
     <div className="flex min-w-0 flex-col gap-1">
       <div className="flex min-w-0 items-center gap-2">
-        <input ref={inputRef} type="file" className="hidden" onChange={handleInput} />
+        {input}
         <Button variant="outline" size="sm" onClick={choose}>
           <Paperclip />
           {fileName && hasContent ? ATTACHMENT_TEXT.replace : ATTACHMENT_TEXT.choose}

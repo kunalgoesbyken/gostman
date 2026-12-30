@@ -1,4 +1,4 @@
-import { useRef, useState } from "react"
+import { useState } from "react"
 import { Button } from "../ui/button"
 import { Checkbox } from "../ui/checkbox"
 import { Field } from "../ui/field"
@@ -12,6 +12,7 @@ import { INTERVALS, MAX_INTERVAL_MINUTES, MIN_INTERVAL_MINUTES } from "../../lib
 import { MONITORS_TEXT as TEXT } from "../../lib/monitors/monitorsText"
 import { isWebAddress } from "../../lib/webAddress"
 import { DATA_ACCEPT, DATA_FILE_ERROR, readDataFile } from "../../lib/run/runData"
+import { useFilePicker } from "../../hooks/useFilePicker"
 import { useAppStore } from "../../store/appStore"
 
 const CUSTOM = "custom"
@@ -47,7 +48,6 @@ export function MonitorForm({ draft: initial, hasWebhooks, onSave, onCancel }) {
   const [rows, setRows] = useState(initial.rows)
   const [error, setError] = useState("")
   const [isCustom, setIsCustom] = useState(!INTERVALS.some(({ minutes }) => minutes === initial.intervalMinutes))
-  const fileInput = useRef(null)
   const change = (changes) => setDraft((current) => ({ ...current, ...changes }))
   const canNotifyInBrowser = typeof Notification !== "undefined"
 
@@ -56,10 +56,7 @@ export function MonitorForm({ draft: initial, hasWebhooks, onSave, onCancel }) {
     change({ kind, targetId: rest.join(":") })
   }
 
-  async function chooseData(event) {
-    const [file] = event.target.files
-    event.target.value = ""
-    if (!file) return
+  const picker = useFilePicker(async (file) => {
     try {
       setRows(await readDataFile(file))
       change({ dataName: file.name })
@@ -67,7 +64,7 @@ export function MonitorForm({ draft: initial, hasWebhooks, onSave, onCancel }) {
     } catch (failure) {
       setError(failure instanceof SyntaxError ? DATA_FILE_ERROR.unreadable : failure.message)
     }
-  }
+  }, { accept: DATA_ACCEPT })
 
   async function toggleBrowserNotify(checked) {
     if (checked && Notification.permission === "default") await Notification.requestPermission()
@@ -146,8 +143,8 @@ export function MonitorForm({ draft: initial, hasWebhooks, onSave, onCancel }) {
         {draft.kind === KIND_FOLDER && (
           <Field label={TEXT.form.dataFile} grouped>
             <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <input ref={fileInput} type="file" accept={DATA_ACCEPT} hidden onChange={chooseData} />
-              <Button type="button" variant="outline" size="sm" onClick={() => fileInput.current.click()}>{TEXT.form.chooseData}</Button>
+              {picker.input}
+              <Button type="button" variant="outline" size="sm" onClick={picker.open}>{TEXT.form.chooseData}</Button>
               {draft.dataName && (
                 <>
                   <span className="min-w-0 truncate font-mono text-xs text-muted-foreground">{draft.dataName}</span>

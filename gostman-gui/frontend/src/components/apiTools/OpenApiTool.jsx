@@ -8,6 +8,8 @@ import { convertSpec, loadSpecFromUrl, readSpecFile } from "../../apiTools/opena
 import { curlRequest, describeSpec, filterOperations, groupOperations, operationDetail, parseSpec, specFileName } from "../../apiTools/openapiModel"
 import { Badge } from "../ui/badge"
 import { Button, buttonVariants } from "../ui/button"
+import { toggled } from "../../lib/dataUtils"
+import { useFilePicker } from "../../hooks/useFilePicker"
 import { CopyButton, ErrorNote, Note, OpenInGostmanButton, TOOL_INPUT, TOOL_TEXTAREA, ToolPanel } from "./toolKit"
 
 const PARSE_DELAY_MS = 400
@@ -42,19 +44,14 @@ function useSpecDrop(onFile) {
 }
 
 function SpecFileButton({ onFile }) {
-  const input = useRef(null)
-  const pick = (event) => {
-    const [file] = event.target.files
-    event.target.value = ""
-    if (file) onFile(file)
-  }
+  const picker = useFilePicker(onFile, { accept: SPEC_FILES, "aria-label": "Open a spec file" })
   return (
     <>
-      <Button variant="outline" size="sm" onClick={() => input.current.click()}>
+      <Button variant="outline" size="sm" onClick={picker.open}>
         <Upload aria-hidden="true" />
         Open a file
       </Button>
-      <input ref={input} type="file" accept={SPEC_FILES} onChange={pick} className="hidden" aria-label="Open a spec file" />
+      {picker.input}
     </>
   )
 }
@@ -387,10 +384,8 @@ export function OpenApiTool({ example }) {
   }
 
   const toggle = (operation) => {
-    const next = new Set(openKeys === null ? (model.operations[0] ? [model.operations[0].key] : []) : openKeys)
-    if (next.has(operation.key)) next.delete(operation.key)
-    else next.add(operation.key)
-    setOpenKeys(next)
+    const first = model.operations[0] ? [model.operations[0].key] : []
+    setOpenKeys(toggled(openKeys ?? first, operation.key))
   }
 
   const note = source.via === "engine" ? ENGINE_NOTE : source.via === "browser" ? "Loaded straight from that address by your browser." : ""

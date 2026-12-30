@@ -1,4 +1,3 @@
-import { useRef } from "react"
 import { Download, Plus, Upload, X } from "lucide-react"
 import { Button, IconButton } from "../ui/button"
 import { Checkbox } from "../ui/checkbox"
@@ -25,6 +24,7 @@ import {
 } from "../../lib/mock/mockServer"
 import { STATUS_MAX } from "../../lib/request/httpStatus"
 import { ENCODING_BASE64 } from "../../lib/base64"
+import { useFilePicker } from "../../hooks/useFilePicker"
 
 const CONDITION_FIELDS = [FIELD_QUERY, FIELD_HEADER]
 const OPS = [OP_EQUALS, OP_CONTAINS, OP_EXISTS]
@@ -213,7 +213,7 @@ function CaptureRuleRow({ rule, position, isLast, isLocked, actions }) {
 }
 
 export function CaptureRulesTab({ config, onTrust, actions }) {
-  const fileInput = useRef(null)
+  const picker = useFilePicker(actions.importRules, { accept: ".yaml,.yml,.json" })
   const isLocked = config.restricted
   const { rules } = config
   return (
@@ -221,12 +221,8 @@ export function CaptureRulesTab({ config, onTrust, actions }) {
       <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border px-4 py-2">
         <p className="min-w-0 flex-1 text-xs text-muted-foreground max-sm:basis-full">{TEXT.hint}</p>
         <LabeledNumberField label={TEXT.breakTimeout} min={1} value={config.breakSeconds} placeholder="60" disabled={isLocked} onCommit={actions.setBreakSeconds} className="w-16" />
-        <input ref={fileInput} type="file" accept=".yaml,.yml,.json" className="hidden" onChange={(event) => {
-          const [file] = event.target.files
-          event.target.value = ""
-          if (file) actions.importRules(file)
-        }} />
-        <Button variant="outline" size="sm" disabled={isLocked} onClick={() => fileInput.current.click()}>
+        {picker.input}
+        <Button variant="outline" size="sm" disabled={isLocked} onClick={picker.open}>
           <Upload />
           {TEXT.import}
         </Button>
