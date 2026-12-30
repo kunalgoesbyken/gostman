@@ -16,7 +16,6 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@codemirror/autocomplete": "^6.20.4",
     "@codemirror/commands": "^6.11.2",
     "@codemirror/lang-html": "^6.4.12",
     "@codemirror/lang-javascript": "^6.2.5",
@@ -32,11 +31,10 @@
     "@fontsource/outfit": "^5.3.1",
     "@iconify-icons/simple-icons": "^2.0.14",
     "@iconify-icons/solar": "^1.2.4",
-    "@iconify/react": "^5.2.1",
     "@lezer/highlight": "^1.2.5",
     "@replit/codemirror-vim": "^6.4.0",
     "@vercel/analytics": "^2.0.1",
-    "chai": "^5.3.3",
+    "chai": "^6.3.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "codemirror": "^6.0.2",

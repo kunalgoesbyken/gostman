@@ -227,4 +227,4 @@ Gostman is translated on [Weblate](https://hosted.weblate.org/engage/gostman/), 
 
 Issues and pull requests are welcome. For anything larger than a small fix, please open an issue first to agree on the approach. [CONTRIBUTING.md](CONTRIBUTING.md) covers how to build, test and release.
 
-Gostman is a native desktop application built with Go and [Wails](https://wails.io), released under the [MIT licence](LICENSE).
+Gostman is a native desktop application built with Go and [Wails](https://wails.io), released under the [MIT licence](LICENSE). The icons on the website and in the documentation are the [Solar Icon Set](https://www.figma.com/community/file/1166831539721848736) by 480 Design, licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

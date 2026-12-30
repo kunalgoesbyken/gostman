@@ -1,6 +1,6 @@
 import { Heart } from "lucide-react"
 import { BrandIcon } from "../ui/brandIcon"
-import { ALTERNATIVETO_BADGE_URL, ALTERNATIVETO_URL, CAPYLAUNCH_BADGE_DARK_URL, CAPYLAUNCH_URL, EASYLAUNCH_BADGE_DARK_URL, EASYLAUNCH_URL, FAZIER_BADGE_DARK_URL, FAZIER_URL, NICKLAUNCHES_BADGE_DARK_URL, NICKLAUNCHES_URL, SITE_URL, SPONSOR_URL, USEFULSHELF_BADGE_URL, USEFULSHELF_URL } from "../../lib/siteLinks"
+import { ALTERNATIVETO_BADGE_URL, ALTERNATIVETO_URL, CAPYLAUNCH_BADGE_DARK_URL, CAPYLAUNCH_URL, CC_BY_URL, EASYLAUNCH_BADGE_DARK_URL, EASYLAUNCH_URL, FAZIER_BADGE_DARK_URL, FAZIER_URL, NICKLAUNCHES_BADGE_DARK_URL, NICKLAUNCHES_URL, SITE_URL, SOLAR_ICONS_URL, SPONSOR_URL, USEFULSHELF_BADGE_URL, USEFULSHELF_URL } from "../../lib/siteLinks"
 import { Brand } from "./Brand"
 import { FOOTER_COLUMNS } from "./footerLinks"
 import { HOVER_TEXT, MUTED_LINK } from "../ui/interactive"
@@ -77,6 +77,16 @@ function FooterColumn({ column }) {
   )
 }
 
+const CREDIT_LINK = `underline underline-offset-2 ${HOVER_TEXT}`
+
+function IconCredit() {
+  return (
+    <p>
+      Icons: <a href={SOLAR_ICONS_URL} target="_blank" rel="noopener noreferrer" className={CREDIT_LINK}>Solar Icon Set</a> by 480 Design, <a href={CC_BY_URL} target="_blank" rel="noopener noreferrer" className={CREDIT_LINK}>CC BY 4.0</a>
+    </p>
+  )
+}
+
 export function SiteFooter() {
   return (
     <footer className="render-when-visible border-t border-border/40 bg-muted/10 px-6 py-10">
@@ -103,6 +113,7 @@ export function SiteFooter() {
             <Heart className="h-4 w-4" />
           </a>
         </div>
+        <IconCredit />
       </div>
     </footer>
   )
