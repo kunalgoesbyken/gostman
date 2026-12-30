@@ -11,7 +11,7 @@ import (
 	"github.com/kunalgoesbyken/gostman/atomicfile"
 	"github.com/kunalgoesbyken/gostman/engine"
 	"github.com/kunalgoesbyken/gostman/workspace"
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v3"
 )
 
 const (

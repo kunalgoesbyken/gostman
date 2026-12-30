@@ -2,7 +2,7 @@ package workspace
 
 import (
 	"github.com/kunalgoesbyken/gostman/engine"
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v3"
 )
 
 var proxyKeys = []string{"mode", "url", "bypass", "auth", "negotiate"}
