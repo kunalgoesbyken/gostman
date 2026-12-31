@@ -495,20 +495,24 @@ jobs:
       VERSION: ${{ needs.plan.outputs.version }}
 
     steps:
-      - name: Checkout code
-        if: env.PACKAGE_REPOS_TOKEN != ''
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
       - name: Update the Homebrew tap and Scoop bucket
         if: env.PACKAGE_REPOS_TOKEN != ''
         run: |
-          owner="${GITHUB_REPOSITORY_OWNER}"
-          git clone "https://x-access-token:${PACKAGE_REPOS_TOKEN}@github.com/$owner/homebrew-tap.git" "$RUNNER_TEMP/tap"
-          git clone "https://x-access-token:${PACKAGE_REPOS_TOKEN}@github.com/$owner/scoop-gostman.git" "$RUNNER_TEMP/scoop"
-          gh release download "v$VERSION" --repo "$GITHUB_REPOSITORY" --pattern SHA256SUMS --dir "$RUNNER_TEMP"
-          bash scripts/update-package-repos.sh "$VERSION" "$RUNNER_TEMP/tap" "$RUNNER_TEMP/scoop" "$RUNNER_TEMP/SHA256SUMS"
+          for repo in homebrew-tap scoop-gostman; do
+            git clone -q "https://x-access-token:${PACKAGE_REPOS_TOKEN}@github.com/$GITHUB_REPOSITORY_OWNER/$repo.git" "$RUNNER_TEMP/$repo"
+            cd "$RUNNER_TEMP/$repo"
+            written="$(bash update.sh)"
+            if [ "$written" != "$VERSION" ]; then
+              echo "::error::$repo was written for v$written instead of v$VERSION."
+              exit 1
+            fi
+            if git diff --quiet; then
+              echo "$repo is already at v$VERSION"
+              continue
+            fi
+            git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qam "Gostman $VERSION"
+            git push -q
+          done
 
       - name: Say what to do when the update failed
         if: failure()
@@ -516,10 +520,11 @@ jobs:
           {
             echo "### Homebrew tap and Scoop bucket were not updated for v$VERSION"
             echo
-            echo "The release and the container images are published. Fix the cause shown above, then run:"
+            echo "The release and the container images are published. Both repositories also update themselves every 3 hours. To do it now, fix the cause shown above and run:"
             echo
             echo '```'
-            echo "bash scripts/update-package-repos.sh $VERSION <homebrew-tap clone> <scoop-gostman clone> <SHA256SUMS file>"
+            echo "gh workflow run update.yml -R $GITHUB_REPOSITORY_OWNER/homebrew-tap"
+            echo "gh workflow run update.yml -R $GITHUB_REPOSITORY_OWNER/scoop-gostman"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
           echo "::error::The Homebrew tap and Scoop bucket were not updated for v$VERSION. The release itself is published."
