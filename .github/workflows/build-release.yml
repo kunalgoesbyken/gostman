@@ -490,28 +490,26 @@ jobs:
     runs-on: ubuntu-latest
     environment: release
     env:
-      GH_TOKEN: ${{ github.token }}
-      PACKAGE_REPOS_TOKEN: ${{ secrets.PACKAGE_REPOS_TOKEN }}
+      GH_TOKEN: ${{ secrets.PACKAGE_REPOS_TOKEN }}
       VERSION: ${{ needs.plan.outputs.version }}
 
     steps:
       - name: Update the Homebrew tap and Scoop bucket
-        if: env.PACKAGE_REPOS_TOKEN != ''
+        if: env.GH_TOKEN != ''
         run: |
           for repo in homebrew-tap scoop-gostman; do
-            git clone -q "https://x-access-token:${PACKAGE_REPOS_TOKEN}@github.com/$GITHUB_REPOSITORY_OWNER/$repo.git" "$RUNNER_TEMP/$repo"
-            cd "$RUNNER_TEMP/$repo"
-            written="$(bash update.sh)"
-            if [ "$written" != "$VERSION" ]; then
-              echo "::error::$repo was written for v$written instead of v$VERSION."
-              exit 1
-            fi
-            if git diff --quiet; then
-              echo "$repo is already at v$VERSION"
-              continue
-            fi
-            git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qam "Gostman $VERSION"
-            git push -q
+            gh api "repos/$GITHUB_REPOSITORY_OWNER/$repo/dispatches" -f event_type=gostman-release
+          done
+          for file in homebrew-tap/contents/Casks/gostman.rb scoop-gostman/contents/bucket/gostman.json; do
+            for attempt in $(seq 1 30); do
+              if gh api -H "Accept: application/vnd.github.raw+json" "repos/$GITHUB_REPOSITORY_OWNER/$file" | grep -qF "\"$VERSION\""; then
+                echo "${file%%/*} is at v$VERSION"
+                continue 2
+              fi
+              sleep 10
+            done
+            echo "::error::${file%%/*} is not at v$VERSION after 5 minutes."
+            exit 1
           done
 
       - name: Say what to do when the update failed
@@ -530,7 +528,7 @@ jobs:
           echo "::error::The Homebrew tap and Scoop bucket were not updated for v$VERSION. The release itself is published."
 
       - name: Warn that the package repositories were skipped
-        if: env.PACKAGE_REPOS_TOKEN == ''
+        if: env.GH_TOKEN == ''
         run: |
           echo "::warning::PACKAGE_REPOS_TOKEN is not set, so the Homebrew tap and Scoop bucket were not updated for v$VERSION."
           echo "The Homebrew tap and Scoop bucket were not updated for v$VERSION because PACKAGE_REPOS_TOKEN is not set." >> "$GITHUB_STEP_SUMMARY"
