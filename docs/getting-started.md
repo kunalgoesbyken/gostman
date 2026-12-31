@@ -14,6 +14,7 @@ Download the latest build from the [releases page](https://github.com/kunalgoesb
 
 | Platform | File | Notes |
 | --- | --- | --- |
+| Windows | `winget install kunalgoesbyken.Gostman` | WinGet, included in Windows 11 and current Windows 10. It runs one of the two installers below. A new version can take a day or two to appear there. |
 | Windows | `Gostman-windows-amd64.exe` | Installer for all users. Needs administrator rights. Start menu and desktop shortcuts and an uninstaller. It also installs the `gostman` command line, and can add it to the system PATH. |
 | Windows | `Gostman-windows-amd64-user.exe` | Installer for you only. No administrator rights needed. Installs into your user profile with the same shortcuts and uninstaller, and updates itself without a prompt. It also installs the `gostman` command line, and can add it to your PATH. |
 | Windows | `Gostman-windows-amd64-portable.zip` | Portable, no installation: `Gostman.exe` and the `gostman` command line in a `cli` folder beside it. Unzip it anywhere you can write. |

@@ -564,5 +564,5 @@ jobs:
           {
             echo "### winget manifest for v$VERSION"
             echo
-            echo "The manifest is attached to this run as the winget-manifest artifact. Submit it to microsoft/winget-pkgs (pull request 457989 while the package is pending, a new pull request after it merged), for example with wingetcreate or komac, and copy it into packaging/winget in this repository."
+            echo "The manifest is attached to this run as the winget-manifest artifact. Submit it to microsoft/winget-pkgs in a new pull request and copy it into packaging/winget in this repository."
           } >> "$GITHUB_STEP_SUMMARY"
