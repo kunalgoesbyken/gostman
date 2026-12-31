@@ -16,6 +16,8 @@ claude mcp add gostman -- gostman mcp --workspace /path/to/project/gostman --var
 
 `gostman init` creates the workspace in the current folder, or in a `gostman` folder inside it when the current folder already holds other files, such as a repository root. It never overwrites a file, adds the rules that keep `.env` files out of Git to `.gitignore`, and prints the registration command with the workspace's absolute path, because MCP clients start the server from their own folder. For other clients, register the command `gostman` with the arguments `mcp --workspace <path>`.
 
+Apps that install MCP bundles, such as Claude Desktop, need no command: download [`gostman-mcp.mcpb`](https://github.com/kunalgoesbyken/gostman/releases/latest/download/gostman-mcp.mcpb), open it in the app and choose your workspace folder, the one that holds `gostman.yaml`. The bundle has the Gostman command inside, for macOS, Windows and Linux.
+
 Add your requests before the agent needs them, in the app or with `gostman import openapi.yaml --out <path>`: the agent gets the value of `API_TOKEN`, or of any other secret, only for addresses where one of your own requests sends `{{API_TOKEN}}` (see [Safety](#safety)).
 
 In VS Code, the [VS Code extension](vscode.md) runs collections and flows from the editor.
