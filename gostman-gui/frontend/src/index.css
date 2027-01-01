@@ -79,8 +79,8 @@
   :root {
     color-scheme: light;
 
-    --font-ui-default: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-    --font-mono-default: 'JetBrains Mono', 'Courier New', monospace;
+    --font-ui-default: 'Outfit Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --font-mono-default: 'JetBrains Mono Variable', 'Courier New', monospace;
     --font-ui: var(--font-ui-default);
     --font-mono: var(--font-mono-default);
     --font-brand: var(--font-ui-default);

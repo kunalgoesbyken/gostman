@@ -4,6 +4,10 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 
 ## [Unreleased]
 
+### Changed
+
+- The app and the website load one font file per script instead of four, so the download is smaller. The text looks the same.
+
 ## [1.37.0] - 2026-12-31
 
 Exports leave out every variable you marked secret, git in a folder you do not trust runs nothing of its own, and the terminal app can create, run and filter requests like the desktop app.

@@ -82,7 +82,7 @@ function llmsTxt(url, docs) {
 
 const llmsFullTxt = () => docFiles.map((file) => readFileSync(join(DOCS_DIR, file), 'utf8').trim()).join('\n\n---\n\n') + '\n'
 
-const PRELOADED_FONTS = /^assets\/outfit-latin-(400|600)-normal\.[^.]+\.woff2$/
+const PRELOADED_FONTS = /^assets\/outfit-latin-wght-normal\.[^.]+\.woff2$/
 
 const fontPreloads = (bundle) =>
   Object.keys(bundle)
