@@ -395,7 +395,8 @@ mcp
                         its {{variables}} as parameters (repeatable)
   --listen <port>       serve over Streamable HTTP at 127.0.0.1:<port>/mcp
                         instead of stdin and stdout; clients send the bearer
-                        token printed at start (or GOSTMAN_MCP_TOKEN)
+                        token printed at start, or the one in GOSTMAN_MCP_TOKEN
+                        (never printed)
   --session <name>      name this session in the change journal (default: the
                         GOSTMAN_SESSION variable, else agent- and four random
                         characters)
