@@ -148,7 +148,7 @@ jobs:
 
           mkdir -p "$root/DEBIAN"
           sed "s/@VERSION@/$VERSION/" build/linux/control > "$root/DEBIAN/control"
-          dpkg-deb -Zxz --build --root-owner-group "$root" build/bin/Gostman-linux-amd64.deb
+          dpkg-deb -Zxz -z9 --build --root-owner-group "$root" build/bin/Gostman-linux-amd64.deb
 
       - name: Build the AppImage (Linux)
         if: matrix.name == 'linux'
@@ -232,7 +232,7 @@ jobs:
           mkdir "$staging"
           cp -R build/bin/Gostman.app "$staging/"
           ln -s /Applications "$staging/Applications"
-          hdiutil create -volname Gostman -srcfolder "$staging" -size "$(( $(du -sm "$staging" | cut -f1) * 2 + 64 ))m" -ov -format UDZO build/bin/Gostman-darwin-universal.dmg
+          hdiutil create -volname Gostman -srcfolder "$staging" -size "$(( $(du -sm "$staging" | cut -f1) * 2 + 64 ))m" -ov -format ULFO build/bin/Gostman-darwin-universal.dmg
           ditto -c -k --keepParent build/bin/Gostman.app build/bin/Gostman-darwin-universal.zip
 
       - name: Package the CLI
