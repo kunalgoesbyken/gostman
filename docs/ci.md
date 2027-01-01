@@ -151,7 +151,7 @@ jobs:
 
 If the environment you run against is marked **Protected** in the app, the command refuses it; add `--allow-protected` to `extra-args` (or to the `gostman` command) once you have decided that the pipeline may send to it. See [Protected environments](cli.md#protected-environments).
 
-Pin the action to a release tag or a commit once you depend on it. Inputs: `collection`, `version`, `environment`, `folder`, `data`, `reporter`, `output`, `redact` (on; `false` shows secret values), `bail`, `strict`, `extra-args`, `summary`, `comment`, `github-token`. Outputs: `exit-code`, `report`. The step fails when the exit code is not 0, so use `if: always()` on steps that publish the report.
+Pin the action to a release tag or a commit once you depend on it; the action installs the latest release unless you set `version`. Inputs: `collection`, `version`, `environment`, `folder`, `data`, `reporter`, `output`, `redact` (on; `false` shows secret values), `bail`, `strict`, `extra-args`, `summary`, `comment`, `github-token`. Outputs: `exit-code`, `report`. The step fails when the exit code is not 0, so use `if: always()` on steps that publish the report.
 
 `extra-args` takes the arguments separated by spaces or new lines. Wrap a value that holds spaces in quotes, as in `extra-args: --only "Users/Create user"`; no shell reads the text, so `$(...)`, `;` and `|` in a value stay plain characters. Several arguments, one per line:
 
@@ -362,7 +362,7 @@ api-scan:
 
 ## Starter pipelines and pre-commit
 
-`gostman init api --ci github|gitlab|azure|circleci|bitbucket` creates the workspace (as `gostman init` does) and writes a starter pipeline for that service in the current folder, running the workspace with a JUnit report, with `--redact` and `--strict`; the GitHub one also comments on pull requests. The files are `.github/workflows/gostman.yml`, `.gitlab-ci.yml`, `azure-pipelines.yml`, `.circleci/config.yml` and `bitbucket-pipelines.yml`. A file that already exists is left as it is and the command says so.
+`gostman init api --ci github|gitlab|azure|circleci|bitbucket` creates the workspace (as `gostman init` does) and writes a starter pipeline for that service in the current folder, running the workspace with a JUnit report, with `--redact` and `--strict`; the GitHub one also comments on pull requests, and uses the action at the release tag of the Gostman you ran (for example `@v1.37.0`) with `version` set to the same release, so a later push to `main` cannot change your CI. A development build uses `@main` and the latest release. The files are `.github/workflows/gostman.yml`, `.gitlab-ci.yml`, `azure-pipelines.yml`, `.circleci/config.yml` and `bitbucket-pipelines.yml`. A file that already exists is left as it is and the command says so.
 
 The repository root has a [pre-commit](https://pre-commit.com) configuration for the hooks `gostman-lint`, `gostman-scan` and `gostman-run`. They call the `gostman` binary on your `PATH`, so install the CLI first.
 

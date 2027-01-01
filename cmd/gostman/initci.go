@@ -20,11 +20,25 @@ const (
 	installSteps = "curl -fsSL -o install.sh " + installerURL + " && %[2]sGOSTMAN_INSTALL_DIR=. sh install.sh"
 )
 
-func installerPin() string {
+func pinnedRelease() string {
 	if release := currentVersion(); versioncheck.Valid(release) {
+		return strings.TrimPrefix(release, "v")
+	}
+	return ""
+}
+
+func installerPin() string {
+	if release := pinnedRelease(); release != "" {
 		return "GOSTMAN_VERSION=" + release + " "
 	}
 	return ""
+}
+
+func actionPin() (ref, versionInput string) {
+	if release := pinnedRelease(); release != "" {
+		return "v" + release, "\n          version: \"" + release + "\""
+	}
+	return "main", ""
 }
 
 type ciTemplate struct {
@@ -45,9 +59,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: ` + versioncheck.Repository + `@main
+      - uses: ` + versioncheck.Repository + `@%[3]s
         with:
-          collection: "%[1]s"
+          collection: "%[1]s"%[4]s
           reporter: junit
           output: report.xml
           strict: true
@@ -165,7 +179,8 @@ func writeCI(provider, workspaceRoot string, stdout io.Writer) error {
 		return err
 	}
 	defer file.Close()
-	if _, err := fmt.Fprintf(file, template.text, filepath.ToSlash(relative), installerPin()); err != nil {
+	ref, versionInput := actionPin()
+	if _, err := fmt.Fprintf(file, template.text, filepath.ToSlash(relative), installerPin(), ref, versionInput); err != nil {
 		return err
 	}
 	fmt.Fprintf(stdout, "Wrote %s, which runs %s on every push with --strict (it fails on undefined variables, error statuses without checks and an empty run) and with secret values hidden in its output. Set secrets as CI variables and pass them with --var-from-env.\n", template.path, filepath.ToSlash(relative))

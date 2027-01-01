@@ -7,6 +7,9 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 ### Changed
 
 - The app and the website load one font file per script instead of four, so the download is smaller. The text looks the same.
+### Fixed
+
+- `gostman init --ci github` now writes a workflow that uses the Gostman action at the release tag of the version you ran, with `version` set to the same release, so a later push to `main` no longer runs in your CI. A development build still writes `@main`.
 
 ## [1.37.0] - 2026-12-31
 
