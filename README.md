@@ -4,8 +4,8 @@
     <img src="screenshots/logo-light.png" alt="Gostman" width="96" height="96">
   </picture>
   <h1>Gostman</h1>
-  <p><strong>An open source API client for REST, GraphQL, gRPC and WebSocket.</strong><br>
-  Desktop app, web app, terminal UI and command line. No account, no telemetry, no paid tier.</p>
+  <p><strong>The parts of Postman and Bruno you pay for, free.</strong><br>
+  An open source API client for your desktop, browser and terminal. No account, no paid tier.</p>
 
   [![CI](https://github.com/kunalgoesbyken/gostman/actions/workflows/ci.yml/badge.svg)](https://github.com/kunalgoesbyken/gostman/actions/workflows/ci.yml)
   [![Release](https://img.shields.io/github/v/release/kunalgoesbyken/gostman)](https://github.com/kunalgoesbyken/gostman/releases/latest)
@@ -22,9 +22,31 @@
   </p>
 </div>
 
-![Gostman: a POST request with a JSON body returning 201 Created, with checks passing](screenshots/readme-card.png)
+![Importing a Postman collection into Gostman, adding a CSV with 10 rows and running every row: 20 of 20 requests passed](screenshots/run-csv.webp)
 
-Save a request once and use it four ways: send it from the app, browse it in the terminal with `gostman tui`, check it on every pull request with `gostman run`, and let a coding agent call it through `gostman mcp` without seeing your secrets. Requests, collections and environments are plain YAML files on your machine, and there is nothing to sign in to.
+Import your Postman collection, add a CSV, and run every row. In the Postman and Bruno apps that needs a paid plan. In Gostman it is in the free download, and so is everything else. [Try it in your browser](https://gostman.com/web), with nothing to install.
+
+| In the app | Gostman | Postman | Bruno |
+| --- | --- | --- | --- |
+| Run a collection from a CSV or JSON file | **Free** | [Paid plans](https://learning.postman.com/docs/collections/running-collections/working-with-data-files/) | [Pro](https://docs.usebruno.com/testing/automate-test/data-driven-testing.md) |
+| Secrets from HashiCorp Vault or AWS | **Free** | [Enterprise and an add-on](https://learning.postman.com/docs/sending-requests/postman-vault/postman-vault-integrations/) | [Ultimate](https://www.usebruno.com/pricing) |
+| Download a test report | **Free** | [Paid plans](https://www.postman.com/pricing/) | [Ultimate](https://www.usebruno.com/pricing) |
+| Push to Git | **Free** | Free | [Pro](https://www.usebruno.com/pricing) |
+
+Checked on 1 January 2027. Plans change, so follow the links before you decide. [What is free in Gostman](docs/free-features.md) has the full list. Secret managers and Git are in the desktop app; the other two rows also work in the browser.
+
+## Why Gostman
+
+- **Nothing to sign in to.** Collections are plain YAML in a folder you can commit. The desktop app and the browser version work without an account.
+- **No telemetry.** No analytics or crash reporting in the apps or the command line; they contact only the hosts you send to and the services you set up. [What Gostman connects to](docs/getting-started.md#what-gostman-connects-to) lists every network call.
+- **One binary for CI.** The command line has no Node.js to install, and the same collection runs in the app, in a terminal and in CI.
+- **MIT licensed.** There is no paid tier and no licence key, and the published code stays free to use, change and fork whatever happens to the project.
+
+Gostman has no accounts, so it has no hosted collaboration, SSO or cloud monitors. Moving over? See [Coming from Postman](docs/coming-from-postman.md), [Bruno](docs/coming-from-bruno.md) or [Insomnia](docs/coming-from-insomnia.md).
+
+## One collection, four ways to use it
+
+Send it from the app, browse it in the terminal with `gostman tui`, check it on every pull request with `gostman run`, and let a coding agent call it through `gostman mcp` without seeing your secrets.
 
 <table>
   <tr>
@@ -36,16 +58,6 @@ Save a request once and use it four ways: send it from the app, browse it in the
     <td><img src="screenshots/term-tui.webp" alt="gostman tui with a tree of requests, a request and its 200 OK response with checks passed"></td>
   </tr>
 </table>
-
-## Why Gostman
-
-- **Nothing to sign in to.** Collections are plain YAML in a folder you can commit. The desktop app and the browser version work without an account.
-- **No telemetry.** No analytics or crash reporting in the apps or the command line; they contact only the hosts you send to and the services you set up. [What Gostman connects to](docs/getting-started.md#what-gostman-connects-to) lists every network call.
-- **No tiers.** Data-driven and parallel runs, HTML reports, secret managers, the Git panel and any number of collections are all in the download. Bruno documents several of these under its [Pro and Ultimate plans](https://www.usebruno.com/pricing), and Postman lists custom data files in the Collection Runner on its [paid plans](https://www.postman.com/pricing/). Plans change, so check their pages.
-- **One binary for CI.** The command line has no Node.js to install, and the same collection runs in the app, in a terminal and in CI.
-- **MIT licensed.** There is no paid tier and no licence key, and the published code stays free to use, change and fork whatever happens to the project.
-
-Gostman has no accounts, so it has no hosted collaboration, SSO or cloud monitors. [What is free in Gostman](docs/free-features.md) compares the paid features of Postman, Bruno and Insomnia with Gostman. Moving over? See [Coming from Postman](docs/coming-from-postman.md), [Bruno](docs/coming-from-bruno.md) or [Insomnia](docs/coming-from-insomnia.md).
 
 ## Quick start
 
