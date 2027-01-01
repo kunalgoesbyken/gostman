@@ -11,6 +11,7 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 
 - `gostman mcp --listen` no longer prints the bearer token when you set it with `GOSTMAN_MCP_TOKEN`, so it cannot end up in logs. It prints the token only when it made one up.
 - `gostman init --ci github` now writes a workflow that uses the Gostman action at the release tag of the version you ran, with `version` set to the same release, so a later push to `main` no longer runs in your CI. A development build still writes `@main`.
+- A portable Windows copy updates from `Gostman-windows-amd64-portable.zip`, one 27 MB download, instead of the 41 MB app and the 12 MB command line archive. The zip is checked against the signed `SHA256SUMS` after the download and again right before it is installed; `Gostman.exe` is taken from it, and `cli\gostman.exe` too when a `cli` folder is beside the app. An update that was downloaded by an older version is dropped and downloaded again.
 
 ## [1.37.0] - 2026-12-31
 

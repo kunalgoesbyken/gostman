@@ -80,9 +80,6 @@ type stagedUpdate struct {
 	Asset   string `json:"asset"`
 	Method  string `json:"method"`
 	Sha256  string `json:"sha256"`
-
-	Companion       string `json:"companion,omitempty"`
-	CompanionSha256 string `json:"companionSha256,omitempty"`
 }
 
 type Updates struct {
@@ -223,13 +220,12 @@ func (s *Updates) CancelUpdate() {
 }
 
 type updateTarget struct {
-	version   string
-	asset     githubAsset
-	companion githubAsset
-	sums      releaseChecksums
-	plan      installPlan
-	client    *http.Client
-	keys      []ed25519.PublicKey
+	version string
+	asset   githubAsset
+	sums    releaseChecksums
+	plan    installPlan
+	client  *http.Client
+	keys    []ed25519.PublicKey
 }
 
 type updateFailure struct {
@@ -258,7 +254,6 @@ func (s *Updates) resolveUpdate(ctx context.Context) (updateTarget, *updateFailu
 	asset, sums, usable := installableAsset(release, source, target.plan)
 	if usable {
 		target.asset, target.sums = asset, sums
-		target.companion = companionAsset(release, source, target.plan)
 		return target, nil
 	}
 	if _, found := release.asset(target.plan.Asset); found && target.plan.installs() {
@@ -280,11 +275,6 @@ func (s *Updates) stageUpdate(ctx context.Context, target updateTarget) (stagedU
 	path := stagedPath(staged)
 	if err := os.MkdirAll(filepath.Dir(path), updateFolderMode); err != nil {
 		return staged, failed(failureStorage, err)
-	}
-	if target.companion.Name != "" {
-		if failure := s.stageCompanion(ctx, target, &staged, sums); failure != nil {
-			return staged, failure
-		}
 	}
 	received, err := s.fetchAsset(ctx, target.client, target.asset, path+partialSuffix, target.version)
 	if err != nil {
@@ -473,7 +463,7 @@ func readStaged() (stagedUpdate, bool) {
 	if err != nil || json.Unmarshal(encoded, &staged) != nil {
 		return staged, false
 	}
-	if !isPlainName(staged.Asset) || !isPlainName(staged.Version) || (staged.Companion != "" && !isPlainName(staged.Companion)) {
+	if !isPlainName(staged.Asset) || !isPlainName(staged.Version) {
 		return staged, false
 	}
 	return staged, true
@@ -573,8 +563,10 @@ func applyStaged(staged stagedUpdate, plan installPlan, keys []ed25519.PublicKey
 		return err
 	}
 	switch plan.Method {
-	case methodPortable, methodAppImage:
-		return replaceWithCompanion(staged, plan)
+	case methodPortable:
+		return replacePortable(staged, plan)
+	case methodAppImage:
+		return replaceAppImage(staged, plan)
 	case methodBundle:
 		return replaceBundle(stagedPath(staged), plan.Target, staged.Sha256)
 	}
