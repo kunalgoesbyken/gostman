@@ -22,7 +22,6 @@ const (
 	bundleBinaries = "Contents/MacOS"
 	missingBundle  = "the downloaded archive has no Gostman.app"
 	copyMismatch   = "the file changed while it was being copied"
-	unverified     = ""
 	archiveCopy    = "update.zip"
 	noFreeAside    = "no free name to move %s aside; close the programs that use it and try again"
 	maxAsides      = 64
@@ -46,7 +45,7 @@ func copyInto(source, target, digest string) error {
 	if closeErr := to.Close(); err == nil {
 		err = closeErr
 	}
-	if err == nil && digest != unverified && hex.EncodeToString(hash.Sum(nil)) != digest {
+	if err == nil && hex.EncodeToString(hash.Sum(nil)) != digest {
 		err = errors.New(copyMismatch)
 	}
 	if err != nil {
@@ -74,9 +73,9 @@ func freeAside(target string) (string, error) {
 	return "", fmt.Errorf(noFreeAside, target)
 }
 
-func replaceFile(source, target, digest string) (string, error) {
+func replaceFile(target string, fill func(incoming string) error) (string, error) {
 	incoming := target + incomingSuffix
-	if err := copyInto(source, incoming, digest); err != nil {
+	if err := fill(incoming); err != nil {
 		return "", err
 	}
 	aside := ""
@@ -99,6 +98,13 @@ func replaceFile(source, target, digest string) (string, error) {
 		return "", err
 	}
 	return aside, nil
+}
+
+func replaceAppImage(staged stagedUpdate, plan installPlan) error {
+	_, err := replaceFile(plan.Target, func(incoming string) error {
+		return copyInto(stagedPath(staged), incoming, staged.Sha256)
+	})
+	return err
 }
 
 func revertFile(target, aside string) {

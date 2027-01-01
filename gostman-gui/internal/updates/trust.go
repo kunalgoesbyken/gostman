@@ -44,7 +44,7 @@ func readSaved(staged stagedUpdate, name string) ([]byte, error) {
 }
 
 func verifyStaged(staged stagedUpdate, plan installPlan, keys []ed25519.PublicKey) error {
-	if staged.Method != plan.Method || staged.Asset != plan.Asset || (staged.Companion != "" && staged.Companion != plan.Companion) {
+	if staged.Method != plan.Method || staged.Asset != plan.Asset {
 		return errors.New(stagedOtherPlan)
 	}
 	sums, err := readSaved(staged, checksumsAsset)
@@ -61,13 +61,7 @@ func verifyStaged(staged stagedUpdate, plan installPlan, keys []ed25519.PublicKe
 	if err := verifyVersion(sums, staged.Version); err != nil {
 		return err
 	}
-	if err := verifyFile(sums, staged.Asset, stagedPath(staged), staged.Sha256); err != nil {
-		return err
-	}
-	if staged.Companion == "" {
-		return nil
-	}
-	return verifyFile(sums, staged.Companion, companionPath(staged), staged.CompanionSha256)
+	return verifyFile(sums, staged.Asset, stagedPath(staged), staged.Sha256)
 }
 
 func verifyFile(sums []byte, asset, path, recorded string) error {
