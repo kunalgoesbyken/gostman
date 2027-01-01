@@ -9,6 +9,7 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 - The app and the website load one font file per script instead of four, so the download is smaller. The text looks the same.
 ### Fixed
 
+- `gostman mcp --listen` no longer prints the bearer token when you set it with `GOSTMAN_MCP_TOKEN`, so it cannot end up in logs. It prints the token only when it made one up.
 - `gostman init --ci github` now writes a workflow that uses the Gostman action at the release tag of the version you ran, with `version` set to the same release, so a later push to `main` no longer runs in your CI. A development build still writes `@main`.
 
 ## [1.37.0] - 2026-12-31

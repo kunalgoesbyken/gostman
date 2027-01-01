@@ -114,7 +114,7 @@ gostman mcp --workspace api --listen 3401
 claude mcp add --transport http gostman http://127.0.0.1:3401/mcp --header "Authorization: Bearer <token>"
 ```
 
-The server binds to 127.0.0.1 only, refuses requests whose `Host` or `Origin` is not a loopback address, and requires the bearer token it prints when it starts. Set `GOSTMAN_MCP_TOKEN` (at least 24 characters) to keep the same token across restarts. Every connected client shares one session; a client that sends the `Mcp-Session-Id` it received from `initialize` keeps its call ids and cancellations to itself, and a stateless call is cancelled by closing its request.
+The server binds to 127.0.0.1 only, refuses requests whose `Host` or `Origin` is not a loopback address, and requires a bearer token. It prints a new token when it starts. Set `GOSTMAN_MCP_TOKEN` (at least 24 characters) to keep the same token across restarts; the server then does not print it, so it stays out of logs. Every connected client shares one session; a client that sends the `Mcp-Session-Id` it received from `initialize` keeps its call ids and cancellations to itself, and a stateless call is cancelled by closing its request.
 
 ### Keeping gostman up to date
 

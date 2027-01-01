@@ -97,19 +97,26 @@ func (s *serving) connect() error {
 	return err
 }
 
-func bearerToken() (string, error) {
-	token := os.Getenv(tokenVariable)
+func bearerToken() (token string, generated bool, err error) {
+	token = os.Getenv(tokenVariable)
 	if token == "" {
-		return rand.Text(), nil
+		return rand.Text(), true, nil
 	}
 	if len(token) < shortestToken {
-		return "", fmt.Errorf("%s must be at least %d characters long", tokenVariable, shortestToken)
+		return "", false, fmt.Errorf("%s must be at least %d characters long", tokenVariable, shortestToken)
 	}
-	return token, nil
+	return token, false, nil
+}
+
+func tokenAdvice(token string, generated bool) string {
+	if generated {
+		return fmt.Sprintf("send the header \"Authorization: Bearer %s\"", token)
+	}
+	return fmt.Sprintf("send the header \"Authorization: Bearer\" with the token from %s", tokenVariable)
 }
 
 func serveHTTP(server *mcp.Server, port int, stderr *os.File) error {
-	token, err := bearerToken()
+	token, generated, err := bearerToken()
 	if err != nil {
 		return err
 	}
@@ -118,7 +125,7 @@ func serveHTTP(server *mcp.Server, port int, stderr *os.File) error {
 		return err
 	}
 	fmt.Fprintf(stderr, "%s: serving MCP at http://%s%s\n", programName, listener.Addr(), mcp.Endpoint)
-	fmt.Fprintf(stderr, "%s: send the header \"Authorization: Bearer %s\"\n", programName, token)
+	fmt.Fprintf(stderr, "%s: %s\n", programName, tokenAdvice(token, generated))
 	return serveUntilInterrupted(listener, &mcp.Gateway{Server: server, Token: token})
 }
 
