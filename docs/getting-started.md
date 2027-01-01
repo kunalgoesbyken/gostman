@@ -42,7 +42,7 @@ Windows needs the WebView2 runtime, which ships with Windows 10 and 11. The inst
 
 ## Install the command line
 
-On Windows, both installers include the command line in a `cli` folder inside the install folder, next to the app. The components page lets you leave it out and choose whether the folder is added to the PATH; open a new terminal after installing to use `gostman`. A PATH too long for the installer to read is changed through PowerShell; if that does not work, or the install folder has a `;` or `%` in its name, the installer leaves the PATH alone and tells you the folder to add yourself.
+On Windows, both installers include the command line in a `cli` folder inside the install folder, next to the app. The components page lets you leave it out and choose whether the folder is added to the PATH; open a new terminal after installing to use `gostman`. The command line includes the terminal app (`gostman tui`) and the MCP server for coding agents (`gostman mcp`). A PATH too long for the installer to read is changed through PowerShell; if that does not work, or the install folder has a `;` or `%` in its name, the installer leaves the PATH alone and tells you the folder to add yourself.
 
 For a silent install or update (`/S`), these switches choose the parts. Put `/D=<folder>` last, without quotes.
 
@@ -50,12 +50,16 @@ For a silent install or update (`/S`), these switches choose the parts. Put `/D=
 | --- | --- |
 | `/PATH=0` | Install the command line but leave the PATH alone. |
 | `/PATH=1` | Install the command line and add it to the PATH, also on an update of a copy that did not have it there. |
-| `/CLI=0` | Leave out the command line, and with it the PATH entry. |
+| `/CLI=0` | Leave out the command line, and with it the PATH entry and the terminal app menu. |
 | `/CLI=1` | Install the command line, also on an update of a copy that left it out. |
+| `/TUI=0` | Leave out the terminal app menu: **Open in Gostman terminal app** on folders. |
+| `/TUI=1` | Install the command line and add the terminal app menu, also on an update of a copy that left it out. |
 | `/EXPLORER=0` | Leave out the Windows Explorer menus: Gostman in **Open with** for `.yaml`, `.yml` and `.json` files, and **Open in Gostman** on folders. |
 | `/EXPLORER=1` | Add the Explorer menus, also on an update of a copy that left them out. |
 
-Without switches a silent install installs the command line, adds it to the PATH and adds the Explorer menus, and a silent update keeps what the installed copy had. A copy installed before the command line existed gets the command line on its next update, but not the PATH entry.
+Without switches a silent install installs the command line, adds it to the PATH, adds the terminal app menu and adds the Explorer menus, and a silent update keeps what the installed copy had. A copy installed before the command line existed gets the command line on its next update, but not the PATH entry. A copy installed before the terminal app menu existed gets the menu on its next update, if it has the command line.
+
+The components page also has **Terminal app folder menu**, on by default. It adds **Open in Gostman terminal app** to the menu of a folder and of the empty space inside one (under **Show more options** on Windows 11). It opens the folder in `gostman tui` in a console window. The window closes when you quit the terminal app, and waits for Enter when the folder is not a Gostman workspace, so that you can read why. It needs the command line, so it is left out when the command line is, and the uninstaller removes it.
 
 The portable zip needs none of this: the app updates the `cli` folder beside it together with itself. The installers do the same for `cli\gostman.exe`: when a program such as `gostman mcp` is running from it, the old file is renamed to `gostman.exe.old` and the new one is written, and a later install or Gostman start deletes the old one once nothing uses it. If the command line still cannot be replaced, the installer leaves it as it was, and Gostman shows that it is older than the app in **Preferences**, **Updates**. Run the installer again after closing the programs that use it.
 

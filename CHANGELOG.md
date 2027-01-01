@@ -4,14 +4,20 @@ All notable changes to Gostman are listed here, following [Keep a Changelog](htt
 
 ## [Unreleased]
 
+### Added
+
+- The Windows installers can add **Open in Gostman terminal app** to the folder menu, which opens the folder in `gostman tui`. It is on by default on the components page and needs the command line. `/TUI=0` leaves it out of a silent install. See [Install the command line](docs/getting-started.md#install-the-command-line).
+
 ### Changed
 
-- The app and the website load one font file per script instead of four, so the download is smaller. The text looks the same.
+- The Windows installers and the Linux `.deb` are about 6 MB smaller, and the macOS `.dmg` is smaller too. The Windows installer needs about 64 MB of memory while it unpacks.
+- A portable Windows copy updates with one download, `Gostman-windows-amd64-portable.zip`, instead of two that were twice as large together.
+- The app and the website load one font file per script instead of one for each weight and format. The text looks the same.
+
 ### Fixed
 
 - `gostman mcp --listen` no longer prints the bearer token when you set it with `GOSTMAN_MCP_TOKEN`, so it cannot end up in logs. It prints the token only when it made one up.
-- `gostman init --ci github` now writes a workflow that uses the Gostman action at the release tag of the version you ran, with `version` set to the same release, so a later push to `main` no longer runs in your CI. A development build still writes `@main`.
-- A portable Windows copy updates from `Gostman-windows-amd64-portable.zip`, one 27 MB download, instead of the 41 MB app and the 12 MB command line archive. The zip is checked against the signed `SHA256SUMS` after the download and again right before it is installed; `Gostman.exe` is taken from it, and `cli\gostman.exe` too when a `cli` folder is beside the app. An update that was downloaded by an older version is dropped and downloaded again.
+- `gostman init --ci github` writes a workflow that uses the Gostman action at the release you ran instead of `@main`, so a later push to `main` no longer runs in your CI. A development build still writes `@main`.
 
 ## [1.37.0] - 2026-12-31
 

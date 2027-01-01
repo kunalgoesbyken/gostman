@@ -1,5 +1,6 @@
 Unicode true
 SetCompressor /SOLID lzma
+SetCompressorDictSize 64
 
 ####
 ## Please note: Template replacements don't work in this file. They are provided with default defines like
@@ -121,6 +122,28 @@ ShowInstDetails show # This will always show the installation details.
 !define PROGID_KEY "${CLASSES_KEY}\${EXPLORER_PROGID}"
 !define EXPLORER_COMMAND "$\"$INSTDIR\${PRODUCT_EXECUTABLE}$\" $\"%1$\""
 !define EXPLORER_BACKGROUND_COMMAND "$\"$INSTDIR\${PRODUCT_EXECUTABLE}$\" $\"%V$\""
+!define TUI_VERB "OpenInGostmanTui"
+!define TUI_VERB_TEXT "Open in Gostman terminal app"
+!define TUI_COMMAND "$\"$INSTDIR\cli\gostman.exe$\" tui $\"%1\.$\""
+!define TUI_BACKGROUND_COMMAND "$\"$INSTDIR\cli\gostman.exe$\" tui $\"%V\.$\""
+
+!macro gostman.registerFolderVerb VERB TEXT COMMAND BACKGROUND_COMMAND
+    SetRegView 64
+
+    WriteRegStr ${UNINST_ROOT} "${CLASSES_KEY}\Directory\shell\${VERB}" "" "${TEXT}"
+    WriteRegStr ${UNINST_ROOT} "${CLASSES_KEY}\Directory\shell\${VERB}" "Icon" "$INSTDIR\${PRODUCT_EXECUTABLE},0"
+    WriteRegStr ${UNINST_ROOT} "${CLASSES_KEY}\Directory\shell\${VERB}\command" "" "${COMMAND}"
+    WriteRegStr ${UNINST_ROOT} "${CLASSES_KEY}\Directory\Background\shell\${VERB}" "" "${TEXT}"
+    WriteRegStr ${UNINST_ROOT} "${CLASSES_KEY}\Directory\Background\shell\${VERB}" "Icon" "$INSTDIR\${PRODUCT_EXECUTABLE},0"
+    WriteRegStr ${UNINST_ROOT} "${CLASSES_KEY}\Directory\Background\shell\${VERB}\command" "" "${BACKGROUND_COMMAND}"
+!macroend
+
+!macro gostman.unregisterFolderVerb VERB
+    SetRegView 64
+
+    DeleteRegKey ${UNINST_ROOT} "${CLASSES_KEY}\Directory\shell\${VERB}"
+    DeleteRegKey ${UNINST_ROOT} "${CLASSES_KEY}\Directory\Background\shell\${VERB}"
+!macroend
 
 !macro gostman.registerExplorer
     SetRegView 64
@@ -141,12 +164,7 @@ ShowInstDetails show # This will always show the installation details.
     WriteRegNone ${UNINST_ROOT} "${CLASSES_KEY}\.yml\OpenWithProgids" "${EXPLORER_PROGID}"
     WriteRegNone ${UNINST_ROOT} "${CLASSES_KEY}\.json\OpenWithProgids" "${EXPLORER_PROGID}"
 
-    WriteRegStr ${UNINST_ROOT} "${CLASSES_KEY}\Directory\shell\${EXPLORER_VERB}" "" "${EXPLORER_VERB_TEXT}"
-    WriteRegStr ${UNINST_ROOT} "${CLASSES_KEY}\Directory\shell\${EXPLORER_VERB}" "Icon" "$INSTDIR\${PRODUCT_EXECUTABLE},0"
-    WriteRegStr ${UNINST_ROOT} "${CLASSES_KEY}\Directory\shell\${EXPLORER_VERB}\command" "" "${EXPLORER_COMMAND}"
-    WriteRegStr ${UNINST_ROOT} "${CLASSES_KEY}\Directory\Background\shell\${EXPLORER_VERB}" "" "${EXPLORER_VERB_TEXT}"
-    WriteRegStr ${UNINST_ROOT} "${CLASSES_KEY}\Directory\Background\shell\${EXPLORER_VERB}" "Icon" "$INSTDIR\${PRODUCT_EXECUTABLE},0"
-    WriteRegStr ${UNINST_ROOT} "${CLASSES_KEY}\Directory\Background\shell\${EXPLORER_VERB}\command" "" "${EXPLORER_BACKGROUND_COMMAND}"
+    !insertmacro gostman.registerFolderVerb "${EXPLORER_VERB}" "${EXPLORER_VERB_TEXT}" "${EXPLORER_COMMAND}" "${EXPLORER_BACKGROUND_COMMAND}"
 !macroend
 
 !macro gostman.unregisterExplorer
@@ -157,8 +175,24 @@ ShowInstDetails show # This will always show the installation details.
     DeleteRegValue ${UNINST_ROOT} "${CLASSES_KEY}\.yaml\OpenWithProgids" "${EXPLORER_PROGID}"
     DeleteRegValue ${UNINST_ROOT} "${CLASSES_KEY}\.yml\OpenWithProgids" "${EXPLORER_PROGID}"
     DeleteRegValue ${UNINST_ROOT} "${CLASSES_KEY}\.json\OpenWithProgids" "${EXPLORER_PROGID}"
-    DeleteRegKey ${UNINST_ROOT} "${CLASSES_KEY}\Directory\shell\${EXPLORER_VERB}"
-    DeleteRegKey ${UNINST_ROOT} "${CLASSES_KEY}\Directory\Background\shell\${EXPLORER_VERB}"
+    !insertmacro gostman.unregisterFolderVerb "${EXPLORER_VERB}"
+!macroend
+
+!macro gostman.registerTui
+    !insertmacro gostman.registerFolderVerb "${TUI_VERB}" "${TUI_VERB_TEXT}" "${TUI_COMMAND}" "${TUI_BACKGROUND_COMMAND}"
+!macroend
+
+!macro gostman.unregisterTui
+    !insertmacro gostman.unregisterFolderVerb "${TUI_VERB}"
+!macroend
+
+!macro gostman.keepChoice NAME SECTION
+    ClearErrors
+    ReadRegDWORD $0 ${UNINST_ROOT} "${UNINST_KEY}" "${NAME}"
+    ${IfNot} ${Errors}
+    ${AndIf} $0 == 0
+        !insertmacro UnselectSection ${SECTION}
+    ${EndIf}
 !macroend
 
 !define WEBVIEW2_CLIENT_KEY "Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
@@ -373,6 +407,10 @@ Section "${PATH_SECTION_NAME}" SecPath
     ${EndIf}
 SectionEnd
 
+Section "Terminal app folder menu" SecTui
+    !insertmacro gostman.registerTui
+SectionEnd
+
 Section "Windows Explorer menus" SecExplorer
     !insertmacro gostman.registerExplorer
 SectionEnd
@@ -387,6 +425,13 @@ Section "-Finish"
     ${Else}
         WriteRegDWORD ${UNINST_ROOT} "${UNINST_KEY}" "GostmanExplorer" 1
     ${EndIf}
+    ${IfNot} ${SectionIsSelected} ${SecTui}
+        !insertmacro gostman.unregisterTui
+        SetRegView 64
+        WriteRegDWORD ${UNINST_ROOT} "${UNINST_KEY}" "GostmanTui" 0
+    ${Else}
+        WriteRegDWORD ${UNINST_ROOT} "${UNINST_KEY}" "GostmanTui" 1
+    ${EndIf}
     ${If} ${SectionIsSelected} ${SecCli}
     ${OrIf} ${FileExists} "$INSTDIR\cli\gostman.exe"
         WriteRegDWORD ${UNINST_ROOT} "${UNINST_KEY}" "GostmanCli" 1
@@ -397,8 +442,9 @@ SectionEnd
 
 !insertmacro MUI_FUNCTION_DESCRIPTION_BEGIN
     !insertmacro MUI_DESCRIPTION_TEXT ${SecApp} "The Gostman desktop app."
-    !insertmacro MUI_DESCRIPTION_TEXT ${SecCli} "The gostman command for terminals, CI and coding agents, installed next to the app."
+    !insertmacro MUI_DESCRIPTION_TEXT ${SecCli} "The gostman command for terminals and CI, installed next to the app. It includes the terminal app (gostman tui) and the MCP server for coding agents (gostman mcp)."
     !insertmacro MUI_DESCRIPTION_TEXT ${SecPath} "Lets you type gostman in any new terminal."
+    !insertmacro MUI_DESCRIPTION_TEXT ${SecTui} "Adds an Open in Gostman terminal app item to the folder menu, which opens the folder in gostman tui. Needs the command line tool."
     !insertmacro MUI_DESCRIPTION_TEXT ${SecExplorer} "Adds Gostman to the Open with list of .yaml, .yml and .json files and an Open in Gostman item to the folder menu. Your default programs stay as they are."
 !insertmacro MUI_FUNCTION_DESCRIPTION_END
 
@@ -414,18 +460,9 @@ Function .onInit
 
     ${If} ${Silent}
     ${AndIf} ${FileExists} "$INSTDIR\uninstall.exe"
-        ClearErrors
-        ReadRegDWORD $0 ${UNINST_ROOT} "${UNINST_KEY}" "GostmanCli"
-        ${IfNot} ${Errors}
-        ${AndIf} $0 == 0
-            !insertmacro UnselectSection ${SecCli}
-        ${EndIf}
-        ClearErrors
-        ReadRegDWORD $0 ${UNINST_ROOT} "${UNINST_KEY}" "GostmanExplorer"
-        ${IfNot} ${Errors}
-        ${AndIf} $0 == 0
-            !insertmacro UnselectSection ${SecExplorer}
-        ${EndIf}
+        !insertmacro gostman.keepChoice "GostmanCli" ${SecCli}
+        !insertmacro gostman.keepChoice "GostmanTui" ${SecTui}
+        !insertmacro gostman.keepChoice "GostmanExplorer" ${SecExplorer}
         StrCpy $R8 "has"
         StrCpy $R9 "$INSTDIR\cli"
         Call gostmanPathEdit
@@ -444,10 +481,19 @@ Function .onInit
         !insertmacro SelectSection ${SecPath}
     ${EndIf}
     StrCpy $R1 ""
+    ${GetOptions} $R0 "/TUI=" $R1
+    ${If} $R1 == "0"
+        !insertmacro UnselectSection ${SecTui}
+    ${ElseIf} $R1 == "1"
+        !insertmacro SelectSection ${SecCli}
+        !insertmacro SelectSection ${SecTui}
+    ${EndIf}
+    StrCpy $R1 ""
     ${GetOptions} $R0 "/CLI=" $R1
     ${If} $R1 == "0"
         !insertmacro UnselectSection ${SecCli}
         !insertmacro UnselectSection ${SecPath}
+        !insertmacro UnselectSection ${SecTui}
     ${ElseIf} $R1 == "1"
         !insertmacro SelectSection ${SecCli}
     ${EndIf}
@@ -458,11 +504,13 @@ Function .onInit
     ${ElseIf} $R1 == "1"
         !insertmacro SelectSection ${SecExplorer}
     ${EndIf}
+    Call .onSelChange
 FunctionEnd
 
 Function .onSelChange
     ${IfNot} ${SectionIsSelected} ${SecCli}
         !insertmacro UnselectSection ${SecPath}
+        !insertmacro UnselectSection ${SecTui}
     ${EndIf}
 FunctionEnd
 
@@ -519,6 +567,7 @@ Section "uninstall"
     !insertmacro wails.unassociateFiles
     !insertmacro wails.unassociateCustomProtocols
     !insertmacro gostman.unregisterExplorer
+    !insertmacro gostman.unregisterTui
 
     !insertmacro gostman.deleteUninstaller
     RMDir "$INSTDIR"

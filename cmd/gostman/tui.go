@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bufio"
 	"errors"
 	"fmt"
 	"os"
@@ -18,6 +19,8 @@ import (
 	"github.com/kunalgoesbyken/gostman/workspace"
 	"golang.org/x/term"
 )
+
+const closeWindowPrompt = "\nPress Enter to close this window."
 
 var errNeedsTerminal = errors.New("tui needs a terminal: run it from an interactive shell, not with input or output redirected")
 
@@ -93,7 +96,23 @@ func startupNotice(notes ...string) string {
 	return strings.Join(slices.DeleteFunc(notes, func(note string) bool { return note == "" }), "; ")
 }
 
+func holdWindow(stderr *os.File) {
+	if !ownsConsole() || !isTerminal(os.Stdin) {
+		return
+	}
+	fmt.Fprint(stderr, closeWindowPrompt)
+	bufio.NewReader(os.Stdin).ReadString('\n')
+}
+
 func tuiCommand(arguments []string, stdout, stderr *os.File) int {
+	code := runTUI(arguments, stdout, stderr)
+	if code != exitPassed {
+		holdWindow(stderr)
+	}
+	return code
+}
+
+func runTUI(arguments []string, stdout, stderr *os.File) int {
 	parsed, err := parseTUI(arguments)
 	if err != nil {
 		return misuse(stderr, err.Error())
